@@ -5,7 +5,7 @@ import {nodeText,countryName} from '../../scraper-support/native-sources/jobPost
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {qualifyCurrentEpamModel} from './currentModel20261113.js'
-import {currentEpamProgram,inspectCurrentEpamContext,verifyCurrentEpamProgram} from './currentProgram20261119.js'
+import {selectCurrentEpamProgram,inspectCurrentEpamContext,verifyCurrentEpamProgram} from './currentProgram20261119.js'
 import {createNativeReader,mapOriginalRoles} from './currentTransport20261119.js'
 export const SOURCE='epam',COMPANY='EPAM',INDEX='https://careers.epam.com/en/jobs/india'
 const INDIA='4060741400035606931',ORIGIN='https://careers.epam.com'
@@ -117,11 +117,13 @@ export function parseCurrentRole(html,listing,observedAt){
 export async function runCurrentNative(options={}){
  need(options.maxJobs==null,'Truncated native observations unsupported')
  const controllerURL='https://careers.epam.com/_next/static/chunks/pages/jobs/%5Bslug%5D-7fdaa81dfe49924f.js'
- const files=[{url:currentEpamProgram.appURL,mime:'application/javascript',sha256:currentEpamProgram.appSha256},...currentEpamProgram.programAndStyleFiles]
- const reader=createNativeReader(SOURCE,[INDEX,controllerURL,...files.map(f=>f.url)],options)
+ const reader=createNativeReader(SOURCE,[INDEX,controllerURL],options)
  try{
   const observedAt=(typeof options.now==='function'?options.now():options.now)??new Date().toISOString()
   const opening=await reader.read(INDEX),listings=parseCurrentIndex(opening.body),openingRecords=listings.map(r=>r.nativeRecord)
+  const currentEpamProgram=selectCurrentEpamProgram(opening.body)
+  const files=[{url:currentEpamProgram.appURL,mime:'application/javascript',sha256:currentEpamProgram.appSha256},...currentEpamProgram.programAndStyleFiles]
+  for(const file of files)reader.allow(file.url)
   for(const row of listings)reader.allow(row.sourceUrl)
   const passes=[]
   for(const phase of ['opening','closing']){
@@ -139,6 +141,7 @@ export async function runCurrentNative(options={}){
   const [first,last]=passes
   need(canonical(first.facts)===canonical(last.facts),'Closing own native criteria, dates, employer, country or application context changed')
   const final=await reader.read(INDEX),closingListings=parseCurrentIndex(final.body)
+  need(selectCurrentEpamProgram(final.body)===currentEpamProgram,'Closing current native program build changed')
   need(canonical(closingListings)===canonical(listings),'Closing current native discovery cohort changed')
   const jobs=first.facts.map((r,index)=>({...r,source:SOURCE,company:COMPANY,link:r.applyUrl,scrapedAt:observedAt,
    sourceNativeClosingRecord:last.facts[index].sourceNativeOwnRoleRecord,sourceClosingReconciled:true,

@@ -46,7 +46,7 @@ test('DSQ Software local catalog captures the verified unresolved first-party su
   assert.equal(provider.paginationStrategy, 'dns-resolution-check')
   assert.equal(
     provider.extractionStrategy,
-    'verified-dsqsoftware-and-dsqworld-first-party-hosts-unresolved-return-empty-until-official-surface-exists',
+    'verified-configured-host-resolution+unavailable-dns-is-not-empty-inventory+fail-closed-until-official-surface-reviewed',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

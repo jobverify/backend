@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {isDeepStrictEqual} from 'node:util'
 import {parseNativeJSON} from '../aecom.workday/nativeJSON.js'
 import {document,one,within,cls,norm,flow,snapshot,byClass,childByClass} from './currentHtml.js'
-import {INLINE_STYLE_CONTRACT,CURRENT_HOME_STYLE_CONTRACT,STYLESHEET_DECLARATIONS,CSS_CONTRACT} from './currentStyleContract.js'
+import {INLINE_STYLE_CONTRACT,CURRENT_HOME_STYLE_CONTRACT,CURRENT_INLINE_STYLE_CONTRACT,STYLESHEET_DECLARATIONS,CSS_CONTRACT} from './currentStyleContract.js'
 import {CRITICAL_ANCESTRY,STYLE_ATTRIBUTES} from './currentRendererContract.js'
 import {need,failure} from './currentErrors.js'
 export {need,failure,isFailure} from './currentErrors.js'
@@ -21,7 +21,7 @@ export function verifyStyles(doc,kind){
  // Their own visual inert flag cannot select CSS metadata. Template/noscript
  // contents, however, are outside the normal static document's style inputs.
  const semantic=node=>typeof node==='string'||['template','noscript','object','iframe','script','textarea'].includes(node.tag)?[]:[node,...node.children.flatMap(semantic)]
- const root=one(doc.nodes(n=>n.tag==='root'),'renderer document'),nodes=semantic(root),styleNodes=nodes.filter(n=>n.tag==='style'),styles=styleNodes.map(n=>sha(n.raw||''));profileCheck([INLINE_STYLE_CONTRACT[kind],...(kind==='home'?[CURRENT_HOME_STYLE_CONTRACT]:[])].some(profile=>isDeepStrictEqual(styles,profile)),'unreviewed '+kind+' renderer style inputs')
+ const root=one(doc.nodes(n=>n.tag==='root'),'renderer document'),nodes=semantic(root),styleNodes=nodes.filter(n=>n.tag==='style'),styles=styleNodes.map(n=>sha(n.raw||''));profileCheck([INLINE_STYLE_CONTRACT[kind],...(kind==='home'?[CURRENT_HOME_STYLE_CONTRACT]:[]),CURRENT_INLINE_STYLE_CONTRACT[kind]].some(profile=>isDeepStrictEqual(styles,profile)),'unreviewed '+kind+' renderer style inputs')
  const nonces=styleNodes.filter(n=>Object.hasOwn(n.attrs,'nonce')).map(n=>n.attrs.nonce);profileCheck(nonces.every(v=>/^[a-f0-9]{24}$/.test(v))&&new Set(nonces).size===1,'unreviewed document style nonce carrier')
  const styleAttributes=styleNodes.map(n=>Object.fromEntries(Object.entries(n.attrs).map(([k,v])=>[k,k==='nonce'?'<per-document-style-nonce>':v])));profileCheck(isDeepStrictEqual(styleAttributes,STYLE_ATTRIBUTES[kind]),'unreviewed style-element attributes')
  const links=nodes.filter(n=>n.tag==='link'&&(n.attrs.rel||'').split(/[\t\n\f\r ]+/).some(v=>v.toLowerCase()==='stylesheet')).map(n=>({...n.attrs}));profileCheck(isDeepStrictEqual(links,STYLESHEET_DECLARATIONS[kind]),'unreviewed stylesheet declarations')
@@ -53,12 +53,19 @@ export function applicationURL(value){
 export function readIndex(html){
  const doc=document(html),list=byClass(doc,'career-openings__list'),nodes=within(list,n=>cls(n,'career-openings__item'))
  need(nodes.length>0&&nodes.length<=100,'missing or excessive native role cards')
- const cards=nodes.map(node=>{
-  const title=norm(flow(childByClass(node,'job-position'))),nativeLocation=norm(flow(childByClass(node,'location-name'))),link=childByClass(node,'job-location'),description=childByClass(node,'job-details'),qualifications=childByClass(node,'job-qualifications')
-  need(link.tag==='a'&&title&&nativeLocation&&norm(flow(description))&&norm(flow(qualifications)),'incomplete native card')
-  return{title,nativeLocation,url:declaredRoleURL(link.attrs.href),applyURL:applicationURL(node.attrs['data-job-link']),description:norm(flow(description)),qualifications:norm(flow(qualifications)),tree:snapshot(node)}
+ const groups=nodes.map(node=>{
+  const title=norm(flow(childByClass(node,'job-position'))),description=childByClass(node,'job-details'),qualifications=childByClass(node,'job-qualifications'),links=within(node,n=>cls(n,'job-location')),labels=within(node,n=>cls(n,'location-name'))
+  need(title&&norm(flow(description))&&norm(flow(qualifications)),'incomplete native card')
+  need(links.length>0&&links.length<=2&&links.every(link=>link.tag==='a')&&labels.length===links.length,'unreviewed native worksite link/label binding')
+  const ownedLabels=links.map(link=>childByClass(link,'location-name'))
+  need(new Set(ownedLabels).size===labels.length&&labels.every(label=>ownedLabels.includes(label)),'unreviewed native worksite label ownership')
+  const locations=ownedLabels.map(label=>norm(flow(label)))
+  need(locations.every(Boolean)&&new Set(locations.map(v=>v.toLowerCase())).size===locations.length,'duplicate or incomplete native worksite labels')
+  const cards=links.map((link,i)=>({title,nativeLocation:locations[i],url:declaredRoleURL(link.attrs.href),applyURL:applicationURL(node.attrs['data-job-link']),description:norm(flow(description)),qualifications:norm(flow(qualifications)),tree:snapshot(node)}))
+  return{title,cards}
  })
- need(new Set(cards.map(c=>c.url)).size===cards.length&&new Set(cards.map(c=>c.title)).size===cards.length,'duplicate native publishing identity');return{cards,reportedTotal:null}
+ const cards=groups.flatMap(group=>group.cards)
+ need(new Set(cards.map(c=>c.url)).size===cards.length&&new Set(groups.map(group=>group.title)).size===groups.length,'duplicate native publishing identity');return{cards,nativeCardCount:nodes.length,reportedTotal:null}
 }
 export const verifyCSS=bytes=>need(sha(bytes)===CSS_CONTRACT.sha256,'declared stylesheet contract changed')
 export {CSS_CONTRACT}

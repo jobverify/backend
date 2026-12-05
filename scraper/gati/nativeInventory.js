@@ -19,6 +19,9 @@ const CURRENT_CLIENT_SHA='ee0926eab1aaa71ffd022d8a0b2898f90b058543b857491c889648
 const REVIEWED_POST_CLIENTS=new Map([
  [CURRENT_CLIENT,CURRENT_CLIENT_SHA],
  [ORIGIN+'/ms/candidatev2/main.f5e76c3f4b395062.js','fca478943f06f1e5ce96b92bb2184c39c65c75e92d859eb7ec4738e9995f9766'],
+ // Whole lexical AST review: only binding renames and the logout handler
+ // changed from Nov28; native configuration/group/listing readers are intact.
+ [ORIGIN+'/ms/candidatev2/main.ff6ebae425393f3c.js','0f7764e2515faf0e7719a1cee1dda973885744a9b1fb6a2dd66bda364fe7d22b'],
 ])
 const CURRENT_LISTING=ORIGIN+'/ms/candidateapi/job/alljobs?companyId=main'
 const CONFIG=ORIGIN+'/ms/candidateapi/getCompanyConfig?is_preview=false&companyId=main',GROUP=ORIGIN+'/ms/candidateapi/groupcompanycareersetting?companyId=main',LISTING=ORIGIN+'/ms/candidateapi/job?page=1&companyId=main'

@@ -4,7 +4,8 @@ import { nativeCountryName } from '../../scraper-support/shared/nativeJobPosting
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { withCallerSignal } from '../abmknowledgeware/publicIntake.js'
-import { disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { disposeResponseBody, disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 
 const CORPORATE = 'https://www.firstcitizens.com/'
 const CAREERS = 'https://jobs.firstcitizens.com/'
@@ -110,17 +111,48 @@ export async function runCurrentFirstCitizensInventory({ fetchImpl = globalThis.
     need(receipts.length < requestBudget, 'native request budget exhausted')
     const requestSignal = AbortSignal.any([deadline, AbortSignal.timeout(20000)])
     const requestedAt = new Date().toISOString()
-    const response = await withCallerSignal(() => fetchImpl(url, { method: 'GET', redirect: 'manual', credentials: 'omit',
+    let response, reader, cleanupPromise
+    const cleanupUnread = () => {
+      // Fetch may settle after the aborted outer wait. Empty cleanup must not
+      // prevent disposal once that still-owned response becomes available.
+      if (!response) return Promise.resolve()
+      return cleanupPromise ??= disposeResponseBody(response, { bestEffort: true })
+    }
+    const pending = Promise.resolve().then(() => {
+      requestSignal.throwIfAborted()
+      return fetchImpl(url, { method: 'GET', redirect: 'manual', credentials: 'omit',
       signal: requestSignal, ...(closing ? { cache: 'no-store' } : {}), headers: { 'User-Agent': USER_AGENT,
-        Accept: kind === 'json' ? 'application/json' : kind === 'javascript' ? 'application/javascript,text/javascript' : 'text/html,application/xhtml+xml' } }), [requestSignal])
-    need(response.status === 200, 'public HTTP ' + response.status + '; zero remains unqualified')
-    need(response.url === url, 'native HTTP final identity changed')
-    const contentType = response.headers.get('content-type') || ''
-    need((kind === 'json' ? /^application\/json\b/i : kind === 'javascript' ? /^(?:application|text)\/javascript\b/i : /^text\/html\b/i).test(contentType),
-      'native HTTP content type changed')
+        Accept: kind === 'json' ? 'application/json' : kind === 'javascript' ? 'application/javascript,text/javascript' : 'text/html,application/xhtml+xml' } })
+    }).then(value => {
+      response = value
+      if (requestSignal.aborted) cleanupUnread().catch(() => {})
+      return value
+    })
+    pending.catch(() => {})
+    try { await withCallerSignal(() => pending, [requestSignal]) }
+    catch (error) { await cleanupUnread(); signal?.throwIfAborted(); throw error }
     const byteLimit = 2 * 1024 * 1024
-    need(Number(response.headers.get('content-length') || 0) <= byteLimit && response.body?.getReader, 'native response body budget unavailable')
-    const reader = response.body.getReader(), chunks = []
+    try {
+      if (response.status !== 200 || isHttpAccessChallenge(response)) {
+        const error = buildHttpError(response, url)
+        error.message = 'First Citizens current native inventory: ' + error.message + '; zero remains unqualified'
+        error.abortRetries = true
+        throw error
+      }
+      need(response.url === url, 'native HTTP final identity changed')
+      const contentType = response.headers.get('content-type') || ''
+      need((kind === 'json' ? /^application\/json\b/i : kind === 'javascript' ? /^(?:application|text)\/javascript\b/i : /^text\/html\b/i).test(contentType),
+        'native HTTP content type changed')
+      need(Number(response.headers.get('content-length') || 0) <= byteLimit && response.body?.getReader, 'native response body budget unavailable')
+      reader = response.body.getReader()
+    } catch (error) {
+      // A known header failure owns its unread body. Local cleanup cannot
+      // replace that failure, while caller cancellation remains exact.
+      await cleanupUnread()
+      signal?.throwIfAborted()
+      throw error
+    }
+    const chunks = []
     let size = 0, failed = false, failure
     try {
       while (true) {
@@ -208,7 +240,8 @@ export async function runCurrentFirstCitizensInventory({ fetchImpl = globalThis.
   need(stable(await authorities(true)) === stable(openingAuthority), 'closing current corporate/careers handoff declaration changed')
   deadline.throwIfAborted()
   const verifiedAt = new Date(now()).toISOString(), jobs = []
-  const audit = { source: 'firstcitizensindia', employer: EMPLOYER, verifiedAt, nativeListingRecords,
+  const audit = { source: 'firstcitizensindia', recordKind: 'vacancy-rows', observedRecordCount: total,
+    observedVacancyCount: total, employer: EMPLOYER, verifiedAt, nativeListingRecords,
     observedListingCount: total, observedIndiaListingCount: 0, nonIndiaListingCount: total,
     exhaustiveNativeCountryInventory: true, countryControl, nativePages: pages.map(page => page.url),
     listingPaginationComplete: true, closingInventoryMatches: true, currentPublisherHandoffRechecked: true,
@@ -218,10 +251,10 @@ export async function runCurrentFirstCitizensInventory({ fetchImpl = globalThis.
     limitations: ['No whole-company India or global inventory claim; no lifecycle cleanup authorization.',
       'A future India role requires full own-role detail qualification before any positive output.'] }
   await withCallerSignal(() => onAudit?.(structuredClone(audit)), [deadline])
-  Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: audit })
   attachSourceObservationEvidence(jobs, { source: 'firstcitizensindia', recordKind: 'vacancy-rows',
     observedRecordCount: total, observedVacancyCount: total, sourceScopeComplete: false,
     companyGlobalTotal: null, companyIndiaTotal: null })
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: audit })
   return attachInventoryEvidence(jobs, { status: 'verified-empty', surface: SEARCH, firstParty: true,
     listingComplete: true, lifecycleCleanupAllowed: false, pagesFetched: receipts.length, reportedTotal: null,
     indiaFacetCount: 0, verifiedAt,

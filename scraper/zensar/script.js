@@ -2,7 +2,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
-import { buildHttpError } from '../../scraper-support/utils/fetch.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { collectOracleRequisitionJobs } from '../../scraper-support/utils/oracleRequisitionInventory.js'
 import { nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 
@@ -253,8 +253,10 @@ const defaultFetchJson = async (url, { signal } = {}) => {
     },
   })
 
-  if (!response.ok) {
-    throw buildHttpError(response, url)
+  if (!response.ok || isHttpAccessChallenge(response)) {
+    const error = buildHttpError(response, url)
+    void Promise.resolve().then(() => response.body?.cancel?.(error)).catch(() => {})
+    throw error
   }
 
   return response.json()

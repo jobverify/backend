@@ -1,4 +1,4 @@
-﻿import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+﻿import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {types} from 'node:util'
 import {bounded,failure,errorValue} from './runtime20261107.js'
 export const MAX_BYTES=4000000
@@ -8,10 +8,10 @@ const diagnostic=error=>{const result={};for(const k of ['name','code','message'
 export function nativeTransport({timeoutMs,onReceipt}){
  const ignore=fn=>{try{Promise.resolve(fn()).catch(()=>{})}catch{}}
  return async(url,init={})=>{
-  let response,reader,packet,primaryFailure,released=false,bytes=0;const chunks=[]
+  let response,reader,packet,primaryFailure,released=false,terminal=false,bytes=0;const chunks=[]
   const release=()=>{if(reader&&!released){released=true;ignore(()=>reader.releaseLock())}}
   const cancel=()=>{if(reader){ignore(()=>reader.cancel());release()}else ignore(()=>response?.body?.cancel())}
-  const retain=()=>{if(packet)onReceipt(packet,url)}
+  const retain=()=>{if(packet&&!terminal)onReceipt(packet,url)}
   const partial=error=>{
    if(packet&&!packet.bodyComplete){
     packet.rawBodyBase64=bytes?Buffer.concat(chunks,bytes).toString('base64'):null;packet.bodyBytes=bytes||null
@@ -22,17 +22,21 @@ export function nativeTransport({timeoutMs,onReceipt}){
   }
   try{return await bounded(async(signal,check)=>{
    const requestedAt=new Date().toISOString(),{expectedMime='html',...requestInit}=init
-   response=await fetch(url,{...requestInit,method:'GET',redirect:'manual',credentials:'omit',signal})
+   const incoming=await fetch(url,{...requestInit,method:'GET',redirect:'manual',credentials:'omit',signal})
+   // Ignore producers that finish after cancellation or the operation deadline.
+   try{check();if(terminal)throw failure('Chingari acquisition already terminal','CHINGARI_READ_TIMEOUT')}
+   catch(error){ignore(()=>incoming?.body?.cancel());throw error}
+   response=incoming
    packet={url:response?.url??null,status:response?.status??null,headers:null,contentType:null,body:null,bodyComplete:false,bodyBytes:null,receivedBodyBytes:null,rawBodyBase64:null,requestedAt,headersObservedAt:new Date().toISOString(),completedAt:null}
    retain()
    if(response?.headers&&typeof response.headers.entries==='function'){packet.headers=Object.fromEntries(response.headers.entries());packet.contentType=response.headers.get('content-type')}
    retain()
    if(packet.url!==url||response.redirected===true||!Number.isInteger(packet.status)||packet.status<100||packet.status>599){
     primaryFailure=Object.assign(failure('Chingari response identity mismatch','CHINGARI_RESPONSE_IDENTITY'),{status:packet.status,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-   }else if(packet.status!==200){
+   }else if(packet.status!==200||isHttpAccessChallenge(response)){
     primaryFailure=buildHttpError(response,url)
     Object.assign(primaryFailure,{message:'Chingari HTTP '+packet.status+' for '+url,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-    if([202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
+    if(!primaryFailure.accessChallenge&&[202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
    }else if(!packet.headers||!(expectedMime==='json'?/^application\/(?:[\w.+-]+\+)?json\b/i:/^text\/html\b/i).test(packet.contentType||'')){
     primaryFailure=failure('Chingari native response MIME unavailable','CHINGARI_NATIVE_PROOF')
    }
@@ -42,7 +46,7 @@ export function nativeTransport({timeoutMs,onReceipt}){
    if(!response.body||typeof response.body.getReader!=='function')throw failure('Original Chingari streaming entity unavailable','CHINGARI_BODY_UNAVAILABLE')
    reader=response.body.getReader()
    for(;;){
-    check();const {done,value}=await reader.read()
+    check();const {done,value}=await reader.read();check()
     if(done){
      const raw=Buffer.concat(chunks,bytes)
      Object.assign(packet,{bodyComplete:true,bodyBytes:bytes,receivedBodyBytes:bytes,rawBodyBase64:raw.toString('base64'),completedAt:new Date().toISOString()});retain();check()
@@ -62,7 +66,7 @@ export function nativeTransport({timeoutMs,onReceipt}){
     packet.bodyBytes=bytes;packet.rawBodyBase64=Buffer.concat(chunks,bytes).toString('base64');retain();check()
    }
   },{signal:init.signal,timeoutMs,code:'CHINGARI_READ_TIMEOUT'})}
-  catch(error){cancel();partial(error);if(init.signal?.aborted)throw init.signal.reason;throw primaryFailure??error}
-  finally{release()}
+  catch(error){partial(error);terminal=true;cancel();if(init.signal?.aborted)throw init.signal.reason;throw primaryFailure??error}
+  finally{terminal=true;release()}
  }
 }

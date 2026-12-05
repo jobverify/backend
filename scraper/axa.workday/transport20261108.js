@@ -1,4 +1,4 @@
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {types} from 'node:util'
 import {bounded,failure,errorValue,annotateFailure} from './runtime20261108.js'
 export const MAX_BYTES=16777216
@@ -35,11 +35,11 @@ export function nativeTransport({timeoutMs,onReceipt,fetchImpl=fetch,callerSigna
    packet.identityValidated=packet.url===url&&packet.redirected===false&&Number.isInteger(packet.status)&&packet.status>=100&&packet.status<=599
    if(!packet.identityValidated||!Number.isInteger(packet.status)||packet.status<100||packet.status>599){
     primaryFailure=Object.assign(failure('AXA response identity mismatch','AXA_RESPONSE_IDENTITY'),{status:packet.status,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-   }else if(packet.status!==200&&!(expectedMime==='redirect'&&packet.status===302)){
+   }else if(isHttpAccessChallenge(response)||packet.status!==200&&!(expectedMime==='redirect'&&packet.status===302)){
     primaryFailure=buildHttpError(response,url)
     Object.assign(primaryFailure,{message:'AXA HTTP '+packet.status+' for '+url,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-    if([202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
-    else if(packet.status>=500)Object.assign(primaryFailure,{failureKind:'upstream_unavailable',softFailure:true,upstreamOutage:true})
+    if(!primaryFailure.accessChallenge&&[202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
+    else if(!primaryFailure.accessChallenge&&packet.status>=500)Object.assign(primaryFailure,{failureKind:'upstream_unavailable',softFailure:true,upstreamOutage:true})
    }else if(!packet.headers||!(expectedMime==='javascript'?['application/javascript','text/javascript','application/x-javascript']:expectedMime==='json'?['application/json']:expectedMime==='redirect'?['text/plain','text/html']:['text/html']).includes((packet.contentType??'').split(';',1)[0].trim().toLowerCase())){
     primaryFailure=failure('AXA native response MIME unavailable','AXA_NATIVE_PROOF')
    }

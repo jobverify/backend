@@ -169,6 +169,8 @@ test('Fullerton India helpers stay pinned to the verified redirect, careers hand
       location: 'Chennai, Tamil Nadu, India',
       city: 'Chennai',
       country: 'India',
+      sourceNativeCountryLabel: 'India',
+      sourceCountryScopeUnresolved: false,
       sourceUrl:
         'https://app52.workline.hr/CandidatePortal/6f0c2253-2dc8-479e-a602-f706c327ab11/Area-Sales-Manager---Affordable-Finance-Job-in-Chennai-9412',
       applyUrl:
@@ -184,7 +186,11 @@ test('Fullerton India helpers stay pinned to the verified redirect, careers hand
       compensation: null,
       postingDate: '2026-07-15',
       closingDate: null,
-      jobDescription: [
+      jobDescription: null,
+      sourceDescription: null,
+      sourceDetailComplete: false,
+      sourceDetailFailureKind: 'native-description-not-read',
+      sourceListingSummary: [
         'Business: SMFG India Credit',
         'Line of business: Affordable Finance',
         'Function: Sales',

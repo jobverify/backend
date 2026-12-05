@@ -60,7 +60,12 @@ const result=async changes=>{
 const runner=fs.readFileSync(new URL('../../scraper-support/runner.js',import.meta.url),'utf8')
 const expression=(name,next)=>runner.slice(runner.indexOf('export const '+name),runner.indexOf(next,runner.indexOf('export const '+name))).replace(/^export /,'')
 const resolveZeroJobOutcome=new Function('readInventoryEvidence','isFreshCompleteInventoryEvidence','isVerifiedEmptyEvidence',expression('resolveZeroJobOutcome','export const getZeroJobEvidence')+';return resolveZeroJobOutcome')(readInventoryEvidence,isFreshCompleteInventoryEvidence,isVerifiedEmptyEvidence)
-const buildScraperAttemptDiagnostics=new Function('analyzePublishableJobs','extractionRawJobMetrics','readInventoryEvidence','jobIdentityHashes','extractionDetailHealth','readInventoryDelegationEvidence','readSourceObservationEvidence',expression('buildScraperAttemptDiagnostics','const resolveExecutionPath')+';return buildScraperAttemptDiagnostics')(analyzePublishableJobs,extractionRawJobMetrics,readInventoryEvidence,jobIdentityHashes,extractionDetailHealth,readInventoryDelegationEvidence,readSourceObservationEvidence)
+const recoveryStart=runner.indexOf('const readOwnRecoveryDiagnostics =')
+assert.ok(recoveryStart>=0,'actual runner recovery diagnostics dependency must exist')
+const recoveryEnd=runner.indexOf('export const buildScraperAttemptDiagnostics',recoveryStart)
+assert.ok(recoveryEnd>recoveryStart,'actual runner recovery diagnostics dependency must be bounded')
+const readOwnRecoveryDiagnostics=new Function(runner.slice(recoveryStart,recoveryEnd)+';return readOwnRecoveryDiagnostics')()
+const buildScraperAttemptDiagnostics=new Function('analyzePublishableJobs','extractionRawJobMetrics','readInventoryEvidence','jobIdentityHashes','extractionDetailHealth','readInventoryDelegationEvidence','readSourceObservationEvidence','readOwnRecoveryDiagnostics',expression('buildScraperAttemptDiagnostics','const resolveExecutionPath')+';return buildScraperAttemptDiagnostics')(analyzePublishableJobs,extractionRawJobMetrics,readInventoryEvidence,jobIdentityHashes,extractionDetailHealth,readInventoryDelegationEvidence,readSourceObservationEvidence,readOwnRecoveryDiagnostics)
 
 test('fresh original native cohort is retained through the actual factory without qualifying the corporate gaps or India absence',async()=>{
  const {jobs,error,calls}=await result()

@@ -1,4 +1,4 @@
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {types} from 'node:util'
 import {bounded,failure,errorValue} from './runtime20261107.js'
 export const MAX_BYTES=4000000
@@ -34,10 +34,10 @@ export function nativeTransport({timeoutMs,onReceipt}){
    retain()
    if(packet.url!==url||response.redirected===true||!Number.isInteger(packet.status)||packet.status<100||packet.status>599){
     primaryFailure=Object.assign(failure('22nd Century response identity mismatch','TSCTI_RESPONSE_IDENTITY'),{status:packet.status,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-   }else if(packet.status!==200){
+   }else if(packet.status!==200||isHttpAccessChallenge(response)){
     primaryFailure=buildHttpError(response,url)
     Object.assign(primaryFailure,{message:'22nd Century HTTP '+packet.status+' for '+url,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-    if([202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
+    if(!primaryFailure.accessChallenge&&[202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
    }else if(!packet.headers||!(expectedMime==='gzip-script'?/^(?:application\/(?:x-gzip|gzip|javascript)|text\/javascript)\b/i:expectedMime==='rss'?/^(?:application\/(?:rss\+xml|xml)|text\/xml)\b/i:expectedMime==='json'?/^application\/(?:[\w.+-]+\+)?json\b/i:/^text\/html\b/i).test(packet.contentType||'')){
     primaryFailure=failure('22nd Century native response MIME unavailable','TSCTI_NATIVE_PROOF')
    }

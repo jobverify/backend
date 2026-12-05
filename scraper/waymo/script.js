@@ -176,7 +176,7 @@ export const createWaymoScraper=(defaults={})=>({async run(options={}){
   if(failureObserved){
    const primaryStatus=errorValue(firstError,'status'),returnedStatus=receipts.at(-1)?.response.status,status=primaryStatus===undefined&&Number.isInteger(returnedStatus)&&returnedStatus!==200?returnedStatus:primaryStatus
    const patch={source:SOURCE,abortRetries:true,sourceScopeComplete:false,sourceListingComplete:false,retainedNativeResponses:receipts,partialNativeJobs:latest.partialNativeJobs,nativeEvidence:audit,inventoryEvidence:evidence('first-native-failure;company-inventory-unresolved'),...(status!==undefined?{status}:{})}
-   if([202,401,403,429,451].includes(status))Object.assign(patch,{failureKind:status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
+   if(errorValue(firstError,'accessChallenge')!==true&&[202,401,403,429,451].includes(status))Object.assign(patch,{failureKind:status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
    const error=annotateFailure(firstError,patch)
    throw error
   }

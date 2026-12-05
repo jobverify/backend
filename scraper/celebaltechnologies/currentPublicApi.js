@@ -156,7 +156,7 @@ export async function readCurrentCelebalApi({html,readText,normalizeRole,now,max
   if(additional.length)job.jobDescription+='\n\n'+additional.join('\n')
   if(detail.jobDetails?.employmentType?.trim())job.employmentType=detail.jobDetails.employmentType.trim()
   if(detail.jobDetails?.department?.trim())job.department=detail.jobDetails.department.trim()
-  jobs.push({...job,postingDate:detail.createdAt,closingDate:closes,sourceNativeRecord:detail,
+  jobs.push({...job,requisitionId:null,sourceNativePostingId:detail.id,postingDate:detail.createdAt,closingDate:closes,sourceNativeRecord:detail,
    sourceDetailComplete:true,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
  }
  const closing=inventory(await read(api+'getAllJobs'))

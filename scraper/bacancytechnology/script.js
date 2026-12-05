@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -27,37 +29,54 @@ export const isVerifiedCloudflareBlock = ({ status, body, html }) => {
     && /unable to access\s+bacancytechnology\.com/i.test(normalized)
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    signal: AbortSignal.timeout(15000),
-  })
-
-  return {
-    status: response.status,
-    body: await response.text(),
-    url: response.url || url,
+const requireSuccessfulHttp = (page, url) => {
+  if (!Number.isInteger(page?.status) || page.status < 100 || page.status > 599) {
+    throw new Error('Bacancy original HTTP status unavailable')
+  }
+  if (page.status !== 200 || isHttpAccessChallenge(page)) {
+    throw Object.assign(buildHttpError(page, url), {
+      source: SOURCE, sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    })
   }
 }
 
-export const createBacancyTechnologyScraper = ({
-  now = () => new Date().toISOString(),
-} = {}) => ({
-  async run({ fetchPage = defaultFetchPage, now: overrideNow } = {}) {
-    const page = await fetchPage(JOBS_PAGE_URL)
+const defaultFetchPage = async (url, { signal } = {}) => {
+  signal?.throwIfAborted()
+  const requestSignal = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+    : AbortSignal.timeout(15000)
+  try {
+    const response = await fetch(url, {
+      signal: requestSignal,
+      redirect: 'manual',
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+    })
+    signal?.throwIfAborted()
+    try { requireSuccessfulHttp(response, url) }
+    catch (error) {
+      try { await disposeResponseBody(response, { signal: requestSignal, bestEffort: true }) } catch { /* Preserve primary HTTP failure. */ }
+      throw error
+    }
+    return { status: response.status, body: await response.text(), url: response.url, headers: response.headers }
+  } finally { signal?.throwIfAborted() }
+}
 
-    if (!isVerifiedCloudflareBlock(page)) {
+export const createBacancyTechnologyScraper = () => ({
+  async run(options = {}) {
+    const signal = options.signal
+    try {
+      signal?.throwIfAborted()
+      const { fetchPage = defaultFetchPage } = options
+      const page = await fetchPage(JOBS_PAGE_URL, { signal })
+      signal?.throwIfAborted()
+      requireSuccessfulHttp(page, JOBS_PAGE_URL)
       throw new Error(
         'The verified Cloudflare-blocked Bacancy jobs surface changed; keep this provider fail-closed until it is re-verified.',
       )
-    }
-
-    const scrapedAt = (overrideNow || now)()
-    void scrapedAt
-    return []
+    } finally { signal?.throwIfAborted() }
   },
 })
 

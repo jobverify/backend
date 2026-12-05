@@ -75,44 +75,23 @@ test('Foiwe Info Global Solution helpers stay pinned to the verified careers acc
   ])
 })
 
-test('Foiwe Info Global Solution run returns normalized jobs from the verified first-party careers page', async () => {
+test('Foiwe historical authored parser stays available without qualifying its thin fixture as current inventory', async () => {
   const foiwe = await loadModule()
-  const jobs = await foiwe.run({
+  assert.deepEqual(
+    foiwe.extractCareerListings(careersHtml).map((job) => job.detailUrl),
+    [
+      'https://www.foiwe.com/hr-recruiter/',
+      'https://www.foiwe.com/full-stack-developer/',
+      'https://www.foiwe.com/japanese-social-media-manager/',
+    ],
+  )
+  await assert.rejects(foiwe.run({
     fetchText: async (url) => {
       assert.equal(url, foiwe.CAREERS_URL)
       return careersHtml
     },
     now: () => FIXED_SCRAPED_AT,
-  })
-
-  assert.deepEqual(
-    jobs.map((job) => ({
-      title: job.title,
-      sourceUrl: job.sourceUrl,
-      source: job.source,
-      company: job.company,
-    })),
-    [
-      {
-        title: 'HR Recruiter',
-        sourceUrl: 'https://www.foiwe.com/hr-recruiter/',
-        source: 'foiweinfoglobalsolution',
-        company: 'Foiwe Info Global Solution',
-      },
-      {
-        title: 'Full-Stack Developer',
-        sourceUrl: 'https://www.foiwe.com/full-stack-developer/',
-        source: 'foiweinfoglobalsolution',
-        company: 'Foiwe Info Global Solution',
-      },
-      {
-        title: 'Japanese Social Media Manager',
-        sourceUrl: 'https://www.foiwe.com/japanese-social-media-manager/',
-        source: 'foiweinfoglobalsolution',
-        company: 'Foiwe Info Global Solution',
-      },
-    ],
-  )
+  }), (error) => error.code === 'FOIWE_CURRENT_NATIVE_CONTRACT')
 })
 
 test('Foiwe Info Global Solution fails closed when the verified careers accordion disappears', async () => {

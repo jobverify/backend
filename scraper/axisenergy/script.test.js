@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 import {
   CAREER_PAGE_URL,
@@ -30,31 +32,32 @@ const listingsHtml = `
 </div>
 `
 
-test('extractListings parses Axis Energy job listing blocks', () => {
+test('extractListings preserves authored Axis Energy listing facts as unqualified observations', () => {
   assert.equal(pageIndicatesJobs(listingsHtml), true)
-  assert.deepEqual(extractListings(listingsHtml), [{
-    title: 'Manager - Electrical Engineering',
-    company: 'Axis Energy',
-    department: 'Electrical Engineering',
-    location: 'Hyderabad, India',
-    city: 'Hyderabad',
-    country: 'India',
-    jobId: 'axisenergy-manager-electrical-engineering',
-    requisitionId: 'axisenergy-manager-electrical-engineering',
-    sourceUrl: CAREER_PAGE_URL,
-    applyUrl: CAREER_PAGE_URL,
-    employmentType: null,
-    experienceRequired: '8-10 years in wind farm electrical design.',
-    minimumQualification: 'B.E. / M.E. in Electrical Engineering',
-    preferredQualification: null,
-    requiredSkills: [],
-    postingDate: null,
-    closingDate: null,
-    jobDescription: 'Position: Manager - Electrical Engineering Location: Hyderabad Reporting to: Head - Electrical Engineering Qualification & Experience Qualification: B.E. / M.E. in Electrical Engineering Experience: 8-10 years in wind farm electrical design. Develop and manage project designs. Apply via the Axis Energy careers page.',
-  }])
+  const [row] = extractListings(listingsHtml)
+  assert.equal(row.title, 'Manager - Electrical Engineering')
+  assert.equal(row.company, 'Axis Energy')
+  assert.equal(row.department, 'Electrical Engineering')
+  assert.equal(row.location, 'Hyderabad')
+  assert.equal(row.city, null)
+  assert.equal(row.country, null)
+  assert.equal(row.jobId, 'axisenergy-manager-electrical-engineering')
+  assert.equal(row.sourceIdentityKind, 'title-derived-listing-observation')
+  assert.equal(row.requisitionId, null)
+  assert.equal(row.applyUrl, null)
+  assert.equal(row.experienceRequired, '8-10 years in wind farm electrical design.')
+  assert.equal(row.minimumQualification, 'B.E. / M.E. in Electrical Engineering')
+  assert.equal(row.jobDescription, null)
+  assert.equal(row.sourceDetailComplete, false)
+  assert.equal(row.sourceCountryScopeUnresolved, true)
+  assert.equal(row.sourceCompanyScopeUnresolved, true)
+  assert.equal(row.lifecycleCleanupAllowed, false)
+  assert.match(row.sourceNativeDetailsText, /Develop and manage project designs\./)
+  assert.doesNotMatch(row.sourceNativeDetailsText, /Apply via the Axis Energy careers page\./)
+  assert.deepEqual(row.sourceNativeApplyTargets, ['#elementor-action'])
 })
 
-test('run decorates Axis Energy jobs for persistence', async () => {
+test('run decorates Axis Energy observations while retaining incomplete inventory', async () => {
   const jobs = await createAxisEnergyScraper().run({
     fetchText: async (url) => {
       assert.equal(url, CAREER_PAGE_URL)
@@ -64,8 +67,13 @@ test('run decorates Axis Energy jobs for persistence', async () => {
 
   assert.equal(jobs.length, 1)
   assert.equal(jobs[0].source, 'axisenergy')
-  assert.equal(jobs[0].link, CAREER_PAGE_URL)
+  assert.equal(jobs[0].link, null)
+  assert.equal(jobs[0].sourceUrl, CAREER_PAGE_URL)
   assert.match(jobs[0].scrapedAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(jobs[0].sourceDetailComplete, false)
+  assert.equal(readInventoryEvidence(jobs).listingComplete, false)
+  assert.equal(readInventoryEvidence(jobs).firstParty, false)
+  assert.equal(readSourceObservationEvidence(jobs, 'axisenergy').companyIndiaTotal, null)
 })
 
 test('run rejects an Axis Energy page without the expected job listings', async () => {

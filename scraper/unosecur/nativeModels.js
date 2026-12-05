@@ -95,6 +95,7 @@ export function readRole(html,row){
   unreviewedGeographicDeclarations:[...identity.metas.filter(m=>/country|location|worksite|job:/i.test([m.name,m.property,m.itemprop].filter(Boolean).join(' '))),...geo]}
 }
 const workScopes=text=>[...String(text).matchAll(/(?=(\b(?:(?:country|(?:work |job |office |employment )?location|work\s?site|duty station)\s*:|(?:located|based|stationed|posted)\s+(?:in|at|from)\b|(?:work|works|operate|relocate|relocated|transfer|transferred|deployed|assigned)\s+(?:in|at|from|to)\b|(?:will|shall|must)\s+(?:be\s+)?(?:working|operating|relocating)\s+(?:in|at|from|to)\b|overseas\b|abroad\b|work from anywhere\b)[^.!?\n]{0,160}))/gi)].map(m=>m[1])
+const exactFields=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key))
 export function makeJob(rawAPIJSON,row,role,careers,client,clock){
  let api;try{api=JSON.parse(rawAPIJSON)}catch{need(false,'invalid native job-data JSON')}
  need(api&&Object.keys(api).length===1&&api.data&&Object.keys(api.data).every(k=>['requisition','screening_questions','eeoc_questions_enabled','company_details'].includes(k)),'unreviewed native job-data envelope')
@@ -114,9 +115,16 @@ export function makeJob(rawAPIJSON,row,role,careers,client,clock){
  need(!all(jr,n=>['iframe','object','embed','form','script'].includes(n.tag)).length,'delegated/unreviewed native criteria')
  need(nativeText(jr)===clean(text(vr,true)),'hidden or unreviewed native criteria')
  need(nativeText(jr).length>=100,'substantive visible native criteria required')
- const locations=Array.isArray(r.locations)?r.locations:[],addresses=(Array.isArray(p.jobLocation)?p.jobLocation:[p.jobLocation]).map(l=>l?.address),applicants=(Array.isArray(p.applicantLocationRequirements)?p.applicantLocationRequirements:[p.applicantLocationRequirements])
- const apiLocations=locations.map(l=>({city:l.city,country:nativeCountryName(l.country),codeCountry:nativeCountryName(l.country_code)}))
+ const locations=Array.isArray(r.locations)?r.locations:[],roleLocations=Array.isArray(p.jobLocation)?p.jobLocation:[p.jobLocation],addresses=roleLocations.map(l=>l?.address),applicants=(Array.isArray(p.applicantLocationRequirements)?p.applicantLocationRequirements:[p.applicantLocationRequirements])
+ const apiLocations=locations.map(l=>({city:l?.city,country:nativeCountryName(l?.country),codeCountry:nativeCountryName(l?.country_code)}))
  const schemaLocations=addresses.map(a=>({city:a?.addressLocality,country:nativeCountryName(a?.addressCountry)})),applicantCountries=applicants.map(a=>nativeCountryName(a?.name))
+ // These are the complete native geography models observed on the public
+ // role and API. Additional placement fields or changed schema types cannot
+ // be discarded when proving India. The publisher currently repeats the
+ // locality as its street address; a changed value needs its own review.
+ const reviewedGeography=locations.every(l=>exactFields(l,['id','city','country','country_code'])&&typeof l.city==='string'&&l.city!==''&&l.city===clean(l.city))
+  &&roleLocations.every(l=>exactFields(l,['@type','address'])&&l['@type']==='Place'&&exactFields(l.address,['addressLocality','streetAddress','addressCountry','@type'])&&l.address['@type']==='PostalAddress'&&l.address.streetAddress===l.address.addressLocality)
+  &&applicants.every(a=>exactFields(a,['@type','name'])&&a['@type']==='Country')
  const scopes=[nativeText(jr),row.fullText,...api.data.screening_questions.map(q=>q.title)].flatMap(workScopes).filter(scope=>{
   // This exact published office-attendance question states a modality, not
   // a geographic placement. Additional workplace prose still needs review.
@@ -128,7 +136,7 @@ export function makeJob(rawAPIJSON,row,role,careers,client,clock){
   return !city||!apiLocations.some(l=>l.country==='India'&&l.codeCountry==='India'&&l.city===clean(city)&&schemaLocations.some(s=>s.city===l.city&&s.country==='India'))
  }),typed=role.unreviewedGeographicDeclarations
  const corporateCountry=nativeCountryName(row.nativeLocationLabel.split(',').at(-1).trim())
- const proven=corporateCountry==='India'&&locations.length>0&&apiLocations.length===schemaLocations.length&&apiLocations.every((a,i)=>a.country==='India'&&a.codeCountry==='India'&&a.city&&schemaLocations[i].country==='India'&&schemaLocations[i].city===a.city)
+ const proven=reviewedGeography&&corporateCountry==='India'&&locations.length>0&&apiLocations.length===schemaLocations.length&&apiLocations.every((a,i)=>a.country==='India'&&a.codeCountry==='India'&&a.city&&schemaLocations[i].country==='India'&&schemaLocations[i].city===a.city)
   &&applicantCountries.length>0&&applicantCountries.every(v=>v==='India')&&!scopes.length&&!typed.length
  const record={listing:structuredClone(row),role:structuredClone(role),api,careers:structuredClone(careers),client:structuredClone(client)}
  const j={source:SOURCE,company:COMPANY,jobId:String(r.id),requisitionId:null,nativePublicRoleSlug:r.slug,nativeInternalRequisitionTitle:r.title,nativeCorporateTitle:row.title,

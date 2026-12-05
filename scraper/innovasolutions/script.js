@@ -5,6 +5,8 @@ import {
   fetchJsonWithRetry,
   fetchTextWithRetry,
 } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,11 +18,21 @@ export const PORTAL_URL = 'https://innovaindia.workllama.com/atsuser/'
 export const PORTAL_ORIGIN = 'https://innovaindia.workllama.com'
 export const COMPANY_METADATA_URL = `${PORTAL_ORIGIN}/wl-jobs-svc/api/anon/job-posting/companycode/${COMPANY_CODE}`
 export const JOBS_API_URL = `${PORTAL_ORIGIN}/wl-jobs-svc/api/anon/job-posting`
-export const DEFAULT_PAGE_SIZE = 20
+export const DEFAULT_PAGE_SIZE = 10
 export const DEFAULT_SEARCH_BODY = {
-  companyCode: COMPANY_CODE,
-  pageNumber: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
+  filter: {
+    companyCode: COMPANY_CODE,
+    radius: 3250,
+    skillTypes: [],
+    industryTypes: [],
+    facilityId: 0,
+  },
+  resultSize: DEFAULT_PAGE_SIZE,
+  resultPage: 1,
+  geoLocation: { latLong: { latitude: 0, longitude: 0 }, requestPref: 'LATLONG' },
+  keywords: '',
+  Location: { latitude: 0, longitude: 0 },
+  sortCriteria: { sortField: '05', sortOrderAsc: true },
 }
 
 const USER_AGENT =
@@ -37,6 +49,14 @@ export const hasMetadataSignal = (payload = {}) =>
 
 export const extractPublishedJobs = (payload = {}) =>
   Array.isArray(payload.publishedJobs) ? payload.publishedJobs : []
+
+const hasScopedNoResultsSignal = (payload) => Boolean(
+  payload && typeof payload === 'object' && !Array.isArray(payload)
+  && payload.errorCode === '1111'
+  && payload.errorMessage === 'No jobs were found. Please modify your filter criteria or try a new search.'
+  && ['sessionValid', 'publishedJobs', 'resultSize', 'resultPage', 'resultCount']
+    .every(field => Object.hasOwn(payload, field) && payload[field] === null),
+)
 
 const defaultFetchText = (url) => fetchTextWithRetry(url, {
   headers: {
@@ -74,22 +94,63 @@ export const createInnovaSolutionsScraper = () => ({
       throw new Error('The Innova WorkLLama metadata endpoint no longer matches the verified public tenant')
     }
 
+    // Native anonymous initial-state search only; these zero coordinates and
+    // radius do not establish complete country or company vacancy coverage.
+    const searchBody = structuredClone(DEFAULT_SEARCH_BODY)
     const jobsPayload = await fetchJson(JOBS_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(DEFAULT_SEARCH_BODY),
+      body: JSON.stringify(searchBody),
     })
 
-    const jobs = extractPublishedJobs(jobsPayload)
+    const jobs = extractPublishedJobs(jobsPayload ?? {})
     if (jobs.length > 0) {
       throw new Error(
         'The verified Innova public WorkLLama feed now contains jobs; field mapping must be re-verified before ingestion is enabled',
       )
     }
 
-    return []
+    if (!hasScopedNoResultsSignal(jobsPayload)) {
+      throw new Error('The Innova public WorkLLama response no longer matches the verified scoped no-results response')
+    }
+
+    const result = attachSourceObservationEvidence([], {
+      source: SOURCE,
+      recordKind: 'vacancy-rows',
+      observedRecordCount: 0,
+      observedVacancyCount: 0,
+      sourceScopeComplete: false,
+      companyIndiaTotal: null,
+      companyGlobalTotal: null,
+    })
+    Object.defineProperty(result, 'nativeCollectionEvidence', {
+      value: {
+        source: SOURCE,
+        nativeInitialSearch: searchBody,
+        nativeSearchResponse: structuredClone(jobsPayload),
+        userGeolocationKnown: false,
+        sourceScopeComplete: false,
+        sourceListingComplete: false,
+        companyIndiaTotal: null,
+        companyGlobalTotal: null,
+        lifecycleCleanupAllowed: false,
+        applicationsSubmitted: false,
+      },
+      configurable: true,
+    })
+    return attachInventoryEvidence(result, {
+      status: 'coverage-gap',
+      surface: PORTAL_URL,
+      firstParty: true,
+      pagesFetched: 1,
+      listingComplete: false,
+      reportedTotal: null,
+      indiaFacetCount: null,
+      verifiedAt: new Date().toISOString(),
+      reason: 'native-anonymous-initial-search-no-results;zero-user-geolocation-radius3250-and-other-career-channels-unqualified;company-inventory-and-cleanup-unverified',
+    })
   },
 })
 

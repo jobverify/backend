@@ -387,7 +387,15 @@ const findJobsBundle = async (chunkUrls, fetchText, visibleIds) => {
 }
 
 export const createCelebalTechnologiesScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText,signal,maxJobs,now:runNow=now } = {}) {
+  async run({ fetchText = defaultFetchText,signal,maxJobs,maxPages,now:runNow=now } = {}) {
+    signal?.throwIfAborted()
+    if(maxJobs===0||maxPages===0){
+      const jobs=[]
+      Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:null,observedVacancyCount:null,
+        sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,observations:[]},configurable:true})
+      return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
+        pagesFetched:0,reportedTotal:null,indiaFacetCount:null,reason:'caller-zero-cap;native-inventory-unobserved'})
+    }
     let pagesFetched = 0
     const readText = async url => {
       signal?.throwIfAborted();pagesFetched+=1

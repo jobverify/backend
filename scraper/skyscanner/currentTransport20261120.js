@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 export function createCurrentReader(source,initial,options={}){
  const failure=(message,fields={})=>Object.assign(Error(source+' current native HTTP: '+message),{softFailure:true,abortRetries:true,lifecycleCleanupAllowed:false,...fields})
@@ -19,7 +19,7 @@ export function createCurrentReader(source,initial,options={}){
   need(allowed.has(key(url,request))&&receipts.length<100,'Unbound request or100-request budget')
   need(decodedBytes+16*1024*1024<=64*1024*1024,'Aggregate budget cannot reserve next bounded response')
   if(deniedOrigins.has(origin))throw deniedOrigins.get(origin)
-  if(nextStart>performance.now())await delay(nextStart-performance.now(),undefined,{signal});check()
+  if(nextStart>performance.now())try{await delay(nextStart-performance.now(),undefined,{signal})}catch(error){check();throw error}check()
   if(deniedOrigins.has(origin))throw deniedOrigins.get(origin)
   nextStart=performance.now()+interval
   const receipt={requestedUrl:url,method:request.method,...(request.body?{originalRequestBody:request.body,requestBodySHA256:createHash('sha256').update(request.body).digest('hex')}:{})};receipts.push(receipt)
@@ -30,7 +30,7 @@ export function createCurrentReader(source,initial,options={}){
      need(response?.url===requested&&response.headers?.get&&Number.isInteger(response.status),'Original native Response identity unavailable')
      let captcha=false
      if(response.status>=300&&response.status<400){const location=response.headers.get('location');if(location){const u=new URL(location,requested);captcha=u.origin===origin&&u.pathname==='/sttc/px/captcha-v2/index.html'}}
-     if(captcha||[202,401,402,403,406,407,429,451].includes(response.status)){const error=Object.assign(buildHttpError(response,requested),failure('Restricted origin HTTP '+response.status,{status:response.status,httpStatus:response.status,failureKind:'public_access_denied'}));deniedOrigins.set(origin,error);throw error}
+     if(isHttpAccessChallenge(response)||captcha||[202,401,402,403,406,407,429,451].includes(response.status)){const error=Object.assign(buildHttpError(response,requested),failure('Restricted origin HTTP '+response.status,{status:response.status,httpStatus:response.status,failureKind:'public_access_denied'}));deniedOrigins.set(origin,error);throw error}
      need(response.redirected===false&&response.body,'Original native Response identity unavailable')
      return response
     }catch(error){try{Promise.resolve(response?.body?.cancel(error)).catch(()=>{})}catch{}throw error}

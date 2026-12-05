@@ -231,7 +231,7 @@ test('Webtel Electrosoft stays fail-closed while the first-party careers page re
   )
 })
 
-test('CI Infotech parses opening cards from the first-party current-openings page', async () => {
+test('CI Infotech preserves legacy card text while holding unqualified current publisher authority', async () => {
   const ciInfotech = await loadModule('../../scraper/ciinfotech/script.js')
 
   assert.equal(ciInfotech.SOURCE, 'ciinfotech')
@@ -240,9 +240,13 @@ test('CI Infotech parses opening cards from the first-party current-openings pag
   assert.equal(ciInfotech.VERIFIED_ON, '2026-07-18')
   assert.equal(ciInfotech.hasOfficialOpeningsSignal(CI_INFOTECH_HTML), true)
 
-  const jobs = await ciInfotech.createCiInfotechScraper().run({
-    fetchText: async () => CI_INFOTECH_HTML,
-  })
+  const jobs = ciInfotech.parseOpeningCards(CI_INFOTECH_HTML)
+  let currentReads = 0
+  await assert.rejects(ciInfotech.createCiInfotechScraper().run({
+    fetchText: async () => { currentReads++; return CI_INFOTECH_HTML },
+  }), error => error.code === 'CI_INFOTECH_NATIVE_INVENTORY_UNAVAILABLE'
+    && error.sourceScopeComplete === false && error.lifecycleCleanupAllowed === false)
+  assert.equal(currentReads, 0)
 
   assert.deepEqual(jobs, [
     {

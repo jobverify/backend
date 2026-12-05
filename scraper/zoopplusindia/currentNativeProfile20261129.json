@@ -1,0 +1,221 @@
+{
+  "purpose": "Finite passive native card data recovery; country, full criteria, browser, application and company-wide inventory remain unqualified",
+  "observedAt": "2026-11-28T19:31:21.543Z",
+  "careerURL": "https://www.zoop.one/career",
+  "careerSHA256": "3d423b49edd5ac18519b8ea25728bf9af960a4a748d27c7471a72903d1640296",
+  "careerBytes": 99934,
+  "apiURL": "https://www.zoop.one/api/job-positions",
+  "careerProgramURL": "https://www.zoop.one/_next/static/chunks/app/career/page-a46d00b61caf0a4b.js",
+  "scriptDeclarations": [
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/fd9d1056-7d9cedf664f0ca24.js",
+      "rawAttributes": " src=\"/_next/static/chunks/fd9d1056-7d9cedf664f0ca24.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/2117-e4254cf949ac9b5c.js",
+      "rawAttributes": " src=\"/_next/static/chunks/2117-e4254cf949ac9b5c.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/main-app-be3d940aef6bd3eb.js",
+      "rawAttributes": " src=\"/_next/static/chunks/main-app-be3d940aef6bd3eb.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/5878-ffdf85493338033e.js",
+      "rawAttributes": " src=\"/_next/static/chunks/5878-ffdf85493338033e.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/2972-6bc5b1f691ec340f.js",
+      "rawAttributes": " src=\"/_next/static/chunks/2972-6bc5b1f691ec340f.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/5850-de52a078d4aa7435.js",
+      "rawAttributes": " src=\"/_next/static/chunks/5850-de52a078d4aa7435.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/4997-509a35c17da2e4e8.js",
+      "rawAttributes": " src=\"/_next/static/chunks/4997-509a35c17da2e4e8.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/app/career/page-a46d00b61caf0a4b.js",
+      "rawAttributes": " src=\"/_next/static/chunks/app/career/page-a46d00b61caf0a4b.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/8003-cd65674711a09dd0.js",
+      "rawAttributes": " src=\"/_next/static/chunks/8003-cd65674711a09dd0.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/3916-5fff3d7c645529a9.js",
+      "rawAttributes": " src=\"/_next/static/chunks/3916-5fff3d7c645529a9.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/3786-415480c11611bc57.js",
+      "rawAttributes": " src=\"/_next/static/chunks/3786-415480c11611bc57.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/4438-2ce57b67962085b2.js",
+      "rawAttributes": " src=\"/_next/static/chunks/4438-2ce57b67962085b2.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/8886-66d0fc34eaea221d.js",
+      "rawAttributes": " src=\"/_next/static/chunks/8886-66d0fc34eaea221d.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/9615-2b58de7bc6b14eb2.js",
+      "rawAttributes": " src=\"/_next/static/chunks/9615-2b58de7bc6b14eb2.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/643-8d75d691adab273a.js",
+      "rawAttributes": " src=\"/_next/static/chunks/643-8d75d691adab273a.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/7477-e75f15db4e22f8d9.js",
+      "rawAttributes": " src=\"/_next/static/chunks/7477-e75f15db4e22f8d9.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/2697-b0529c4f706668d8.js",
+      "rawAttributes": " src=\"/_next/static/chunks/2697-b0529c4f706668d8.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/app/layout-4304be4f5ed6ed0f.js",
+      "rawAttributes": " src=\"/_next/static/chunks/app/layout-4304be4f5ed6ed0f.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/app/not-found-49148141bf773430.js",
+      "rawAttributes": " src=\"/_next/static/chunks/app/not-found-49148141bf773430.js\" async=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "rawAttributes": " src=\"/_next/static/chunks/polyfills-42372ed130431b0a.js\" noModule=\"\""
+    },
+    {
+      "url": "https://crm.zoho.in/crm/javascript/zcga.js",
+      "rawAttributes": " type=\"text/javascript\" src=\"https://crm.zoho.in/crm/javascript/zcga.js\" defer=\"\""
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/webpack-700d8fcedd8403c2.js",
+      "rawAttributes": " src=\"/_next/static/chunks/webpack-700d8fcedd8403c2.js\" async=\"\""
+    }
+  ],
+  "programs": [
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/fd9d1056-7d9cedf664f0ca24.js",
+      "bytes": 172837,
+      "sha256": "865cad64a44a0c49b5bdadd6c3e9a9a363f6943fb9a70efc1b6292ebab67276f"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/2117-e4254cf949ac9b5c.js",
+      "bytes": 123887,
+      "sha256": "a1fe2af3cb8a5481d13ffd1b5511ec7b98dac32493f1a3bb996af672ef074bee"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/main-app-be3d940aef6bd3eb.js",
+      "bytes": 471,
+      "sha256": "ca0c226669d64c1c4b0a4d3c2c714e2af35687dd972ab0f9c8171a38fe2ac0d4"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/5878-ffdf85493338033e.js",
+      "bytes": 13552,
+      "sha256": "d54c4111da47baa3d84ce04feccdab7f9b2bfa3722f0c223128310e32f9806f1"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/2972-6bc5b1f691ec340f.js",
+      "bytes": 19595,
+      "sha256": "96ec7808bad7e16d8085a072f2519ff404bcbea856a011be1d46f1e66891aa5b"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/5850-de52a078d4aa7435.js",
+      "bytes": 22358,
+      "sha256": "6bb25ee91d902ae471eed75dc1f759df9481e0197637e39e38f3ae2e7446e74c"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/4997-509a35c17da2e4e8.js",
+      "bytes": 22258,
+      "sha256": "a46e4fb43c6b77a4ed5ee4823a6d4b467431141286651f6de2e604d7beff6931"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/app/career/page-a46d00b61caf0a4b.js",
+      "bytes": 13015,
+      "sha256": "f52726827d21348c917ff42f4ab9d6ecf6b4d5fd79d5c7f78ef2c5406140ddbe"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/8003-cd65674711a09dd0.js",
+      "bytes": 7127,
+      "sha256": "6858e7e3a00eccfd853211f3b6f36739ae13c6d08cc221e61d391159edef354a"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/3916-5fff3d7c645529a9.js",
+      "bytes": 15379,
+      "sha256": "489693ccbeaa397ba848079eaf58fbb45c7556563abb4f49e34842a7c767f87c"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/3786-415480c11611bc57.js",
+      "bytes": 10189,
+      "sha256": "580c553b9323f548f6cca5403cfd0c6995a9e90044f4348741428286ce83faf0"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/4438-2ce57b67962085b2.js",
+      "bytes": 33174,
+      "sha256": "141d9b33541ea6c754b0558d2e5884dec58f399d5bcecc8c851c173900be68f4"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/8886-66d0fc34eaea221d.js",
+      "bytes": 69459,
+      "sha256": "4ac60b4131bc5084bfc8e3204245e8f9a73c3dd2dfeb184544f9ca97ed9c5339"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/9615-2b58de7bc6b14eb2.js",
+      "bytes": 37050,
+      "sha256": "bf67416730e40f83b5cab97eb9a8dc5d3d3fa04f19e7415977dd2d000601532c"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/643-8d75d691adab273a.js",
+      "bytes": 25963,
+      "sha256": "80bc945daf076c607db849e378f7d232c947c506e51f9004be8cbdec86a650d2"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/7477-e75f15db4e22f8d9.js",
+      "bytes": 14202,
+      "sha256": "e7a2376908321ab4ae1207d99f7346803db4dd68aba0e87b4eece7e5f4541e48"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/2697-b0529c4f706668d8.js",
+      "bytes": 1440755,
+      "sha256": "7d863fcf466e3a04581a10377f910c4a36b48fe48db5c6adb66ee2d8cb66a686"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/app/layout-4304be4f5ed6ed0f.js",
+      "bytes": 60708,
+      "sha256": "a027f1d8aa04c066b0d27838afb46517a7a6f4ae4d0e66c94d3e5914a9cda551"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/app/not-found-49148141bf773430.js",
+      "bytes": 4309,
+      "sha256": "3e213262006ab984bdb811a47576cc9c00500906d28f47cb8d94d805d0322c7e"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "url": "https://www.zoop.one/_next/static/chunks/webpack-700d8fcedd8403c2.js",
+      "bytes": 4958,
+      "sha256": "81a96a30e54afd7d0217aac307071ca24dcc4cba589e7f902152c3b2ceb45a7d"
+    }
+  ],
+  "nativeModuleId": "34467",
+  "nativeModuleSHA256": "49a09defb27a5e54aa4ecda56040da993e6bcd0e012d30dc41fc74ceafdd6a7f",
+  "nativeQuerySHA256": "6a42d327c110fd854721df716ec47b5307052b057da51d5b14125683680d365b",
+  "modelId": "643924c19c4f48edaed7968e929d3008",
+  "dataKeys": [
+    "experience",
+    "jobCategory",
+    "jobTitle",
+    "location",
+    "team",
+    "type"
+  ],
+  "advertisedApplicationURL": "https://forms.gle/5UCs1YZiSugpu6La6",
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false
+}

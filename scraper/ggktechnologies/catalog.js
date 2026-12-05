@@ -18,7 +18,7 @@ export const GGK_TECHNOLOGIES_CATALOG = {
   atsPlatform: 'redirected-first-party-homepage-contract',
   countryFilter: 'India',
   paginationStrategy: 'root-domain-redirect-without-ggk-job-listings',
-  extractionStrategy: 'verified-domain-redirect-to-foreign-brand-homepage-return-empty',
+  extractionStrategy: 'verified-domain-redirect-to-foreign-brand-homepage-inventory-unavailable',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   verifiedOn: '2026-07-18',

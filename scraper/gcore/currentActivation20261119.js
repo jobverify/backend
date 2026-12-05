@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {parseExpressionAt} from 'acorn'
 import profile from './publisherProfile20261119.json' with {type:'json'}
+import observationProfile from './publisherProfile20261129.json' with {type:'json'}
 import {sourceFrame} from './staticActivationClass20261107.js'
 
 const sha=value=>createHash('sha256').update(value).digest('hex')
@@ -41,7 +42,7 @@ export function readCurrentHydrationFrame(text){
 }
 export function matchesCurrentActivationClass(url,activation,programs){
  try{
-  const contract=profile.activation
+  return [profile,observationProfile].some(({activation:contract})=>{
   if(!contract.carriers[url]||programs.length!==contract.count||activation.scripts.length!==contract.count)return false
   for(const [slot,old]of Object.entries(contract.slots))
    if(sourceFrame(programs[slot],old,{cookieSecure:true})!==contract.frames[old])return false
@@ -51,5 +52,6 @@ export function matchesCurrentActivationClass(url,activation,programs){
    ?{...script,bodySha256:'<SOURCE-FRAME:'+contract.frames[contract.slots[slot]]+'>'}
    :slot===9?{...script,bodySha256:'<HYDRATION-FRAME:'+hydration+'>'}:script)
   return contract.carriers[url].includes(sha(JSON.stringify({bases:activation.bases,scripts,carriers:activation.carriers})))
+  })
  }catch{return false}
 }

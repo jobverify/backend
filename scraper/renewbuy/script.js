@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { document as parseDocument, norm, decode } from '../../scraper-support/shared/rmkNativePairHtml.js'
 import { nativeDate, nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
-import { buildHttpError } from '../../scraper-support/utils/fetch.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 
 export const SOURCE = 'renewbuy'
 export const COMPANY_NAME = 'RenewBuy'
@@ -163,12 +163,13 @@ export const createRenewBuyScraper = () => ({
         response=await fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',headers:{Accept:'text/html'},signal:readSignal})
         if(readSignal.aborted){cancel(readSignal.reason);readSignal.throwIfAborted()}
         requireFact(response.url===url,'response authority changed')
-        if(official)requireFact(response.status===403,'official surface changed; review newly available content')
-        if(requireSuccess&&response.status!==200){
+        const challenge=isHttpAccessChallenge(response)&&(!official||response.status!==403)
+        if(official&&!challenge)requireFact(response.status===403,'official surface changed; review newly available content')
+        if(challenge||requireSuccess&&response.status!==200){
           pages++
           const error=Object.assign(buildHttpError(response,url),{requestUrl:url,finalUrl:response.url})
           error.message='RenewBuy native source unavailable: '+error.message
-          cancel(error);throw error
+          throw error
         }
         phase='body'
         let html=''
@@ -198,7 +199,7 @@ export const createRenewBuyScraper = () => ({
           officialAvailability.push({url,status:null,state:'unavailable',failureKind:'request-timeout',phase:error.phase,...(error.observedHTTPStatus!=null?{observedHTTPStatus:error.observedHTTPStatus}:{})})
         }
       }
-      if(!nativeRecovery)return attachInventoryEvidence([],{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,pagesFetched:pages,reportedTotal:null,indiaFacetCount:null,verifiedAt:checkedAt,reason:'Official homepage and careers HTTP '+blocked.join('/')+'; inventory unknown; corporate outbound hiring handoff unverified.'})
+      if(!nativeRecovery)return attachInventoryEvidence([],{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:pages,reportedTotal:null,indiaFacetCount:null,verifiedAt:checkedAt,reason:'Official homepage and careers HTTP '+blocked.join('/')+'; inventory unknown; corporate outbound hiring handoff unverified.'})
       let unavailableProfile=null
       try{const company=await read(PROFILE_URL,true);profile(company.html)}catch(error){
         if(error.requestUrl!==PROFILE_URL||![403,429].includes(error.status))throw error
@@ -224,7 +225,7 @@ export const createRenewBuyScraper = () => ({
       signal?.throwIfAborted()
       controller.abort(error)
       const wrapped=new Error(error.message,{cause:error});wrapped.name=error.name;wrapped.code='RENEWBUY_COVERAGE_GAP';wrapped.lifecycleCleanupAllowed=false
-      for(const key of ['status','requestUrl','finalUrl','abortRetries','retryDelayMs'])if(error[key]!=null)wrapped[key]=error[key]
+      for(const key of ['status','httpStatus','requestUrl','finalUrl','abortRetries','retryDelayMs','accessChallenge','softFailure','upstreamOutage','failureKind','sourceScopeComplete'])if(error[key]!=null)wrapped[key]=error[key]
       wrapped.inventoryEvidence=normalizeInventoryEvidence({status:'coverage-gap',surface:error.requestUrl||JOBS_URL,firstParty:false,listingComplete:false,pagesFetched:pages,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:'RenewBuy source unavailable or changed; current inventory unknown: '+error.message})
       throw wrapped
     }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);controller.signal.removeEventListener('abort',listener);try{Promise.resolve(activeReader?.cancel(controller.signal.reason)).catch(()=>{})}catch{}}

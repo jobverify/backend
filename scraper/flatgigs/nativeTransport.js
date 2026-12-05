@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { composeAbortSignals, buildHttpError } from '../../scraper-support/utils/fetch.js'
+import { composeAbortSignals, buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { ALLOWED_URLS, CAREERS_URL, EMBED_URL, CLIENT_URL, iso, failure, need } from './nativeContract.js'
 
 const clock = () => new Date().toISOString()
@@ -52,11 +52,11 @@ export const fetchNativePacket = async (url, {
     })
     response = await abortable(pending, attempt); checkAbort()
     const expected = url === EMBED_URL ? 302 : 200
-    if (response.status !== expected) {
+    if (response.status === expected) need(response.url === url && response.redirected !== true, 'unexpected native final URL or automatic redirect')
+    if (response.status !== expected || isHttpAccessChallenge(response)) {
       const cause = buildHttpError(response, url)
-      throw failure('native HTTP ' + response.status, { status: response.status, code: [401, 403].includes(response.status) ? 'access_denied' : response.status === 429 ? 'rate_limited' : 'native_unavailable', cause })
+      throw failure('native HTTP ' + response.status, { status: response.status, code: [401, 403].includes(response.status) ? 'access_denied' : response.status === 429 ? 'rate_limited' : 'native_unavailable', cause, ...(cause.accessChallenge ? cause : {}) })
     }
-    need(response.url === url && response.redirected !== true, 'unexpected native final URL or automatic redirect')
     const contentType = response.headers?.get('content-type') || '', redirectLocation = response.headers?.get('location') || null
     if (url === EMBED_URL) need(redirectLocation === CLIENT_URL, 'unadvertised native client redirect')
     else need(!redirectLocation, 'unexpected native redirect header')

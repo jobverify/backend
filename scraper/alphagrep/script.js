@@ -5,6 +5,7 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { ALPHAGREP_CATALOG } from './catalog.js'
+import { run as runCurrentNative } from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -381,7 +382,7 @@ export const createAlphaGrepScraper = ({
   },
 })
 
-export const run = async (options = {}) => createAlphaGrepScraper().run(options)
+export const run = async (options = {}) => runCurrentNative(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

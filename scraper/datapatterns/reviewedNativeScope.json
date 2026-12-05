@@ -264,6 +264,17 @@
       "rendererSha256": "0b8f0c170d8e77ad96a38b379825cdb70ceff4f6623432800603e601cf782c26",
       "rendererReview": "Prior renderer pin deliberately retained. The current whole shell and its other executable/verification contexts remain unqualified; source completeness and lifecycle cleanup must stay held.",
       "clientReview": "Exact current full client fetched from this employer-declared native origin. All eight reviewed company/group/listing/detail read and transform methods preserve complete structural AST after minifier-local identifier renaming; member/property names, literals, operators and operations remain exact. Full source bodies/AST hashes retained in batch-darwinbox-current/client-method-review.json.gz. No native schema, employer, country, full criteria, application or closing guard is relaxed."
+    },
+    {
+      "reviewedAt": "2026-11-29",
+      "clientUrl": "https://datapatterns.darwinbox.in/ms/candidatev2/main.ff6ebae425393f3c.js",
+      "clientSha256": "0f7764e2515faf0e7719a1cee1dda973885744a9b1fb6a2dd66bda364fe7d22b",
+      "apiContract": "candidate-v2-post-alljobs-v1",
+      "rendererSha256": "0b8f0c170d8e77ad96a38b379825cdb70ceff4f6623432800603e601cf782c26",
+      "rendererReview": "Prior renderer pin deliberately retained. The current whole shell and all additional script, form, verification and hiring contexts remain unqualified; source completeness and lifecycle cleanup remain held.",
+      "clientReview": "All eight complete previously reviewed read/transform methods and each complete lexical webpack factory are structurally identical after resolved local binding renaming. Unresolved globals, member/property names, literals, operations and dependency module IDs remain exact. Existing company/group/detail GETs and the declared read-only alljobs POST are preserved. No schema, tenant, employer, country, full criteria, application, closing or shell authority is expanded.",
+      "evidence": "scraper/datapatterns/test-data/current-client-20261129.json.gz",
+      "methodEvidence": "output/scraper-repairs-20261129/datapatterns-current-client/read-contract-comparison.json.gz"
     }
   ]
 }

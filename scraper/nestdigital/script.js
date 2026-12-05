@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -134,11 +136,27 @@ export const extractJobHits = (payload = {}) => {
   return payload.results.hits
 }
 
-const normalizeLocation = (locations = [], fallbackValue = null) => {
-  const rawLocation = normalizeWhitespace(locations?.[0]?.city || fallbackValue)
-  if (!rawLocation) return 'India'
+const nativeCountryCode = (location) => typeof location?.country_code === 'string'
+  && /^[A-Z]{2}$/.test(location.country_code) ? location.country_code : null
+const nativeIndiaLabel = (location) => (location?.country_code == null || location.country_code === '')
+  && typeof location?.city === 'string' && /^(?:pan\s+)?india$/i.test(location.city.trim())
 
-  if (/^pan india$/i.test(rawLocation)) {
+const nativeLocationCountry = (locations) => {
+  if (!Array.isArray(locations) || locations.length === 0) return null
+  const hasIndia = locations.some((location) => nativeCountryCode(location) === 'IN' || nativeIndiaLabel(location))
+  if (hasIndia) return 'India'
+  const codes = locations.map(nativeCountryCode)
+  return codes.every((value) => /^[A-Z]{2}$/.test(value || '')) && new Set(codes).size === 1 ? codes[0] : null
+}
+
+const normalizeLocation = (locations = [], fallbackValue = null, country = null) => {
+  const selected = country === 'India' && Array.isArray(locations)
+    ? locations.find((location) => nativeCountryCode(location) === 'IN' || nativeIndiaLabel(location)) : locations?.[0]
+  const rawLocation = normalizeWhitespace(selected?.city || fallbackValue)
+  if (!rawLocation) return country === 'India' ? 'India' : null
+  if (country !== 'India') return rawLocation
+
+  if (/^(?:pan\s+)?india$/i.test(rawLocation)) {
     return 'India'
   }
 
@@ -191,9 +209,14 @@ const pickCareerPageApplyUrl = (jobBoardUrls = [], jobId) => {
 const normalizeJob = (hit, detailPayload, now) => {
   const summary = hit?._source ?? {}
   const detail = detailPayload?.results ?? {}
+  if (detailPayload?.status !== 1 || !Number.isSafeInteger(summary.job) || summary.job <= 0
+    || detail.id !== summary.job || normalizeWhitespace(detail.title) !== normalizeWhitespace(summary.title)) {
+    throw new Error('NeST Digital native detail status or identity changed')
+  }
   const requisitionId = normalizeWhitespace(detail.id ?? summary.job)
   const title = normalizeWhitespace(detail.title ?? summary.title)
-  const location = normalizeLocation(detail.location, summary.location)
+  const country = nativeLocationCountry(detail.location)
+  const location = normalizeLocation(detail.location, summary.location, country)
   const applyUrl = pickCareerPageApplyUrl(detail.job_board_urls, requisitionId)
 
   if (!title || !requisitionId) {
@@ -205,8 +228,8 @@ const normalizeJob = (hit, detailPayload, now) => {
     company: COMPANY,
     department: normalizeWhitespace(detail.department ?? summary.department),
     location,
-    city: deriveCity(location),
-    country: 'India',
+    city: country ? deriveCity(location) : null,
+    country,
     jobId: `${SOURCE}-${requisitionId}`,
     requisitionId: String(requisitionId),
     sourceUrl: applyUrl,
@@ -220,6 +243,12 @@ const normalizeJob = (hit, detailPayload, now) => {
       || (Number.isFinite(Number(hit?.sort?.[0])) ? new Date(Number(hit.sort[0])).toISOString() : null),
     closingDate: null,
     jobDescription: stripTags(detail.description),
+    sourceNativeRecord: structuredClone(detail),
+    sourceNativeListingRecord: structuredClone(summary),
+    sourceCountryScopeUnresolved: country === null,
+    sourceScopeComplete: false,
+    sourceListingComplete: false,
+    lifecycleCleanupAllowed: false,
     source: SOURCE,
     link: applyUrl,
     scrapedAt: now(),
@@ -234,6 +263,7 @@ export const createNestDigitalScraper = ({
     fetchText: suppliedFetchText = defaultFetchText,
     fetchJson: suppliedFetchJson = defaultFetchJson,
     signal,
+    onNativeAudit,
   } = {}) {
     signal?.throwIfAborted()
     const request = async (fetcher, url) => {
@@ -260,11 +290,12 @@ export const createNestDigitalScraper = ({
       throw new Error('NeST Digital verified filter params changed materially')
     }
 
-    const normalizedJobs = []
+    const normalizedJobs = [], nativeSearchModels = []
     const safePageSize = normalizePageSize(pageSize)
 
     for (let page = 1; ; page += 1) {
       const payload = await fetchJson(buildJobsApiUrl({ page, pageSize: safePageSize }))
+      nativeSearchModels.push(structuredClone(payload))
       const hits = extractJobHits(payload)
       const totalHits = Number(payload?.results?.total?.value ?? 0)
 
@@ -295,7 +326,26 @@ export const createNestDigitalScraper = ({
     }
 
     signal?.throwIfAborted()
-    return normalizedJobs
+    const metadataFreeControl = suppliedFetchText !== defaultFetchText || suppliedFetchJson !== defaultFetchJson
+    const audit = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: normalizedJobs.length,
+      observedVacancyCount: normalizedJobs.length, sourceScopeComplete: false, companyGlobalTotal: null,
+      companyIndiaTotal: null, lifecycleCleanupAllowed: false, metadataFreeControl,
+      unknownCountryObservations: normalizedJobs.filter((job) => job.sourceCountryScopeUnresolved).length,
+      countryVerifiedIndiaObservations: normalizedJobs.filter((job) => job.country === 'India').length,
+      nativeSearchModels, records: normalizedJobs.map((job) => ({ jobId: job.jobId, title: job.title,
+        country: job.country, sourceCountryScopeUnresolved: job.sourceCountryScopeUnresolved,
+        originalNativeRecord: job.sourceNativeRecord, originalListingRecord: job.sourceNativeListingRecord })) }
+    attachSourceObservationEvidence(normalizedJobs, audit)
+    Object.defineProperty(normalizedJobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+    try {
+      await onNativeAudit?.(structuredClone(audit))
+    } finally {
+      signal?.throwIfAborted()
+    }
+    return attachInventoryEvidence(normalizedJobs, { status: 'coverage-gap', surface: CAREERS_URL,
+      firstParty: !metadataFreeControl, listingComplete: false, lifecycleCleanupAllowed: false,
+      pagesFetched: nativeSearchModels.length, reportedTotal: null, indiaFacetCount: null,
+      reason: 'native-role-country-required;company-scope-and-complete-inventory-unqualified' })
   },
 })
 

@@ -60,7 +60,7 @@ const wrapApiOnlyFetchError = (url, error) => {
     { cause: error },
   )
 
-  for (const key of ['status', 'abortRetries', 'softFailure', 'upstreamOutage', 'failureKind', 'localTimeout', 'retryDelayMs']) {
+  for (const key of ['status', 'httpStatus', 'accessChallenge', 'requestedUrl', 'responseUrl', 'lifecycleCleanupAllowed', 'sourceScopeComplete', 'abortRetries', 'softFailure', 'upstreamOutage', 'failureKind', 'localTimeout', 'retryDelayMs']) {
     if (error?.[key] != null) {
       wrapped[key] = error[key]
     }

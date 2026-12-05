@@ -1,0 +1,77 @@
+{
+  "reviewedAt": "2026-11-29",
+  "main": "/main-RSV6WOBN.js",
+  "nativeObservationOnly": true,
+  "nativeBoardDeclared": false,
+  "resources": [
+    [
+      "main-RSV6WOBN.js",
+      "146afd9eccfab46e9d0bbab49f1b6d0febebab0e98b967bd28af7313ad591c08"
+    ],
+    [
+      "chunk-6HFMQFXF.js",
+      "d098f76ed7f98783965b1554c6c10f4eca62504ffcafe97c228d2a7f70d535f9"
+    ],
+    [
+      "chunk-4BFEZL3B.js",
+      "7d82cef92fe8b54ce7b65cfbb11922f75c0cc6c860d921b343d8288201fefbca"
+    ],
+    [
+      "chunk-WNY65Y54.js",
+      "a9c7a5e0a2d02a05237237e624b01d727aa4e5665d6c93b12d1a36594e0f77e9"
+    ],
+    [
+      "chunk-SHYBCBAT.js",
+      "246a0c1190dd4b23142fbf995d0399d7bf1d4c81973958cf95bd5a58ef8f3cbf"
+    ],
+    [
+      "chunk-PCTXBGKZ.js",
+      "1a1dedfdf374a5a950c2531b150a1ba350fec418afddcd5770769f1a4292930b"
+    ],
+    [
+      "chunk-3AN6IXSJ.js",
+      "ef541647e4f8688f802007a93b762d00d269b70da23a2b90dbee1b77c08afb78"
+    ],
+    [
+      "chunk-IJ4HZVTD.js",
+      "e63b2d30a978d0ef06dbd187645597762d8236d240bf7c94f6ddd6d1ee54480b"
+    ],
+    [
+      "chunk-DNWKJZCE.js",
+      "a44d67197fe0d2c5e8671897fafa43ead4af09b10c20cdafa512d3ba7b1fbf35"
+    ],
+    [
+      "chunk-FKWO7RQ6.js",
+      "bfeb522cc74e157767c2d10a992e72fadac29994d584c672ad00de9dc4771b86"
+    ],
+    [
+      "chunk-OJWLV3KC.js",
+      "05fa56e2f649be385698e5467ebd1bde16fdef6e56142aae8db0d0c2215a928a"
+    ]
+  ],
+  "activation": {
+    "count": 10,
+    "slots": {
+      "0": 0,
+      "4": 3,
+      "5": 4
+    },
+    "frames": {
+      "0": "fc4cbf6b00f98404545a9cacf9da5401e2613d6fe6865aca8f223049dbbaadd3",
+      "3": "797a183cf35aaf4b223c417d7c635035560425f28e1532f54131ff3408f16044",
+      "4": "fcc97bc58b0f5a1a89f2cb12e01f08a1d786adba483088e507b123f67014f4f2"
+    },
+    "hydrationFrames": {
+      "https://gcore.com/careers": "81483c06775a4242de9617c594f1e60e2631dae64940535a66d78411695f869a",
+      "https://gcore.com/open-positions": "ead9c4bda410c345505a8e8d4300fda4832da51722ada7b4fd9066a7194329b4"
+    },
+    "carriers": {
+      "https://gcore.com/careers": [
+        "7a27bb2a7b87109cf57574d1cb3e1cb0c5f21e8d53630af1b896e2a423c975b0"
+      ],
+      "https://gcore.com/open-positions": [
+        "73bf41464f2beb947f42d86b2ab1a552124d38660ba66cde4c1bd13d2739f50f"
+      ]
+    }
+  }
+}

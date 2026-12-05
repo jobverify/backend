@@ -131,21 +131,19 @@ test('Junglee Games fails closed when the verified grow surface starts exposing 
   )
 })
 
-test('Junglee Games returns [] when the exact-name grow surface is fully unreachable by transport timeout', async () => {
+test('Junglee Games rejects a homepage transport timeout without assuming an empty inventory or reading later routes', async () => {
   const jungleeGames = await loadModule()
   const requestedUrls = []
 
-  const jobs = await jungleeGames.run({
+  const failure = new TypeError('fetch failed | Connect Timeout Error (attempted address: www.jungleegames.com:443, timeout: 10000ms)')
+  await assert.rejects(jungleeGames.run({
     fetchText: async (url) => {
       requestedUrls.push(url)
-      throw new TypeError(`fetch failed | Connect Timeout Error (attempted address: www.jungleegames.com:443, timeout: 10000ms) for ${url}`)
+      throw failure
     },
-  })
+  }), error => error === failure)
 
   assert.deepEqual(requestedUrls, [
     jungleeGames.HOMEPAGE_URL,
-    jungleeGames.GROW_PAGE_URL,
-    jungleeGames.VERIFIED_EMPTY_DEPARTMENT_URL,
   ])
-  assert.deepEqual(jobs, [])
 })

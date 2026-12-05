@@ -4,6 +4,10 @@ import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml
 import { readLiteralModel } from '../../scraper-support/native-sources/literalModel.js'
 
 export const currentEpamProgram = JSON.parse(readFileSync(new URL('./reviewedProgram20261119.json', import.meta.url)))
+const currentEpamPrograms = [
+  { ...currentEpamProgram, buildId: 'q-LgJCy1q4KoyYNU4SRgM' },
+  JSON.parse(readFileSync(new URL('./reviewedProgram20261129.json', import.meta.url))),
+]
 const sha = value => createHash('sha256').update(value).digest('hex')
 const canonical = value => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
   ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item)
@@ -20,6 +24,33 @@ const potentialStyle = node => node.tag === 'style' || node.tag === 'link'
   && (/stylesheet/i.test(node.attrs.rel || '') || node.attrs.as?.toLowerCase() === 'style'
     || /(?:text\/css|\.css(?:[?#]|$))/i.test((node.attrs.type || '') + ' ' + (node.attrs.href || ''))
     || Object.hasOwn(node.attrs, 'onload'))
+
+// Bind a reviewed complete programme to the actual active publication before
+// admitting any of its resource URLs. Mixed or unknown builds remain held.
+export function selectCurrentEpamProgram(html) {
+  const doc = readNativeDocument(html), root = doc.nodes(node => node.tag === 'root')[0]
+  const raw = walk(root), parents = new Map()
+  for (const node of raw) for (const child of node.children) if (typeof child !== 'string') parents.set(child, node)
+  const active = node => {
+    while (node) {
+      if (node.inert || node.nativeTagUnqualified || ['template', 'object', 'svg', 'math', 'noscript'].includes(node.tag)) return false
+      node = parents.get(node)
+    }
+    return true
+  }
+  const apps = raw.filter(node => node.tag === 'script' && /\/pages\/_app-/.test(node.attrs.src || ''))
+  const models = doc.nodes(node => node.tag === 'script' && node.attrs.id === '__NEXT_DATA__'
+    && node.attrs.type === 'application/json')
+  requireProgram(apps.length === 1 && active(apps[0])
+    && models.length === 1, 'native-current-program-declaration-unqualified')
+  const model = readLiteralModel(models[0].raw)
+  requireProgram(model.validJSON && model.rawControlCharacters.length === 0, 'native-current-program-model-unqualified')
+  const profiles = currentEpamPrograms.filter(profile => model.value.buildId === profile.buildId
+    && profile.scriptDeclarations.some(attrs => /\/pages\/_app-/.test(attrs.src || '')
+      && canonical(attrs) === canonical(apps[0].attrs)))
+  requireProgram(profiles.length === 1, 'native-current-program-build-or-app-declaration-unqualified')
+  return profiles[0]
+}
 
 // Exact producer in pinned app module34123 and its date helper21915. The
 // generated one-year validThrough remains raw schema provenance; it is not
@@ -49,6 +80,7 @@ function expectedJobPosting(record) {
 // declared renderer/control prototype; individual native models still need
 // their own complete country, criteria, application-mode and closing proof.
 export function inspectCurrentEpamContext({ html, sourceUrl, nativeRecord }) {
+  const currentEpamProgram = selectCurrentEpamProgram(html)
   const doc = readNativeDocument(html)
   const root = doc.nodes(node => node.tag === 'root')[0]
   const raw = walk(root), parents = new Map()
@@ -159,6 +191,7 @@ export function inspectCurrentEpamContext({ html, sourceUrl, nativeRecord }) {
 }
 
 export async function verifyCurrentEpamProgram({ html, sourceUrl, nativeRecord, read }) {
+  const currentEpamProgram = selectCurrentEpamProgram(html)
   const context = inspectCurrentEpamContext({ html, sourceUrl, nativeRecord })
   for (const file of currentEpamProgram.programAndStyleFiles) {
     const text = await read(file.url, file.mime, 'public-role-program-and-style')

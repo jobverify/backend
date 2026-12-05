@@ -1,9 +1,11 @@
 import {createHash} from 'node:crypto'
 import {parse} from 'acorn'
 import profile from './currentPublicationProfile.json' with {type:'json'}
+import currentProfile from './currentPublication20261129.json' with {type:'json'}
 import {readNativeDocument,activeHead} from '../../scraper-support/utils/activeNativeHtml.js'
 
 const HOME='https://www.techjays.com/',CAREERS=HOME+'careers'
+const reviewedProfiles=[profile,currentProfile]
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const norm=value=>String(value).replace(/\s+/g,' ').trim()
 const requireCurrent=(condition,message)=>{if(!condition)throw new Error('Techjays reviewed current publication: '+message)}
@@ -23,10 +25,10 @@ export const isReviewedCurrentSurface=html=>{
 // model, card filter/map/reveal, application module and all declared CSS/JS.
 // It supplies observations only: unknown role country cannot certify an India
 // inventory, and arbitrary future cohorts or programmes are not admitted.
-const documentEvidence=(page,url)=>{
+const documentEvidence=(page,url,publicationProfile=profile)=>{
  if(page?.status!==200)throw Object.assign(new Error('Techjays reviewed current publication: HTTP '+page?.status+' for '+url),{status:page?.status})
  requireCurrent(page.url===url,'final document identity changed: '+url)
- const expected=profile.documents.find(document=>document.url===url)
+ const expected=publicationProfile.documents.find(document=>document.url===url)
  requireCurrent(expected&&typeof page.html==='string'&&sha(page.html)===expected.sha256,'unreviewed complete original document: '+url)
  const headers=page.responseHeaders??page.headers??{}
  requireCurrent((headers['content-security-policy']??'')===expected.csp
@@ -35,7 +37,7 @@ const documentEvidence=(page,url)=>{
 }
 
 // Decode literal Flight packets as data; never evaluate publisher JavaScript.
-export const readCurrentNativeJobs=html=>{
+export const readCurrentNativeJobs=(html,publicationProfile=profile)=>{
  const doc=readNativeDocument(html),chunks=[]
  for(const script of doc.nodes(node=>node.tag==='script'&&!node.attrs.src&&/self\.__next_f/.test(node.raw??''))){
   const source=script.raw,ast=parse(source,{ecmaVersion:'latest'})
@@ -63,10 +65,13 @@ export const readCurrentNativeJobs=html=>{
  }
  requireCurrent(end>start,'native jobs model is truncated')
  const jobs=JSON.parse(flight.slice(start,end))
- requireCurrent(jobs.length===profile.roles,'native cohort changed')
+ requireCurrent(jobs.length===publicationProfile.roles,'native cohort changed')
  return jobs.map(job=>{
-  requireCurrent(JSON.stringify(Object.keys(job).sort())===JSON.stringify(['id','title','slug','department','location','description','applyUrl','updatedAt'].sort()),'native job schema changed')
+  const expectedKeys=publicationProfile.nativeJobKeys??['id','title','slug','department','location','description','applyUrl','updatedAt']
+  requireCurrent(JSON.stringify(Object.keys(job).sort())===JSON.stringify([...expectedKeys].sort()),'native job schema changed')
   requireCurrent(Number.isSafeInteger(job.id)&&job.id>0&&/^[\w-]+$/.test(job.slug)&&typeof job.title==='string'&&job.title.trim(),'native job identity malformed')
+  if(publicationProfile.nativeRoleIdentity)requireCurrent(publicationProfile.nativeRoleIdentity.some(identity=>
+   identity.id===job.id&&identity.title===job.title&&identity.slug===job.slug&&identity.publicToken===job.publicToken),'native identity tuple changed')
   requireCurrent(job.location===null&&job.department===null,'unreviewed native country or department model')
   requireCurrent(/^\$[\da-f]+$/.test(job.description),'native description reference changed')
   const marker=job.description.slice(1)+':T',at=flight.indexOf(marker)
@@ -75,7 +80,8 @@ export const readCurrentNativeJobs=html=>{
   requireCurrent(Number.isSafeInteger(length)&&length>0&&length<1024*1024,'native full description byte length invalid')
   const bytes=Buffer.from(flight.slice(comma+1),'utf8').subarray(0,length),description=bytes.toString('utf8')
   requireCurrent(Buffer.byteLength(description)===length&&!description.includes('\uFFFD'),'native full description truncated')
-  requireCurrent(job.applyUrl==='https://hireflow.techjays.com/apply/'+job.slug,'native application identity changed')
+  const publicIdentity=job.publicToken??job.slug
+  requireCurrent(typeof publicIdentity==='string'&&/^[\w-]+$/.test(publicIdentity)&&job.applyUrl==='https://hireflow.techjays.com/apply/'+publicIdentity,'native application identity changed')
   return{...job,description}
  })
 }
@@ -87,6 +93,9 @@ export const readCurrentNativeRole=(page,job)=>{
  const schemas=doc.nodes(n=>n.tag==='script'&&n.attrs.type==='application/ld+json').map(n=>JSON.parse(n.raw))
  const schema=one(schemas.filter(value=>value['@type']==='JobPosting'),'native JobPosting')
  const sourceUrl=CAREERS+'/'+job.slug,jobDescription=doc.text(description)
+ const publicIdentity=job.publicToken??job.slug
+ requireCurrent(typeof publicIdentity==='string'&&/^[\w-]+$/.test(publicIdentity)
+  &&job.applyUrl==='https://hireflow.techjays.com/apply/'+publicIdentity,'native application identity changed')
  requireCurrent(title===job.title&&schema.title===job.title&&schema.url===sourceUrl,'title or canonical native role identity changed')
  requireCurrent(schema.hiringOrganization?.name==='Techjays'&&schema.hiringOrganization?.url===HOME
   &&schema.hiringOrganization?.['@id']===HOME+'#organization'&&schema.identifier?.name==='Techjays'
@@ -101,7 +110,7 @@ export const readCurrentNativeRole=(page,job)=>{
  requireCurrent(sourceDescription&&description.sourceCloseStart>description.sourceOpenEnd,'full original criteria HTML unavailable')
  const experience=jobDescription.match(/\b(\d+)\s*\+\s*years?\b/i)
  return{source:'techjays',company:'Techjays',companyDomain:'techjays.com',companyCareerPage:CAREERS,
-  jobId:job.slug,requisitionId:String(job.id),title:job.title,sourceUrl,applyUrl:job.applyUrl,link:job.applyUrl,
+  jobId:publicIdentity,requisitionId:String(job.id),title:job.title,sourceUrl,applyUrl:job.applyUrl,link:job.applyUrl,
   country:null,city:null,location:null,remoteStatus:null,postingDate:schema.datePosted,datePosted:schema.datePosted,
   updatedAt:job.updatedAt,jobDescription,sourceDescription,sourceDescriptionRaw:schema.description,
   experienceRequired:experience?experience[1]+'+ years':null,requiredSkills:[],publicExperienceChecked:!experience,
@@ -109,33 +118,38 @@ export const readCurrentNativeRole=(page,job)=>{
 }
 
 export const readReviewedCurrentPublication=async({homepage,careers,fetchPage,signal,onDiagnostic})=>{
- const records=[],publications=[homepage,careers],evidence={source:'techjays',profile:profile.profile,completeInventory:false,boardInventoryComplete:false,
+ // Bind one complete document/asset cohort for the whole opening/closing read.
+ // A known document from another reviewed deployment is not an alternative.
+ const matches=(candidate,page,url)=>typeof page.html==='string'&&candidate.documents.some(document=>document.url===url&&document.sha256===sha(page.html))
+ const publicationProfile=reviewedProfiles.find(candidate=>matches(candidate,homepage,HOME)&&matches(candidate,careers,CAREERS))
+  ??reviewedProfiles.find(candidate=>matches(candidate,homepage,HOME))??profile
+ const records=[],publications=[homepage,careers],evidence={source:'techjays',profile:publicationProfile.profile,completeInventory:false,boardInventoryComplete:false,
   companyScopeComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,records,documents:[],assets:[]}
  const read=async url=>{signal?.throwIfAborted();const page=await fetchPage(url);signal?.throwIfAborted();return page}
  try{
-  for(const page of publications)evidence.documents.push(documentEvidence(page,page===homepage?HOME:CAREERS))
-  const models=readCurrentNativeJobs(careers.html)
+  for(const page of publications)evidence.documents.push(documentEvidence(page,page===homepage?HOME:CAREERS,publicationProfile))
+  const models=readCurrentNativeJobs(careers.html,publicationProfile)
   const board=readNativeDocument(careers.html),cards=board.nodes(n=>n.tag==='a'&&board.hasClass(n,'careers-job-card'))
   requireCurrent(cards.length===models.length&&new Set(cards.map(n=>n.attrs.href)).size===models.length,'not every advertised card was reconciled')
   for(const model of models){
    const card=one(cards.filter(n=>n.attrs.href==='/careers/'+model.slug),'native card for role')
    requireCurrent(board.text(one(board.nodes(n=>n.tag==='h3',card),'card title'))===model.title,'card/model title mismatch')
    const url=CAREERS+'/'+model.slug,page=await read(url)
-   evidence.documents.push(documentEvidence(page,url));publications.push(page);records.push(readCurrentNativeRole(page,model))
+   evidence.documents.push(documentEvidence(page,url,publicationProfile));publications.push(page);records.push(readCurrentNativeRole(page,model))
   }
   const declared=new Set()
   for(const page of publications)for(const node of flatten(readNativeDocument(page.html).nodes(n=>n.tag==='root')[0])){
    const value=node.tag==='script'?node.attrs.src:node.tag==='link'&&node.attrs.rel==='stylesheet'?node.attrs.href:null
    if(value)declared.add(new URL(value,page.url).href)
   }
-  requireCurrent(declared.size===profile.assets.length&&profile.assets.every(asset=>declared.has(asset.url)),'declared complete stylesheet/client cohort changed')
-  for(const asset of profile.assets){
+  requireCurrent(declared.size===publicationProfile.assets.length&&publicationProfile.assets.every(asset=>declared.has(asset.url)),'declared complete stylesheet/client cohort changed')
+  for(const asset of publicationProfile.assets){
    const response=await read(asset.url)
    if(response?.status!==200)throw Object.assign(new Error('Techjays reviewed current publication: declared stylesheet/client HTTP '+response?.status+' for '+asset.url),{status:response?.status})
    requireCurrent(response?.status===200&&response.url===asset.url&&sha(response.html)===asset.sha256,'declared stylesheet/client HTTP, identity or original body changed: '+asset.url)
    evidence.assets.push({url:asset.url,sha256:asset.sha256})
   }
-  for(const document of evidence.documents)documentEvidence(await read(document.url),document.url)
+  for(const document of evidence.documents)documentEvidence(await read(document.url),document.url,publicationProfile)
   evidence.boardInventoryComplete=true
   const diagnostic={source:'techjays',code:'incomplete_location_scope',unknownJobs:records,
    message:records.length+' public Techjays roles have no verified role location; publishing 0 verified India roles while preserving prior vacancies.'}

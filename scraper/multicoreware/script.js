@@ -2,6 +2,8 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -100,6 +102,31 @@ const isIndiaJob = (record = {}) => /india/i.test(normalizeWhitespace(record.Cou
 
 const isPublishedRecord = (record = {}) => record.Publish !== false
 
+const isActivePublicVerificationPage = (html) => {
+  try {
+    const doc = readNativeDocument(html), head = activeHead(html)
+    if (head.titles.length !== 1 || head.titles[0] !== 'Bot Verification') return false
+    const forms = doc.nodes(node => node.tag === 'form' && node.attrs.id === 'lsrecaptcha-form')
+    return forms.length === 1 && forms[0].attrs.method === 'POST'
+      && forms[0].attrs.action === '/.lsrecap/recaptcha?'
+      && doc.nodes(node => node.tag === 'altcha-widget' && node.attrs.id === 'altcha'
+        && node.attrs.challengeurl === '/.lsrecap/recaptcha', forms[0]).length === 1
+  } catch { return false }
+}
+
+const publicFailure = (url, status, responseUrl, challenge = false) => Object.assign(
+  new Error(challenge ? `Multicoreware public verification challenge for ${url}` : `HTTP ${status} for ${url}`),
+  { code: challenge ? 'MULTICOREWARE_PUBLIC_CHALLENGE' : 'MULTICOREWARE_PUBLIC_HTTP',
+    status, httpStatus: status, requestedUrl: url, responseUrl,
+    abortRetries: true, softFailure: true, upstreamOutage: true,
+    failureKind: challenge || [401, 403, 407, 429].includes(status) ? 'public_access_denied' : 'upstream_http_error',
+    sourceScopeComplete: false, lifecycleCleanupAllowed: false },
+)
+
+const assertNotPublicVerification = (html, url, status = null, responseUrl = null) => {
+  if (isActivePublicVerificationPage(html)) throw publicFailure(url, status, responseUrl, true)
+}
+
 export const extractIndiaJobs = (payload) =>
   (Array.isArray(payload?.data) ? payload.data : [])
     .filter((record) => isPublishedRecord(record) && isIndiaJob(record))
@@ -144,8 +171,14 @@ const defaultFetchText = async (url) => {
     },
   })
 
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.text()
+  if (!response.ok) {
+    const error = publicFailure(url, response.status, response.url || null)
+    await disposeResponseBody(response, { bestEffort: true })
+    throw error
+  }
+  const html = await response.text()
+  assertNotPublicVerification(html, url, response.status, response.url || null)
+  return html
 }
 
 const defaultFetchJson = async (url) => {
@@ -169,16 +202,19 @@ export const createMulticorewareScraper = ({
     now = () => new Date().toISOString(),
   } = {}) {
     const homepageHtml = await fetchText(HOMEPAGE_URL)
+    assertNotPublicVerification(homepageHtml, HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Response is not the verified official Multicoreware homepage')
     }
 
     const careersPageHtml = await fetchText(CAREERS_PAGE_URL)
+    assertNotPublicVerification(careersPageHtml, CAREERS_PAGE_URL)
     if (!hasOfficialCareersPageSignal(careersPageHtml)) {
       throw new Error('Response is not the verified official Multicoreware careers page')
     }
 
     const portalHtml = await fetchText(CAREERS_PORTAL_URL)
+    assertNotPublicVerification(portalHtml, CAREERS_PORTAL_URL)
     if (!hasOfficialPortalSignal(portalHtml)) {
       throw new Error('Response is not the verified official Multicoreware careers portal')
     }

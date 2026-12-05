@@ -1,10 +1,11 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { buildHttpError } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { describeDepartmentIntake } from './currentIntake.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const config = loadConfig(currentDir)
 
 export const CAREER_PAGE_URL = 'https://goldisolar.com/career/'
 const DEFAULT_LOCATION = 'Surat, Gujarat, India'
@@ -80,6 +81,7 @@ const parseDepartmentRow = (value) => {
 
 const extractCity = (location) => normalizeWhitespace(location)?.split(',')[0]?.trim() || null
 
+// Historical pure parser only; current collection retains department categories without creating jobs.
 export const extractSearchResults = (html) => {
   const intro = extractIntroText(html)
 
@@ -118,7 +120,7 @@ export const extractSearchResults = (html) => {
 const defaultFetchText = async (url, { signal } = {}) => {
   signal?.throwIfAborted()
   const response = await fetch(url, {
-    signal,
+    signal: signal ?? AbortSignal.timeout(15000),
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -127,46 +129,52 @@ const defaultFetchText = async (url, { signal } = {}) => {
 
   signal?.throwIfAborted()
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+    const error = buildHttpError(response, url)
+    try { await disposeResponseBody(response, { bestEffort: true }) } finally { signal?.throwIfAborted() }
+    throw error
   }
 
   return response.text()
 }
 
-export const createGoldiSolarScraper = ({
-  maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
-} = {}) => ({
+export const createGoldiSolarScraper = () => ({
   async run(options = {}) {
-    options.signal?.throwIfAborted()
-    const fetchText = options.fetchText || defaultFetchText
-    let html
-    try { html = await fetchText(buildSearchUrl(), { signal: options.signal }) }
-    catch (error) { options.signal?.throwIfAborted(); throw error }
-    options.signal?.throwIfAborted()
+    const signal = options.signal
+    try {
+      signal?.throwIfAborted()
+      const fetchText = options.fetchText || defaultFetchText
+      let html
+      try { html = await fetchText(buildSearchUrl(), { signal: signal }) }
+      catch (error) { signal?.throwIfAborted(); throw error }
+      signal?.throwIfAborted()
+      if (html !== null && typeof html === 'object') {
+        const status = html.status
+        if (Number.isInteger(status) && status !== 200) throw buildHttpError({ status, url: null }, CAREER_PAGE_URL)
+        html = html.html
+      }
+      if (typeof html !== 'string') throw new Error('Goldi Solar incomplete native HTML')
 
-    if (/Password Protect WordPress plugin/i.test(html)
-      && /<input\b[^>]*type=["']password["']/i.test(html)) {
-      throw Object.assign(new Error('Goldi Solar public careers inventory is unavailable: the first-party page is password-protected'), {
-        code: 'GOLDISOLAR_INVENTORY_UNAVAILABLE',
-        softFailure: true,
-        failureKind: 'upstream_inventory_unavailable',
-        abortRetries: true,
+      if (/Password Protect WordPress plugin/i.test(html)
+        && /<input\b[^>]*type=["']password["']/i.test(html)) {
+        throw Object.assign(new Error('Goldi Solar public careers inventory is unavailable: the first-party page is password-protected'), {
+          code: 'GOLDISOLAR_INVENTORY_UNAVAILABLE',
+          softFailure: true,
+          failureKind: 'upstream_inventory_unavailable',
+          abortRetries: true,
+        })
+      }
+
+      if (!pageIndicatesApplyForm(html)) {
+        throw new Error('Goldi Solar careers page no longer exposes the expected application form signal')
+      }
+
+      const nativeCollectionEvidence = describeDepartmentIntake(html)
+      throw Object.assign(new Error('Goldi Solar inventory unavailable: department eligibility and a generic applicant form do not establish vacancies or an empty inventory'), {
+        code: 'GOLDISOLAR_NATIVE_INTAKE_UNAVAILABLE', source: 'goldisolar', failureKind: 'source_inventory_unavailable',
+        softFailure: true, upstreamOutage: false, abortRetries: true, sourceScopeComplete: false, sourceListingComplete: false,
+        lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null, nativeCollectionEvidence,
       })
-    }
-
-    if (!pageIndicatesApplyForm(html)) {
-      throw new Error('Goldi Solar careers page no longer exposes the expected application form signal')
-    }
-
-    const jobs = extractSearchResults(html)
-    const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
-
-    return selectedJobs.map((job) => ({
-      ...job,
-      source: 'goldisolar',
-      link: job.applyUrl || job.sourceUrl,
-      scrapedAt: new Date().toISOString(),
-    }))
+    } finally { signal?.throwIfAborted() }
   },
 })
 

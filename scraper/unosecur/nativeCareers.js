@@ -22,7 +22,7 @@ export async function runUnosecurNative(options={}){
  const complete=async()=>{
   const result=finish();options.signal?.throwIfAborted()
   if(options.onAudit){let abort;const cancelled=new Promise((_,reject)=>{abort=()=>reject(options.signal.reason);options.signal?.addEventListener('abort',abort,{once:true})})
-   try{await Promise.race([Promise.resolve().then(()=>options.onAudit(result[Symbol.for('jobverify.verified-recruitment-observations')])),cancelled])}finally{options.signal?.removeEventListener('abort',abort)}}
+   try{await Promise.race([Promise.resolve().then(()=>options.onAudit(structuredClone(result[Symbol.for('jobverify.verified-recruitment-observations')]))),cancelled])}finally{options.signal?.removeEventListener('abort',abort)}}
   options.signal?.throwIfAborted()
   if(failure&&!jobs.length)throw Object.assign(failure,{recruitmentObservations:result[Symbol.for('jobverify.verified-recruitment-observations')],inventoryEvidence:readInventoryEvidence(result)})
   return result

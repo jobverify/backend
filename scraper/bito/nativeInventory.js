@@ -3,6 +3,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { readNativeDocument, extractActiveDescription, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { withCallerSignal } from '../abmknowledgeware/publicIntake.js'
 const C = 'https://bito.ai/careers/', B = 'https://bito.freshteam.com', F = B + '/hire/widgets/jobs.json'
 const W = 'https://s3.amazonaws.com/files.freshteam.com/production/98462/attachments/6016898292/original/6000034511_widget.js?1733908707'
 const J = 'https://assets1.freshteam.com/assets/job_widget.js'
@@ -209,10 +210,14 @@ export const createBitoNativeInventory = (defaults = {}) => ({ async run(options
   const pageAt = async (url, kind) => {
     signal?.throwIfAborted()
     const origin = new URL(url).origin, wait = Math.max(0, interval - (Date.now() - (lastRequest.get(origin) || 0)))
-    if (wait) await pause(wait, undefined, { signal })
+    if (wait) {
+      try { await pause(wait, undefined, { signal }) }
+      catch (error) { signal?.throwIfAborted(); throw error }
+    }
     signal?.throwIfAborted(); lastRequest.set(origin, Date.now())
-    const response = await load(url, { method: 'GET', headers: { Accept: kind === 'json' ? 'application/json' : kind === 'js' ? 'application/javascript' : 'text/html' },
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000) })
+    const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000)
+    const response = await withCallerSignal(() => load(url, { method: 'GET', headers: { Accept: kind === 'json' ? 'application/json' : kind === 'js' ? 'application/javascript' : 'text/html' },
+      signal: requestSignal }), [requestSignal])
     signal?.throwIfAborted(); requests++
     if (response?.status !== 200) { const error = new Error('Bito public HTTP ' + response?.status); error.status = response?.status; error.abortRetries = true; throw error }
     valid(response.url === url && typeof response.body === 'string' && Buffer.byteLength(response.body) <= 8 * 1024 * 1024, 'public response identity or size changed')
@@ -240,10 +245,10 @@ export const createBitoNativeInventory = (defaults = {}) => ({ async run(options
   if (selected.length !== healthy.length) reasons.add('source-job-limit')
   const complete = reasons.size === 0, at = now()
   for (const row of selected) { delete row.safe; Object.assign(row, { scrapedAt: at, companyCareerPage: C, companyDomain: 'bito.ai', atsPlatform: 'freshteam', sourceListingComplete: complete, sourceScopeComplete: complete, lifecycleCleanupAllowed: complete }) }
-  await settings.onAudit?.({ nativeTotal: initial.rows.size, closingNativeTotal: closing.rows.size, complete, requests, reasons: [...reasons],
+  await withCallerSignal(() => settings.onAudit?.({ nativeTotal: initial.rows.size, closingNativeTotal: closing.rows.size, complete, requests, reasons: [...reasons],
     roleDocuments: [...initial.details.values()].map(row => ({ id: row.jobId, title: row.title, fullDescription: row.sourceDetailComplete, descriptionCharacters: row.jobDescription?.length || 0,
-      workCountries: row.sourceNativeCountryEvidence.workCountries, structuredCountries: row.sourceNativeCountryEvidence.structuredCountries, nativeDates: row.sourceNativeDates, sourceUrl: row.sourceUrl })) })
+      workCountries: row.sourceNativeCountryEvidence.workCountries, structuredCountries: row.sourceNativeCountryEvidence.structuredCountries, nativeDates: row.sourceNativeDates, sourceUrl: row.sourceUrl })) }), signal)
   return attachInventoryEvidence(selected, { status: complete ? initial.rows.size ? 'complete-inventory' : 'verified-empty' : 'discovery-only', firstParty: true, surface: C,
-    listingComplete: complete, pagesFetched: requests, reportedTotal: complete ? initial.rows.size : null, indiaFacetCount: complete ? healthy.length : null, verifiedAt: at,
+    listingComplete: complete, ...(complete ? {} : { lifecycleCleanupAllowed: false }), pagesFetched: requests, reportedTotal: complete ? initial.rows.size : null, indiaFacetCount: complete ? healthy.length : null, verifiedAt: at,
     reason: complete ? 'bito-complete-native-feed-and-role-documents-reconciled' : 'bito-native-incomplete:' + [...reasons].join(';') })
 } })

@@ -1,4 +1,6 @@
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { readCurrentEmployerRoute } from './currentEmployerRoute.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -41,38 +43,57 @@ const BUNDLE_REQUIRED_PATTERNS = [
   /from\s*:\s*["']\/privacy-policy["']\s*,\s*to\s*:\s*["']\/legal\/privacy["']\s*,\s*action\s*:\s*["']301["']/i,
 ]
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    headers: {
-      location: response.headers.get('location'),
-    },
-    html: await response.text(),
+const bounded = (operation, signal, discardLate) => new Promise((resolve, reject) => {
+  let settled = false
+  const discard = value => { if (discardLate) Promise.resolve().then(() => discardLate(value)).catch(() => {}) }
+  const finish = (failed, value) => {
+    if (settled) { if (!failed) discard(value); return }
+    settled = true
+    signal.removeEventListener('abort', abort)
+    if (signal.aborted) { if (!failed) discard(value); reject(signal.reason) }
+    else if (failed) reject(value)
+    else resolve(value)
   }
+  const abort = () => finish(true, signal.reason)
+  if (signal.aborted) return abort()
+  signal.addEventListener('abort', abort, { once: true })
+  Promise.resolve().then(() => { signal.throwIfAborted(); return operation() }).then(value => finish(false, value), error => finish(true, error))
+})
+
+const checkPublicStatus = (page, requestedUrl) => {
+  if (Number.isInteger(page?.status) && page.status >= 100 && page.status <= 599 && page.status !== 200) {
+    throw Object.assign(Error(`KodNest public HTTP ${page.status} for ${requestedUrl}`), {
+      code: 'KODNEST_PUBLIC_HTTP', status: page.status, httpStatus: page.status,
+      requestedUrl, responseUrl: page.url || null, abortRetries: true, softFailure: true, upstreamOutage: true,
+      failureKind: [401, 403, 407, 429].includes(page.status) ? 'public_access_denied' : 'upstream_http_error',
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    })
+  }
+  return page
 }
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/javascript,text/javascript,text/plain;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+const defaultRead = async (url, { signal: caller, withMetadata = false } = {}, javascript = false) => {
+  const signal = caller ? AbortSignal.any([caller, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)
+  signal.throwIfAborted()
+  const response = await bounded(() => fetch(url, {
+    method: 'GET', redirect: 'follow', signal,
+    headers: { 'User-Agent': USER_AGENT, Accept: javascript
+      ? 'application/javascript,text/javascript,text/plain;q=0.9,*/*;q=0.8'
+      : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+  }), signal, response => disposeResponseBody(response, { bestEffort: true }))
+  try {
+    checkPublicStatus(response, url)
+    const text = await bounded(() => response.text(), signal)
+    signal.throwIfAborted()
+    if (javascript) return withMetadata ? { text, status: response.status, url: response.url, contentType: response.headers?.get?.('content-type') || null } : text
+    return { status: response.status, url: response.url, headers: { location: response.headers?.get?.('location') }, html: text }
+  } catch (error) {
+    try { await disposeResponseBody(response, { bestEffort: true }) } finally { signal.throwIfAborted() }
+    throw error
   }
-
-  return response.text()
 }
+const defaultFetchPage = (url, options) => defaultRead(url, options)
+const defaultFetchText = (url, options) => defaultRead(url, options, true)
 
 export const extractBundleAssetPath = (html) => {
   const match = String(html ?? '').match(
@@ -194,12 +215,42 @@ const readPublicCareers = async ({ config, bundleAssetPath, fetchPage, fetchText
 }
 
 export const createKodNestScraper = ({ now = () => new Date().toISOString(), pageSize = 100, maxPages = 25 } = {}) => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-  } = {}) {
+  async run(options = {}) {
+    const caller = options.signal
+    caller?.throwIfAborted()
+    const checked = operation => { caller?.throwIfAborted(); try { return operation() } finally { caller?.throwIfAborted() } }
+    const timeoutMs = checked(() => options.timeoutMs ?? 60000)
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 300000) throw Error('KodNest invalid bounded source deadline')
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(Error('KodNest bounded source deadline exceeded')), timeoutMs)
+    const signal = caller ? AbortSignal.any([caller, controller.signal]) : controller.signal
+    try {
+    const pageReader = checked(() => options.fetchPage ?? defaultFetchPage)
+    const textReader = checked(() => options.fetchText ?? defaultFetchText)
+    const jsonReader = checked(() => options.fetchJson ?? defaultFetchJson)
+    const fetchPage = async url => checkPublicStatus(await bounded(() => Reflect.apply(pageReader, undefined, [url, { signal }]), signal), url)
+    const fetchText = async (url, extra = {}) => {
+      const value = await bounded(() => Reflect.apply(textReader, undefined, [url, { ...extra, signal }]), signal)
+      if (value && typeof value === 'object') checkPublicStatus(value, url)
+      return value
+    }
+    const fetchJson = (url, extra = {}) => bounded(() => Reflect.apply(jsonReader, undefined, [url, { ...extra, signal }]), signal)
+    const observedNow = () => checked(() => now())
     const homepage = await fetchPage(HOMEPAGE_URL)
+    const currentAudit = await readCurrentEmployerRoute({ homepage, fetchPage, fetchText, now: observedNow, signal, metadataFreeControl: textReader !== defaultFetchText })
+    if (currentAudit) {
+      const observer = checked(() => options.onNativeAudit)
+      if (observer !== undefined && observer !== null) {
+        const clone = structuredClone(currentAudit)
+        signal.throwIfAborted()
+        await bounded(() => Reflect.apply(observer, undefined, [clone]), signal)
+      }
+      signal.throwIfAborted()
+      throw Object.assign(Error('KodNest current employer careers route is retired to the homepage; company openings remain unavailable'), {
+        code: 'KODNEST_EMPLOYER_CAREERS_UNAVAILABLE', failureKind: 'inventory_unavailable',
+        softFailure: true, upstreamOutage: false, abortRetries: true,
+        sourceScopeComplete: false, lifecycleCleanupAllowed: false, nativeCollectionEvidence: currentAudit,
+      })
+    }
 
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('KodNest verified official homepage no longer matches the known public surface')
@@ -218,7 +269,7 @@ export const createKodNestScraper = ({ now = () => new Date().toISOString(), pag
     const bundleText = await fetchText(bundleUrl)
     const publicCareersConfig = extractPublicCareersConfig(bundleText)
     if (publicCareersConfig) {
-      return readPublicCareers({ config: publicCareersConfig, bundleAssetPath, fetchPage, fetchText, fetchJson, now, pageSize, maxPages })
+      return await readPublicCareers({ config: publicCareersConfig, bundleAssetPath, fetchPage, fetchText, fetchJson, now: observedNow, pageSize, maxPages })
     }
     if (!hasVerifiedBundleSignal(bundleText)) {
       throw new Error('KodNest client bundle changed materially or no longer confirms the verified no-careers route contract')
@@ -233,6 +284,7 @@ export const createKodNestScraper = ({ now = () => new Date().toISOString(), pag
     }
 
     return []
+    } finally { clearTimeout(timer); caller?.throwIfAborted() }
   },
 })
 

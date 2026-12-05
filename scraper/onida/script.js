@@ -2,8 +2,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { withRetry } from '../../scraper-support/utils/retry.js'
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { ONIDA_CATALOG } from './catalog.js'
+import { runCurrentOnida, legacyOnidaDiscovery } from './currentPublisher20261129.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -143,7 +145,10 @@ export const isVerifiedMissingCareersRoute = (page = {}) => {
 }
 
 export const createOnidaScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    options.signal?.throwIfAborted()
+    if (typeof options.fetchPage !== 'function') return runCurrentOnida(options)
+    const { fetchPage = defaultFetchPage } = options
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Onida homepage no longer matches the verified first-party surface')
@@ -161,20 +166,24 @@ export const createOnidaScraper = () => ({
       }
     }
 
-    return []
+    return legacyOnidaDiscovery()
   },
 })
 
 export const run = async (options = {}) => createOnidaScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
   const isDryRun = process.argv.includes('--dry-run')
   const jobs = await run()
 
   if (isDryRun) {
+    const { saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
+  } else if (readInventoryEvidence(jobs)?.listingComplete !== true) {
+    console.error('Onida publisher discovery does not establish qualified vacancy inventory')
+    process.exitCode = 1
   } else {
+    const { saveToDB } = await import('../../scraper-support/utils/saveToDB.js')
     await saveToDB(jobs, SOURCE)
   }
 }

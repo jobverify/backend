@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isIP } from 'node:net'
 import {
   DEFAULT_DNS_LOOKUP_TIMEOUT_MS,
   resolveHostAddressesWithTimeout,
@@ -55,7 +56,7 @@ export const PROVIDER_METADATA = {
   atsPlatform: 'official-company-site-unresolved',
   paginationStrategy: 'dns-resolution-check',
   extractionStrategy:
-    'verified-dsqsoftware-and-dsqworld-first-party-hosts-unresolved-return-empty-until-official-surface-exists',
+    'verified-configured-host-resolution+unavailable-dns-is-not-empty-inventory+fail-closed-until-official-surface-reviewed',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
 }
@@ -77,16 +78,28 @@ export const resolveHosts = async (
 })
 
 export const createDsqSoftwareScraper = () => ({
-  async run({ resolveHosts: overrideResolveHosts = resolveHosts } = {}) {
-    const addresses = await overrideResolveHosts(CANDIDATE_FIRST_PARTY_HOSTS)
-
-    if (hasResolvableFirstPartyHost(addresses)) {
-      throw new Error(
-        'DSQ Software verified unresolved first-party surface changed; the first-party hosts now resolve and the official careers surface must be re-verified before trusting []',
-      )
-    }
-
-    return []
+  async run(options = {}) {
+    const signal = options.signal
+    try {
+      signal?.throwIfAborted()
+      const { resolveHosts: overrideResolveHosts = resolveHosts } = options
+      const addresses = await overrideResolveHosts(CANDIDATE_FIRST_PARTY_HOSTS)
+      signal?.throwIfAborted()
+      if (!Array.isArray(addresses) || addresses.some(value => typeof value !== 'string' || !isIP(value))) {
+        throw new Error('DSQ Software DNS result contract changed; native address model unavailable')
+      }
+      if (hasResolvableFirstPartyHost(addresses)) {
+        throw new Error(
+          'DSQ Software verified unresolved first-party surface changed; the first-party hosts now resolve and the official careers surface must be re-verified before trusting []',
+        )
+      }
+      throw Object.assign(new Error('DSQ Software configured DNS surfaces are unavailable; employer vacancy inventory is unknown'), {
+        name: 'DsqSoftwareDnsUnavailableError', code: 'DSQ_SOFTWARE_DNS_UNAVAILABLE', source: SOURCE,
+        failureKind: 'network_or_timeout', softFailure: true, upstreamOutage: true, abortRetries: true,
+        sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+        companyIndiaTotal: null, companyGlobalTotal: null,
+      })
+    } finally { signal?.throwIfAborted() }
   },
 })
 

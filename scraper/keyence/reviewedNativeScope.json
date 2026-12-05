@@ -399,6 +399,18 @@
       "rendererSha256": "2280857a4dc8b6cd2f901e6555bd22eee6dd8eb7063a62bdb5427b7d570b4ea7",
       "rendererReview": "Prior renderer pin deliberately retained. The current whole shell and its other executable/verification contexts remain unqualified; source completeness and lifecycle cleanup must stay held.",
       "clientReview": "Exact current full client fetched from this employer-declared native origin. All eight reviewed company/group/listing/detail read and transform methods preserve complete structural AST after minifier-local identifier renaming; member/property names, literals, operators and operations remain exact. Full source bodies/AST hashes retained in batch-darwinbox-current/client-method-review.json.gz. No native schema, employer, country, full criteria, application or closing guard is relaxed."
+    },
+    {
+      "reviewedAt": "2026-11-29",
+      "clientUrl": "https://keyence.darwinbox.in/ms/candidatev2/main.ff6ebae425393f3c.js",
+      "clientSha256": "0f7764e2515faf0e7719a1cee1dda973885744a9b1fb6a2dd66bda364fe7d22b",
+      "apiContract": "candidate-v2-post-alljobs-v1",
+      "rendererSha256": "2280857a4dc8b6cd2f901e6555bd22eee6dd8eb7063a62bdb5427b7d570b4ea7",
+      "rendererReview": "Prior renderer pin deliberately retained. The current whole shell, additional scripts, forms, verification, account/application and hiring contexts remain unqualified; source completeness and lifecycle cleanup stay held.",
+      "clientReview": "Complete188-module programme reviewed:187 complete factories retain resolved-local-binding structural AST; module6211 changes only logoutFromAllDevices account mutation to logout plus error handling. No account/application method is executed or qualified. All8 complete native read/transform methods and their lexical owners retain exact binding-aware AST and native endpoints. Existing employer/country/schema/criteria/visibility/publication/closing checks remain unchanged.",
+      "evidence": "scraper/keyence/test-data/current-client-20261129.json.gz",
+      "reviewEvidence": "output/scraper-repairs-20261129-continued/continued-native-boards/keyence/whole-programme-review.json",
+      "readContractEvidence": "output/scraper-repairs-20261129-continued/continued-native-boards/keyence/read-contract-comparison.json.gz"
     }
   ]
 }

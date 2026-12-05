@@ -214,6 +214,12 @@ const loadNeysaModule = async () => {
   }
 }
 
+const nativeJobFields = job => Object.fromEntries([
+  'title', 'company', 'department', 'location', 'city', 'country', 'jobId', 'requisitionId',
+  'sourceUrl', 'applyUrl', 'employmentType', 'experienceRequired', 'minimumQualification',
+  'preferredQualification', 'requiredSkills', 'postingDate', 'closingDate', 'jobDescription', 'remoteStatus',
+].map(key => [key, job[key]]))
+
 test('Neysa verifies the official careers page and same-domain job openings signals', async () => {
   const neysa = await loadNeysaModule()
 
@@ -251,49 +257,54 @@ test('Neysa extracts live job cards and enriches them from detail pages', async 
         title: 'Backend Engineer',
         department: 'Engineering',
         experienceRequired: '5-7 years',
-        location: 'Mumbai, India',
+        location: 'Mumbai',
         detailUrl: 'https://neysa.ai/careers/job-openings/backend-engineer/',
       },
       {
         title: 'Threat Detection Engineer - Cybersecurity',
         department: 'Engineering',
         experienceRequired: '3-5 years',
-        location: 'Chennai, India',
+        location: 'Chennai',
         detailUrl: 'https://neysa.ai/careers/job-openings/threat-detection-engineer-cybersecurity/',
       },
       {
         title: 'Legal Counsel',
         department: 'Finance & Procurement',
         experienceRequired: '2-5 years',
-        location: 'Mumbai, India',
+        location: 'Mumbai',
         detailUrl: 'https://neysa.ai/careers/job-openings/legal-counsel/',
       },
     ],
   )
 
   const backendJob = neysa.extractJobDetail(backendDetailHtml, listings[0])
-  assert.deepEqual(backendJob, {
+  assert.deepEqual(nativeJobFields(backendJob), {
     title: 'Backend Engineer',
     company: 'Neysa',
     department: 'Engineering',
-    location: 'Mumbai, India',
-    city: 'Mumbai',
-    country: 'India',
+    location: 'Mumbai',
+    city: null,
+    country: null,
     jobId: 'backend-engineer',
-    requisitionId: 'backend-engineer',
+    requisitionId: null,
     sourceUrl: 'https://neysa.ai/careers/job-openings/backend-engineer/',
-    applyUrl: 'https://neysa.ai/careers/job-openings/backend-engineer/',
+    applyUrl: null,
     employmentType: null,
     experienceRequired: '5-7 years',
     minimumQualification: null,
     preferredQualification: null,
     requiredSkills: [],
-    postingDate: '2026-07-04',
+    postingDate: null,
     closingDate: null,
     jobDescription:
       'Position - Backend Engineer Experience: 5 to 7 years Primary Focus: Backend development, bug fixing, API/microservice development, production support Project: Overwatch, a NestJS/Nx monorepo with gRPC-based backend microservices Role Summary Build and support backend microservices for Neysa cloud products. Key Responsibilities Develop backend APIs and microservices. Support production systems and bug fixes.',
-    remoteStatus: 'On-site',
+    remoteStatus: null,
   })
+  assert.equal(backendJob.sourceDetailComplete, false)
+  assert.equal(backendJob.sourceCountryScopeUnresolved, true)
+  assert.equal(backendJob.lifecycleCleanupAllowed, false)
+  assert.equal(backendJob.sourceNativePagePublished, '2026-07-04T06:03:35+00:00')
+  assert.match(backendJob.sourceNativeDescriptionHtml, /Develop backend APIs and microservices/)
 })
 
 test('Neysa extracts the current department-title cards and query-string job ids from the live openings shape', async () => {
@@ -314,25 +325,25 @@ test('Neysa extracts the current department-title cards and query-string job ids
       {
         title: 'Legal Counsel',
         department: 'Finance',
-        location: 'Mumbai, India',
+        location: 'Mumbai',
         jobId: '51219',
-        requisitionId: '51219',
+        requisitionId: null,
         detailUrl: 'https://neysa.ai/careers/job-openings/?job_id=51219',
       },
       {
         title: 'Backend Engineer',
         department: 'Tech',
-        location: 'Mumbai, India',
+        location: 'Mumbai',
         jobId: '51964',
-        requisitionId: '51964',
+        requisitionId: null,
         detailUrl: 'https://neysa.ai/careers/job-openings/?job_id=51964',
       },
       {
         title: 'QA Lead - Cloud/AI/Infrastructure',
         department: 'Tech',
-        location: 'Mumbai, India',
+        location: 'Mumbai',
         jobId: '52093',
-        requisitionId: '52093',
+        requisitionId: null,
         detailUrl: 'https://neysa.ai/careers/job-openings/?job_id=52093',
       },
     ],
@@ -345,24 +356,24 @@ test('Neysa extracts the current live detail shell with h1 title, Kula apply url
   const job = neysa.extractJobDetail(liveBackendDetailHtml, {
     title: 'Backend Engineer',
     department: 'Tech',
-    location: 'Mumbai, India',
-    city: 'Mumbai',
+    location: 'Mumbai',
+    city: null,
     detailUrl: 'https://neysa.ai/careers/job-openings/?job_id=51964',
     sourceUrl: 'https://neysa.ai/careers/job-openings/?job_id=51964',
     applyUrl: 'https://neysa.ai/careers/job-openings/?job_id=51964',
     jobId: '51964',
-    requisitionId: '51964',
+    requisitionId: null,
   })
 
-  assert.deepEqual(job, {
+  assert.deepEqual(nativeJobFields(job), {
     title: 'Backend Engineer',
     company: 'Neysa',
     department: 'Tech',
-    location: 'Mumbai, India',
-    city: 'Mumbai',
-    country: 'India',
+    location: 'Mumbai (On-site)',
+    city: null,
+    country: null,
     jobId: '51964',
-    requisitionId: '51964',
+    requisitionId: null,
     sourceUrl: 'https://neysa.ai/careers/job-openings/?job_id=51964',
     applyUrl: 'https://careers.kula.ai/neysa/51964',
     employmentType: 'Full-time',
@@ -370,12 +381,17 @@ test('Neysa extracts the current live detail shell with h1 title, Kula apply url
     minimumQualification: "Bachelor's Degree or Equivalent",
     preferredQualification: null,
     requiredSkills: [],
-    postingDate: '2025-05-22',
+    postingDate: null,
     closingDate: null,
     jobDescription:
       'Experience: 5 to 7 years Primary Focus: Backend development, bug fixing, API/microservice development, production support Project: Overwatch, a NestJS/Nx monorepo with gRPC-based backend microservices Role Summary: Build and support backend microservices for Neysa cloud products.',
     remoteStatus: 'On-site',
   })
+  assert.equal(job.sourceDetailComplete, false)
+  assert.equal(job.sourceCountryScopeUnresolved, true)
+  assert.equal(job.lifecycleCleanupAllowed, false)
+  assert.equal(job.sourceNativeDetailLocation, 'Mumbai (On-site)')
+  assert.equal(job.sourceNativePagePublished, '2025-05-22T06:03:35+00:00')
 })
 
 test('Neysa run verifies the public careers surface before scraping and decorating jobs', async () => {

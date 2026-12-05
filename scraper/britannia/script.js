@@ -100,7 +100,11 @@ const buildAuthenticatedHeaders = (accessToken = null) => {
 
 export const hasOfficialCareersSignal = (html) => {
   const doc = readNativeDocument(String(html ?? ''))
-  return doc.nodes(n => n.tag === 'link' && n.attrs.rel === 'canonical' && n.attrs.href === OFFICIAL_CAREERS_URL).length === 1
+  const canonical = doc.nodes(n => n.tag === 'link' && n.attrs.rel === 'canonical')
+  // November 29 originals differ only by this exact tracking suffix on the
+  // canonical and a same-page navigation link. Keep the publisher/path exact.
+  return canonical.length === 1
+    && [OFFICIAL_CAREERS_URL, `${OFFICIAL_CAREERS_URL}?utm_source=chatgpt.com`].includes(canonical[0].attrs.href)
     && doc.nodes(n => n.tag === 'title' && /Explore Britannia Careers: Exciting Job Opportunities Await/i.test(n.raw || '')).length === 1
     && doc.nodes(n => n.tag === 'h1' && doc.text(n) === 'WE GROW WHEN OUR PEOPLE GROW').length === 1
 }

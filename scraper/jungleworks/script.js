@@ -6,7 +6,7 @@ import { nativeCountryName, nativeLocationCountryName } from '../../scraper-supp
 import { activeScripts, extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 import { parseJavaScriptLiteral, decodeJavaScriptStringLiteral } from '../../scraper-support/utils/safeLiteral.js'
 import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
-import { buildHttpError } from '../../scraper-support/utils/fetch.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 
 export const SOURCE = 'jungleworks'
 export const COMPANY = 'Jungleworks'
@@ -98,11 +98,12 @@ export const run = async ({ fetchImpl = fetch, signal, timeoutMs = 45000, now = 
       combined.throwIfAborted()
       const response = await fetchImpl(url, { signal: combined, redirect: 'error', headers: { Accept: 'text/html,application/json', 'User-Agent': 'Mozilla/5.0' } })
       combined.throwIfAborted()
-      if (response.status !== 200 || response.url !== url) {
-        const error = response.status !== 200 ? buildHttpError(response, url) : Error('Jungleworks native final URL changed')
+      const challenge = response.url === url && isHttpAccessChallenge(response)
+      if (response.status !== 200 || response.url !== url || challenge) {
+        const error = response.status !== 200 || challenge ? buildHttpError(response, url) : Error('Jungleworks native final URL changed')
         const reason = `Jungleworks native HTTP ${response.status} for ${url}; final URL ${response.url}; inventory unavailable`
-        Object.assign(error, {message: reason, code: [401,403].includes(response.status) ? 'access_denied' : 'native_inventory_unavailable',
-          requestUrl: url, finalUrl: response.url, failureKind: 'incomplete_listing', source: SOURCE,
+        Object.assign(error, {message: reason, code: challenge || [401,403].includes(response.status) ? 'access_denied' : 'native_inventory_unavailable',
+          requestUrl: url, finalUrl: response.url, failureKind: challenge ? error.failureKind : 'incomplete_listing', source: SOURCE,
           sourceListingComplete: false, sourceScopeComplete: false,
           inventoryEvidence: normalizeInventoryEvidence({status:'coverage-gap',surface:url,firstParty:true,listingComplete:false,
             pagesFetched:pagesFetched+1,reportedTotal:null,indiaFacetCount:null,verifiedAt:now(),reason})})

@@ -1,0 +1,775 @@
+{
+  "version": 1,
+  "observedAt": "2026-11-28T19:28:28.303769+00:00",
+  "careerURL": "https://www.faire.com/careers/openings",
+  "programmePrefix": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/",
+  "pageURL": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/(pagesWithModal)/(noHeader)/careers/openings/page-fccf473baa2b1547.js",
+  "sharedURL": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/69641-eb98db5a11ae564b.js",
+  "scriptDeclarations": [
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/0937d497-282c291ed0b9d330.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/28324-a50ba22230b6566a.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/main-app-6397e3cd6587193f.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/94875-50eed1e1cbdfc12e.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/56652-a637522d149cbeb5.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/57533-ecf2f0eba67116cc.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/43071-fc13113b55d01012.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/68076-fcf821ed291af92d.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/53189-6549181afa14ba57.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/47957-b77bde500afa39ca.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/97586-b8a0c87244d0cf02.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/30230-30b6e9930812cb46.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/72615-f1081bb308dbc673.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/16614-46ad18fd1a1e088b.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/7793-4c60d6f6db87b640.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/global-error-25386e8e9e0ca341.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/90628-a58ebea176a22b10.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/layout-ba8853bb2f70092d.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/77321-490861936430c56a.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/27507-8046a174c1be52f0.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/84487-4f1765fb2f3ae79f.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/4347-1d5fddc7d3dda0e8.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/10423-65ce1dafa76337c2.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/23294-dd43c1b509187924.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/75901-746f096ae9cd4904.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/82319-5b205a1c600e9444.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/10623-ad80ef319f7e0c29.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/39250-a5c971a6d643332a.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/70808-95214936f2e6f203.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/8141-828c0b86b6ba1121.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/66795-7c44123cee6113b8.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/52603-534db034cbb97d9a.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/76352-eeb14d3465e529ce.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/90013-a0f4524ba6aadb83.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/(pagesWithModal)/layout-819cc380fbad2dd1.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/b11ebc50-003b360df2c45ea9.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/76610-2af03910751173a2.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/5301-9d5df260cb91c871.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/51509-a624d9fd0f03905c.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/89164-894ac7b452d6eeaa.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/74085-df09371f43d87389.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/70822-afd4468ea9bd3d5e.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/18599-fb7cf1ce5256c351.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/44087-c25fbf54c7b5b0f3.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/63940-2812163e15d4c59e.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/76149-1d9f099a76f43a27.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/80369-8d0ab2b3b7521c49.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/64913-0d2e89b2ecb7a2fe.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/64372-3482afe586a6221e.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/47243-86345ab684b7c5b9.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/60278-c0c3f2753b3685e1.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/98318-ada40f45d5b01fed.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/55180-e6c82985e4d3a16c.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/69641-eb98db5a11ae564b.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/(pagesWithModal)/(noHeader)/careers/openings/page-fccf473baa2b1547.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/85127-c929081896a215f6.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/90793-515ec7aa1076e8b9.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/53264-0902fa2d9264f76a.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/(pagesWithModal)/(noHeader)/careers/layout-d4618e0562a96d51.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "src": "https://api.consentjs.datagrail.io/a14ea9cb-ed02-4a7c-8d51-2f7558dc55a3/211f093b-e0f1-4bf2-8a03-81b76c03ffbe/consent-loader.js",
+        "type": "text/javascript"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "src": "https://cdn.cookielaw.org/consent/12e743c7-ebdb-4c47-b445-d37bcd22ba62/OtAutoBlock.js",
+        "type": "text/javascript"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "charset": "UTF-8",
+        "data-domain-script": "12e743c7-ebdb-4c47-b445-d37bcd22ba62",
+        "src": "https://cdn.cookielaw.org/scripttemplates/otSDKStub.js",
+        "type": "text/javascript"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "nomodule": "",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/polyfills-42372ed130431b0a.js"
+      }
+    },
+    {
+      "inert": false,
+      "attrs": {
+        "async": "",
+        "id": "_R_",
+        "src": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/webpack-33f0e7f5963e84f6.js"
+      }
+    }
+  ],
+  "programmes": [
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/0937d497-282c291ed0b9d330.js",
+      "bytes": 203936,
+      "sha256": "f408588a4d15ba0dabddeecb0579bb26471e1156279f6cddb70d15e1459bdf6c"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/28324-a50ba22230b6566a.js",
+      "bytes": 359778,
+      "sha256": "4ec2551385646480f40130151c77e1c464a823b3a19a392164f3c912d34fbc65"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/main-app-6397e3cd6587193f.js",
+      "bytes": 90120,
+      "sha256": "546889e0770d0b0ef5101a9bce4bc8a8930a2863eb54c0d30d8d2825a226f464"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/94875-50eed1e1cbdfc12e.js",
+      "bytes": 9608,
+      "sha256": "c9629122a451e8c68f7bba251d36abcbd4d083e039a7d633c906a37dd7fdb62d"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/56652-a637522d149cbeb5.js",
+      "bytes": 22490,
+      "sha256": "6d0c64ef65b757670b75dc6b4ab7168355897a79c9069226b4c3cc3f2abd58e6"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/57533-ecf2f0eba67116cc.js",
+      "bytes": 27309,
+      "sha256": "fb3cadc6f16310561f884103dc426d3b32815da2ae143bae7a5b070b1e199754"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/43071-fc13113b55d01012.js",
+      "bytes": 25280,
+      "sha256": "e3a6312417be4e7f672aa0ea05bce5f52bd19881fa76643b6afcb3f288fef694"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/68076-fcf821ed291af92d.js",
+      "bytes": 26705,
+      "sha256": "5993f6a02f6ae8dc3ccd1944826aa669e6a79d4906d80b2bb46a28658a0da920"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/53189-6549181afa14ba57.js",
+      "bytes": 56753,
+      "sha256": "da8305ccd9b16717324ee5e4740a468b3f69a95cc9b21ef8ae51b06ca999a565"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/47957-b77bde500afa39ca.js",
+      "bytes": 11363,
+      "sha256": "3bfd71f46302bfb4982fb775083ea970310db392d281ba1414e949a322734930"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/97586-b8a0c87244d0cf02.js",
+      "bytes": 29082,
+      "sha256": "d5f0dc33bf26295ca526e8b1c6768aacf4d95aafb8dd8f2ae4e4af96ace6f284"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/30230-30b6e9930812cb46.js",
+      "bytes": 26130,
+      "sha256": "c13def250435dcdf9920c8f19bdea68513be53db1a4746c26e30a1a9f52f7991"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/72615-f1081bb308dbc673.js",
+      "bytes": 7750,
+      "sha256": "a855d630661bf7a3791fa22a8777dad966a8548bbf99fa35cadf1d8567735486"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/16614-46ad18fd1a1e088b.js",
+      "bytes": 9687,
+      "sha256": "3b9d37d0786c91d85dd95536569901d2a8b303629564be30baba00ea6f185588"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/7793-4c60d6f6db87b640.js",
+      "bytes": 35332,
+      "sha256": "ad97bc14b560a4b78c9659deeabe5d722feda0e5242243ea425dbe2dcb0a009c"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/global-error-25386e8e9e0ca341.js",
+      "bytes": 17102,
+      "sha256": "8173f385be82e1fbf0054fec516258d853030e26534e9f7c8ab3cc05ade8ea14"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/90628-a58ebea176a22b10.js",
+      "bytes": 10572,
+      "sha256": "16d69a2c26cfa39a92e7207879b37714137fb6d4766f6066ebd8b7532db1f697"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/layout-ba8853bb2f70092d.js",
+      "bytes": 10980,
+      "sha256": "954372576c5296a54db963d2d3c66969a65544949b6c7d8ba09756574824d07e"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/77321-490861936430c56a.js",
+      "bytes": 8569,
+      "sha256": "b5160dc121021118ac6fe596a8d1c517ae39137200e0dfbb3da4a3890e315510"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/27507-8046a174c1be52f0.js",
+      "bytes": 16126,
+      "sha256": "db6bb395a71c7c9d12a8800d01b3051e6a2f9f1b150271f2be7b8e60bb56f33e"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/84487-4f1765fb2f3ae79f.js",
+      "bytes": 5620,
+      "sha256": "eb1d086482da4e8078dda3ad4ad5bc30376474bd53eae9767a809af8c857331a"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/4347-1d5fddc7d3dda0e8.js",
+      "bytes": 57997,
+      "sha256": "a42ecb78b9908e6a87970272192ea326445a68e893ebc1fb3108b8e750cdd56b"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/10423-65ce1dafa76337c2.js",
+      "bytes": 8042,
+      "sha256": "7325f493a900ad85d014b7c1206db517a1ad8bc144f5ad3140e2f827577af545"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/23294-dd43c1b509187924.js",
+      "bytes": 25822,
+      "sha256": "8fa9a41fc14d5973b587d83e703a02206df1d0c8757fda44df97daf4adc8afd4"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/75901-746f096ae9cd4904.js",
+      "bytes": 12818,
+      "sha256": "b00155f975758a9663e7e172246b59e2fb3ed83b03d18c83fb09e35fc361e9da"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/82319-5b205a1c600e9444.js",
+      "bytes": 24192,
+      "sha256": "87c325a6f1448f576aba4067388c00827031b23c6205c49fc4e29d69b38f7523"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/10623-ad80ef319f7e0c29.js",
+      "bytes": 19429,
+      "sha256": "62c9e951ab93de6c424d17aac738b58f851061510326eafe46261d6c470a0f37"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/39250-a5c971a6d643332a.js",
+      "bytes": 14188,
+      "sha256": "69d865080bee0ce8bf4a5debf22e7388fd69d90fe32a5e08784a015e4dcd9f50"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/70808-95214936f2e6f203.js",
+      "bytes": 15904,
+      "sha256": "e812025c4a32ce3bfd6e88b86ce3d0ff63ec7ea9f2f428dae94080dd31d815b5"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/8141-828c0b86b6ba1121.js",
+      "bytes": 22512,
+      "sha256": "068c6725e22b073452dd5be6dc51a9a7443ec14ff5e90238f7eb8eb575fe7400"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/66795-7c44123cee6113b8.js",
+      "bytes": 16151,
+      "sha256": "23e7887661d68f15d10bcd3e2cffe415d6ca20a7934511ad8af8f2e73aded333"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/52603-534db034cbb97d9a.js",
+      "bytes": 30837,
+      "sha256": "c7cc431781264404e4d770282dc532ee6983fa7fdea1f461f2054cbcbc5c5ca9"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/76352-eeb14d3465e529ce.js",
+      "bytes": 38223,
+      "sha256": "2637e206bd6dd1955cb85f9b076fc411fae8968f7d8ab18ac515872cf405150e"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/90013-a0f4524ba6aadb83.js",
+      "bytes": 43937,
+      "sha256": "26ca2f3ff07d0bc6165d5e85c721c14e0c9b255955bb40444fdcfbf7cfb32bba"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/(pagesWithModal)/layout-819cc380fbad2dd1.js",
+      "bytes": 32287,
+      "sha256": "bad0b61c03a5c50f5206629de4ec20713f35229ab66adad73295cfcdd1421636"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/b11ebc50-003b360df2c45ea9.js",
+      "bytes": 39974,
+      "sha256": "b2f81475c62088d2069f21fe3826d9d2b1c520c5ae9b71254d11ddfef55349fd"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/76610-2af03910751173a2.js",
+      "bytes": 23667,
+      "sha256": "478b21422b469fb5631ca921930261f3ba59dd369add765aa2325cc6dc5eb121"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/5301-9d5df260cb91c871.js",
+      "bytes": 12182,
+      "sha256": "48f79b756e73b4217c621611a28897b8076da29b56dcfe02f8cc3f8ea4a48717"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/51509-a624d9fd0f03905c.js",
+      "bytes": 20967,
+      "sha256": "3dd034a57243290a8ea8e8da404b482890102600ff6fddcc85086b74c5e78fcf"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/89164-894ac7b452d6eeaa.js",
+      "bytes": 30637,
+      "sha256": "f5c9738c346f9ab40cfca32ec318b1341bfef4062a1fb376e50660e8b40313ea"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/74085-df09371f43d87389.js",
+      "bytes": 20596,
+      "sha256": "79410e13a119fc62530ce324b8b745223218ecff65c07286799a46cccd2576a3"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/70822-afd4468ea9bd3d5e.js",
+      "bytes": 17671,
+      "sha256": "80dbe1e45ab23c62acdbf598cd1b81d7c24c8af704bb07b3f61e77ec9884927f"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/18599-fb7cf1ce5256c351.js",
+      "bytes": 4192,
+      "sha256": "543911e3227354f3b5cc92db9029acd614b2651f5de14e0537401961e58a1e40"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/44087-c25fbf54c7b5b0f3.js",
+      "bytes": 26288,
+      "sha256": "229b6013cc70ea395f0d69962874735ff15a22432aa00850b70029504575f0da"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/63940-2812163e15d4c59e.js",
+      "bytes": 10135,
+      "sha256": "afab75222d594a42a4246e6e98c4b50140f576eebf7a762caf5c33df755093c2"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/76149-1d9f099a76f43a27.js",
+      "bytes": 39904,
+      "sha256": "bb521807a1e6765efe5a054f86ffd65f28131cc0f01dcb5660aeb7fa4a51e476"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/80369-8d0ab2b3b7521c49.js",
+      "bytes": 17963,
+      "sha256": "34e7be02adf0064c5b6797be9acb1aaffbcd0729d6e009aca7fc0a41edf041f9"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/64913-0d2e89b2ecb7a2fe.js",
+      "bytes": 44301,
+      "sha256": "ba33bdf8aa40c8c641b2429c058652296742484eb38874198b6d4e3dc2c1d0a1"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/64372-3482afe586a6221e.js",
+      "bytes": 68090,
+      "sha256": "c136e17d5c7c5aa2a390d9c5ea2b5f2e33b8d3d41ad1e5ddd011930f2dd4a1dc"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/47243-86345ab684b7c5b9.js",
+      "bytes": 37204,
+      "sha256": "9583e316c65ef08ccee394ffb02bf39265907ce874cb6e89589ef42fa08b504e"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/60278-c0c3f2753b3685e1.js",
+      "bytes": 54330,
+      "sha256": "78fde1e113b4b67d9207a9584a1a11cdc9954c1a5b7446ddd315905a76419697"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/98318-ada40f45d5b01fed.js",
+      "bytes": 60537,
+      "sha256": "97ef4a2e4f7489dbd22e9bc8f63d2f98293e16f1ea7c40b17d090bdb6e1c9a63"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/55180-e6c82985e4d3a16c.js",
+      "bytes": 21927,
+      "sha256": "61f89840ce54fc807959ff9de7822a4e599a4ab09c291b68ad791c857727031e"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/69641-eb98db5a11ae564b.js",
+      "bytes": 39228,
+      "sha256": "26d8518ecbf5fafb243abcba756b13498de6ec8507b4b3d6e7c065f988e9e1ff"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/(pagesWithModal)/(noHeader)/careers/openings/page-fccf473baa2b1547.js",
+      "bytes": 62131,
+      "sha256": "3b5f2e45bb0ec96dd9ed36f5baec68dfaceed847c96d3d9cfa3e8efa4dba2c4e"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/85127-c929081896a215f6.js",
+      "bytes": 13167,
+      "sha256": "39cc9a0a4541c7a37f2d862c2f647938967a0d7870c48f6ed58691b9f07712b6"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/90793-515ec7aa1076e8b9.js",
+      "bytes": 11639,
+      "sha256": "30a4323bc0aef7f5c3dd988c294eac594d856398a97bdf99a056e682baf32d1d"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/53264-0902fa2d9264f76a.js",
+      "bytes": 30303,
+      "sha256": "bfc8f3d8afe784b965e9ab30b07139bb54cb157a9a093876c2f72d45917e1ffc"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/app/(app)/visitor/%5Blocale%5D/(pagesWithModal)/(noHeader)/careers/layout-d4618e0562a96d51.js",
+      "bytes": 77728,
+      "sha256": "01ed9edca2f5cb3075b100a715de39e5ca2fff935eefeef368a15eac31139217"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "url": "https://cdn.faire.com/frontend/visitor/_next/static/chunks/webpack-33f0e7f5963e84f6.js",
+      "bytes": 33537,
+      "sha256": "a938fe555a0d60b417ea158b5cef8b09dcb67d222fcda423843e00889dc035ff"
+    }
+  ],
+  "unreadExternalConsentProgrammes": [
+    "https://api.consentjs.datagrail.io/a14ea9cb-ed02-4a7c-8d51-2f7558dc55a3/211f093b-e0f1-4bf2-8a03-81b76c03ffbe/consent-loader.js",
+    "https://cdn.cookielaw.org/consent/12e743c7-ebdb-4c47-b445-d37bcd22ba62/OtAutoBlock.js",
+    "https://cdn.cookielaw.org/scripttemplates/otSDKStub.js"
+  ],
+  "scope": "Passive observations from two statically advertised public Greenhouse accounts; dynamic HTTP handler, browser, applications, closing and company coverage remain unqualified"
+}

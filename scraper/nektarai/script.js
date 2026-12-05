@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { NEKTAR_AI_CATALOG } from './catalog.js'
+import { buildHttpError } from '../../scraper-support/utils/fetch.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -91,6 +92,7 @@ const defaultFetchPage = async (url) => {
     return {
       status: response.status,
       url: response.url,
+      headers: response.headers,
       html: await response.text(),
       errorKind: null,
     }
@@ -193,7 +195,18 @@ export const pageExposesPublicJobListings = (html = '') => {
 
 export const createNektarAIScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
-    const careersResponse = await fetchPage(CAREERS_URL)
+    const readPage = async (url) => {
+      const page = await fetchPage(url)
+      if (Number.isInteger(page?.status) && page.status !== 200) {
+        throw Object.assign(buildHttpError({
+          status: page.status,
+          url: page.url,
+          headers: new Headers(page.headers),
+        }, url), { sourceScopeComplete: false, lifecycleCleanupAllowed: false })
+      }
+      return page
+    }
+    const careersResponse = await readPage(CAREERS_URL)
     let openRolesPage = careersResponse
     let applyFormTarget = APPLY_FORM_URL
     let applyFormPage = null
@@ -204,9 +217,9 @@ export const createNektarAIScraper = () => ({
         timeoutPathOpenRolesPage,
         timeoutPathApplyFormPage,
       ] = await Promise.all([
-        fetchPage(HOMEPAGE_URL),
-        fetchPage(OPEN_ROLES_URL),
-        fetchPage(APPLY_FORM_URL),
+        readPage(HOMEPAGE_URL),
+        readPage(OPEN_ROLES_URL),
+        readPage(APPLY_FORM_URL),
       ])
 
       if (!isExpectedTimedOutSurface(homepageResponse)) {
@@ -225,7 +238,7 @@ export const createNektarAIScraper = () => ({
         throw new Error('Nektar AI careers surface no longer links to the verified Coda targets')
       }
 
-      openRolesPage = await fetchPage(targets.openRolesUrl)
+      openRolesPage = await readPage(targets.openRolesUrl)
       applyFormTarget = targets.applyFormUrl
     }
 
@@ -242,7 +255,7 @@ export const createNektarAIScraper = () => ({
     }
 
     if (!applyFormPage) {
-      applyFormPage = await fetchPage(applyFormTarget)
+      applyFormPage = await readPage(applyFormTarget)
     }
 
     if (

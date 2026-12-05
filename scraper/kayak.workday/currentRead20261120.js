@@ -32,7 +32,7 @@ export function createCurrentReader(options,allowedURL){
      response=await(options.fetchImpl??fetch)(requested,{...init,credentials:'omit',cache:'no-store'});check();init.signal.throwIfAborted()
      need(response&&typeof response.headers?.get==='function'&&response.url===url&&response.redirected===false,'original native HTTP identity or redirect metadata changed')
      Object.assign(receipt,{status:response.status,url:response.url,redirected:response.redirected,headers:Object.fromEntries(response.headers)})
-     if(!allowedStatuses.includes(response.status))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
+     if(response.status===200||!allowedStatuses.includes(response.status))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
      need(allowedStatuses.includes(response.status),'current native HTTP status requires review')
      need(mimes[kind].test(response.headers.get('content-type')??''),'native MIME changed')
      let entity=0;const body=response.body

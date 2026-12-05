@@ -558,22 +558,21 @@ test('Wissen Technology run returns normalized openings from the verified first-
   assert.equal(jobs[2].publicExperienceChecked, true)
 })
 
-test('Cloud4C sentinel validates the exact-name careers page and generic application form before returning []', async () => {
+test('Cloud4C generic application form cannot establish an empty vacancy inventory', async () => {
   const cloud4c = await loadModule('../../scraper/cloud4c/script.js')
   const requestedUrls = []
 
   assert.equal(cloud4c.hasOfficialCareersSignal(cloud4cCareersHtml), true)
   assert.equal(cloud4c.isGenericApplicationForm(cloud4cApplicationFormHtml), true)
 
-  const jobs = await cloud4c.createCloud4CScraper().run({
+  await assert.rejects(cloud4c.createCloud4CScraper().run({
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url === cloud4c.CAREERS_URL) return cloud4cCareersHtml
       if (url === cloud4c.APPLICATION_FORM_URL) return cloud4cApplicationFormHtml
       throw new Error(`Unexpected Cloud4C URL: ${url}`)
     },
-  })
+  }), error => error.failureKind === 'source_inventory_unavailable' && error.lifecycleCleanupAllowed === false)
 
   assert.deepEqual(requestedUrls, [cloud4c.CAREERS_URL, cloud4c.APPLICATION_FORM_URL])
-  assert.deepEqual(jobs, [])
 })

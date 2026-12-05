@@ -47,23 +47,19 @@ test('Bizmatics India validators and metadata reflect the Friday, August 7, 2026
   assert.equal(bizmatics.isUnavailableSurface({ status: null, errorKind: 'unreachable' }), true)
 })
 
-test('Bizmatics India returns an authoritative empty result for the verified sold-domain shell and when every verified route is unreachable', async () => {
+test('Bizmatics India reports inventory unavailable for sold-domain and unreachable surfaces', async () => {
   const bizmatics = await loadBizmaticsModule()
 
-  const soldDomainJobs = await bizmatics.createBizmaticsIndiaScraper().run({
+  await assert.rejects(bizmatics.createBizmaticsIndiaScraper().run({
     fetchPage: async (url) => {
       if (url === bizmatics.SOLD_DOMAIN_URL) return { status: 200, url, html: soldDomainHtml }
       return { status: 200, url, html: redirectShellHtml }
     },
-  })
+  }), error => error.failureKind === 'source_inventory_unavailable' && error.lifecycleCleanupAllowed === false)
 
-  assert.deepEqual(soldDomainJobs, [])
-
-  const unreachableJobs = await bizmatics.createBizmaticsIndiaScraper().run({
+  await assert.rejects(bizmatics.createBizmaticsIndiaScraper().run({
     fetchPage: async () => {
       throw connectTimeoutError()
     },
-  })
-
-  assert.deepEqual(unreachableJobs, [])
+  }), error => error.failureKind === 'source_inventory_unavailable' && error.lifecycleCleanupAllowed === false)
 })

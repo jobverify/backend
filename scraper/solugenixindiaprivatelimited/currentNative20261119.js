@@ -8,7 +8,9 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 import {findExplicitNativeClosure} from '../../scraper-support/utils/sourceAvailability.js'
 
 const source=C.source,program='https://jobsapi.ceipal.com/APISource/v2/js/app.min.js'
-const programHash='2c235e5d12feec06de217835a02aebe542b32e7f302ffd7884711a915b5d35a6'
+// The current client changes only iframe sizing; all other complete program
+// bytes match the historical client. Admit only these two reviewed entities.
+const programHashes=new Set(['2c235e5d12feec06de217835a02aebe542b32e7f302ffd7884711a915b5d35a6','a9a08fb2964a6c739e15c4cb6f906491ad8713151c833b9b225b14f88e15a790'])
 const norm=x=>String(x??'').replace(/\s+/g,' ').trim()
 const need=(ok,message)=>{if(!ok)throw Object.assign(Error('Solugenix current native: '+message),{abortRetries:true})}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -90,7 +92,7 @@ export async function runSolugenixNative(options={}){
  const load=async(u,kind='html',init)=>{const v=kind==='json'?await io.fetchJson(u,init):kind==='js'?await io.fetchScript(u,init):await io.fetchText(u,init);rawPages.push({url:u,kind,...(kind==='json'?{originalModel:v}:{html:v,sha256:hash(v)})});return v}
  const readAuthority=async()=>{
   const landing=await load(C.careersLandingUrl),portal=await load(C.companyCareerPage),widget=await load(C.ceipalWidgetUrl)
-  const model=authority(landing,portal,widget);need(hash(await load(program,'js'))===programHash,'whole native full-detail program changed');return model
+  const model=authority(landing,portal,widget);need(programHashes.has(hash(await load(program,'js'))),'whole native full-detail program changed');return model
  }
  const inventory=async()=>{
   let pages=1,count=null;const records=[],models=[]

@@ -1,0 +1,140 @@
+{
+  "profile": "techjays-reviewed-publication-20261129",
+  "qualification": "Exact complete publication/deployment and native identity split only. Source/model/client/CSS originals, employer/title/criteria/country/date and full259-module programme delta reviewed; no arbitrary future cohort, Next.js, browser, availability or application execution qualification.",
+  "reviewEvidence": "output/scraper-repairs-20261129-continued/continued-native-boards/techjays/review-summary.json",
+  "roles": 1,
+  "roleCountry": null,
+  "companyScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "nativeJobKeys": [
+    "id",
+    "title",
+    "slug",
+    "publicToken",
+    "department",
+    "location",
+    "description",
+    "applyUrl",
+    "updatedAt"
+  ],
+  "nativeRoleIdentity": [
+    {
+      "id": 31,
+      "title": "Director of Engineering - AI",
+      "slug": "director-of-engineering-ai-31",
+      "publicToken": "-_XqzlxISa-lBr5iUvOFOg"
+    }
+  ],
+  "documents": [
+    {
+      "url": "https://www.techjays.com/",
+      "sha256": "6db91c7f1e60e09ed68c8e001a83d48124aa37ff96108b3bb0c8f70b6f1ebc02",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers",
+      "sha256": "3bb67c1b75f71c4944ddd5028b6d6915997e8642e9ed1bc41fb76ac2172e2818",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers/director-of-engineering-ai-31",
+      "sha256": "afdb836e3ca2d0e9d5f735e9eb4284616a0038132a3f93d16364b306d9c9fbf1",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    }
+  ],
+  "assets": [
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/12yt460qmi7b4.css",
+      "sha256": "767cbb17d150516c1b831d025394af6ceb0c23885e5fcb95a13a17bc6aa39f0a",
+      "type": "style"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0u8dh09kk9-um.css",
+      "sha256": "f08281b6472fc7374f672b0394a7b29f224780485223751a71e2120dcd329610",
+      "type": "style"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/1uepfrur5ljpv.css",
+      "sha256": "47adbc4f7fc085532db3a2b83971ccb13c8ce081eed20ae24588a0c886eabe13",
+      "type": "style"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3ff77lahkleny.js",
+      "sha256": "63f3174bbed111b3007ea0bb1ba5c3950d1078c803a4d2377df8b3be5e7bc370",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3_7igea-fxuju.js",
+      "sha256": "9104cbf66e72e1bd5f81450d3c084e7961589081a95411fc8efaff4ef76526d3",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/turbopack-1slapfm344510.js",
+      "sha256": "5e5e98496cb4e6880c50d466a258c68186aabf129c1863eca7e08a295d50855b",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/00igo-tw8tkav.js",
+      "sha256": "e08e5b3961db911e7aaae3c538dd5f3d47e52fdaa409a0463202e2c24b53747e",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0ja4ee6ek9x4g.js",
+      "sha256": "0162fd9a73d63454e132d399d91c2a74618bad4de353d45676b5eff61187491d",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/214w9orxuei3i.js",
+      "sha256": "c367c286241e7c90a633747f1100cd1241e9c1d371ea32c7169de8cbf3f1a834",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3dw3a3rq3va7a.js",
+      "sha256": "5038a58bf3e658b27d0f132504a0dfcc4052daa6128958fbe7f0fe3e87e5071a",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/1m_ghrl5txh8z.js",
+      "sha256": "ed5d72589055470291f86ebe96a6c7d485cf6c32f3d26a5d963e2faa45d012a4",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0qnz129glzf__.js",
+      "sha256": "3611d63f742378a6c54b45e34bdec14d7d77e5ebf3903e571c3d40dc63f17a3b",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/2j_n-klwbt3pp.js",
+      "sha256": "96a7276cf5b79bfd2b2770f5c3057c97f30476eb183bce0ab47d2b8b32008c5a",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/19esspycu21qr.js",
+      "sha256": "c3ec6a362c567ae91a765fd7c199698734276ca51cd6206220db7d53cd748384",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/2k2sjg5sw72ue.js",
+      "sha256": "5e0f33951d7422493bad4f7d4cb713fe01cdb630757bd917b66dee9d0987fd07",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/2ly703-qzmm_t.js",
+      "sha256": "f82da9b9b8b529392e5a994a030f7eea8b1c52f6771f8cdd4794b20e18c8beba",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/01049eztn33m2.js",
+      "sha256": "a88bae4b211206b8d985b530e83c3145bb59e095df26ffd0394cdb83e66fde58",
+      "type": "script"
+    }
+  ]
+}

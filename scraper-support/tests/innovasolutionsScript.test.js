@@ -52,8 +52,8 @@ const metadataPayload = {
 
 const emptyJobsPayload = {
   sessionValid: null,
-  errorCode: null,
-  errorMessage: null,
+  errorCode: '1111',
+  errorMessage: 'No jobs were found. Please modify your filter criteria or try a new search.',
   resultSize: null,
   resultPage: null,
   resultCount: null,
@@ -151,4 +151,14 @@ test('fails closed when the verified empty WorkLLama feed becomes populated', as
     }),
     /public workllama feed now contains jobs/i,
   )
+})
+
+test('does not treat the legacy null-error response as verified scoped no-results', async () => {
+  const innova = await loadInnovaSolutionsModule()
+  await assert.rejects(innova.createInnovaSolutionsScraper().run({
+    fetchText: async (url) => url === innova.CAREERS_PAGE_URL ? officialCareersHtml : portalHtml,
+    fetchJson: async (url) => url === innova.COMPANY_METADATA_URL
+      ? metadataPayload
+      : { ...emptyJobsPayload, errorCode: null, errorMessage: null },
+  }), /scoped no-results response/)
 })
