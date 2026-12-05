@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { EARLYSALARY_CATALOG } from './catalog.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -63,18 +65,45 @@ const toAbsoluteUrl = (value, baseUrl = REDIRECTED_HOMEPAGE_URL) => {
   }
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
+const defaultFetchPage = async (url, { signal } = {}) => {
+  signal?.throwIfAborted()
+  try {
+    const response = await fetch(url, {
+      signal,
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+    })
+    signal?.throwIfAborted()
+    try {
+      requireExpectedHttpResponse(response, url, url === JOBS_URL ? [200, 404] : [200])
+    } catch (error) {
+      try {
+        await disposeResponseBody(response, { signal, bestEffort: true })
+      } catch {
+        // Keep the observed HTTP failure primary if best-effort cleanup fails.
+      }
+      throw error
+    }
 
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
+    return {
+      status: response.status,
+      url: response.url,
+      headers: response.headers,
+      html: await response.text(),
+    }
+  } finally {
+    signal?.throwIfAborted()
+  }
+}
+
+const requireExpectedHttpResponse = (page, url, allowedStatuses = [200]) => {
+  if (!Number.isInteger(page?.status) || page.status < 100 || page.status > 599) {
+    throw new Error('EarlySalary original HTTP status unavailable')
+  }
+  if (!allowedStatuses.includes(page.status) || isHttpAccessChallenge(page)) {
+    throw buildHttpError(page, url)
   }
 }
 
@@ -123,8 +152,17 @@ export const isVerifiedMissingJobsRoute = (page = {}) =>
   Number(page.status) === 404 && !pageExposesPublicJobListings(page.html)
 
 export const createEarlySalaryScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
+  async run({ fetchPage = defaultFetchPage, signal } = {}) {
+    const fetchWithSignal = async (url) => {
+      signal?.throwIfAborted()
+      try {
+        return await fetchPage(url, { signal })
+      } finally {
+        signal?.throwIfAborted()
+      }
+    }
+    const homepage = await fetchWithSignal(HOMEPAGE_URL)
+    requireExpectedHttpResponse(homepage, HOMEPAGE_URL)
     if (
       homepage.status !== 200
       || normalizeUrl(homepage.url) !== REDIRECTED_HOMEPAGE_URL
@@ -133,7 +171,8 @@ export const createEarlySalaryScraper = () => ({
       throw new Error('EarlySalary redirected homepage no longer matches the verified official redirect to Fibe')
     }
 
-    const careersPage = await fetchPage(CAREERS_URL)
+    const careersPage = await fetchWithSignal(CAREERS_URL)
+    requireExpectedHttpResponse(careersPage, CAREERS_URL)
     if (
       careersPage.status !== 200
       || normalizeUrl(careersPage.url) !== CAREERS_URL
@@ -146,7 +185,8 @@ export const createEarlySalaryScraper = () => ({
       throw new Error('EarlySalary careers page changed materially or now exposes a public jobs surface')
     }
 
-    const jobsRoute = await fetchPage(JOBS_URL)
+    const jobsRoute = await fetchWithSignal(JOBS_URL)
+    requireExpectedHttpResponse(jobsRoute, JOBS_URL, [200, 404])
     if (!isVerifiedMissingJobsRoute(jobsRoute)) {
       throw new Error('EarlySalary jobs route changed materially or now exposes a public jobs surface')
     }

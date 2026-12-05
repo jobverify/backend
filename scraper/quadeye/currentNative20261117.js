@@ -8,6 +8,7 @@ import {nativeCountryName,nativeDate} from '../../scraper-support/shared/nativeJ
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {currentQuadeyeTransport} from './currentTransport20261117.js'
+import {currentQuadeyeObservationURLs,isCurrentQuadeyeObservation,runCurrentQuadeyeObservation} from './currentObservation20261129.js'
 
 const profile=JSON.parse(readFileSync(new URL('./currentProfile20261117.json',import.meta.url),'utf8'))
 const ORIGIN=profile.origin,LIST=profile.listingURL,API=profile.inventoryURL
@@ -139,9 +140,9 @@ export async function runCurrentQuadeye(options={}){
  const empty=()=>attachInventoryEvidence([],{status:'coverage-gap',surface:LIST,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
   pagesFetched:0,verifiedAt:now,reason:'caller-cap-zero-no-public-observation'})
  if(cap===0)return empty()
- const allowed=new Set([LIST,API,...profile.assets.map(p=>p.url)]),io=currentQuadeyeTransport({...options,allowedURL:url=>allowed.has(url)})
- const round=async()=>{
-  const root=await io.read(LIST),publisher=page(root.text,'listing'),assets=[]
+ const allowed=new Set([LIST,API,...profile.assets.map(p=>p.url),...currentQuadeyeObservationURLs]),io=currentQuadeyeTransport({...options,allowedURL:url=>allowed.has(url)})
+ const round=async prefetched=>{
+  const root=prefetched??await io.read(LIST),publisher=page(root.text,'listing'),assets=[]
   for(const expected of profile.assets){const p=await io.read(expected.url,expected.kind)
    requireCurrent(p.bodyBytes===expected.bytes&&p.bodySHA256===expected.sha256,'entire current program/stylesheet original profile '+expected.url)
    assets.push({url:expected.url,sha256:p.bodySHA256,bytes:p.bodyBytes})}
@@ -167,11 +168,14 @@ export async function runCurrentQuadeye(options={}){
   return {payload,native,facts,exclusions,failures,details,publisher:publisher.organization,assets}
  }
  try{
-  const opening=await round(),closing=await round()
+  const first=await io.read(LIST)
+  if(isCurrentQuadeyeObservation(first.text))return await runCurrentQuadeyeObservation(io,first,options)
+  const opening=await round(first),closing=await round()
   requireCurrent(isDeepStrictEqual(opening.payload.data,closing.payload.data)&&isDeepStrictEqual(opening.native,closing.native)
    &&isDeepStrictEqual(opening.facts,closing.facts)&&isDeepStrictEqual(opening.details,closing.details)
    &&isDeepStrictEqual(opening.failures,closing.failures)&&isDeepStrictEqual(opening.exclusions,closing.exclusions)
    &&isDeepStrictEqual(opening.publisher,closing.publisher)&&isDeepStrictEqual(opening.assets,closing.assets),'closing full native inventory/detail/application model changed')
+  io.check()
   const selected=cap==null?opening.facts:opening.facts.slice(0,cap),jobs=selected.map(fact=>({source:'quadeye',company:'QuadEye',jobId:fact.row.id,requisitionId:null,
    title:fix(fact.row.Posting_Title),nativeRawTitle:fact.row.Posting_Title,
    nativeDisplayTitleModel:{kind:'current-pinned-native-module-58846-fixJobText',input:fact.row.Posting_Title,output:fix(fact.row.Posting_Title),schemaTitle:fact.posting.title,
@@ -197,6 +201,7 @@ export async function runCurrentQuadeye(options={}){
    closingInventoryMatches:true,retainedResponses:io.receipts,sourceScopeComplete:false,browserEquivalenceComplete:false,unknownPassiveContextComplete:false,lifecycleCleanupAllowed:false}
   Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:audit})
   jobs.forEach(job=>{job.nativeCollectionEvidence=audit})
+  io.check()
   return jobs
  }finally{io.close()}
 }

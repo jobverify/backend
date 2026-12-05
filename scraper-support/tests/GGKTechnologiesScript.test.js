@@ -46,20 +46,19 @@ test('GGK Technologies helpers stay pinned to the verified redirect target from 
   assert.equal(ggk.pageExposesGgkJobListings(redirectedHomepageHtml), false)
 })
 
-test('GGK Technologies returns [] while the first-party domain only redirects to another brand homepage', async () => {
+test('GGK Technologies holds unknown inventory when the domain redirects to another brand', async () => {
   const ggk = await loadModule()
   const requestedUrls = []
 
-  const jobs = await ggk.createGGKTechnologiesScraper().run({
+  await assert.rejects(ggk.createGGKTechnologiesScraper().run({
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url === ggk.HOMEPAGE_URL) return redirectedHomepageHtml
       throw new Error(`Unexpected GGK Technologies URL: ${url}`)
     },
-  })
+  }), error => error.failureKind === 'source_inventory_unavailable' && error.lifecycleCleanupAllowed === false)
 
   assert.deepEqual(requestedUrls, [ggk.HOMEPAGE_URL])
-  assert.deepEqual(jobs, [])
 })
 
 test('GGK Technologies fails closed when the redirect contract drifts or GGK job listings appear', async () => {
@@ -85,6 +84,6 @@ test('GGK referral metadata on the verified Innova redirect does not imply GGK j
   const ggk = await loadModule()
   const html = redirectedHomepageHtml + '<input type="hidden" name="url_referer" value="http://ggktech.com">'
   assert.equal(ggk.pageExposesGgkJobListings(html), false)
-  assert.deepEqual(await ggk.run({fetchText: async () => html}), [])
+  await assert.rejects(ggk.run({fetchText: async () => html}), error => error.failureKind === 'source_inventory_unavailable')
   assert.equal(ggk.pageExposesGgkJobListings(html + '<a href="https://ggktech.com/careers/software-engineer">GGK Careers</a>'), true)
 })

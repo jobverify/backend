@@ -68,10 +68,20 @@ const REVIEWED_FOREIGN_TRACKING_20261119=Object.freeze({
   '35.27F':{country:'IL',path:'/job-openings/position/35.27F/',sha256:'caea1dc6b80627bce8157cd447295ca3113929c5563dffbe7d1adcd02bcd24f6'},
   'BF.475':{country:'SG',path:'/job-openings/position/BF.475',sha256:'9e8727a7093f9db2e079dd229257cf84d836a9e9bb578dbcb51a3a979b36c9d4'},
 })
+// The current public Singapore posting carries one newer opaque referral.
+// Its exact query bytes are data only; public native reads stay query-free.
+const REVIEWED_FOREIGN_TRACKING_20261129=Object.freeze({
+  'BF.475':{country:'SG',path:'/job-openings/position/BF.475',sha256:'d550e87e39bbd1f447c234f9238f6ee37e23d7e2087596b1aa856dff8f7702a5'},
+})
 function nativeURL(value,id,firstParty=false,foreignPublicTracking=null){
   check(typeof value==='string','Native role URL missing')
   const u=new URL(value)
-  check(!u.hash&&!u.username&&!u.password,'Native role URL credentials/fragment changed')
+  // The current public US variants retain an own-page Hiring anchor as raw
+  // attribution/navigation data. It is never fetched or used as India proof:
+  // actual reads still require the exact query/fragment-free full Comeet UID.
+  const publicUsHiringFragment=firstParty&&foreignPublicTracking==='US'
+    &&value===u.href&&u.hash==='#Hiring'&&!u.search
+  check((!u.hash||publicUsHiringFragment)&&!u.username&&!u.password,'Native role URL credentials/fragment changed')
   if(firstParty){
     // Native foreign records retain search/referral/share tracking and location
     // variants can point to the base role page. These raw links are data only:
@@ -80,9 +90,11 @@ function nativeURL(value,id,firstParty=false,foreignPublicTracking=null){
     check(u.origin==='https://checkmarx.com'&&[...allowed].some(x=>u.pathname==='/job-openings/position/'+x+'/'||u.pathname==='/job-openings/position/'+x),'Native official role identity mismatch')
     const review=Object.hasOwn(REVIEWED_FOREIGN_TRACKING,id)?REVIEWED_FOREIGN_TRACKING[id]:null
     const currentReview=Object.hasOwn(REVIEWED_FOREIGN_TRACKING_20261119,id)?REVIEWED_FOREIGN_TRACKING_20261119[id]:null
+    const latestReview=Object.hasOwn(REVIEWED_FOREIGN_TRACKING_20261129,id)?REVIEWED_FOREIGN_TRACKING_20261129[id]:null
     const querySHA256=createHash('sha256').update(u.search.slice(1)).digest('hex')
     const reviewedTracking=value===u.href&&(review&&review.country===foreignPublicTracking&&u.pathname==='/job-openings/position/'+id+'/'&&querySHA256===review.sha256
-      ||currentReview&&currentReview.country===foreignPublicTracking&&u.pathname===currentReview.path&&querySHA256===currentReview.sha256)
+      ||currentReview&&currentReview.country===foreignPublicTracking&&u.pathname===currentReview.path&&querySHA256===currentReview.sha256
+      ||latestReview&&latestReview.country===foreignPublicTracking&&u.pathname===latestReview.path&&querySHA256===latestReview.sha256)
     // The current public board also emits a bare millisecond clock followed
     // by employeeShare, without the older Share flag or named t parameter.
     // Neither flag is an application route: reads still use the query-free

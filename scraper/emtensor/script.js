@@ -2,6 +2,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { run as runCurrentNative } from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -129,6 +130,8 @@ const extractLabeledValue = (text, label) => {
   return normalizeWhitespace(pattern.exec(text)?.[1] ?? null)
 }
 
+// Historical metadata-free parser controls only. Current collection uses the
+// role-owned native Location model in currentNative.js.
 const normalizeLocation = (value, jobText) => {
   const explicitLocation = normalizeWhitespace(value)
   const searchable = explicitLocation || normalizeWhitespace(jobText) || ''
@@ -207,7 +210,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createEmtensorScraper = () => ({
+const createLegacyMetadataFreeControl = () => ({
   async run({ fetchText = defaultFetchText } = {}) {
     const careersHtml = await fetchText(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
@@ -230,7 +233,19 @@ export const createEmtensorScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createEmtensorScraper().run(options)
+export const createEmtensorScraper = ({ legacyMetadataFreeControl = false } = {}) => ({
+  async run(options = {}) {
+    if (!legacyMetadataFreeControl) return runCurrentNative(options)
+    if (typeof options.fetchText !== 'function' || options.fetchImpl !== undefined) {
+      throw new Error('EMTensor historical parser controls require explicit metadata-free fetchText')
+    }
+    const jobs = await createLegacyMetadataFreeControl().run(options)
+    for (const job of jobs) Object.assign(job, { sourceLegacyMetadataFreeControl: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false })
+    return jobs
+  },
+})
+
+export const run = async (options = {}) => runCurrentNative(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

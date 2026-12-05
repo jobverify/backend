@@ -4,6 +4,7 @@ import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNati
 import {matchesStaticActivationClass} from './staticActivationClass20261107.js'
 import {matchesCurrentActivationClass} from './currentActivation20261119.js'
 import currentProfile from './publisherProfile20261119.json' with {type:'json'}
+import observationProfile from './publisherProfile20261129.json' with {type:'json'}
 
 export const CURRENT_POSITIONS_URL='https://gcore.com/open-positions'
 const MAIN='/main-O7XHEPYM.js'
@@ -20,7 +21,7 @@ const resources=[
  ['chunk-ZZ33WBZD.js','47a22ea014d09a16963c3e70ddc46f54d61d23f0e18545c62f1d0cbc7b07e07b'],
  ['chunk-A4TY22EA.js','58d192d1cfbf6d8c1e1185374ce92e5fa0781df6641753898c18118279c2a021'],
 ]
-const deployments=[{main:MAIN,resources},currentProfile]
+const deployments=[{main:MAIN,resources},currentProfile,observationProfile]
 const requireProof=(ok,message)=>{if(!ok)throw Object.assign(Error('Gcore current publisher: '+message),{incompleteScope:true,abortRetries:true,softFailure:true,upstreamOutage:false,failureKind:'surface_drift_or_fail_closed',lifecycleCleanupAllowed:false})}
 // Complete genuine retained document activation profiles. Each fingerprint
 // binds base placement/attributes, every script's placement/attributes/order/
@@ -115,5 +116,6 @@ export const verifyCurrentPublisher=async({official,readPage,verifyNavigation})=
   receipts.push({url,sha256,bytes:Buffer.byteLength(response.body),status:response.status,contentType:response.contentType})
  }
  return{surface:CURRENT_POSITIONS_URL,declaredAPI:'https://api.smartrecruiters.com/v1/companies/Gcore/postings',declaredLimit:100,
+  ...(deployment.nativeObservationOnly?{nativeObservationOnly:true,nativeBoardDeclared:false,currentUIInventoryQualified:false}:{}),
   generalApplicationUsedAsAuthority:false,staticPreviewUsedAsVacancies:false,deploymentMain:deployment.main,resources:receipts}
 }

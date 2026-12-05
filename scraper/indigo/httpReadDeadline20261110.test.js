@@ -171,7 +171,8 @@ test('Indigo completes all six retained native reads and clears each finished HT
 
 test('Indigo read deadline does not replace immediate HTTP or full client contract failures',async()=>{
  await assert.rejects(runNativeIndigo({...defaults,fetchImpl:async url=>({...response(url),status:403})}),error=>{
-  assert.match(error.message,/Native HTTP status or URL changed/)
+  assert.match(error.message,/HTTP 403/)
+  assert.equal(error.status,403)
   assert.equal(error.code,undefined)
   return true
  })

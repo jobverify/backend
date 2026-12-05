@@ -96,11 +96,18 @@ test('Greaves Electric Mobility sentinel helpers stay pinned to the verified fir
   )
 })
 
-test('Greaves Electric Mobility returns [] only while the verified first-party page still hands off to an unreachable Keka surface', async () => {
+test('Greaves Electric Mobility retains an unknown inventory when the verified publisher hands off to an unreachable Keka surface', async () => {
   const greavesElectricMobility = await loadScriptModule()
   const requestedPages = []
+  // Authored timeout model, distinct from the current unframed capture attempt.
+  const cause = Object.assign(new TypeError('fetch failed'), {
+    cause: {
+      code: 'UND_ERR_CONNECT_TIMEOUT',
+      message: 'Connect Timeout Error (attempted address: peopleatgems.kekahire.com:443, timeout: 10000ms)',
+    },
+  })
 
-  const jobs = await greavesElectricMobility.createGreavesElectricMobilityScraper().run({
+  await assert.rejects(greavesElectricMobility.createGreavesElectricMobilityScraper().run({
     fetchPage: async (url) => {
       requestedPages.push(url)
 
@@ -109,23 +116,20 @@ test('Greaves Electric Mobility returns [] only while the verified first-party p
       }
 
       if (url === greavesElectricMobility.OFFICIAL_CAREERS_HANDOFF_URL) {
-        throw Object.assign(new TypeError('fetch failed'), {
-          cause: {
-            code: 'UND_ERR_CONNECT_TIMEOUT',
-            message: 'Connect Timeout Error (attempted address: peopleatgems.kekahire.com:443, timeout: 10000ms)',
-          },
-        })
+        throw cause
       }
 
       throw new Error(`Unexpected Greaves Electric Mobility page URL: ${url}`)
     },
-  })
+  }), error => error.failureKind === 'source_inventory_unavailable'
+    && error.cause === cause && error.nativeCollectionEvidence.nativeHandoffHttpStatus === null
+    && error.companyIndiaTotal === null && error.companyGlobalTotal === null
+    && error.lifecycleCleanupAllowed === false && error.sourceScopeComplete === false)
 
   assert.deepEqual(requestedPages, [
     greavesElectricMobility.CAREERS_PAGE_URL,
     greavesElectricMobility.OFFICIAL_CAREERS_HANDOFF_URL,
   ])
-  assert.deepEqual(jobs, [])
 })
 
 test('Greaves Electric Mobility fails closed when the verified careers page drifts or the Keka handoff becomes reachable for re-verification', async () => {

@@ -47,6 +47,6 @@ export function createCurrentReader(options,allowedURL){
    const charset=page.headers['content-type']?.match(/charset\s*=\s*["']?([^;"'\s]+)/i)?.[1]??'utf-8'
    need(/^(?:utf-8|utf8|iso-8859-1|windows-1252)$/i.test(charset),'unsupported declared native encoding')
    const text=new TextDecoder(charset,{fatal:true}).decode(bytes);check();return {...page,text,sha256:receipt.sha256,redirected:false}
-  }catch(error){check();if(activeReceipt?.observedStatus===200&&error instanceof Error)Object.assign(error,{failureKind:'parser_or_contract_error',nativeHttpStatus:200});throw error}finally{inFlight=false}
+  }catch(error){check();if(activeReceipt?.observedStatus===200&&error instanceof Error&&error.accessChallenge!==true)Object.assign(error,{failureKind:'parser_or_contract_error',nativeHttpStatus:200});throw error}finally{inFlight=false}
  }}
 }

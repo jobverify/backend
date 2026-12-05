@@ -1,0 +1,332 @@
+{
+  "kind": "Finite diagnostic using Node Resolver and exact12 existing source-declared hostnames; not raw DNS wire capture or inventory/default-source success",
+  "startedAt": "2026-11-29T06:37:14.404Z",
+  "finishedAt": "2026-11-29T06:37:20.774Z",
+  "queries": 24,
+  "maxConcurrentQueries": 2,
+  "timeoutMsPerQuery": 1500,
+  "tries": 1,
+  "sourceSHA256": "252199e5930d0f2a1223afedfdca74ed49f881eb598bb9d32f5647065274336e",
+  "sourceUnchanged": true,
+  "sourceFile": "C:\\Users\\mohv\\release\\backend\\scraper\\dsqsoftware\\script.js",
+  "nodeBinarySHA256": "1c331340fa6cac5e4294725959070a143fa0507195a78ad77eed7943f719aac9",
+  "rows": [
+    {
+      "host": "dsqsoftware.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:14.407Z",
+      "finishedAt": "2026-11-29T06:37:14.603Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND dsqsoftware.com",
+        "syscall": "queryAaaa",
+        "hostname": "dsqsoftware.com"
+      }
+    },
+    {
+      "host": "dsqsoftware.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:14.406Z",
+      "finishedAt": "2026-11-29T06:37:14.667Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND dsqsoftware.com",
+        "syscall": "queryA",
+        "hostname": "dsqsoftware.com"
+      }
+    },
+    {
+      "host": "www.dsqsoftware.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:14.667Z",
+      "finishedAt": "2026-11-29T06:37:14.804Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND www.dsqsoftware.com",
+        "syscall": "queryA",
+        "hostname": "www.dsqsoftware.com"
+      }
+    },
+    {
+      "host": "www.dsqsoftware.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:14.668Z",
+      "finishedAt": "2026-11-29T06:37:14.859Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND www.dsqsoftware.com",
+        "syscall": "queryAaaa",
+        "hostname": "www.dsqsoftware.com"
+      }
+    },
+    {
+      "host": "careers.dsqsoftware.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:14.859Z",
+      "finishedAt": "2026-11-29T06:37:14.976Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND careers.dsqsoftware.com",
+        "syscall": "queryAaaa",
+        "hostname": "careers.dsqsoftware.com"
+      }
+    },
+    {
+      "host": "careers.dsqsoftware.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:14.859Z",
+      "finishedAt": "2026-11-29T06:37:15.054Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND careers.dsqsoftware.com",
+        "syscall": "queryA",
+        "hostname": "careers.dsqsoftware.com"
+      }
+    },
+    {
+      "host": "jobs.dsqsoftware.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:15.054Z",
+      "finishedAt": "2026-11-29T06:37:15.466Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND jobs.dsqsoftware.com",
+        "syscall": "queryA",
+        "hostname": "jobs.dsqsoftware.com"
+      }
+    },
+    {
+      "host": "jobs.dsqsoftware.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:15.054Z",
+      "finishedAt": "2026-11-29T06:37:15.543Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND jobs.dsqsoftware.com",
+        "syscall": "queryAaaa",
+        "hostname": "jobs.dsqsoftware.com"
+      }
+    },
+    {
+      "host": "dsqsoftware.co.in",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:15.544Z",
+      "finishedAt": "2026-11-29T06:37:15.997Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND dsqsoftware.co.in",
+        "syscall": "queryAaaa",
+        "hostname": "dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "dsqsoftware.co.in",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:15.543Z",
+      "finishedAt": "2026-11-29T06:37:15.998Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND dsqsoftware.co.in",
+        "syscall": "queryA",
+        "hostname": "dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "www.dsqsoftware.co.in",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:15.998Z",
+      "finishedAt": "2026-11-29T06:37:16.413Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND www.dsqsoftware.co.in",
+        "syscall": "queryA",
+        "hostname": "www.dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "www.dsqsoftware.co.in",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:15.998Z",
+      "finishedAt": "2026-11-29T06:37:16.413Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND www.dsqsoftware.co.in",
+        "syscall": "queryAaaa",
+        "hostname": "www.dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "careers.dsqsoftware.co.in",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:16.413Z",
+      "finishedAt": "2026-11-29T06:37:16.815Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND careers.dsqsoftware.co.in",
+        "syscall": "queryA",
+        "hostname": "careers.dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "careers.dsqsoftware.co.in",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:16.414Z",
+      "finishedAt": "2026-11-29T06:37:16.821Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND careers.dsqsoftware.co.in",
+        "syscall": "queryAaaa",
+        "hostname": "careers.dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "jobs.dsqsoftware.co.in",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:16.821Z",
+      "finishedAt": "2026-11-29T06:37:16.906Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryA ENOTFOUND jobs.dsqsoftware.co.in",
+        "syscall": "queryA",
+        "hostname": "jobs.dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "jobs.dsqsoftware.co.in",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:16.822Z",
+      "finishedAt": "2026-11-29T06:37:16.917Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENOTFOUND",
+        "message": "queryAaaa ENOTFOUND jobs.dsqsoftware.co.in",
+        "syscall": "queryAaaa",
+        "hostname": "jobs.dsqsoftware.co.in"
+      }
+    },
+    {
+      "host": "dsqworld.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:16.918Z",
+      "finishedAt": "2026-11-29T06:37:17.153Z",
+      "addresses": null,
+      "error": {
+        "name": "Error",
+        "code": "ENODATA",
+        "message": "queryAaaa ENODATA dsqworld.com",
+        "syscall": "queryAaaa",
+        "hostname": "dsqworld.com"
+      }
+    },
+    {
+      "host": "dsqworld.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:16.917Z",
+      "finishedAt": "2026-11-29T06:37:17.166Z",
+      "addresses": [
+        "207.207.210.50",
+        "207.207.210.36",
+        "207.207.210.23"
+      ],
+      "error": null
+    },
+    {
+      "host": "www.dsqworld.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:17.166Z",
+      "finishedAt": "2026-11-29T06:37:17.374Z",
+      "addresses": [],
+      "error": null
+    },
+    {
+      "host": "www.dsqworld.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:17.166Z",
+      "finishedAt": "2026-11-29T06:37:17.719Z",
+      "addresses": [
+        "207.207.210.36",
+        "207.207.210.50",
+        "207.207.210.23"
+      ],
+      "error": null
+    },
+    {
+      "host": "careers.dsqworld.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:17.720Z",
+      "finishedAt": "2026-11-29T06:37:17.975Z",
+      "addresses": [],
+      "error": null
+    },
+    {
+      "host": "careers.dsqworld.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:17.719Z",
+      "finishedAt": "2026-11-29T06:37:20.278Z",
+      "addresses": [
+        "207.207.210.36",
+        "207.207.210.23",
+        "207.207.210.50"
+      ],
+      "error": null
+    },
+    {
+      "host": "jobs.dsqworld.com",
+      "type": "A",
+      "startedAt": "2026-11-29T06:37:20.278Z",
+      "finishedAt": "2026-11-29T06:37:20.497Z",
+      "addresses": [
+        "207.207.210.23",
+        "207.207.210.50",
+        "207.207.210.36"
+      ],
+      "error": null
+    },
+    {
+      "host": "jobs.dsqworld.com",
+      "type": "AAAA",
+      "startedAt": "2026-11-29T06:37:20.279Z",
+      "finishedAt": "2026-11-29T06:37:20.771Z",
+      "addresses": [],
+      "error": null
+    }
+  ],
+  "allAddresses": [
+    "207.207.210.50",
+    "207.207.210.36",
+    "207.207.210.23"
+  ],
+  "companyTotals": null,
+  "lifecycleCleanupAllowed": false
+}

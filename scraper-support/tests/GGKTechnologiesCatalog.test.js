@@ -44,7 +44,7 @@ test('GGK Technologies local catalog captures the verified redirect-only first-p
   assert.equal(provider.paginationStrategy, 'root-domain-redirect-without-ggk-job-listings')
   assert.equal(
     provider.extractionStrategy,
-    'verified-domain-redirect-to-foreign-brand-homepage-return-empty',
+    'verified-domain-redirect-to-foreign-brand-homepage-inventory-unavailable',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

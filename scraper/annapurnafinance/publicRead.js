@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto'
 import {withCallerSignal} from '../abmknowledgeware/publicIntake.js'
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 export const SOURCE='annapurnafinance'
 export const fail=(message,code='ANNAPURNA_PUBLIC_CONTRACT',status=null)=>Object.assign(Error('Annapurna Finance: '+message),{
@@ -39,6 +39,7 @@ export async function withAnnapurnaPublicRead(options,operation){
    }),requestSignal)
    need(Number.isInteger(response?.status)&&response.url===url,'public response status or final URL changed')
    receipt.status=response.status;receipt.contentType=response.headers?.get?.('content-type')??null
+   if(isHttpAccessChallenge(response))throw Object.assign(fail('public HTTP '+response.status+'; stopped without retry','ANNAPURNA_PUBLIC_HTTP',response.status),buildHttpError(response,url))
    if(redirect&&[301,302,303,307,308].includes(response.status)){
     const location=response.headers?.get?.('location');need(typeof location==='string','public portal redirect unavailable')
     receipt.completedAt=new Date().toISOString();return{location:new URL(location,url).href}

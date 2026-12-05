@@ -1,101 +1,30 @@
-export const CAREERS_URL = 'https://aero360.co.in/careers/'
+import {createBoundedPublicCareerTransport} from '../../scraper-support/utils/boundedPublicCareerTransport.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {CAREERS,hasAeroPublisher,inspectAeroRoles} from './currentNative20261129.js'
 
-const COMPANY = 'Aero360 - Dronix Technologies'
-const LOCATION = 'Chennai, Tamil Nadu, India'
-
-const normalizeWhitespace = (value) => {
-  const normalized = String(value ?? '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  return normalized || null
-}
-
-const slugify = (value) => normalizeWhitespace(value)
-  ?.toLowerCase()
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/^-+|-+$/g, '') || null
-
-export const hasOfficialCareersSignal = (html) => {
-  const page = String(html ?? '')
-
-  return /aero\s*360/i.test(page)
-    && /dronix\s+technologies/i.test(page)
-    && /careers/i.test(page)
-    && /(current\s+openings|trainees?\s+and\s+interns?)/i.test(page)
-}
-
-const extractApplyUrl = (html) => {
-  const match = String(html ?? '').match(/<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>\s*apply\s+now\s*<\/a>/i)
-  return normalizeWhitespace(match?.[1]) || null
-}
-
-export const extractJobs = (html) => {
-  const page = String(html ?? '')
-  const headings = [...page.matchAll(/<h4\b[^>]*>([\s\S]*?)<\/h4>/gi)]
-
-  return headings.map((heading, index) => {
-    const nextHeadingStart = headings[index + 1]?.index ?? page.length
-    const section = page.slice((heading.index ?? 0) + heading[0].length, nextHeadingStart)
-    const description = normalizeWhitespace(section.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1])
-    const title = normalizeWhitespace(heading[1])
-    const applyUrl = extractApplyUrl(section) || CAREERS_URL
-
-    return {
-      title,
-      company: COMPANY,
-      department: title,
-      location: LOCATION,
-      city: 'Chennai',
-      country: 'India',
-      jobId: `aero360dronixtechnologies-${slugify(title)}`,
-      requisitionId: null,
-      sourceUrl: CAREERS_URL,
-      applyUrl,
-      employmentType: null,
-      experienceRequired: null,
-      minimumQualification: null,
-      preferredQualification: null,
-      requiredSkills: [],
-      postingDate: null,
-      closingDate: null,
-      jobDescription: description || 'Apply via the Aero360 careers page.',
-    }
-  }).filter((job) => job.title)
-}
-
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.text()
-}
-
-export const createAero360DronixTechnologiesScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
-
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Aero360 official careers surface changed; refusing to scrape')
-    }
-
-    return extractJobs(careersHtml).map((job) => ({
-      ...job,
-      source: 'aero360dronixtechnologies',
-      link: job.applyUrl,
-      scrapedAt: new Date().toISOString(),
-    }))
-  },
+export const CAREERS_URL=CAREERS
+export const hasOfficialCareersSignal=hasAeroPublisher
+export const extractJobs=html=>inspectAeroRoles(html).roles
+export const createAero360DronixTechnologiesScraper=()=>({
+ async run(options={}){
+  options.signal?.throwIfAborted()
+  const metadataFree=typeof options.fetchText==='function',cap=options.maxJobs??Infinity
+  if(cap!==Infinity&&(!Number.isSafeInteger(cap)||cap<0))throw Error('Aero360 current native: invalid caller cap')
+  const io=metadataFree?null:createBoundedPublicCareerTransport({...options,source:'aero360dronixtechnologies',allowedURL:(url,method)=>method==='GET'&&url===CAREERS})
+  try{
+   const html=metadataFree?await options.fetchText(CAREERS):await io.fetchText(CAREERS)
+   options.signal?.throwIfAborted()
+   const {roles,unscopedApplicationDeclarations}=inspectAeroRoles(html,{current:!metadataFree})
+   let stamp;try{stamp=typeof options.now==='function'?options.now():options.now??new Date().toISOString()}finally{options.signal?.throwIfAborted();io?.signal.throwIfAborted()}
+   if(typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))throw Error('Aero360 current native: invalid observation clock')
+   const jobs=roles.slice(0,cap).map(row=>({...row,source:'aero360dronixtechnologies',scrapedAt:stamp})),audit={source:'aero360dronixtechnologies',recordKind:'vacancy-rows',observedRecordCount:roles.length,observedVacancyCount:roles.length,nativeRoleObservations:roles,sourceNativeUnscopedApplicationDeclarations:unscopedApplicationDeclarations,qualifiedIndiaJobs:0,companyIndiaTotal:null,companyGlobalTotal:null,sourceScopeComplete:false,lifecycleCleanupAllowed:false,currentNativePublicationVerified:!metadataFree,metadataFreeControl:metadataFree,applicationURLRead:false,applicationInteractions:0,websiteJavaScriptExecuted:false,externalProgrammesReviewed:false,callerCapped:cap<roles.length}
+   attachSourceObservationEvidence(jobs,{source:'aero360dronixtechnologies',recordKind:'vacancy-rows',observedRecordCount:roles.length,observedVacancyCount:roles.length,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null})
+   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
+   attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS,firstParty:!metadataFree,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:1,reportedTotal:null,indiaFacetCount:null,verifiedAt:stamp,reason:'native-role-observations-without-proven-role-country-location-employer-identity-or-application-scope'})
+   try{await options.onAudit?.(structuredClone(audit))}finally{options.signal?.throwIfAborted();io?.signal.throwIfAborted()}
+   return jobs
+  }finally{io?.close()}
+ },
 })
-
-export const run = async (options = {}) => createAero360DronixTechnologiesScraper().run(options)
+export const run=(options={})=>createAero360DronixTechnologiesScraper().run(options)

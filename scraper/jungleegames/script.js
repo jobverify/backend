@@ -1,9 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { buildHttpError, fetchTextWithRetry, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 
 import { JUNGLEE_GAMES_CATALOG } from './catalog.js'
+import { describeCurrentHomepage } from './currentHomepage20261129.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -53,7 +54,7 @@ const toAbsoluteUrl = (value, baseUrl = HOMEPAGE_URL) => {
   }
 }
 
-const defaultFetchText = async (url) => fetchTextWithRetry(url, {
+const defaultFetchText = async (url, { signal } = {}) => fetchTextWithRetry(url, {
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -62,11 +63,9 @@ const defaultFetchText = async (url) => fetchTextWithRetry(url, {
   attempts: 1,
   label: SOURCE,
   timeoutMs: 15000,
+  signal,
+  includeResponseMetadata: true,
 })
-
-const isTransportReachabilityError = (errorText) =>
-  /timed out|timeout|und_err_connect_timeout|err_connection_timed_out|could not connect|enotfound|eai_again|getaddrinfo/i
-    .test(String(errorText ?? ''))
 
 export const extractGrowPageUrl = (html) => {
   for (const match of String(html ?? '').matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
@@ -120,58 +119,60 @@ export const hasPublicJobSignals = (html) => {
 }
 
 export const createJungleeGamesScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const fetchSurface = async (url) => {
-      try {
-        return { ok: true, text: await fetchText(url) }
-      } catch (error) {
-        const errorText = error instanceof Error ? error.message : String(error)
-        if (!isTransportReachabilityError(errorText)) {
-          throw error
+  async run({ fetchText = defaultFetchText, signal } = {}) {
+    try {
+      signal?.throwIfAborted()
+      const fetchSurface = async (url) => {
+        const page = await fetchText(url, { signal })
+        signal?.throwIfAborted()
+        if (typeof page === 'object' && page !== null) {
+          const status = page.status
+          if (!Number.isInteger(status)) throw new Error('Junglee Games invalid response metadata')
+          if (status !== 200 || isHttpAccessChallenge(page)) throw buildHttpError(page, url)
+          if (page.url !== url) throw new Error('Junglee Games unexpected final URL')
         }
-
-        return { ok: false, error: errorText }
+        const text = typeof page === 'string' ? page : page?.html
+        if (typeof text !== 'string') throw new Error('Junglee Games response body unavailable')
+        return text
       }
-    }
 
-    const [homepage, growPage, emptyDepartmentPage] = await Promise.all([
-      fetchSurface(HOMEPAGE_URL),
-      fetchSurface(GROW_PAGE_URL),
-      fetchSurface(VERIFIED_EMPTY_DEPARTMENT_URL),
-    ])
+      const homepage = await fetchSurface(HOMEPAGE_URL)
+      const nativeCollectionEvidence = describeCurrentHomepage(homepage)
+      if (nativeCollectionEvidence) {
+        throw Object.assign(new Error('Junglee Games inventory unavailable: the current corporate homepage declares no recruiting handoff; company vacancies remain unknown'), {
+          code: 'JUNGLEE_NATIVE_INVENTORY_UNAVAILABLE', source: SOURCE, failureKind: 'source_inventory_unavailable',
+          softFailure: true, upstreamOutage: false, abortRetries: true, sourceScopeComplete: false, sourceListingComplete: false,
+          lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null, nativeCollectionEvidence,
+        })
+      }
 
-    if (!homepage.ok && !growPage.ok && !emptyDepartmentPage.ok) {
+      if (!hasVerifiedHomepageSignals(homepage)) {
+        throw new Error('Junglee Games verified homepage no longer matches the known first-party surface')
+      }
+      if (hasPublicJobSignals(homepage)) {
+        throw new Error('Junglee Games homepage now appears to expose a public jobs surface')
+      }
+
+      const growPage = await fetchSurface(GROW_PAGE_URL)
+      if (!hasVerifiedGrowPageSignals(growPage)) {
+        throw new Error('Junglee Games verified grow page no longer matches the known first-party surface')
+      }
+      if (hasPublicJobSignals(growPage)) {
+        throw new Error('Junglee Games grow page now appears to expose a public jobs surface')
+      }
+
+      const emptyDepartmentPage = await fetchSurface(VERIFIED_EMPTY_DEPARTMENT_URL)
+      if (hasPublicJobSignals(emptyDepartmentPage)) {
+        throw new Error('Junglee Games verified empty department page now appears to expose a public jobs surface')
+      }
+      if (!hasVerifiedEmptyDepartmentSignals(emptyDepartmentPage)) {
+        throw new Error(
+          'Junglee Games verified empty department page no longer matches the known first-party surface',
+        )
+      }
+
       return []
-    }
-
-    if (!homepage.ok || !growPage.ok || !emptyDepartmentPage.ok) {
-      throw new Error('Junglee Games verified grow surface is only partially reachable and needs review')
-    }
-
-    if (!hasVerifiedHomepageSignals(homepage.text)) {
-      throw new Error('Junglee Games verified homepage no longer matches the known first-party surface')
-    }
-    if (hasPublicJobSignals(homepage.text)) {
-      throw new Error('Junglee Games homepage now appears to expose a public jobs surface')
-    }
-
-    if (!hasVerifiedGrowPageSignals(growPage.text)) {
-      throw new Error('Junglee Games verified grow page no longer matches the known first-party surface')
-    }
-    if (hasPublicJobSignals(growPage.text)) {
-      throw new Error('Junglee Games grow page now appears to expose a public jobs surface')
-    }
-
-    if (hasPublicJobSignals(emptyDepartmentPage.text)) {
-      throw new Error('Junglee Games verified empty department page now appears to expose a public jobs surface')
-    }
-    if (!hasVerifiedEmptyDepartmentSignals(emptyDepartmentPage.text)) {
-      throw new Error(
-        'Junglee Games verified empty department page no longer matches the known first-party surface',
-      )
-    }
-
-    return []
+    } finally { signal?.throwIfAborted() }
   },
 })
 

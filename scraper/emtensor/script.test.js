@@ -116,10 +116,10 @@ test('extractJobDetail does not force India onto Vienna-only EMTensor roles', ()
   assert.equal(detail.country, 'Austria')
 })
 
-test('run fetches the EMTensor careers page and enriches jobs from official detail pages', async () => {
+test('explicit historical metadata-free control enriches its authored EMTensor pages', async () => {
   const requestedUrls = []
 
-  const jobs = await createEmtensorScraper().run({
+  const jobs = await createEmtensorScraper({ legacyMetadataFreeControl: true }).run({
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url === CAREERS_URL) return careersHtml
@@ -140,9 +140,9 @@ test('run fetches the EMTensor careers page and enriches jobs from official deta
   assert.equal(typeof jobs[0].scrapedAt, 'string')
 })
 
-test('run fails closed when the EMTensor careers surface changes', async () => {
+test('explicit historical metadata-free control fails closed when its authored careers surface changes', async () => {
   await assert.rejects(
-    createEmtensorScraper().run({
+    createEmtensorScraper({ legacyMetadataFreeControl: true }).run({
       fetchText: async () => '<html><body>No public job links here</body></html>',
     }),
     /verified official public jobs surface/i,

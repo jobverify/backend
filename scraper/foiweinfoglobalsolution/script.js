@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import {run as runCurrentNative} from './currentNative.js'
 
 import { FOIWE_INFO_GLOBAL_SOLUTION_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
@@ -12,8 +12,6 @@ export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
-
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -27,15 +25,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 20000,
-})
 
 export const hasOfficialCareersSignal = (html = '') => {
   const page = String(html ?? '')
@@ -69,38 +58,9 @@ export const extractCareerListings = (html = '') => {
   return jobs
 }
 
-export const run = async ({
-  fetchText = defaultFetchText,
-  now = () => new Date().toISOString(),
-} = {}) => {
-  const careersHtml = await fetchText(CAREERS_URL)
-
-  if (!hasOfficialCareersSignal(careersHtml)) {
-    throw new Error('Foiwe Info Global Solution verified first-party careers page changed materially')
-  }
-
-  const listings = extractCareerListings(careersHtml)
-  if (listings.length === 0) {
-    throw new Error('Foiwe Info Global Solution verified first-party careers page no longer exposes trusted openings')
-  }
-
-  return listings.map((job) => ({
-    title: job.title,
-    company: COMPANY,
-    source: SOURCE,
-    sourceUrl: job.detailUrl,
-    applyUrl: job.detailUrl,
-    link: job.detailUrl,
-    jobDescription: job.summary,
-    location: 'India',
-    country: 'India',
-    remoteStatus: 'On-site',
-    companyCareerPage: CAREERS_URL,
-    companyDomain: PROVIDER_METADATA.companyDomain,
-    atsPlatform: PROVIDER_METADATA.atsPlatform,
-    scrapedAt: now(),
-  }))
-}
+// The exported pure helpers above describe the authored historical fixture.
+// Every default or injected current transport uses the complete native observer.
+export const run = runCurrentNative
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

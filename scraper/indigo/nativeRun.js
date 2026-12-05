@@ -1,5 +1,6 @@
 import {CORPORATE,BOARD,API,REMOTE_ENTRY,APP,verifyIndigoBinding,readIndigoJobs} from './nativeContract.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 const check=(ok,message)=>{if(!ok)throw new Error('Indigo current native inventory: '+message)}
 export async function runNativeIndigo(options={}){
  const {fetchImpl=globalThis.fetch}=options,timeoutMs=options.timeoutMs??90000,requestTimeoutMs=options.requestTimeoutMs??20000,cap=options.maxJobs??Infinity
@@ -41,7 +42,8 @@ export async function runNativeIndigo(options={}){
   },requestTimeoutMs)
   try{
    response=await bounded(()=>fetchImpl(url,{signal:requestSignal,redirect:'follow',headers:{Accept:'text/html,application/json,application/javascript',Origin:'https://www.goindigo.in',Referer:BOARD,...headers}}),requestSignal,cancelBody)
-   check(response.status===200&&response.url===url,'Native HTTP status or URL changed')
+   if(response.status!==200||isHttpAccessChallenge(response))throw buildHttpError(response,url)
+   check(response.url===url,'Native final URL changed')
    stage='body';let body
    if(response.body?.getReader){
     // Own the reader so a stalled real Response can be cancelled while locked.

@@ -1,4 +1,4 @@
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {types} from 'node:util'
 import {bounded,failure,errorValue,annotateFailure} from './runtime20261108.js'
 export const MAX_BYTES=16777216
@@ -35,11 +35,11 @@ export function nativeTransport({timeoutMs,onReceipt,fetchImpl=fetch,callerSigna
    packet.identityValidated=packet.url===url&&packet.redirected===false&&Number.isInteger(packet.status)&&packet.status>=100&&packet.status<=599
    if(!packet.identityValidated||!Number.isInteger(packet.status)||packet.status<100||packet.status>599){
     primaryFailure=Object.assign(failure('2070Health response identity mismatch','HEALTH2070_RESPONSE_IDENTITY'),{status:packet.status,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-   }else if(packet.status!==200){
+   }else if(packet.status!==200||isHttpAccessChallenge(response)){
     primaryFailure=buildHttpError(response,url)
     Object.assign(primaryFailure,{message:'2070Health HTTP '+packet.status+' for '+url,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-    if([202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
-    else if(packet.status>=500)Object.assign(primaryFailure,{failureKind:'upstream_unavailable',softFailure:true,upstreamOutage:true})
+    if(!primaryFailure.accessChallenge&&[202,401,403,429,451].includes(packet.status))Object.assign(primaryFailure,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true})
+    else if(!primaryFailure.accessChallenge&&packet.status>=500)Object.assign(primaryFailure,{failureKind:'upstream_unavailable',softFailure:true,upstreamOutage:true})
    }else if(!packet.headers||(packet.contentType??'').split(';',1)[0].trim().toLowerCase()!=='text/html'){
     primaryFailure=failure('2070Health native response MIME unavailable','HEALTH2070_NATIVE_PROOF')
    }

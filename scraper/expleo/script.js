@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { EXPLEO_CATALOG } from './catalog.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -229,20 +230,52 @@ export const buildDetailFetchUrl = ({ jobId, slug } = {}) => {
   return detailUrl ? `${detailUrl}?in_iframe=1` : null
 }
 
-export const hasOfficialCareersPageSignal = (html = '') => {
-  const source = String(html ?? '')
-  return /<title>\s*Expleo \| Career : Grow Your Skills and Potential\s*<\/title>/i.test(source)
-    && /Search jobs in your country/i.test(source)
-    && /Everything you are\.\s*<br>\s*Anything you want to be\./i.test(source)
-    && /https:\/\/expleo-jobs-in-en\.icims\.com\//i.test(source)
+const readPublisherIndiaHandoff = (html) => {
+  try {
+    const document = readNativeDocument(html)
+    if (document.nodes(node => node.tag === 'base'
+      || node.tag === 'meta' && /refresh/i.test(node.attrs['http-equiv'] || '')).length) return null
+    const anchors = document.nodes(node => node.tag === 'a' && document.text(node) === 'India')
+    if (!anchors.length || anchors.some(node => node.attrs.href !== INDIA_JOBS_ROOT_URL
+      || document.nodes(child => Object.keys(child.attrs).some(name => /^on/i.test(name)), node).length)) return null
+    return { document, url: INDIA_JOBS_ROOT_URL }
+  } catch {
+    return null
+  }
 }
 
-export const extractIndiaJobsRootUrl = (html = '') => {
-  const match = String(html ?? '').match(
-    /<a[^>]+href=["'](https:\/\/expleo-jobs-in-en\.icims\.com\/)["'][^>]*>\s*India\s*<\/a>/i,
-  )
-  return normalizeUrl(match?.[1], OFFICIAL_CAREERS_PAGE_URL)
+const hasCurrentPublisherSignal = (html, handoff) => {
+  if (!handoff) return false
+  const { document } = handoff
+  const titles = activeHead(html).titles
+  const heads = document.nodes(node => node.tag === 'head')
+  const canonicals = document.nodes(node => node.tag === 'link'
+    && (node.attrs.rel || '').split(/\s+/).includes('canonical'))
+  return heads.length === 1 && titles.length === 1
+    && titles[0] === 'Expleo | Career : Grow Your Skills and Potential'
+    && canonicals.length === 1 && canonicals[0].attrs.href === OFFICIAL_CAREERS_PAGE_URL
+    && document.nodes(node => node === canonicals[0], heads[0]).length === 1
+    && document.nodes(node => node.tag === 'h1').length === 1
+    && document.nodes(node => node.tag === 'h1' && document.text(node) === 'Careers').length === 1
+    && document.nodes(node => node.tag === 'h2'
+      && document.text(node) === 'Your dream job might be waiting for you!').length === 1
 }
+
+export const hasOfficialCareersPageSignal = (html = '') => {
+  const source = String(html ?? '')
+  const handoff = readPublisherIndiaHandoff(source)
+  if (!handoff) return false
+  const { document } = handoff
+  const titles = activeHead(source).titles
+  const legacySignal = titles.length === 1
+    && titles[0] === 'Expleo | Career : Grow Your Skills and Potential'
+    && document.nodes(node => node.tag === 'h2' && document.text(node) === 'Search jobs in your country').length === 1
+    && document.nodes(node => node.tag === 'h2'
+      && document.text(node) === 'Everything you are. Anything you want to be.').length === 1
+  return legacySignal || hasCurrentPublisherSignal(source, handoff)
+}
+
+export const extractIndiaJobsRootUrl = (html = '') => readPublisherIndiaHandoff(String(html ?? ''))?.url || null
 
 export const hasOfficialSearchWrapperSignal = (html = '') => {
   const source = String(html ?? '')

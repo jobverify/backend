@@ -7,6 +7,7 @@ import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-su
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { toPlainText } from '../../scraper-support/detailExtractors/shared.js'
 import { declaresCurrentOpenPositions, verifyCurrentPublisher } from './currentPublisher.js'
+import { collectCurrentNativeObservations } from './currentNative20261129.js'
 
 export const SOURCE = 'gcore'
 export const COMPANY = 'Gcore'
@@ -221,7 +222,8 @@ export const createGcoreScraper = ({ maxJobs = null } = {}) => ({
       }
       try {
         const response = await fetch(url, { method: 'GET', redirect: 'manual',
-          headers: { 'User-Agent': 'Mozilla/5.0', Accept: json ? 'application/json' : 'text/html' }, signal: attemptSignal })
+          headers: { 'User-Agent': 'Mozilla/5.0', Accept: json ? 'application/json' : 'text/html',
+            ...(json && options.nativeLanguage === 'en' ? {'Accept-Language':'en'} : {}) }, signal: attemptSignal })
         checkAbort()
         const text = await response.text()
         checkAbort()
@@ -247,6 +249,12 @@ export const createGcoreScraper = ({ maxJobs = null } = {}) => ({
     const currentPublisher = declaresCurrentOpenPositions(official)
     const currentPublisherProof = currentPublisher ? {opening:await guarded(() => verifyCurrentPublisher({official,
       readPage:url=>guarded(()=>pageReader(url,{signal:lifecycle})),verifyNavigation})),closing:null} : null
+    if(currentPublisherProof?.opening.nativeObservationOnly){
+      const result=await guarded(()=>collectCurrentNativeObservations({publisherProof:currentPublisherProof,textReader,pageReader,jsonReader,guarded,lifecycle,onAudit,
+        verifyNavigation,nativeCountry,assertUrls,publicReference,failure}))
+      observations.set(result.jobs,result.evidence)
+      return result.jobs
+    }
     if (!currentPublisher) verifyOfficialHandoff(official)
     const board = await guarded(() => textReader(BOARD_URL, { signal: lifecycle }))
     const boardIds = verifyBoard(board), opening = new Map(), nativeDetails = new Map(), closingRecords = new Map()

@@ -26,7 +26,7 @@ const officialCareersHtml = `
   </html>
 `
 
-test('Aero360 maps official careers openings into runner-ready job records', async () => {
+test('Aero360 retains raw official roles with country, identity and application scope held', async () => {
   const aero360 = await import('../../scraper/aero360dronixtechnologies/script.js')
   const requestedUrls = []
 
@@ -48,11 +48,12 @@ test('Aero360 maps official careers openings into runner-ready job records', asy
     'Trainee UAV Engineer',
   ])
   assert.equal(jobs[0].company, 'Aero360 - Dronix Technologies')
-  assert.equal(jobs[0].location, 'Chennai, Tamil Nadu, India')
+  assert.equal(jobs[0].location, null)
+  assert.ok(jobs.every((job) => job.country === null && job.city === null && job.jobId === null))
   assert.equal(jobs[0].sourceUrl, aero360.CAREERS_URL)
-  assert.equal(jobs[0].applyUrl, aero360.CAREERS_URL)
-  assert.equal(jobs[2].applyUrl, 'https://www.linkedin.com/jobs/view/flight-controls')
-  assert.equal(jobs[3].applyUrl, 'https://forms.gle/trainee-uav-engineer')
+  assert.ok(jobs.every((job) => job.applyUrl === null && job.link === null))
+  assert.ok(jobs.every((job) => job.sourceScopeComplete === false && job.lifecycleCleanupAllowed === false))
+  assert.match(jobs[0].jobDescription, /schools and universities/)
   assert.equal(jobs[0].source, 'aero360dronixtechnologies')
   assert.equal(jobs[0].link, jobs[0].applyUrl)
   assert.match(jobs[0].scrapedAt, /^\d{4}-\d{2}-\d{2}T/)
@@ -65,6 +66,6 @@ test('Aero360 refuses to scrape when the official careers surface changes', asyn
     aero360.createAero360DronixTechnologiesScraper().run({
       fetchText: async () => '<html><body>Unrelated site</body></html>',
     }),
-    /official careers surface/i,
+    /Aero360 current native:.*publisher/i,
   )
 })

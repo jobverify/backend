@@ -37,7 +37,7 @@ export function createCurrentReader(options,allowedURL){
      need(response&&typeof response.headers?.get==='function'&&response.url===url&&response.redirected===false,'original native HTTP identity or redirect metadata changed')
      Object.assign(receipt,{status:response.status,url:response.url,redirected:response.redirected,headers:Object.fromEntries(response.headers)})
      if([202,401,402,403,406,407,429,451].includes(response.status)||isHttpAccessChallenge(response))denied.add(new URL(url).origin)
-     if(response.status===200||!allowedStatuses.includes(response.status))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
+     if(isHttpAccessChallenge(response)||response.status===200||!allowedStatuses.includes(response.status))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
      need(allowedStatuses.includes(response.status),'current native HTTP status requires review')
      need(mimes[kind].test(response.headers.get('content-type')??'')||response.status!==200&&mimes.application.test(response.headers.get('content-type')??''),'native MIME changed')
      let entity=0;const body=response.body
@@ -48,6 +48,6 @@ export function createCurrentReader(options,allowedURL){
    const charset=page.headers['content-type']?.match(/charset\s*=\s*["']?([^;"'\s]+)/i)?.[1]??'utf-8'
    need(/^(?:utf-8|utf8|iso-8859-1|windows-1252)$/i.test(charset),'unsupported declared native encoding')
    const text=new TextDecoder(charset,{fatal:true}).decode(bytes);check();return {...page,text,sha256:receipt.sha256,redirected:false}
-  }catch(error){check();if(activeReceipt?.observedStatus===200&&error instanceof Error)Object.assign(error,{failureKind:'parser_or_contract_error',nativeHttpStatus:200});throw error}finally{inFlight=false}
+  }catch(error){check();if(activeReceipt?.observedStatus===200&&error instanceof Error&&error.accessChallenge!==true)Object.assign(error,{failureKind:'parser_or_contract_error',nativeHttpStatus:200});throw error}finally{inFlight=false}
  }}
 }

@@ -16,6 +16,9 @@ export const EMPLOYER_URL = 'https://www.linkedin.com/company/unocoin'
 export const INDIA_LISTING_URL = 'https://www.linkedin.com/jobs/search/?f_C=3621275&location=India'
 export const WORLDWIDE_LISTING_URL = 'https://www.linkedin.com/jobs/search/?f_C=3621275&location=Worldwide'
 export const PROVIDER_METADATA = {...candidate,modulePath:fileURLToPath(import.meta.url)}
+// This exact configured canonical entity is an observed maintenance page;
+// it supplies no employer, country, vacancy or empty-inventory authority.
+const maintenance20261129={bytes:9679,sha256:'79983556f4faf889db1ed8cadcc75b11c400bf22caa83db42cab10817e9d426b'}
 export const createUnocoinScraper = (defaults = {}) => ({
   async run(options = {}) {
     const {fetchImpl = globalThis.fetch, signal, timeoutMs = 30000, now = () => new Date().toISOString()} = {...defaults, ...options}
@@ -75,6 +78,14 @@ export const createUnocoinScraper = (defaults = {}) => ({
         if(typeof body !== 'string' || Buffer.byteLength(body)>3000000) throw gap('Native body absent or oversized')
         retainedResponses.push({url:requestUrl,finalUrl:response.url,status:response.status,body,capturedAt:now(),bodySHA256:createHash('sha256').update(body).digest('hex')})
         if(response.status!==200 || !body.trim()) throw Object.assign(gap('Native HTTP failure or empty body'), {status:response.status})
+        if(url===FIRST_PARTY_ROOT_URL && requestUrl==='https://unocoin.com/in'
+          && Buffer.byteLength(body)===maintenance20261129.bytes
+          && retainedResponses.at(-1).bodySHA256===maintenance20261129.sha256) {
+          throw Object.assign(gap('Configured official publisher is under scheduled maintenance'), {
+            upstreamMaintenance:true,softFailure:true,upstreamOutage:true,failureKind:'upstream_unavailable',
+            status:response.status,requestUrl,
+          })
+        }
         const doc = document(body)
         const prune = (node, inherited = false) => {
           node.inactive ||= inherited || /(?:^|;)\s*content-visibility\s*:\s*hidden\s*(?:!important\s*)?(?:;|$)/i.test(node.attrs?.style || '')

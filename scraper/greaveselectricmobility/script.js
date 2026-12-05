@@ -1,5 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody, disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
 
 import GREAVES_ELECTRIC_MOBILITY_CATALOG from './catalog.js'
 
@@ -39,33 +42,9 @@ const normalizeWhitespace = (value) => String(value ?? '')
 
 const matchesExpectedUrl = (value, expected) => {
   try {
-    const actualUrl = new URL(value)
-    const expectedUrl = new URL(expected)
-
-    const normalizePath = (pathname) => pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
-
-    return actualUrl.hostname.replace(/^www\./i, '').toLowerCase() === expectedUrl.hostname.replace(/^www\./i, '').toLowerCase()
-      && normalizePath(actualUrl.pathname) === normalizePath(expectedUrl.pathname)
-      && actualUrl.search === expectedUrl.search
+    return new URL(value).href === new URL(expected).href
   } catch {
     return false
-  }
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-    signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
   }
 }
 
@@ -104,44 +83,83 @@ export const isExpectedVerificationFailure = (error) => {
     || /certificate has expired/i.test(combined)
 }
 
-const fetchVerifiedPage = async (url, fetchPage) => {
-  try {
-    return await fetchPage(url)
-  } catch (error) {
-    if (isExpectedVerificationFailure(error)) {
-      return null
-    }
-
-    throw error
-  }
-}
-
 export const createGreavesElectricMobilityScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const careersPage = await fetchPage(CAREERS_PAGE_URL)
-
-    if (
-      Number(careersPage?.status) !== 200
-      || !matchesExpectedUrl(careersPage?.url, CAREERS_PAGE_URL)
-      || !hasOfficialCareersSignal(careersPage?.html)
-    ) {
-      throw new Error('The verified Greaves Electric Mobility careers page changed materially')
+  async run({ fetchPage, fetchImpl = globalThis.fetch, signal, timeoutMs = 30000 } = {}) {
+    signal?.throwIfAborted()
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000) throw RangeError('Invalid Greaves Electric Mobility source deadline')
+    const controller = new AbortController(), sourceNativeRaw = []
+    let currentFirstPartyPublisherVerified = false, nativeHandoffHttpStatus = null, observedHttpError, timer, onAbort
+    const scope = () => ({sourceScopeComplete:false, sourceListingComplete:false, lifecycleCleanupAllowed:false, companyIndiaTotal:null, companyGlobalTotal:null, abortRetries:true})
+    const audit = () => ({source:SOURCE, currentFirstPartyPublisherVerified, nativeHandoffHttpStatus, sourceNativeRaw, observedVacancyCount:null,
+      country:null, legalHiringEmployer:null, fullRoleCriteria:null, companyIndiaTotal:null, companyGlobalTotal:null,
+      sourceScopeComplete:false, lifecycleCleanupAllowed:false, applicationRequests:0, publisherProgramsExecuted:false})
+    const unavailable = (message, cause) => Object.assign(new Error(message, cause === undefined ? undefined : {cause}), scope(), {
+      code:'GREAVES_ELECTRIC_MOBILITY_INVENTORY_UNAVAILABLE', failureKind:'source_inventory_unavailable', softFailure:true,
+      nativeCollectionEvidence:audit(),
+    })
+    const changed = url => Object.assign(new Error('The verified Greaves Electric Mobility ' + (url === CAREERS_PAGE_URL ? 'careers page changed materially' : 'Keka handoff changed materially')), scope(), {nativeCollectionEvidence:audit()})
+    const aborted = new Promise((_, reject) => {
+      onAbort = () => {controller.abort(signal.reason); reject(signal.reason)}
+      signal?.addEventListener('abort', onAbort, {once:true})
+      timer = setTimeout(() => {const error=unavailable('Greaves Electric Mobility source deadline exceeded'); controller.abort(error); reject(error)}, timeoutMs)
+    })
+    const check = () => {signal?.throwIfAborted(); controller.signal.throwIfAborted()}
+    const collect = async () => {
+      const read = async url => {
+        check()
+        const options = {method:'GET', redirect:'manual', credentials:'omit', signal:controller.signal,
+          headers:{'User-Agent':USER_AGENT, Accept:'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}}
+        const response = await (fetchPage ? fetchPage(url, options) : fetchImpl(url, options))
+        const cleanup = async () => {if (!fetchPage) try {await disposeResponseBody(response, {signal:controller.signal, bestEffort:true})} catch { /* Primary status or caller reason wins. */ }}
+        if (controller.signal.aborted) {await cleanup(); check()}
+        if (!Number.isInteger(response?.status) || response.status < 100 || response.status > 599) {await cleanup(); throw unavailable('Greaves Electric Mobility original HTTP status unavailable')}
+        if (url === OFFICIAL_CAREERS_HANDOFF_URL) nativeHandoffHttpStatus = response.status
+        const metadata = {status:response.status, url:response.url, headers:new Headers(response.headers ?? {})}
+        if (response.status !== 200 || isHttpAccessChallenge(metadata)) {
+          observedHttpError = Object.assign(buildHttpError(metadata, url), scope(), {nativeCollectionEvidence:audit()})
+          await cleanup(); throw observedHttpError
+        }
+        if (!matchesExpectedUrl(response.url, url)) {await cleanup(); throw changed(url)}
+        let html
+        if (fetchPage) html = response.html
+        else if (response.body?.getReader) {
+          const reader = response.body.getReader(), chunks = [];let size = 0
+          const cancel = () => {void disposeResponseReader(reader, {signal:controller.signal, bestEffort:true}).catch(() => {})}
+          controller.signal.addEventListener('abort', cancel, {once:true})
+          try {
+            for (;;) {
+              check();const value = await reader.read();check();if (value.done) break
+              if (!(value.value instanceof Uint8Array)) throw unavailable('Greaves Electric Mobility native body chunk unavailable')
+              size += value.value.byteLength
+              if (size > 2 * 1024 * 1024) throw unavailable('Greaves Electric Mobility native body exceeds bound')
+              chunks.push(Buffer.from(value.value))
+            }
+            html = Buffer.concat(chunks).toString('utf8')
+          } catch (error) {
+            try {await disposeResponseReader(reader, {signal:controller.signal, bestEffort:true})} catch { /* Keep body failure. */ }
+            throw error
+          } finally {controller.signal.removeEventListener('abort', cancel); reader.releaseLock()}
+        } else html = await response.text()
+        check()
+        if (typeof html !== 'string' || !html.trim() || Buffer.byteLength(html) > 2 * 1024 * 1024) throw unavailable('Greaves Electric Mobility native HTML missing or exceeds bound')
+        sourceNativeRaw.push({url, status:response.status, responseURL:response.url, html, bodySHA256:createHash('sha256').update(html).digest('hex')})
+        return {status:response.status, url:response.url, html}
+      }
+      const careersPage = await read(CAREERS_PAGE_URL)
+      if (!hasOfficialCareersSignal(careersPage.html)) throw changed(CAREERS_PAGE_URL)
+      if (extractOfficialKekaHandoffUrl(careersPage.html) !== OFFICIAL_CAREERS_HANDOFF_URL) throw changed(OFFICIAL_CAREERS_HANDOFF_URL)
+      currentFirstPartyPublisherVerified = true
+      const handoffPage = await read(OFFICIAL_CAREERS_HANDOFF_URL)
+      if (pageExposesPublicJobListings(handoffPage.html)) throw Object.assign(new Error('The verified Greaves Electric Mobility Keka handoff now appears to expose public jobs'), scope(), {nativeCollectionEvidence:audit()})
+      throw unavailable('The verified Greaves Electric Mobility Keka handoff requires re-verification')
     }
-
-    if (extractOfficialKekaHandoffUrl(careersPage?.html) !== OFFICIAL_CAREERS_HANDOFF_URL) {
-      throw new Error('The verified Greaves Electric Mobility Keka handoff changed materially')
-    }
-
-    const handoffPage = await fetchVerifiedPage(OFFICIAL_CAREERS_HANDOFF_URL, fetchPage)
-    if (handoffPage == null) return []
-
-    if (pageExposesPublicJobListings(handoffPage?.html)) {
-      throw new Error(
-        'The verified Greaves Electric Mobility Keka handoff now appears to expose public jobs',
-      )
-    }
-
-    throw new Error('The verified Greaves Electric Mobility Keka handoff requires re-verification')
+    try {return await Promise.race([collect(), aborted])}
+    catch (error) {
+      if (signal?.aborted) throw signal.reason
+      if (observedHttpError) throw observedHttpError
+      if (error?.nativeCollectionEvidence) throw error
+      throw unavailable('Greaves Electric Mobility current native inventory unavailable', error)
+    } finally {clearTimeout(timer); signal?.removeEventListener('abort', onAbort); controller.abort()}
   },
 })
 

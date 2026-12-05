@@ -264,18 +264,16 @@ test('Shipco It sentinel validates the client-rendered careers search shell and 
   assert.deepEqual(jobs, [])
 })
 
-test('Flatworld Mortgage Processing sentinel validates the generic application form and returns []', async () => {
+test('Flatworld Mortgage Processing sentinel retains a generic application form as unknown inventory', async () => {
   const flatworld = await loadModule('../../scraper/flatworldmortgageprocessing/script.js')
 
   assert.equal(flatworld.hasVerifiedApplicationFormSignal(flatworldFormHtml), true)
   assert.equal(flatworld.hasPublicJobListingsSignal(flatworldFormHtml), false)
 
-  const jobs = await flatworld.createFlatworldMortgageProcessingScraper().run({
+  await assert.rejects(flatworld.createFlatworldMortgageProcessingScraper().run({
     fetchText: async (url) => {
       assert.equal(url, flatworld.CAREERS_URL)
       return flatworldFormHtml
     },
-  })
-
-  assert.deepEqual(jobs, [])
+  }), error => error.failureKind === 'source_inventory_unavailable' && error.lifecycleCleanupAllowed === false)
 })

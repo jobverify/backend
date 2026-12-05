@@ -4,6 +4,7 @@ import { createHTMLTransport } from '../../scraper-support/shared/firstPartyHtml
 import { requireNative } from '../../scraper-support/shared/nativeJobPosting.js'
 import { createPublishingGapAtsScraper } from '../../scraper-support/utils/publishingGapAts.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { currentFaireAssets, isCurrentFaireAssets, createFaireReader, runCurrentFaire, emptyFaireObservation } from './currentNative20261129.js'
 
 export const CAREERS = 'https://www.faire.com/careers/openings'
 const ASSETS = 'https://cdn.faire.com/visitor/_next/static/chunks/'
@@ -43,6 +44,8 @@ function modules(body) {
 }
 
 export function faireAssets(html) {
+  const current = currentFaireAssets(html)
+  if (current) return current
   const doc = readNativeDocument(html)
   const urls = doc.nodes(node => node.tag === 'script' && !node.inert && node.attrs.src && !Object.hasOwn(node.attrs, 'nomodule')
     && /^(?:|module|(?:text|application)\/javascript)$/i.test(node.attrs.type || ''))
@@ -116,13 +119,27 @@ export function faireBindings(pageBody, sharedBody, assets) {
 }
 
 export async function runNativeFaire(options = {}) {
+  options.signal?.throwIfAborted()
+  const maxJobs = options.maxJobs ?? Infinity
+  requireNative(maxJobs === Infinity || Number.isSafeInteger(maxJobs) && maxJobs >= 0, 'Faire: invalid caller cap')
+  if (maxJobs === 0) return emptyFaireObservation()
+  const reader = createFaireReader(options)
+  try {
+    const career = await reader.read(CAREERS), assets = faireAssets(career.body)
+    if (isCurrentFaireAssets(assets)) return await runCurrentFaire(reader, career, assets, options, faireBindings)
+    reader.close()
+    return await runLegacyNativeFaire(options, career.body)
+  } finally { reader.close() }
+}
+
+async function runLegacyNativeFaire(options, careerBody) {
   const signal = AbortSignal.any([...(options.signal ? [options.signal] : []), AbortSignal.timeout(120000)])
   signal.throwIfAborted()
   const allowed = new Set([CAREERS])
   const request = options.transport || createHTMLTransport({ validateURL: url => requireNative(allowed.has(url), 'Faire: unadvertised resource'),
     expectedContentType: url => url.startsWith('https://boards-api.greenhouse.io/') ? 'application/json' : url.endsWith('.js') ? 'application/javascript' : 'text/html' },
   { signal, fetchImpl: (url, init) => fetch(url, { ...init, headers: { ...init.headers, 'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)' } }) })
-  let reads = 0, bytes = 0
+  let reads = 1, bytes = Buffer.byteLength(careerBody)
   const read = async (url, types) => {
     signal.throwIfAborted()
     requireNative(allowed.has(url) && ++reads <= 5, 'Faire: native request budget or identity changed')
@@ -136,7 +153,7 @@ export async function runNativeFaire(options = {}) {
       && types.includes(response.headers?.['content-type']?.split(';')[0].trim().toLowerCase()), 'Faire: native MIME or byte budget changed')
     return new TextDecoder('utf-8', { fatal: true }).decode(response.body)
   }
-  const assets = faireAssets(await read(CAREERS, ['text/html']))
+  const assets = faireAssets(careerBody)
   allowed.add(assets.page); allowed.add(assets.shared)
   const [page, shared] = await Promise.all([read(assets.page, ['application/javascript', 'text/javascript']), read(assets.shared, ['application/javascript', 'text/javascript'])])
   const bindings = faireBindings(page, shared, assets)

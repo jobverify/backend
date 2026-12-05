@@ -3,6 +3,7 @@ import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { plainHTML } from '../../scraper-support/native-sources/jobPostingData.js'
 import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { readLiteralModel } from '../../scraper-support/native-sources/literalModel.js'
 import { accountMatches, pageIdentity, publicURLs, validatePair, geography, projectJob, equal, codeValid } from '../../scraper-support/native-sources/publicWorkableSources/nativeData.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
@@ -46,11 +47,23 @@ export async function collectCurrentFlatgigs(options={}) {
  const max=options.maxJobs==null||options.maxJobs===Infinity?null:options.maxJobs
  need(max===null||Number.isSafeInteger(max)&&max>=0,'invalid maxJobs')
  const observedAt=new Date(typeof options.now==='function'?await wait(options.now,signal):options.now??Date.now()).toISOString(),packets=[]
+ const fetchOriginal=async(url,init)=>{
+  const response=await(options.fetchImpl||fetch)(url,{...init,credentials:'omit'})
+  try{
+   init.signal?.throwIfAborted()
+   need(response?.url===url&&response.redirected!==true,'redirect or missing original URL')
+   if(isHttpAccessChallenge(response))throw buildHttpError(response,url)
+   return response
+  }catch(error){try{Promise.resolve(response?.body?.cancel(error)).catch(()=>{})}catch{}throw error}
+ }
  const read=async(url,type)=>{
   const startedAt=new Date().toISOString(),requestSignal=AbortSignal.any([signal,AbortSignal.timeout(options.timeoutMs??20000)])
   const init={method:'GET',redirect:'manual',credentials:'omit',signal:requestSignal}
-  const p=await wait(()=>options.fetchPage?options.fetchPage(url,init):boundedDeclaredPublicGet(url,{signal:requestSignal,fetchImpl:(u,r)=>(options.fetchImpl||fetch)(u,{...r,credentials:'omit'}),overflowError:Error('Flatgigs current native: oversized original')}),requestSignal)
-  need(p?.status===200,'HTTP '+p?.status+' at '+url);need(p.url===url,'redirect or missing original URL')
+  const p=await wait(()=>options.fetchPage?options.fetchPage(url,init):boundedDeclaredPublicGet(url,{signal:requestSignal,fetchImpl:fetchOriginal,overflowError:Error('Flatgigs current native: oversized original')}),requestSignal)
+  need(p?.url===url,'redirect or missing original URL')
+  const metadata={status:p.status,url:p.url,headers:new Headers(p.headers)}
+  if(isHttpAccessChallenge(metadata))throw buildHttpError(metadata,url)
+  need(p.status===200,'HTTP '+p.status+' at '+url)
   const bytes=typeof p.bodyBase64==='string'?Buffer.from(p.bodyBase64,'base64'):Buffer.from(p.body??'')
   const originalText=bytes.toString('utf8');need(bytes.length>0&&bytes.length<=16*1024*1024&&Buffer.from(originalText).equals(bytes),'missing, invalid or oversized original')
   const contentType=p.headers?.['content-type'];need(typeof contentType==='string'&&type.test(contentType),'native content type changed')

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { buildHttpError } from '../../scraper-support/utils/fetch.js'
 import { readNativeDocument, decodeNativeEntities, extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
@@ -310,7 +311,7 @@ const readDayforceDetail = (detail, rendered, listing, culture, reasons) => {
 }
 const defaultFetchPage = async (url, init) => {
   const response = await fetch(url, { ...init, redirect: init.method === 'POST' ? 'error' : 'follow' })
-  return { status: response.status, url: response.url, body: await response.text(), contentType: response.headers.get('content-type'), setCookies: response.headers.getSetCookie() }
+  return { status: response.status, url: response.url, headers: response.headers, body: await response.text(), contentType: response.headers.get('content-type'), setCookies: response.headers.getSetCookie() }
 }
 export const createMagnitNativeInventory = (defaults = {}) => ({
   async run(options = {}) {
@@ -326,8 +327,9 @@ export const createMagnitNativeInventory = (defaults = {}) => ({
       const response = await load(url, { ...init, method: init.method || 'GET', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000),
         headers: { Accept: 'text/html,application/json', ...init.headers } })
       signal?.throwIfAborted(); requests++
-      valid(response?.url === final, 'native response redirected outside the verified binding')
-      if (response.status !== 200) { const error = Error('Magnit public native HTTP ' + response.status); error.status = response.status; throw error }
+      valid(Number.isInteger(response?.status) && response.status >= 100 && response.status <= 599, 'native original HTTP status unavailable')
+      if (response.status !== 200) throw buildHttpError(response, url)
+      valid(response.url === final, 'native response redirected outside the verified binding')
       valid(typeof response.body === 'string' && Buffer.byteLength(response.body) <= 4 * 1024 * 1024
         && /^(?:text\/html|application\/json)\b/i.test(response.contentType || ''), 'native response format changed')
       if (/^text\/html\b/i.test(response.contentType || '') && url !== L) inspectScope(response.body, response.url, reasons, references)

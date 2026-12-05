@@ -5,7 +5,7 @@ import {readNativeDocument, activeHead} from '../../scraper-support/utils/active
 import {readOriginalNativeCriteria} from '../../scraper-support/native-sources/currentNativeCriteria20261106.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const profile = JSON.parse(readFileSync(new URL('./currentNativeProfile20261114.json', import.meta.url), 'utf8'))
 const currentProfile = JSON.parse(readFileSync(new URL('./currentNativeProfile20261116.json', import.meta.url), 'utf8'))
@@ -177,7 +177,7 @@ export const createNativeDripCapitalScraper = (defaults = {}) => ({
         need(typeof response?.arrayBuffer === 'function' && typeof response.headers?.get === 'function'
           && response.url === url && response.redirected !== true && Number.isInteger(response.status), 'A complete original manual HTTP Response is required')
         receipt.status = response.status
-        if (response.status !== expectedStatus) throw Object.assign(buildHttpError(response, url), {sourceScopeComplete: false, lifecycleCleanupAllowed: false})
+        if (response.status !== expectedStatus || isHttpAccessChallenge(response)) throw Object.assign(buildHttpError(response, url), {sourceScopeComplete: false, lifecycleCleanupAllowed: false})
         if (expectedStatus === 301) need(response.headers.get('location') === profile.redirectLocation, 'Changed exact native301 Location')
         const type = response.headers.get('content-type') ?? ''
         need(expectedStatus === 301 ? type === '' : /^text\/html(?:\s*;\s*charset=utf-8)?$/i.test(type), 'Unreviewed original entity content type or encoding')

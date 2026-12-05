@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto'
 import {withCallerSignal} from '../abmknowledgeware/publicIntake.js'
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 export const BATA_ORIGIN='https://bata.sensehq.com'
 export const fail=(message,code='BATA_PUBLIC_NATIVE_CHANGED',status=null)=>Object.assign(Error('Bata India: '+message),{source:'bataindia',code,status,abortRetries:true,softFailure:true,failureKind:[401,403,429].includes(status)?'blocked_or_access_denied':'source_inventory_unavailable'})
 export const need=(value,message)=>{if(!value)throw fail(message)}
@@ -27,6 +27,7 @@ export async function withCurrentBataRead(options,operation){
    const request={method:'GET',redirect:'manual',signal:requestSignal,headers:{Accept:'text/html,application/xhtml+xml,*/*;q=0.8','User-Agent':'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)'}}
    response=await withCallerSignal(()=>supplied?supplied(url,request):(options.fetchImpl??globalThis.fetch)(url,request),requestSignal)
    need(Number.isInteger(response?.status)&&response.url===url,'public response status or final URL is unqualified')
+   if(isHttpAccessChallenge(response))throw Object.assign(fail('public HTTP '+response.status,'BATA_PUBLIC_HTTP',response.status),buildHttpError(response,url))
    if(response.status!==200){const error=fail('public HTTP '+response.status,'BATA_PUBLIC_HTTP',response.status),native=buildHttpError(response,url);if(native.retryDelayMs!=null)error.retryDelayMs=native.retryDelayMs;throw error}
    let html=response.html??(typeof response.body==='string'?response.body:undefined)
    if(html===undefined&&typeof response.body?.getReader==='function'){

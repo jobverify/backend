@@ -40,7 +40,14 @@ export async function boundedDeclaredPublicRead(url,{fetchImpl,signal,overflowEr
     ...(method==='POST'?{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','X-Requested-With':'XMLHttpRequest'}:{})}}),cancelResponse)
   check();const chunks=[];let size=0
   if(response.body!==null){
-   reader=await wait(()=>response.body.getReader(),cancelReader)
+   reader=await wait(()=>{
+    const acquired=response.body.getReader(),then=acquired?.then
+    // A synchronous reader owns the lock before wait yields its result. An
+    // asynchronous adapter keeps the body owner until its actual reader arrives.
+    if(typeof then==='function')return Promise.resolve({then(resolve,reject){Reflect.apply(then,acquired,[resolve,reject])}})
+     .then(value=>{reader=value;return value})
+    reader=acquired;return acquired
+   },cancelReader)
    for(;;){
     const {done,value}=await wait(()=>reader.read());if(done)break
     if(!types.isUint8Array(value))throw TypeError('Native response chunk must be a Uint8Array')

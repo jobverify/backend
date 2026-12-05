@@ -1,4 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { buildHttpError, isHttpAccessChallenge } from './fetch.js'
+import { disposeResponseBody, disposeResponseReader } from '../shared/responseBodyDisposal.js'
 
 // Only current, explicitly bound public career endpoints belong in allowedURL.
 export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchImpl = globalThis.fetch,
@@ -21,44 +23,101 @@ export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchIm
       || !allowedURL(url, method, options.body) || ++count > 280) throw Error(source + ' request outside bounded public contract')
     if (denied.has(target.origin)) throw fail('origin already denied')
     const wait = requestIntervalMs - (Date.now() - (prior.get(target.origin) || 0))
-    if (wait > 0) await delay(wait, undefined, { signal })
+    if (wait > 0) {
+      try { await delay(wait, undefined, { signal }) }
+      catch (error) { signal.throwIfAborted(); throw error }
+    }
     prior.set(target.origin, Date.now())
     const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(20000)])
-    let listener
+    let listener, response, reader, iterator, cleanupPromise, primaryFailure, hasPrimaryFailure = false, bodyComplete = false
+    const cleanup = () => {
+      // An abort may win before fetch settles. Do not memoize that empty cleanup:
+      // the still-owned operation must dispose a response that arrives later.
+      if (!response && !reader && !iterator) return Promise.resolve()
+      if (cleanupPromise) return cleanupPromise
+      cleanupPromise = (async () => {
+        try {
+          if (!bodyComplete) {
+            if (reader) await disposeResponseReader(reader, { signal: requestSignal, bestEffort: true })
+            else if (iterator) await disposeResponseReader({ cancel: () => iterator.return?.() }, { signal: requestSignal, bestEffort: true })
+            else await disposeResponseBody(response, { signal: requestSignal, bestEffort: true })
+          }
+        } catch {
+          // Bounded cleanup must preserve the observed failure or caller reason.
+        } finally {
+          try { reader?.releaseLock?.() } catch {}
+        }
+      })()
+      return cleanupPromise
+    }
     const operation = async () => {
-      const injected = json ? injectedJson : injectedText
-      if (injected) return injected(url, { ...options, signal: requestSignal })
-      const response = await fetchImpl(url, { ...options, method, signal: requestSignal,
-        headers: options.headers || { Accept: json ? 'application/json' : script ? 'application/javascript' : 'text/html,application/xhtml+xml' },
-        credentials: 'omit', redirect: 'manual' })
-      if ([401,403,429,451].includes(response.status)) denied.add(target.origin)
-      if (response.status !== 200) throw fail('HTTP ' + response.status, response.status)
-      if ((response.url || url) !== url) throw fail('unexpected final URL')
-      const mime = response.headers.get('content-type') || ''
-      if (!(json ? /(?:application|text)\/(?:[\w.+-]*\+)?json\b/i : script ? /(?:application|text)\/(?:x-)?(?:java|ecma)script/i : /text\/html|application\/xhtml\+xml/i).test(mime))
-        throw fail('unexpected response MIME')
-      const chunks = []
-      let size = 0
-      for await (const chunk of response.body) {
-        if ((size += chunk.byteLength) > (script ? 16000000 : 4000000)) throw fail('response body limit')
-        chunks.push(chunk)
+      try {
+        requestSignal.throwIfAborted()
+        const injected = json ? injectedJson : injectedText
+        if (injected) {
+          const value = await injected(url, { ...options, signal: requestSignal })
+          requestSignal.throwIfAborted()
+          return value
+        }
+        response = await fetchImpl(url, { ...options, method, signal: requestSignal,
+          headers: options.headers || { Accept: json ? 'application/json' : script ? 'application/javascript' : 'text/html,application/xhtml+xml' },
+          credentials: 'omit', redirect: 'manual' })
+        requestSignal.throwIfAborted()
+        const challenge = isHttpAccessChallenge(response)
+        if ([401,403,429,451].includes(response.status) || challenge) denied.add(target.origin)
+        if (response.status !== 200 || challenge) {
+          const error = Object.assign(buildHttpError(response, url), { publicReadFailure: true })
+          if ([401,403,429,451].includes(response.status)) error.abortRetries = true
+          throw error
+        }
+        if ((response.url || url) !== url) throw fail('unexpected final URL')
+        const mime = response.headers.get('content-type') || ''
+        if (!(json ? /(?:application|text)\/(?:[\w.+-]*\+)?json\b/i : script ? /(?:application|text)\/(?:x-)?(?:java|ecma)script/i : /text\/html|application\/xhtml\+xml/i).test(mime))
+          throw fail('unexpected response MIME')
+        const body = response.body
+        if (typeof body?.getReader === 'function') reader = body.getReader()
+        else iterator = body?.[Symbol.asyncIterator]?.()
+        if (!reader && !iterator) throw fail('response body stream missing')
+        const chunks = []
+        let size = 0
+        for (;;) {
+          requestSignal.throwIfAborted()
+          const part = await (reader ? reader.read() : iterator.next())
+          requestSignal.throwIfAborted()
+          if (part.done) { bodyComplete = true; break }
+          const chunk = part.value
+          if (!(chunk instanceof Uint8Array)) throw fail('invalid response body chunk')
+          if ((size += chunk.byteLength) > (script ? 16000000 : 4000000)) throw fail('response body limit')
+          chunks.push(Buffer.from(chunk))
+        }
+        const text = Buffer.concat(chunks).toString('utf8')
+        if (!json) return text
+        try { return JSON.parse(text) } catch { throw fail('malformed public JSON') }
+      } catch (error) {
+        primaryFailure = error
+        hasPrimaryFailure = true
+        throw error
+      } finally {
+        await cleanup()
       }
-      const text = Buffer.concat(chunks).toString('utf8')
-      if (!json) return text
-      try { return JSON.parse(text) } catch { throw fail('malformed public JSON') }
     }
     try {
       return await Promise.race([Promise.resolve().then(operation), new Promise((_, reject) => {
-        listener = () => reject(requestSignal.reason)
+        listener = () => reject(callerSignal?.aborted ? callerSignal.reason : hasPrimaryFailure ? primaryFailure : requestSignal.reason)
         requestSignal.addEventListener('abort', listener, { once: true })
         if (requestSignal.aborted) listener()
       })])
     } catch (error) {
+      callerSignal?.throwIfAborted()
+      if (hasPrimaryFailure && primaryFailure?.publicReadFailure) throw primaryFailure
       signal.throwIfAborted()
       if (requestSignal.aborted) throw fail('bounded request deadline exceeded')
-      if (error.name === 'TimeoutError' || error.message === 'fetch failed') throw fail(error.message)
+      if (error?.name === 'TimeoutError' || error?.message === 'fetch failed') throw fail(error.message)
       throw error
-    } finally { if (listener) requestSignal.removeEventListener('abort', listener) }
+    } finally {
+      if (listener) requestSignal.removeEventListener('abort', listener)
+      await cleanup()
+    }
   }
   return { signal, fetchText: (url, options) => read(url, options, 'html'),
     fetchScript: (url, options) => read(url, options, 'js'),

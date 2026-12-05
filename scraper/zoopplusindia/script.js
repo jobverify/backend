@@ -1,4 +1,5 @@
 import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
+import { runCurrentZoopNative } from './currentNative20261129.js'
 
 export const SOURCE = 'zoopplusindia'
 export const COMPANY = 'ZoopPlus India'
@@ -162,11 +163,15 @@ const mapRoleCardToJob = (card) => ({
 })
 
 export const createZoopPlusIndiaScraper = () => ({
-  async run({
+  async run(options = {}) {
+    if (options.fetchHtml === undefined && options.fetchBrowserHtml === undefined) {
+      return runCurrentZoopNative(options)
+    }
+    const {
     fetchHtml = defaultFetchHtml,
     fetchBrowserHtml = defaultFetchBrowserHtml,
     now = () => new Date().toISOString(),
-  } = {}) {
+    } = options
     let html = await fetchHtml(CAREERS_URL)
     let cards = extractRenderedRoleCards(html)
 

@@ -5,7 +5,7 @@ import { extractDwrPayload as extractSharedDwrPayload } from '../../scraper-supp
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { assessDescriptionSource } from '../../src/utils/jobDescriptionSourceQuality.js'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { fetchTextWithRetry, buildHttpError as buildNativeHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { withRetry } from '../../scraper-support/utils/retry.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -86,6 +86,7 @@ const hasSuccessFactorsDwrResponseSignal = (value = '') => {
 }
 
 const buildHttpError = (response, url) => {
+  if (isHttpAccessChallenge(response)) return buildNativeHttpError(response, url)
   const error = new Error(`HTTP ${response.status} for ${url}`)
   error.status = response.status
   if ([401, 403, 404, 410, 451].includes(response.status)) {
@@ -203,8 +204,10 @@ const fetchSuccessFactorsSearchSession = async ({
     signal,
   })
 
-  if (!response.ok) {
-    throw buildHttpError(response, searchUrl)
+  if (!response.ok || isHttpAccessChallenge(response)) {
+    const error = buildHttpError(response, searchUrl)
+    void Promise.resolve().then(() => response.body?.cancel?.(error)).catch(() => {})
+    throw error
   }
 
   const html = await response.text()
@@ -265,8 +268,10 @@ const postSuccessFactorsDwr = async ({
       signal,
     })
 
-    if (!response.ok) {
-      throw buildHttpError(response, url)
+    if (!response.ok || isHttpAccessChallenge(response)) {
+      const error = buildHttpError(response, url)
+      void Promise.resolve().then(() => response.body?.cancel?.(error)).catch(() => {})
+      throw error
     }
 
     const text = await response.text()

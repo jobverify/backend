@@ -103,12 +103,12 @@ test('Dukaan sentinel fails closed when the verified public jobs surface changes
   )
 })
 
-test('Dukaan sentinel can verify the empty state with a browser fallback after direct access is blocked', async () => {
+test('Dukaan preserves direct terminal denial without a browser fallback', async () => {
   const dukaan = await loadModule()
   const requestedUrls = []
   const browserUrls = []
 
-  const jobs = await dukaan.createDukaanScraper().run({
+  await assert.rejects(dukaan.createDukaanScraper().run({
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url === dukaan.HOMEPAGE_URL) return ABOUT_US_HTML
@@ -118,18 +118,17 @@ test('Dukaan sentinel can verify the empty state with a browser fallback after d
       browserUrls.push(url)
       return EMPTY_WELLFOUND_HTML
     },
-  })
+  }), /HTTP 403/)
 
   assert.deepEqual(requestedUrls, [dukaan.HOMEPAGE_URL, dukaan.CAREERS_URL])
-  assert.deepEqual(browserUrls, [dukaan.CAREERS_URL])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(browserUrls, [])
 })
 
-test('Dukaan sentinel preserves the verified empty-state fallback when Wellfound blocks both direct and browser access', async () => {
+test('Dukaan cannot manufacture an empty state when direct and browser readers would both be blocked', async () => {
   const dukaan = await loadModule()
   const browserUrls = []
 
-  const jobs = await dukaan.createDukaanScraper().run({
+  await assert.rejects(dukaan.createDukaanScraper().run({
     fetchText: async (url) => {
       if (url === dukaan.HOMEPAGE_URL) return ABOUT_US_HTML
       throw new Error('HTTP 403 for https://wellfound.com/company/dukaan-app/jobs')
@@ -138,8 +137,7 @@ test('Dukaan sentinel preserves the verified empty-state fallback when Wellfound
       browserUrls.push(url)
       throw new Error('HTTP 403 for https://wellfound.com/company/dukaan-app/jobs')
     },
-  })
+  }), /HTTP 403/)
 
-  assert.deepEqual(browserUrls, [dukaan.CAREERS_URL])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(browserUrls, [])
 })

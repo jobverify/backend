@@ -4,6 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const SOURCE='pena4techsolutions',LIMITS={sourceTimeoutMs:300000,requestTimeoutMs:25000,maxRequests:140,maxEntityBytes:4*1024*1024,maxTotalBytes:40*1024*1024}
 const fail=message=>firstPartyFailure(SOURCE,message),need=(ok,message)=>{if(!ok)throw fail(message)}
@@ -35,7 +36,7 @@ export function createCurrentReader(options,allowedURL){
      response=await(options.fetchImpl??fetch)(requested,{...init,headers:{...init.headers,...headers},credentials:'omit',cache:'no-store'});check();init.signal.throwIfAborted()
      need(response&&typeof response.headers?.get==='function'&&response.url===url&&response.redirected===false,'original native HTTP identity or redirect metadata changed')
      Object.assign(receipt,{status:response.status,url:response.url,redirected:response.redirected,headers:Object.fromEntries(response.headers)})
-     if(!(allowRedirect&&response.status===302))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
+     if(isHttpAccessChallenge(response)||!(allowRedirect&&response.status===302))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
      need(allowRedirect&&response.status===302||mimes[kind].test(response.headers.get('content-type')??''),'native MIME changed')
      let entity=0;const body=response.body
      return {status:response.status,url:response.url,headers:response.headers,body:body===null?null:{cancel:reason=>body.cancel(reason),getReader(){

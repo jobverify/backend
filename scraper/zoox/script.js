@@ -3,7 +3,9 @@ import { fileURLToPath } from 'node:url'
 import { document, norm } from '../../scraper-support/shared/rmkNativePairHtml.js'
 import { nativeCountryName, nativeLocationCountryName, nativeDate } from '../../scraper-support/shared/nativeJobPosting.js'
 import { composeAbortSignals } from '../../scraper-support/utils/fetch.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { isIndiaJob } from '../../scraper-support/utils/indiaLocationFilter.js'
 import { extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 
@@ -13,7 +15,7 @@ export const SOURCE = 'zoox'
 export const COMPANY = 'Zoox'
 export const OFFICIAL_CAREERS_URL = 'https://zoox.com/careers'
 export const BOARD_URL = 'https://jobs.lever.co/zoox'
-// Current careers bundle is linked directly from the official careers HTML.
+// Historical build retained for compatibility; acquisitions use the current declaration.
 export const OFFICIAL_CLIENT_URL = 'https://zoox.com/_next/static/chunks/pages/careers-f5d415fc3e2c5db9.js'
 export const API_URL = 'https://api.lever.co/v0/postings/zoox'
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
@@ -22,9 +24,32 @@ const text = value => typeof value === 'string' && value.trim() !== ''
 const unbounded = /^(?:remote|global|worldwide|anywhere)$/i
 const indiaLabel = label => text(label) && !unbounded.test(norm(label)) && isIndiaJob({ location: norm(label) })
 const US_STATE_SUFFIX = /,\s*(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)$/
-const explicitLocationCountry = label => nativeLocationCountryName(label)
-  || (/,\s*(?:UK|United Kingdom)$/i.test(label) ? 'United Kingdom' : null)
-  || (US_STATE_SUFFIX.test(label) ? 'United States' : null)
+const locationCountryAlternatives = label => [...new Set([
+  nativeLocationCountryName(label), nativeCountryName(label),
+  nativeCountryName(/,\s*([A-Z]{2})$/.exec(label)?.[1]),
+  /,\s*(?:UK|United Kingdom)$/i.test(label) ? 'United Kingdom' : null,
+  US_STATE_SUFFIX.test(label) ? 'United States' : null,
+].filter(Boolean))].sort()
+
+const declaredCareersClient = homeDoc => {
+  requireInventory(homeDoc.nodes(node => node.tag === 'base' && node.attrs.href).length === 0, 'careers client base declaration changed')
+  const candidates = homeDoc.nodes(node => node.tag === 'script' && node.attrs.src).flatMap(node => {
+    let url
+    try { url = new URL(node.attrs.src, OFFICIAL_CAREERS_URL) } catch { return [] }
+    if (!/^\/_next\/static\/chunks\/pages\/careers-[a-f0-9]{16}\.js$/.test(url.pathname)) return []
+    requireInventory(url.origin === 'https://zoox.com' && !url.username && !url.password && !url.port && !url.search && !url.hash
+      && !Object.hasOwn(node.attrs, 'nomodule') && /^(?:|text\/javascript|application\/javascript)$/i.test(node.attrs.type || ''), 'unbound or nonexecuting careers client declaration')
+    return [url.href]
+  })
+  requireInventory(candidates.length === 1, 'current careers client asset binding changed')
+  return candidates[0]
+}
+
+const sourceResult = (jobs, audit, inventory) => {
+  attachSourceObservationEvidence(jobs, audit)
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: structuredClone(audit), configurable: true })
+  return attachInventoryEvidence(jobs, { ...inventory, lifecycleCleanupAllowed: false })
+}
 const proseText = node => !node || node.inactive || /^(?:h[1-6]|script|style)$/.test(node.tag) ? ''
   : node.children.map(child => typeof child === 'string' ? child : proseText(child)).join(' ')
 const activeProseContent = value => {
@@ -44,20 +69,24 @@ const scopeLocations = record => {
   requireInventory(supplied == null || Array.isArray(supplied) && supplied.every(text), 'malformed secondary location inventory')
   requireInventory(!supplied?.length || supplied.map(norm).includes(primary), 'primary location absent from secondary inventory')
   let complete = Boolean(country && supplied?.length)
-  const india = []
+  const india = [], alternatives = []
   for (const label of [...new Set([primary, ...(supplied || []).map(norm)])]) {
-    const explicitCountry = explicitLocationCountry(label)
+    const countries = locationCountryAlternatives(label)
     const isIndia = indiaLabel(label)
-    requireInventory(!(isIndia && explicitCountry && explicitCountry !== 'India'), 'contradictory native location geography')
+    const explicitIndia = countries.length === 1 && countries[0] === 'India'
+    const nativePrimaryIndia = label === primary && country === 'India'
+    requireInventory(!(isIndia && countries.length && !countries.includes('India')), 'contradictory native location geography')
     if (label === primary && country) {
-      requireInventory(!(isIndia && country !== 'India') && !(explicitCountry && explicitCountry !== country), 'contradictory primary country/location')
+      requireInventory(!(isIndia && country !== 'India' && !countries.includes('India'))
+        && (!countries.length || countries.includes(country)), 'contradictory primary country/location')
     }
-    if (isIndia || label === primary && country === 'India') india.push(unbounded.test(label) ? 'Remote, India' : /\bIndia\b/i.test(label) ? label : `${label}, India`)
+    if (explicitIndia || nativePrimaryIndia) india.push(unbounded.test(label) ? 'Remote, India' : /\bIndia\b/i.test(label) ? label : `${label}, India`)
     if (unbounded.test(label)) complete = false
-    else if (label !== primary && !isIndia && !explicitCountry) complete = false
-    else if (!country && !explicitCountry && !isIndia) complete = false
+    else if (label !== primary && !explicitIndia && (!countries.length || countries.includes('India'))) complete = false
+    else if (!country && !explicitIndia && (!countries.length || countries.includes('India'))) complete = false
+    alternatives.push({ location: label, possibleCountries: countries, nativePrimaryCountry: label === primary ? country : null })
   }
-  return { india, complete }
+  return { india, complete, alternatives }
 }
 
 const validateRecord = (record, identities, checkedAt) => {
@@ -121,7 +150,7 @@ const mapJob = ({ record, scope, postingDate }) => {
     activeFirst(record.additionalPlain, record.additional), activeFirst(record.salaryDescriptionPlain, record.salaryDescription)]
     .filter(Boolean).join('\n\n') || null : null
   const cities = scope.india.map(label => label.replace(/, India$/i, '')).filter(label => !/^(?:India|Remote)$/i.test(label))
-  return { title: norm(record.text), company: COMPANY, source: SOURCE, jobId: record.id, requisitionId: record.id,
+  return { title: norm(record.text), company: COMPANY, source: SOURCE, jobId: record.id, sourceNativePostingId: record.id, requisitionId: null,
     sourceUrl: record.hostedUrl, applyUrl: record.applyUrl, link: record.applyUrl,
     country: 'India', location: scope.india.join('; '), locations: scope.india, city: cities.length === 1 ? cities[0] : null,
     department: record.categories.department || record.categories.team || null, employmentType: record.categories.commitment || null,
@@ -129,28 +158,28 @@ const mapJob = ({ record, scope, postingDate }) => {
     postingDate, nativeCreatedAt: record.createdAt ?? null, closingDate: null,
     jobDescription: description, sourceDescription: description, requiredSkills: [],
     experienceRequired: null, minimumQualification: null, preferredQualification: null,
+    sourceScopeComplete: false, lifecycleCleanupAllowed: false,
   }
 }
 
-const defaultRead = async (url, { signal, json = false } = {}) => {
-  const response = await fetch(url, { signal, headers: { Accept: json ? 'application/json' : '*/*', 'User-Agent': 'Mozilla/5.0' } })
-  requireInventory(response.status === 200 && response.url === url, 'source HTTP failure or redirect identity changed')
-  const body = await response.text()
-  requireInventory(body.length <= 8 * 1024 * 1024, 'source response exceeds request bound')
-  return json ? JSON.parse(body) : body
-}
-
 export const createZooxScraper = () => ({
-  async run({ fetchText = defaultRead, fetchJson = (url, options) => defaultRead(url, { ...options, json: true }), signal, timeoutMs = 120000, maxPages = 20 } = {}) {
-    requireInventory(Number.isSafeInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= 300000 && Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= 100, 'invalid source request budget')
+  async run({ fetchText, fetchJson, fetchImpl, signal, timeoutMs = 120000, maxPages = 20, maxJobs = Infinity, requestIntervalMs = 1000, onAudit } = {}) {
+    requireInventory(Number.isSafeInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= 300000 && Number.isSafeInteger(maxPages) && maxPages >= 0 && maxPages <= 100
+      && (maxJobs === Infinity || Number.isSafeInteger(maxJobs) && maxJobs >= 0) && (onAudit == null || typeof onAudit === 'function'), 'invalid source request budget')
     signal?.throwIfAborted()
+    if (maxJobs === 0 || maxPages === 0) return sourceResult([], { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: null, observedVacancyCount: null,
+      records: [], sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false },
+    { status: 'coverage-gap', surface: OFFICIAL_CAREERS_URL, firstParty: true, listingComplete: false, pagesFetched: 0, reportedTotal: null, indiaFacetCount: null, reason: 'caller-zero-cap;native-inventory-unobserved' })
     const deadline = new AbortController(), combined = composeAbortSignals(signal, deadline.signal)
+    const allowed = new Set([OFFICIAL_CAREERS_URL, BOARD_URL, ...Array.from({ length: maxPages }, (_, page) => `${API_URL}?mode=json&skip=${page * 100}&limit=100`)])
+    const transport = createBoundedPublicCareerTransport({ source: 'Zoox', allowedURL: (url, method, body) => method === 'GET' && body === undefined && allowed.has(url),
+      fetchImpl, fetchText, fetchJson, signal: combined, timeoutMs: Math.min(timeoutMs, 180000), requestIntervalMs })
     const timer = setTimeout(() => deadline.abort(new Error('Zoox source timed out')), timeoutMs)
     let onAbort
     const aborted = new Promise((_, reject) => { onAbort = () => reject(combined.reason); combined.addEventListener('abort', onAbort, { once: true }) })
     try {
       const collect = async () => {
-        const getText = async url => { combined.throwIfAborted(); const result = await fetchText(url, { signal: combined }); combined.throwIfAborted(); requireInventory(typeof result === 'string', 'source text unavailable'); return result }
+        const getText = async (url, program = false) => { combined.throwIfAborted(); const result = await (program ? transport.fetchScript : transport.fetchText)(url, { signal: combined }); combined.throwIfAborted(); requireInventory(typeof result === 'string', 'source text unavailable'); return result }
         const home = await getText(OFFICIAL_CAREERS_URL)
         requireInventory(/<title[^>]*>Careers at Zoox<\/title>/i.test(home), 'official homepage identity changed')
         const homeDoc = document(home)
@@ -159,16 +188,15 @@ export const createZooxScraper = () => ({
           requireInventory(nodes.length === 1, 'current careers envelope changed')
           homeDoc.outer(nodes[0])
         }
-        requireInventory(homeDoc.nodes(node => node.tag === 'script' && node.attrs.src
-          && new URL(node.attrs.src, OFFICIAL_CAREERS_URL).href === OFFICIAL_CLIENT_URL).length === 1,
-        'current careers client asset binding changed')
-        const client = await getText(OFFICIAL_CLIENT_URL)
+        const clientURL = declaredCareersClient(homeDoc)
+        allowed.add(clientURL)
+        const client = await getText(clientURL, true)
         requireInventory(client.includes('"https://api.lever.co/v0/postings/zoox?limit=999"'), 'official client Lever API binding changed')
         const rows = [], identities = new Set(), checkedAt = Date.now()
         let pagesFetched = 0, terminal = false
         for (let page = 0; page < maxPages; page++) {
           combined.throwIfAborted()
-          const response = await fetchJson(`${API_URL}?mode=json&skip=${page * 100}&limit=100`, { signal: combined })
+          const response = await transport.fetchJson(`${API_URL}?mode=json&skip=${page * 100}&limit=100`, { signal: combined })
           combined.throwIfAborted()
           requireInventory(Array.isArray(response) && response.length <= 100, 'invalid Lever inventory envelope or pagination')
           pagesFetched++
@@ -177,18 +205,24 @@ export const createZooxScraper = () => ({
         }
         requireInventory(terminal, 'pagination limit leaves incomplete inventory')
         reconcileBoard(await getText(BOARD_URL), rows)
-        const jobs = rows.filter(row => row.scope.india.length).map(mapJob)
+        const indiaRows = rows.filter(row => row.scope.india.length)
+        const jobs = indiaRows.slice(0, maxJobs).map(mapJob)
         const scopeComplete = rows.every(row => row.scope.complete), contentComplete = jobs.every(job => job.jobDescription)
-        const complete = scopeComplete && contentComplete
+        const complete = scopeComplete && contentComplete && jobs.length === indiaRows.length
         for (const job of jobs) job.sourceListingComplete = complete
-        return attachInventoryEvidence(jobs, { status: complete ? 'complete-inventory' : 'coverage-gap', surface: API_URL,
+        const audit = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: rows.length, observedVacancyCount: rows.length,
+          records: structuredClone(rows.map(row => row.record)), countryEvidence: rows.map(({ record, scope }) => ({ sourceNativePostingId: record.id, nativePrimaryCountry: record.country ?? null, locations: scope.alternatives })),
+          currentClientURL: clientURL, configuredBoardComplete: complete, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false,
+          publisherProgramsExecuted: false, applicationActions: 0 }
+        if (onAudit) await onAudit(structuredClone(audit))
+        return sourceResult(jobs, audit, { status: complete ? 'complete-inventory' : 'coverage-gap', surface: API_URL,
           firstParty: true, listingComplete: complete, pagesFetched, reportedTotal: rows.length,
-          indiaFacetCount: scopeComplete ? jobs.length : null, verifiedAt: new Date().toISOString(),
-          reason: complete ? 'official-client-binding-terminal-lever-pages-and-public-board-reconciled' : !scopeComplete ? 'native-secondary-location-scope-unresolved' : 'selected-role-description-unavailable',
+          indiaFacetCount: scopeComplete ? indiaRows.length : null, verifiedAt: new Date().toISOString(),
+          reason: complete ? 'official-current-declared-client-terminal-lever-pages-and-public-board-reconciled;configured-board-only;company-scope-and-cleanup-held' : !scopeComplete ? 'native-secondary-location-scope-unresolved' : jobs.length !== indiaRows.length ? 'caller-job-cap;native-models-retained' : 'selected-role-description-unavailable',
         })
       }
       return await Promise.race([collect(), aborted])
-    } finally { clearTimeout(timer); combined.removeEventListener('abort', onAbort) }
+    } finally { clearTimeout(timer); combined.removeEventListener('abort', onAbort); transport.close() }
   },
 })
 

@@ -1,4 +1,4 @@
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 ﻿import {types} from 'node:util'
 import {bounded,failure} from './runtime20261107.js'
 export const MAX_BYTES=4000000
@@ -21,7 +21,7 @@ export function nativeTransport({timeoutMs,onReceipt}){
     if(response?.headers&&typeof response.headers.entries==='function'){packet.headers=Object.fromEntries(response.headers.entries());packet.contentType=response.headers.get('content-type')}
     retain();check()
     if(packet.url!==url||response.redirected===true||!Number.isInteger(packet.status)||packet.status<100||packet.status>599)throw Object.assign(failure('Waymo HTTP '+packet.status+' for '+url+'; final URL '+packet.url,'WAYMO_RESPONSE_IDENTITY'),{status:packet.status,requestUrl:url,finalUrl:packet.url,abortRetries:true})
-    if(packet.status!==200){packet.bodyUnavailableReason='Non-success entity not acquired';cancel();retain();const error=buildHttpError(response,url);Object.assign(error,{message:'Waymo HTTP '+packet.status+' for '+url+'; final URL '+packet.url,requestUrl:url,finalUrl:packet.url,abortRetries:true});if([202,401,403,429,451].includes(packet.status))Object.assign(error,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true});throw error}
+    if(packet.status!==200||isHttpAccessChallenge(response)){packet.bodyUnavailableReason='Non-success entity not acquired';cancel();retain();const error=buildHttpError(response,url);Object.assign(error,{message:'Waymo HTTP '+packet.status+' for '+url+'; final URL '+packet.url,requestUrl:url,finalUrl:packet.url,abortRetries:true});if(!error.accessChallenge&&[202,401,403,429,451].includes(packet.status))Object.assign(error,{failureKind:packet.status===202?'upstream_unavailable':'blocked_or_access_denied',softFailure:true,upstreamOutage:true});throw error}
     if(!packet.headers||!/^text\/html\b/i.test(packet.contentType||''))throw failure('Waymo native HTML MIME unavailable','WAYMO_NATIVE_PROOF')
     const size=packet.headers['content-length'];if(size!==undefined&&(!/^\d+$/.test(size)||Number(size)>MAX_BYTES))throw failure('Invalid or oversized Waymo entity length','WAYMO_BODY_LIMIT')
     if(!response.body||typeof response.body.getReader!=='function')throw failure('Original Waymo streaming entity unavailable','WAYMO_BODY_UNAVAILABLE')

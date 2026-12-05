@@ -1,4 +1,5 @@
 import {HOME,CAREERS,CLIENT,verifyExperionInventory,validateExperionDetail} from './nativeContract.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 const check=(ok,message)=>{if(!ok)throw new Error('Experion current native inventory: '+message)}
 export async function runNativeExperion(options={}){
@@ -11,7 +12,13 @@ export async function runNativeExperion(options={}){
  const abort=()=>{if(signal.aborted)throw signal.reason}
  async function bounded(fn){abort();let listener;try{return await Promise.race([Promise.resolve().then(()=>{abort();return fn()}),new Promise((_,reject)=>{listener=()=>reject(signal.reason);signal.addEventListener('abort',listener,{once:true})})])}finally{signal.removeEventListener('abort',listener);abort()}}
  function readBody(response,kind){const method=response[kind];abort();return Reflect.apply(method,response,[])}
- async function get(url){const response=await bounded(()=>fetchImpl(url,{signal,redirect:'follow',headers:{Accept:'text/html,application/javascript'}}));check(response.status===200&&response.url===url,'Native HTTP status or URL changed');return bounded(()=>readBody(response,'text'))}
+ async function get(url){
+  const response=await bounded(()=>fetchImpl(url,{signal,redirect:'follow',headers:{Accept:'text/html,application/javascript'}}))
+  check(Number.isInteger(response?.status)&&response.status>=100&&response.status<=599,'Native original HTTP status unavailable')
+  if(response.status!==200||isHttpAccessChallenge(response))throw buildHttpError(response,url)
+  check(response.url===url,'Native HTTP status or URL changed')
+  return bounded(()=>readBody(response,'text'))
+ }
  try{
   const home=await get(HOME),html=await get(CAREERS),client=await get(CLIENT),rows=verifyExperionInventory(home,html,client),jobs=[]
   for(let start=0;start<rows.length;start+=2)jobs.push(...await Promise.all(rows.slice(start,start+2).map(async row=>validateExperionDetail(await get(row.sourceUrl),row,{now}))))

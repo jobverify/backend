@@ -1,73 +1,15 @@
+import fs from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-
-const careersHtml = `
-<!doctype html>
-<html>
-  <head><title>Careers | Elancer IT Solutions Pvt. Ltd </title></head>
-  <body>
-    <h2>Open Positions</h2>
-    <span class="career-posting-title">Project Coordinator / Senior Team Coordinator</span>
-    <span><i class="bi bi-geo-alt"></i> Hyderabad, Work From Office</span>
-    <span><i class="bi bi-briefcase"></i> 3–7 Years</span>
-    <span><i class="bi bi-clock"></i> Full-Time, General Shift</span>
-    <span class="career-posting-title">Business Development Executive – AI & Data Services</span>
-    <span><i class="bi bi-geo-alt"></i> Hyderabad, On-site/Hybrid</span>
-    <span><i class="bi bi-briefcase"></i> 2–4 Years</span>
-    <span><i class="bi bi-clock"></i> Full-Time</span>
-    <p>Interested candidates: Send your resume to hr@elancerits.com</p>
-  </body>
-</html>
-`
-
-const loadScriptModule = async () => {
-  try {
-    return await import('../../scraper/elanceritsolutions/script.js')
-  } catch {
-    assert.fail('Expected Elancer It Solutions scraper module at ../../scraper/elanceritsolutions/script.js')
-  }
-}
-
-test('Elancer It Solutions extracts the verified same-page openings and email-apply links', async () => {
-  const elancer = await loadScriptModule()
-
-  assert.equal(elancer.hasOfficialCareersSignal(careersHtml), true)
-
-  const jobs = await elancer.run({
-    fetchText: async () => careersHtml,
-    now: () => '2026-07-18T00:00:00.000Z',
-  })
-
-  assert.deepEqual(jobs, [
-    {
-      title: 'Project Coordinator / Senior Team Coordinator',
-      company: 'Elancer It Solutions',
-      location: 'Hyderabad, Work From Office',
-      country: 'India',
-      experienceRequired: '3–7 Years',
-      employmentType: 'Full-Time',
-      sourceUrl: 'https://elancerits.com/careers.html',
-      applyUrl:
-        'mailto:hr@elancerits.com?subject=Project%20Coordinator%20%2F%20Senior%20Team%20Coordinator%20Application',
-      link:
-        'mailto:hr@elancerits.com?subject=Project%20Coordinator%20%2F%20Senior%20Team%20Coordinator%20Application',
-      source: 'elanceritsolutions',
-      scrapedAt: '2026-07-18T00:00:00.000Z',
-    },
-    {
-      title: 'Business Development Executive – AI & Data Services',
-      company: 'Elancer It Solutions',
-      location: 'Hyderabad, On-site/Hybrid',
-      country: 'India',
-      experienceRequired: '2–4 Years',
-      employmentType: 'Full-Time',
-      sourceUrl: 'https://elancerits.com/careers.html',
-      applyUrl:
-        'mailto:hr@elancerits.com?subject=Business%20Development%20Executive%20%E2%80%93%20AI%20%26%20Data%20Services%20Application',
-      link:
-        'mailto:hr@elancerits.com?subject=Business%20Development%20Executive%20%E2%80%93%20AI%20%26%20Data%20Services%20Application',
-      source: 'elanceritsolutions',
-      scrapedAt: '2026-07-18T00:00:00.000Z',
-    },
-  ])
+import {run,hasOfficialCareersSignal,CAREERS_URL} from '../../scraper/elanceritsolutions/script.js'
+const {packet}=JSON.parse(gunzipSync(fs.readFileSync(new URL('../../scraper/elanceritsolutions/test-data/current-entry-20261129.json.gz',import.meta.url)))),careersHtml=Buffer.from(packet.bodyBase64,'base64').toString('utf8')
+test('Elancer current whole native cards preserve criteria and exact per-role email declarations while missing qualification facts stay held',async()=>{
+ assert.equal(hasOfficialCareersSignal(careersHtml),true)
+ const calls=[],jobs=await run({fetchText:async url=>{calls.push(url);return careersHtml},now:()=> '2026-07-18T00:00:00.000Z'})
+ assert.deepEqual(calls,[CAREERS_URL]);assert.equal(jobs.length,2);assert.equal(jobs[0].title,'Project Coordinator / Senior Team Coordinator');assert.match(jobs[1].title,/Business Development Executive/)
+ assert.equal(jobs[0].employmentType,'Full-Time');assert.equal(jobs[1].employmentType,null);assert.equal(jobs[0].requiredSkills.length,6)
+ assert.match(jobs[0].jobDescription,/Mandatory experience managing teams and project deliverables/);assert.match(jobs[1].jobDescription,/converting prospects into long-term clients/)
+ for(const job of jobs){assert.equal(job.country,null);assert.equal(job.location,null);assert.equal(job.city,null);assert.equal(job.jobId,null);assert.equal(job.requisitionId,null);assert.equal(job.applyUrl,'mailto:hr@elancerits.com');assert.equal(job.link,job.applyUrl);assert.equal(job.sourceDetailComplete,false);assert.equal(job.fullNativeCriteriaAvailable,false);assert.equal(job.lifecycleCleanupAllowed,false);assert.equal(job.scrapedAt,'2026-07-18T00:00:00.000Z');assert.ok(job.sourceNativeRoleHtml&&job.sourceNativeJobDescriptionHtml)}
+ assert.ok(jobs[0].sourceNativeRoleLocationStatements.some(s=>s.includes('Telangana')))
 })

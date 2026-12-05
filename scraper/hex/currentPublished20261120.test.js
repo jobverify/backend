@@ -33,7 +33,8 @@ test('Current genuine count42 and all84 native roles retain explicit US country 
  assert.equal(native.total,42);assert.equal(native.cards.length,42);assert.equal(fixture.responses.length,86)
  for(const record of fixture.responses.filter(r=>r.url!==CAREERS)){const card=native.cards.find(c=>c.url===record.url);assert.ok(card);const proof=inspectCurrentHexRole(text(record),card,{observedAt:at});assert.deepEqual(proof.countries,['United States']);assert.equal(proof.nativeDates.posted[0].raw,proof.nativeJobPosting.datePosted);assert.equal(proof.nativeApplicationSelector.publicApplicationURL,null);assert.equal(proof.nativeApplicationSelector.activationVerified,false)}
 })
-test('Ordinary current factory uses all86 original GET Responses and unchanged standard fetched-zero assessor',async()=>{
+test('Historical native factory fixture uses86 original GET Responses with the assessor at its capture clock',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse(at)})
  const io=replay();let audit;const jobs=await createHexScraper().run({fetchImpl:io.fetchImpl,requestIntervalMs:0,now:at,onAudit:value=>{audit=value}}),assessed=assessSoftFailureAcquisition(metadata,jobs)
  assert.equal(io.calls.length,86);assert.equal(jobs.length,0);assert.equal(audit.observations.length,2);for(const phase of audit.observations)assert.equal(phase.roles.length,42)
  assert.equal(assessed.zeroJobEvidence,'fetched-zero');assert.equal(assessed.runnerOutcome.success,true);assert.equal(readInventoryEvidence(jobs).status,'complete-inventory');assert.equal(readInventoryEvidence(jobs).reportedTotal,null);assert.equal(readInventoryEvidence(jobs).indiaFacetCount,null);assert.equal(readSourceObservationEvidence(jobs,'hex').observedVacancyCount,42);assert.equal(readSourceObservationEvidence(jobs,'hex').companyGlobalTotal,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { withRetry } from '../../scraper-support/utils/retry.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 
 import { CREDIT_SUISSE_CATALOG } from './catalog.js'
 
@@ -60,6 +61,23 @@ const createTimeoutSignal = (timeoutMs) => {
   return controller.signal
 }
 
+const checkPublicStatus = (page, requestedUrl) => {
+  const status = page?.status
+  const nonSuccess = Number.isInteger(status) && status >= 100 && status <= 599 && status !== 200
+  const challenge = !nonSuccess && status === 200
+    && String(page.headers?.get?.('cf-mitigated') || '').trim().toLowerCase() === 'challenge'
+  if (nonSuccess || challenge) {
+    throw Object.assign(new Error(challenge ? `Credit Suisse public challenge for ${requestedUrl}` : `Credit Suisse public HTTP ${status} for ${requestedUrl}`), {
+      code: challenge ? 'CREDIT_SUISSE_PUBLIC_CHALLENGE' : 'CREDIT_SUISSE_PUBLIC_HTTP', status, httpStatus: status,
+      requestedUrl, responseUrl: page.url || null, abortRetries: true,
+      softFailure: true, upstreamOutage: true,
+      failureKind: challenge || [401, 403, 407, 429].includes(status) ? 'public_access_denied' : 'upstream_http_error',
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    })
+  }
+  return page
+}
+
 const defaultFetchPage = (url) => withRetry(async () => {
   const response = await fetch(url, {
     headers: {
@@ -70,6 +88,12 @@ const defaultFetchPage = (url) => withRetry(async () => {
     signal: createTimeoutSignal(15000),
   })
 
+  try {
+    checkPublicStatus(response, url)
+  } catch (error) {
+    await disposeResponseBody(response, { bestEffort: true })
+    throw error
+  }
   return {
     status: response.status,
     url: response.url,
@@ -131,17 +155,17 @@ export const isVerifiedUbsSearchJobsSurface = (page = {}) =>
 
 export const createCreditSuisseScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(LEGACY_HOMEPAGE_URL)
+    const homepage = checkPublicStatus(await fetchPage(LEGACY_HOMEPAGE_URL), LEGACY_HOMEPAGE_URL)
     if (!isVerifiedLegacyHomepageRedirect(homepage)) {
       throw new Error('Credit Suisse legacy homepage no longer matches the verified UBS handoff surface')
     }
 
-    const careersPage = await fetchPage(LEGACY_CAREERS_URL)
+    const careersPage = checkPublicStatus(await fetchPage(LEGACY_CAREERS_URL), LEGACY_CAREERS_URL)
     if (!isVerifiedLegacyCareersRedirect(careersPage)) {
       throw new Error('Credit Suisse legacy careers page no longer matches the verified UBS careers redirect')
     }
 
-    const searchJobsPage = await fetchPage(UBS_SEARCH_JOBS_URL)
+    const searchJobsPage = checkPublicStatus(await fetchPage(UBS_SEARCH_JOBS_URL), UBS_SEARCH_JOBS_URL)
     if (!isVerifiedUbsSearchJobsSurface(searchJobsPage)) {
       throw new Error('Credit Suisse UBS search jobs handoff no longer matches the verified official surface')
     }

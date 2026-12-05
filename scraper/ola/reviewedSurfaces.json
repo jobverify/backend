@@ -343,6 +343,21 @@
       "kind": "js",
       "bytes": 4599478,
       "sha256": "ec4d7bcc557bfd8e58522db7835a4d7e188a8a51cd1eb9f0e22ae3b033f7dc87"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/runtime-main.f27b28d2ce9cfa24fdd7.js",
+      "sha256": "61273986fe707e462f9ac53c6856d1bee0954bc15e2144814fd323d61c4269a5",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/main.69f93766617eac766097.chunk.js",
+      "sha256": "87579548dbb0d5f6e32b9a8e67fabb3c3b5192021439435d084f201ba45bb884",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/40.45f7c0b6c3121bdb38f8.chunk.js",
+      "sha256": "8ac1e80c4ebbb35cdb7fda1b39a5812e89193d15b2daf0c69f9c4f9849c054bd",
+      "kind": "js"
     }
   ],
   "surfaces": {
@@ -805,6 +820,51 @@
       "companyScopeUnqualified": true,
       "reviewedAt": "2026-11-21",
       "proof": "Original current main, chunks18 and30 are byte-identical to the preceding profile. The complete runtime differs only in four literal chunk filename hashes (22,40,62,65). Current selected chunk40 has the same318-module declaration and bootstrap skeleton;315 module ASTs are identical. All changes in module2543 are confined to the interview onInitStore method: cancellation of stale organization requests, pathname/load guards, a nonempty GUID check and the reviewed organization-details action. Module3019 adds organization GUID validation, deferred loading and request-generation checks around existing policy/branding/license responses; its complete authenticated store was reviewed, without claiming global behavioral equivalence. Module3953 changes only reviewed layout mount/update/unmount methods and private route co, plus a deferOrgLoading flag on the existing interview-hub route; all remaining AST structure is identical. The selected public acquisition, listing, role DTO, criteria, country, date and application readers retain their strict contracts. Only this exact coherent declaration tuple and original asset bytes are admitted. Shared-tenant brand, legal employer and company-wide scope remain unqualified."
+    },
+    {
+      "scriptURLs": [
+        "https://olacareers.turbohire.co/runtime-main.f27b28d2ce9cfa24fdd7.js",
+        "https://olacareers.turbohire.co/18.ad1f07674b986c5052f1.chunk.js",
+        "https://olacareers.turbohire.co/30.86c6a5b9e9f7200f24dd.chunk.js",
+        "https://olacareers.turbohire.co/main.69f93766617eac766097.chunk.js"
+      ],
+      "externalScripts": [
+        "https://www.googletagmanager.com/gtag/js?id=G-36T6S0LNJM",
+        "sha256:4b1ca93a847cdb57058846054ca8fa57e7d534ff94b0d081499695e9d79b02e8",
+        "https://code.jquery.com/jquery-3.7.0.slim.min.js",
+        "https://checkout.razorpay.com/v1/checkout.js",
+        "https://vjs.zencdn.net/7.3.0/video.min.js",
+        "https://www.webrtc-experiment.com/EBML.js",
+        "https://apis.google.com/js/platform.js",
+        "https://fast.wistia.com/assets/external/E-v1.js",
+        "https://fast.wistia.com/embed/medias/iwl55pmvfx.jsonp",
+        "https://fast.wistia.com/embed/medias/fc0tvbwr6k.jsonp",
+        "https://fast.wistia.com/embed/medias/vtxfkj6k9g.jsonp",
+        "https://fast.wistia.com/embed/medias/v1zlv77sxf.jsonp",
+        "https://turbohire.statuspage.io/embed/script.js",
+        "https://olacareers.turbohire.co/runtime-main.f27b28d2ce9cfa24fdd7.js",
+        "https://olacareers.turbohire.co/18.ad1f07674b986c5052f1.chunk.js",
+        "https://olacareers.turbohire.co/30.86c6a5b9e9f7200f24dd.chunk.js",
+        "https://olacareers.turbohire.co/main.69f93766617eac766097.chunk.js"
+      ],
+      "assetURLs": [
+        "https://olacareers.turbohire.co/38.3bfdd6d56a857d3bea5d.chunk.js",
+        "https://olacareers.turbohire.co/14.7e262e2081727fd99ad1.chunk.js",
+        "https://olacareers.turbohire.co/17.b43c0c94060116649b1a.chunk.js",
+        "https://olacareers.turbohire.co/main.69f93766617eac766097.chunk.js",
+        "https://olacareers.turbohire.co/30.86c6a5b9e9f7200f24dd.chunk.js",
+        "https://olacareers.turbohire.co/18.ad1f07674b986c5052f1.chunk.js",
+        "https://olacareers.turbohire.co/25.4ff0b38bbe5de31b81f0.chunk.js",
+        "https://olacareers.turbohire.co/40.45f7c0b6c3121bdb38f8.chunk.js",
+        "https://olacareers.turbohire.co/runtime-main.f27b28d2ce9cfa24fdd7.js",
+        "https://olacareers.turbohire.co/64.b25336d8977beedc990c.chunk.js"
+      ],
+      "companyScopeUnqualified": true,
+      "reviewedAt": "2026-11-29",
+      "proof": "Whole current runtime differs only in24 declared chunk-filename20hex literals. Main retains705 complete factories with702 byte-identical; changes2/37 add a disabled-by-default verified-domain candidate license flag and140 adds interviewer meeting-link/start-date-time email-template metadata. Selected chunk40 retains318 factories with316 byte-identical;2377/2739 change application survey upload size/count helpers and linked-field metadata. Full carriers and every other selected programme are byte-identical. All8 complete native API binding owners, anonymous token, organization, filtered listing and public role read methods remain byte-identical. Only this exact coherent current tuple and original bytes are admitted. Shared-tenant employer/company scope, application eligibility/execution and browser qualification remain held; no account/application action is executed.",
+      "evidence": "scraper/ola/test-data/deployment-20261129.json.gz",
+      "reviewEvidence": "output/scraper-repairs-20261129-continued/continued-native-boards/olaelectric/complete-programme-review.json",
+      "readBindingEvidence": "output/scraper-repairs-20261129-continued/continued-native-boards/olaelectric/native-read-binding-review.json"
     }
   ],
   "corporateStyleVersions": {

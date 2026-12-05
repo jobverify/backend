@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { parseExpressionAt } from 'acorn'
-import { buildHttpError, parseRetryAfterHeader } from '../../scraper-support/utils/fetch.js'
+import { buildHttpError, isHttpAccessChallenge, parseRetryAfterHeader } from '../../scraper-support/utils/fetch.js'
 
 const assertNativeJSON = text => {
   const value = JSON.parse(text)
@@ -42,20 +42,19 @@ export const createGreendotNativeBoundary = ({ fetchImpl, requestScheduler, now,
     const controller = new AbortController(), deadline = new GreendotNativeRequestTimeoutError(url, requestTimeoutMs)
     const boundarySignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
     const timer = setTimeout(() => controller.abort(deadline), requestTimeoutMs)
-    let release, reader, httpError
+    let release, reader, httpError, response
     const capture = { url, method, requestBody: body ?? null, startedAt: now(), responseUrl: null, status: null }
     const check = () => { signal?.throwIfAborted(); boundarySignal.throwIfAborted() }
     try {
       release = await requestScheduler.acquire(url, { signal: boundarySignal, kind: method === 'POST' ? 'listing' : 'detail' })
       check()
-      const response = await fetchImpl(url, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }), redirect: 'manual', signal: boundarySignal,
+      response = await fetchImpl(url, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }), redirect: 'manual', signal: boundarySignal,
         headers: { Accept: html ? 'text/html,application/xhtml+xml' : 'application/json', 'Content-Type': 'application/json', 'Accept-Language': 'en-US', 'User-Agent': 'Mozilla/5.0 (compatible; Jobverify scraper)',
           ...(session?.token ? { 'X-CALYPSO-CSRF-TOKEN': session.token } : {}), ...(session?.cookie ? { Cookie: session.cookie } : {}) } })
-      reader = response.body?.getReader()
       capture.status = response.status; capture.responseUrl = response.url
       capture.headers = Object.fromEntries(response.headers)
       check()
-      if (response.status !== 200) {
+      if (response.status !== 200 || response.url === url && isHttpAccessChallenge(response)) {
         httpError = buildHttpError(response, url)
         const retryAfter = response.headers.get('retry-after')
         if (retryAfter != null) httpError.retryAfter = retryAfter
@@ -65,13 +64,14 @@ export const createGreendotNativeBoundary = ({ fetchImpl, requestScheduler, now,
           requestScheduler.recordRateLimit?.(url, httpError.retryDelayMs ?? 5000)
         }
         httpError.nativeCapture = capture
-        if ([401, 403, 429].includes(response.status)) {
+        if (httpError.accessChallenge || [401, 403, 429].includes(response.status)) {
           httpError.abortRetries = true
           // Stop peers at headers while this actual bounded body is consumed
           // and settled. Its caller/own deadline still has exact priority.
           onStop?.(httpError)
         }
       }
+      reader = response.body?.getReader()
       const chunks = []
       let size = 0
       while (reader) {
@@ -102,7 +102,7 @@ export const createGreendotNativeBoundary = ({ fetchImpl, requestScheduler, now,
       failure.nativeCapture = capture
       throw failure
     } finally {
-      await reader?.cancel().catch(() => {})
+      try { await (reader ?? response?.body)?.cancel() } catch {}
       clearTimeout(timer)
       release?.()
       signal?.throwIfAborted()

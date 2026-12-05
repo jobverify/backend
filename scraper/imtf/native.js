@@ -50,7 +50,7 @@ export async function collect(input={}){
    if(Object.keys(headers).length!==Object.keys(response.headers).length)throw Error('Duplicate response header casing')
    if([301,302,303,307,308].includes(response.status)){
     if(roleCode(current)&&['/imtf/?not_found=true','https://apply.workable.com/imtf/?not_found=true'].includes(headers.location)){
-     r.notFoundCareersShortcodes.push(roleCode(current));throw Object.assign(Error('Native role not found; primary advertised role unavailable'),{code:'IMTF_ROLE_NOT_FOUND',status:response.status})
+     r.notFoundCareersShortcodes.push(roleCode(current));throw Object.assign(Error('Native role not found; primary advertised role unavailable'),{code:'IMTF_ROLE_NOT_FOUND',status:response.status,failureKind:'upstream_inventory_unavailable',softFailure:true,upstreamOutage:true,abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
     }
     if(hop===3)throw Error('Redirect depth exceeded')
     current=redirectURL(current,headers.location);continue
@@ -137,7 +137,7 @@ export async function runNative(input={}){
   const timeout=['IMTF_SOURCE_TIMEOUT','IMTF_READ_TIMEOUT'].includes(data(first,'code'))
   const error=timeout?first:Object.assign(new Error('IMTF native collection incomplete; no usable India jobs'),{name:'IMTFIncompleteError',code:'IMTF_NATIVE_INCOMPLETE',cause:r.failures[0]})
   Object.defineProperty(error,'nativeEvidence',{value:r,configurable:true,enumerable:true})
-  for(const key of ['status','failureKind','softFailure','upstreamOutage','abortRetries']){const value=data(first,key);if(value!==undefined)Object.defineProperty(error,key,{value,configurable:true,enumerable:true})}
+  for(const key of ['status','failureKind','softFailure','upstreamOutage','abortRetries','sourceScopeComplete','lifecycleCleanupAllowed']){const value=data(first,key);if(value!==undefined)Object.defineProperty(error,key,{value,configurable:true,enumerable:true})}
   throw error
  }
  const selected=options.maxJobs===null?r:{...r,jobs:r.jobs.slice(0,options.maxJobs)}

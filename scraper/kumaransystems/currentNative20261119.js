@@ -16,6 +16,11 @@ const hashes={
  [COMPONENT]:'cb2af185ceb139efa158d3a07dca9c7ac52eb1b9c4ce7a45cddd62af33f8d789',
  [EMBED]:'854825e083f61b7d9e413473a57be237bc6d54b615b4317ac9f754e596696c5f',
 }
+// November 29: the complete corporate original differs only in the eight-byte
+// filename of its stylesheet. Careers/widget programs and all identity markup
+// are unchanged. Rendering and complete company scope remain unqualified.
+const publisherHashes=new Set([hashes[OFFICIAL],
+ 'b07981821197343f08c34fda3f18b1fc08587520aa373ef3526c9065408541b3'])
 const config={source:SOURCE,company:'Kumaran Systems',companyDomain:'kumaran.com',boardUrl:BOARD,
  orgId:'31840000000127009',pageId:'31840000000127273',nativeCompany:'Kumaran Systems'}
 const sha=value=>createHash('sha256').update(value).digest('hex')
@@ -23,6 +28,14 @@ const norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 const detailURL=id=>API+'/'+id+'?source=CareerSite&pagename=Careers'
 const fail=message=>Object.assign(Error('Kumaran current native: '+message),{abortRetries:true,failureKind:'parser_or_contract_error',sourceScopeComplete:false,lifecycleCleanupAllowed:false})
 const need=(value,message)=>{if(!value)throw fail(message)}
+const inventoryByNativeId=payload=>{
+ const rows=payload?.data
+ need(Array.isArray(rows)&&rows.every(row=>row&&typeof row.id==='string'&&/^\d{8,30}$/.test(row.id))
+  &&new Set(rows.map(row=>row.id)).size===rows.length,'whole native listing identities are invalid or duplicate')
+ // Only inventory row order is nonsemantic. Keep all envelope metadata and
+ // complete row/nested-array values; neither original response is rewritten.
+ return {...payload,data:[...rows].sort((left,right)=>left.id<right.id?-1:left.id>right.id?1:0)}
+}
 const fields=new Set(['Remote_Job','Posting_Title','Role_Type','Is_Locked','City','$appy_url','Required_Skills','Industry','Job_Description',
  'Work_Experience','Job_Type','Job_Opening_Name','Skills','State','Currency','Country','Zip_Code','id','Department_Name','Publish','Date_Opened','Keep_on_Career_Site'])
 function completeCriteria(record){
@@ -55,9 +68,13 @@ export async function runCurrentKumaran(options={}){
    return value
   }catch(error){owner.abort(error);throw error}
  }
+ let publisherDigest=null
  const publisher=async()=>{
   const html=await read(OFFICIAL),doc=readNativeDocument(html)
-  need(sha(html)===hashes[OFFICIAL]&&!doc.nodes(node=>node.tag==='base').length,'whole current first-party publisher tuple changed')
+  const digest=sha(html)
+  need(publisherHashes.has(digest)&&!doc.nodes(node=>node.tag==='base').length,'whole current first-party publisher tuple changed')
+  need(publisherDigest===null||publisherDigest===digest,'whole current first-party publisher tuple changed during closing')
+  publisherDigest=digest
   const islands=doc.nodes(node=>node.tag==='astro-island'&&node.attrs['component-url']==='/_astro/Careers.j26F8CzW.js')
   need(islands.length===1&&islands[0].attrs.client==='visible'&&Object.hasOwn(islands[0].attrs,'ssr')
    &&islands[0].attrs['component-export']==='default'&&doc.nodes(node=>node.attrs.id==='rec_job_listing_div').length===1,
@@ -72,7 +89,7 @@ export async function runCurrentKumaran(options={}){
    now:typeof options.now==='function'?options.now:()=>options.now??new Date().toISOString(),
    fetchPage:async url=>({url,status:200,html:await read(url)}),fetchJson:url=>read(url,'json')})
   const listing=jsonReads.get(LIST)
-  need(listing?.length===2&&equal(listing[0],listing[1]),'whole closing native listing model changed')
+  need(listing?.length===2&&equal(inventoryByNativeId(listing[0]),inventoryByNativeId(listing[1])),'whole closing native listing model changed')
   const jobs=[]
   for(const job of acquired){
    const url=detailURL(job.jobId),opening=jsonReads.get(url)?.[0],closing=await read(url,'json')

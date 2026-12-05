@@ -100,7 +100,11 @@ const buildAuthenticatedHeaders = (accessToken = null) => {
 
 export const hasOfficialCareersSignal = (html) => {
   const doc = readNativeDocument(String(html ?? ''))
-  return doc.nodes(n => n.tag === 'link' && n.attrs.rel === 'canonical' && n.attrs.href === OFFICIAL_CAREERS_URL).length === 1
+  const canonical = doc.nodes(n => n.tag === 'link' && n.attrs.rel === 'canonical')
+  // November 29 originals differ only by this exact tracking suffix on the
+  // canonical and a same-page navigation link. Keep the publisher/path exact.
+  return canonical.length === 1
+    && [OFFICIAL_CAREERS_URL, `${OFFICIAL_CAREERS_URL}?utm_source=chatgpt.com`].includes(canonical[0].attrs.href)
     && doc.nodes(n => n.tag === 'title' && /Explore Britannia Careers: Exciting Job Opportunities Await/i.test(n.raw || '')).length === 1
     && doc.nodes(n => n.tag === 'h1' && doc.text(n) === 'WE GROW WHEN OUR PEOPLE GROW').length === 1
 }
@@ -219,6 +223,18 @@ export const createBritanniaScraper = ({
         origin: ORIGIN, apiBaseUrl: API_BASE_URL, boardUrl: BOARD_URL, payload: listingsPayload, jobs,
         fetchJson, headers: buildAuthenticatedHeaders(tokenPayload.access_token), listingUrl: FILTERED_JOBS_URL,
         listingRequest, maxJobs: cap, signal, now, retainNativeProof: true,
+        // The current native detail for this organization uses the full legal
+        // name on some roles. Accept only that captured alias with the same
+        // role/application IDs and the native employer's official URL/subdomain.
+        // The shared hydrator keeps its exact listing-employer, country,
+        // publication, criteria and closing checks and retains both raw names.
+        validateNativeEmployerAlias: (detail, listing) => Boolean(currentClient)
+          && listing.OrgDetails?.OrgID === ORG_ID && listing.OrgDetails?.OrgName === 'Britannia Industries'
+          && detail.OrgDetails?.OrgID === ORG_ID && detail.OrgDetails?.OrgName === 'Britannia Industries Limited'
+          && detail.OrgDetails?.OrgURL === 'https://www.britannia.co.in/'
+          && detail.OrgDetails?.CareerPageSubdomain === 'britannia'
+          && detail.JobId === listing.JobId && detail.JobIdObfuscated === listing.JobIdObfuscated
+          && detail.JobCode === listing.JobCode && detail.JobTitle === listing.JobTitle,
         mapNativeFields: detail => ({ employmentType: normalizeWhitespace(detail.JobTypeV2),
           experienceRequired: formatExperience(detail.Experience),
           requiredSkills: Array.isArray(detail.Skills) ? detail.Skills.filter(value => typeof value === 'string').map(normalizeWhitespace).filter(Boolean) : [] }),

@@ -43,20 +43,19 @@ test('Bacancy Technology recognises the verified Cloudflare block response', asy
   assert.equal(bacancy.isVerifiedCloudflareBlock({ status: 403, body: '<html></html>' }), false)
 })
 
-test('run returns no jobs only while Bacancy stays on the verified blocked surface', async () => {
+test('run reports the verified Bacancy block without claiming an empty inventory', async () => {
   const bacancy = await loadBacancyModule()
 
   const responses = []
-  const jobs = await bacancy.createBacancyTechnologyScraper().run({
+  await assert.rejects(bacancy.createBacancyTechnologyScraper().run({
     fetchPage: async (url) => {
       responses.push(url)
       return { status: 403, body: blockedHtml, url }
     },
     now: () => '2026-07-18T00:00:00.000Z',
-  })
+  }), error => error.status === 403 && error.lifecycleCleanupAllowed === false)
 
   assert.deepEqual(responses, ['https://www.bacancytechnology.com/jobs/careers-apply.php'])
-  assert.deepEqual(jobs, [])
 })
 
 test('run fails closed when Bacancy no longer returns the verified blocked response', async () => {

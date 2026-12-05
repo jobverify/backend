@@ -2,6 +2,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {runWorkdayScraper} from '../../scraper-support/myworkday/engine.js'
 import {attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {CORPORATE,ARROW,API,BOARD,INDIA,verifyCurrentHandoff,validateNativeDetail} from './nativeGuard.js'
 const directory=path.dirname(fileURLToPath(import.meta.url))
 const check=(ok,message)=>{if(!ok)throw new Error('eInfochips current inventory: '+message)}
@@ -34,7 +35,11 @@ export async function runNativeEInfochips(options={}) {
  const abort=()=>{if(signal.aborted)throw signal.reason}
  const bounded=async(fn)=>{abort();let listener;try{return await Promise.race([Promise.resolve().then(()=>{abort();return fn()}),new Promise((_,reject)=>{listener=()=>reject(signal.reason);signal.addEventListener('abort',listener,{once:true})})])}finally{signal.removeEventListener('abort',listener);abort()}}
  function readBody(response,kind){const method=response[kind];abort();return Reflect.apply(method,response,[])}
- async function request(url,body){const response=await bounded(()=>fetchImpl(url,{signal,redirect:'follow',headers:{Accept:body?'application/json':'text/html,application/json','Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})}));check(response.status===200&&response.url===url,'Native HTTP status or final URL changed');return response}
+ async function request(url,body){
+  const response=await bounded(()=>fetchImpl(url,{signal,redirect:'follow',headers:{Accept:body?'application/json':'text/html,application/json','Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})}))
+  if(response.status!==200||isHttpAccessChallenge(response))throw buildHttpError(response,url)
+  check(response.url===url,'Native final URL changed');return response
+ }
  async function page(offset){const response=await request(API,{appliedFacets:{Location_Country:[INDIA]},limit:20,offset,searchText:'einfochips'});return envelope(await bounded(()=>readBody(response,'json')))}
  try {
   const corporate=await bounded(async()=>readBody(await request(CORPORATE),'text')),arrow=await bounded(async()=>readBody(await request(ARROW),'text'))

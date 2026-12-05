@@ -3,7 +3,7 @@ import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { extractJobFilterSignals } from '../../src/utils/jobFilterSignals.js'
-import { buildHttpError, composeAbortSignals } from '../../scraper-support/utils/fetch.js'
+import { buildHttpError, composeAbortSignals, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { readNativeWithSignal } from '../../scraper-support/utils/nativePagination.js'
 import { collectOracleRequisitionJobs } from '../../scraper-support/utils/oracleRequisitionInventory.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
@@ -254,11 +254,22 @@ const readResponse = async (url, fetchImpl, { signal } = {}, asPage = false) => 
       const response = await fetchImpl(url, { headers: asPage
         ? { ...REQUEST_HEADERS, Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' } : REQUEST_HEADERS,
         signal: requestSignal, redirect: 'follow' })
+      const rejectResponse = error => {
+        void Promise.resolve().then(() => response.body?.cancel?.(error)).catch(() => {})
+        throw error
+      }
+      const challenge = isHttpAccessChallenge(response)
+      if (challenge || asPage && url === CAREERS_URL && response.status === 200) {
+        let sameOrigin = false
+        try { sameOrigin = new URL(response.url || url).origin === new URL(url).origin } catch { /* Invalid native response identity. */ }
+        if (!sameOrigin) rejectResponse(incomplete('Native response redirected away from its verified origin'))
+        if (challenge) rejectResponse(buildHttpError(response, url))
+      }
       if (asPage) return { status: response.status ?? (response.ok ? 200 : null), url: response.url || url, body: await response.text() }
-      if (!response.ok) throw buildHttpError(response, url)
+      if (!response.ok) rejectResponse(buildHttpError(response, url))
       let sameOrigin = false
       try { sameOrigin = new URL(response.url || url).origin === new URL(url).origin } catch { /* A response without a native origin cannot qualify. */ }
-      if (!sameOrigin) throw incomplete('Native API redirected away from its verified Oracle origin')
+      if (!sameOrigin) rejectResponse(incomplete('Native API redirected away from its verified Oracle origin'))
       return response.json()
     }, requestSignal)
   } catch (error) {

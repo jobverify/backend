@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeInventoryEvidence, attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { createHash } from 'node:crypto'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 import { officialContract, rows } from './native.js'
 import candidate from './catalog.candidate.json' with {type:'json'}
 
@@ -16,10 +18,11 @@ export const PROVIDER_METADATA = {...candidate, modulePath:fileURLToPath(import.
 export const createCareHealthInsuranceScraper = () => ({
   async run({fetchImpl = globalThis.fetch, signal, timeoutMs = 30000} = {}) {
     signal?.throwIfAborted()
-    let pagesFetched = 0, surface = FIRST_PARTY_ROOT_URL
+    let pagesFetched = 0, surface = FIRST_PARTY_ROOT_URL, observedHttpError = null
     const controller = new AbortController(), retainedResponses = []
     const gap = (reason, cause) => Object.assign(new Error('Care Health Insurance coverage gap: ' + reason, {cause}), {
       code:'CAREHEALTHINSURANCE_COVERAGE_GAP', sourceListingComplete:false, lifecycleCleanupAllowed:false,
+      sourceScopeComplete:false, companyIndiaTotal:null, companyGlobalTotal:null,
       retainedResponses,
       inventoryEvidence:normalizeInventoryEvidence({status:'coverage-gap', surface, firstParty:true,
         listingComplete:false, pagesFetched, reportedTotal:null, indiaFacetCount:null,
@@ -35,9 +38,15 @@ export const createCareHealthInsuranceScraper = () => ({
     const collect = async () => {
       const read = async url => {
         controller.signal.throwIfAborted(); surface = url
-        const response = await fetchImpl(url, {signal:controller.signal, redirect:'error', headers:{Accept:'text/html'}})
+        const response = await fetchImpl(url, {signal:controller.signal, redirect:'manual', credentials:'omit', headers:{Accept:'text/html'}})
         controller.signal.throwIfAborted()
-        if (response.url !== url || response.status !== 200) throw gap('Source HTTP failure or final URL changed')
+        if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599) throw gap('Original HTTP status unavailable')
+        if (response.status !== 200 || isHttpAccessChallenge(response)) {
+          observedHttpError = Object.assign(buildHttpError(response, url), gap('Source HTTP failure'))
+          try { await disposeResponseBody(response, {signal:controller.signal, bestEffort:true}) } catch { /* Keep observed HTTP; explicit caller abort is checked below. */ }
+          throw observedHttpError
+        }
+        if (response.url !== url) throw gap('Source final URL changed')
         let body
         if (response.body?.getReader) {
           const reader = response.body.getReader(), chunks = []
@@ -87,6 +96,7 @@ export const createCareHealthInsuranceScraper = () => ({
     try { return await Promise.race([collect(), aborted]) }
     catch (error) {
       if (signal?.aborted) throw signal.reason
+      if (observedHttpError) throw observedHttpError
       if (error?.code === 'CAREHEALTHINSURANCE_COVERAGE_GAP') throw error
       throw gap('Source transport, body or native contract unavailable', error)
     } finally {

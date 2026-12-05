@@ -3,7 +3,7 @@ import {withCallerSignal} from '../abmknowledgeware/publicIntake.js'
 import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 export const HOME='https://arya.ai/',CAREERS=HOME+'careers'
 const MAX_BYTES=4*1024*1024,sha=value=>createHash('sha256').update(value).digest('hex')
@@ -63,13 +63,14 @@ export const createCurrentAryaAiScraper=(defaults={})=>({async run(passed={}){
    const request={method:'GET',redirect:'manual',signal:supplied?(caller??requestSignal):requestSignal,headers:{Accept:'text/html,application/xhtml+xml,*/*;q=0.8','User-Agent':'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)'}}
    response=await withCallerSignal(()=>supplied?supplied(url,request):(options.fetchImpl??globalThis.fetch)(url,request),requestSignal)
    need(Number.isInteger(response?.status)&&response.url===url,'public response status or final URL identity is unqualified')
-   const status=response.status
-   if(status!==200){
+   const status=response.status,challenge=isHttpAccessChallenge(response)
+   if(status!==200||challenge){
     receipts.push({phase,requestedUrl:url,finalUrl:response.url,status,bodyRetained:false})
     const retry=buildHttpError(response,url)
-    if([401,403,429].includes(status))heldHosts.add(new URL(url).hostname)
-    if(detail)return{status,kind:status===410?'gone':[401,403,429].includes(status)?'access-denied':'unavailable',html:null,retryDelayMs:retry.retryDelayMs??null}
+    if(challenge||[401,403,429].includes(status))heldHosts.add(new URL(url).hostname)
+    if(detail)return{status,kind:challenge?'access-denied':status===410?'gone':[401,403,429].includes(status)?'access-denied':'unavailable',html:null,retryDelayMs:retry.retryDelayMs??null}
     const error=fail('public HTTP '+status,'ARYA_PUBLIC_HTTP',status)
+    if(challenge)Object.assign(error,retry)
     if(retry.retryDelayMs!=null)error.retryDelayMs=retry.retryDelayMs
     throw error
    }
@@ -95,7 +96,7 @@ export const createCurrentAryaAiScraper=(defaults={})=>({async run(passed={}){
   need(JSON.stringify(opening)===JSON.stringify(closing),'current corporate role briefs changed during closing verification')
   const stamp=typeof options.now==='function'?options.now():options.now??new Date().toISOString()
   need(typeof stamp==='string'&&Number.isFinite(Date.parse(stamp)),'invalid public observation clock')
-  const evidence={status:'coverage-gap',surface:CAREERS,firstParty:true,listingComplete:false,pagesFetched:receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:stamp,reason:'current-corporate-role-briefs-only;full-native-criteria-active-application-and-work-countries-unqualified'}
+  const evidence={status:'coverage-gap',surface:CAREERS,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:stamp,reason:'current-corporate-role-briefs-only;full-native-criteria-active-application-and-work-countries-unqualified'}
   const audit={source:'aryaai',observations,publicPages:receipts,closingReconciled:true,inventoryEvidence:evidence,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,productionWrites:false}
   await withCallerSignal(()=>options.onAudit?.(structuredClone(audit)),signal)
   await withCallerSignal(()=>options.onRecords?.(structuredClone(observations)),signal)

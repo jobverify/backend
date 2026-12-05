@@ -1,0 +1,558 @@
+{
+  "source": "quadeye",
+  "reviewedAt": "2026-11-28T21:26:03.912183+00:00",
+  "origin": "https://www.quadeye.com",
+  "listingURL": "https://www.quadeye.com/jobs",
+  "inventoryURL": "https://www.quadeye.com/api/zoho-recruit/job-openings",
+  "listingProgramURL": "https://www.quadeye.com/_next/static/chunks/2_wgt9elsk0p9.js",
+  "queryProgramURL": "https://www.quadeye.com/_next/static/chunks/2mju1wibq836k.js",
+  "requestProgramURL": "https://www.quadeye.com/_next/static/chunks/3k9u1_bjjw0vx.js",
+  "plan": {
+    "scripts": [
+      {
+        "src": "/_next/static/chunks/27jktro2p5rq9.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/11oof8oxnxiv9.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/15dsczv2ev902.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/turbopack-1jg10u_lvowd0.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/3jrpv10u_89z6.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/2228ow89um_7z.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/2mju1wibq836k.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/3k9u1_bjjw0vx.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/2_wgt9elsk0p9.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/1e13u0qxlbtiy.js",
+        "async": ""
+      },
+      {
+        "src": "/_next/static/chunks/26djl_eqnrhx2.js",
+        "id": "_R_",
+        "async": ""
+      }
+    ],
+    "styles": [
+      {
+        "rel": "stylesheet",
+        "href": "/_next/static/chunks/0xm280obzpfg3.css",
+        "data-precedence": "next"
+      },
+      {
+        "rel": "stylesheet",
+        "href": "/_next/static/chunks/1j3ndkocngmd8.css",
+        "data-precedence": "next"
+      },
+      {
+        "rel": "stylesheet",
+        "href": "/_next/static/chunks/3utde5b04i6b1.css",
+        "data-precedence": "next"
+      }
+    ],
+    "imports": [
+      [
+        19216,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        "ReduxProvider"
+      ],
+      [
+        22016,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        ""
+      ],
+      [
+        22352,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        "default"
+      ],
+      [
+        27201,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "IconMark"
+      ],
+      [
+        28679,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        "default"
+      ],
+      [
+        37457,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "default"
+      ],
+      [
+        39756,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "default"
+      ],
+      [
+        39756,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "LoadingBoundaryProvider"
+      ],
+      [
+        51514,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        "default"
+      ],
+      [
+        5766,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        "Toaster"
+      ],
+      [
+        5789,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "default"
+      ],
+      [
+        60021,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        "default"
+      ],
+      [
+        66308,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js",
+          "/_next/static/chunks/2_wgt9elsk0p9.js",
+          "/_next/static/chunks/1e13u0qxlbtiy.js"
+        ],
+        "default"
+      ],
+      [
+        68027,
+        [],
+        "default",
+        1
+      ],
+      [
+        85437,
+        [
+          "/_next/static/chunks/2mju1wibq836k.js",
+          "/_next/static/chunks/3k9u1_bjjw0vx.js"
+        ],
+        "Image"
+      ],
+      [
+        97367,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "MetadataBoundary"
+      ],
+      [
+        97367,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "OutletBoundary"
+      ],
+      [
+        97367,
+        [
+          "/_next/static/chunks/3jrpv10u_89z6.js",
+          "/_next/static/chunks/2228ow89um_7z.js"
+        ],
+        "ViewportBoundary"
+      ]
+    ],
+    "bootstrapSHA256": [
+      "3814cddd18b2095e01abb745a99e5ada90178e709c09879324c3b623f2d829ea"
+    ],
+    "flightPrograms": [
+      [
+        "$",
+        "script",
+        "script-0",
+        {
+          "src": "/_next/static/chunks/3jrpv10u_89z6.js",
+          "async": true
+        }
+      ],
+      [
+        "$",
+        "script",
+        "script-1",
+        {
+          "src": "/_next/static/chunks/2228ow89um_7z.js",
+          "async": true
+        }
+      ],
+      [
+        "$",
+        "script",
+        "script-0",
+        {
+          "src": "/_next/static/chunks/2mju1wibq836k.js",
+          "async": true,
+          "nonce": "$undefined"
+        }
+      ],
+      [
+        "$",
+        "script",
+        "script-1",
+        {
+          "src": "/_next/static/chunks/3k9u1_bjjw0vx.js",
+          "async": true,
+          "nonce": "$undefined"
+        }
+      ],
+      [
+        "$",
+        "script",
+        "script-0",
+        {
+          "src": "/_next/static/chunks/2_wgt9elsk0p9.js",
+          "async": true,
+          "nonce": "$undefined"
+        }
+      ],
+      [
+        "$",
+        "script",
+        "script-1",
+        {
+          "src": "/_next/static/chunks/1e13u0qxlbtiy.js",
+          "async": true,
+          "nonce": "$undefined"
+        }
+      ]
+    ]
+  },
+  "publisherOrganization": {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "https://www.quadeye.com/#organization",
+    "name": "Quadeye",
+    "legalName": "QE Securities LLP",
+    "alternateName": [
+      "Quadeye Securities",
+      "QE Securities"
+    ],
+    "url": "https://www.quadeye.com",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.quadeye.com/assets/logo.svg"
+    },
+    "description": "Quadeye is a proprietary high-frequency trading (HFT) and quantitative research firm founded in 2007 in Gurugram, India. One of the first HFT firms in India, it now trades on 100+ exchanges worldwide from 10+ offices with a team of 300+ researchers, engineers and traders.",
+    "foundingDate": "2007",
+    "foundingLocation": {
+      "@type": "Place",
+      "name": "Gurugram, Haryana, India"
+    },
+    "numberOfEmployees": {
+      "@type": "QuantitativeValue",
+      "minValue": 300
+    },
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "14th Floor, Two Horizon Center, Golf Course Road, DLF Phase 5, Sector 43",
+      "addressLocality": "Gurugram",
+      "addressRegion": "Haryana",
+      "postalCode": "122002",
+      "addressCountry": "IN"
+    },
+    "areaServed": [
+      "IN",
+      "US",
+      "HK",
+      "SG",
+      "RO"
+    ],
+    "knowsAbout": [
+      "High-frequency trading",
+      "Quantitative trading",
+      "Proprietary trading",
+      "Algorithmic trading",
+      "Low-latency systems",
+      "Market microstructure",
+      "Machine learning in finance"
+    ],
+    "contactPoint": [
+      {
+        "@type": "ContactPoint",
+        "contactType": "recruitment",
+        "email": "career@quadeye.com",
+        "availableLanguage": [
+          "en"
+        ]
+      },
+      {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "telephone": "+91-124-4267422",
+        "email": "hrconnect@quadeye.com",
+        "availableLanguage": [
+          "en",
+          "hi"
+        ]
+      }
+    ],
+    "sameAs": [
+      "https://www.linkedin.com/company/quadeye/",
+      "https://www.youtube.com/@Quadeye_in",
+      "https://www.instagram.com/quadeye"
+    ]
+  },
+  "assets": [
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/27jktro2p5rq9.js",
+      "kind": "js",
+      "bytes": 44414,
+      "sha256": "5261101892e2476e4346e19e86fd5f19cbcf7c765ff76e92eb9cefcc86b6db6a"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/11oof8oxnxiv9.js",
+      "kind": "js",
+      "bytes": 141598,
+      "sha256": "99ee2ec21d7a29359b32cd6350fe05b7281b238567adf9067aa9bc257537d480"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/15dsczv2ev902.js",
+      "kind": "js",
+      "bytes": 226354,
+      "sha256": "5e08fb1cc75d5660182f7f932e48ce246758cba2ef3909560bdfb79af2089e88"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/turbopack-1jg10u_lvowd0.js",
+      "kind": "js",
+      "bytes": 10580,
+      "sha256": "414cd83cf682b578062fa416ea0a14f9fa146bbde2df99fe4899aa8cdbe17d8a"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/3jrpv10u_89z6.js",
+      "kind": "js",
+      "bytes": 3677,
+      "sha256": "dac183eda3f5f09aeac8766360a7eabe35d1c46a481eee4d7925c5e7579a2a10"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/2228ow89um_7z.js",
+      "kind": "js",
+      "bytes": 54647,
+      "sha256": "2b8e779e1b1bc0774e8df41a0b3bff6d4a23c17403012c626543b78b01909d2c"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/2mju1wibq836k.js",
+      "kind": "js",
+      "bytes": 89399,
+      "sha256": "83723d2fbc41880dfe50ef40f544b075f509b7e7c41a0c9afe6018ef0f83a96f"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/3k9u1_bjjw0vx.js",
+      "kind": "js",
+      "bytes": 77204,
+      "sha256": "7be03d2e05ed81a3d5f4a3bdba38c295875a985e1211502ff130b35e88149937"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/2_wgt9elsk0p9.js",
+      "kind": "js",
+      "bytes": 23480,
+      "sha256": "fdb9bb2ec019a6bf4826f9a416f03c46d791c5c95b23e9595811bb8ad986f463"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/1e13u0qxlbtiy.js",
+      "kind": "js",
+      "bytes": 120817,
+      "sha256": "0e3c50189dae1b4bfcff6c8880bf6d8a2160aa8e180f37793f8c63bc6d32b019"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/26djl_eqnrhx2.js",
+      "kind": "js",
+      "bytes": 33680,
+      "sha256": "de8f7e73686775251a6bae1fafdbc020137d27042ab78156d0547a88aab17337"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/0xm280obzpfg3.css",
+      "kind": "css",
+      "bytes": 64304,
+      "sha256": "77097591dcae52176ac510c02f7e3d39993e5b093571d70b08ef90b1550b589b"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/1j3ndkocngmd8.css",
+      "kind": "css",
+      "bytes": 124211,
+      "sha256": "7096f782e9551f3c33e5a5bbb88189d612faf3a4f0bdb2ce0d8aff303682bb7f"
+    },
+    {
+      "url": "https://www.quadeye.com/_next/static/chunks/3utde5b04i6b1.css",
+      "kind": "css",
+      "bytes": 24834,
+      "sha256": "d898846084270b7ce1cdb4525a05da44df2255a043aca1d81b469501037c90e4"
+    }
+  ],
+  "allowedNativeFields": [
+    "$approval",
+    "$approval_state",
+    "$approved",
+    "$currency_symbol",
+    "$editable",
+    "$followed",
+    "$internal_publish_url",
+    "$job_mailbox",
+    "$process_flow",
+    "$state",
+    "Account_Manager",
+    "Assigned_Recruiter",
+    "Assigned_Recruiters",
+    "Associated_Tags",
+    "City",
+    "Client_Name",
+    "Country",
+    "Created_By",
+    "Created_Time",
+    "Date_Closed",
+    "Date_Opened",
+    "Designation",
+    "Industry",
+    "Internal_Apply__s",
+    "Internal_Referral__s",
+    "Is_Attachment_Present",
+    "Is_Hot_Job_Opening",
+    "Is_Locked",
+    "Job_Description",
+    "Job_Location",
+    "Job_Opening_ID",
+    "Job_Opening_Name",
+    "Job_Opening_Status",
+    "Job_Type",
+    "Keep_on_Career_Site",
+    "Last_Activity_Time",
+    "Modified_By",
+    "Modified_Time",
+    "No_of_Candidates_Associated",
+    "No_of_Candidates_Hired",
+    "Number_of_Positions",
+    "Pipeline__s",
+    "Posting_Title",
+    "Publish",
+    "Required_Skills",
+    "Salary",
+    "State",
+    "Sub_Users",
+    "Target_Date",
+    "Work_Experience",
+    "Zip_Code",
+    "id"
+  ],
+  "readDeclaration": {
+    "source": "quadeye",
+    "listingModule": 66308,
+    "queryModule": 81088,
+    "wrapperModule": 548,
+    "requestModule": 64722,
+    "queryName": "getJobOpenings",
+    "hook": "useGetJobOpeningsQuery",
+    "hookArgumentCount": 0,
+    "currentFlightRouteActivated": true,
+    "exportedRouteDataBoundToListing": true,
+    "wrapperCallUsesDefaultEmptyOptions": true,
+    "baseURL": "/api/zoho-recruit",
+    "queryURL": "/job-openings",
+    "nativeDeclaredTarget": "https://www.quadeye.com/api/zoho-recruit/job-openings",
+    "readOnlyDescriptor": "RTK query returns a literal URL string with no method/body/options; Request defaults to GET.",
+    "nativeCredentials": "include",
+    "captureCredentials": "omit",
+    "producerModules": [
+      {
+        "id": 548,
+        "ownerURL": "https://www.quadeye.com/_next/static/chunks/3k9u1_bjjw0vx.js",
+        "ownerBodySHA256": "7be03d2e05ed81a3d5f4a3bdba38c295875a985e1211502ff130b35e88149937",
+        "astSHA256": "9e6bdd040d001f74a4b5e765eef286e042dfa2cbef72e5b6d849c1e1815f8e82"
+      },
+      {
+        "id": 64722,
+        "ownerURL": "https://www.quadeye.com/_next/static/chunks/3k9u1_bjjw0vx.js",
+        "ownerBodySHA256": "7be03d2e05ed81a3d5f4a3bdba38c295875a985e1211502ff130b35e88149937",
+        "astSHA256": "27bb7e18c9654925da1bd629f60c38f1a4240153e663c8e960ff86d9e3009ff8"
+      },
+      {
+        "id": 81088,
+        "ownerURL": "https://www.quadeye.com/_next/static/chunks/2mju1wibq836k.js",
+        "ownerBodySHA256": "83723d2fbc41880dfe50ef40f544b075f509b7e7c41a0c9afe6018ef0f83a96f",
+        "astSHA256": "eb962f9cac28f6f3a4f717a54239f55a525fc606302b607cc92c93b8d56eae48"
+      }
+    ],
+    "completeFetchBaseQueryFunctionSHA256": "80964376ff434b30f547fc061326677838b8501eb37899f2f9afdbdcf236db63",
+    "browserEquivalenceComplete": false,
+    "handlerEquivalenceComplete": false,
+    "companyInventoryComplete": false,
+    "applicationQualified": false,
+    "publisherCodeExecuted": false,
+    "passiveASTOnly": true
+  },
+  "scope": {
+    "kind": "first-party-publisher-vacancy-observations",
+    "zohoAccountBindingQualified": false,
+    "nativeRequisitionIdentityQualified": false,
+    "nativeCountryQualified": false,
+    "sourceRenderedCriteriaComplete": false,
+    "sourceAvailabilityVerified": false,
+    "browserRenderingQualified": false,
+    "applicationQualified": false,
+    "companyInventoryComplete": false,
+    "lifecycleCleanupAllowed": false
+  }
+}

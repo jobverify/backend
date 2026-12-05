@@ -4,6 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {boundedDeclaredPublicGet} from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const SOURCE='lybrate',LIMITS={sourceTimeoutMs:90000,requestTimeoutMs:15000,maxRequests:12,maxEntityBytes:4*1024*1024,maxTotalBytes:12*1024*1024}
 const fail=message=>firstPartyFailure(SOURCE,message),need=(ok,message)=>{if(!ok)throw fail(message)}
@@ -32,7 +33,7 @@ export function createCurrentReader(options,allowedURL){
      response=await(options.fetchImpl??fetch)(requested,{...init,credentials:'omit',cache:'no-store'});check();init.signal.throwIfAborted()
      need(response&&typeof response.headers?.get==='function'&&response.url===url&&response.redirected===false,'original native HTTP identity or redirect metadata changed')
      Object.assign(receipt,{status:response.status,url:response.url,redirected:response.redirected,headers:Object.fromEntries(response.headers)})
-     if(!allowedStatuses.includes(response.status))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
+     if(isHttpAccessChallenge(response)||!allowedStatuses.includes(response.status))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
      need(allowedStatuses.includes(response.status),'current native HTTP status requires review')
      need(mimes[kind].test(response.headers.get('content-type')??''),'native MIME changed')
      let entity=0;const body=response.body

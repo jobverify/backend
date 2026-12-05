@@ -18,7 +18,7 @@ export const DSQ_SOFTWARE_CATALOG = {
   countryFilter: 'India',
   paginationStrategy: 'dns-resolution-check',
   extractionStrategy:
-    'verified-dsqsoftware-and-dsqworld-first-party-hosts-unresolved-return-empty-until-official-surface-exists',
+    'verified-configured-host-resolution+unavailable-dns-is-not-empty-inventory+fail-closed-until-official-surface-reviewed',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   verifiedOn: '2026-07-15',

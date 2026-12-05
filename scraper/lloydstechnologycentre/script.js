@@ -3,6 +3,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {CORPORATE_DETAILS_URL,NATIVE_API,readCurrentNativeShell,verifyCurrentNativeClients,
+  verifyNativeLegalEmployer,verifyNativeConfiguration,nativeListingIdentity,verifyNativeListingPage,qualifyNativeRole} from './currentNative20261129.js'
 
 import { LLOYDS_TECHNOLOGY_CENTRE_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
@@ -79,14 +83,6 @@ export const buildJobsApiRequest = (offset = 0, limit = PAGE_SIZE) => ({
   searchText: '',
 })
 
-const extractJobId = (posting = {}) => {
-  const bulletFieldId = Array.isArray(posting?.bulletFields)
-    ? posting.bulletFields.map(normalizeWhitespace).find((value) => /^\d+$/.test(value))
-    : null
-
-  return bulletFieldId || String(posting?.externalPath ?? '').match(/_([^/?#/_]+)(?:[/?#]|$)/)?.[1] || null
-}
-
 const extractCity = (location) => {
   const normalized = normalizeWhitespace(location)
   if (!normalized) return null
@@ -97,7 +93,7 @@ const extractCity = (location) => {
 const mapJobPosting = (posting, scrapedAt) => {
   const title = normalizeWhitespace(posting?.title)
   const rawLocation = normalizeWhitespace(posting?.locationsText)
-  const jobId = extractJobId(posting)
+  const jobId = nativeListingIdentity(posting).id
   const externalPath = String(posting?.externalPath ?? '').trim()
   const sourceUrl = externalPath
     ? `${WORKDAY_BOARD_URL}${externalPath.startsWith('/') ? externalPath : `/${externalPath}`}`
@@ -112,10 +108,11 @@ const mapJobPosting = (posting, scrapedAt) => {
     title,
     company: COMPANY,
     department: null,
-    location: `${rawLocation}, India`,
+    location: rawLocation,
     city: extractCity(rawLocation),
-    country: 'India',
-    link: `${sourceUrl}/apply`,
+    country: null,
+    sourceUrl,
+    link: sourceUrl,
     source: SOURCE,
     postedAt: null,
     closingDate: null,
@@ -129,10 +126,12 @@ const mapJobPosting = (posting, scrapedAt) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
+const defaultFetchText = (url,options={}) => fetchTextWithRetry(url, {
+  ...options,
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    ...(options.headers||{}),
   },
   label: SOURCE,
   timeoutMs: 20000,
@@ -154,8 +153,9 @@ export const createLloydsTechnologyCentreScraper = ({
   now = () => new Date().toISOString(),
   pageSize = PAGE_SIZE,
 } = {}) => ({
-  async run({ fetchText = defaultFetchText, fetchJson = defaultFetchJson } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
+  async run({ fetchText = defaultFetchText, fetchJson = defaultFetchJson,signal,maxDetails=200 } = {}) {
+    signal?.throwIfAborted()
+    const careersHtml = await fetchText(CAREERS_URL,{signal})
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified Lloyds Technology Centre careers page no longer matches the trusted first-party surface')
     }
@@ -165,43 +165,76 @@ export const createLloydsTechnologyCentreScraper = ({
       throw new Error('Lloyds Technology Centre verified Workday handoff changed materially')
     }
 
-    const boardHtml = await fetchText(WORKDAY_BOARD_URL)
+    const boardHtml = await fetchText(WORKDAY_BOARD_URL,{signal})
     assertWorkdayPageAvailable({ status: 200, html: boardHtml, url: WORKDAY_BOARD_URL }, { source: SOURCE, url: WORKDAY_BOARD_URL })
     if (!hasOfficialWorkdayBoardSignal(boardHtml)) {
       throw new Error('Lloyds Technology Centre verified Workday board changed materially')
     }
 
-    const jobs = []
-    const seenJobIds = new Set()
-    let offset = 0
-    let total = null
-
-    do {
-      const payload = await fetchJson(JOBS_API_URL, {
-        method: 'POST',
-        body: JSON.stringify(buildJobsApiRequest(offset, pageSize)),
-      })
-      const postings = payload?.jobPostings
-
-      if (!Number.isInteger(payload?.total) || payload.total < 0 || !Array.isArray(postings)) {
-        throw new Error('Lloyds Technology Centre Workday jobs API response changed materially')
+    if(pageSize!==PAGE_SIZE||!Number.isSafeInteger(maxDetails)||maxDetails<1||maxDetails>200)throw Error('Lloyds unreviewed native inventory read bound')
+    const session=readCurrentNativeShell(boardHtml)
+    let anonymousToken=session.token;session.token=null
+    try{
+      const legalHTML=await fetchText(CORPORATE_DETAILS_URL,{signal})
+      const legalEmployer=verifyNativeLegalEmployer(careersHtml,legalHTML)
+      const vendor=await fetchText(session.vendorURL,{signal,headers:{Accept:'application/javascript'}})
+      const client=await fetchText(session.clientURL,{signal,headers:{Accept:'application/javascript'}})
+      verifyCurrentNativeClients(vendor,client)
+      const readJSON=(url,options={})=>fetchJson(url,{...options,redirect:'manual',credentials:'omit',attempts:1,signal,headers:{
+        Accept:'application/json','Content-Type':'application/x-www-form-urlencoded','Accept-Language':session.locale,
+        ...(options.headers||{}),'X-CALYPSO-CSRF-TOKEN':anonymousToken}})
+      verifyNativeConfiguration(await readJSON(NATIVE_API+'/approot',{method:'GET'}))
+      const records=[],seenIDs=new Set(),seenPaths=new Set(),nativePages=[]
+      let offset=0,total=null
+      do{
+        signal?.throwIfAborted()
+        const payload=await readJSON(JOBS_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildJobsApiRequest(offset,pageSize))})
+        total=verifyNativeListingPage(payload,{offset,limit:pageSize,total,maxRoles:maxDetails})
+        nativePages.push({offset,reportedTotal:payload.total,observedRows:payload.jobPostings.length})
+        for(const posting of payload.jobPostings){
+          const identity=nativeListingIdentity(posting)
+          if(seenIDs.has(identity.id)||seenPaths.has(identity.path))throw Object.assign(Error('Lloyds duplicate native inventory identity'),{
+            failureKind:'parser_or_contract_error',sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+          seenIDs.add(identity.id);seenPaths.add(identity.path);records.push(posting)
+        }
+        offset+=payload.jobPostings.length
+      }while(offset<total)
+      const jobs=[],nativeHeldRecords=[],nativeExclusions=[],nativePostingIDs=new Set(),scrapedAt=now()
+      for(const posting of records){
+        signal?.throwIfAborted()
+        const identity=nativeListingIdentity(posting)
+        try{
+          const payload=await readJSON(identity.apiURL,{method:'GET'}),fact=qualifyNativeRole(posting,payload)
+          if(nativePostingIDs.has(fact.info.id))throw Error('Duplicate native posting UUID')
+          nativePostingIDs.add(fact.info.id)
+          const base=mapJobPosting(posting,scrapedAt)
+          jobs.push({...base,country:fact.country,location:fact.info.location+', '+fact.country,
+            jobDescription:fact.description,sourceDescription:fact.description,postedAt:fact.posted.raw,postingDate:fact.posted.raw,
+            closingDate:fact.closing.raw,sourceClosingDateIsExact:fact.closing.exact,nativeClosingDate:fact.closing,firstEverPublication:null,legalEmployer,
+            sourceDetailComplete:true,sourceDescriptionIdentityComplete:true,sourceCountryScopeUnresolved:false,
+            sourceEmployerIdentityComplete:true,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+            applicationVisited:false,nativeApplicationURL:null,sourceNativeCountryEvidence:fact.countryEvidence,
+            nativeHiringOrganization:fact.employer,nativeSourceRecord:{listing:posting,detail:payload}})
+        }catch(error){
+          signal?.throwIfAborted()
+          if([401,402,403,406,407,429,451].includes(error.status??error.httpStatus))throw error
+          const held={jobId:identity.id,url:identity.url,message:String(error.message||error).slice(0,400),failureKind:error.failureKind??'parser_or_contract_error'}
+          if(/explicit native country is outside India/.test(held.message))nativeExclusions.push(held)
+          else nativeHeldRecords.push(held)
+        }
       }
-      if (postings.length === 0 && offset < payload.total) {
-        throw new Error('Lloyds Technology Centre Workday jobs API returned an incomplete page')
-      }
-
-      // This Workday board reports the total only on its first API page.
-      if (total === null) total = payload.total
-      for (const posting of postings) {
-        const job = mapJobPosting(posting, now())
-        if (seenJobIds.has(job.jobId)) continue
-        seenJobIds.add(job.jobId)
-        jobs.push(job)
-      }
-      offset += postings.length
-    } while (offset < total)
-
-    return jobs
+      const qualification={source:SOURCE,observedNativeRecordCount:records.length,openingOrder:records.map(row=>nativeListingIdentity(row).id),
+        nativePages,nativeHeldRecords,nativeExclusions,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false}
+      if(!jobs.length)throw Object.assign(Error('Lloyds current native roles remain unqualified'),{
+        failureKind:'coverage_gap',nativeEvidence:qualification,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+      Object.defineProperty(jobs,'nativeQualificationEvidence',{value:qualification})
+      attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:records.length,observedVacancyCount:records.length,
+        sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+      return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:WORKDAY_BOARD_URL,
+        firstParty:fetchText===defaultFetchText&&fetchJson===defaultFetchJson,listingComplete:false,pagesFetched:nativePages.length+records.length+6,
+        reportedTotal:null,indiaFacetCount:null,verifiedAt:scrapedAt,lifecycleCleanupAllowed:false,
+        reason:'current-native-role-country-legal-employer-identity-full-criteria;company-scope-incomplete;held='+nativeHeldRecords.length+';excluded='+nativeExclusions.length})
+    }finally{anonymousToken=null}
   },
 })
 

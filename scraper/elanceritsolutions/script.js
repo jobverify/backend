@@ -1,4 +1,8 @@
-﻿export const SOURCE = 'elanceritsolutions'
+﻿import {createBoundedPublicCareerTransport} from '../../scraper-support/utils/boundedPublicCareerTransport.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {inspectElancerNative,hasElancerPublisher} from './currentNative20261129.js'
+export const SOURCE = 'elanceritsolutions'
 export const COMPANY = 'Elancer It Solutions'
 export const HOMEPAGE_URL = 'https://elancerits.com/'
 export const CAREERS_URL = 'https://elancerits.com/careers.html'
@@ -25,65 +29,27 @@ export const PROVIDER_METADATA = {
   dryRunFile: 'elanceritsolutions/jobs.json',
 }
 
-const normalizeWhitespace = (value) => String(value ?? '').replace(/\s+/g, ' ').trim()
-
-export const hasOfficialCareersSignal = (html = '') => {
-  const page = String(html ?? '')
-  return /<title>\s*Careers \| Elancer IT Solutions Pvt\. Ltd\s*<\/title>/i.test(page)
-    && /Open Positions/i.test(page)
-    && /Project Coordinator \/ Senior Team Coordinator/i.test(page)
-    && /Business Development Executive/i.test(page)
-    && page.includes(APPLICATION_EMAIL)
+export const hasOfficialCareersSignal=hasElancerPublisher
+export const extractOpenings=html=>inspectElancerNative(html).observations
+export const buildApplyUrl=()=> 'mailto:'+APPLICATION_EMAIL
+const ENTRY=CAREERS_URL,HEADERS={'User-Agent':'node',Accept:'*/*'}
+async function collect(options={}){
+ options.signal?.throwIfAborted()
+ const metadataFree=typeof options.fetchText==='function',cap=options.maxJobs??Infinity
+ if(cap!==Infinity&&(!Number.isSafeInteger(cap)||cap<0))throw Error(SOURCE+' invalid caller cap')
+ const io=metadataFree?null:createBoundedPublicCareerTransport({...options,source:SOURCE,allowedURL:(url,method)=>method==='GET'&&url===ENTRY})
+ try{
+  let html
+  try{html=metadataFree?await options.fetchText(ENTRY):await io.fetchText(ENTRY,{headers:HEADERS})}finally{options.signal?.throwIfAborted()}
+  const native=inspectElancerNative(html),vacancies=native.observations.filter(r=>r.recordKind==='vacancy-row')
+  let stamp;try{stamp=typeof options.now==='function'?options.now():options.now??new Date().toISOString()}finally{options.signal?.throwIfAborted();io?.signal.throwIfAborted()}
+  if(typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))throw Error(SOURCE+' invalid observation clock')
+  const jobs=vacancies.slice(0,cap).map(row=>({...row,source:SOURCE,link:row.applyUrl??null,scrapedAt:stamp})),kind=vacancies.length===native.observations.length?'vacancy-rows':'mixed',audit={source:SOURCE,company:COMPANY,recordKind:kind,observedRecordCount:native.observations.length,observedVacancyCount:vacancies.length,nativeRoleObservations:native.observations,sourceNativeUnscopedApplicationDeclarations:native.unscopedApplicationDeclarations,currentFilterProgramSHA256:native.currentFilterProgramSHA256??null,qualifiedIndiaJobs:0,companyIndiaTotal:null,companyGlobalTotal:null,sourceScopeComplete:false,lifecycleCleanupAllowed:false,currentNativePublicationVerified:!metadataFree,metadataFreeControl:metadataFree,externalProgrammesReviewed:false,websiteJavaScriptExecuted:false,applicationInteractions:0,callerCapped:cap<vacancies.length}
+  attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:kind,observedRecordCount:native.observations.length,observedVacancyCount:vacancies.length,sourceScopeComplete:false})
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
+  attachInventoryEvidence(jobs,{status:'coverage-gap',surface:ENTRY,firstParty:!metadataFree,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:1,reportedTotal:null,indiaFacetCount:null,verifiedAt:stamp,reason:'native-current-observations-with-country-identity-criteria-and-company-scope-unresolved'})
+  try{await options.onAudit?.(structuredClone(audit))}finally{options.signal?.throwIfAborted();io?.signal.throwIfAborted()}
+  return jobs
+ }finally{io?.close()}
 }
-
-export const extractOpenings = (html = '') =>
-  [...String(html ?? '').matchAll(
-    /<span class="career-posting-title">([\s\S]*?)<\/span>[\s\S]*?<span><i class="bi bi-geo-alt"><\/i>\s*([\s\S]*?)<\/span>[\s\S]*?<span><i class="bi bi-briefcase"><\/i>\s*([\s\S]*?)<\/span>[\s\S]*?<span><i class="bi bi-clock"><\/i>\s*([\s\S]*?)<\/span>/gi,
-  )]
-    .map((match) => ({
-      title: normalizeWhitespace(match[1]),
-      location: normalizeWhitespace(match[2]),
-      experienceRequired: normalizeWhitespace(match[3]),
-      employmentType: normalizeWhitespace(match[4]).split(',')[0] || null,
-    }))
-    .filter((job) => job.title && job.location)
-
-export const buildApplyUrl = (title) =>
-  `mailto:${APPLICATION_EMAIL}?subject=${encodeURIComponent(`${title} Application`)}` 
-
-export const run = async ({
-  fetchText = async (url) => {
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-    return response.text()
-  },
-  now = () => new Date().toISOString(),
-} = {}) => {
-  const careersHtml = await fetchText(CAREERS_URL)
-  if (!hasOfficialCareersSignal(careersHtml)) {
-    throw new Error('Elancer It Solutions verified first-party careers page changed materially')
-  }
-
-  const openings = extractOpenings(careersHtml)
-  if (!openings.length) {
-    throw new Error('Elancer It Solutions careers page no longer exposes trusted public openings')
-  }
-
-  return openings.map((opening) => {
-    const applyUrl = buildApplyUrl(opening.title)
-    return {
-      title: opening.title,
-      company: COMPANY,
-      location: opening.location,
-      country: 'India',
-      experienceRequired: opening.experienceRequired,
-      employmentType: opening.employmentType,
-      sourceUrl: CAREERS_URL,
-      applyUrl,
-      link: applyUrl,
-      source: SOURCE,
-      scrapedAt: now(),
-    }
-  })
-}
-
+export const run=options=>collect(options)

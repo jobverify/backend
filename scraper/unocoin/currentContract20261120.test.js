@@ -7,7 +7,7 @@ import {run,FIRST_PARTY_ROOT_URL} from './script.js'
 const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-contract-20261119.json.gz',import.meta.url))))
 const original=fixture.packets
 const canonical='https://unocoin.com/in'
-test('Unocoin follows only its captured own canonical slash redirect and retains the unresolved current shell',async()=>{
+test('Unocoin follows only its captured own canonical slash redirect and retains typed maintenance evidence',async()=>{
  const calls=[]
  await assert.rejects(run({fetchImpl:async(url,init)=>{
   calls.push(url);assert.equal(init.redirect,'manual')
@@ -16,7 +16,9 @@ test('Unocoin follows only its captured own canonical slash redirect and retains
   return Object.defineProperty(new Response(Buffer.from(packet.bodyBase64,'base64'),{status:packet.status,headers:packet.headers}),'url',{value:url})
  }}),error=>{
   assert.equal(error.code,'UNOCOIN_COVERAGE_GAP')
-  assert.ok(/Official exact employer identity missing/.test(error.message),'current shell remains unresolved')
+  assert.equal(error.upstreamMaintenance,true,'captured whole maintenance entity stays unavailable')
+  assert.equal(error.failureKind,'upstream_unavailable')
+  assert.equal(error.softFailure,true)
   assert.equal(error.retainedResponses.length,2)
   assert.equal(error.retainedResponses[0].location,canonical)
   assert.equal(Object.hasOwn(error.retainedResponses[0],'body'),false)

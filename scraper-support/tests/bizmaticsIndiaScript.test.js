@@ -29,11 +29,11 @@ test('Bizmatics India sentinel helpers stay pinned to the redirect shell and sol
   assert.equal(bizmatics.hasForSaleLanderSignal(SOLD_DOMAIN_HTML), true)
 })
 
-test('Bizmatics India returns [] only while the verified redirect shell still lands on a sold-domain page', async () => {
+test('Bizmatics India reports sold-domain inventory unavailable after the verified shells', async () => {
   const bizmatics = await loadScriptModule()
   const requestedUrls = []
 
-  const jobs = await bizmatics.createBizmaticsIndiaScraper().run({
+  await assert.rejects(bizmatics.createBizmaticsIndiaScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
       if (url === bizmatics.HOMEPAGE_URL || url === bizmatics.CAREERS_URL) {
@@ -44,9 +44,8 @@ test('Bizmatics India returns [] only while the verified redirect shell still la
       }
       throw new Error(`Unexpected Bizmatics URL: ${url}`)
     },
-  })
+  }), error => error.failureKind === 'source_inventory_unavailable' && error.lifecycleCleanupAllowed === false)
 
-  assert.deepEqual(jobs, [])
   assert.deepEqual(requestedUrls, [
     bizmatics.HOMEPAGE_URL,
     bizmatics.CAREERS_URL,

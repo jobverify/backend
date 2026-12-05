@@ -5,12 +5,11 @@ import PROGRESS_SOFTWARE_CATALOG from './catalog.js'
 import { parseNativeListing, parseNativeDetail, readPage, urlKey } from './native.js'
 import { composeAbortSignals } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { readProgressPublicPage } from './currentPublicRead20261129.js'
 export { parseNativeListing, parseNativeDetail }
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 export const PROVIDER_METADATA = PROGRESS_SOFTWARE_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
@@ -49,11 +48,7 @@ const htmlToLines = (html = '') => String(html ?? '')
   .map((line) => normalizeWhitespace(line))
   .filter(Boolean)
 
-const defaultFetchText = async (url, { signal } = {}) => {
-  const response = await fetch(url, { signal, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html' } })
-  if (response.status !== 200 || urlKey(response.url) !== urlKey(url)) throw new Error('Progress Software HTTP or redirect identity failure')
-  return response.text()
-}
+const defaultFetchText = readProgressPublicPage
 
 const getLastHeadingBefore = (html = '', index = 0) => {
   const precedingHtml = String(html ?? '').slice(0, index)
@@ -270,8 +265,9 @@ export const extractJobFromDetailPage = (html = '', listingCard = {}) => {
 }
 
 export const createProgressSoftwareScraper = () => ({
-  async run({ fetchText = defaultFetchText, signal, timeoutMs = 120000, now = () => new Date().toISOString() } = {}) {
+  async run({ fetchText = defaultFetchText, signal, timeoutMs = 120000, now = () => new Date().toISOString(), onAudit } = {}) {
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 300000) throw new Error('Progress Software invalid request budget')
+    if (onAudit !== undefined && typeof onAudit !== 'function') throw new TypeError('Progress Software invalid audit callback')
     signal?.throwIfAborted()
     const deadline = new AbortController(), combined = composeAbortSignals(signal, deadline.signal)
     const timer = setTimeout(() => deadline.abort(new Error('Progress Software source timed out')), timeoutMs)
@@ -280,12 +276,14 @@ export const createProgressSoftwareScraper = () => ({
     try {
       const collect = async () => {
         let pagesFetched = 0
+        const documents = []
         const request = async url => {
           combined.throwIfAborted()
           const html = await fetchText(url, { signal: combined })
           combined.throwIfAborted()
           readPage(html)
           pagesFetched++
+          documents.push({ url, html })
           return html
         }
         const home = await request(CAREERS_HOME_URL)
@@ -296,20 +294,34 @@ export const createProgressSoftwareScraper = () => ({
         })) throw new Error('Progress Software active openings handoff changed')
         const inventory = parseNativeListing(await request(OPEN_POSITIONS_URL)), records = []
         for (let index = 0; index < inventory.records.length; index += 4) {
-          const batch = await Promise.allSettled(inventory.records.slice(index, index + 4).map(async row => parseNativeDetail(await request(row.detailUrl), row)))
+          const batch = await Promise.allSettled(inventory.records.slice(index, index + 4).map(async row => {
+            const job = parseNativeDetail(await request(row.detailUrl), row)
+            return { ...job, requisitionId: null, sourceNativePostingId: job.jobId }
+          }))
           for (const result of batch) { if (result.status === 'rejected') throw result.reason; records.push(result.value) }
         }
         combined.throwIfAborted()
         const jobs = records.filter(job => job.country === 'India'), checkedAt = now()
         if (jobs.length !== inventory.indiaCount) throw new Error('Progress Software native India facet/detail counts disagree')
         if (!Number.isFinite(Date.parse(checkedAt))) throw new Error('Progress Software invalid check time')
-        const complete = jobs.every(job => job.sourceDetailComplete)
-        if (!complete) for (const job of jobs) job.sourceListingComplete = false
-        return attachInventoryEvidence(jobs.map(job => ({ ...job, scrapedAt: checkedAt, companyCareerPage: OPEN_POSITIONS_URL, atsPlatform: 'official-company-careers' })), {
-          status: complete ? 'complete-inventory' : 'discovery-only', surface: OPEN_POSITIONS_URL, firstParty: true,
-          listingComplete: complete, pagesFetched, reportedTotal: inventory.records.length, indiaFacetCount: jobs.length,
-          verifiedAt: checkedAt, reason: complete ? 'complete-native-ssr-cards-itemlist-country-facets-and-verified-jobposting-details'
-            : 'selected-india-role-source-description-missing',
+        const observed = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: inventory.records.length,
+          observedVacancyCount: inventory.records.length, sourceScopeComplete: false,
+          companyGlobalTotal: null, companyIndiaTotal: null }
+        const audit = { ...observed, records, documents, closingReconciled: false,
+          originalMetadataReaderUsed: fetchText === defaultFetchText, lifecycleCleanupAllowed: false,
+          browserRenderingQualified: false, applicationQualified: false }
+        await onAudit?.(structuredClone(audit))
+        combined.throwIfAborted()
+        const result = jobs.map(job => ({ ...job, scrapedAt: checkedAt, companyCareerPage: OPEN_POSITIONS_URL,
+          atsPlatform: 'official-company-careers', sourceListingComplete: false, sourceScopeComplete: false,
+          lifecycleCleanupAllowed: false, companyGlobalTotal: null, companyIndiaTotal: null }))
+        attachSourceObservationEvidence(result, observed)
+        Object.defineProperty(result, 'nativeCollectionEvidence', { value: structuredClone(audit), configurable: true })
+        return attachInventoryEvidence(result, {
+          status: 'coverage-gap', surface: OPEN_POSITIONS_URL, firstParty: true,
+          listingComplete: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
+          lifecycleCleanupAllowed: false, verifiedAt: checkedAt,
+          reason: 'native-ssr-cards-itemlist-country-facets-and-full-details;single-pass-observations;closing-and-company-scope-unqualified',
         })
       }
       return await Promise.race([collect(), aborted])

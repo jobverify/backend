@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {types} from 'node:util'
 import {setTimeout as delay} from 'node:timers/promises'
 import {disposeResponseBody,disposeResponseReader} from '../../scraper-support/shared/responseBodyDisposal.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 export function currentReader(initial,origins,options={}){
  const need=(ok,message)=>{if(!ok)throw Object.assign(Error('Current native transport: '+message),{abortRetries:true})}
  const timeout=options.sourceTimeoutMs??180000,interval=options.requestIntervalMs??1200,requestMs=options.requestTimeoutMs??15000
@@ -14,13 +15,18 @@ export function currentReader(initial,origins,options={}){
   check();need(allowed.has(url),'undeclared public request');const u=new URL(url);need(origins.includes(u.origin),'unbound native origin')
   if(denied.has(u.origin))throw Object.assign(Error('Native origin previously denied'),{nativeUnavailable:true,status:202})
   if(exhausted||++count>96){exhausted=true;throw Object.assign(Error('Finite native read budget exhausted'),{nativeUnavailable:true})}
-  const pause=interval-(Date.now()-(perOrigin.get(u.origin)??0));if(pause>0)await delay(pause,undefined,{signal});check();perOrigin.set(u.origin,Date.now())
+  const pause=interval-(Date.now()-(perOrigin.get(u.origin)??0));if(pause>0){try{await delay(pause,undefined,{signal})}catch(error){check();throw error}}check();perOrigin.set(u.origin,Date.now())
   const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(requestMs)]),receipt={requestedUrl:url,method:'GET',startedAt:new Date().toISOString()};receipts.push(receipt)
   let response,reader,complete=false
-  const pending=Promise.resolve().then(()=>(options.fetchImpl??globalThis.fetch)(url,{method:'GET',redirect:'manual',credentials:'omit',signal:requestSignal,headers:{Accept:'text/html,application/xhtml+xml'}}))
+  const pending=Promise.resolve().then(()=>{requestSignal.throwIfAborted();return(options.fetchImpl??globalThis.fetch)(url,{method:'GET',redirect:'manual',credentials:'omit',signal:requestSignal,headers:{Accept:'text/html,application/xhtml+xml'}})})
   pending.then(r=>{if(!response&&requestSignal.aborted)disposeResponseBody(r,{bestEffort:true}).catch(()=>{})},()=>{})
   try{
-   response=await race(pending,requestSignal);need(response?.url===url&&response.redirected===false&&Number.isInteger(response.status)&&response.headers?.get,'original Response identity/redirect metadata unavailable')
+   response=await race(pending,requestSignal);requestSignal.throwIfAborted();need(response?.url===url&&response.redirected===false&&Number.isInteger(response.status)&&response.headers?.get,'original Response identity/redirect metadata unavailable')
+   if(isHttpAccessChallenge(response)){
+    denied.add(u.origin)
+    Object.assign(receipt,{url:response.url,status:response.status,redirected:response.redirected,headers:Object.fromEntries(response.headers),bodyComplete:false,bodySkipped:'explicit-access-challenge'})
+    throw Object.assign(buildHttpError(response,url),{nativeUnavailable:true})
+   }
    if([202,401,402,403,406,407,429,451].includes(response.status))denied.add(u.origin)
    const chunks=[];let byteCount=0;if(response.body){reader=response.body.getReader();for(;;){const part=await race(reader.read(),requestSignal);requestSignal.throwIfAborted();if(part.done){complete=true;break}need(types.isUint8Array(part.value),'original byte chunk unavailable');const chunk=Buffer.from(part.value);if(chunk.length>4000000-byteCount||chunk.length>32000000-total){exhausted=true;throw Object.assign(Error('Finite original body budget exhausted'),{nativeUnavailable:true})}byteCount+=chunk.length;total+=chunk.length;chunks.push(chunk)}}else complete=true
    const bytes=Buffer.concat(chunks);Object.assign(receipt,{url:response.url,status:response.status,redirected:response.redirected,headers:Object.fromEntries(response.headers),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),bodyBase64:bytes.toString('base64'),bodyComplete:true})
@@ -28,7 +34,7 @@ export function currentReader(initial,origins,options={}){
    if(response.status!==200)throw Object.assign(Error('Native HTTP '+response.status),{status:response.status,nativeUnavailable:denied.has(u.origin)||response.status>=500})
    need(kind==='html'?/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(response.headers.get('content-type')??''):kind==='program'&&/^(?:text|application)\/(?:javascript|ecmascript)(?:;|$)/i.test(response.headers.get('content-type')??''),'native declared document MIME differs')
    return{...receipt,text:new TextDecoder('utf8',{fatal:true}).decode(bytes)}
-  }catch(error){receipt.error=error.message;check();throw error}finally{if(reader&&!complete)await disposeResponseReader(reader,{bestEffort:true});else if(!reader&&response&&!complete)await disposeResponseBody(response,{bestEffort:true});try{reader?.releaseLock()}catch{}}
+  }catch(error){check();receipt.error=error?.message??null;throw error}finally{if(reader&&!complete)await disposeResponseReader(reader,{bestEffort:true});else if(!reader&&response&&!complete)await disposeResponseBody(response,{bestEffort:true});try{reader?.releaseLock()}catch{}options.signal?.throwIfAborted()}
  }}
 }
 export const nativeUnavailable=error=>!error.nativeContradiction&&(error.nativeUnavailable||error.name==='TimeoutError'||error instanceof TypeError&&error.message==='fetch failed'||/^(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|UND_ERR_\w+)$/.test(error.cause?.code??error.code??''))

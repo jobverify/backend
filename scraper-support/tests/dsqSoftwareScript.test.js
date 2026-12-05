@@ -53,19 +53,18 @@ test('DSQ Software sentinel pins the verified unresolved first-party URL and hos
   assert.equal(dsq.hasResolvableFirstPartyHost(['104.21.0.1']), true)
 })
 
-test('DSQ Software sentinel returns [] only while every verified first-party host remains unresolved', async () => {
+test('DSQ Software unresolved hosts cannot establish an empty vacancy inventory', async () => {
   const dsq = await loadDsqSoftwareModule()
   const calls = []
 
-  const jobs = await dsq.createDsqSoftwareScraper().run({
+  await assert.rejects(dsq.createDsqSoftwareScraper().run({
     resolveHosts: async (hosts) => {
       calls.push([...hosts])
       return []
     },
-  })
+  }), error => error.code === 'DSQ_SOFTWARE_DNS_UNAVAILABLE' && error.lifecycleCleanupAllowed === false)
 
   assert.deepEqual(calls, [dsq.CANDIDATE_FIRST_PARTY_HOSTS])
-  assert.deepEqual(jobs, [])
 })
 
 test('DSQ Software sentinel fails closed when any verified first-party host starts resolving', async () => {
