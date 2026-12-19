@@ -17,11 +17,13 @@ for (const branch of ['', '   ', null, 123, ['CSE'], {}]) {
 }
 
 test('profile accepts education after signup and still permits unrelated partial updates', async () => {
-  assert.deepEqual(await errorsFor({ branch: ' CSE ', passingYear: 2027 }), []);
+  for (const passingYear of [2015, 2027, 2030]) {
+    assert.deepEqual(await errorsFor({ branch: ' CSE ', passingYear }), []);
+  }
   assert.deepEqual(await errorsFor({ name: 'Student' }), []);
 });
 
-for (const passingYear of ['', null, 0, 1999, 2101, 2027.5]) {
+for (const passingYear of ['', null, 0, 1999, 2014, 2031, 2101, 2027.5]) {
   test(`profile rejects an invalid graduation year: ${JSON.stringify(passingYear)}`, async () => {
     assert.ok((await errorsFor({ passingYear })).some(error => error.path === 'passingYear'));
   });

@@ -7,7 +7,6 @@ import User from '../src/models/User.js';
 import Job from '../src/models/Job.js';
 import Resume from '../src/models/Resume.js';
 import TailoredResume from '../src/models/TailoredResume.js';
-import { getCandidateEvidenceSnapshot } from '../src/services/candidateEvidenceService.js';
 import { resumeJobHash } from '../src/services/resumeLatexContent.js';
 import { requestResumePreparation } from '../src/services/resumePreparationService.js';
 import { getTailoredResume, requestTailoredResume } from '../src/services/resumeTailoringService.js';
@@ -25,14 +24,13 @@ test('existing template generations queue AI preparation and cannot be reused as
   const job = { _id: jobId, title: 'Python Engineer', company: 'Example Systems', location: 'Pune, India',
     isPublicIndia: true, jobType: 'Full-time Experienced', status: 'active', description: 'Build Python services.', fingerprint: 'upgrade-job' };
   await Job.collection.insertOne(job);
-  const evidence = await getCandidateEvidenceSnapshot(user);
   const sha = 'a'.repeat(64);
   await Resume.collection.insertOne({ _id: user, user, filename: 'resume.tex', extension: 'tex', sha256: sha,
     preparation: { status: 'completed', revision: 1, generationId: 'old-base', outputResumeSha: sha,
-      modelVersion: 'source-template:v1', outputEvidenceVersion: evidence.version, outputEvidenceHash: evidence.hash } });
+      modelVersion: 'source-template:v1' } });
   await TailoredResume.collection.insertOne({ _id: `${user}:${jobId}`, user, job: jobId, status: 'completed',
     generationId: 'old-tailored', outputResumeSha: sha, outputJobHash: resumeJobHash(job), outputBaseGenerationId: 'old-base',
-    modelVersion: 'source-template:v1', outputEvidenceVersion: evidence.version, outputEvidenceHash: evidence.hash });
+    modelVersion: 'source-template:v1' });
   const owner = { _id: user };
   const oldTailored = await getTailoredResume(owner, String(jobId));
   assert.equal(oldTailored.stale, true);

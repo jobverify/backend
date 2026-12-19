@@ -6,3 +6,7 @@ EMAIL_RELAY_SECRET="replace-with-your-existing-relay-secret"
 TURNSTILE_SECRET_KEY="replace-with-your-turnstile-secret"
 TURNSTILE_ALLOWED_HOSTNAMES="www.jobverify.in,jobverify.in"
 TURNSTILE_EXPECTED_ACTION="login"
+# Optional Node runner; leave features empty until the runner is configured.
+NODE_EXECUTION_FEATURES=""
+# NODE_EXECUTION_ORIGIN="https://YOUR-NODE-RUNNER.example.com"
+# NODE_EXECUTION_SECRET="replace-with-a-distinct-private-secret-at-least-32-characters"

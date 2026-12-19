@@ -4,7 +4,7 @@ import { processResumeDocument } from '../resume-tailoring/resumePipeline.js';
 import { generateResumeText } from '../resume-tailoring/resumeRuntime.js';
 import { buildResumeTailoringPlan } from '../resume-tailoring/resumeTailoringPlan.js';
 import { RESUME_LATEX_PREAMBLE } from '../src/utils/resumeLatexFormat.js';
-import { validateLatexSource, buildResumeJobSnapshot, buildResumeJobPromptSnapshot, resumeJobHash } from '../src/services/resumeLatexContent.js';
+import { validateLatexSource, buildSourceFacts, buildResumeJobSnapshot, buildResumeJobPromptSnapshot, resumeJobHash } from '../src/services/resumeLatexContent.js';
 
 const source = { pageCount: 1, links: ['mailto:alex@example.test', 'https://example.test/project'], text: [
   'Alex Example', 'alex@example.test', 'SUMMARY', 'Software engineer building Java services and automated tests.',
@@ -61,7 +61,7 @@ async function capturePlan(input = {}) {
 }
 
 test('tailoring uses a bounded edit plan and still independently audits the entire source and PDF', async () => {
-  const { plan, calls } = await capturePlan();
+  const { plan, calls } = await capturePlan({ facts: buildSourceFacts(source) });
   assert.ok(plan, 'a prepared Abey resume must not require full-document token decoding');
   assert.ok(plan.maxTokens <= 1024);
   assert.ok(plan.prompt.length < calls[0].prompt.length / 2, 'editing must avoid full template and repeated job descriptions');
@@ -281,6 +281,39 @@ const preservableSource = { pageCount: 1, links: ['mailto:alex@example.test'], t
   '• Developed Java services.', '• Automated tests, reducing defects by 25%.',
   'SKILLS', '• Java, SQL, Git.', 'EDUCATION', 'Valley University | 2016 - 2020', 'BSc Computer Science',
 ].join('\n') };
+
+test('a historic base with additional profile claims is rebuilt from the uploaded source before tailoring', async () => {
+  const storedSource = { ...preservableSource, text: preservableSource.text + '\nPROJECTS\nLatency monitor\n- Built a Redis latency monitor.' };
+  const baseLatex = latex.replace('\\end{document}', String.raw`\section{PROJECTS}
+\resumeSubHeadingListStart
+\resumeProjectHeading{Latency monitor}{}
+\resumeItemListStart
+\resumeItem{Built a Redis latency monitor.}
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+\end{document}`);
+  const originalBase = baseLatex;
+  const diagnostics = [];
+  const result = await processResumeDocument({ mode: 'tailored', source: preservableSource,
+    facts: buildSourceFacts(storedSource), baseLatex, jobSnapshot }, {
+    generate: async (_prompt, options) => {
+      if (options.comparison) return supported;
+      assert.ok(options.tailoringPlan, 'reuse bounded edits after rebuilding the complete uploaded source');
+      assert.doesNotMatch(options.tailoringPlan.prompt, /Latency monitor|Redis/);
+      const passage = JSON.parse(options.tailoringPlan.prompt.split('\n').at(-1)).preparedResume[0];
+      return options.tailoringPlan.apply(JSON.stringify({ edits: [{ id: passage.id, text: passage.text }], leadItems: [] }));
+    },
+    compile: async document => {
+      assert.doesNotMatch(document, /Latency monitor|Redis/);
+      assert.match(document, /Cedar Systems/);
+      return { pdf: Buffer.from('%PDF-test'), text: preservableSource.text, links: preservableSource.links, pageCount: 1 };
+    },
+    onDiagnostic: event => diagnostics.push(event),
+  });
+  assert.equal(result.facts.sourceText, preservableSource.text);
+  assert.equal(baseLatex, originalBase, 'tailoring does not alter the historical base document');
+  assert.ok(diagnostics.some(event => event.baseKind === 'source'));
+});
 
 test('a legacy prepared base is rebuilt from complete source blocks and tailored using bounded edits', async () => {
   const calls = [], diagnostics = [];

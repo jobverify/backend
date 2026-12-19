@@ -1,7 +1,7 @@
 import { restoreSocialAssetLength } from '../adapters/socialAssets.js';
 import { DurableObject } from 'cloudflare:workers';
 import { httpServerHandler } from 'cloudflare:node';
-import { createUnavailableResponse, forwardClientRequest, redirectInsecureRequest, validateWorkerConfiguration } from './config.js';
+import { createUnavailableResponse, forwardClientRequest, forwardExecutionRequest, redirectInsecureRequest, validateWorkerConfiguration } from './config.js';
 import { loadMaintenanceTasks, runMaintenance } from './maintenance.js';
 import { bindPipelineDownloads, PIPELINE_FILE_PATH, pipelineFileResponse } from '../adapters/pipelineDownload.js';
 import { createWorkersAssistantModel } from './assistantModel.js';
@@ -89,7 +89,7 @@ export class JobverifyApi extends DurableObject {
     if (this.maintenance) return this.maintenance;
     this.maintenance = (async () => {
       await this.connect();
-      return runMaintenance({ tasks: await loadMaintenanceTasks(), storage: this.storage, scheduledTime });
+      return runMaintenance({ tasks: await loadMaintenanceTasks(this.environment), storage: this.storage, scheduledTime });
     })().finally(() => { this.maintenance = undefined; });
     return this.maintenance;
   }
@@ -103,6 +103,8 @@ export default {
     // File fetching is available only through the private DO binding.
     if (new URL(request.url).pathname === PIPELINE_FILE_PATH) return new Response(null, { status: 404 });
     try {
+      const delegated = await forwardExecutionRequest(request, env);
+      if (delegated) return delegated;
       return await api(env).fetch(forwardClientRequest(request));
     } catch (error) {
       console.error(JSON.stringify({ event: 'api_forward_unavailable', name: error?.name || 'Error' }));

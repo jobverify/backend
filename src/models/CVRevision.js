@@ -12,7 +12,6 @@ const schema = new Schema({
   reason: { type: String, enum: ['generated', 'restored', 'legacy_import'], required: true, immutable: true },
   restoredFrom: { type: String, immutable: true },
   sourceSnapshot: { type: Schema.Types.Mixed, required: true, immutable: true },
-  evidenceSnapshot: { type: Schema.Types.Mixed, required: true, immutable: true },
   outputSnapshot: { type: Schema.Types.Mixed, immutable: true },
   pageCount: { type: Number, immutable: true },
   modelVersion: { type: String, immutable: true },

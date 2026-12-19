@@ -57,7 +57,6 @@ export const getEffectiveAccess = (user, now = new Date(), siteSettings) => {
   const planId = expired ? PLAN_IDS.FREE : getStoredPlanId(safeUser);
   const planConfig = PLAN_CONFIG[planId] ?? PLAN_CONFIG[PLAN_IDS.FREE];
   const isPremium = isAdmin || (planId !== PLAN_IDS.FREE && !expired);
-  const canUseFilters = isAdmin || Boolean(planConfig.hasFilters && !expired);
   const shouldShowAdsValue = !isAdmin && Boolean(planConfig.hasAds || expired);
   const telegramLinkedAt = safeUser?.telegram?.linkedAt;
   const telegramOptedOutAt = safeUser?.telegram?.optedOutAt;
@@ -82,7 +81,7 @@ export const getEffectiveAccess = (user, now = new Date(), siteSettings) => {
     isExpired: expired,
     status: expired ? "expired" : (safeUser?.premium?.status ?? "inactive"),
     expiresAt: safeUser?.premium?.expiresAt ?? null,
-    canUseFilters,
+    canUseFilters: true,
     shouldShowAds: shouldShowAdsValue,
     canUseTelegramAlerts: canUseTelegram,
   };

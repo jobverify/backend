@@ -62,6 +62,14 @@ export const requireTurnstileCaptcha = (options = {}) => async (req, res, next) 
     return next();
   }
 
+  if (options.getSettings) {
+    try {
+      if ((await options.getSettings()).turnstileEnabled === false) return next();
+    } catch {
+      return res.status(503).json({ code: 503, success: false, message: "Security verification is temporarily unavailable. Please try again." });
+    }
+  }
+
   const token = normalizeToken(req);
   if (!token || token.length > MAX_TOKEN_LENGTH) {
     return res.status(400).json({

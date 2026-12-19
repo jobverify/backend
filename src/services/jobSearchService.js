@@ -1,17 +1,8 @@
 import Job from '../models/Job.js';
-import { canUsePremiumFilters } from '../utils/accessControl.js';
 import { applyPublicJobVisibility } from '../utils/publicJobVisibility.js';
 import { buildJobFilterConditions } from './jobFilterMatcher.js';
 import { buildJobSearchRequest, decodeJobSearchCursor, encodeJobSearchCursor } from './jobSearchContract.js';
 import { JOB_LIST_CARD_AGGREGATE_PROJECT } from '../utils/jobListCardFields.js';
-
-export class PremiumJobFiltersError extends Error {
-  constructor() {
-    super('Filters are available on Jobverify Premium.');
-    this.name = 'PremiumJobFiltersError';
-    this.feature = 'job_filters';
-  }
-}
 
 function cursorBoundary(cursor, sort) {
   if (!cursor) return null;
@@ -28,12 +19,9 @@ function cursorBoundary(cursor, sort) {
 }
 
 // Shared execution only; both consumers use the existing public job serializer.
-export async function searchJobs(input, { user, siteSettings } = {}) {
+export async function searchJobs(input, { siteSettings } = {}) {
   const startedAt = performance.now();
   const request = buildJobSearchRequest(input);
-  if (!canUsePremiumFilters(user, new Date(), siteSettings) && Object.keys(request.filters).length) {
-    throw new PremiumJobFiltersError();
-  }
   const cursor = input?.cursor ? decodeJobSearchCursor(input.cursor, request) : null;
   const filters = applyPublicJobVisibility(buildJobFilterConditions(request.filters), siteSettings);
   const boundary = cursorBoundary(cursor, request.sort);

@@ -5,7 +5,6 @@ import { inspectResume, ResumeValidationError } from '../utils/resumeFile.js';
 import { respondWithInternalError } from '../utils/respondWithInternalError.js';
 import { resumeMetadata, requestResumePreparation, getBaseResumeArtifact } from '../services/resumePreparationService.js';
 import { generatedResumeBytes } from '../services/resumeProvenance.js';
-import { getCandidateEvidenceSnapshot } from '../services/candidateEvidenceService.js';
 import { retainLegacyCv, removeCvDocuments } from '../services/cvRevisionService.js';
 import { preparationDurations } from '../services/resumePreparationTiming.js';
 
@@ -21,7 +20,7 @@ const failure = (res, error, message) => respondWithInternalError(res,
 export async function getResume(req, res) {
   try {
     const record = await Resume.findOne(ownerFilter(req.user)).lean();
-    return res.status(200).json({ success: true, data: metadata(record, record ? await getCandidateEvidenceSnapshot(req.user._id) : undefined) });
+    return res.status(200).json({ success: true, data: metadata(record) });
   } catch (error) {
     return failure(res, error, 'Could not load your resume.');
   }
@@ -40,8 +39,7 @@ export async function uploadResume(req, res) {
     for (let attempt = 0; attempt < 5 && !record; attempt++) {
       const current = await Resume.findOne(filter).lean();
       if (current?.sha256 === file.sha256) {
-        return res.status(200).json({ success: true, data: metadata(current,
-          current.preparation?.generationId ? await getCandidateEvidenceSnapshot(req.user._id) : undefined) });
+        return res.status(200).json({ success: true, data: metadata(current) });
       }
       if (current?.preparation?.generationId && !current.currentRevisionId) {
         await retainLegacyCv(req.user, { kind: 'base' });
@@ -53,8 +51,7 @@ export async function uploadResume(req, res) {
         'preparation.durationSamples': preparationDurations(current?.preparation) },
       $setOnInsert: { user: req.user._id }, $inc: { 'preparation.revision': 1 },
       $unset: { 'preparation.generationId': 1, 'preparation.outputResumeSha': 1, 'preparation.pageCount': 1,
-        currentRevisionId: 1, 'preparation.sourceEvidenceVersion': 1, 'preparation.sourceEvidenceHash': 1,
-        'preparation.outputEvidenceVersion': 1, 'preparation.outputEvidenceHash': 1,
+        currentRevisionId: 1,
         'preparation.generatedAt': 1, 'preparation.leaseOwner': 1, 'preparation.leaseUntil': 1,
         'preparation.dispatchAt': 1, 'preparation.requestedAt': 1, 'preparation.modelVersion': 1, 'preparation.styleVersion': 1,
         'preparation.processingConsentVersion': 1, 'preparation.processingConsentAcceptedAt': 1 } };

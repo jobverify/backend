@@ -1,6 +1,7 @@
 import SiteSettings from "../models/SiteSettings.js";
 
 const publicSettings = (settings) => ({
+  turnstileEnabled: settings?.turnstileEnabled !== false,
   billingEnabled: settings?.billingEnabled === true,
   experiencedJobsEnabled: settings?.experiencedJobsEnabled !== false,
   assistantEnabled: settings?.assistantEnabled === true,

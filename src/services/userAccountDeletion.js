@@ -15,7 +15,6 @@ import AdminAudit from "../models/AdminAudit.js";
 import SiteSettings from "../models/SiteSettings.js";
 import Application from '../models/Application.js';
 import ApplicationEvent from '../models/ApplicationEvent.js';
-import CandidateEvidence from '../models/CandidateEvidence.js';
 import Resume from '../models/Resume.js';
 import TailoredResume from '../models/TailoredResume.js';
 import ResumeArtifact from '../models/ResumeArtifact.js';
@@ -35,7 +34,7 @@ export const removeUserAccount = async (user) => {
   await removeRetiredAccountData(userId);
   // These private reports use `owner`, unlike the legacy `user` collections.
   await mongoose.connection.collection('jobverifications').deleteMany({ owner: userId });
-  for (const Model of [ApplicationEvent, CandidateEvidence, CVRevision]) await Model.deleteMany({ user: userId });
+  for (const Model of [ApplicationEvent, CVRevision]) await Model.deleteMany({ user: userId });
   for (const Model of [AutoApplyAttempt, AutoApplyProfile, AutoApplyBatch]) await Model.deleteMany({ user: userId });
   for (const Model of [Subscription, Click, JobAlertDelivery, PlanPurchase, AccessEvent, TelegramLinkToken, UserSuggestion, Application, Resume, TailoredResume, ResumeArtifact, ResumeUsage]) {
     await Model.deleteMany({ user: userId });

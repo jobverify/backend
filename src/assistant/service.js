@@ -1,8 +1,9 @@
 import { normalizeJobListResponseJob } from '../controllers/jobController.js';
-import { searchJobs, PremiumJobFiltersError } from '../services/jobSearchService.js';
+import { searchJobs } from '../services/jobSearchService.js';
 import { ASSISTANT_LIMITS, AssistantError, modelFailure, validateAssistantInput } from './contract.js';
 import { ASSISTANT_SYSTEM_PROMPT, ASSISTANT_TOOLS, readToolCall } from './tools.js';
 import { lookupHelp } from './helpContent.js';
+import { jobVerificationAvailable } from '../runtime/executionRelay.js';
 
 const clarification = () => ({ reply: 'Try a Jobverify help question, or describe the role and location you want to find.',
   jobs: [], sources: [], actions: [{ label: 'Contact support', href: '/contact' }] });
@@ -20,7 +21,7 @@ function jobCard(row) {
 export function createAssistantService({
   model, search = searchJobs,
   enabled = (siteSettings) => siteSettings?.assistantEnabled === true,
-  verificationEnabled = () => process.env.JOB_VERIFICATION_ENABLED === 'true',
+  verificationEnabled = jobVerificationAvailable,
   deadlineMs = ASSISTANT_LIMITS.deadlineMs, now = Date.now,
 } = {}) {
   const capabilities = (siteSettings) => ({ enabled: Boolean(enabled(siteSettings) && typeof model === 'function'),
@@ -60,9 +61,7 @@ export function createAssistantService({
           : 'No current jobs matched those filters. Try another role or location.',
         jobs, sources: [{ label: 'Current job listings', href: '/jobs' }],
         actions: [{ label: 'Browse jobs', href: '/jobs' }] };
-      } catch (error) {
-        if (error instanceof PremiumJobFiltersError) return { reply: 'These job filters require Premium access. View the current plans to use them.',
-          jobs: [], sources: [], actions: [{ label: 'View plans', href: '/jobs?plans=1' }] };
+      } catch {
         throw new AssistantError(503, 'assistant_search_unavailable', 'Job search is temporarily unavailable. Try again or browse the job board.', 5);
       }
     };

@@ -12,6 +12,8 @@ import { aggregateRewriteSummaries, formatRewriteReport } from '../rewriting/rep
 import { validateRewriteShard } from '../rewriting/partitioning.js';
 import { scraperRunEnvironment } from '../src/pipeline/scraperConcurrency.js';
 import { savedPipelineConfiguration } from '../src/pipeline/configuration.js';
+import { pipelineJobFilter } from '../src/pipeline/jobScope.js';
+import { finalizeClassificationExperience } from '../src/services/classifiedJobExperienceCleanup.js';
 
 const command=process.argv[2],key=process.env.PIPELINE_STAGE;
 const token=process.env.GH_TOKEN;
@@ -81,6 +83,14 @@ try {
         parts.push(part);
       }
       summary=aggregateClassificationSummaries(parts);
+      if(parts.length===4&&parts.every(part=>part.mode==='policy')) {
+        const current=await PipelineRun.findById(run._id).lean();
+        const stage=current?.stages.find(item=>item.key==='classification'&&item.githubRunId===Number(process.env.GITHUB_RUN_ID));
+        if(current&&!isTerminal(current.status)&&!current.cancelRequestedAt&&['preparing','running'].includes(stage?.status)) {
+          const jobFilter=pipelineJobFilter(current,'classification');
+          summary=await finalizeClassificationExperience(summary,{mode:'policy',exitCode:code,jobFilter});
+        }
+      }
     }
     const outcome=stageOutcome(key,summary,code);
     summary=describeStageCompletion(key,summary,outcome);

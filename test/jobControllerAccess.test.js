@@ -47,115 +47,43 @@ const collectExperienceYearsFilters = (node) => {
   return matches;
 };
 
-test("free users cannot send premium job filter parameters", async () => {
-  const res = createResponseDouble();
+for (const [label, query] of [
+  ["company", { company: "Google" }],
+  ["experience year", { experienceYear: "2" }],
+  ["enrichment", { skills: "python,aws", roleDomain: "Data Science & AI", workArrangement: "Remote" }],
+  ["recommended sorting", { sort: "recommended" }],
+]) {
+  test(`visitors and free accounts can use ${label} filters`, async (t) => {
+    t.mock.method(Job, "find", () => ({
+      select() { return this; }, sort() { return this; }, skip() { return this; },
+      limit() { return this; }, lean() { return this; }, exec: async () => [],
+    }));
+    t.mock.method(Job, "aggregate", () => ({ exec: async () => [] }));
+    t.mock.method(Job, "countDocuments", async () => 0);
+    t.mock.method(Job, "distinct", async () => []);
 
-  await getAllJobs(
-    {
-      query: { company: "Google" },
-      user: {
-        role: "user",
-        accessRole: ACCESS_ROLES.FREE,
-        premium: {
-          planId: PLAN_IDS.FREE,
-          status: "inactive",
-        },
-      },
-    },
-    res,
-  );
+    for (const user of [null, { role: "user", accessRole: ACCESS_ROLES.FREE }]) {
+      const res = createResponseDouble();
+      await getAllJobs({ query, user, siteSettings: { billingEnabled: true } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.success, true);
+      assert.deepEqual(res.body.data, []);
+    }
+  });
+}
 
-  assert.equal(res.statusCode, 403);
-  assert.equal(res.body.premiumRequired, true);
-  assert.equal(res.body.feature, "job_filters");
-});
-
-test("free users cannot send the experience year premium filter", async () => {
-  const res = createResponseDouble();
-
-  await getAllJobs(
-    {
-      query: { experienceYear: "2" },
-      user: {
-        role: "user",
-        accessRole: ACCESS_ROLES.FREE,
-        premium: {
-          planId: PLAN_IDS.FREE,
-          status: "inactive",
-        },
-      },
-    },
-    res,
-  );
-
-  assert.equal(res.statusCode, 403);
-  assert.equal(res.body.premiumRequired, true);
-  assert.equal(res.body.feature, "job_filters");
-});
-
-test("free users cannot send the advanced enrichment filters", async () => {
-  const res = createResponseDouble();
-
-  await getAllJobs(
-    {
-      query: {
-        skills: "python,aws",
-        roleDomain: "Data Science & AI",
-        workArrangement: "Remote",
-      },
-      user: {
-        role: "user",
-        accessRole: ACCESS_ROLES.FREE,
-        premium: {
-          planId: PLAN_IDS.FREE,
-          status: "inactive",
-        },
-      },
-    },
-    res,
-  );
-
-  assert.equal(res.statusCode, 403);
-  assert.equal(res.body.premiumRequired, true);
-  assert.equal(res.body.feature, "job_filters");
-});
-
-test("free users cannot request scoped job metadata", async () => {
-  const res = createResponseDouble();
-
-  await getJobMeta(
-    {
-      query: { city: "Bangalore" },
-      user: {
-        role: "user",
-        accessRole: ACCESS_ROLES.FREE,
-        premium: {
-          planId: PLAN_IDS.FREE,
-          status: "inactive",
-        },
-      },
-    },
-    res,
-  );
-
-  assert.equal(res.statusCode, 403);
-  assert.equal(res.body.premiumRequired, true);
-  assert.equal(res.body.feature, "job_filters");
-});
-
-test("unauthenticated users cannot unlock premium sorting through direct API access", async () => {
-  const res = createResponseDouble();
-
-  await getAllJobs(
-    {
-      query: { sort: "recommended" },
-      user: null,
-    },
-    res,
-  );
-
-  assert.equal(res.statusCode, 403);
-  assert.equal(res.body.premiumRequired, true);
+test("visitors and free accounts can request scoped job metadata", async (t) => {
+  t.mock.method(Job, "aggregate", () => ({ exec: async () => [{
+    cities: [{ _id: "Bengaluru" }], experienceYears: [{ _id: 2 }],
+  }] }));
+  for (const user of [null, { role: "user", accessRole: ACCESS_ROLES.FREE }]) {
+    const res = createResponseDouble();
+    await getJobMeta({ query: { city: "Bengaluru" }, user, siteSettings: { billingEnabled: true } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.deepEqual(res.body.data.cities, ["Bangalore"]);
+    assert.deepEqual(res.body.data.experienceYears, [2]);
+  }
 });
 
 test("trackJobClick keeps analytics updates inside the public job scope", async () => {

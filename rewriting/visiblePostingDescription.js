@@ -9,7 +9,6 @@ const profiles = {
     start: /^(?:(?:position|job) summary|roles\s*&\s*responsibilities)\s*:?$/i,
     continueStart: /^roles\s*&\s*responsibilities\s*:?$/i },
   engineersindialimited: { host: 'recruitment.eil.co.in', company: 'engineers india limited', path: /^\/$/ },
-  planetspark: { host: 'www.planetspark.in', company: 'planetspark', path: /^\/careers\/?$/ },
   taropumps: { host: 'www.texmo.com', company: 'taro pumps', path: /^\/career-details$/ },
 };
 
@@ -146,41 +145,6 @@ function recruitmentNotice(job, document, url, normalizeTitle) {
     title: selected[1].trim(), employer: job.company, jobId: expected } };
 }
 
-function planetSparkCard(job, document, url, normalizeTitle) {
-  const root = document.nodes(node => node.tag === 'root')[0];
-  if (!root || !/we['\u2019]?re hiring for these roles/i.test(document.text(root))) return null;
-  const cards = [];
-  const headingsIn = node => node.inert ? [] : [ ...(node.tag === 'h4' ? [node] : []),
-    ...(node.children || []).filter(child => typeof child !== 'string').flatMap(headingsIn) ];
-  const visit = (node, ancestors = []) => {
-    if (node.inert) return;
-    if (node.tag === 'h4' && normalize(normalizeTitle(document.text(node))) === normalize(normalizeTitle(job.title))) {
-      const card = [...ancestors].reverse().find(parent => headingsIn(parent).length === 1
-        && /\blocation_on\b/.test(document.text(parent)) && /\bcalendar_today\b/.test(document.text(parent))
-        && /\bView\s*&\s*Apply\b/i.test(document.text(parent)));
-      if (card) cards.push(card);
-    }
-    for (const child of node.children || []) if (typeof child !== 'string') visit(child, [...ancestors, node]);
-  };
-  visit(root);
-  const field = (text, name) => text.match(new RegExp(`\\b${name}\\s+(.+?)(?=\\s+(?:location_on|calendar_today|access_time|View\\s*&\\s*Apply)\\b|$)`, 'i'))?.[1]?.trim();
-  const slug = value => normalize(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const matches = cards.map(card => {
-    const text = document.text(card), location = field(text, 'location_on'), experience = field(text, 'calendar_today');
-    if (!location || !experience) return null;
-    const fullLocation = /\bindia\b/i.test(location) ? location : `${location}, India`;
-    const id = `planetspark-${slug(`${job.title}-${fullLocation}`)}`;
-    const expected = job.requisitionId || job.jobId;
-    if (expected ? String(expected) !== id : normalize(job.location) !== normalize(fullLocation)) return null;
-    return { id, location: fullLocation, experience, employment: field(text, 'access_time') };
-  }).filter(Boolean);
-  if (matches.length !== 1) return null;
-  const selected = matches[0];
-  return { description: [job.title, `Location: ${selected.location}`, `Experience: ${selected.experience}`,
-    selected.employment && `Employment type: ${selected.employment}`].filter(Boolean).join('\n'),
-    evidence: { method: 'exact_role_card', url, title: job.title, employer: job.company, jobId: selected.id } };
-}
-
 export function visiblePostingDescription(job, document, url, { sameUrl, normalizeTitle = value => value } = {}) {
   const profile = visiblePostingProfile(job, url);
   if (!profile) return null;
@@ -188,7 +152,6 @@ export function visiblePostingDescription(job, document, url, { sameUrl, normali
     && (node.attrs.rel || '').toLowerCase().split(/\s+/).includes('canonical'));
   if (canonical.length > 1 || canonical.some(node => !sameUrl(node.attrs.href, url))) return null;
   if (job.source === 'engineersindialimited') return recruitmentNotice(job, document, url, normalizeTitle);
-  if (job.source === 'planetspark') return planetSparkCard(job, document, url, normalizeTitle);
   if (job.source === 'taropumps') return taroPosting(job, document, url, normalizeTitle);
   const headings = document.nodes(node => node.tag === 'h1').map(node => document.text(node)).filter(Boolean);
   if (!headings.length || headings.some(title => normalize(normalizeTitle(title)) !== normalize(normalizeTitle(job.title)))) return null;

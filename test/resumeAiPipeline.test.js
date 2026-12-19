@@ -97,23 +97,21 @@ test('generation reserves time for PDF compilation and the independent audit wit
   assert.equal(auditDeadline, deadline);
 });
 
-test('the actual generation and independent audit consume confirmed candidate evidence and exclude unconfirmed inference', async () => {
+test('generation and independent factual audit use only the uploaded source when given retired profile claims', async () => {
   const candidateEvidence = { version: 3, hash: 'test', experiences: [{ id: 'e1', kind: 'project', company: 'Personal', role: 'Latency monitor', summary: 'Built a service monitor', skills: ['Redis'] }],
     achievements: [{ id: 'a1', experienceId: 'e1', claim: 'Reduced response latency by 25%', context: 'Redis cache', metrics: '25%', skills: ['Redis'], provenance: 'manual', confirmed: true },
       { id: 'a2', claim: 'Invented quantum skill', skills: ['Quantum'], provenance: 'agent_inferred', confirmed: false }], skills: ['Redis', 'Quantum'] };
-  const evidenceText = `${source.text}\nPROJECTS\nLatency monitor | Personal\nBuilt a service monitor\nReduced response latency by 25%\nRedis cache\nSkills: Redis`;
   const prompts = [];
   const result = await processResumeDocument({ mode: 'base', source, candidateEvidence }, {
     generate: async (prompt, options) => { prompts.push(prompt); return options.comparison ? supported : latex; },
-    compile: async () => ({ ...compiled, text: evidenceText }),
+    compile: async () => compiled,
   });
   for (const prompt of prompts) {
-    assert.match(prompt, /Reduced response latency by 25%/);
-    assert.match(prompt, /Redis/);
-    assert.doesNotMatch(prompt, /Invented quantum skill|Quantum/);
+    assert.match(prompt, /Developed Java services/);
+    assert.doesNotMatch(prompt, /Latency monitor|Reduced response latency by 25%|Redis|Invented quantum skill|Quantum/);
   }
-  assert.ok(result.facts.metrics.includes('25%'), 'evidence numbers participate in actual fidelity validation');
-  assert.ok(result.facts.skills.includes('Redis'));
+  assert.ok(!result.facts.metrics.includes('25%'));
+  assert.ok(!result.facts.skills.includes('Redis'));
 });
 
 test('one repair can fix pagination, with no unbounded model loop', async () => {

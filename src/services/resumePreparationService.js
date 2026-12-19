@@ -3,7 +3,6 @@ import Resume from '../models/Resume.js';
 import User from '../models/User.js';
 import TailoredResume from '../models/TailoredResume.js';
 import { artifactBytes, readResumeArtifact } from './resumeArtifactService.js';
-import { getCandidateEvidenceSnapshot } from './candidateEvidenceService.js';
 import { publishGeneratedCv } from './cvRevisionService.js';
 import { dispatchTailoredResumes, requireTailoredResumeActions, tailoredResumeActionsConfigured, RESUME_WORKFLOW_STOPPED } from './resumeTailoringWorkflow.js';
 import { tailoringError } from './resumeTailoringContent.js';
@@ -17,22 +16,20 @@ const pendingPreparationStatuses = ['reserving', ...activeResumeStatuses];
 export const isRetiredTemplateVersion = version => typeof version === 'string' && version.startsWith('source-template:');
 export const activeResumeOwner = user => ({ _id: user, deactivated: { $ne: true }, accountDeletingAt: null });
 const ownerFilter = user => ({ _id: user, user });
-export const evidenceMatches = (version, hash, evidence) => version == null ? evidence.version === 0 : version === evidence.version && hash === evidence.hash;
-export function preparationMetadata(record, evidence) {
+export function preparationMetadata(record) {
   const p = record?.preparation || {};
   const status = p.status === 'reserving' ? 'queued' : p.status || 'unprepared';
   const valid = Boolean(p.generationId && p.outputResumeSha === record.sha256);
   return { ...preparationTiming(p), status, phase: p.phase || '', error: p.error || '', revision: p.revision || 0,
     sourceHash: p.sourceSha || record?.sha256 || '', attempts: p.attempts || 0,
-    stale: Boolean(valid && (isRetiredTemplateVersion(p.modelVersion)
-      || (evidence && !evidenceMatches(p.outputEvidenceVersion, p.outputEvidenceHash, evidence)))),
+    stale: Boolean(valid && isRetiredTemplateVersion(p.modelVersion)),
     retryable: ['unprepared', 'failed'].includes(status),
     hasPdf: valid, hasLatex: valid, pageCount: valid ? p.pageCount || null : null, generatedAt: p.generatedAt || null };
 }
-export function resumeMetadata(record, evidence) {
+export function resumeMetadata(record) {
   return record ? { filename: record.filename, extension: record.extension, mimeType: record.mimeType,
     size: record.size, sha256: record.sha256, uploadedAt: record.uploadedAt, currentRevisionId: record.currentRevisionId || null,
-    preparation: preparationMetadata(record, evidence) } : null;
+    preparation: preparationMetadata(record) } : null;
 }
 export function requirePreparedResume(record) {
   const p = record?.preparation;
@@ -60,21 +57,19 @@ export async function requestResumePreparation(user, { regenerate = false, autom
   if (!await User.exists(activeResumeOwner(user._id))) throw tailoringError('This account is unavailable.', 409);
   if (expectedSourceSha && current.sha256 !== expectedSourceSha) return resumeMetadata(current);
   const p = current.preparation || {};
-  const evidence = await getCandidateEvidenceSnapshot(user._id);
-  if (pendingPreparationStatuses.includes(p.status) || (!regenerate && p.status === 'completed' && !isRetiredTemplateVersion(p.modelVersion) && preparationMetadata(current).hasPdf
-    && evidenceMatches(p.outputEvidenceVersion, p.outputEvidenceHash, evidence))) return resumeMetadata(current, evidence);
+  if (pendingPreparationStatuses.includes(p.status) || (!regenerate && p.status === 'completed' && !isRetiredTemplateVersion(p.modelVersion) && preparationMetadata(current).hasPdf)) return resumeMetadata(current);
   if (!automatic && dispatch === dispatchTailoredResumes) requireTailoredResumeActions();
   const revisionFilter = p.revision === undefined ? { $or: [{ 'preparation.revision': { $exists: false } }, { 'preparation.revision': 0 }] } : { 'preparation.revision': p.revision };
   const row = await Resume.findOneAndUpdate({ ...filter, sha256: current.sha256, ...revisionFilter,
     'preparation.status': { $nin: pendingPreparationStatuses } }, {
     // Keep the prior base usable by tailored workers while admission is pending.
     $set: { ...consent, 'preparation.status': 'reserving', 'preparation.phase': 'queued', 'preparation.error': '', 'preparation.ready': false,
-      'preparation.sourceSha': current.sha256, 'preparation.sourceEvidenceVersion': evidence.version, 'preparation.sourceEvidenceHash': evidence.hash,
+      'preparation.sourceSha': current.sha256,
       // Keep work unavailable to workers and recovery until quota is reserved.
       'preparation.attempts': 0, 'preparation.requestedAt': new Date(), 'preparation.dispatchAt': new Date(), 'preparation.durationSamples': preparationDurations(p) },
     $inc: { 'preparation.revision': 1 }, $unset: { 'preparation.leaseOwner': 1, 'preparation.leaseUntil': 1 },
   }, { new: true, runValidators: true }).lean();
-  if (!row) return resumeMetadata(await Resume.findOne(filter).lean(), evidence);
+  if (!row) return resumeMetadata(await Resume.findOne(filter).lean());
   const reservation = { ...filter, sha256: current.sha256, 'preparation.revision': row.preparation.revision, 'preparation.status': 'reserving' };
   const revision = { ...reservation, 'preparation.status': 'queued' };
   try {
@@ -98,7 +93,7 @@ export async function requestResumePreparation(user, { regenerate = false, autom
       'preparation.error': error.statusCode ? error.message : 'Resume preparation could not start. Please retry.' } });
     if (!automatic) throw error.statusCode ? error : tailoringError('Resume preparation could not start. Please retry.', 503);
   }
-  return resumeMetadata(await Resume.findOne(filter).lean(), evidence);
+  return resumeMetadata(await Resume.findOne(filter).lean());
 }
 
 async function preparationSource(row, { withData = false } = {}) {
@@ -124,16 +119,14 @@ export async function drainResumePreparations({ generate, deadline = Date.now() 
     'preparation.status': 'running', 'preparation.leaseOwner': leaseOwner, 'preparation.leaseUntil': { $gt: new Date() } };
   try {
     const source = await preparationSource(row, { withData: true });
-    const evidence = await getCandidateEvidenceSnapshot(row.user);
-    if (!evidenceMatches(row.preparation.sourceEvidenceVersion, row.preparation.sourceEvidenceHash, evidence)) throw tailoringError('Your candidate evidence changed. Prepare a new version.', 409);
     const { extractResumeSource } = await import('./resumeSource.js');
     const document = await extractResumeSource({ extension: source.extension, data: artifactBytes(source.data), deadline });
-    const output = await generate({ mode: 'base', source: document, candidateEvidence: evidence }, { deadline, onPhase: async (phase, { signal } = {}) => {
+    const output = await generate({ mode: 'base', source: document }, { deadline, onPhase: async (phase, { signal } = {}) => {
       await Resume.updateOne({ ...lease, 'preparation.leaseUntil': { $gt: new Date() } }, { $set: { 'preparation.phase': String(phase).slice(0, 100) } },
         { signal, timeoutMS: remainingBudget(deadline, 5000) });
     } });
     if (Date.now() >= deadline) throw tailoringError('Resume preparation exceeded its time budget. Please retry.', 504);
-    await publishGeneratedCv({ kind: 'base', row, lease, output, source, document, evidence });
+    await publishGeneratedCv({ kind: 'base', row, lease, output, source, document });
     counts.completed = 1;
   } catch (error) {
     counts.failed = 1;
@@ -148,8 +141,6 @@ export async function drainResumePreparations({ generate, deadline = Date.now() 
 export async function getBaseResumeArtifact(user) {
   const row = await Resume.findOne(ownerFilter(user._id)).lean();
   if (!row || !preparationMetadata(row).hasPdf) throw tailoringError('Prepare your resume before downloading the generated version.', 404);
-  const evidence = await getCandidateEvidenceSnapshot(user._id);
-  if (!evidenceMatches(row.preparation.outputEvidenceVersion, row.preparation.outputEvidenceHash, evidence)) throw tailoringError('Your candidate evidence changed. Prepare a current CV or download the earlier version from history.', 409);
   const artifact = await readResumeArtifact(user._id, row.preparation.generationId, { kind: 'base' });
   if (!artifact || artifact.sourceResumeSha !== row.sha256) throw tailoringError('Prepare your current resume again.', 409);
   return { artifact, filename: row.filename };

@@ -20,23 +20,23 @@ export const PLAN_IDS = Object.freeze({
 export const PLAN_CONFIG = Object.freeze({
   [PLAN_IDS.FREE]: {
     id: PLAN_IDS.FREE,
-    name: "Free",
+    name: "Free Pass",
     priceInr: 0,
     durationMonths: null,
     accessRole: ACCESS_ROLES.FREE,
-    hasFilters: false,
+    hasFilters: true,
     hasAds: true,
     hasTelegramAlerts: false,
   },
   [PLAN_IDS.MONTHLY]: {
     id: PLAN_IDS.MONTHLY,
-    name: "Monthly Premium",
+    name: "Monthly Pass",
     priceInr: 99,
     durationMonths: 1,
     accessRole: ACCESS_ROLES.MONTHLY,
     hasFilters: true,
     hasAds: false,
-    hasTelegramAlerts: false,
+    hasTelegramAlerts: true,
   },
   [PLAN_IDS.SEMESTER]: {
     id: PLAN_IDS.SEMESTER,
@@ -50,7 +50,7 @@ export const PLAN_CONFIG = Object.freeze({
   },
   [PLAN_IDS.YEARLY]: {
     id: PLAN_IDS.YEARLY,
-    name: "Yearly Premium",
+    name: "Yearly Pass",
     priceInr: 999,
     durationMonths: 12,
     accessRole: ACCESS_ROLES.YEARLY,

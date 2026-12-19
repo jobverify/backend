@@ -1,4 +1,4 @@
-import { searchJobs, PremiumJobFiltersError } from '../services/jobSearchService.js';
+import { searchJobs } from '../services/jobSearchService.js';
 import { JOB_LIST_CARD_PROJECTION, JOB_LIST_CARD_TEXT_PROJECTION, JOB_LIST_CARD_AGGREGATE_PROJECT } from '../utils/jobListCardFields.js';
 import { CALENDAR_POSTED_PERIODS } from "../utils/jobPostedDateFilter.js";
 /**
@@ -34,10 +34,10 @@ import { normalizePublicJobCategory as normalizeResponseJobType, normalizePublic
 import { normalizePublicWorkArrangement } from '../utils/publicWorkArrangement.js';
 import { withSemanticExperienceConstraint } from '../utils/classifiedExperienceFilters.js';
 import { applyPublicJobVisibility } from "../utils/publicJobVisibility.js";
+import { MAX_PUBLIC_EXPERIENCE_YEARS } from '../utils/publicJobExperienceScope.js';
 import { recordApplicationOpen } from '../services/applicationService.js';
 import { InactiveAccountError, withActiveAccountWrite } from '../services/activeAccountWrite.js';
 import { logOperationalError } from '../utils/operationalLog.js';
-import { canUsePremiumFilters } from "../utils/accessControl.js";
 import {
   formatStoredLocationLabel,
   mergeLocationOptions,
@@ -76,7 +76,7 @@ const PRIVATE_CACHE_HEADER = "no-store";
 const FALLBACK_JOB_SLUG = "job";
 const JOB_CARD_PAGE_LIMIT = 12;
 const MAX_JOB_CARD_PAGE_LIMIT = 1000;
-const MAX_EXPERIENCE_FILTER_YEAR = 15;
+const MAX_EXPERIENCE_FILTER_YEAR = MAX_PUBLIC_EXPERIENCE_YEARS;
 const MAX_QUERY_EXECUTION_MS = 800;
 // Numbered pages also compute exact totals over the matching dataset. They
 // cannot use the cursor search's sub-second budget on production-sized data.
@@ -94,7 +94,7 @@ const WORKDAY_APPLICATION_UNAVAILABLE_MESSAGE =
 const WORKDAY_APPLICATION_GONE_MESSAGE =
   "This Workday application is no longer available.";
 const WORKDAY_POSTING_UNAVAILABLE_PATTERN = /\bpostingAvailable\s*[:=]\s*false\b/i;
-const PREMIUM_FILTER_KEYS = [
+const JOB_FILTER_KEYS = [
   "query",
   "company",
   "city",
@@ -934,18 +934,8 @@ const normalizeTerms = (
   )].slice(0, maxItems);
 };
 
-const hasPremiumJobFilters = (queryParams = {}) => (
-  PREMIUM_FILTER_KEYS.some((key) => normalizeFilterText(queryParams[key]).length > 0)
-  || (
-    queryParams.sort !== undefined
-    && queryParams.sort !== null
-    && queryParams.sort !== ""
-    && queryParams.sort !== "all"
-  )
-);
-
 const hasScopedJobMetaFilters = (queryParams = {}) => (
-  PREMIUM_FILTER_KEYS.some((key) => normalizeFilterText(queryParams[key]).length > 0)
+  JOB_FILTER_KEYS.some((key) => normalizeFilterText(queryParams[key]).length > 0)
 );
 
 const withoutQueryKeys = (queryParams = {}, excludedKeys = []) => {
@@ -1224,17 +1214,6 @@ export const getAllJobs = async (req, res) => {
     res.set("Deprecation", "true");
     res.set("Link", '</api/jobs/search>; rel="successor-version"');
     const { page, limit, sort } = req.query;
-    const hasPremiumAccess = canUsePremiumFilters(req.user, new Date(), req.siteSettings);
-
-    if (!hasPremiumAccess && hasPremiumJobFilters(req.query)) {
-      return res.status(403).json({
-        success: false,
-        premiumRequired: true,
-        feature: "job_filters",
-        message: "Filters are available on Jobverify Premium.",
-      });
-    }
-
     // Check effective selections before visibility wraps them in nested expressions.
     const filterConditions = buildJobFilterConditions(req.query);
     const filters = applyPublicJobVisibility(filterConditions, req.siteSettings);
@@ -1353,10 +1332,6 @@ export const getJobSearch = async (req, res) => {
       },
     });
   } catch (error) {
-    if (error instanceof PremiumJobFiltersError) {
-      return res.status(403).json({ success: false, premiumRequired: true,
-        feature: error.feature, message: error.message });
-    }
     if (error instanceof SearchInputError) {
       return res.status(422).json({ success: false, ...error.toResponse() });
     }
@@ -1526,15 +1501,6 @@ export const getJobMeta = async (req, res) => {
 
     res.set("Cache-Control", hasScopedFilters ? PRIVATE_CACHE_HEADER : PUBLIC_CACHE_HEADER);
 
-    if (hasScopedFilters && !canUsePremiumFilters(req.user, new Date(), req.siteSettings)) {
-      return res.status(403).json({
-        success: false,
-        premiumRequired: true,
-        feature: "job_filters",
-        message: "Filters are available on Jobverify Premium.",
-      });
-    }
-
     if (!hasScopedFilters) {
       const summary = await resolvePublicJobDatasetSummary(req.siteSettings).catch(() => null);
 
@@ -1640,15 +1606,6 @@ export const getJobCompanySuggestions = async (req, res) => {
     const hasScopedFilters = hasScopedJobMetaFilters(queryParams);
 
     res.set("Cache-Control", hasScopedFilters ? PRIVATE_CACHE_HEADER : PUBLIC_CACHE_HEADER);
-
-    if (hasScopedFilters && !canUsePremiumFilters(req.user, new Date(), req.siteSettings)) {
-      return res.status(403).json({
-        success: false,
-        premiumRequired: true,
-        feature: "job_filters",
-        message: "Filters are available on Jobverify Premium.",
-      });
-    }
 
     const summary = !hasScopedFilters
       ? await resolvePublicJobDatasetSummary(req.siteSettings).catch(() => null)

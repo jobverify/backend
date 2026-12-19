@@ -51,16 +51,15 @@ test('the template preserves separate employer/title/date associations and origi
   assert.match(inspected.text, /25%/);
 });
 
-test('only candidate-confirmed profile claims enter the source-only PDF', async () => {
+test('retired profile claims cannot augment the uploaded source in a generated PDF', async () => {
   const candidateEvidence = {
     experiences: [{ id: 'e1', kind: 'project', company: 'Personal', role: 'Latency monitor', summary: 'Built a service monitor', skills: ['Redis'] }],
     achievements: [{ id: 'a1', experienceId: 'e1', claim: 'Reduced response latency by 25%', context: 'Redis cache', metrics: '25%', skills: ['Redis'], provenance: 'manual', confirmed: true },
       { id: 'a2', claim: 'Invented quantum skill', skills: ['Quantum'], provenance: 'agent_inferred', confirmed: false }],
   };
   const { inspected } = await prepare({ candidateEvidence });
-  assert.match(inspected.text, /Latency monitor/);
-  assert.match(inspected.text, /Reduced response latency by 25%/);
-  assert.doesNotMatch(inspected.text, /Invented quantum|Quantum|Candidate-confirmed evidence/);
+  assert.match(inspected.text, /Developed Python services with Redis caching/);
+  assert.doesNotMatch(inspected.text, /Latency monitor|Reduced response latency by 25%|Invented quantum|Quantum|Candidate-confirmed evidence/);
 });
 
 test('bullet-shaped job headers and paragraph boundaries cannot move achievements between employers', async () => {

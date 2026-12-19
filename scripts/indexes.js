@@ -29,11 +29,9 @@ const { default: BlacklistedToken } = await import("../src/models/BlacklistedTok
 const { default: JobDatasetSummary } = await import("../src/models/JobDatasetSummary.js");
 const { default: ScraperRun } = await import("../src/models/ScraperRun.js");
 const { default: UserSuggestion } = await import("../src/models/UserSuggestion.js");
-const { default: ContentReport } = await import('../src/models/ContentReport.js');
 const { default: HiringObservation } = await import('../src/models/HiringObservation.js');
 const { default: Application } = await import('../src/models/Application.js');
 const { default: ApplicationEvent } = await import('../src/models/ApplicationEvent.js');
-const { default: CandidateEvidence } = await import('../src/models/CandidateEvidence.js');
 const { default: AutoApplyAttempt } = await import('../src/models/AutoApplyAttempt.js');
 const { default: AutoApplyBatch } = await import('../src/models/AutoApplyBatch.js');
 const { default: AutoApplyProfile } = await import('../src/models/AutoApplyProfile.js');
@@ -77,11 +75,9 @@ const MODELS = [
   ["JobDatasetSummary", JobDatasetSummary],
   ["ScraperRun", ScraperRun],
   ["UserSuggestion", UserSuggestion],
-  ['ContentReport', ContentReport],
   ['HiringObservation', HiringObservation],
   ['Application', Application],
   ['ApplicationEvent', ApplicationEvent],
-  ['CandidateEvidence', CandidateEvidence],
   ['AutoApplyAttempt', AutoApplyAttempt],
   ['AutoApplyBatch', AutoApplyBatch],
   ['AutoApplyProfile', AutoApplyProfile],

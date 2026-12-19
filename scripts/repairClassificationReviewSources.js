@@ -12,7 +12,7 @@ import { publicPostingDescription } from '../rewriting/publicPostingDescription.
 import { visiblePostingProfile } from '../rewriting/visiblePostingDescription.js'
 import { parseRepairArguments } from './repairUnspecifiedPublicJobTypes.js'
 
-const sources = ['engineersindialimited', 'flexsintechnologies', 'tudiptechnologies', 'planetspark']
+const sources = ['engineersindialimited', 'flexsintechnologies', 'tudiptechnologies']
 const reasons = ['multiple_recruitment_notices_without_role_description', 'conflicting_role_eligibility']
 
 export function buildClassificationReviewSourceRepair(job, response, { now = new Date() } = {}) {

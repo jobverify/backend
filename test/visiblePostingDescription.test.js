@@ -3,7 +3,6 @@ import test from 'node:test';
 import { publicPostingDescription } from '../rewriting/publicPostingDescription.js';
 import { inferExperienceFromPublicPageHtml } from '../scraper-support/utils/publicExperienceEnrichment.js';
 import { createEngineersIndiaLimitedScraper } from '../scraper/engineersindialimited/script.js';
-import { createPlanetSparkScraper } from '../scraper/planetspark/script.js';
 import { resolvePostScrapeClassification } from '../src/services/postScrapeClassification.js';
 
 const now = new Date('2026-11-03T08:00:00Z');
@@ -139,35 +138,3 @@ test('Engineers India refuses conflicting IDs, duplicate notices and unrelated t
   assert.equal(publicPostingDescription(eilJob, duplicate, eilUrl), null);
 });
 
-const planetTitle = 'Inside Sales Associate || Fresher Hiring ||';
-const planetHtml = `<html><body><h2>Explore a career @ PlanetSpark</h2><h3>Live online classes</h3>
-  <h1>We're hiring for these roles</h1>
-  <div class="card"><h4>Senior Engineer</h4><p>location_on Work From Home</p><p>calendar_today 3 to 5 Years</p><a>View &amp; Apply</a></div>
-  <div class="card"><h4>${planetTitle}</h4><p>access_time Full time</p><p>location_on Gurgaon, Haryana</p><p>calendar_today 0 to 3 yrs</p><a>View &amp; Apply</a></div>
-  <p>For job application related queries, kindly reach out to teach@planetspark.in</p></body></html>`;
-const planetJob = { title: planetTitle, source: 'planetspark', company: 'PlanetSpark', sourceUrl: 'https://www.planetspark.in/careers',
-  requisitionId: 'planetspark-inside-sales-associate-fresher-hiring-gurgaon-haryana-india' };
-
-test('PlanetSpark binds requirements to the matching role and location instead of the whole careers page', async () => {
-  const posting = publicPostingDescription(planetJob, planetHtml, planetJob.sourceUrl);
-  assert.equal(posting?.evidence.method, 'exact_role_card');
-  assert.match(posting.description, /Experience: 0 to 3 yrs/);
-  assert.doesNotMatch(posting.description, /Senior Engineer|3 to 5 Years|Work From Home/);
-  const jobs = await createPlanetSparkScraper().run({ fetchText: async () => planetHtml });
-  const fresher = jobs.find(job => job.title === planetTitle);
-  const result = classify(fresher);
-  assert.equal(result.resolved.jobType, 'Full-time Fresher');
-  assert.equal(result.resolved.employerExperienceProfile.minimumYears, 0);
-  assert.equal(result.resolved.employerExperienceProfile.maximumYears, 3);
-  assert.deepEqual(result.reviewReasons, []);
-});
-
-test('PlanetSpark refuses ambiguous cards and preserves real requirements that exclude freshers', () => {
-  const duplicate = planetHtml.replace('</body>', `<div><h4>${planetTitle}</h4><p>location_on Gurgaon, Haryana</p><p>calendar_today 1 to 5 Years</p><a>View &amp; Apply</a></div></body>`);
-  assert.equal(publicPostingDescription(planetJob, duplicate, planetJob.sourceUrl), null);
-  const experienced = planetHtml.replace('0 to 3 yrs', '1 to 5 Years');
-  const posting = publicPostingDescription(planetJob, experienced, planetJob.sourceUrl);
-  const result = classify({ ...planetJob, sourceDescription: posting.description });
-  assert.equal(result.resolved.jobType, 'Unspecified');
-  assert.ok(result.reviewReasons.includes('conflicting_role_eligibility'));
-});

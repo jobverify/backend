@@ -1,8 +1,8 @@
 {
   "coverageLabel": "Catalog registration coverage",
-  "totalRows": 4558,
-  "candidateRows": 4558,
-  "matchedCount": 4558,
+  "totalRows": 4553,
+  "candidateRows": 4553,
+  "matchedCount": 4553,
   "unmatchedCount": 0,
   "matched": [
     {
@@ -7928,29 +7928,6 @@
         "zeroResultPolicy": "evidence-required",
         "dryRunFile": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\annalect\\jobs.json",
         "sourceDirectory": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\annalect"
-      }
-    },
-    {
-      "row": "276",
-      "companyName": "Annapurna Finance",
-      "normalizedCompanyName": "annapurna finance",
-      "source": "annapurnafinance",
-      "provider": {
-        "atsPlatform": "official-company-careers",
-        "countryFilter": "India",
-        "paginationStrategy": "single-first-party-careers-page",
-        "extractionStrategy": "verified-resume-form-careers-page-return-empty",
-        "parser": "custom-script",
-        "normalizationProfile": "engineering-default",
-        "source": "annapurnafinance",
-        "companyName": "Annapurna Finance",
-        "adapter": "script",
-        "modulePath": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\annapurnafinance\\script.js",
-        "companyCareerPage": "https://annapurnafinance.in/career-openings/",
-        "zeroResultPolicy": "evidence-required",
-        "dryRunFile": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\annapurnafinance\\jobs.json",
-        "sourceDirectory": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\annapurnafinance",
-        "companyDomain": "annapurnafinance.in"
       }
     },
     {
@@ -66945,29 +66922,6 @@
       }
     },
     {
-      "row": "2270",
-      "companyName": "K12 Techno Services Pvt. Ltd.",
-      "normalizedCompanyName": "k12 techno",
-      "source": "k12technoservicespvtltd",
-      "provider": {
-        "atsPlatform": "official-company-careers",
-        "countryFilter": "India",
-        "paginationStrategy": "single-first-party-hiring-page",
-        "extractionStrategy": "verified-official-homepage+verified-first-party-hiring-page+inline-role-categories+onsite-application-form",
-        "parser": "custom-script",
-        "normalizationProfile": "engineering-default",
-        "source": "k12technoservicespvtltd",
-        "companyName": "K12 Techno Services Pvt. Ltd.",
-        "adapter": "script",
-        "modulePath": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\k12technoservicespvtltd\\script.js",
-        "companyCareerPage": "https://www.orchidsinternationalschool.com/we-are-hiring",
-        "companyDomain": "orchidsinternationalschool.com",
-        "zeroResultPolicy": "evidence-required",
-        "dryRunFile": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\k12technoservicespvtltd\\jobs.json",
-        "sourceDirectory": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\k12technoservicespvtltd"
-      }
-    },
-    {
       "row": "2271",
       "companyName": "K7 Computing",
       "normalizedCompanyName": "k7 computing",
@@ -95360,29 +95314,6 @@
       }
     },
     {
-      "row": "3236",
-      "companyName": "PlanetSpark",
-      "normalizedCompanyName": "planetspark",
-      "source": "planetspark",
-      "provider": {
-        "atsPlatform": "official-company-careers",
-        "countryFilter": "India",
-        "paginationStrategy": "single-public-careers-page",
-        "extractionStrategy": "verified-careers-page+public-inline-role-cards",
-        "parser": "custom-script",
-        "normalizationProfile": "engineering-default",
-        "source": "planetspark",
-        "companyName": "PlanetSpark",
-        "adapter": "script",
-        "modulePath": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\planetspark\\script.js",
-        "companyCareerPage": "https://www.planetspark.in/careers",
-        "companyDomain": "planetspark.in",
-        "zeroResultPolicy": "evidence-required",
-        "dryRunFile": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\planetspark\\jobs.json",
-        "sourceDirectory": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\planetspark"
-      }
-    },
-    {
       "row": "3237",
       "companyName": "Planful",
       "normalizedCompanyName": "planful",
@@ -117670,29 +117601,6 @@
       }
     },
     {
-      "row": "4010",
-      "companyName": "TALENTISE GLOBAL",
-      "normalizedCompanyName": "talentise",
-      "source": "talentiseglobal",
-      "provider": {
-        "atsPlatform": "official-company-site-no-public-careers",
-        "countryFilter": "India",
-        "paginationStrategy": "homepage-plus-candidate-portal-and-common-careers-route-validation",
-        "extractionStrategy": "verified-homepage+verified-candidate-portal+verified-candidate-auth-surfaces+verified-missing-careers-routes-return-empty",
-        "parser": "custom-script",
-        "normalizationProfile": "engineering-default",
-        "source": "talentiseglobal",
-        "companyName": "TALENTISE GLOBAL",
-        "adapter": "script",
-        "modulePath": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\talentiseglobal\\script.js",
-        "companyCareerPage": "https://talentiseglobal.com/",
-        "companyDomain": "talentiseglobal.com",
-        "zeroResultPolicy": "evidence-required",
-        "dryRunFile": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\talentiseglobal\\jobs.json",
-        "sourceDirectory": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\talentiseglobal"
-      }
-    },
-    {
       "row": "4011",
       "companyName": "TalentServe",
       "normalizedCompanyName": "talentserve",
@@ -131133,29 +131041,6 @@
         "modulePath": null,
         "sourceDirectory": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\wolterskluwer.workday",
         "companyDomain": "careers.wolterskluwer.com"
-      }
-    },
-    {
-      "row": "4472",
-      "companyName": "Wonksknow",
-      "normalizedCompanyName": "wonksknow",
-      "source": "wonksknow",
-      "provider": {
-        "atsPlatform": "Vinterview",
-        "countryFilter": "United States",
-        "paginationStrategy": "homepage-plus-vinterview-overview-plus-detail-pages",
-        "extractionStrategy": "verified-homepage+verified-vinterview-overview+public-job-detail-pages+apply-handoff",
-        "parser": "custom-script",
-        "normalizationProfile": "engineering-default",
-        "source": "wonksknow",
-        "companyName": "Wonksknow",
-        "adapter": "script",
-        "modulePath": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\wonksknow\\script.js",
-        "companyCareerPage": "https://vinterview.ai/wonksknowllc/overview",
-        "companyDomain": "wonksknow.com",
-        "zeroResultPolicy": "evidence-required",
-        "dryRunFile": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\wonksknow\\jobs.json",
-        "sourceDirectory": "C:\\Users\\mohv\\GitHub\\Release-26.09.04\\jobverify-backend\\scraper\\wonksknow"
       }
     },
     {

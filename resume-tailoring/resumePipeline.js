@@ -6,7 +6,7 @@ import { applyPaginationRepair, buildPaginationRepairPlan, buildPreservedPrepara
 import { RESUME_LATEX_PREAMBLE } from '../src/utils/resumeLatexFormat.js';
 import { buildResumeTailoringPlan } from './resumeTailoringPlan.js';
 import { resumePageBudget } from '../src/utils/resumePresentation.js';
-import { buildSourceFacts, sourceWithCandidateEvidence, buildPreparationPrompt, buildLatexTailoringPrompt,
+import { buildSourceFacts, buildPreparationPrompt, buildLatexTailoringPrompt,
   buildLatexRepairPrompt, buildComparisonPrompt, validateLatexSource, validateResumeFidelity, resumeLinkDestinations, resumeSectionTitles, resumeSourceLayout, resumeSubheadingChoices } from '../src/services/resumeLatexContent.js';
 
 export async function prepareResumeRuntime({ deadline = Date.now() + RESUME_WORKER_BUDGET_MS,
@@ -28,10 +28,10 @@ function readComparison(value) {
   return result;
 }
 
-function resolveTailoringInput({ source, facts, pagination, baseLatex, jobSnapshot }) {
-  let reason;
+function resolveTailoringInput({ source, facts, pagination, baseLatex, jobSnapshot, reuseBase = true }) {
+  let reason = reuseBase ? undefined : 'invalid_base';
   const options = { source, jobSnapshot, onIncompatible: value => { reason = value; } };
-  let plan = buildResumeTailoringPlan({ ...options, baseLatex });
+  let plan = reuseBase ? buildResumeTailoringPlan({ ...options, baseLatex }) : null;
   if (plan) return { plan, baseKind: plan.baseKind };
   const originalReason = reason;
   // Never regenerate a whole tailored document just because a historic saved
@@ -53,16 +53,20 @@ export async function processResumeDocument(input, { deadline = Date.now() + RES
   onPhase = async () => {}, onDiagnostic = () => {}, generate = generateResumeText, compile = compileResumeLatex } = {}) {
   remainingBudget(deadline, RESUME_WORKER_BUDGET_MS);
   const tailored = input.mode === 'tailored';
-  const source = sourceWithCandidateEvidence(input.source, input.candidateEvidence);
+  const source = input.source;
   const pagination = resumePageBudget(source);
-  // Always derive protections from this request's source, including new profile
-  // evidence. Historic artifact metadata cannot weaken factual validation.
+  // Always derive protections from the uploaded source. Historic artifact
+  // metadata cannot weaken factual validation.
   const facts = buildSourceFacts(source);
   const allowedLinks = resumeLinkDestinations(facts);
   const sectionTitles = resumeSectionTitles(source, facts);
   let layout = resumeSourceLayout(source, facts, { preserveOriginal: !tailored });
   const preparationPlan = tailored ? null : buildPreservedPreparationPlan(layout, pagination);
-  const resolvedTailoring = tailored ? resolveTailoringInput({ source, facts, pagination, baseLatex: input.baseLatex, jobSnapshot: input.jobSnapshot }) : null;
+  // Worker inputs include the saved artifact's factual source snapshot. Older
+  // bases may include additional profile content that is absent from the upload.
+  // Rebuild those documents before bounded edits can retain their fixed entries.
+  const reuseBase = !Object.hasOwn(input, 'facts') || input.facts?.sourceText === facts.sourceText;
+  const resolvedTailoring = tailored ? resolveTailoringInput({ source, facts, pagination, baseLatex: input.baseLatex, jobSnapshot: input.jobSnapshot, reuseBase }) : null;
   let tailoringPlan = resolvedTailoring?.plan;
   if (resolvedTailoring?.layout) layout = resolvedTailoring.layout;
   if (tailored && !tailoringPlan) {

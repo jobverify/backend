@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {withAnnapurnaPublicRead} from '../../scraper/annapurnafinance/publicRead.js'
 import {withCurrentBataRead} from '../../scraper/bataindia/publicRead.js'
 import {createCurrentAryaAiScraper,HOME,CAREERS} from '../../scraper/aryaai/currentNative.js'
 import {createNativeDripCapitalScraper} from '../../scraper/dripcapital/nativeCareers20261114.js'
@@ -10,9 +9,8 @@ import {replayNative} from '../../scraper/dripcapital/fixtures/nativeReplay20261
 import {createGreendotNativeBoundary} from '../../scraper/greendot/nativeBoundary.js'
 import {sourceLifecycleCleanupForbidden} from '../utils/inventoryEvidence.js'
 
-const annapurna='https://annapurnafinance.in/career-openings/',bata='https://bata.sensehq.com/careers'
+const bata='https://bata.sensehq.com/careers'
 const sources=[
- ['annapurna',options=>withAnnapurnaPublicRead({minRequestIntervalMs:0,...options},io=>io.read(annapurna,{mime:'html'}))],
  ['bata',options=>withCurrentBataRead({minRequestIntervalMs:0,...options},io=>io.read(bata,'opening'))],
  ['arya',options=>createCurrentAryaAiScraper().run(options)],
  ['drip',options=>createNativeDripCapitalScraper().run(options)],
@@ -24,15 +22,6 @@ for(const[label,run]of sources)for(const status of[200,503])for(const header of[
   calls++;return{status,url,redirected:false,headers:new Headers({'content-type':'application/octet-stream',[header]:' CHALLENGE ','retry-after':'8'}),arrayBuffer(){throw Error('unread')},body:{getReader(){opens++;throw Error('Challenge body must remain unread')},cancel(){cancels++}}}
  }}),error=>denied(error)&&error.status===status&&error.httpStatus===status&&(status!==503||error.retryDelayMs===8000))
  assert.equal(calls,1);assert.equal(opens,0);assert.equal(cancels,1)
-})
-for(const header of['cf-mitigated','x-amzn-waf-action'])test('Annapurna explicitly allowed302 cannot authorize a challenge redirect',async()=>{
- let cancelled=0
- await assert.rejects(withAnnapurnaPublicRead({minRequestIntervalMs:0,fetchImpl:async url=>({url,status:302,headers:new Headers({location:'https://hr1.to/declared',[header]:'challenge'}),body:{cancel(){cancelled++}}})},io=>io.read(annapurna,{redirect:true})),error=>denied(error)&&error.status===302)
- assert.equal(cancelled,1)
-})
-test('ordinary Annapurna302 retains the declared manual handoff',async()=>{
- const result=await withAnnapurnaPublicRead({minRequestIntervalMs:0,fetchImpl:async url=>({url,status:302,headers:new Headers({location:'https://hr1.to/declared','cf-mitigated':'not-challenge'})})},io=>io.read(annapurna,{redirect:true}))
- assert.deepEqual(result,{location:'https://hr1.to/declared'})
 })
 test('ordinary Bata200 keeps the original body and receipt hash',async()=>{
  let receipt

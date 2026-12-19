@@ -11,9 +11,8 @@ import { applyPublicJobVisibility } from '../utils/publicJobVisibility.js';
 import { artifactBytes, createResumeArtifact, readResumeArtifact } from './resumeArtifactService.js';
 import { tailoringError } from './resumeTailoringContent.js';
 import { resumeJobHash } from './resumeLatexContent.js';
-import { getCandidateEvidenceSnapshot, lockCandidateEvidenceSnapshot } from './candidateEvidenceService.js';
 
-const conflict = () => tailoringError('Your CV, source, or candidate evidence changed. Reload history and generate a current version before restoring.', 409);
+const conflict = () => tailoringError('Your CV, source resume, or saved job changed. Reload history and generate a current version before restoring.', 409);
 const transaction = (session, callback) => session ? callback(session) : mongoose.connection.transaction(callback);
 function scopeFor(user, { kind, jobId } = {}) {
   if (!['base', 'tailored'].includes(kind) || (kind === 'tailored' && !/^[a-f0-9]{24}$/i.test(String(jobId || '')))) throw tailoringError('Invalid CV history scope.', 400);
@@ -27,7 +26,7 @@ const metadata = revision => ({ id: revision._id, kind: revision.kind, jobId: re
   sequence: revision.sequence, generationId: revision.generationId || null, actor: String(revision.actor), reason: revision.reason,
   restoredFrom: revision.restoredFrom || null, createdAt: revision.createdAt, pageCount: revision.pageCount || null,
   modelVersion: revision.modelVersion || '', styleVersion: revision.styleVersion || '', legacy: !revision.generationId,
-  evidenceVersion: revision.evidenceSnapshot?.version ?? null, filename: revision.sourceSnapshot?.filename || 'resume' });
+  filename: revision.sourceSnapshot?.filename || 'resume' });
 
 async function lockOwner(userId, session) {
   const owner = await User.findOneAndUpdate({ _id: userId, deactivated: { $ne: true }, accountDeletingAt: null }, { $inc: { __v: 1 } }, { session, new: true }).select('savedJobs').lean();
@@ -66,7 +65,7 @@ async function adoptLegacy(scope, row, session) {
   const revision = (await CVRevision.create([{ _id: randomUUID(), ...scope, sequence: (history?.sequence || 0) + 1,
     generationId: artifact?._id, actor: scope.user, reason: 'legacy_import',
     sourceSnapshot: sourceSnapshot(original, { text: artifact?.facts?.sourceText }, scope.kind === 'tailored' ? publishedSource : null),
-    evidenceSnapshot: { version: null, hash: null, experiences: [], achievements: [], skills: [] }, outputSnapshot: artifact ? undefined : row.output,
+    outputSnapshot: artifact ? undefined : row.output,
     pageCount: artifact?.pageCount, modelVersion: artifact?.modelVersion, styleVersion: artifact?.styleVersion,
     createdAt: row.generatedAt || row.preparation?.generatedAt || row.updatedAt || new Date(),
   }], { session }))[0];
@@ -86,15 +85,9 @@ export async function retainLegacyCv(user, input) {
   });
 }
 
-async function verifySources(scope, expected, evidence, session, owner) {
+async function verifySources(scope, expected, session, owner) {
   const resume = await Resume.findOneAndUpdate({ _id: scope.user, user: scope.user }, { $inc: { historyFence: 1 } }, { session, new: true }).lean();
   if (!resume || resume.sha256 !== expected.sha256) throw conflict();
-  const expectedEvidence = evidence?.version === null || evidence?.version === undefined ? await getCandidateEvidenceSnapshot(scope.user, { session }) : evidence;
-  // Older saved CVs have no recorded evidence bank. They are restorable only
-  // while the bank remains untouched, rather than silently asserting new facts.
-  if ((evidence?.version === null || evidence?.version === undefined) && expectedEvidence.version !== 0) throw conflict();
-  try { await lockCandidateEvidenceSnapshot(scope.user, expectedEvidence, { session }); }
-  catch (error) { if (error.status === 409) throw conflict(); throw error; }
   if (scope.kind === 'tailored') {
     if (!owner.savedJobs?.some(id => String(id) === String(scope.job)) || resume.preparation?.generationId !== expected.baseGenerationId
       || ['queued', 'running'].includes(resume.preparation?.status)) throw conflict();
@@ -105,24 +98,24 @@ async function verifySources(scope, expected, evidence, session, owner) {
   return resume;
 }
 
-export async function publishGeneratedCv({ kind, row, lease, output, source, document, evidence, jobSnapshot }, { session: suppliedSession } = {}) {
+export async function publishGeneratedCv({ kind, row, lease, output, source, document, jobSnapshot }, { session: suppliedSession } = {}) {
   const scope = scopeFor({ _id: row.user }, { kind, jobId: row.job });
   return transaction(suppliedSession, async session => {
     const owner = await lockOwner(scope.user, session);
     const snapshot = sourceSnapshot(source, document, kind === 'tailored' ? row : null, jobSnapshot);
-    await verifySources(scope, snapshot, evidence, session, owner);
+    await verifySources(scope, snapshot, session, owner);
     let current = await currentModel(scope).findOne({ ...lease, ...(kind === 'base' ? { 'preparation.leaseUntil': { $gt: new Date() } } : { leaseUntil: { $gt: new Date() } }) }).session(session).lean();
     if (!current) throw conflict();
     current = await adoptLegacy(scope, current, session);
     const artifact = await createResumeArtifact({ user: scope.user, kind, ...(scope.job ? { job: scope.job } : {}), sourceResumeSha: snapshot.sha256,
       sourceJobHash: snapshot.jobHash, sourceBaseGenerationId: snapshot.baseGenerationId }, output, { session });
     const revision = (await CVRevision.create([{ _id: randomUUID(), ...scope, sequence: (current.historyVersion || 0) + 1,
-      generationId: artifact._id, actor: scope.user, reason: 'generated', sourceSnapshot: snapshot, evidenceSnapshot: evidence,
+      generationId: artifact._id, actor: scope.user, reason: 'generated', sourceSnapshot: snapshot,
       pageCount: artifact.pageCount, modelVersion: artifact.modelVersion, styleVersion: artifact.styleVersion,
     }], { session }))[0];
     const value = { status: 'completed', phase: 'completed', ready: false, error: '', generationId: artifact._id,
       outputResumeSha: snapshot.sha256, pageCount: artifact.pageCount, modelVersion: artifact.modelVersion, styleVersion: artifact.styleVersion,
-      generatedAt: revision.createdAt, outputEvidenceVersion: evidence.version, outputEvidenceHash: evidence.hash };
+      generatedAt: revision.createdAt };
     const outputValues = kind === 'base' ? Object.fromEntries(Object.entries(value).map(([key, val]) => [`preparation.${key}`, val]))
       : { ...value, outputFormat: 'latex-pdf', outputJobHash: snapshot.jobHash, outputBaseGenerationId: snapshot.baseGenerationId };
     const updated = await currentModel(scope).updateOne(lease, { $set: { ...outputValues, currentRevisionId: revision._id, historyVersion: revision.sequence },
@@ -137,7 +130,7 @@ export async function listCvRevisions(user, input, { before, limit = 20 } = {}) 
   if (!Number.isInteger(limit) || limit < 1 || limit > 50 || (before !== undefined && (!Number.isInteger(before) || before < 1))) throw tailoringError('Invalid history page.', 400);
   await retainLegacyCv(user, input);
   const rows = await CVRevision.find({ ...scope, deletedAt: null, ...(before ? { sequence: { $lt: before } } : {}) }).sort({ sequence: -1 }).limit(limit + 1)
-    .select('kind job sequence generationId actor reason restoredFrom createdAt pageCount modelVersion styleVersion evidenceSnapshot.version sourceSnapshot.filename').lean();
+    .select('kind job sequence generationId actor reason restoredFrom createdAt pageCount modelVersion styleVersion sourceSnapshot.filename').lean();
   const current = await currentModel(scope).findOne(currentFilter(scope)).select('currentRevisionId').lean();
   return { currentRevisionId: current?.currentRevisionId || null, items: rows.slice(0, limit).map(metadata), nextBefore: rows.length > limit ? rows[limit - 1].sequence : null };
 }
@@ -171,11 +164,11 @@ export async function getCvRevisionArtifact(user, input, id) {
 export async function compareCvRevisions(user, input, { from, to }) {
   const detail = async id => {
     const { revision, artifact } = await getCvRevisionArtifact(user, input, id);
-    return { ...metadata(revision), sourceSnapshot: revision.sourceSnapshot, evidenceSnapshot: revision.evidenceSnapshot,
+    return { ...metadata(revision), sourceSnapshot: revision.sourceSnapshot,
       latex: artifact ? artifactBytes(artifact.latex).toString('utf8') : JSON.stringify(revision.outputSnapshot, null, 2), facts: artifact?.facts || null };
   };
   const [left, right] = await Promise.all([detail(from), detail(to)]);
-  const changes = ['latex', 'sourceSnapshot', 'evidenceSnapshot', 'modelVersion', 'styleVersion', 'pageCount'].filter(field => JSON.stringify(left[field]) !== JSON.stringify(right[field])).map(field => ({ field }));
+  const changes = ['latex', 'sourceSnapshot', 'modelVersion', 'styleVersion', 'pageCount'].filter(field => JSON.stringify(left[field]) !== JSON.stringify(right[field])).map(field => ({ field }));
   return { from: left, to: right, changes };
 }
 
@@ -187,15 +180,14 @@ export async function restoreCvRevision(user, input, id, { expectedCurrentRevisi
     const previous = await revisionById(user, input, id, session);
     const current = await currentModel(scope).findOne({ ...currentFilter(scope), currentRevisionId: expectedCurrentRevisionId }).session(session).lean();
     if (!current || ['queued', 'running'].includes(currentStatus(scope, current))) throw conflict();
-    await verifySources(scope, previous.sourceSnapshot, previous.evidenceSnapshot, session, owner);
+    await verifySources(scope, previous.sourceSnapshot, session, owner);
     const artifact = await readResumeArtifact(scope.user, previous.generationId, { kind: scope.kind, job: scope.job, session });
     if (!artifact) throw tailoringError('Regenerate this older CV format before restoring it.', 409);
     const revision = (await CVRevision.create([{ ...previous, _id: randomUUID(), sequence: (current.historyVersion || 0) + 1,
       actor: scope.user, reason: 'restored', restoredFrom: previous._id, createdAt: new Date(),
     }], { session }))[0];
     const value = { status: 'completed', phase: 'completed', ready: false, error: '', generationId: artifact._id, outputResumeSha: previous.sourceSnapshot.sha256,
-      pageCount: artifact.pageCount, generatedAt: revision.createdAt, modelVersion: artifact.modelVersion, styleVersion: artifact.styleVersion,
-      outputEvidenceVersion: previous.evidenceSnapshot.version, outputEvidenceHash: previous.evidenceSnapshot.hash };
+      pageCount: artifact.pageCount, generatedAt: revision.createdAt, modelVersion: artifact.modelVersion, styleVersion: artifact.styleVersion };
     const values = scope.kind === 'base' ? Object.fromEntries(Object.entries(value).map(([key, val]) => [`preparation.${key}`, val]))
       : { ...value, outputFormat: 'latex-pdf', outputBaseGenerationId: previous.sourceSnapshot.baseGenerationId, outputJobHash: previous.sourceSnapshot.jobHash };
     const changed = await currentModel(scope).updateOne({ ...currentFilter(scope), currentRevisionId: expectedCurrentRevisionId }, {

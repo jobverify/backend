@@ -11,7 +11,6 @@ import telegramRoutes from "./routes/telegramRoutes.js";
 import scrapeRoutes from "./routes/scrapeRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import billingRoutes from "./routes/billingRoutes.js";
-import contentReportRoutes from './routes/contentReportRoutes.js';
 import { createCsrfProtection } from "./middleware/csrfProtection.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import {
@@ -46,6 +45,7 @@ import { SECURITY_DISCLOSURE } from './security/disclosurePolicy.js';
 import { createAssistantRouter } from './routes/assistantRoutes.js';
 import { socialVideoRouter } from './social/videoRoutes.js';
 import { socialPublisherRouter, socialAssetRouter } from './social/routes.js';
+import { createExecutionRunnerGuard } from './middleware/executionRunner.js';
 
 export function createApp({ isReady = () => mongoose.connection.readyState === 1, ingressLimit = 1200, assistantModel, socialAssets, socialAssetBridge = false } = {}) {
   const env = process.env;
@@ -116,6 +116,8 @@ export function createApp({ isReady = () => mongoose.connection.readyState === 1
       exposedHeaders: ["Content-Disposition"],
     }),
   );
+
+  app.use(createExecutionRunnerGuard(env));
 
   // Telegram authenticates the webhook before its route-local JSON parser runs.
   app.use("/api/integrations/telegram", telegramRoutes);
@@ -239,7 +241,6 @@ export function createApp({ isReady = () => mongoose.connection.readyState === 1
   app.use('/api/job-verifications', noStore, jobVerificationRoutes);
   app.use('/api/assistant', noStore, createAssistantRouter({ model: assistantModel }));
   app.use("/api/billing", noStore, billingRoutes);
-  app.use('/api/content-reports', noStore, contentReportRoutes);
   app.use("/api/scrape", noStore, scrapeRoutes);
   app.use("/api/admin", noStore, adminRoutes);
   app.get("/", (req, res) => {

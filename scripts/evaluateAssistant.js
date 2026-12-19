@@ -111,7 +111,7 @@ for (const item of cases) {
       assert.equal(card.href, '/jobs/' + source._id);
     }
     for (const link of [...result.sources, ...result.actions]) {
-      assert.match(link.href, /^\/(?:jobs(?:\?plans=1)?|forgot-password|profile|my-applications|alerts|contact|report-content|privacy-policy)$/);
+      assert.match(link.href, /^\/(?:jobs(?:\?plans=1)?|forgot-password|profile|my-applications|alerts|contact|privacy-policy)$/);
     }
     passed++;
     console.log('PASS ' + item.id);

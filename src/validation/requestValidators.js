@@ -10,6 +10,8 @@ import {
 import { PREFERRED_JOB_TYPES } from "../constants/preferredJobTypes.js";
 import { ACCESS_ROLES, PLAN_IDS } from "../constants/accessPlans.js";
 import { parseAdminJoinedDate } from '../services/adminUserInsights.js';
+import { sendValidationError } from '../middleware/validateRequest.js';
+import { MAX_PUBLIC_EXPERIENCE_YEARS } from '../utils/publicJobExperienceScope.js';
 import {
   DATE_POSTED_NA_VALUE,
   DATE_POSTED_OPTIONS,
@@ -28,13 +30,15 @@ import {
 const MAX_TEXT_LENGTH = 80;
 const MAX_QUERY_LENGTH = 200;
 const MAX_PROFILE_ITEMS = 20;
+const GRADUATION_YEAR_RANGE = { min: 2015, max: 2030 };
+const GRADUATION_YEAR_MESSAGE = "Graduation year must be between 2015 and 2030.";
 // The public listing currently contains more than 500 pages at its smallest
 // supported card count, so this must cover every page the UI can expose.
 const MAX_PAGE = 2000;
 const MAX_JOB_LIMIT = 1000;
 const MAX_ADMIN_LIMIT = 50;
 const MAX_ADMIN_PAGE = 500;
-const MAX_EXPERIENCE_FILTER_YEAR = 15;
+const MAX_EXPERIENCE_FILTER_YEAR = MAX_PUBLIC_EXPERIENCE_YEARS;
 const EXPERIENCE_UNSPECIFIED_VALUE = "unspecified";
 const VALID_JOB_SORTS = ["all", "latest", "oldest", "popularity", "recommended"];
 const VALID_USER_ROLES = ["user", "admin"];
@@ -487,8 +491,8 @@ export const userProfileValidation = [
   }),
   body("passingYear")
     .optional()
-    .isInt({ min: 2000, max: 2100 })
-    .withMessage("Graduation Year must be a valid four-digit year."),
+    .isInt(GRADUATION_YEAR_RANGE)
+    .withMessage(GRADUATION_YEAR_MESSAGE),
   body("preferredJobTypes")
     .optional()
     .custom((value) => validatePreferredJobTypeList(value)),
@@ -542,10 +546,17 @@ export const suggestionSubmissionValidation = [
     }),
 ];
 
-const adminScalarQueryValidation = () => query().custom((values) =>
-  Object.entries(values).every(([key, value]) => typeof value === 'string'
-    && !['.', '[', ']'].some(character => key.includes(character))))
-  .withMessage('Filters must be single text values.');
+const adminScalarQueryValidation = () => {
+  const validator = query().custom(values => Object.entries(values).every(([key, value]) =>
+    typeof value === 'string' && !['.', '[', ']'].some(character => key.includes(character))))
+    .withMessage('Filters must be single text values.');
+  return async (req, res, next) => {
+    // Express 5 reparses its read-only query getter. Validate without the
+    // write-back that throws when dependencies run in a strict ESM bundle.
+    const result = await validator.run(req, { dryRun: true });
+    return result.isEmpty() ? next() : sendValidationError(res, result);
+  };
+};
 
 const adminDaysQueryValidation = () => query('days').optional().isString().bail().isIn(['7', '30', '90'])
   .withMessage('Days must be 7, 30, or 90.');
@@ -583,8 +594,8 @@ export const adminUsersQueryValidation = [
   query('telegram').optional().isIn(['linked', 'unlinked', 'restricted']).withMessage('Telegram filter is invalid.'),
   query('branch').optional().isString().bail().customSanitizer(trimIfString).isLength({ min: 1, max: MAX_TEXT_LENGTH })
     .withMessage(`Branch must be between 1 and ${MAX_TEXT_LENGTH} characters.`),
-  query('passingYear').optional().isInt().bail().custom(value => Number.isSafeInteger(Number(value)))
-    .withMessage('Graduation year must be an integer.'),
+  query('passingYear').optional().isInt(GRADUATION_YEAR_RANGE)
+    .withMessage(GRADUATION_YEAR_MESSAGE),
   adminDateQueryValidation('joinedFrom'),
   adminDateQueryValidation('joinedTo').bail().custom((value, { req }) => !req.query.joinedFrom
     || parseAdminJoinedDate(value, true) >= parseAdminJoinedDate(req.query.joinedFrom))

@@ -1,3 +1,5 @@
+import { getExecutionRelay } from '../../../src/runtime/executionRelay.js';
+
 // No setInterval: each event runs a bounded pass. Durable records deduplicate
 // ticks; the existing MongoDB leases still protect individual queue entries.
 export async function runMaintenance({ tasks, storage, scheduledTime, now = Date.now, budgetMs = 10 * 60_000 }) {
@@ -22,7 +24,7 @@ export async function runMaintenance({ tasks, storage, scheduledTime, now = Date
   return completed;
 }
 
-export async function loadMaintenanceTasks() {
+export async function loadMaintenanceTasks(env = process.env) {
   const [outbox, channel, alerts, resumes, pipeline, plans, hiring, scheduler, social] = await Promise.all([
     import('../../../src/services/jobAlertOutboxService.js'),
     import('../../../src/services/telegramChannelService.js'),
@@ -40,7 +42,7 @@ export async function loadMaintenanceTasks() {
     { name: 'telegram-channel', run: channel.recoverTelegramChannelAlerts },
     { name: 'user-alerts', run: () => alerts.recoverQueuedJobAlerts({ maxDeliveries: 5, deadline: Date.now() + 20_000 }) },
     { name: 'resume-recovery', run: resumes.recoverTailoredResumes },
-    { name: 'pipeline-recovery', run: pipeline.reconcileActivePipeline },
+    ...(getExecutionRelay(env)?.features.has('pipeline') ? [] : [{ name: 'pipeline-recovery', run: pipeline.reconcileActivePipeline }]),
     { name: 'scraper-schedule', run: () => scheduler.scraperSchedulerEnabled() ? scheduler.tickScraperSchedule() : undefined },
     { name: 'expired-plans', run: plans.downgradeExpiredPlans, everyMinutes: 60 },
     { name: 'hiring-observation', run: hiring.captureHiringObservation, everyMinutes: 60 },

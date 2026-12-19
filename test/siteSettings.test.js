@@ -23,11 +23,11 @@ test("settings default to free mode and persist explicit on/off values", async (
     stored = { ...stored, ...update.$set };
     return { lean: async () => stored };
   });
-  assert.deepEqual(await getSiteSettings(), { billingEnabled: false, experiencedJobsEnabled: true, assistantEnabled: false });
-  assert.deepEqual(await saveSiteSettings(true, "admin-1"), { billingEnabled: true, experiencedJobsEnabled: true, assistantEnabled: false });
-  assert.deepEqual(await getSiteSettings(), { billingEnabled: true, experiencedJobsEnabled: true, assistantEnabled: false });
-  assert.deepEqual(await saveSiteSettings(false, "admin-1"), { billingEnabled: false, experiencedJobsEnabled: true, assistantEnabled: false });
-  assert.deepEqual(await getSiteSettings(), { billingEnabled: false, experiencedJobsEnabled: true, assistantEnabled: false });
+  assert.deepEqual(await getSiteSettings(), { billingEnabled: false, experiencedJobsEnabled: true, assistantEnabled: false, turnstileEnabled: true });
+  assert.deepEqual(await saveSiteSettings(true, "admin-1"), { billingEnabled: true, experiencedJobsEnabled: true, assistantEnabled: false, turnstileEnabled: true });
+  assert.deepEqual(await getSiteSettings(), { billingEnabled: true, experiencedJobsEnabled: true, assistantEnabled: false, turnstileEnabled: true });
+  assert.deepEqual(await saveSiteSettings(false, "admin-1"), { billingEnabled: false, experiencedJobsEnabled: true, assistantEnabled: false, turnstileEnabled: true });
+  assert.deepEqual(await getSiteSettings(), { billingEnabled: false, experiencedJobsEnabled: true, assistantEnabled: false, turnstileEnabled: true });
 });
 
 test("real admin routes enforce authentication, role, boolean validation, and durable changes", async (t) => {
@@ -63,7 +63,7 @@ test("real admin routes enforce authentication, role, boolean validation, and du
     const response = await fetch(base + "/api/site-settings");
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal((await response.json()).data.billingEnabled, true);
-    assert.equal((await (await fetch(base + "/filters")).json()).allowed, false);
+    assert.equal((await (await fetch(base + "/filters")).json()).allowed, true);
     assert.equal((await fetch(base + "/checkout", { method: "POST" })).status, 200);
     for (const value of [true, false]) {
       assert.equal((await update(value, undefined, 'assistantEnabled')).status, 401);
@@ -73,6 +73,13 @@ test("real admin routes enforce authentication, role, boolean validation, and du
       assert.equal(saved.status, 200);
       assert.equal((await saved.json()).data.assistantEnabled, value);
       assert.equal((await (await fetch(base + '/api/site-settings')).json()).data.assistantEnabled, value);
+    }
+    for (const value of [false, true]) {
+      assert.equal((await update(value, undefined, 'turnstileEnabled')).status, 401);
+      assert.equal((await update(value, '507f1f77bcf86cd799439012', 'turnstileEnabled')).status, 403);
+      assert.equal((await update(String(value), adminId, 'turnstileEnabled')).status, 400);
+      assert.equal((await update(value, adminId, 'turnstileEnabled')).status, 200);
+      assert.equal((await (await fetch(base + '/api/site-settings')).json()).data.turnstileEnabled, value);
     }
     assert.equal((await update(false, adminId)).status, 200);
     assert.equal((await (await fetch(base + "/api/site-settings")).json()).data.billingEnabled, false);
@@ -105,7 +112,7 @@ test('concurrent settings reads share the database request without caching later
   const first = getSiteSettings(), second = getSiteSettings(), third = getSiteSettings();
   release({ billingEnabled: true, experiencedJobsEnabled: false });
   for (const value of await Promise.all([first, second, third])) {
-    assert.deepEqual(value, { billingEnabled: true, experiencedJobsEnabled: false, assistantEnabled: false });
+    assert.deepEqual(value, { billingEnabled: true, experiencedJobsEnabled: false, assistantEnabled: false, turnstileEnabled: true });
   }
   assert.equal(read.mock.callCount(), 1);
   read.mock.mockImplementation(() => ({ lean: async () => ({ billingEnabled: false }) }));

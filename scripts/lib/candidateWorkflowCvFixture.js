@@ -4,7 +4,7 @@ import { inspectResume } from '../../src/utils/resumeFile.js';
 import { requestResumePreparation, drainResumePreparations } from '../../src/services/resumePreparationService.js';
 import { requestTailoredResume, drainTailoredResumes } from '../../src/services/resumeTailoringService.js';
 import { listCvRevisions } from '../../src/services/cvRevisionService.js';
-import { buildSourceFacts, sourceWithCandidateEvidence } from '../../src/services/resumeLatexContent.js';
+import { buildSourceFacts } from '../../src/services/resumeLatexContent.js';
 
 const processingConsent = { version: '2026-11-14', accepted: true };
 
@@ -30,7 +30,7 @@ export async function seedCandidateWorkflowCv({ userId, jobId }) {
   const existing = await Resume.findOne({ _id: userId, user: userId });
   if (!existing) await Resume.create({ _id: userId, user: userId, ...inspectResume('candidate-fixture.tex', source), data: source });
   const generate = label => async input => ({ latex: `\\documentclass[11pt]{article}\n\\begin{document}\nAsha Rao. ${label}.\n\\end{document}`,
-    pdf: pdfDocument(label), pageCount: 1, facts: buildSourceFacts(sourceWithCandidateEvidence(input.source, input.candidateEvidence)), modelVersion: 'local-browser-fixture', styleVersion: 'local-fixture' });
+    pdf: pdfDocument(label), pageCount: 1, facts: buildSourceFacts(input.source), modelVersion: 'local-browser-fixture', styleVersion: 'local-fixture' });
   for (let index = 1; index <= 2; index++) {
     await requestResumePreparation(user, { processingConsent, regenerate: true, dispatch });
     const result = await drainResumePreparations({ generate: generate(`Base revision ${index}`) });

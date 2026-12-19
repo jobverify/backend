@@ -24,6 +24,7 @@ const normalizeDatePostedList = (value) => {
 };
 
 export function normalizeProfilePreferenceFilters(input = {}) {
+  const experienceYear = String(input.experienceYear ?? '').trim();
   const sortBy = PROFILE_PREFERENCE_SORT_OPTIONS.includes(input.sortBy)
     ? input.sortBy
     : "all";
@@ -32,7 +33,7 @@ export function normalizeProfilePreferenceFilters(input = {}) {
     company: normalizeStringList(input.company),
     jobType: normalizeStringList(input.jobType),
     location: normalizeStringList(input.location),
-    experienceYear: String(input.experienceYear ?? "").trim(),
+    experienceYear: /^(?:[0-9]|10|unspecified)$/i.test(experienceYear) ? experienceYear : '',
     roleDomain: normalizeStringList(input.roleDomain),
     workArrangement: normalizeStringList(input.workArrangement),
     datePostedDays: normalizeDatePostedList(input.datePostedDays),

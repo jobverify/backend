@@ -4,6 +4,7 @@ import { applyPublicJobVisibility, withPublicCategoryFilters } from '../utils/pu
 import { PUBLIC_JOB_TYPE_EXPRESSION } from '../utils/publicJobType.js';
 import { PUBLIC_WORK_ARRANGEMENT_EXPRESSION } from '../utils/publicWorkArrangement.js';
 import { CALENDAR_POSTED_PERIODS, buildPostedDateRange } from '../utils/jobPostedDateFilter.js';
+import { MAX_PUBLIC_EXPERIENCE_YEARS } from '../utils/publicJobExperienceScope.js';
 
 // These dimensions exclude their own selections when listing alternatives.
 const DIMENSION_KEYS = new Set(['company', 'city', 'location', 'jobType', 'experienceYear',
@@ -62,7 +63,7 @@ export async function readScopedJobMetadata(query, settings, companyPipeline) {
   ], { maxTimeMS: 5000 }).exec();
   const values = field => (result[field] ?? []).map(row => row._id);
   const years = [...new Set(values('experienceYears').map(value => Number.parseInt(String(value), 10))
-    .filter(value => Number.isFinite(value) && value >= 0 && value <= 15))].sort((left, right) => left - right);
+    .filter(value => Number.isFinite(value) && value >= 0 && value <= MAX_PUBLIC_EXPERIENCE_YEARS))].sort((left, right) => left - right);
   return [
     (result.companies ?? []).map(row => row.company), values('companyNames'), values('cities'),
     values('jobTypes'), years, values('roleDomains'), values('workArrangements'),
