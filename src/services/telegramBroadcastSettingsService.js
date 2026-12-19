@@ -9,6 +9,7 @@ import { normalizeProfilePreferenceFilters } from '../utils/profilePreferenceFil
 import { ROLE_DOMAIN_OPTIONS, WORK_ARRANGEMENT_OPTIONS } from '../constants/jobFilterTaxonomy.js';
 import { DEFAULT_BROADCAST_TEMPLATE, validateBroadcastTemplate } from './telegramBroadcastTemplate.js';
 import { nextBroadcastWindowAt, validateBroadcastWindow, validatePostingWindows } from './telegramBroadcastWindow.js';
+import { isJobAbovePublicExperienceLimit } from '../utils/publicJobExperienceScope.js';
 
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 export const BROADCAST_DESTINATIONS = ['channel', 'group'];
@@ -27,6 +28,7 @@ export async function getActiveBroadcastSettings({ session } = {}) {
 }
 
 export function jobMatchesBroadcastFilters(job, cfg) {
+  if (!job || isJobAbovePublicExperienceLimit(job)) return false;
   if (cfg.matchAll) return true;
   const filters = normalizeProfilePreferenceFilters(cfg.filters);
   if (!hasSavedFilters(filters)) return false;

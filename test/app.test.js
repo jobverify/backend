@@ -63,6 +63,91 @@ test("constructing the app does not connect the database; health and API misses 
   });
 });
 
+test('the execution runner requires its relay credential and retains member authentication and CSRF', async t => {
+  const keys = ['NODE_EXECUTION_RUNNER', 'NODE_EXECUTION_SECRET', 'NODE_EXECUTION_FEATURES'];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  t.after(() => { for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; } });
+  process.env.NODE_EXECUTION_RUNNER = 'true';
+  process.env.NODE_EXECUTION_FEATURES = 'verification,auto-apply,pipeline';
+  delete process.env.NODE_EXECUTION_SECRET;
+  assert.throws(() => createApp(), /NODE_EXECUTION_SECRET/);
+  process.env.NODE_EXECUTION_SECRET = 'runner-credential-fixture-at-least-32-characters';
+  await withApp(async base => {
+    assert.equal((await fetch(`${base}/health`)).status, 200);
+    assert.equal((await fetch(`${base}/api/job-verifications`)).status, 403);
+    assert.equal((await fetch(`${base}/api/job-verifications`, { headers: { 'x-jobverify-execution-secret': 'forged' } })).status, 403);
+    const headers = { 'x-jobverify-execution-secret': process.env.NODE_EXECUTION_SECRET };
+    assert.equal((await fetch(`${base}/api/job-verifications`, { headers })).status, 401);
+    assert.equal((await fetch(`${base}/api/auth/csrf-token`, { headers })).status, 404);
+    const mutation = await fetch(`${base}/api/user/auto-apply/batches`, { method: 'POST', body: '{}', headers: { ...headers, origin: env.CORS_ORIGIN, 'content-type': 'application/json' } });
+    assert.equal(mutation.status, 403);
+    assert.match((await mutation.json()).message, /CSRF/);
+  });
+  process.env.NODE_EXECUTION_FEATURES = 'verification';
+  await withApp(async base => {
+    const headers = { 'x-jobverify-execution-secret': process.env.NODE_EXECUTION_SECRET };
+    assert.equal((await fetch(`${base}/api/user/auto-apply`, { headers })).status, 404);
+    assert.equal((await fetch(`${base}/api/admin/pipeline`, { headers })).status, 404);
+    assert.equal((await fetch(`${base}/api/job-verifications`, { headers })).status, 401);
+  });
+});
+
+test('delegated browser preflight retains requested authentication and CSRF headers', async () => {
+  const { forwardExecutionRequest } = await import('../workers/api/src/config.js');
+  await withApp(async base => {
+    const request = new Request('https://api.jobverify.test/api/job-verifications', { method: 'OPTIONS', headers: {
+      origin: env.CORS_ORIGIN, 'access-control-request-method': 'POST',
+      'access-control-request-headers': 'authorization,content-type,x-csrf-token',
+    } });
+    const response = await forwardExecutionRequest(request, { NODE_EXECUTION_ORIGIN: 'https://runner.example.test',
+      NODE_EXECUTION_SECRET: 'preflight-fixture-secret-at-least-32-characters', NODE_EXECUTION_FEATURES: 'verification' }, {
+      fetch: (url, init) => fetch(`${base}${new URL(url).pathname}`, init),
+    });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('access-control-allow-origin'), env.CORS_ORIGIN);
+    assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
+    assert.match(response.headers.get('access-control-allow-methods'), /POST/);
+    assert.match(response.headers.get('access-control-allow-headers'), /authorization,content-type,x-csrf-token/i);
+  });
+});
+
+test('retired content submission and admin review endpoints return API not found', async (t) => {
+  t.mock.method(User, 'findById', () => ({ select: async () => ({
+    _id: 'admin-1', role: 'admin', isVerified: true, sessionVersion: 0,
+  }) }));
+  t.mock.method(BlacklistedToken, 'findOne', async () => null);
+  const authorization = `Bearer ${jwt.sign({ id: 'admin-1', sessionVersion: 0 }, env.JWT_SECRET)}`;
+
+  await withApp(async (base) => {
+    const csrf = await fetch(`${base}/api/auth/csrf-token`);
+    const { token } = await csrf.json();
+    const cookie = csrf.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+    const headers = { authorization, cookie, 'x-csrf-token': token,
+      origin: env.CORS_ORIGIN, 'content-type': 'application/json' };
+    for (const [method, route] of [
+      ['POST', '/api/content-reports'],
+      ['GET', '/api/admin/content-reports'],
+      ['PUT', '/api/admin/content-reports/e7c9bd9b-71c1-4ad6-8c84-d30b74e2a64a'],
+    ]) {
+      const response = await fetch(base + route, { method, headers,
+        ...(method === 'GET' ? {} : { body: '{}' }) });
+      assert.equal(response.status, 404, `${method} ${route}`);
+      assert.deepEqual(await response.json(), { success: false, message: 'API route not found.' });
+    }
+  });
+});
+
+test('security disclosure remains publicly accessible as plain text', async () => {
+  await withApp(async (base) => {
+    for (const route of ['/security.txt', '/.well-known/security.txt']) {
+      const response = await fetch(base + route);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /text\/plain.*charset=utf-8/i);
+      assert.match(await response.text(), /Contact: mailto:jobverify.in@gmail.com/);
+    }
+  });
+});
+
 test("readiness reports unavailable while the database is disconnected", async () => {
   await withApp(async (base) => {
     const ready = await fetch(`${base}/ready`);
@@ -78,6 +163,7 @@ test("retired billing referral endpoints return the normal API not-found respons
   const authToken = jwt.sign({ id: "user-1", sessionVersion: 0 }, env.JWT_SECRET);
   const user = {
     _id: "user-1",
+    isVerified: true,
     accessRole: "free_user",
     sessionVersion: 0,
     deactivated: false,

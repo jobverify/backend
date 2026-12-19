@@ -3097,19 +3097,6 @@
     "companyDomain": "linkedin.com"
   },
   {
-    "source": "annapurnafinance",
-    "companyName": "Annapurna Finance",
-    "adapter": "script",
-    "modulePath": "../annapurnafinance/script.js",
-    "companyCareerPage": "https://annapurnafinance.in/career-openings/",
-    "atsPlatform": "official-company-careers",
-    "countryFilter": "India",
-    "paginationStrategy": "single-first-party-careers-page",
-    "extractionStrategy": "verified-resume-form-careers-page-return-empty",
-    "parser": "custom-script",
-    "normalizationProfile": "engineering-default"
-  },
-  {
     "source": "anorainstrumentation",
     "companyName": "Anora Instrumentation Private Limited",
     "adapter": "script",
@@ -18773,20 +18760,6 @@
     "companyDomain": "jyoti.co.in"
   },
   {
-    "source": "k12technoservicespvtltd",
-    "companyName": "K12 Techno Services Pvt. Ltd.",
-    "adapter": "script",
-    "modulePath": "../k12technoservicespvtltd/script.js",
-    "companyCareerPage": "https://www.orchidsinternationalschool.com/we-are-hiring",
-    "atsPlatform": "official-company-careers",
-    "countryFilter": "India",
-    "paginationStrategy": "single-first-party-hiring-page",
-    "extractionStrategy": "verified-official-homepage+verified-first-party-hiring-page+inline-role-categories+onsite-application-form",
-    "parser": "custom-script",
-    "normalizationProfile": "engineering-default",
-    "companyDomain": "orchidsinternationalschool.com"
-  },
-  {
     "source": "kaiburr",
     "companyName": "Kaiburr",
     "adapter": "script",
@@ -26131,20 +26104,6 @@
     "companyDomain": "placifytechnologies.in"
   },
   {
-    "source": "planetspark",
-    "companyName": "PlanetSpark",
-    "adapter": "script",
-    "modulePath": "../planetspark/script.js",
-    "companyCareerPage": "https://www.planetspark.in/careers",
-    "atsPlatform": "official-company-careers",
-    "countryFilter": "India",
-    "paginationStrategy": "single-public-careers-page",
-    "extractionStrategy": "verified-careers-page+public-inline-role-cards",
-    "parser": "custom-script",
-    "normalizationProfile": "engineering-default",
-    "companyDomain": "planetspark.in"
-  },
-  {
     "source": "planful",
     "companyName": "Planful",
     "officialBrandName": "Planful",
@@ -32984,20 +32943,6 @@
     "companyDomain": "talentbattle.in"
   },
   {
-    "source": "talentiseglobal",
-    "companyName": "TALENTISE GLOBAL",
-    "adapter": "script",
-    "modulePath": "../talentiseglobal/script.js",
-    "companyCareerPage": "https://talentiseglobal.com/",
-    "atsPlatform": "official-company-site-no-public-careers",
-    "countryFilter": "India",
-    "paginationStrategy": "homepage-plus-candidate-portal-and-common-careers-route-validation",
-    "extractionStrategy": "verified-homepage+verified-candidate-portal+verified-candidate-auth-surfaces+verified-missing-careers-routes-return-empty",
-    "parser": "custom-script",
-    "normalizationProfile": "engineering-default",
-    "companyDomain": "talentiseglobal.com"
-  },
-  {
     "source": "talentserve",
     "companyName": "TalentServe",
     "adapter": "script",
@@ -36021,20 +35966,6 @@
     "parser": "custom-script",
     "normalizationProfile": "engineering-default",
     "companyDomain": "vuram.com"
-  },
-  {
-    "source": "wonksknow",
-    "companyName": "Wonksknow",
-    "adapter": "script",
-    "modulePath": "../wonksknow/script.js",
-    "companyCareerPage": "https://vinterview.ai/wonksknowllc/overview",
-    "atsPlatform": "Vinterview",
-    "countryFilter": "United States",
-    "paginationStrategy": "homepage-plus-vinterview-overview-plus-detail-pages",
-    "extractionStrategy": "verified-homepage+verified-vinterview-overview+public-job-detail-pages+apply-handoff",
-    "parser": "custom-script",
-    "normalizationProfile": "engineering-default",
-    "companyDomain": "wonksknow.com"
   },
   {
     "source": "workcohol",

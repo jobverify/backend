@@ -44,7 +44,7 @@ test('billing and verification support follows current server settings', async (
     model: async () => tool('lookup_help', { topic }) });
   const result = await service.ask({ message: 'Verify this job' }, options);
   assert.match(result.reply, /not currently available/i);
-  assert.ok(result.actions.some(action => action.href === '/report-content'));
+  assert.ok(result.actions.some(action => action.href === '/contact'));
   assert.ok(!JSON.stringify(result).includes('/verify-job'));
   topic = 'billing';
   const billing = await service.ask({ message: 'What does Premium cost?' }, options);
@@ -105,18 +105,15 @@ test('untrusted model operations cannot override limits, run operators or return
   }
 });
 
-test('Premium denial and empty results are useful replies without another model request', async () => {
-  const { PremiumJobFiltersError } = await import('../src/services/jobSearchService.js');
+test('empty search results remain useful for free accounts with billing enabled', async () => {
   let calls = 0;
   const service = createAssistantService({ enabled, model: async () => { calls++; return tool('search_jobs', { query: 'Python' }); },
-    search: async () => { throw new PremiumJobFiltersError(); } });
-  const premium = await service.ask(body, { ...options, siteSettings: { billingEnabled: true } });
-  assert.equal(premium.actions[0].href, '/jobs?plans=1');
-  assert.deepEqual(premium.jobs, []);
-  assert.equal(calls, 1);
-  const empty = createAssistantService({ enabled, model: async () => tool('search_jobs', {}),
     search: async () => ({ data: [], pagination: { hasNextPage: false } }) });
-  assert.match((await empty.ask(body, options)).reply, /no current jobs/i);
+  const result = await service.ask(body, { ...options, siteSettings: { billingEnabled: true } });
+  assert.equal(result.actions[0].href, '/jobs');
+  assert.deepEqual(result.jobs, []);
+  assert.match(result.reply, /no current jobs/i);
+  assert.equal(calls, 1);
 });
 
 test('model quota and capacity failures have distinct safe retry timing', async () => {

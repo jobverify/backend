@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Job from '../src/models/Job.js';
-import { searchJobs, PremiumJobFiltersError } from '../src/services/jobSearchService.js';
+import { searchJobs } from '../src/services/jobSearchService.js';
 
 test('shared search bounds database work and retains pagination for its consumers', async t => {
   let pipeline;
@@ -25,10 +25,20 @@ test('shared search bounds database work and retains pagination for its consumer
   assert.equal(pipeline[0].$match.status, 'active');
 });
 
-test('shared search preserves Premium filtering restrictions before database access', async t => {
-  t.mock.method(Job, 'aggregate', () => { throw new Error('must not query'); });
-  await assert.rejects(searchJobs({ query: 'Python' }, { user: {}, siteSettings: { billingEnabled: true } }),
-    error => error instanceof PremiumJobFiltersError && error.feature === 'job_filters');
+test('shared search applies filters for visitors and free accounts with billing enabled', async t => {
+  let filter;
+  const job = { _id: '507f1f77bcf86cd799439011', title: 'Python Engineer', company: 'Example Corp' };
+  t.mock.method(Job, 'aggregate', pipeline => {
+    filter = pipeline[0].$match;
+    return { option() { return this; }, exec: async () => [job] };
+  });
+  for (const user of [null, { accessRole: 'free_user' }]) {
+    const result = await searchJobs({ query: 'Python', workArrangement: ['Remote'] }, { user, siteSettings: { billingEnabled: true } });
+    assert.deepEqual(result.data, [job]);
+    assert.equal(result.pagination.hasNextPage, false);
+    assert.equal(filter.status, 'active');
+    assert.match(JSON.stringify(filter), /Remote/);
+  }
 });
 
 test('shared search rejects arbitrary database operators through the canonical contract', async () => {

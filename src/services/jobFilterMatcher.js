@@ -19,10 +19,14 @@ import { PUBLIC_WORK_ARRANGEMENT_EXPRESSION, normalizePublicWorkArrangement } fr
 import { normalizePublicJobCategory } from '../utils/publicJobNormalization.js';
 import { getPublicJobTypeMatches } from '../utils/publicJobTypeLabel.js';
 import { batchYearFilter, hasBatchEligibility, matchesBatchYear, validBatchYear } from '../utils/jobBatchEligibility.js';
+import { MAX_PUBLIC_EXPERIENCE_YEARS, isJobAbovePublicExperienceLimit } from '../utils/publicJobExperienceScope.js';
 
 const MAX_REGEX_FILTER_LENGTH = 80;
 const MAX_TEXT_QUERY_LENGTH = 200;
-const MAX_EXPERIENCE_FILTER_YEAR = 15;
+const MAX_EXPERIENCE_FILTER_YEAR = MAX_PUBLIC_EXPERIENCE_YEARS;
+export const EXPERIENCE_FILTER_OPTIONS = Object.freeze(
+  Array.from({ length: MAX_EXPERIENCE_FILTER_YEAR + 1 }, (_, year) => year),
+);
 const EXPERIENCE_UNSPECIFIED_VALUE = "unspecified";
 const EXPERIENCE_TEXT_HINT_PATTERN = /(^|[^0-9.])(?:\d+(?:\.\d+)?\s*(?:(?:-|to)\s*\d+(?:\.\d+)?\s*)?(?:(?:\+|plus)\s*)?(?:years?|yrs?)\b|\d+(?:\.\d+)?\s*(?:years?|yrs?)\s*(?:and above|or above)\b|(?:at least|min(?:imum)?(?: of)?|minimum|required|preferred)\s*\d+(?:\.\d+)?\s*(?:years?|yrs?)\b|no prior experience required|no experience required|freshers? can apply|freshers?|entry[- ]level applicants are encouraged|experienced(?: professionals?)?|entry[- ]level|junior level|mid(?:-| )level|senior(?:-| )level|associate(?: level)?)/i;
 
@@ -185,6 +189,7 @@ export const hasSavedFilters = (filters = {}) => {
 };
 
 export const jobMatchesSavedFilters = ({ job, filters, userProfile = {}, now = new Date(), ignoreProfileEligibility = false }) => {
+  if (isJobAbovePublicExperienceLimit(job)) return false;
   const normalized = normalizeProfilePreferenceFilters(filters);
   if (!hasSavedFilters(normalized)) return false;
   const branch = String(userProfile.branch || "").trim().toLowerCase();

@@ -29,35 +29,6 @@ test('definition-list graduation labels retain their associated eligible years',
   }
 });
 
-test('both archived Annapurna inputs resolve batches without extracting requisition years', () => {
-  const fresher = resolveBatchEligibility(batchEligibilityInput(jobs['annapurnafinance:e22e'], { now }));
-  assert.equal(fresher.status, 'inferred');
-  assert.deepEqual(fresher.eligibleBatches, [2027]);
-  const experienced = resolveBatchEligibility(batchEligibilityInput(jobs['annapurnafinance:e22f'], { now }));
-  assert.equal(experienced.status, 'inferred');
-  assert.deepEqual(experienced.eligibleBatchRange, { maxYear: 2025 });
-  assert.deepEqual(experienced.eligibleBatches, []);
-});
-
-test('requisition metadata cannot invoke the graduation extractor', async t => {
-  t.mock.method(globalThis, 'fetch', () => assert.fail('metadata dates are not graduation constraints'));
-  for (const key of ['annapurnafinance:e22e', 'annapurnafinance:e22f']) {
-    const source = jobs[key].sourceDescription;
-    const text = cleanSourceText(source.slice(source.lastIndexOf('<dl>')));
-    const result = await extractBatchChunk({ endpoint: 'http://extractor.test' }, text, {});
-    assert.deepEqual(result.graduationYears, []);
-    assert.equal(result.graduationMaxYear, null);
-  }
-});
-
-test('an explicit graduation cohort remains authoritative beside requisition metadata', () => {
-  const job = { ...jobs['annapurnafinance:e22f'],
-    sourceDescription: jobs['annapurnafinance:e22f'].sourceDescription + '<p>Only the 2024 graduation batch is eligible.</p>' };
-  const result = resolveBatchEligibility(batchEligibilityInput(job, { now }));
-  assert.equal(result.status, 'explicit');
-  assert.deepEqual(result.eligibleBatches, [2024]);
-});
-
 test('optional cohort fields and educational preference headings cannot restrict mandatory eligibility', () => {
   for (const fields of [{ preferredQualification: '2024 graduation batch.' },
     { sourceDescription: 'Preferred educational qualifications:\n2024 graduates.' },

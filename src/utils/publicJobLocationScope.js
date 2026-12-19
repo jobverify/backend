@@ -8,6 +8,7 @@ import { buildAggregateHiringSignalFilter } from "./jobListingEvidence.js";
 import { buildExcludedJobTitleFilter } from "./jobTitleEligibility.js";
 import { buildMissingSourceDescriptionFilter } from "./jobSourceContent.js";
 import { CANONICAL_CITIES } from "../../scraper-support/utils/cities.js";
+import { buildHighExperienceJobFilter } from './publicJobExperienceScope.js';
 import {
   buildPublishableJobPostedAtCutoff,
   normalizeLifecycleDate,
@@ -304,7 +305,7 @@ export const buildPublicJobLifecycleDateScope = (
 
 export const buildPublicJobLocationScope = (now = new Date(), options = {}) => ({
   isPublicIndia: true,
-  $nor: [buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter()],
+  $nor: [buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter(), buildHighExperienceJobFilter()],
   ...buildPublicJobLifecycleDateScope(now, options),
 });
 
@@ -315,5 +316,5 @@ export const applyPublicJobLocationScope = (
 ) => ({
   ...filters,
   ...buildPublicJobLocationScope(now, options),
-  $nor: [...(filters.$nor || []), buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter()],
+  $nor: [...(filters.$nor || []), buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter(), buildHighExperienceJobFilter()],
 });

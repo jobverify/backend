@@ -26,8 +26,6 @@ const schema = new Schema({
     processingConsentVersion: String, processingConsentAcceptedAt: Date,
     generationId: String, outputResumeSha: String, pageCount: Number, generatedAt: Date,
     modelVersion: String, styleVersion: String,
-    sourceEvidenceVersion: Number, sourceEvidenceHash: String,
-    outputEvidenceVersion: Number, outputEvidenceHash: String,
   },
 }, { timestamps: true });
 

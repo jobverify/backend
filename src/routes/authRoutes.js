@@ -21,6 +21,7 @@ import {
 } from "../controllers/authController.js";
 import { protect, protectLogout } from "../middleware/authMiddleware.js";
 import { validateRequest } from "../middleware/validateRequest.js";
+import { getSiteSettings } from "../services/siteSettingsService.js";
 import { requireTurnstileCaptcha } from "../middleware/turnstileCaptcha.js";
 import { createApiRateLimitHandler, createRateLimiter } from "../utils/rateLimit.js";
 import { hashOpaqueToken, normalizeEmailAddress } from "../utils/authSecurity.js";
@@ -116,7 +117,7 @@ router.get("/csrf-token", getCsrfToken);
 router.get('/apple/config', getAppleConfiguration);
 router.post('/apple/challenge', loginLimiter, createAppleChallenge);
 router.post('/apple', loginLimiter, authenticateWithApple);
-router.post("/register", registerLimiter, registerValidation, validateRequest, register);
+router.post("/register", registerLimiter, registerValidation, validateRequest, requireTurnstileCaptcha({ getSettings: getSiteSettings }), register);
 router.post(
   "/google",
   loginLimiter,
@@ -129,7 +130,7 @@ router.post(
   loginLimiter,
   loginValidation,
   validateRequest,
-  requireTurnstileCaptcha(),
+  requireTurnstileCaptcha({ getSettings: getSiteSettings }),
   loginAccountLimiter,
   login,
 );

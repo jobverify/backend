@@ -139,18 +139,6 @@ test('source repairs reject active work, edited source, unverified pages and gen
   assert.equal(buildClassificationReviewSourceRepair(job, labelled, { now }), null)
 })
 
-test('PlanetSpark source repair replaces unrelated experience with the identified role card', () => {
-  const job = sourceJob({ source: 'planetspark', company: 'PlanetSpark', title: 'Inside Sales Associate || Fresher Hiring ||',
-    sourceUrl: 'https://www.planetspark.in/careers',
-    requisitionId: 'planetspark-inside-sales-associate-fresher-hiring-gurgaon-haryana-india' })
-  const response = { status: 200, url: job.sourceUrl, html: `<h1>We're hiring for these roles</h1>
-    <div><h4>${job.title}</h4><p>location_on Gurgaon, Haryana</p><p>calendar_today 0 to 3 yrs</p><a>View &amp; Apply</a></div>` }
-  const operation = buildClassificationReviewSourceRepair(job, response, { now })
-  assert.equal(operation.proposedJobType, 'Full-time Fresher')
-  assert.match(operation.update.$set.sourceDescription, /Experience: 0 to 3 yrs/)
-  assert.equal(operation.update.$set.postClassification.status, 'pending')
-})
-
 test('source repair previews, caches shared page reads, rejects concurrent edits and queues changed jobs in Mongo', async t => {
   const mongo = await MongoMemoryServer.create({ binary: { version: '8.2.6',
     downloadDir: fileURLToPath(new URL('../.cache/mongodb-binaries/', import.meta.url)) } })

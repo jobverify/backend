@@ -21,6 +21,7 @@ import { refreshJobBatchEligibility } from './lib/batchEligibilityPhase.js'
 import { loadPipelineProcessingOptions } from '../src/pipeline/jobScope.js'
 import { stageOutcome, describeStageCompletion } from '../src/pipeline/policy.js'
 import { isFatalProcessingError } from '../src/pipeline/processingErrors.js'
+import { finalizeClassificationExperience } from '../src/services/classifiedJobExperienceCleanup.js'
 
 export async function classifySavedJobs({ model = Job, worker, now = () => new Date(),
   mode = 'shadow', shard = 0, shardCount = 1, budgetSeconds = 18000, concurrency = 1, signal, jobFilter = {}, reprocessCompleted = false,
@@ -218,7 +219,10 @@ export async function classifyJobsWithBatches(options = {}) {
     extractorFactory: options.extractorFactory,
     onResult: options.onResult, onProgress: batch => options.onProgress?.({ ...summary, batchEligibility: batch }),
   })
-  return { ...summary, batchEligibility, elapsedSeconds: (Date.now() - began) / 1000 }
+  const result = { ...summary, batchEligibility, elapsedSeconds: (Date.now() - began) / 1000 }
+  // Sharded runs finalize once in the aggregate report, after every worker exits.
+  return (options.shardCount ?? 1) === 1 && !options.signal?.aborted
+    ? finalizeClassificationExperience(result, options) : result
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -11,7 +11,6 @@ import TailoredResume from '../src/models/TailoredResume.js';
 import { inspectResume } from '../src/utils/resumeFile.js';
 import { requestResumePreparation, drainResumePreparations } from '../src/services/resumePreparationService.js';
 import { requestTailoredResume, drainTailoredResumes } from '../src/services/resumeTailoringService.js';
-import { getCandidateEvidenceSnapshot, mutateCandidateEvidence } from '../src/services/candidateEvidenceService.js';
 import { createResumeArtifact } from '../src/services/resumeArtifactService.js';
 import { uploadResume } from '../src/controllers/resumeController.js';
 
@@ -60,7 +59,7 @@ test('CV revisions retain immutable documents, scope history and restore atomica
   assert.match(comparison.from.latex, /First version/);
   assert.match(comparison.to.latex, /Second version/);
   assert.equal(comparison.from.sourceSnapshot.filename, 'original.tex');
-  assert.equal(comparison.from.evidenceSnapshot.version, 0);
+  assert.equal(comparison.from.evidenceSnapshot, undefined);
   assert.ok(comparison.changes.some(change => change.field === 'latex'));
   const beforeFailure = base.currentRevisionId;
   await requestResumePreparation(user, { processingConsent, regenerate: true, dispatch });
@@ -81,7 +80,7 @@ test('CV revisions retain immutable documents, scope history and restore atomica
     const session = await mongoose.startSession();
     try {
       await assert.rejects(session.withTransaction(async () => {
-        await history.publishGeneratedCv({ kind: 'base', row, source: row, document: { text: 'The original extracted source.' }, evidence: await getCandidateEvidenceSnapshot(id), output: generated('must roll back'),
+        await history.publishGeneratedCv({ kind: 'base', row, source: row, document: { text: 'The original extracted source.' }, output: generated('must roll back'),
           lease: { _id: id, user: id, 'preparation.revision': row.preparation.revision, 'preparation.status': 'running', 'preparation.leaseOwner': leaseOwner } }, { session });
         throw Error('abort generated publication');
       }), /abort generated publication/);
@@ -118,35 +117,14 @@ test('CV revisions retain immutable documents, scope history and restore atomica
   assert.equal((await history.listCvRevisions(user, tailoredScope)).items.length, 3);
   await t.test('a job that ages out of public visibility cannot restore its old tailored revision', async st => {
     const current = await history.listCvRevisions(user, tailoredScope);
-    st.mock.timers.enable({ apis: ['Date'], now: Date.now() + 40 * 86400000 });
+    st.mock.timers.enable({ apis: ['Date'], now: Date.now() + 120 * 86400000 });
     await assert.rejects(history.restoreCvRevision(user, tailoredScope, tailored.items[1].id, { expectedCurrentRevisionId: current.currentRevisionId }), { statusCode: 409 });
   });
   await Job.deleteOne({ _id: jobId });
   assert.equal((await history.listCvRevisions(user, tailoredScope)).items.length, 3, 'history survives job deletion');
   assert.match((await history.getCvRevisionArtifact(user, tailoredScope, tailored.items[1].id)).artifact.pdf.buffer.toString(), /Tailored one/);
   await assert.rejects(history.restoreCvRevision(user, tailoredScope, tailored.items[1].id, { expectedCurrentRevisionId: (await history.listCvRevisions(user, tailoredScope)).currentRevisionId }), { statusCode: 409 });
-  await t.test('evidence edits invalidate in-flight output and old restores while preserving downloadable history', async () => {
-    const previous = await history.listCvRevisions(user, baseScope);
-    const artifactCount = await ResumeArtifact.countDocuments({ user: id });
-    await requestResumePreparation(user, { processingConsent, regenerate: true, dispatch });
-    const result = await drainResumePreparations({ generate: async input => {
-      assert.equal(input.candidateEvidence.version, 0);
-      await mutateCandidateEvidence(id, { collection: 'achievements', action: 'create', body: { version: 0, claim: 'Reduced latency by 25%', skills: ['Redis'] } });
-      return generated('outdated evidence');
-    } });
-    assert.deepEqual(result, { attempted: 1, completed: 0, failed: 1 });
-    assert.equal(await ResumeArtifact.countDocuments({ user: id }), artifactCount);
-    assert.equal((await history.listCvRevisions(user, baseScope)).currentRevisionId, previous.currentRevisionId);
-    await assert.rejects(history.restoreCvRevision(user, baseScope, previous.items[1].id, { expectedCurrentRevisionId: previous.currentRevisionId }), { statusCode: 409 });
-    assert.ok((await history.getCvRevisionArtifact(user, baseScope, previous.items[1].id)).artifact);
-    await requestResumePreparation(user, { processingConsent, regenerate: true, dispatch });
-    await drainResumePreparations({ generate: async input => { assert.equal(input.candidateEvidence.version, 1); assert.equal(input.candidateEvidence.achievements[0].claim, 'Reduced latency by 25%'); return generated('current evidence'); } });
-    const latest = await history.listCvRevisions(user, baseScope);
-    const snapshot = await CVRevision.findById(latest.currentRevisionId).lean();
-    assert.equal(snapshot.evidenceSnapshot.version, 1);
-    assert.deepEqual(snapshot.evidenceSnapshot.skills, ['Redis']);
-  });
-  await t.test('legacy current artifacts are adopted once and cannot restore across unknown changed evidence', async () => {
+  await t.test('legacy current artifacts are adopted once and restore only against the original uploaded source', async () => {
     const legacyUser = { _id: other };
     const file = inspectResume('legacy.tex', source);
     const artifact = await createResumeArtifact({ user: other, kind: 'base', sourceResumeSha: file.sha256 }, generated('legacy base'));
@@ -158,8 +136,8 @@ test('CV revisions retain immutable documents, scope history and restore atomica
     assert.ok((await history.getCvRevisionArtifact(legacyUser, baseScope, left.items[0].id)).artifact);
     const restoredLegacy = await history.restoreCvRevision(legacyUser, baseScope, left.items[0].id, { expectedCurrentRevisionId: left.currentRevisionId });
     const { getBaseResumeArtifact } = await import('../src/services/resumePreparationService.js');
-    assert.ok((await getBaseResumeArtifact(legacyUser)).artifact, 'restored legacy with an unchanged empty bank stays usable');
-    await mutateCandidateEvidence(other, { collection: 'achievements', action: 'create', body: { version: 0, claim: 'New confirmed evidence', skills: ['SQL'] } });
+    assert.ok((await getBaseResumeArtifact(legacyUser)).artifact, 'restored legacy documents stay usable with their original source');
+    await Resume.updateOne({ _id: other }, { $set: { sha256: 'c'.repeat(64) } });
     await assert.rejects(history.restoreCvRevision(legacyUser, baseScope, left.items[0].id, { expectedCurrentRevisionId: restoredLegacy.id }), { statusCode: 409 });
   });
   await t.test('legacy tailoring archives the published artifact source rather than a newer queued request', async () => {

@@ -4,12 +4,13 @@ import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { PDFDocument } from 'pdf-lib';
 import Resume from '../src/models/Resume.js';
 import User from '../src/models/User.js';
 import ResumeArtifact from '../src/models/ResumeArtifact.js';
 import { requestResumePreparation, drainResumePreparations } from '../src/services/resumePreparationService.js';
 import { MAX_RESUME_BYTES } from '../src/utils/resumeFile.js';
-import { mutateCandidateEvidence } from '../src/services/candidateEvidenceService.js';
+import { inspectResumePdf } from '../resume-tailoring/latexCompiler.js';
 
 test('private resumes round-trip through HTTP and MongoDB without changing document bytes', { timeout: 90000 }, async t => {
   process.env.MONGOMS_RUNTIME_DOWNLOAD = 'false';
@@ -30,7 +31,7 @@ test('private resumes round-trip through HTTP and MongoDB without changing docum
   await mongoose.connect(mongo.getUri(), { dbName: 'resume_storage_test' });
   const user = new mongoose.Types.ObjectId();
   const other = new mongoose.Types.ObjectId();
-  await User.collection.insertMany([{ _id: user, email: 'resume@example.test', role: 'user', sessionVersion: 0, resumeFeaturesAllowed: true }, { _id: other, email: 'other@example.test', role: 'user', sessionVersion: 0, resumeFeaturesAllowed: true }]);
+  await User.collection.insertMany([{ _id: user, email: 'resume@example.test', role: 'user', isVerified: true, sessionVersion: 0, resumeFeaturesAllowed: true }, { _id: other, email: 'other@example.test', role: 'user', isVerified: true, sessionVersion: 0, resumeFeaturesAllowed: true }]);
   const { createApp } = await import('../src/app.js');
   server = createApp().listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
@@ -84,7 +85,15 @@ test('private resumes round-trip through HTTP and MongoDB without changing docum
   assert.equal(replacement.status, 200);
   assert.equal(await Resume.countDocuments({ user }), 1);
   assert.deepEqual(Buffer.from(await (await request('/api/user/resume/download')).arrayBuffer()), latex);
-  const generatedPdf = Buffer.from('%PDF-1.7\nAsha Rao prepared resume\n%%EOF');
+  const generatedDocument = await PDFDocument.create();
+  generatedDocument.addPage([612, 792]).drawText('Asha Rao prepared resume', { x: 48, y: 740, size: 12 });
+  const generatedPdf = Buffer.from(await generatedDocument.save());
+  async function assertGeneratedPdf(response) {
+    assert.equal(response.status, 200);
+    const document = await inspectResumePdf(Buffer.from(await response.arrayBuffer()));
+    assert.equal(document.pageCount, 1);
+    assert.match(document.text, /Asha Rao prepared resume/);
+  }
   await requestResumePreparation({ _id: user }, { processingConsent: { version: '2026-11-14', accepted: true }, dispatch: async () => {} });
   assert.deepEqual(await drainResumePreparations({ generate: async () => ({ latex: latex.toString(), pdf: generatedPdf, pageCount: 1 }) }), { attempted: 1, completed: 1, failed: 0 });
   const prepared = await request('/api/user/resume/prepare', { method: 'POST', type: 'application/json', body: JSON.stringify({ processingConsent: { version: '2026-11-14', accepted: true } }) });
@@ -99,10 +108,12 @@ test('private resumes round-trip through HTTP and MongoDB without changing docum
   const inline = await request('/api/user/resume/base');
   assert.equal(inline.status, 200); assert.equal(inline.headers.get('content-type'), 'application/pdf');
   assert.equal(inline.headers.get('cache-control'), 'no-store'); assert.match(inline.headers.get('content-disposition'), /inline/);
-  assert.deepEqual(Buffer.from(await inline.arrayBuffer()), generatedPdf);
+  await assertGeneratedPdf(inline);
   const generatedTex = await request('/api/user/resume/base/download?format=tex');
   assert.equal(generatedTex.status, 200); assert.match(generatedTex.headers.get('content-disposition'), /attachment/);
-  assert.deepEqual(Buffer.from(await generatedTex.arrayBuffer()), latex);
+  const exportedTex = await generatedTex.text();
+  assert.match(exportedTex, /^% Jobverify provenance: /);
+  assert.equal(exportedTex.slice(exportedTex.indexOf('\n') + 1), latex.toString());
   assert.equal((await request('/api/user/resume/base?format=json')).status, 400);
   assert.equal((await request('/api/user/resume/base', { owner: other })).status, 404);
   assert.equal((await request('/api/user/resume/base', { owner: null })).status, 401);
@@ -117,7 +128,7 @@ test('private resumes round-trip through HTTP and MongoDB without changing docum
   assert.equal((await request('/api/user/resume/revisions?limit=999')).status, 400);
   assert.equal((await request(`/api/user/resume/revisions/${earlierId}/download`, { owner: other })).status, 404);
   assert.equal((await request(`/api/user/resume/revisions/${earlierId}/download`, { owner: null })).status, 401);
-  assert.deepEqual(Buffer.from(await (await request(`/api/user/resume/revisions/${earlierId}/download`)).arrayBuffer()), generatedPdf);
+  await assertGeneratedPdf(await request(`/api/user/resume/revisions/${earlierId}/download`));
   const comparison = await request(`/api/user/resume/revisions/compare?from=${earlierId}&to=${history.currentRevisionId}`);
   assert.equal(comparison.status, 200);
   assert.ok((await comparison.json()).data.changes.some(change => change.field === 'latex'));
@@ -128,13 +139,12 @@ test('private resumes round-trip through HTTP and MongoDB without changing docum
   assert.notEqual((await restored.json()).data.id, earlierId);
   assert.equal((await request(`/api/user/resume/revisions/${earlierId}/restore`, restore)).status, 409, 'stale pointer cannot overwrite a restore');
   assert.equal((await (await request('/api/user/resume/revisions')).json()).data.items.length, 3);
-  await mutateCandidateEvidence(user, { collection: 'achievements', action: 'create', body: { version: 0, claim: 'Improved an application with Redis', skills: ['Redis'] } });
-  const identicalAfterEdit = await request(undefined, { method: 'PUT', body: latex, filename: 'resume.tex' });
-  assert.equal(identicalAfterEdit.status, 200);
-  assert.equal((await identicalAfterEdit.json()).data.preparation.stale, true, 'identical upload cannot hide changed candidate evidence');
+  const identicalAfterRestore = await request(undefined, { method: 'PUT', body: latex, filename: 'resume.tex' });
+  assert.equal(identicalAfterRestore.status, 200);
+  assert.equal((await identicalAfterRestore.json()).data.preparation.stale, false, 'identical upload retains the restored document for its unchanged source');
   const replacementAfterHistory = Buffer.from('\\documentclass{article}\n\\begin{document}Asha Rao. A different uploaded source with confirmed React experience.\\end{document}');
   assert.equal((await request(undefined, { method: 'PUT', body: replacementAfterHistory, filename: 'new-source.tex' })).status, 200);
-  assert.deepEqual(Buffer.from(await (await request(`/api/user/resume/revisions/${earlierId}/download`)).arrayBuffer()), generatedPdf, 'source replacement retains historical documents');
+  await assertGeneratedPdf(await request(`/api/user/resume/revisions/${earlierId}/download`));
   assert.equal((await (await request('/api/user/resume/revisions')).json()).data.items.length, 3);
   assert.equal((await request(undefined, { method: 'DELETE' })).status, 200);
   assert.equal((await (await request()).json()).data, null);

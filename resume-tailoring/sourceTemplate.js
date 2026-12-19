@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import PDFDocument from 'pdfkit';
 import { create as createFont } from 'fontkit';
-import { buildSourceFacts, sourceWithCandidateEvidence, validateLatexSource } from '../src/services/resumeLatexContent.js';
+import { buildSourceFacts, validateLatexSource } from '../src/services/resumeLatexContent.js';
 import { MAX_RESUME_TEXT_BYTES } from '../src/services/resumeTailoringContent.js';
 import { normalizeResumeLinks } from '../src/services/resumeSource.js';
 import { remainingBudget } from './resumeBudget.js';
@@ -89,7 +89,7 @@ function latexDocument(rows) {
 }
 
 export function buildSourceTemplate(input) {
-  const source = sourceWithCandidateEvidence(input.source, input.candidateEvidence);
+  const source = input.source;
   const text = clean(source?.text);
   if (text.length < 40 || !supportedScripts.test(text) || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text)) throw resumeFailure('source_invalid', { statusCode: 422 });
   if (Buffer.byteLength(text) > MAX_RESUME_TEXT_BYTES) throw resumeFailure('input_too_large', { statusCode: 422 });

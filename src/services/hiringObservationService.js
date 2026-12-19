@@ -5,22 +5,30 @@ import { getSiteSettings } from './siteSettingsService.js';
 import { PUBLIC_JOB_TYPE_EXPRESSION } from '../utils/publicJobType.js';
 import { PUBLIC_WORK_ARRANGEMENT_EXPRESSION } from '../utils/publicWorkArrangement.js';
 import { applyPublicJobVisibility } from '../utils/publicJobVisibility.js';
+import { buildJobFilterConditions, EXPERIENCE_FILTER_OPTIONS } from './jobFilterMatcher.js';
 
-export const OBSERVATION_VERSION = 3;
+export const OBSERVATION_VERSION = 4;
 export const observationScope = settings => `india-v${OBSERVATION_VERSION}-${settings?.experiencedJobsEnabled === false ? 'early-career' : 'all-types'}`;
 export const indiaDay = date => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 const label = field => ({ $trim: { input: { $ifNull: [field === 'jobType' ? '$_snapshotJobType'
   : field === 'workArrangement' ? '$_snapshotWorkArrangement' : '$' + field, ''] } } });
-const ranking = field => [
+const ranking = (field, limit = 10) => [
   { $group: { _id: { $toLower: label(field) }, label: { $first: label(field) }, count: { $sum: 1 } } },
   { $sort: { count: -1, label: 1 } },
-  { $limit: 10 },
+  ...(limit ? [{ $limit: limit }] : []),
   { $project: { _id: 0, label: { $cond: [{ $eq: ['$label', ''] }, 'Not specified', '$label'] }, count: 1 } },
 ];
 const recordedSkills = [{ $project: { names: { $filter: {
   input: { $map: { input: { $ifNull: ['$jobSkills', []] }, as: 'skill', in: { $trim: { input: { $ifNull: ['$$skill.canonicalName', ''] } } } } },
   as: 'name', cond: { $ne: ['$$name', ''] },
 } } } }];
+const experienceOptions = [
+  ...EXPERIENCE_FILTER_OPTIONS.map(year => ({ value: String(year), label: `${year} ${year === 1 ? 'year' : 'years'}` })),
+  { value: 'unspecified', label: 'No experience specified' },
+];
+const experienceFacets = Object.fromEntries(experienceOptions.map(({ value }) => [`experience_${value}`, [
+  { $match: buildJobFilterConditions({ experienceYear: value }) }, { $count: 'count' },
+]]));
 export async function readHiringSnapshot(settings = {}, now = new Date()) {
   const dayMs = 86400000;
   const firstDay = new Date(`${indiaDay(now)}T00:00:00+05:30`).getTime() - 89 * dayMs;
@@ -33,7 +41,8 @@ export async function readHiringSnapshot(settings = {}, now = new Date()) {
       totals: [{ $count: 'count' }],
       companyTotals: [{ $group: { _id: { $toLower: label('company') } } }, { $match: { _id: { $ne: '' } } }, { $count: 'count' }],
       companies: ranking('company'), locations: ranking('city'), jobTypes: ranking('jobType'),
-      roles: ranking('primaryRoleDomain'), arrangements: ranking('workArrangement'),
+      roles: ranking('primaryRoleDomain', null), arrangements: ranking('workArrangement'),
+      ...experienceFacets,
       skillCoverage: [...recordedSkills, { $match: { 'names.0': { $exists: true } } }, { $count: 'count' }],
       skills: [
         ...recordedSkills,
@@ -55,11 +64,14 @@ export async function readHiringSnapshot(settings = {}, now = new Date()) {
     } },
   ], { maxTimeMS: 15000 }).exec();
   const dailyCounts = new Map((result?.daily ?? []).map(row => [row._id, row]));
+  const experience = experienceOptions
+    .map(option => ({ ...option, count: result?.[`experience_${option.value}`]?.[0]?.count ?? 0 }))
+    .filter(row => row.count > 0);
   return {
     generatedAt: now.toISOString(), scope: observationScope(settings),
     totalJobs: result?.totals?.[0]?.count ?? 0, totalCompanies: result?.companyTotals?.[0]?.count ?? 0,
     companies: result?.companies ?? [], locations: result?.locations ?? [], jobTypes: result?.jobTypes ?? [],
-    roles: result?.roles ?? [], arrangements: result?.arrangements ?? [], skills: result?.skills ?? [],
+    roles: result?.roles ?? [], experience, arrangements: result?.arrangements ?? [], skills: result?.skills ?? [],
     skillCoverage: result?.skillCoverage?.[0]?.count ?? 0,
     daily: Array.from({ length: 90 }, (_, index) => {
       const date = indiaDay(new Date(firstDay + index * dayMs));

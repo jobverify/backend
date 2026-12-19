@@ -12,7 +12,6 @@ import { getAdminTelegramAlerts, saveAdminTelegramAlerts, previewAdminTelegramAl
 import { getPipelineStatus, savePipelineConfiguration, getPipelineCapabilities, triggerPipeline, getPipelineRuns, getPipelineRun, getPipelineLog, downloadPipeline, retiredPipelineControl, stopPipeline, stopAllPipelines } from '../controllers/pipelineController.js';
 import { getUserSuggestions, resolveUserSuggestion, deleteUserSuggestion } from "../controllers/userSuggestionController.js";
 import { purgeScraperJobs } from "../controllers/scraperMaintenanceController.js";
-import { contentReportHandlers } from '../controllers/contentReportController.js';
 import {
   getDashboardStats,
   getClickTimeSeries,
@@ -84,8 +83,6 @@ router.use(protect);
 router.use(authorize("admin"));
 router.use(adminSocialRouter);
 router.get('/whatsapp-digest', getAdminWhatsAppDigest);
-router.get('/content-reports', contentReportHandlers.list);
-router.put('/content-reports/:reference', contentReportHandlers.review);
 router.put("/site-settings", updateSiteSettings);
 router.get('/telegram-alerts', getAdminTelegramAlerts);
 router.get('/telegram-alerts/logs', getAdminTelegramAlertLogs);

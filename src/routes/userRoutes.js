@@ -23,7 +23,6 @@ import { createRateLimiter } from "../utils/rateLimit.js";
 import autoApplyRoutes from './autoApplyRoutes.js';
 import resumeRoutes from './resumeRoutes.js';
 import tailoredResumeRoutes from './tailoredResumeRoutes.js';
-import candidateEvidenceRoutes from './candidateEvidenceRoutes.js';
 import applicationStageRoutes from './applicationStageRoutes.js';
 import {
   mongoIdParamValidation,
@@ -48,7 +47,6 @@ const router = express.Router();
 router.use('/auto-apply', autoApplyRoutes);
 router.use('/resume', resumeRoutes);
 router.use('/tailored-resumes', tailoredResumeRoutes);
-router.use('/candidate-evidence', candidateEvidenceRoutes);
 router.use(applicationStageRoutes);
 
 router

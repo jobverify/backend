@@ -446,7 +446,7 @@ export const createTelegramAlertLink = async (req, res) => {
       return res.status(403).json({
         code: 403,
         success: false,
-        message: "Telegram alerts require an active semester or yearly plan.",
+        message: "Telegram alerts require an active paid plan.",
       });
     }
 
@@ -534,7 +534,7 @@ export const updateTelegramAlertSettings = async (req, res) => {
       return res.status(403).json({
         code: 403,
         success: false,
-        message: "Telegram alerts require an active semester or yearly plan.",
+        message: "Telegram alerts require an active paid plan.",
       });
     }
 
