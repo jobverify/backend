@@ -10,6 +10,7 @@ import SiteSettings from '../src/models/SiteSettings.js';
 process.env.JWT_SECRET ||= 'related-jobs-tests-only-secret';
 const { default: jobRoutes } = await import('../src/routes/jobRoutes.js');
 import { getPublishingBuildFeed } from '../src/controllers/publishingController.js';
+import { getRelatedJobs } from '../src/controllers/relatedJobController.js';
 
 const seedId = '665f47f5f65f3f4d2e1d1001';
 const response = () => ({ statusCode: 200, headers: {}, set(key, value) { this.headers[key] = value; return this; },
@@ -21,6 +22,12 @@ test('related public jobs and publishing dates use the real public inventory', {
   t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
   await mongo.start();
   await mongoose.connect(mongo.getUri());
+  await Job.collection.createIndexes([
+    { key: { status: 1, isPublicIndia: 1, companyKey: 1, sortDate: -1, _id: -1 } },
+    { key: { status: 1, company: 1 } },
+    { key: { status: 1, primaryRoleDomain: 1 } },
+    { key: { status: 1, skillIds: 1 } },
+  ]);
   const now = new Date();
   const postedAt = new Date(now.getTime() - 86400000);
   const record = (suffix, patch = {}) => ({
@@ -56,6 +63,29 @@ test('related public jobs and publishing dates use the real public inventory', {
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const url = 'http://127.0.0.1:' + server.address().port;
 
+  await t.test('related queries avoid multiplanner timeouts using selective indexes', async () => {
+    // Reproduce the deployed database failure at the driver boundary: planning
+    // an unhinted similarity query exhausts its time limit before returning rows.
+    const originalFind = Job.collection.find;
+    Job.collection.find = function(filter, options) {
+      if (!options?.hint) {
+        const error = new Error('error while multiplanner was selecting best plan :: operation exceeded time limit');
+        error.code = 50;
+        throw error;
+      }
+      return originalFind.call(this, filter, options);
+    };
+    try {
+      const res = response();
+      let failure;
+      await getRelatedJobs({ params: { id: seedId }, siteSettings: {} }, res, error => { failure = error; });
+      assert.equal(failure, undefined, 'recommendations must not invoke unbounded query plan selection');
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.data.sameCompany.length, 3);
+      assert.equal(res.body.data.similar.length, 2);
+    } finally { Job.collection.find = originalFind; }
+  });
+
   await t.test('public related endpoint returns bounded relevant jobs without private source data', async () => {
     const result = await fetch(url + '/api/jobs/' + seedId + '/related');
     assert.equal(result.status, 200);
@@ -85,6 +115,22 @@ test('related public jobs and publishing dates use the real public inventory', {
     assert.ok([...body.data.sameCompany, ...body.data.similar].every(row => row.jobType !== 'Full-time Experienced'));
     assert.equal((await fetch(url + '/api/jobs/665f47f5f65f3f4d2e1d1006/related')).status, 404);
     } finally { await SiteSettings.updateOne({ _id: 'global' }, { $set: { experiencedJobsEnabled: true } }); }
+  });
+
+  await t.test('domain and skill matches merge in latest order without duplicate or private fields', async () => {
+    const fixtures = [
+      record('6001', { company: 'Domain Only', companyKey: 'domain only', skillIds: [], sortDate: new Date(+now - 1000) }),
+      record('6002', { company: 'Skill Only', companyKey: 'skill only', primaryRoleDomain: 'Other', sortDate: new Date(+now - 2000) }),
+      record('6003', { company: 'Both', companyKey: 'both', sortDate: new Date(+now - 3000) }),
+    ];
+    await Job.collection.insertMany(fixtures);
+    try {
+      const result = await fetch(url + '/api/jobs/' + seedId + '/related');
+      assert.equal(result.status, 200);
+      const { data } = await result.json();
+      assert.deepEqual(data.similar.map(card => card.company), ['Domain Only', 'Skill Only', 'Both']);
+      assert.ok(data.similar.every(card => !('sortDate' in card) && !('skillIds' in card)));
+    } finally { await Job.deleteMany({ _id: { $in: fixtures.map(job => job._id) } }); }
   });
 
   await t.test('compact recommendations preserve source and profile derived public categories', async () => {

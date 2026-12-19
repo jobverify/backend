@@ -178,24 +178,24 @@ test('Kumaran Systems run hydrates current full native India roles with raw meta
   const { readFileSync } = await import('node:fs')
   const { gunzipSync } = await import('node:zlib')
   const { createHash } = await import('node:crypto')
-  const fixture = JSON.parse(gunzipSync(readFileSync(new URL('../../scraper/kumaransystems/test-data/current-native-20261119.json.gz', import.meta.url))))
+  const fixture = JSON.parse(gunzipSync(readFileSync(new URL('../../scraper/kumaransystems/test-data/configured-current-20261206.json.gz', import.meta.url))))
   const visits = new Map(), calls = []
   const jobs = await kumaran.run({ now: () => fixture.capturedAt, requestIntervalMs: 0, fetchImpl: async (url, init) => {
     const visit = visits.get(url) || 0; visits.set(url, visit + 1)
-    const packet = fixture.packets.filter(p => p.requestedUrl === url)[visit]
+    const packet = fixture.responses.filter(p => p.requestedUrl === url)[visit]
     assert.ok(packet, 'Only captured actual native public reads: ' + url)
-    assert.equal(createHash('sha256').update(packet.text).digest('hex'), packet.sha256)
+    assert.equal(createHash('sha256').update(packet.body).digest('hex'), packet.sha256)
     assert.equal(init.method, 'GET'); assert.equal(init.redirect, 'manual'); assert.equal(init.credentials, 'omit')
     calls.push(url)
-    return Object.defineProperty(new Response(packet.text, { status: packet.status, headers: packet.headers }), 'url', { value: packet.finalUrl })
+    return Object.defineProperty(new Response(packet.body, { status: packet.status, headers: packet.headers }), 'url', { value: packet.url })
   } })
-  assert.equal(jobs.length, 51)
+  assert.equal(jobs.length, 49)
   assert.equal(calls.length, 128)
-  assert.equal(jobs.nativeCollectionEvidence.rawNativeOpeningInventory.data.length, 67)
-  assert.equal(jobs.nativeCollectionEvidence.rawNativeClosingInventory.data.length, 67)
+  assert.equal(jobs.nativeCollectionEvidence.rawNativeOpeningInventory.data.length, 69)
+  assert.equal(jobs.nativeCollectionEvidence.rawNativeClosingInventory.data.length, 69)
   assert.ok(jobs.every(j => j.sourceNativeDetailRecord.Job_Description === j.jobDescription
     && j.sourceDetailComplete && j.sourceClosingQualified && j.country === 'India'
-    && j.sourceScopeComplete === false && j.lifecycleCleanupAllowed === false))
+    && j.sourceScopeComplete === true && j.lifecycleCleanupAllowed === true))
 })
 
 test('Kumaran Systems factory and run reject fabricated body-only listing previews before any request', async () => {

@@ -25,7 +25,7 @@ test('Signzy current declaration rejects unknown deployments and changed employe
   assert.throws(() => validateClientBinding({ corporateHtml, routeBody: packets[deployment.routeUrl].body.replaceAll('54e30b3d-e138-4862-8055-8b2ce8c31009', '00000000-0000-0000-0000-000000000000'), bridgeBody: packets[deployment.bridgeUrl].body }, deployment), /configuration|renderer/)
 })
 
-test('Signzy current declaration retains native observations without silently approving unrelated changed assets', async () => {
+test('Signzy current declaration retains historical observations and the reviewed Gurgaon role without claiming the mixed fixture complete', async () => {
   const calls = []
   const jobs = await run({ fetchImpl: async value => {
     const url = String(value)
@@ -36,7 +36,8 @@ test('Signzy current declaration retains native observations without silently ap
   } })
   // The native responses are the historical fixture; this checks current
   // ownership and conservative scope, independently of today's role count.
-  assert.equal(jobs.length, 19)
+  assert.equal(jobs.length, 20)
+  assert.equal(jobs.find(job=>job.jobId==='137219').sourceCountryInferredFromCity,true)
   assert.ok(jobs.every(job => job.sourceScopeComplete === false && job.lifecycleCleanupAllowed === false))
   assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
   assert.equal(readInventoryEvidence(jobs).reportedTotal, null)

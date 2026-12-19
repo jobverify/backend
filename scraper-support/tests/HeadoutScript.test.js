@@ -106,7 +106,7 @@ test('Headout verifies the first-party careers shell and open-roles loader contr
   assert.equal(headout.COMPANY, 'Headout')
   assert.equal(headout.OFFICIAL_BRAND_NAME, 'Headout')
   assert.equal(headout.CAREERS_URL, 'https://www.headout.com/careers/')
-  assert.equal(headout.VERIFIED_ON, '2026-08-15')
+  assert.equal(headout.VERIFIED_ON, null)
   assert.deepEqual(headout.GREENHOUSE_BOARD_SLUGS, ['headoutcareers', 'headoutreferrals'])
   assert.equal(
     headout.buildGreenhouseJobsApiUrl('headoutcareers'),
@@ -170,6 +170,10 @@ test('Headout run validates the official page and loader before fetching the Gre
     now: () => '2026-07-16T12:00:00.000Z',
   })
 
+  const scopedSignal = requested.find((call) => call.type === 'json').options.signal
+  assert.ok(scopedSignal instanceof AbortSignal)
+  assert.equal(scopedSignal.aborted, false)
+
   assert.deepEqual(requested, [
     { type: 'text', url: headout.CAREERS_URL },
     { type: 'text', url: 'https://assets.headout.com/hobrandpages/_next/static/chunks/11111-no-match.js' },
@@ -177,12 +181,12 @@ test('Headout run validates the official page and loader before fetching the Gre
     {
       type: 'json',
       url: 'https://boards-api.greenhouse.io/v1/boards/headoutcareers/jobs?content=true',
-      options: { method: 'GET' },
+      options: { method: 'GET', signal: scopedSignal },
     },
     {
       type: 'json',
       url: 'https://boards-api.greenhouse.io/v1/boards/headoutreferrals/jobs?content=true',
-      options: { method: 'GET' },
+      options: { method: 'GET', signal: scopedSignal },
     },
   ])
   assert.equal(jobs.length, 2)

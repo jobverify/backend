@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 
 import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.js'
 import { saveToDB, saveToFile } from '../../scraper-support/utils/saveToDB.js'
+import {runCurrentInfinite,beginCurrentDeadline} from './currentNative20261219.js'
+import {need} from './currentRead20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -308,7 +310,7 @@ const buildSearchRequestPayload = (config, pageNumber) => ({
   encryptedSessionValue: config.encryptedSessionValue,
 })
 
-export const createInfiniteComputerSolutionsScraper = () => ({
+const createLegacyInfiniteComputerSolutionsScraper = () => ({
   async run({ fetchPage = defaultFetchPage, fetchJson = defaultFetchJson } = {}) {
     const careersPage = await fetchPage(CAREERS_URL)
     if (careersPage.status !== 200 || !hasOfficialCareersSignal(careersPage.html)) {
@@ -376,6 +378,17 @@ export const createInfiniteComputerSolutionsScraper = () => ({
   },
 })
 
+export const createInfiniteComputerSolutionsScraper = () => ({async run(options={}){
+  const entry=beginCurrentDeadline();let caller
+  try{
+    caller=options.signal;caller?.throwIfAborted();const captured={signal:caller}
+    for(const key of ['fetchImpl','sourceTimeoutMs','requestTimeoutMs','requestIntervalMs','maxJobs','maxPages','fetchPage','fetchJson','probeUrl','fetchText','fetchBrowserText','fetchProtocolTolerantText','fetchBrowserJson'])captured[key]=options[key]
+    caller?.throwIfAborted();const legacy=typeof captured.fetchPage==='function'||typeof captured.fetchJson==='function'
+    need(!legacy||captured.fetchImpl===undefined,'mixed current and legacy transports are unsupported')
+    if(legacy)return await createLegacyInfiniteComputerSolutionsScraper().run(captured)
+    return await runCurrentInfinite(captured,entry)
+  }catch(error){caller?.throwIfAborted();throw error}
+}})
 export const run = async (options = {}) => createInfiniteComputerSolutionsScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

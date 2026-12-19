@@ -1,0 +1,59 @@
+{
+  "success": true,
+  "job": {
+    "title": "Cybersecurity Research Intern",
+    "slug": "cybersecurity-research-intern-pune",
+    "company": "SecureLayer7",
+    "status": "active",
+    "isPublic": true,
+    "description": "As a Cybersecurity Research Intern, you will work with experienced security professionals on vulnerability research, security testing, and exploit development. The ideal candidate is a hands-on security enthusiast who regularly participates in Capture the Flag (CTF) competitions, explores bug bounty programs, researches software vulnerabilities, and demonstrates the ability to investigate issues beyond automated scanner findings.\n\nWe are particularly interested in candidates who have independently discovered vulnerabilities, published technical research, contributed to responsible disclosures, or earned recognition in cybersecurity communities.",
+    "responsibilities": [
+      "Conduct vulnerability research across web applications, software libraries, open-source projects, and application components.",
+      "Participate in CTF challenges involving web exploitation, binary exploitation, reverse engineering, cryptography, and related security domains.",
+      "Perform manual security testing to identify vulnerabilities that may be missed by automated tools.",
+      "Investigate common and advanced vulnerabilities, including memory corruption, buffer overflows, use-after-free, out-of-bounds access, injection flaws, and authentication or authorization weaknesses.",
+      "Explore software dependencies, parsers, third-party libraries, and underlying application components to identify potential attack surfaces.",
+      "Assist with fuzzing, crash analysis, debugging, and vulnerability reproduction.",
+      "Develop proof-of-concept demonstrations in authorized testing environments and assess their security impact.",
+      "Research CVEs, security advisories, patches, and vulnerability fixes to understand root causes and identify incomplete remediation.",
+      "Document findings through technical reports, reproduction steps, impact assessments, and remediation recommendations.",
+      "Follow responsible disclosure practices and maintain ethical standards throughout security research"
+    ],
+    "requirements": [
+      "Must have completed a degree or diploma in Computer Science, Information Technology, Cybersecurity, or a related technical field.",
+      "Strong practical knowledge of Linux, operating systems, networking fundamentals, and application security.",
+      "Active participation in CTF competitions, with evidence of independently solving technical challenges.",
+      "Hands-on involvement in bug bounty programs or independent vulnerability research, supported by credible submissions, reports, or technical write-ups.",
+      "Demonstrable vulnerability discovery experience, preferably including a CVE credited to the candidate or a verified public vulnerability disclosure.",
+      "Understanding of web security concepts, HTTP, authentication, authorization, and common application vulnerabilities.",
+      "Basic programming or scripting knowledge in languages such as Python, C/C++, JavaScript, or Rust.",
+      "Strong analytical thinking, debugging skills, curiosity, and the ability to explain the technical root cause of a vulnerability.",
+      "Relevant hands-on security certifications, such as eJPT or OSCP, are desirable."
+    ],
+    "qualifications": [],
+    "niceToHave": [
+      "Candidates with hands-on experience in one or more of the following areas will be preferred:",
+      "Web security research: XSS, SSRF, request smuggling, deserialization, injection vulnerabilities, and authentication bypasses.",
+      "Binary exploitation: Buffer overflows, use-after-free, out-of-bounds read/write, memory corruption, and exploit development.",
+      "Reverse engineering: Ghidra, IDA Free, GDB, LLDB, or similar tools.",
+      "Fuzzing: AFL++, libFuzzer, Honggfuzz, sanitizers, crash triage, and reproducer development.",
+      "Browser and runtime security: JavaScript engines, V8, Chromium, Node.js, and sandbox security.",
+      "Software component research: XML parsers, image parsers, file-processing libraries, third-party dependencies, and open-source components.",
+      "Security research platforms: HackerOne, Bugcrowd, Intigriti, GitHub Security Advisories, and similar platforms."
+    ],
+    "benefits": [],
+    "highlights": [
+      "Practical exposure to real-world vulnerability research and offensive security.",
+      "Mentorship from experienced cybersecurity professionals.",
+      "Opportunities to work on application security, software components, and advanced vulnerability analysis.",
+      "Experience with technical reporting, vulnerability validation, and responsible disclosure.",
+      "An opportunity to build a strong foundation for a career in penetration testing, security research, or exploit development."
+    ],
+    "hiringProcess": [
+      "Detailed Technical Round - Might need to solve live lab",
+      "In-Depth Discussion Round with Industry Experts ",
+      "HR Round"
+    ],
+    "applicationDeadline": "2026-12-30T18:45:50.304Z"
+  }
+}

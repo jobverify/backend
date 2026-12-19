@@ -8,6 +8,7 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 
 const profile = JSON.parse(readFileSync(new URL('./reviewedNative20261114.json', import.meta.url)))
 const currentProfile = JSON.parse(readFileSync(new URL('./reviewedNative20261121.json', import.meta.url)))
+const latestProfile = JSON.parse(readFileSync(new URL('./reviewedNative20261219.json', import.meta.url)))
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const clone = value => structuredClone(value)
 const same = isDeepStrictEqual
@@ -33,7 +34,7 @@ const firstListURL = 'https://api.pyjamahr.com/api/career/jobs/?company_uuid=FC3
 const detailURL = id => 'https://api.pyjamahr.com/api/career/jobs/' + id + '/?company_uuid=FC3BF22FD8&is_careers_page=false'
 const expectedCompany = profile.knownCompletePublicRoleEnvelopes[0].reviewedNonJobModel.props.pageProps.companyDetails
 const releases = [{...profile, release: 'current-native-data-20261114', nativeListingCount: 14,
-  nativeListingPageLengths: [10, 4]}, currentProfile]
+  nativeListingPageLengths: [10, 4]}, currentProfile, latestProfile]
 const matchesPin = (receipt, pin) => receipt.bytes === pin.bytes
   && receipt.rawEntitySHA256 === (pin.sha256 ?? pin.wholeOriginalSHA256)
 const wholePins = new Map()
@@ -46,7 +47,7 @@ const reviewedWorksites = new Map(profile.reviewedNativeWorksites.map(row => [ro
 const typedArray = Object.getPrototypeOf(Uint8Array.prototype)
 const intrinsic = name => Object.getOwnPropertyDescriptor(typedArray, name).get
 const byteLength = intrinsic('byteLength'), byteOffset = intrinsic('byteOffset'), backingBuffer = intrinsic('buffer')
-const ignore = operation => {try {Promise.resolve(operation()).catch(() => {})} catch {}}
+const ignore = operation => {try {Promise.resolve(operation()).catch(() => {})} catch { /* Best-effort cleanup cannot replace the original result. */ }}
 
 export const nativeKodoInstant = (value, observation = false) => {
   const match = typeof value === 'string' && /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.(\d{3}|\d{6})(Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/.exec(value)
@@ -88,7 +89,8 @@ const listModel = (value, page, release) => {
   const previous = 'https://api.pyjamahr.com/api/career/jobs/?company_uuid=FC3BF22FD8&is_careers_page=true'
   need(value.next === (page === 1 ? second : null) && value.previous === (page === 1 ? null : previous), 'Unknown native pagination route')
   for (const row of value.results) need(keys(row, listingFields) && Number.isSafeInteger(row.id) && row.id > 0
-    && string(row.title) && string(row.slug) && row.country === 'India' && countryLocation(row.location)
+    && string(row.title) && string(row.slug) && (row.country === 'India' && countryLocation(row.location)
+      || release.heldNativeListingRows?.some(held => same(held, row)))
     && same(row.other_locations, []) && row.published_internally === false && row.workplace_type === 'ON_SITE'
     && row.product === null && atom(row.department_name) && Number.isFinite(row.min_experience)
     && Number.isFinite(row.max_experience) && row.min_experience >= 0 && row.max_experience >= row.min_experience,
@@ -148,6 +150,24 @@ const publicCarrier = (raw, row, job, envelope) => {
   need(applyUrl === envelope.currentRoleURL + '&apply_now=true', 'Original actual Apply declaration conflict')
   return {sourceURL: envelope.currentRoleURL, applyURL: applyUrl, originalSSR: clone(model), originalHTML: raw.toString('utf8')}
 }
+const qualifyDetail = (job, row, observedInstant, additionalWorksites, release) => {
+  try {
+    const result = fullDetail(job, row, observedInstant, additionalWorksites)
+    return release.perRecordQualification ? {...result, criteriaComplete: true} : result
+  } catch (error) {
+    if (!release.perRecordQualification || error?.softFailure !== true) throw error
+    let expired = null
+    try {
+      need(keys(job, profile.nativeFullDetailFields) && job.id === row.id && job.country === row.country
+        && job.location === row.location, 'Unqualified expiry identity')
+      const created = nativeKodoInstant(job.created_at), expires = nativeKodoInstant(job.valid_through)
+      need(created <= observedInstant && expires >= created, 'Unqualified expiry chronology')
+      expired = expires <= observedInstant
+    } catch { /* Invalid date/identity cannot establish expiry or availability. */ }
+    return {originalNativeDetail: clone(job), criteriaText: null, expired, nativeReviewedWorksiteQualified: false,
+      criteriaComplete: false, qualificationIssue: error.message}
+  }
+}
 const completeDescription = job => {
   const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
   const fields = [['Employment Type', job.job_type], ['Workplace Type', job.workplace_type], ['Industry', job.industry], ['Experience Level', job.seniority.join(', ')],
@@ -157,8 +177,34 @@ const completeDescription = job => {
 }
 
 export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(passed = {}) {
-  const options = {...defaults, ...passed}, caller = options.signal
-  caller?.throwIfAborted()
+  const began = performance.now(), options = {}
+  let caller, sourceTimeout = KODO_NATIVE_LIMITS.sourceTimeoutMs, openingTimeout = KODO_NATIVE_LIMITS.openingTimeoutMs
+  const entryCheck = () => {
+    caller?.throwIfAborted()
+    need(performance.now() < began + Math.min(openingTimeout, Math.floor(sourceTimeout / 2)), 'Opening deadline/closing time reservation exceeded')
+  }
+  const capture = key => {
+    entryCheck()
+    let passedOwn; try {passedOwn = passed != null && Object.prototype.propertyIsEnumerable.call(passed, key)} catch (error) {entryCheck(); throw error}
+    entryCheck()
+    const owner = passedOwn ? passed : defaults
+    let exists; try {exists = owner != null && Object.prototype.propertyIsEnumerable.call(owner, key)} catch (error) {entryCheck(); throw error}
+    entryCheck()
+    let value
+    try {value = exists ? owner[key] : undefined} catch (error) {entryCheck(); throw error}
+    if (key === 'signal') caller = value
+    if (key === 'sourceTimeoutMs' || key === 'openingTimeoutMs') {
+      const maximum = KODO_NATIVE_LIMITS[key], limit = value ?? maximum
+      caller?.throwIfAborted()
+      need(Number.isSafeInteger(limit) && limit > 0 && limit <= maximum, 'Invalid reduced ' + key)
+      if (key === 'sourceTimeoutMs') sourceTimeout = limit
+      else openingTimeout = limit
+    }
+    entryCheck(); options[key] = value
+  }
+  capture('signal'); capture('sourceTimeoutMs'); capture('openingTimeoutMs')
+  for (const key of ['fetchPage', 'fetchJson', 'fetchText', 'fetchImpl', ...Object.keys(KODO_NATIVE_LIMITS)
+    .filter(key => key !== 'sourceTimeoutMs' && key !== 'openingTimeoutMs'), 'maxJobs', 'onAudit', 'onRecords', 'now']) capture(key)
   need(!options.fetchPage && !options.fetchJson && !options.fetchText, 'Full original Response byte transport required')
   const limits = {}
   for (const [key, maximum] of Object.entries(KODO_NATIVE_LIMITS)) {
@@ -173,8 +219,8 @@ export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(pa
   need(typeof onAudit === 'function' && typeof onRecords === 'function', 'Invalid audit observer')
   const acquire = options.fetchImpl ?? globalThis.fetch
   need(typeof acquire === 'function', 'Native full Response transport unavailable')
-  const control = new AbortController(), began = performance.now()
-  const timer = setTimeout(() => control.abort(failure('Source deadline exceeded')), limits.sourceTimeoutMs)
+  const control = new AbortController()
+  const timer = setTimeout(() => control.abort(failure('Source deadline exceeded')), Math.max(1, Math.floor(began + limits.sourceTimeoutMs - performance.now())))
   const signal = caller ? AbortSignal.any([caller, control.signal]) : control.signal
   let phase = 'opening', phaseDeadline = began + Math.min(limits.openingTimeoutMs, Math.floor(limits.sourceTimeoutMs / 2)), aggregate = 0
   const audit = {source: 'kodo', startedAt: new Date().toISOString(), recordKind: 'vacancy-rows', observedRecordCount: 0, observedVacancyCount: 0,
@@ -211,31 +257,45 @@ export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(pa
       pause = 500 - (performance.now() - (lastStart.get(origin) ?? -Infinity))
     }
     check()
-    const local = new AbortController(), deadline = setTimeout(() => local.abort(failure('Native request deadline exceeded')),
-      Math.max(1, Math.min(limits.requestTimeoutMs, Math.floor(phaseDeadline - performance.now()))))
+    const local = new AbortController(), requestDeadline = Math.min(performance.now() + limits.requestTimeoutMs, phaseDeadline)
+    const requestCheck = () => {check(); local.signal.throwIfAborted(); need(performance.now() < requestDeadline, 'Native request deadline exceeded')}
+    const deadline = setTimeout(() => local.abort(failure('Native request deadline exceeded')),
+      Math.max(1, Math.floor(requestDeadline - performance.now())))
     const requestSignal = AbortSignal.any([signal, local.signal])
     const receipt = {index: audit.rawPages.length, phase, method: 'GET', url, kind, startedAt: new Date().toISOString(), bytes: 0, entityComplete: false}
     audit.rawPages.push(receipt); lastStart.set(origin, performance.now())
-    let response, reader, completed = false
+    let response, reader, completed = false, physicalDenial = false
     const cancel = reason => ignore(() => {
       if (reader) {ignore(() => reader.cancel(reason)); ignore(() => reader.releaseLock())} else if (response?.body) ignore(() => response.body.cancel(reason))
     })
     try {
       response = await wait(() => acquire(url, {method: 'GET', redirect: 'manual', credentials: 'omit', signal: requestSignal,
-        headers: {Accept: kind === 'json' ? 'application/json' : 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; Jobverify careers inventory check)'}}), requestSignal, (late, reason) => late.body?.cancel(reason))
-      receipt.status = response.status; receipt.responseURL = response.url; receipt.redirected = response.redirected
-      if (response.status !== 200) throw Object.assign(failure('Native HTTP ' + response.status), {status: response.status,
-        failureKind: [401, 403, 429, 451].includes(response.status) ? 'blocked_or_access_denied' : 'coverage_gap'})
-      need(response.url === url && response.redirected === false, 'Changed/prefollowed original response authority')
-      receipt.contentType = response.headers.get('content-type') ?? ''
+        headers: {Accept: kind === 'json' ? 'application/json' : kind === 'program' ? 'application/javascript' : 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; Jobverify careers inventory check)'}}), requestSignal, (late, reason) => late.body?.cancel(reason))
+      requestCheck()
+      const status = response.status; requestCheck(); receipt.status = status
+      if (status !== 200) {
+        physicalDenial = [401, 403, 429, 451].includes(status)
+        throw Object.assign(failure('Native HTTP ' + status), {status,
+          failureKind: physicalDenial ? 'blocked_or_access_denied' : 'coverage_gap'})
+      }
+      receipt.responseURL = response.url; requestCheck()
+      receipt.redirected = response.redirected; requestCheck()
+      need(receipt.responseURL === url && receipt.redirected === false, 'Changed/prefollowed original response authority')
+      const headers = response.headers; requestCheck()
+      receipt.contentType = headers.get('content-type') ?? ''; requestCheck()
       const mime = kind === 'json' ? 'application\\/json' : kind === 'program' ? '(?:application|text)\\/javascript' : 'text\\/html'
       need(new RegExp('^' + mime + '(?:\\s*;\\s*charset\\s*=\\s*(?:utf-8|"utf-8"))?$', 'i').test(receipt.contentType), 'Unreviewed original MIME/UTF8 charset')
-      need(response.body && typeof response.body.getReader === 'function', 'Original byte stream unavailable')
-      reader = await wait(() => response.body.getReader(), requestSignal, (late, reason) => {ignore(() => late.cancel(reason)); ignore(() => late.releaseLock())})
+      const body = response.body; requestCheck()
+      const getReader = body?.getReader; requestCheck()
+      need(typeof getReader === 'function', 'Original byte stream unavailable')
+      reader = await wait(() => getReader.call(body), requestSignal, (late, reason) => {ignore(() => late.cancel(reason)); ignore(() => late.releaseLock())})
+      requestCheck()
       const chunks = []
       for (;;) {
-        const {done, value} = await wait(() => reader.read(), requestSignal)
+        const chunk = await wait(() => reader.read(), requestSignal); requestCheck()
+        const done = chunk.done; requestCheck()
         if (done) break
+        const value = chunk.value; requestCheck()
         need(types.isUint8Array(value), 'Original Uint8Array chunks required')
         const count = byteLength.call(value)
         receipt.bytes += count; aggregate += count
@@ -251,10 +311,22 @@ export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(pa
       need(Buffer.from(text).equals(raw), 'Original UTF8 byte roundtrip changed')
       const pins = wholePins.get(url)
       if (pins) need(pins.some(pin => matchesPin(receipt, pin)), 'Changed whole original corporate/board/client bytes')
-      completed = true
+      requestCheck(); completed = true
       return {raw, text, receipt}
-    } catch (error) {cancel(error); caller?.throwIfAborted(); receipt.error = error?.message ?? String(error); throw error}
-    finally {clearTimeout(deadline); if (completed && reader) ignore(() => reader.releaseLock()); receipt.completedAt = new Date().toISOString()}
+    } catch (error) {cancel(error); caller?.throwIfAborted(); if (!physicalDenial) requestCheck(); receipt.error = error?.message ?? String(error); throw error}
+    finally {
+      clearTimeout(deadline); if (completed && reader) ignore(() => reader.releaseLock()); receipt.completedAt = new Date().toISOString()
+      caller?.throwIfAborted(); if (completed) requestCheck()
+    }
+  }
+  let completionReady = false
+  const checkCompletion = () => {
+    caller?.throwIfAborted()
+    if (completionReady) try {check()} catch (error) {
+      caller?.throwIfAborted()
+      if (error && typeof error === 'object') for (const name of ['nativeCollectionEvidence', 'recruitmentObservations']) Object.defineProperty(error, name, {value: audit, configurable: true})
+      throw error
+    }
   }
   try {
     let observedAt
@@ -285,7 +357,9 @@ export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(pa
     audit.nativeRelease = opening.nativeRelease
     audit.opening = clone(opening); audit.observedRecordCount = opening.rows.length; audit.observedVacancyCount = opening.rows.length
     audit.observations = opening.rows.map(row => ({id: row.id, sourceNativeListingRecord: clone(row), qualified: false}))
-    let nativeCount = Math.min(opening.rows.length, limits.maxDetails), htmlCount
+    const detailCandidates = release.perRecordQualification
+      ? opening.rows.filter(row => row.country === 'India' && countryLocation(row.location)) : opening.rows
+    let nativeCount = Math.min(detailCandidates.length, limits.maxDetails), htmlCount
     for (; nativeCount >= 0; nativeCount--) {
       htmlCount = Math.min(nativeCount, limits.maxPublicDetails, maxJobs ?? limits.maxPublicDetails)
       if (16 + 2 * nativeCount + 2 * htmlCount <= limits.maxRequests
@@ -294,13 +368,14 @@ export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(pa
     need(nativeCount >= 0, 'Complete selected closing reservation cannot fit')
     closingReserveBytes = fixedPhaseBytes + nativeCount * kindCaps.json + htmlCount * kindCaps.role
     audit.closingReservation = {physicalReads: 8 + nativeCount + htmlCount, kindCeilingBytes: closingReserveBytes}
-    const selected = opening.rows.slice(0, nativeCount), details = new Map(), publicPages = new Map()
+    const selected = detailCandidates.slice(0, nativeCount), details = new Map(), publicPages = new Map()
     for (const row of selected) {
       const url = detailURL(row.id); allowed.add(url)
-      const response = await read(url, 'json'), detail = fullDetail(json(response.text), row, observedInstant, additionalWorksites)
+      const response = await read(url, 'json'), detail = qualifyDetail(json(response.text), row, observedInstant, additionalWorksites, release)
       details.set(row.id, detail)
       const observation = audit.observations.find(item => item.id === row.id)
       observation.opening = {...clone(detail), rawEntitySHA256: response.receipt.rawEntitySHA256}
+      if (detail.criteriaComplete === false) audit.issues.push({id: row.id, reason: detail.qualificationIssue})
       if (detail.expired) {audit.exclusions.push({id: row.id, reason: 'explicit-native-valid-through-expired', nativeValidThrough: detail.originalNativeDetail.valid_through}); continue}
       const envelope = roleEnvelopes.get(row.id)
       if (!detail.nativeReviewedWorksiteQualified || publicPages.size >= htmlCount || !envelope) {audit.issues.push({id: row.id, reason: 'Unqualified or budget-held public carrier'}); continue}
@@ -313,7 +388,7 @@ export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(pa
     audit.closing = clone(closing)
     need(same(opening, closing), 'Closing whole inventory/count/order/status/company changed')
     for (const row of selected) {
-      const response = await read(detailURL(row.id), 'json'), detail = fullDetail(json(response.text), row, observedInstant, additionalWorksites)
+      const response = await read(detailURL(row.id), 'json'), detail = qualifyDetail(json(response.text), row, observedInstant, additionalWorksites, release)
       need(same(detail, details.get(row.id)), 'Closing complete35-field native criterion/date/identity changed')
       const observation = audit.observations.find(item => item.id === row.id)
       observation.closing = {...clone(detail), rawEntitySHA256: response.receipt.rawEntitySHA256}
@@ -347,13 +422,18 @@ export const createKodoScraper = (defaults = {}) => ({name: 'kodo', async run(pa
     need(jobs.length > 0 || maxJobs === 0, 'No paired unexpired native role; zero inventory remains unverified')
     attachSourceObservationEvidence(jobs, audit)
     Object.defineProperties(jobs, {sourceAudit: {value: audit}, nativeCollectionEvidence: {value: audit, configurable: true}})
-    return attachInventoryEvidence(jobs, {status: 'coverage-gap', surface: profile.nativeBoard.requestedURL, firstParty: true,
+    const result = attachInventoryEvidence(jobs, {status: 'coverage-gap', surface: profile.nativeBoard.requestedURL, firstParty: true,
       listingComplete: false, lifecycleCleanupAllowed: false, reportedTotal: null, indiaFacetCount: null, pagesFetched: audit.rawPages.length,
       verifiedAt: observedAt, reason: 'Finite native criteria-as-data; complete company/rendered/application/cleanup scope held.'})
+    check(); completionReady = true; return result
   } catch (error) {
     caller?.throwIfAborted(); audit.physicalRequests = audit.rawPages.length; audit.originalEntityBytes = aggregate; audit.completedAt = new Date().toISOString()
+    caller?.throwIfAborted()
     if (error && typeof error === 'object') for (const name of ['nativeCollectionEvidence', 'recruitmentObservations']) Object.defineProperty(error, name, {value: audit, configurable: true})
+    caller?.throwIfAborted()
     throw error
-  } finally {clearTimeout(timer)}
+  } finally {
+    clearTimeout(timer); checkCompletion()
+  }
 }})
 export const run = options => createKodoScraper().run(options)

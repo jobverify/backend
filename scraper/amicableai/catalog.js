@@ -23,7 +23,7 @@ export const AMICABLE_AI_CATALOG = {
   normalizationProfile: 'engineering-default',
   verifiedOn: null,
   verifiedSurfaceSummary:
-    'The configured https://amicable.io/ homepage links to https://amicable.io/careers, whose active vacancies section declares https://app.screenloop.com/careers/amicable. Current runtime qualifies the complete native jobPosts array and public same-ID full descriptions/countries, then checks final membership after closing details. The native employer is amicable; the historical Amicable AI catalog label does not assert a separate legal-employer identity. Missing dates stay null. Contradictory marketing copy and private application forms are not public-JD prerequisites. Company-wide recruitment absence and lifecycle cleanup remain unproved.',
+    'The configured amicable.io homepage and active careers frame declare the Screenloop amicable tenant474 board. Runtime qualifies the current styles, exact public client and script declarations, complete native jobPosts array, same-ID full public criteria, structured posting dates and consistent native countries, then reconciles closing details and final membership. Missing dates stay null. The native employer is amicable; the historical Amicable AI catalog label does not assert a separate legal employer. The private application forms are not requested. Company-wide recruitment absence remains unproved. Lifecycle cleanup is authorized only by a complete current configured-board collection; unknown countries, missing criteria, changed dependencies and samples retain a hold.',
   modulePath: path.join(currentDir, 'script.js'),
 }
 

@@ -84,7 +84,7 @@ test('Encompass helpers stay pinned to the verified first-party careers handoff 
   assert.equal(encompass.SOURCE, 'encompass')
   assert.equal(encompass.COMPANY, 'Encompass')
   assert.equal(encompass.OFFICIAL_BRAND_NAME, 'Encompass Corporation')
-  assert.equal(encompass.VERIFIED_ON, '2026-07-15')
+  assert.equal(encompass.VERIFIED_ON, '2026-12-06')
   assert.equal(encompass.HOMEPAGE_URL, 'https://www.encompasscorporation.com/')
   assert.equal(encompass.CAREERS_ENTRY_URL, 'https://www.encompasscorporation.com/careers')
   assert.equal(encompass.CAREERS_PAGE_URL, 'https://www.encompasscorporation.com/careers/')
@@ -140,7 +140,7 @@ test('Encompass run validates the verified public surface and returns an honest 
   const requestedPages = []
   const requestedJson = []
 
-  const jobs = await encompass.createEncompassScraper({
+  const jobs = await encompass.createLegacyEncompassScraper({
     now: () => '2026-07-15T10:00:00.000Z',
   }).run({
     fetchPage: async (url) => {
@@ -192,7 +192,7 @@ test('Encompass fails closed when the homepage, careers page, Pinpoint board, or
   const encompass = await loadEncompassModule()
 
   await assert.rejects(
-    encompass.createEncompassScraper().run({
+    encompass.createLegacyEncompassScraper().run({
       fetchPage: async (url) => {
         if (url === encompass.HOMEPAGE_URL) {
           return { status: 200, url, html: '<html><head><title>Unexpected</title></head><body></body></html>' }
@@ -206,7 +206,7 @@ test('Encompass fails closed when the homepage, careers page, Pinpoint board, or
   )
 
   await assert.rejects(
-    encompass.createEncompassScraper().run({
+    encompass.createLegacyEncompassScraper().run({
       fetchPage: async (url) => {
         if (url === encompass.HOMEPAGE_URL) {
           return { status: 200, url, html: homepageHtml }
@@ -228,7 +228,7 @@ test('Encompass fails closed when the homepage, careers page, Pinpoint board, or
   )
 
   await assert.rejects(
-    encompass.createEncompassScraper().run({
+    encompass.createLegacyEncompassScraper().run({
       fetchPage: async (url) => {
         if (url === encompass.HOMEPAGE_URL) {
           return { status: 200, url, html: homepageHtml }
@@ -258,7 +258,7 @@ test('Encompass fails closed when the homepage, careers page, Pinpoint board, or
   )
 
   await assert.rejects(
-    encompass.createEncompassScraper().run({
+    encompass.createLegacyEncompassScraper().run({
       fetchPage: async (url) => {
         if (url === encompass.HOMEPAGE_URL) {
           return { status: 200, url, html: homepageHtml }

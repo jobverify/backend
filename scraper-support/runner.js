@@ -1088,10 +1088,29 @@ export const retryAfterMongoQuotaRecovery = async (
 
 const NON_RETRIABLE_SOFT_FAILURE_KINDS = new Set([
   'blocked_or_access_denied',
+  'coverage_gap',
   'surface_drift_or_fail_closed',
   'upstream_response_pending',
   'parser_or_contract_error',
 ])
+
+const attachScraperErrorPolicy = (error, policy) => {
+  const updates = Object.entries(policy).filter(([key, value]) => error[key] !== value)
+  if (updates.every(([key]) => Object.getOwnPropertyDescriptor(error, key)?.writable === true
+    || (!(key in error) && Object.isExtensible(error)))) {
+    return Object.assign(error, Object.fromEntries(updates))
+  }
+
+  // Native errors can carry read-only diagnostics or be frozen. Preserve those
+  // receipts and the original cause instead of replacing them with a TypeError.
+  const descriptors = Object.getOwnPropertyDescriptors(error)
+  for (const [key, value] of updates) {
+    descriptors[key] = { value, writable: true, configurable: true, enumerable: true }
+  }
+  descriptors.name = { value: error.name || 'Error', writable: true, configurable: true }
+  descriptors.cause = { value: error, writable: true, configurable: true }
+  return Object.defineProperties(new Error(error.message), descriptors)
+}
 
 export const applyRetryPolicyToScraperError = (error) => {
   if (error == null || (typeof error !== 'object' && typeof error !== 'function')) {
@@ -1100,13 +1119,13 @@ export const applyRetryPolicyToScraperError = (error) => {
 
   const classification = classifyScraperError(error)
   if (classification.softFailure !== true) {
-    if (isProgrammingError(error) || ['parser_or_contract_error', 'configuration_error'].includes(classification.failureKind)) error.abortRetries = true
+    if (isProgrammingError(error) || ['parser_or_contract_error', 'configuration_error'].includes(classification.failureKind)) {
+      return attachScraperErrorPolicy(error, { abortRetries: true })
+    }
     return error
   }
 
-  error.softFailure = true
-  error.upstreamOutage = classification.upstreamOutage
-  error.failureKind = classification.failureKind
+  const policy = { ...classification }
 
   // A single-attempt request can leave an ordinary rate limit to this loop.
   // Require a typed server hint, and never override an inner stop decision.
@@ -1139,10 +1158,10 @@ export const applyRetryPolicyToScraperError = (error) => {
     && NON_RETRIABLE_SOFT_FAILURE_KINDS.has(classification.failureKind)
     && !retryableRateLimit
   ) {
-    error.abortRetries = true
+    policy.abortRetries = true
   }
 
-  return error
+  return attachScraperErrorPolicy(error, policy)
 }
 
 const runScraperAttemptWithRetryPolicy = async (scraper, { signal = null } = {}) => {

@@ -20,9 +20,9 @@ export const PROVIDER_METADATA = {
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'techjays.com',
-  verifiedOn: '2026-09-13',
+  verifiedOn: '2026-12-07',
   verifiedSurfaceSummary:
-    'Verified on 2026-09-13 that the official Techjays careers page lists six public roles with matching first-party detail pages and hireflow.techjays.com applications. Two roles explicitly identify Coimbatore / Hybrid; four lack role-level location evidence and remain diagnostic-only. Published India jobs carry incomplete-listing metadata so prior vacancies are preserved.',
+    'Verified on 2026-12-07 that the current official Techjays careers page lists six public roles. Four have explicit Coimbatore / Hybrid, IN workplaces, complete matching corporate and HireFlow descriptions, and fully reviewed public application requirements with separate closing reads. Two publish neither a role workplace nor a description. Current jobs retain an explicit inventory coverage gap and disabled lifecycle cleanup.',
   dryRunFile: 'techjays/jobs.json',
 }
 

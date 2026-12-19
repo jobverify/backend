@@ -85,17 +85,18 @@ export function projectedIframeSources(doc) {
 export function executableDocument(html) {
   const root=readNativeDocument(html).nodes(n=>n.tag==='root')[0],nodes=[]
   const parserInert=new Set(['template','noscript','iframe','object','textarea','title','xmp','noembed','noframes','plaintext'])
-  const visit=node=>{
+  const visit=(node,foreign=false)=>{
     // Presentation and the inert attribute do not disable JavaScript. Actual
     // parser-inert templates/raw fallback bodies cannot activate child clients.
-    if(parserInert.has(node.tag)){
+    const uncertainHTML=foreign||node.tag==='math'||node.tag==='svg'||node.nativeTagUnqualified
+    if(parserInert.has(node.tag)&&!(node.tag==='template'&&uncertainHTML)){
       // A real frame/object still loads its own browsing context when hidden.
       // Its raw fallback cannot activate nested scripts in this document.
       if(['iframe','object'].includes(node.tag))nodes.push(node)
       return
     }
     nodes.push(node)
-    for(const child of node.children||[])if(typeof child!=='string')visit(child)
+    for(const child of node.children||[])if(typeof child!=='string')visit(child,uncertainHTML)
   }
   visit(root)
   return {nodes:predicate=>nodes.filter(predicate)}

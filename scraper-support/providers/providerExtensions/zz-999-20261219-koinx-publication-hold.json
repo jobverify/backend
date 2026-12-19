@@ -1,0 +1,15 @@
+[
+  {
+    "source": "koinx",
+    "catalogOverride": true,
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "sourceListingComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedPublicPostingCount": null,
+    "verifiedInventoryStatus": "coverage-gap",
+    "zeroResultPolicy": "evidence-required",
+    "configuredCurrentCorporateURL": "https://www.koinx.com/careers",
+    "currentPublicationScopeNote": "The August2026 sentinel metadata is historical. Current configured corporate read returnedHTTP429 with challenge headers and unread entity on2026-12-19; no current handoff, native inventory, country or criteria qualified. Default source owns its denial/unqualified-prefix rejection; generic recovery must not substitute another publication. No current zero/cleanup claim."
+  }
+]

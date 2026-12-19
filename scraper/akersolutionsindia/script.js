@@ -3,8 +3,10 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { AKER_SOLUTIONS_INDIA_CATALOG } from './catalog.js'
+import { readCompleteCurrentInventory } from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -298,6 +300,29 @@ export const createAkerSolutionsIndiaScraper = ({
     }
 
     const listings = extractListingJobs(listingHtml)
+    if (listings.length === 0) {
+      const opening = readCompleteCurrentInventory(listingHtml)
+      const closing = opening && opening.indiaCount === 0
+        ? readCompleteCurrentInventory(await fetchText(JOB_SEARCH_URL)) : null
+      const complete = Boolean(opening && closing && opening.indiaCount === 0
+        && opening.fingerprint === closing.fingerprint)
+      const jobs = []
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+        source: SOURCE, globalJobCount: opening?.globalJobCount ?? null,
+        countryCounts: opening?.countryCounts ?? null, jobIds: opening?.jobIds ?? [],
+        closingCensusMatched: complete, sourceScopeComplete: complete,
+        lifecycleCleanupAllowed: complete,
+      } })
+      return attachInventoryEvidence(jobs, {
+        status: complete ? 'verified-empty' : 'coverage-gap', surface: JOB_SEARCH_URL,
+        firstParty: true, listingComplete: complete, lifecycleCleanupAllowed: complete,
+        pagesFetched: opening && opening.indiaCount === 0 ? 3 : 2,
+        reportedTotal: complete ? 0 : null, indiaFacetCount: complete ? 0 : null,
+        verifiedAt: now(), reason: complete
+          ? `Complete current public inventory of ${opening.globalJobCount} country-qualified jobs reconciled twice; zero India vacancies.`
+          : 'The current public listing could not establish a complete, stable, country-qualified zero India inventory.',
+      })
+    }
     const selectedListings = maxJobs ? listings.slice(0, maxJobs) : listings
     const detailHtmlByUrl = {}
 

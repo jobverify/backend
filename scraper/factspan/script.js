@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import { FACTSPAN_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runCurrentFactspan } from './currentNative20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -44,7 +45,9 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
 })
 
 export const createFactspanScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    if (options.fetchText === undefined) return runCurrentFactspan(options)
+    const { fetchText = defaultFetchText } = options
     const currentOpeningsHtml = await fetchText(CURRENT_OPENINGS_URL)
 
     if (!hasCurrentOpeningsSignal(currentOpeningsHtml)) {

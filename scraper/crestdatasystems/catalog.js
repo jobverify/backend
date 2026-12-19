@@ -13,27 +13,27 @@ const PROVIDER_METADATA={...{
   "jobsBoardUrl": "https://www.crestdata.ai/careers/open-positions/",
   "countryFilter": "India",
   "normalizationProfile": "engineering-default",
-  "paginationStrategy": "advertised100-public-feed-explicit-XWP-totals-pages1-final-full-feed-taxonomy-recheck",
-  "extractionStrategy": "current-official-rebrand-and-handoff+active-client-pin+exact-role-ID-full-content-application-form",
-  "verifiedPublicJobCount": null,
-  "verifiedIndiaJobCount": null,
-  "verifiedOn": null,
-  "verifiedAt": null,
-  "verifiedInventoryStatus": "unverified",
+  "paginationStrategy": "advertised100-public-feed-explicit-XWP-totals-pages1-final-full-feed-taxonomy-after-all-details-and-closing-authority",
+  "extractionStrategy": "current-official-rebrand-and-handoff+active-client-pin+exact-role-ID-full-content+typed-office-address-country-inference+closing-native-census",
+  "verifiedPublicJobCount": 8,
+  "verifiedIndiaJobCount": 5,
+  "verifiedOn": "2026-12-06",
+  "verifiedAt": "2026-12-06T02:47:49.416Z",
+  "verifiedInventoryStatus": "complete-inventory",
   "zeroResultPolicy": "evidence-required",
-  "sourceScopeComplete": false,
+  "sourceScopeComplete": true,
   "boardIdentityVerified": true,
-  "officialBindingVerifiedAt": "2026-10-21T14:23:38.854Z",
+  "officialBindingVerifiedAt": "2026-12-06T02:47:49.416Z",
   "backfillMode": "live-parser",
   "originalModulePath": null,
   "originalDryRunFile": null,
-  "remediationStatus": "implemented-offline-browser-fixture-validation-runtime-http-unqualified",
-  "runtimeQualification": "ordinary-http-failed-no-current-runtime-qualification",
-  "verificationDisposition": "actual-browser-native-evidence-separate-from-failed-ordinary-HTTP-runtime",
-  "sourceScopeNotes": "Current Crest Data brand explicitly rebranded from Crest Data Systems. This registration remains the canonical source; legal employer is not supplied. Complete observed WP feed only; whole company recruiting scope unknown. Native country is absent: exact Ahmedabad/Pune taxonomy and role labels corroborate current corporate India offices. Native timestamp zone absent, preserve local raw timestamp and date-only publication precision. Source remains HTTP-only, no runtime browser fallback.",
+  "remediationStatus": "verified-current-configured-native-inventory",
+  "runtimeQualification": "verified-current-ordinary-http",
+  "verificationDisposition": "complete-configured-public-inventory-and-full-native-role-criteria",
+  "sourceScopeNotes": "Configured current Crest Data public board and its advertised WordPress feeds only; company-wide totals remain null. Crest Data explicitly rebranded from Crest Data Systems. The five India role countries are inferred from exact publisher office taxonomy assignments and current Ahmedabad/Pune country-bearing employer address cards; sourceNativeCountry remains null. FDE Remote is the authored work arrangement, while the publisher assigns that role to both India offices. Three native USA roles are separately excluded. Full own-role criteria and application identity are read as public data. Closing authority and final complete feeds reconcile after all details; browser execution or application submission is not required.",
   "bindingEvidence": {
     "verified": true,
-    "checkedAt": "2026-10-21T14:23:38.854Z",
+    "checkedAt": "2026-12-06T02:47:49.416Z",
     "officialURL": "https://www.crestdata.ai/",
     "matchedLinks": [
       "https://www.crestdata.ai/careers/",
@@ -41,13 +41,15 @@ const PROVIDER_METADATA={...{
     ],
     "proofs": [
       {
-        "file": "../artifacts/full-catalog/crestdata-native-001/browser-native-002/qualification-manifest-002.json",
-        "sha256": "9364ba6592d8fec6de3d116e5667f27ba2aa9416a1ba63840a0ec0719cdc4fc7"
+        "file": "scraper/crestdatasystems/fixtures/configured-current-20261206.json.gz",
+        "relativeTo": "backend",
+        "sha256": "acf5bb14702f9ac90be043024dbba450af724e3336ca8478113fea70c8f251f7"
       }
     ],
-    "bindingMethod": "current-owned-research-browser-raw-HTTP-active-corporate-handoffs-and-explicit-rebrand"
+    "bindingMethod": "current-read-only-HTTP-active-corporate-handoffs-explicit-rebrand-and-pinned-advertised-public-client"
   },
-  "verifiedSurfaceSummary": "Actual public corporate, native feed, six full role pages and final stable feed/taxonomy captured for local fixture qualification. Metadata does not contain runtime counts; ordinary Node network remains unavailable."
+  "verifiedSurfaceSummary": "Twenty-four retained HTTP 200 response receipts establish eight configured native vacancies, five fully described India roles and three USA roles. Current full address provenance, active recruiting navigation, own-role details, closing authority and final full census agree. Resource-interrupted attempts without response receipts are preserved separately; completed receipts are replayed on continuation.",
+  "verifiedJobCount": 5
 },modulePath:path.join(currentDir,'script.js'),dryRunFile:path.join(currentDir,'jobs.json')}
 export default PROVIDER_METADATA
 export {PROVIDER_METADATA}

@@ -279,45 +279,16 @@ test('Avantha Technologies stays fail-closed while the exact-name domain only re
   )
 })
 
-test('Systech Solutions stays fail-closed while the verified embedded jobs API remains empty', async () => {
-  const systech = await loadModule('../../scraper/systechsolutions/script.js')
-  const requestedUrls = []
-  const requestedApis = []
-
-  assert.equal(systech.hasOfficialCareersSignal(SYSTECH_CAREERS_HTML), true)
-  assert.equal(
-    systech.extractEmbeddedJobsListApiUrl(SYSTECH_CAREERS_HTML),
-    systech.JOBS_LIST_API_URL,
-  )
-  assert.equal(
-    systech.extractEmbeddedJobsDetailApiUrl(SYSTECH_CAREERS_HTML),
-    systech.JOBS_DETAIL_API_URL,
-  )
-
-  const jobs = await systech.run({
-    fetchText: async (url) => {
-      requestedUrls.push(url)
-      assert.equal(url, systech.CAREERS_URL)
-      return SYSTECH_CAREERS_HTML
-    },
-    fetchJson: async (url) => {
-      requestedApis.push(url)
-      assert.equal(url, systech.JOBS_LIST_API_URL)
-      return []
-    },
-  })
-
-  assert.deepEqual(requestedUrls, [systech.CAREERS_URL])
-  assert.deepEqual(requestedApis, [systech.JOBS_LIST_API_URL])
-  assert.deepEqual(jobs, [])
-
-  await assert.rejects(
-    systech.run({
-      fetchText: async () => SYSTECH_CAREERS_HTML,
-      fetchJson: async () => [{ cr21b_id: '25995', cr21b_jobname: 'Data Engineer' }],
-    }),
-    /incomplete structured jobs payload/i,
-  )
+test('Systech Solutions hydrates the current API and keeps the observed country coverage gap',async()=>{
+ const systech=await loadModule('../../scraper/systechsolutions/script.js')
+ const {currentSystechReplay,fixture}=await import('../../scraper/systechsolutions/currentContractTestSupport.js')
+ assert.equal(systech.hasOfficialCareersSignal(SYSTECH_CAREERS_HTML),false)
+ assert.equal(systech.hasOfficialCareersSignal(fixture.careers),true)
+ assert.equal(systech.extractEmbeddedJobsListApiUrl(fixture.careers),new URL(systech.JOBS_LIST_API_URL).href)
+ const jobs=await systech.run(currentSystechReplay())
+ assert.equal(jobs.length,1);assert.equal(jobs[0].country,'India')
+ assert.equal(jobs.nativeCollectionEvidence.nativeApiRecordCount,4);assert.equal(jobs.nativeCollectionEvidence.nativeUsRecordCount,2)
+ assert.equal(jobs.nativeCollectionEvidence.unknownCountryCount,3);assert.equal(jobs.nativeCollectionEvidence.publicInventoryComplete,false)
 })
 
 test('NewAge Software & Solutions extracts India role cards and filters out non-India listings from the verified first-party careers page', async () => {

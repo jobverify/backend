@@ -2,6 +2,24 @@
   "reviewedOn": "2026-11-17",
   "corporateVersions": [
     {
+      "reviewedOn": "2026-12-06",
+      "reviewSummary": "The retained current corporate pair has identical non-program text, links, workspace embed and element attributes to November 20. Next framework, stylesheet, font references, build identity and runtime declaration ordering changed. The current corporate embed, full native listing payload and application executables remain byte-identical. This finite pair is admitted without changing the existing employer-wide and browser/application scope holds.",
+      "corporate": [
+        {
+          "url": "https://contlo.com/",
+          "bytes": 298303,
+          "sha256": "a34e3aeff8dd67328f4077f684b58cd17418410e5de76b643014be46612c253e",
+          "title": "Contlo – Autonomous marketing for e-commerce"
+        },
+        {
+          "url": "https://contlo.com/careers",
+          "bytes": 79671,
+          "sha256": "d78bb3892f35f31152a24b1b9aa6f227f6c5e45737e8dc78059fc5c16feb11dd",
+          "title": "Careers | Contlo"
+        }
+      ]
+    },
+    {
       "reviewedOn": "2026-11-18",
       "reviewSummary": "Both whole corporate entities differ from the prior reviewed pair only by the exact stylesheet reference and Next build ID. Careers workspace embed and the complete corporate/native/application programs remain unchanged. The two entities form one coherent pair and cannot be mixed with another deployment.",
       "reviewedStylesheet": {
@@ -466,7 +484,14 @@
         "value",
         "3"
       ],
-      "wholeWireModelSHA256": "9b3de352ef70527f88926c7193079e1e84d6f29c2ab985e62adcbdee2a5a66d1"
+      "wholeWireModelSHA256": "9b3de352ef70527f88926c7193079e1e84d6f29c2ab985e62adcbdee2a5a66d1",
+      "reviewedWholeWireModelVersions": [
+        {
+          "reviewedOn": "2026-12-06",
+          "sha256": "a1acc1560297183384cc85d247c98e0834bec7a289fe35718db9f667dc83fa9d",
+          "reviewSummary": "The entire parsed native Flight model differs from November 20 only at row 18 value.b, the deployment build ID: EjC1X28DoGu7v4nzzO2U3 became SqLzIHc_JKuwBiohUG32O. Every role, employer, full description, form, import, resource and other passive field is unchanged. Unknown build IDs and all other unbound mutations remain rejected."
+        }
+      ]
     },
     "bodyVersions": [
       {

@@ -170,12 +170,114 @@
         "entryId": 1896,
         "rootRender": "a099195307b40c65478c5faa3b55a654c2ac3f6ad9367409ec911165fc4368f1",
         "publicLazyBootstrap": "7f63dfaa3e456d318151f44eb96deaa12d673b946dc67d9b8a0fd837aacc3687",
-        "publicChunkIds": [13,17,25,38,40]
+        "publicChunkIds": [
+          13,
+          17,
+          25,
+          38,
+          40
+        ]
       },
       "employerRouter": {
         "moduleId": 3903,
         "functionSHA256": "783ce9d25e0d6f674178d44facda78a8227e19fd72128b501f6a7f6cd82f63b1"
       }
+    },
+    {
+      "main": {
+        "apiBase": "https://thapi-stage2.azurewebsites.net",
+        "publicCopyApiBase": "https://thapi-stage2.azurewebsites.net",
+        "apiServiceModule": "18",
+        "publicMethods": {
+          "getUnAuthenticatedAccessToken": "52f1ad323a859a879666423b0b0a9792725b5b0e26642893d5864bb73fe8a3a7",
+          "getOrgDetailsFromAccountName": "42746c87fe98340a222997387f1e15bc1a887593339f4ae1a9e619352c36a593",
+          "getPublicOrgInfo": "dfede16f41ae8793c15fcf35eb0c956bfa36d7d141e89d7cd06ddf4652722abc",
+          "getPublicJobRefsForOrgFiltered": "31314afba17b9b3272c20db616fcb02a2c0c5fde8013e415838013b197b20fd2"
+        },
+        "publicServiceBindings": [
+          "9430ead6d63dcfca1df11c8c98aa6c3f0145d645d323385cbc16ec9dc8f730eb"
+        ],
+        "entryId": 1902,
+        "rootRender": "e20d8316f0773409e8319e31255cf75a981180be71686d0649b7870eb2a6309c",
+        "publicLazyBootstrap": "9c93a5a68496ab011ae47c79e79f9cf0b787db532d38699371d43f941c46a44e",
+        "publicChunkIds": [
+          14,
+          17,
+          25,
+          38,
+          40
+        ]
+      },
+      "employerRouter": {
+        "moduleId": 3992,
+        "functionSHA256": "1d044901f1b9c66834b412611c8c923f7735ce4bf1e6e38b1a9bbb0a545831c1"
+      },
+      "inventory": {
+        "stores": [
+          {
+            "moduleId": "2465",
+            "methods": {
+              "onInitStore": "35735a425143949f802b4a5ccebc23c2c929f9bd343aaee7edb776ee19690d7e",
+              "getPublicJobs": "f57c167c8da8be1ffe47a247d4e2ac11407e1a05856d1ff2d2530d730617222b",
+              "getActiveCareerPage": "600fc195f815103f346d13c249e7ac52da08cf226bbecce86ca39606c99b8430"
+            }
+          },
+          {
+            "moduleId": "2508",
+            "methods": {
+              "onInitStore": "a819deac4ed04b27e6503c665df021fbaac82ecb9d788f74c384fc35ec647032",
+              "getPublicJobs": "ccb62c659e2f9b1fa66967f9b2cf3568ba330df05ce842fa9de45adfc72613e9",
+              "getActiveCareerPage": "600fc195f815103f346d13c249e7ac52da08cf226bbecce86ca39606c99b8430"
+            }
+          }
+        ],
+        "defaults": [
+          {
+            "moduleId": "2465",
+            "keys": [
+              "BunitIds",
+              "Experience",
+              "JobTypes",
+              "Locations",
+              "CreatedDate",
+              "Compensation",
+              "Skills",
+              "Keyword",
+              "ClientIds",
+              "Department",
+              "SortByV2"
+            ],
+            "fingerprint": "8cfeb0c429818a991c106ce2ed4d875d69a7b0bbfe594d786fcf63a0728fef9d"
+          },
+          {
+            "moduleId": "2508",
+            "keys": [
+              "SortByV2",
+              "BunitIds",
+              "Experience",
+              "JobTypes",
+              "JobTypeV2",
+              "Locations",
+              "CreatedDate",
+              "Compensation",
+              "Skills",
+              "Keyword",
+              "ClientIds",
+              "Department",
+              "CustomFields"
+            ],
+            "fingerprint": "9b200522e6ead7276e9488abbd2780f2ace485cc3c4f5b68efa9975a6769fc13"
+          }
+        ]
+      },
+      "reviewedOn": "2026-12-18",
+      "finiteMain": {
+        "bytes": 10472040,
+        "sha256": "ab981a1a6092aa82a17cdf6a29b58b54b13725be0d64ecd34bd547572b6abcd2"
+      },
+      "evidence": "test-data/current-router-20261218.json.gz",
+      "scope": "Current exact public API service/root router/bootstrap and whole employer module3992; unchanged complete-array inventory methods/default filters at shifted module2465/2508. Company-wide scope and cleanup remain held.",
+      "reviewedPublicOrigin": "Current anonymous visitor and public filtered listing use API_SERVER_COPY_BASE_URL; exact current constructor binds it to the same https://thapi-stage2.azurewebsites.net origin as API_SERVER_BASE_URL. Native reads now use the actual reviewed constructor authority for each method. No endpoint is guessed."
     }
   ],
   "publicClientContract": {

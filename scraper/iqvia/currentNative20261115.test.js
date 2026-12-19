@@ -137,7 +137,7 @@ test('a denied current IQVIA detail stops queued native reads and drains current
   assert.equal(reads.length, 4, 'Only requests already active at the denial may complete')
 })
 
-test('IQVIA can retain an independently closed native role while explicitly holding denied and unread instances', async t => {
+test('IQVIA retains opening observations without requesting closure after a same-origin denial', async t => {
   const data = fixture(), reads = new Map()
   data.jobs = Array.from({ length: 6 }, (_, index) => ({ ...structuredClone(data.jobs[0]), instance_id: `R1574742-${index}` }))
   t.mock.method(globalThis, 'fetch', async input => {
@@ -151,23 +151,24 @@ test('IQVIA can retain an independently closed native role while explicitly hold
     }
     return new Response('Forbidden', { status: 403 })
   })
-  const jobs = await createIqviaScraper().run()
-  assert.equal(jobs.length, 1)
-  assert.equal(reads.get(data.schema.url), 2)
-  const evidence = jobs.nativeCollectionEvidence
-  assert.equal(evidence.heldNativeIndiaInstances.length, 5)
-  assert.equal(evidence.nativeDetailDenials.length, 3)
-  assert.ok(evidence.nativeDetailDenials.every(item => item.status === 403))
-  assert.equal(evidence.heldNativeIndiaInstances.filter(item => item.detailStatus === 'not-read').length, 2)
-  assert.ok(evidence.heldNativeIndiaInstances.every(item => item.row.job_location.address.country === 'India'))
-  assert.equal(evidence.completeWorksiteCountryInventory, false)
-  assert.equal(jobs[0].lifecycleCleanupAllowed, false)
-  const assessment = assessSoftFailureAcquisition({ source: 'iqvia', zeroResultPolicy: 'evidence-required' }, jobs)
-  assert.equal(assessment.runnerOutcome.success, true)
-  assert.deepEqual(assessment.cleanupOptions, { replaceExisting: false })
+  await assert.rejects(createIqviaScraper().run(),error=>{
+    assert.equal(error.status,403)
+    const evidence=error.recruitmentObservations
+    assert.equal(evidence.observedOpeningDetails.length,1)
+    assert.equal(evidence.heldNativeIndiaInstances.length,5)
+    assert.equal(evidence.nativeDetailFailures.length,3)
+    assert.ok(evidence.nativeDetailFailures.every(item=>item.status===403))
+    assert.equal(evidence.heldNativeIndiaInstances.filter(item=>item.detailStatus==='not-read').length,2)
+    assert.ok(evidence.heldNativeIndiaInstances.every(item=>item.row.job_location.address.country==='India'))
+    assert.equal(evidence.closingReconciled,false)
+    assert.equal(evidence.lifecycleCleanupAllowed,false)
+    return true
+  })
+  assert.equal(reads.get(data.schema.url),1)
+  assert.equal(reads.get(JOBS_URL),1)
 })
 
-test('an IQVIA partial positive still fails when its retained own closing detail is denied', async t => {
+test('an IQVIA opening positive does not cause any closing read after another native denial', async t => {
   const data = fixture()
   data.jobs.push({ ...structuredClone(data.jobs[0]), instance_id: 'R1574742-1' })
   let ownReads = 0
@@ -182,5 +183,5 @@ test('an IQVIA partial positive still fails when its retained own closing detail
     return new Response('Forbidden', { status: 403 })
   })
   await assert.rejects(createIqviaScraper().run(), error => error.status === 403)
-  assert.equal(ownReads, 2)
+  assert.equal(ownReads, 1)
 })

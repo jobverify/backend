@@ -47,15 +47,16 @@ test('Aptech local catalog captures the verified first-party careers route and A
   assert.equal(APTECH_CATALOG.countryFilter, 'India')
   assert.equal(
     APTECH_CATALOG.paginationStrategy,
-    'single-first-party-careers-api-feed',
+    'complete-declared-Careers-array+closing-full-criteria+final-inventory',
   )
   assert.equal(
     APTECH_CATALOG.extractionStrategy,
-    'verified-first-party-careers-route+verified-first-party-bundle-api-handoff+first-party-careers-api',
+    'current-rendered-careers-route+reviewed-client-and-styles+full-native-api-criteria+exact-city-or-country-scope',
   )
   assert.equal(APTECH_CATALOG.parser, 'custom-script')
   assert.equal(APTECH_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(APTECH_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(APTECH_CATALOG.verifiedOn, null)
+  assert.equal(APTECH_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(APTECH_CATALOG.dryRunFile, 'aptech/jobs.json')
   assert.match(APTECH_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.aptech-worldwide\.com\//i)
   assert.match(APTECH_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.aptech-worldwide\.com\/careers-with-aptech/i)

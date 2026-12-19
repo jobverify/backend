@@ -1,0 +1,31 @@
+{
+  "reviewedAt": "2026-12-06",
+  "listingProgramSemanticSha256": "2ec6c345492e38f6bee6f1a9f6b9d6334b0334913126102a6f3637d2c002914a",
+  "scope": "Both native source collections advertised on Island careers. The current client aliases labels, suppresses cross-source duplicates, and groups/filters the already published rows; it does not fetch another inventory page.",
+  "geography": {
+    "Dallas": {
+      "country": "United States",
+      "authority": "https://dallascityhall.com/Pages/contact.aspx"
+    },
+    "Dallas HQ": {
+      "country": "United States",
+      "authority": "https://dallascityhall.com/Pages/contact.aspx"
+    },
+    "Florida": {
+      "country": "United States",
+      "authority": "https://www.usa.gov/states/florida"
+    },
+    "Tel Aviv": {
+      "country": "Israel",
+      "authority": "https://www.tel-aviv.gov.il/en/contactus/Pages/contactus.aspx"
+    },
+    "Toronto": {
+      "country": "Canada",
+      "authority": "https://www.toronto.ca/city-government/data-research-maps/toronto-at-a-glance/"
+    },
+    "Warsaw": {
+      "country": "Poland",
+      "authority": "https://warszawa.stat.gov.pl/en/"
+    }
+  }
+}

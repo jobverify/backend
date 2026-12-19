@@ -74,7 +74,9 @@ export const validateProsePart = (source, text, options) => {
   if (reason) return reason;
   // An empty trailing model heading otherwise passes statement checks but can
   // silently qualify the next server-owned block during assembly.
-  const endRole = value => proseSectionRole(proseHeadings(value).at(-1)?.title || options?.sectionContext);
+  // Statement validation uses recovered layout too. List recovery can move an
+  // inline heading's delimiter to the next line without changing its wording.
+  const endRole = value => proseSectionRole(proseHeadings(formatProseLayout(value).text).at(-1)?.title || options?.sectionContext);
   const sourceRole = endRole(source);
   return sourceRole === endRole(text) ? null : sourceRole === 'preferred' ? 'preferred_scope_changed' : 'required_scope_changed';
 };

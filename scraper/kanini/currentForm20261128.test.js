@@ -24,7 +24,8 @@ function replay(edit=(p,body)=>body){
   let packet,body
   if(url===current.form.url){packet=current.form;body=packet.body}
   else if(url===renderer.url){packet=renderer;body=packet.body}
-  else{packet=candidates[index];assert.ok(packet,'Only the historical native inventory and exact current form/renderer are replayed');body=Buffer.from(packet.bodyBase64,'base64').toString()}
+  // The third census is simulated using recorded opening membership bodies.
+  else{const finalCensus=index===2&&(profile.corporate.some(row=>row.url===url)||url===profile.listingClient.endpoint);packet=candidates[finalCensus?0:index];assert.ok(packet,'Only the historical native inventory and exact current form/renderer are replayed');body=Buffer.from(packet.bodyBase64,'base64').toString()}
   reads.push({url,method:init.method})
   return Object.defineProperties(new Response(edit(packet,body,index),{status:packet.status,headers:packet.headers}),{url:{value:packet.url},redirected:{value:false}})
  }}}

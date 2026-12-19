@@ -15,7 +15,7 @@ const loadCelebalModule = async () => {
   }
 }
 
-test('getScraperCatalog includes Celebal Technologies as a verified first-party bundle scraper', async () => {
+test('getScraperCatalog includes the current Celebal public API collector with per-run coverage evidence', async () => {
   const celebal = await loadCelebalModule()
   assert.ok(celebal, 'Expected Celebal Technologies scraper module at ../../scraper/celebaltechnologies/script.js')
   const provider = getScraperCatalog().find((item) => item.source === 'celebaltechnologies')
@@ -27,13 +27,15 @@ test('getScraperCatalog includes Celebal Technologies as a verified first-party 
   assert.equal(provider.companyCareerPage, 'https://celebaltech.com/careers')
   assert.equal(provider.companyDomain, 'celebaltech.com')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.atsPlatform, 'nextjs-first-party-bundle')
-  assert.equal(provider.paginationStrategy, 'client-side-pagination-from-public-nextjs-jobs-bundle')
-  assert.equal(provider.extractionStrategy, 'official-careers-html+public-nextjs-chunk-dataset')
+  assert.equal(provider.atsPlatform, 'first-party-careers-api')
+  assert.equal(provider.paginationStrategy, 'declared-unfiltered-native-array+all-live-role-details+final-whole-inventory')
+  assert.equal(provider.extractionStrategy, 'reviewed-list-and-detail-clients+native-office-country-evidence+full-criteria+final-inventory-reconciliation')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-14')
-  assert.match(provider.verifiedSurfaceSummary, /first-party careers surface/i)
+  assert.equal(provider.verifiedOn, null)
+  assert.match(provider.verifiedSurfaceSummary, /derived per run/i)
+  assert.equal(provider.sourceScopeComplete, undefined)
+  assert.equal(provider.lifecycleCleanupAllowed, undefined)
   assert.match(provider.modulePath, /celebaltechnologies[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /celebaltechnologies[\\/]jobs\.json$/i)
 
@@ -53,9 +55,9 @@ test('getScraperCatalog includes Celebal Technologies as a verified first-party 
     companyCareerPage: 'https://celebaltech.com/careers',
     companyDomain: 'celebaltech.com',
     countryFilter: 'India',
-    atsPlatform: 'nextjs-first-party-bundle',
-    paginationStrategy: 'client-side-pagination-from-public-nextjs-jobs-bundle',
-    extractionStrategy: 'official-careers-html+public-nextjs-chunk-dataset',
+    atsPlatform: 'first-party-careers-api',
+    paginationStrategy: 'declared-unfiltered-native-array+all-live-role-details+final-whole-inventory',
+    extractionStrategy: 'reviewed-native-clients+current-public-api+native-India-office-workplaces+full-role-criteria',
     parser: 'custom-script',
     normalizationProfile: 'engineering-default',
   })

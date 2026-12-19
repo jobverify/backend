@@ -1,0 +1,110 @@
+{
+  "originalSavedJobs": "reports/scraper-fixes-20261218/bounteous/bounteous-jobs.json",
+  "sourceDescriptionSHA256": "739000eeb95f10327ea37372dd06eb3d4d761070b4d928116cda569536854d25",
+  "job": {
+    "source": "bounteous",
+    "company": "Bounteous",
+    "title": "Lead Cloud Engineer",
+    "jobId": "t__7fb22447-20d9-4c17-8318-7fbcf1b82c04",
+    "requisitionId": null,
+    "department": "Practice",
+    "location": "Chennai, India",
+    "city": "Chennai",
+    "country": "India",
+    "sourceUrl": "https://www.bounteous.com/careers/job/t__7fb22447-20d9-4c17-8318-7fbcf1b82c04",
+    "applyUrl": "https://www.bounteous.com/careers/job/t__7fb22447-20d9-4c17-8318-7fbcf1b82c04",
+    "link": "https://www.bounteous.com/careers/job/t__7fb22447-20d9-4c17-8318-7fbcf1b82c04",
+    "employmentType": "Full Time",
+    "experienceRequired": "9-12 years",
+    "minimumQualification": null,
+    "preferredQualification": null,
+    "requiredSkills": [
+      "AWS",
+      "Lambda",
+      "ECS",
+      "EKS",
+      "EC2",
+      "Cloudformation",
+      "Cloudwatch",
+      "Terraform",
+      "Observability",
+      "CI/CD",
+      "CDN"
+    ],
+    "postingDate": null,
+    "closingDate": null,
+    "remoteStatus": "Hybrid",
+    "jobDescription": "<ul><h2>Experience &amp; Core Requirements</h2><h2></h2><ul><li>9–12 years of work experience in Infrastructure and Cloud services, including AWS.</li><li>Practical experience designing, building, and automating solutions using AWS services such as EC2, S3, RDS, KMS, Route 53, Lambda, IAM, Kinesis, ECS, Elasticsearch, SES, and API Gateway.</li><li>Working knowledge of ITIL processes (incident, change, and problem management) and ITSM ticketing systems is a plus.</li></ul><h2></h2><h2>Key Responsibilities</h2><p><strong>Cloud &amp; Kubernetes Operations</strong></p><ul><li>Maintain the good standing of the server infrastructure.</li><li>Support and maintain systems and infrastructure environments managed for our clients.</li><li>Own and troubleshoot Amazon EKS/Kubernetes workloads, including scaling, resource management, availability, and complex production issues.</li><li>Drive Kubernetes reliability improvements around HPA, PDB, resource limits, pod availability, and workload resiliency.</li><li>Manage the Helm release lifecycle, upgrades, and rollback strategies.</li><li>Manage Istio Gateways, VirtualServices, DestinationRules, and service-to-service routing.</li><li>Troubleshoot end-to-end application traffic across CloudFront, load balancers, Istio ingress, and Kubernetes services.</li></ul><p><strong>CI/CD &amp; Automation</strong></p><ul><li>Design and maintain GitLab CI/CD and Jenkins pipelines for application and infrastructure automation.</li><li>Build Python/Shell and CI/CD-based operational automation for restart, stop/start, scaling, validation, and readiness checks.</li><li>Develop and maintain automation for provisioning and deployment of the server infrastructure.</li></ul><p><strong>Observability &amp; Security</strong></p><ul><li>Design and manage Datadog APM, dashboards, SLOs, monitors, and observability standards.</li><li>Help design and improve monitoring and reporting.</li><li>Design IAM, AWS SSO, and Kubernetes RBAC access controls using least-privilege principles.</li></ul><p><strong>Service Management (ITIL)</strong></p><ul><li><strong>Incident Management:</strong> Provide timely response to service disruptions and restore service, ensuring proper documentation in the ticketing system.</li><li><strong>Change Management:</strong> Prepare ticket documentation, implementation plans, and rollback plans to successfully implement changes in the client&#39;s environments.</li><li><strong>Problem Management:</strong> Participate in working sessions and work to permanently resolve recurring and critical incidents.</li></ul><p><strong>Platform Support &amp; Collaboration</strong></p><ul><li>Support several platforms at the server/service level, including, at times, eCommerce platforms, content management platforms, data integration, and custom systems.</li><li>Perform routine tasks related to the infrastructure of our clients&#39; systems.</li><li>Monitor for and respond to anomalies within the infrastructure.</li><li>Troubleshoot incidents and problems in the platforms we support.</li><li>Work closely with platform developers to solve infrastructure-related issues, and mentor others in understanding the implications and limitations of the technology.</li><li>Mentor engineers on Kubernetes, CI/CD, observability, and DevOps operational practices.</li><li>Help research and develop new infrastructure technologies and approaches as they emerge.</li></ul><h2></h2><h2>On-Call &amp; Shift Requirements</h2><h2></h2><ul><li>Participate in an on-call rotation to ensure effective 24x7x365 coverage, as part of a larger team.</li><li>Willing to work complete night shifts (North America hours).</li></ul></ul>",
+    "sourceDescription": "<ul><h2>Experience &amp; Core Requirements</h2><h2></h2><ul><li>9–12 years of work experience in Infrastructure and Cloud services, including AWS.</li><li>Practical experience designing, building, and automating solutions using AWS services such as EC2, S3, RDS, KMS, Route 53, Lambda, IAM, Kinesis, ECS, Elasticsearch, SES, and API Gateway.</li><li>Working knowledge of ITIL processes (incident, change, and problem management) and ITSM ticketing systems is a plus.</li></ul><h2></h2><h2>Key Responsibilities</h2><p><strong>Cloud &amp; Kubernetes Operations</strong></p><ul><li>Maintain the good standing of the server infrastructure.</li><li>Support and maintain systems and infrastructure environments managed for our clients.</li><li>Own and troubleshoot Amazon EKS/Kubernetes workloads, including scaling, resource management, availability, and complex production issues.</li><li>Drive Kubernetes reliability improvements around HPA, PDB, resource limits, pod availability, and workload resiliency.</li><li>Manage the Helm release lifecycle, upgrades, and rollback strategies.</li><li>Manage Istio Gateways, VirtualServices, DestinationRules, and service-to-service routing.</li><li>Troubleshoot end-to-end application traffic across CloudFront, load balancers, Istio ingress, and Kubernetes services.</li></ul><p><strong>CI/CD &amp; Automation</strong></p><ul><li>Design and maintain GitLab CI/CD and Jenkins pipelines for application and infrastructure automation.</li><li>Build Python/Shell and CI/CD-based operational automation for restart, stop/start, scaling, validation, and readiness checks.</li><li>Develop and maintain automation for provisioning and deployment of the server infrastructure.</li></ul><p><strong>Observability &amp; Security</strong></p><ul><li>Design and manage Datadog APM, dashboards, SLOs, monitors, and observability standards.</li><li>Help design and improve monitoring and reporting.</li><li>Design IAM, AWS SSO, and Kubernetes RBAC access controls using least-privilege principles.</li></ul><p><strong>Service Management (ITIL)</strong></p><ul><li><strong>Incident Management:</strong> Provide timely response to service disruptions and restore service, ensuring proper documentation in the ticketing system.</li><li><strong>Change Management:</strong> Prepare ticket documentation, implementation plans, and rollback plans to successfully implement changes in the client&#39;s environments.</li><li><strong>Problem Management:</strong> Participate in working sessions and work to permanently resolve recurring and critical incidents.</li></ul><p><strong>Platform Support &amp; Collaboration</strong></p><ul><li>Support several platforms at the server/service level, including, at times, eCommerce platforms, content management platforms, data integration, and custom systems.</li><li>Perform routine tasks related to the infrastructure of our clients&#39; systems.</li><li>Monitor for and respond to anomalies within the infrastructure.</li><li>Troubleshoot incidents and problems in the platforms we support.</li><li>Work closely with platform developers to solve infrastructure-related issues, and mentor others in understanding the implications and limitations of the technology.</li><li>Mentor engineers on Kubernetes, CI/CD, observability, and DevOps operational practices.</li><li>Help research and develop new infrastructure technologies and approaches as they emerge.</li></ul><h2></h2><h2>On-Call &amp; Shift Requirements</h2><h2></h2><ul><li>Participate in an on-call rotation to ensure effective 24x7x365 coverage, as part of a larger team.</li><li>Willing to work complete night shifts (North America hours).</li></ul></ul>",
+    "sourceNativeRecord": {
+      "id": "t__7fb22447-20d9-4c17-8318-7fbcf1b82c04",
+      "id_raw": "7fb22447-20d9-4c17-8318-7fbcf1b82c04",
+      "text": "Lead Cloud Engineer",
+      "description": "<ul><h2>Experience &amp; Core Requirements</h2><h2></h2><ul><li>9–12 years of work experience in Infrastructure and Cloud services, including AWS.</li><li>Practical experience designing, building, and automating solutions using AWS services such as EC2, S3, RDS, KMS, Route 53, Lambda, IAM, Kinesis, ECS, Elasticsearch, SES, and API Gateway.</li><li>Working knowledge of ITIL processes (incident, change, and problem management) and ITSM ticketing systems is a plus.</li></ul><h2></h2><h2>Key Responsibilities</h2><p><strong>Cloud &amp; Kubernetes Operations</strong></p><ul><li>Maintain the good standing of the server infrastructure.</li><li>Support and maintain systems and infrastructure environments managed for our clients.</li><li>Own and troubleshoot Amazon EKS/Kubernetes workloads, including scaling, resource management, availability, and complex production issues.</li><li>Drive Kubernetes reliability improvements around HPA, PDB, resource limits, pod availability, and workload resiliency.</li><li>Manage the Helm release lifecycle, upgrades, and rollback strategies.</li><li>Manage Istio Gateways, VirtualServices, DestinationRules, and service-to-service routing.</li><li>Troubleshoot end-to-end application traffic across CloudFront, load balancers, Istio ingress, and Kubernetes services.</li></ul><p><strong>CI/CD &amp; Automation</strong></p><ul><li>Design and maintain GitLab CI/CD and Jenkins pipelines for application and infrastructure automation.</li><li>Build Python/Shell and CI/CD-based operational automation for restart, stop/start, scaling, validation, and readiness checks.</li><li>Develop and maintain automation for provisioning and deployment of the server infrastructure.</li></ul><p><strong>Observability &amp; Security</strong></p><ul><li>Design and manage Datadog APM, dashboards, SLOs, monitors, and observability standards.</li><li>Help design and improve monitoring and reporting.</li><li>Design IAM, AWS SSO, and Kubernetes RBAC access controls using least-privilege principles.</li></ul><p><strong>Service Management (ITIL)</strong></p><ul><li><strong>Incident Management:</strong> Provide timely response to service disruptions and restore service, ensuring proper documentation in the ticketing system.</li><li><strong>Change Management:</strong> Prepare ticket documentation, implementation plans, and rollback plans to successfully implement changes in the client&#39;s environments.</li><li><strong>Problem Management:</strong> Participate in working sessions and work to permanently resolve recurring and critical incidents.</li></ul><p><strong>Platform Support &amp; Collaboration</strong></p><ul><li>Support several platforms at the server/service level, including, at times, eCommerce platforms, content management platforms, data integration, and custom systems.</li><li>Perform routine tasks related to the infrastructure of our clients&#39; systems.</li><li>Monitor for and respond to anomalies within the infrastructure.</li><li>Troubleshoot incidents and problems in the platforms we support.</li><li>Work closely with platform developers to solve infrastructure-related issues, and mentor others in understanding the implications and limitations of the technology.</li><li>Mentor engineers on Kubernetes, CI/CD, observability, and DevOps operational practices.</li><li>Help research and develop new infrastructure technologies and approaches as they emerge.</li></ul><h2></h2><h2>On-Call &amp; Shift Requirements</h2><h2></h2><ul><li>Participate in an on-call rotation to ensure effective 24x7x365 coverage, as part of a larger team.</li><li>Willing to work complete night shifts (North America hours).</li></ul></ul>",
+      "experience": {
+        "MinExp": 9,
+        "MaxExp": 12
+      },
+      "skills": [
+        "AWS",
+        "Lambda",
+        "ECS",
+        "EKS",
+        "EC2",
+        "Cloudformation",
+        "Cloudwatch",
+        "Terraform",
+        "Observability",
+        "CI/CD",
+        "CDN"
+      ],
+      "applyUrl": "",
+      "country": "in",
+      "countryName": "India",
+      "countries": [
+        "India"
+      ],
+      "city": "Chennai",
+      "cities": [
+        "Chennai"
+      ],
+      "officeLocation": [
+        "Chennai"
+      ],
+      "instance": "india",
+      "hiringType": "lateral",
+      "workplaceType": "hybrid",
+      "categories": {
+        "department": "Practice",
+        "team": "Practice",
+        "commitment": "Full Time",
+        "location": "Chennai",
+        "allLocations": [
+          "Chennai"
+        ]
+      }
+    },
+    "sourceNativeProvider": "turbohire",
+    "sourceNativePostingDate": null,
+    "sourceOriginalPostingDatePublished": false,
+    "sourcePostingDateUnresolved": false,
+    "sourceDetailComplete": true,
+    "sourceListingComplete": false,
+    "sourceNativeCountryFields": {
+      "code": "in",
+      "countryName": "India",
+      "countries": [
+        "India"
+      ]
+    },
+    "sourceCountryConflict": false,
+    "sourceCountryEvidence": "Current same-ID native feed publishes an explicit worksite country code; every additional typed country field agrees.",
+    "sourceCompanyWideScopeComplete": false,
+    "sourceLifecycleCleanupVerified": false,
+    "scrapedAt": "2026-12-18T20:28:10.200Z",
+    "sourceDeclaredBoardScopeComplete": false,
+    "companyCareerPage": "https://www.bounteous.com/careers/search-results",
+    "companyDomain": "bounteous.com",
+    "atsPlatform": "lever+turbohire"
+  }
+}

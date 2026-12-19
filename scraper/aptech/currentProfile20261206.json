@@ -1,0 +1,70 @@
+{
+  "reviewedOn": "2026-12-06",
+  "client": {
+    "url": "https://www.aptech-worldwide.com/static/js/main.5ba03573.js",
+    "sha256": "58a3cb52e700edaaa51e46c3c5a21ffc93743ca7cf5b2e22015184d690390f20",
+    "bytes": 6644999
+  },
+  "styles": [
+    {
+      "url": "https://fonts.googleapis.com/css2?family=Encode+Sans:wght@400;500;700&display=swap",
+      "sha256": "6bc4ed5f0873ccbebd896411a0fa0ff3bdf9b63cc1512ffb4de519c75599fa65",
+      "bytes": 816
+    },
+    {
+      "url": "https://unpkg.com/bs-brain@2.0.4/tutorials/timelines/timeline-3/assets/css/timeline-3.css",
+      "sha256": "657c629252fab2a1ce635f47c19768219186abece56cd4fe791193ba76a2b11e",
+      "bytes": 2829
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css",
+      "sha256": "f643d6fe7e679f9de3e16311600c5ef5cd6b098f7a3a8828fcc29255d2b33e62",
+      "bytes": 85875
+    },
+    {
+      "url": "https://unpkg.com/bs-brain@2.0.4/tutorials/accordions/accordion-6/assets/css/accordion-6.css",
+      "sha256": "d1570914e17bbb6323731538ab9b40d0a1140773f7556e8a7f0170da10847b3d",
+      "bytes": 1175
+    },
+    {
+      "url": "https://www.aptech-worldwide.com/static/css/main.5a0c05c0.css",
+      "sha256": "3e0e81d624a8c8082cfd67245c9ba9068c78f2cb85d220bbf3507359ebba7a28",
+      "bytes": 636235
+    }
+  ],
+  "functions": [
+    {
+      "name": "ky",
+      "start": 6021219,
+      "end": 6021866,
+      "sha256": "075f609bf8c07678b7e469c59785046b03fbcad923e3d47d129b9955f802107f"
+    },
+    {
+      "name": "JE",
+      "start": 6080942,
+      "end": 6080947,
+      "sha256": "f4ff6d64d874760fe59dc28aab86a49d4a7f429ed0d14d497a2d0aa1874bdad2"
+    },
+    {
+      "name": "RI",
+      "start": 6114569,
+      "end": 6119528,
+      "sha256": "e939ddc014ee45db9304f5aca3dbeaedd5bc4eaf411f0484d1d7eff3afd66eb5"
+    },
+    {
+      "name": "YI",
+      "start": 6119529,
+      "end": 6120386,
+      "sha256": "1bc43dc02b1d26638b380f3e00faa217a0b00cbc3798230869ec4d777004966a"
+    },
+    {
+      "name": "FI",
+      "start": 6120387,
+      "end": 6120901,
+      "sha256": "7a9dbd2ede840c4c8d2556c88cab80cc2b7a51f5a2de6f79144fb3e45215d24b"
+    }
+  ],
+  "inlineScriptSha256": [
+    "c7ab345a3cf9badf0cd8515f4fe092528c1644014d8b9df1124b49a8f3422955"
+  ]
+}

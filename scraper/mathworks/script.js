@@ -1,5 +1,6 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { DOMParser } from '@xmldom/xmldom'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
@@ -7,7 +8,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
 
 export const CAREER_PAGE_URL = 'https://www.mathworks.com/company/jobs/opportunities.html'
-export const INDIA_SEARCH_URL = 'https://in.mathworks.com/company/jobs/opportunities/search?keywords=&location%5B%5D=430'
+export const INDIA_SEARCH_URL = 'https://www.mathworks.com/company/jobs/opportunities/search?keywords=&location%5B%5D=IN'
 export const RSS_FEED_URL = 'https://in.mathworks.com/company/jobs/opportunities/rss.xml'
 export const COMPANY = 'MathWorks'
 export const SOURCE = 'mathworks'
@@ -53,11 +54,6 @@ const normalizeEmploymentType = (value) => {
   return normalizeWhitespace(value)
 }
 
-const extractTagValue = (tagName, block) => {
-  const match = new RegExp(`<${tagName}[^>]*>([\\s\\S]*?)<\\/${tagName}>`, 'i').exec(String(block ?? ''))
-  return match ? match[1] : null
-}
-
 const normalizeDate = (value) => {
   const normalized = normalizeWhitespace(value)
   if (!normalized) return null
@@ -98,7 +94,7 @@ const parseLocation = (value) => {
 }
 
 const extractJobId = (url) => normalizeWhitespace(
-  String(url ?? '').match(/\/opportunities\/(\d+)-/i)?.[1],
+  String(url ?? '').match(/\/opportunities\/(\d+)(?:-[^/?#]+|\.html)\/?(?:[?#].*)?$/i)?.[1],
 )
 
 const parseJobPostingJsonLd = (html) => {
@@ -118,22 +114,79 @@ const parseJobPostingJsonLd = (html) => {
   return null
 }
 
-export const extractJobsFromFeed = (xml) => [...String(xml ?? '').matchAll(/<item>([\s\S]*?)<\/item>/gi)]
-  .map((match) => match[1])
-  .map((block) => {
-    const title = normalizeWhitespace(extractTagValue('title', block))
-    const sourceUrl = normalizeWhitespace(extractTagValue('link', block) || extractTagValue('guid', block))
+const children = (node, name) => Array.from(node?.childNodes || [])
+  .filter(child => child.nodeType === 1 && child.tagName === name)
+
+const child = (node, name) => {
+  const matches = children(node, name)
+  if (matches.length > 1) throw new Error(`MathWorks feed has duplicate ${name} fields`)
+  return matches[0] || null
+}
+
+const field = (node, name) => child(node, name)?.textContent || null
+const countryNames = new Intl.DisplayNames(['en'], {type: 'region'})
+
+const feedLocation = item => {
+  const location = child(item, 'location')
+  if (!location) {
+    // Older publisher feeds supplied the location in category/description.
+    const legacy = parseLocation(field(item, 'category') || field(item, 'description'))
+    if (!legacy.country) throw new Error('MathWorks feed location is missing')
+    return legacy
+  }
+  const code = normalizeWhitespace(field(location, 'country'))
+  if (!/^[A-Z]{2}$/.test(code || '') || countryNames.of(code) === code) {
+    throw new Error('MathWorks structured location country is missing or unknown')
+  }
+  const locationName = normalizeWhitespace(field(location, 'locationName'))
+  const namedCountry = locationName?.match(/^([A-Z]{2})-/)?.[1]
+  if (namedCountry && namedCountry !== code) throw new Error('MathWorks location country conflicts with locationName')
+  const city = normalizeWhitespace(field(location, 'city'))
+  const state = normalizeWhitespace(field(location, 'state'))
+  const country = code === 'IN' ? 'India' : countryNames.of(code)
+  return {location: [city, state, country].filter(Boolean).join(', '), city, country}
+}
+
+export const extractJobsFromFeed = xml => {
+  const raw = String(xml ?? '')
+  if (!raw || raw.length > 8 * 1024 * 1024 || /<!DOCTYPE|<!ENTITY/i.test(raw)) {
+    throw new Error('MathWorks RSS feed document is invalid')
+  }
+  const issues = []
+  const doc = new DOMParser({errorHandler: {
+    warning: message => issues.push(message), error: message => issues.push(message), fatalError: message => issues.push(message),
+  }}).parseFromString(raw, 'application/xml')
+  if (issues.length || doc.documentElement?.tagName !== 'rss') throw new Error('MathWorks RSS feed XML is malformed')
+  const channel = child(doc.documentElement, 'channel')
+  if (!channel || normalizeWhitespace(field(channel, 'title')) !== 'MathWorks Job Postings') {
+    throw new Error('MathWorks RSS feed publisher identity is missing')
+  }
+  const items = children(channel, 'item')
+  if (doc.getElementsByTagName('item').length !== items.length) throw new Error('MathWorks RSS feed item scope changed')
+  const jobsById = new Map()
+  for (const item of items) {
+    const title = normalizeWhitespace(field(item, 'title_raw') || field(item, 'title'))
+    const sourceUrl = normalizeWhitespace(field(item, 'link') || field(item, 'guid'))
+    let url
+    try { url = new URL(sourceUrl) } catch { throw new Error('MathWorks feed role URL is invalid') }
+    if (url.protocol !== 'https:' || !['in.mathworks.com', 'www.mathworks.com'].includes(url.host)
+      || url.username || url.password || url.search || url.hash) throw new Error('MathWorks feed role URL host is unqualified')
     const jobId = extractJobId(sourceUrl)
-    const locationData = parseLocation(
-      extractTagValue('category', block) || extractTagValue('description', block),
-    )
-
-    if (!title || !sourceUrl || !jobId || locationData.country !== 'India') return null
-
-    return {
+    const nativeId = normalizeWhitespace(field(item, 'id'))
+    if (!title || !jobId || (nativeId && nativeId !== jobId)) throw new Error('MathWorks feed role identity does not match its URL')
+    const locationData = feedLocation(item)
+    const minimumQualification = stripTags(field(item, 'required_qualifications'))
+    const preferredQualification = stripTags(field(item, 'qualifications'))
+    const sections = [
+      ['Summary', stripTags(field(item, 'summary'))],
+      ['Responsibilities', stripTags(field(item, 'responsibilities'))],
+      ['Qualifications', minimumQualification],
+      ['Additional Qualifications', preferredQualification],
+    ].filter(([, value]) => value)
+    const job = {
       title,
       company: COMPANY,
-      department: null,
+      department: normalizeWhitespace(field(item, 'job_function')),
       location: locationData.location,
       city: locationData.city,
       country: locationData.country,
@@ -143,17 +196,21 @@ export const extractJobsFromFeed = (xml) => [...String(xml ?? '').matchAll(/<ite
       applyUrl: sourceUrl,
       employmentType: null,
       experienceRequired: null,
-      minimumQualification: null,
-      preferredQualification: null,
+      minimumQualification,
+      preferredQualification,
       requiredSkills: [],
-      postingDate: normalizeDate(extractTagValue('pubDate', block)),
+      postingDate: normalizeDate(field(item, 'pubDate')),
       closingDate: null,
-      jobDescription: stripTags(extractTagValue('description', block)),
+      jobDescription: sections.length ? sections.map(([name, value]) => `${name}\n${value}`).join('\n\n') : stripTags(field(item, 'description')),
     }
-  })
-  .filter(Boolean)
+    const previous = jobsById.get(jobId)
+    if (previous && JSON.stringify(previous) !== JSON.stringify(job)) throw new Error(`MathWorks conflicting duplicate requisition ${jobId}`)
+    jobsById.set(jobId, job)
+  }
+  return [...jobsById.values()].filter(job => job.country === 'India')
+}
 
-export const extractJobDetail = (html) => {
+export const extractJobDetail = (html, expectedJob = null) => {
   const jobPosting = parseJobPostingJsonLd(html)
   if (!jobPosting) return {}
 
@@ -161,8 +218,18 @@ export const extractJobDetail = (html) => {
   const country = address.addressCountry === 'IN'
     ? 'India'
     : normalizeWhitespace(address.addressCountry)
+  if (expectedJob) {
+    const identifier = typeof jobPosting.identifier === 'string' ? jobPosting.identifier : jobPosting.identifier?.value
+    if (String(identifier || '').match(/^(\d+)(?:-|$)/)?.[1] !== expectedJob.jobId
+      || normalizeWhitespace(jobPosting.title) !== expectedJob.title
+      || normalizeWhitespace(jobPosting.hiringOrganization?.name) !== COMPANY || country !== expectedJob.country) {
+      throw new Error('MathWorks detail requisition identity conflicts with its feed record')
+    }
+  }
+  const locality = normalizeWhitespace(address.addressLocality)
+  const city = country === 'India' ? normalizeWhitespace(locality?.replace(/,\s*(?:IN|India)$/i, '')) : locality
   const parts = [
-    normalizeWhitespace(address.addressLocality),
+    city,
     normalizeWhitespace(address.addressRegion),
     country,
   ].filter(Boolean)
@@ -171,10 +238,11 @@ export const extractJobDetail = (html) => {
     title: normalizeWhitespace(jobPosting?.title) || null,
     company: normalizeWhitespace(jobPosting?.hiringOrganization?.name) || null,
     location: parts.join(', ') || null,
-    city: normalizeWhitespace(address.addressLocality),
+    city,
     country,
     employmentType: normalizeEmploymentType(jobPosting?.employmentType),
     postingDate: normalizeWhitespace(jobPosting?.datePosted)?.slice(0, 10) || null,
+    closingDate: normalizeWhitespace(jobPosting?.validThrough)?.slice(0, 10) || null,
     jobDescription: stripTags(jobPosting?.description) || null,
   }
 }
@@ -206,7 +274,7 @@ export const createMathworksScraper = ({
     const enrichedJobs = []
 
     for (const job of selectedJobs) {
-      const detail = extractJobDetail(await fetchText(job.sourceUrl))
+      const detail = extractJobDetail(await fetchText(job.sourceUrl), job)
       enrichedJobs.push({
         ...job,
         ...Object.fromEntries(

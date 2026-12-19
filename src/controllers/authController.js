@@ -56,6 +56,7 @@ const buildSessionUserPayload = (user) => ({
   profile: user.profile,
   onboardingCompleted: user.onboardingCompleted,
   gettingStartedStatus: user.gettingStartedStatus,
+  channelFollowAcknowledged: user.channelFollowAcknowledged === true,
 });
 
 const GOOGLE_AUTH_FAILURE_MESSAGE = "Google sign-in failed. Please try again.";

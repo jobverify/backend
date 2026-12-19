@@ -7,6 +7,8 @@ import { attachSourceObservationEvidence } from '../../scraper-support/utils/sou
 import CYPHEROX_CATALOG from './catalog.js'
 
 const PROFILE = JSON.parse(readFileSync(new URL('./currentProfile20261119.json', import.meta.url), 'utf8'))
+const REVIEWED_DEPLOYMENTS = [{ nativeClient: PROFILE.nativeClient, stylesheets: PROFILE.stylesheets },
+  ...(PROFILE.additionalReviewedDeployments ?? [])]
 const CAREERS_URL = 'https://www.cypherox.com/career'
 const SOURCE = 'cypherox'
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -124,19 +126,24 @@ export async function runCurrentCypheroxCards(options = {}) {
   }
   const readClient = async () => {
     const client = await read(PROFILE.nativeClient.url)
-    need(Buffer.byteLength(client) === PROFILE.nativeClient.bytes && hash(client) === PROFILE.nativeClient.sha256, 'whole reviewed application client changed')
-    for (const stylesheet of PROFILE.stylesheets) {
+    const matches = REVIEWED_DEPLOYMENTS.filter(deployment => deployment.nativeClient.url === PROFILE.nativeClient.url
+      && Buffer.byteLength(client) === deployment.nativeClient.bytes && hash(client) === deployment.nativeClient.sha256)
+    need(matches.length === 1, 'whole reviewed application client changed')
+    const deployment = matches[0]
+    for (const stylesheet of deployment.stylesheets) {
       const css = await read(stylesheet.url)
       need(Buffer.byteLength(css) === stylesheet.bytes && hash(css) === stylesheet.sha256, 'whole authored presentation stylesheet changed')
     }
+    return structuredClone(deployment)
   }
   try {
     const opening = readModel(await read(CAREERS_URL))
     audit.nativeOpeningRecords = opening.records
-    await readClient()
+    audit.nativeOpeningDeployment = await readClient()
     const closing = readModel(await read(CAREERS_URL))
     audit.nativeClosingRecords = closing.records
-    await readClient()
+    audit.nativeClosingDeployment = await readClient()
+    need(JSON.stringify(audit.nativeOpeningDeployment) === JSON.stringify(audit.nativeClosingDeployment), 'closing reviewed deployment changed')
     need(JSON.stringify(opening) === JSON.stringify(closing), 'closing inventory or full criteria changed')
     audit.closingMatches = true
     const now = options.now || (() => new Date().toISOString())

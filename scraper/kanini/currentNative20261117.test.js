@@ -15,7 +15,7 @@ function replay(edit=(p,s)=>s){const reads=[],counts=new Map();return{reads,opti
 }}}}
 test('KANINI current native search enumerates24 real observations and full11 India JDs rather than certifying the initial no-match template',async()=>{
  const{reads,options}=replay(),jobs=await run(options)
- assert.equal(reads.length,40);assert.equal(readInventoryEvidence(jobs).pagesFetched,40)
+ assert.equal(reads.length,46);assert.equal(readInventoryEvidence(jobs).pagesFetched,46)
  assert.equal(readSourceObservationEvidence(jobs,'kanini').observedRecordCount,24);assert.equal(jobs.length,11)
  assert.ok(jobs.every(j=>j.country==='India'&&j.sourceScopeComplete===false&&j.lifecycleCleanupAllowed===false))
  assert.equal(jobs.nativeCollectionEvidence.nativeCountryUnknownRows,8);assert.equal(jobs.nativeCollectionEvidence.nativeExplicitForeignRows,5)
@@ -37,7 +37,7 @@ test('KANINI whole client authority and closing native HTML/application models r
 test('KANINI a short nonempty native page still continues until the actual empty terminator and native counts remain data',async()=>{
  const marker='<div class="col-lg-3 col-md-6 padd-resp">',{reads,options}=replay((p,s)=>p.url===ajax&&p.requestBody.includes('page=1&')?s.slice(s.indexOf(marker,s.indexOf(marker)+marker.length)):s)
  const jobs=await run(options);assert.equal(jobs.length,11);assert.equal(readSourceObservationEvidence(jobs,'kanini').observedRecordCount,23)
- assert.equal(reads.filter(r=>r.body?.includes('page=3&')).length,2);assert.equal(jobs.nativeCollectionEvidence.nativeExplicitForeignRows,4)
+ assert.equal(reads.filter(r=>r.body?.includes('page=3&')).length,3);assert.equal(jobs.nativeCollectionEvidence.nativeExplicitForeignRows,4)
 })
 test('KANINI missing native country remains unknown despite an Indian city list',async()=>{
  const{options}=replay((p,s)=>p.url===ajax&&p.requestBody.includes('page=1&')?s.replace('Bangalore, Chennai, Pune, Coimbatore | India','Bangalore, Chennai, Pune, Coimbatore | '):s)

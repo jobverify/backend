@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {readNativeDocument,extractActiveDescription} from '../../scraper-support/utils/activeNativeHtml.js'
+import {readNativeDocument,extractActiveDescription,activeRecruitmentNavigationDeclarations} from '../../scraper-support/utils/activeNativeHtml.js'
 import {createCurrentDeclaredNativeRead} from '../../scraper-support/utils/currentDeclaredNativeRead.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
@@ -18,8 +18,25 @@ const schema=doc=>JSON.parse(one(doc.nodes(node=>node.tag==='script'&&node.attrs
 const corporateLinks=doc=>doc.nodes(node=>node.tag==='a'&&node.attrs.href&&!node.attrs.href.startsWith('mailto:')&&/\bcareers?\b/i.test(doc.text(node)))
 export const hasCurrentDittoHandoff=html=>corporateLinks(readNativeDocument(html)).some(node=>node.attrs.href===CAREERS)
 
+function recruitmentHandoffs(html,doc,allowed,base=CAREERS){
+ const activeFrame=node=>node.activeFrame||!node.inert&&node.children.some(child=>typeof child!=='string'&&activeFrame(child))
+ need(!activeFrame(one(doc.nodes(node=>node.tag==='root'),'document root')),'additional active recruitment frame unresolved')
+ need(activeRecruitmentNavigationDeclarations(html).every(item=>allowed.has(item.href)),'additional active recruitment navigation handoff unresolved')
+ for(const node of doc.nodes(item=>item.tag==='a'&&item.attrs.href)){
+  let url;try{url=new URL(node.attrs.href,base)}catch{continue}
+  if(!['https:','http:'].includes(url.protocol))continue
+  url.hash=''
+  if(allowed.has(url.href))continue
+  const path=/\/(?:careers?|jobs?|openings?|vacancies)(?:\/|$)/i.test(url.pathname)
+  const label=/\bcareers?\b|\b(?:current|open|other|more|all|browse|view|search|see)\b.*\b(?:jobs?|roles?|positions?|openings?)\b|\b(?:join (?:us|our team)|apply now)\b/i.test(doc.text(node))
+  const host=/^(?:jobs|careers)\.|(?:^|\.)(?:zappyhire\.com|wellfound\.com|greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com)$/i.test(url.hostname)
+  need(!path&&!label&&!host,'additional recruitment handoff or unaccounted role inventory')
+ }
+}
+
 function corporate(html){
  const doc=readNativeDocument(html)
+ recruitmentHandoffs(html,doc,new Set([HOME,CAREERS]),HOME)
  need(one(doc.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical'),'corporate canonical').attrs.href===HOME,'corporate identity changed')
  const links=corporateLinks(doc)
  need(links.some(node=>node.attrs.href===CAREERS)&&links.every(node=>node.attrs.href===CAREERS),'current corporate careers handoff unavailable or ambiguous')
@@ -62,6 +79,7 @@ function listing(html,corporateOrg){
   const opts=doc.nodes(child=>child.tag==='option',node)
   return opts.length>0&&opts[0].attrs.value===''&&opts.filter(child=>Object.hasOwn(child.attrs,'selected')).every(child=>child.attrs.value==='')
  }),'native global filter scope unavailable')
+ need(doc.nodes(node=>['input','textarea'].includes(node.tag)&&node.attrs.name,form).length===0,'additional native inventory filter unresolved')
  need(!doc.nodes(node=>node.tag==='a'&&(/\bnext\b/i.test(node.attrs.rel||'')||/[?&]page=/.test(node.attrs.href||''))).length,'native inventory continuation unqualified')
  const nodes=doc.nodes(node=>node.tag==='a'&&hasClass(node,'job-row')),ids=new Set()
  need(nodes.length===Number(count)&&nodes.length<=100,'declared native inventory count differs from all role rows')
@@ -73,6 +91,7 @@ function listing(html,corporateOrg){
   need(!ids.has(id)&&title&&meta.length>=2&&meta.length<=3&&meta.every(Boolean),'duplicate or malformed native role inventory')
   ids.add(id);return{id,url,title,meta,originalHtml:html.slice(node.sourceStart,node.sourceEnd)}
  })
+ recruitmentHandoffs(html,doc,new Set([HOME,CAREERS,...rows.map(row=>row.url)]))
  return{rows,declaredCount:Number(count),employer:org,originalText:html}
 }
 
@@ -113,13 +132,14 @@ function role(html,row,employer){
  need(typeof model.description==='string'&&description===model.description&&passiveCriteria(description)&&extractActiveDescription(description)?.length>=250,'native complete original criteria/model parity unavailable')
  const applyUrl=row.url+'/apply',targets=doc.nodes(node=>node.tag==='a'&&/^(?:Apply for this role|Apply now)$/.test(doc.text(node)))
  need(targets.length===2&&targets.every(node=>node.attrs.href===applyUrl),'native role application target identity changed')
+ recruitmentHandoffs(html,doc,new Set([HOME,CAREERS,row.url,applyUrl]),row.url)
  return{model,signature:{model,meta:row.meta,description,applyUrl},job:{source:'dittoinsurance',company:'Ditto Insurance',jobId:row.id,requisitionId:row.id,title:row.title,
   department:row.meta[0],location:remote?'Remote':'Bengaluru',city:remote?null:'Bengaluru',state:remote?null:'Karnataka',country:'India',remoteStatus:remote?'Remote':'On-site',
   sourceUrl:row.url,detailUrl:row.url,applyUrl,link:applyUrl,companyDomain:'joinditto.in',companyCareerPage:CAREERS,atsPlatform:'employer-native',
   jobDescription:description,sourceDescription:description,postingDate:model.datePosted,closingDate:null,employmentType:model.employmentType||null,
-  sourceNativeRecord:model,sourceDetailComplete:false,nativeCriteriaTextComplete:true,sourceRenderedCriteriaComplete:false,sourceApplicationQualificationComplete:false,
-  sourceDetailFailureKind:'current-first-party-criteria-data-rendering-and-application-unqualified',sourceScopeComplete:false,lifecycleCleanupAllowed:false,
-  sourceCompanyScope:'Current corporate-linked own careers publisher; company-wide scope and rendered/application behavior unqualified'}}
+  sourceNativeRecord:model,sourceDetailComplete:true,nativeCriteriaTextComplete:true,sourceRenderedCriteriaComplete:false,sourceApplicationQualificationComplete:false,
+  sourceDetailEvidence:'complete-active-native-criteria-matching-own-JobPosting-schema',sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+  sourceCompanyScope:'Current corporate-linked public careers inventory'}}
 }
 
 export async function runCurrentDittoPublisher(options={}){
@@ -155,12 +175,16 @@ export async function runCurrentDittoPublisher(options={}){
  const held=new Set(failures.map(row=>row.id));let jobs=[...accepted].filter(([id])=>!held.has(id)).map(([,value])=>value.job)
  const limited=Number.isSafeInteger(options.maxJobs)&&options.maxJobs>=0&&options.maxJobs<jobs.length
  if(limited)jobs=jobs.slice(0,options.maxJobs)
- for(const job of jobs)job.scrapedAt=(options.now||(()=>new Date().toISOString()))()
- attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:io.pages.length+1,
-  reportedTotal:opening.declaredCount,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:'Current employer handoff and native full original criteria reconciled; rendered criteria, applications and company-wide recruitment scope unqualified'+(limited?'; source job limit':'')})
- attachSourceObservationEvidence(jobs,{source:'dittoinsurance',recordKind:'vacancy-rows',observedRecordCount:opening.rows.length,observedVacancyCount:opening.rows.length,sourceScopeComplete:false})
+ const complete=!limited&&failures.length===0&&jobs.length===opening.declaredCount
+ for(const job of jobs)Object.assign(job,{scrapedAt:(options.now||(()=>new Date().toISOString()))(),sourceScopeComplete:complete,sourceListingComplete:complete,lifecycleCleanupAllowed:complete})
+ attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:CAREERS,firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched:io.pages.length+1,
+  reportedTotal:opening.declaredCount,indiaFacetCount:complete?jobs.length:null,verifiedAt:new Date().toISOString(),reason:complete
+   ?'Current corporate-linked unfiltered public inventory and every native India role reconciled with full active criteria and stable closing reads'
+   :'Current public inventory retains unresolved role criteria, country or closing evidence'+(limited?'; source job limit':'')})
+ if(!complete)attachSourceObservationEvidence(jobs,{source:'dittoinsurance',recordKind:'vacancy-rows',observedRecordCount:opening.rows.length,observedVacancyCount:opening.rows.length,sourceScopeComplete:false})
  const audit={source:'dittoinsurance',homeOpening:{url:HOME,originalText:options.homeOpening,sha256:hash(options.homeOpening)},corporateOpening,corporateClosing,opening,closingBeforeDetails,closing,
-  roleObservations,failures,limited,responses:io.pages,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false}
+  roleObservations,failures,limited,responses:io.pages,publicInventoryComplete:complete,sourceScopeComplete:complete,sourceListingComplete:complete,countryScopeComplete:complete,
+  companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:complete,applicationsSubmitted:false,scope:'current-configured-public-inventory'}
  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true});Object.defineProperty(jobs,'sourceAudit',{value:audit})
  io.signal.throwIfAborted();return jobs
 }

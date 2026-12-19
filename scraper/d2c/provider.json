@@ -11,7 +11,20 @@
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
   "companyDomain": "d2c.in",
-  "verifiedOn": "2026-07-14",
-  "verifiedSurfaceSummary": "Verified https://d2c.in/ on July 14, 2026. The first-party homepage is a Mirav Labs marketing site with no public careers or jobs signals, and common first-party careers routes such as /careers, /career, /jobs, /join-us, /work-with-us, and /openings returned first-party Apache 404 pages."
+  "verifiedOn": null,
+  "verifiedSurfaceSummary": "The configured D2C root declares a Mirav Labs marketing publisher. Runtime reconciles exact reviewed root/marketing models; D2C employer identity, role country, recruitment inventory, applications and cleanup remain unqualified.",
+  "legacyRecruitmentVerification": {
+    "atsPlatform": "official-domain-declared-marketing-publisher-with-unqualified-recruitment-inventory",
+    "paginationStrategy": "exact-current-root-301-and-publisher-opening-closing-reconciliation",
+    "extractionStrategy": "current-declared-publisher-handoff+whole-original-publisher-models+unknown-recruitment-inventory-hold",
+    "verifiedOn": "2026-07-14",
+    "verifiedSurfaceSummary": "Verified https://d2c.in/ on July 14, 2026. The first-party homepage is a Mirav Labs marketing site with no public careers or jobs signals, and common first-party careers routes such as /careers, /career, /jobs, /join-us, /work-with-us, and /openings returned first-party Apache 404 pages."
+  },
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "requiresRuntimeVerification": true,
+  "runtimeVerified": false,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "lifecycleCleanupAllowed": false
 }
-

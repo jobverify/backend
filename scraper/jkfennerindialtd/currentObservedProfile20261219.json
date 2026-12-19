@@ -1,0 +1,77 @@
+{
+  "source": "jkfennerindialtd",
+  "homeURL": "https://jkfenner.com/",
+  "careersURL": "https://jkfenner.com/about-us/careers",
+  "frameURL": "https://zingnext.zinghr.com/zingtalent/career-website-config?CareerClientKey=d810dada-6d41-4a51-8243-c748e3835713",
+  "frameSHA256": "890ec0992f8b68192b685e155e81aa95d4a4e231815906510b962fe72f5a58b3",
+  "careerKey": "d810dada-6d41-4a51-8243-c748e3835713",
+  "configURL": "https://mservices.zinghr.com/recruitmentnext/v1/CareerConfiguration/GetCareerConfigurationDetailsByKey?CareerKey=d810dada-6d41-4a51-8243-c748e3835713",
+  "configCanonicalSHA256": "e9a19038604a336743b4138e23173bbf8e6a6966b02f40a84df25bf653670148",
+  "listingURL": "https://mservices.zinghr.com/recruitmentnext/v1/CareerConfiguration/GetCareerRequisitionList",
+  "listingBody": {
+    "filter": {
+      "industryIds": [],
+      "jobRoleIds": [],
+      "workIds": [],
+      "workExperience": {
+        "minRange": 0,
+        "maxRange": 60
+      },
+      "freshness": 0
+    },
+    "pageIndex": 1,
+    "pageSize": 12,
+    "searchText": "",
+    "careerKey": "d810dada-6d41-4a51-8243-c748e3835713"
+  },
+  "programmes": [
+    {
+      "url": "https://jkfenner.com/_next/static/chunks/0d9zqbjjp7dmi.js",
+      "sha256": "6333e926ba8ff67df83d07c3d792cbf26bd5f712851ccc7276eed656f1aad38e"
+    },
+    {
+      "url": "https://jkfenner.com/_next/static/chunks/3w789p49xa0xp.js",
+      "sha256": "9fc0801e151f398338245a6af61d54bfe8304a594d6343185d50df7855b18044"
+    },
+    {
+      "url": "https://zingnext.zinghr.com/zingtalent/_next/static/chunks/pages/career-website-config-a814969d0eedeb3d.js",
+      "sha256": "c350491ce75bfab5664213f7a3cf7a57dab2066da70e722aa7af1f66e489ecc1"
+    },
+    {
+      "url": "https://zingnext.zinghr.com/zingtalent/_next/static/chunks/9513-6cdc6d341a9901e7.js",
+      "sha256": "4a89b060ca066f8aa6e00d124b085fd68c2daec97536d337f975a355bc2319d0"
+    },
+    {
+      "url": "https://zingnext.zinghr.com/zingtalent/_next/static/chunks/pages/_app-1809a9cb381d6e6f.js",
+      "sha256": "65d2c511997acab6bf140b7cc62d6114d5e2acf08484b863b44bc7e063742304"
+    },
+    {
+      "url": "https://zingnext.zinghr.com/extrajs/js/zingnext/production/update.js",
+      "sha256": "302427c6abf259d6161d1e55bcb8bd1514f208faa3cced151e2aec0f593a83eb"
+    }
+  ],
+  "holds": [
+    "current corporate whole programme and browser activation unqualified",
+    "current corporate CSS visibility and hidden streamed handoff unqualified",
+    "full native rendered criteria and declared document/media carriers unqualified",
+    "explicit workplace country absent or unqualified; no city/entity inference",
+    "publication instant and application route unqualified",
+    "company-wide inventory and India totals unknown"
+  ],
+  "publicReadProvenance": {
+    "pageModule": 10692,
+    "publisherModule": 9513,
+    "actionsModule": 17059,
+    "actionExport": "ry$",
+    "actionName": "getCareerRequisitionList",
+    "requestModule": 52396,
+    "requestExport": "sN",
+    "routeModule": 57537,
+    "instanceModule": 36655,
+    "interceptorModule": 30457,
+    "publicPathModule": 1613,
+    "environmentModule": 11828,
+    "publicPath": "/zingtalent/career-website-config",
+    "request": "POST JSON without session/cookie/Authorization; exact public unfiltered vacancy retrieval; no application side effect"
+  }
+}

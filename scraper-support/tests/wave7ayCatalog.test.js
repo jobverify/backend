@@ -135,18 +135,18 @@ test('Systech Solutions local catalog captures the verified exact-name careers p
   assert.equal(provider.companyDomain, 'systechusa.com')
   assert.equal(provider.atsPlatform, 'first-party-careers-page-embedded-jobs-api')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-plus-embedded-jobs-api')
+  assert.equal(provider.paginationStrategy, 'current-native-list-detail-role-apis-plus-declared-us-role-switch')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+complete-embedded-jobs-api+explicit-country-validation',
+    'current-client-bound-read-only-apis+full-detail-hydration+explicit-work-country+coverage-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-09-13')
-  assert.equal(provider.verifiedPublicJobCount, 1)
-  assert.match(provider.verifiedSurfaceSummary, /public jobs API with one role/i)
-  assert.match(provider.verifiedSurfaceSummary, /country remains unknown/i)
-  assert.match(provider.verifiedSurfaceSummary, /excluded from India publication/i)
+  assert.equal(provider.verifiedOn, '2026-12-06')
+  assert.equal(provider.verifiedPublicJobCount, 6)
+  assert.match(provider.verifiedSurfaceSummary, /Four API roles/i)
+  assert.match(provider.verifiedSurfaceSummary, /work countries remain unknown/i)
+  assert.match(provider.verifiedSurfaceSummary, /One India role is recoverable/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /systechsolutions[\\/]jobs\.json$/i)
   assert.equal(scriptModule.PROVIDER_METADATA.source, provider.source)

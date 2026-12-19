@@ -4,7 +4,7 @@
   {"source":"ssandctechnologies","catalogOverride":true,"authoritativeCurrentPublication":true},
   {"source":"ramboll","catalogOverride":true,"authoritativeCurrentPublication":true},
   {"source":"reckitt","catalogOverride":true,"authoritativeCurrentPublication":true,"parser":"custom-script","backfillMode":"live-parser","scraperTimeoutMs":180000,"verifiedOn":null,"verifiedPublicJobCount":null,"verifiedIndiaJobCount":null},
-  {"source":"tataconsultingengineers","catalogOverride":true,"authoritativeCurrentPublication":true,"parser":"custom-script","backfillMode":"live-parser","scraperTimeoutMs":180000,"verifiedOn":null,"verifiedPublicJobCount":null,"verifiedIndiaJobCount":null},
+  {"source":"tataconsultingengineers","catalogOverride":true,"authoritativeCurrentPublication":true,"parser":"custom-script","backfillMode":"live-parser","scraperTimeoutMs":1620000,"verifiedOn":null,"verifiedPublicJobCount":null,"verifiedIndiaJobCount":null},
   {"source":"providence","catalogOverride":true,"authoritativeCurrentPublication":true,"parser":"custom-script","backfillMode":"live-parser","scraperTimeoutMs":180000,"verifiedOn":null,"verifiedPublicJobCount":null,"verifiedIndiaJobCount":null},
   {
     "source":"paccar",

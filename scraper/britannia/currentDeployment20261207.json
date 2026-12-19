@@ -1,0 +1,136 @@
+{
+  "reviewedAt": "2026-12-07",
+  "sourceCapture": "scraper/britannia/test-data/current-deployment-20261207.json.gz",
+  "reviewSummary": "Original current four-script cohort. The complete five public/session/organization/listing/full-role service methods are byte-identical to the November 28 reader and satisfy its independently parsed two-service/1303-member contract. All four declared original entities are pinned. No downloaded JavaScript is executed. Inventory completion remains a separate factual qualification.",
+  "path": "/main.76897f3dd09029f5fb5e.chunk.js",
+  "sha256": "55e79879f5c08f5884257cfa759a836e43ed2a1f633aef7a23e57d571304a9d5",
+  "apiBaseURL": "https://thapi-stage2.azurewebsites.net",
+  "currentService": true,
+  "programs": {
+    "https://britannia.turbohire.co/runtime-main.f9833d7326ca70b5d6b7.js": "f691f93be0b7128a261b9664e7af4abf550b13a7d1bc0ff4fa187788ffecba15",
+    "https://britannia.turbohire.co/18.ed12731d6751d9b74633.chunk.js": "58bc855c571f1d2bdb79faae3a4548e8344d75bc05cad5f57c2eafd1d3f01332",
+    "https://britannia.turbohire.co/30.a2505dee214ead51b786.chunk.js": "bc1eb0d53fcbc7f57e9673e524b4eaf04dc6e84244d3cedecb5153918fc9fe2b",
+    "https://britannia.turbohire.co/main.76897f3dd09029f5fb5e.chunk.js": "55e79879f5c08f5884257cfa759a836e43ed2a1f633aef7a23e57d571304a9d5"
+  },
+  "publicMethodSHA256": {
+    "constructor": "ef4edbcc36a22646c89217ea50f07cb7193124c34206078adf91501e289065ab",
+    "getUnAuthenticatedAccessToken": "183e7ca3f427eada63e28039f7099bf15380fab0f36dd864c7a7b300a516cf45",
+    "getJobInfoPublic": "3723cf419f885251cabf21f3ed6109353123540ae4f9ed4d6e0705da2669d14d",
+    "getPublicOrgInfo": "c930e4bc62256d242ac81f814296659ed963f86331fdf8ce82a183e796f54e50",
+    "getPublicJobRefsForOrgFiltered": "1ff4475912058afd8d11ac5f633f73bc21bd2b917d982393ed2f154fd0e463b1"
+  },
+  "rolePrograms": {
+    "https://britannia.turbohire.co/17.f7f045de02e9862d35e2.chunk.js": "36b231ec9da351176a123419b0e0554582b51939cc00d778a98661e534f3a856",
+    "https://britannia.turbohire.co/13.ff5321a6fad1355be1d4.chunk.js": "b0a8a437966308c9d71d4b3b05c2c4f9bd602f0159d3c295f20fe859af78ecae",
+    "https://britannia.turbohire.co/63.9bfdec595c2204c50d64.chunk.js": "c625e219ccaa43da217aecc9e4608b7bfb1520b7166d11c43b560f07e97dd78e",
+    "https://britannia.turbohire.co/3.e1f2b6cc03cb7518a58e.chunk.js": "7f28c98f0eb28103c52d0050240a8605b93c97da49a8ae7d91312a58389e8e26",
+    "https://britannia.turbohire.co/5.0ce7b67c93a481e2a23d.chunk.js": "0396441607dcaaffa65192aa994ea371e4d37dfb22f17a8a8db10b5e6863f910",
+    "https://britannia.turbohire.co/6.0799806c42d821761271.chunk.js": "c8dfaf0b0c0be28af44d43ee76c18c8b65d10b09924beda9a1bd827dd3953a84",
+    "https://britannia.turbohire.co/9.195dc16d168381141cbf.chunk.js": "8b4cbb5996becd1e126ce94162fe1d1b51546a652657c384ccf1dddeb2740eb5",
+    "https://britannia.turbohire.co/62.2ceca5109cb0bb828134.chunk.js": "822abe4cc95abfaf9059e0dcfc9e17890134d08f14f862b3e99aad8aefb03738"
+  },
+  "publicWorkflowStatuses": [
+    "Active",
+    "Sourcing",
+    "Screening",
+    "Shortlisted",
+    "Interviewing",
+    "Offered",
+    "Joined"
+  ],
+  "unavailableWorkflowStatuses": [
+    "Closed",
+    "Inactive"
+  ],
+  "publicStatusReview": "The original complete public-role component in chunk62 enables both mobile and desktop CareerPage application controls for the observed Offered state. Its explicit disabled JobStatus predicates are Closed or Inactive; public/draft/publication/expiry and actual application identity remain independently required. No candidate/authentication/application operation is executed.",
+  "configuredInventory": true,
+  "descriptionDocuments": {
+    "https://hiringsolutions.blob.core.windows.net/attachments/45a73562-2b16-42f1-9bcb-398c4f3f262b/JD-JD_PRODUCTIONOFFICER-11122025095953.docx": {
+      "jobId": "29ac46eb-5505-4992-b608-5e2c9c8db95e",
+      "jobCode": "BI-23171",
+      "nativeTitle": "Production Officer",
+      "documentTitle": "Production Officer for Britannia",
+      "bodySHA256": "5d88304041ba4332756273fbd15e1ac72e448b4efbc82ee8693db95edacaf8ef",
+      "bodyBytes": 13869,
+      "textSHA256": "bee9bd4c490a4374f6bad8a2707b0e2e88e381b1b249679e1508bb0941212148",
+      "htmlSHA256": "aa00a7f2659ceeb458399b65d30fefcdd38a3beb219262b57f57b25e449f6177",
+      "parts": [
+        {
+          "name": "[Content_Types].xml",
+          "bytes": 1445,
+          "sha256": "72e1a7e789e238175e21a964870a263fd2426d6877bd868693e211a4eb23e587"
+        },
+        {
+          "name": "_rels/.rels",
+          "bytes": 590,
+          "sha256": "e19238d7a71fa7a2490776252686f70e2de6238c87cd509b5e3a3cc07c2ea4df"
+        },
+        {
+          "name": "word/_rels/document.xml.rels",
+          "bytes": 950,
+          "sha256": "88f80560ab13c082cc73a423a90131d6040dbb0ef7e655d797a214a2f481cf8f"
+        },
+        {
+          "name": "word/document.xml",
+          "bytes": 13286,
+          "sha256": "1bca535a1279a2f387511c850a4c8bded9e2fb2fee982034319b77dff8d5045e"
+        },
+        {
+          "name": "word/theme/theme1.xml",
+          "bytes": 6795,
+          "sha256": "95e9db2278364c40d924d624dc9865105d277c22ddee7b3f459b069338b8c56a"
+        },
+        {
+          "name": "word/settings.xml",
+          "bytes": 2491,
+          "sha256": "534ac585eb76f2dd2b1e152c5b95e7d5648cb1e344316c0ea352e0a91149a3c9"
+        },
+        {
+          "name": "word/webSettings.xml",
+          "bytes": 446,
+          "sha256": "2564f2d66dbd54fec37023f2c4121ddc6224bd7a68c4018459efbfb2e768c4a2"
+        },
+        {
+          "name": "word/styles.xml",
+          "bytes": 29318,
+          "sha256": "11c0b03b04bacf3b3d02a7d417087fae5a58adc922dcbc468d959ff8d76d92c2"
+        },
+        {
+          "name": "docProps/core.xml",
+          "bytes": 643,
+          "sha256": "4e9f9608ca923050a21dd641abcface334b9ca73d24006d48c9b498c4991aade"
+        },
+        {
+          "name": "word/numbering.xml",
+          "bytes": 4470,
+          "sha256": "d9da31bedcda3f51a0bfab1964a4e61e31836daee61d30a4e36ca7ed5279c13a"
+        },
+        {
+          "name": "word/fontTable.xml",
+          "bytes": 2061,
+          "sha256": "f8e58d7210cb4c338119ba2e844ca29feabab0df9e72f5b1ec810d0fa09fbdb7"
+        },
+        {
+          "name": "docProps/app.xml",
+          "bytes": 986,
+          "sha256": "cda7b4bd80e3e324c952a4ee086671b2cdc0cedc6407d252340214ee8bf42123"
+        }
+      ],
+      "allowedContentTypes": [
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ],
+      "reviewSummary": "Complete twelve-part OOXML package; no media, hidden text, redlines, headers/footers, footnotes, embedded objects or external criteria parts. Full Mammoth text equals the complete role-owned native HTML criteria. No Office renderer is installed on this Windows host; this is a structural/content review, not a page-layout claim. No document is created or edited."
+    }
+  },
+  "documentParser": {
+    "name": "mammoth",
+    "version": "1.13.0",
+    "files": {
+      "package.json": "6f0646cf64afff35003fef06d3d45bc159f2cef8474e2093ee9d786658dbe73a",
+      "lib/index.js": "4dfe8f0ef60d694b9ae115da1e3b7b508ce9f5ae5981bd32e195b15fb0b77723",
+      "lib/raw-text.js": "1c02e81738b056456071a03e3205e142fe4c07c474b6cd794168c421e5183b5a",
+      "lib/docx/docx-reader.js": "f0f96f96e78561665176a6c4b3b55df7ed21dc656bb9383a9c8d99d9bfeba1c8"
+    }
+  }
+}

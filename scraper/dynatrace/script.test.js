@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 import {
   ALL_JOBS_URL,
@@ -76,7 +77,7 @@ const mumbaiHtml = `
 </html>
 `
 
-test('Dynatrace current contradictory empty-state signals stay verified', () => {
+test('legacy Dynatrace HTML marker helpers recognize the archived shell', () => {
   assert.equal(SOURCE, 'dynatrace')
   assert.equal(COMPANY, 'Dynatrace')
   assert.equal(OFFICIAL_BRAND_NAME, 'Dynatrace')
@@ -93,7 +94,7 @@ test('Dynatrace current contradictory empty-state signals stay verified', () => 
   assert.equal(hasNoOpenRolesMessage(mumbaiHtml), true)
 })
 
-test('Dynatrace scraper returns no jobs while the verified India surfaces remain contradictory-empty', async () => {
+test('the explicit legacy HTML-only seam makes no verified inventory claim', async () => {
   const jobs = await createDynatraceScraper().run({
     fetchText: async (url) => {
       if (url === ALL_JOBS_URL) return allJobsHtml
@@ -105,4 +106,5 @@ test('Dynatrace scraper returns no jobs while the verified India surfaces remain
   })
 
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs), null)
 })

@@ -14,16 +14,16 @@ export const LEENA_AI_CATALOG = {
   companyCareerPage: 'https://leena.ai/careers',
   openRolesTabUrl: 'https://leena.ai/careers?tab=explore-jobs',
   companyDomain: 'leena.ai',
-  verifiedPublicJobCount: 14,
-  atsPlatform: 'official-company-careers',
+  verifiedPublicJobCount: 3,
+  atsPlatform: 'workable-public-detail',
   countryFilter: 'India',
-  paginationStrategy: 'single-first-party-careers-page-static-careers-bundle',
-  extractionStrategy: 'verified-first-party-careers-page+static-careers-bundle-open-role-data',
+  paginationStrategy: 'employer-declared-complete-feed+all-india-native-details+final-feed-after-closing-details',
+  extractionStrategy: 'current-declared-client+reciprocal-account+explicit-native-countries+full-native-criteria+closing-proof',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-19',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Sunday, July 19, 2026 that https://leena.ai/careers is the live first-party Leena AI careers page, that both https://leena.ai/careers and https://leena.ai/careers?tab=explore-jobs serve the same static page shell, and that the first-party careers-dc4b1af244aa93dd.js page bundle embeds 14 live India role entries with official PyjamaHR apply links, including Technical Program Manager in Gurgaon, India and AI Engineer in Gurgaon, India.',
+    'Verified on 2026-12-06 that https://leena.ai/careers declares careers-15090a0f10f8bc12.js and its complete public jobs feed. All seven native rows have explicit countries; three India roles have full same-ID Workable criteria, reciprocal Leena AI account identity and matching closing details. Final feed membership is checked after closing details. The configured public inventory is complete; company-wide totals remain null. All three current sales roles are excluded by runner title eligibility, independently of extraction completeness.',
 }
 
 export default LEENA_AI_CATALOG

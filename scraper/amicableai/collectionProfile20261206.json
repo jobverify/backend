@@ -1,0 +1,227 @@
+{
+  "reviewedAt": "2026-12-06T07:30:37.082Z",
+  "scope": "Complete current configured amicable.io Screenloop board; no assertion about undisclosed vacancies or a separate employer named Amicable AI.",
+  "frame": {
+    "id": "current-20261206",
+    "corporateStyleDeclarations": [
+      {
+        "href": "https://cdn.prod.website-files.com/6385ee682225b5b4e42bc740/css/amicable-new-website-2023.shared.f8bb56e2e.min.css",
+        "rel": "stylesheet",
+        "type": "text/css",
+        "integrity": "sha384-+LtW4uxyTz1txAUZ4ykR1byNN6foY0yLReAogoh+v+Z9NbuCXs/F/WpOLlw4l2Un",
+        "crossorigin": "anonymous"
+      },
+      {
+        "rel": "preload",
+        "href": "https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css",
+        "as": "style",
+        "onload": "this.onload=null;this.rel='stylesheet'"
+      }
+    ],
+    "corporateFramePath": [
+      {
+        "tag": "iframe",
+        "attrs": {}
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "iframe-wrapper"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "embed-form ef-styled w-embed w-iframe"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "container-full"
+        }
+      },
+      {
+        "tag": "section",
+        "attrs": {
+          "id": "explore-vacancies",
+          "class": "section-primary sp-pb-default bg-light"
+        }
+      },
+      {
+        "tag": "main",
+        "attrs": {
+          "class": "page-wrapper pw-relative"
+        }
+      },
+      {
+        "tag": "body",
+        "attrs": {}
+      },
+      {
+        "tag": "html",
+        "attrs": {}
+      },
+      {
+        "tag": "root",
+        "attrs": {}
+      }
+    ],
+    "corporateInlineCss": [
+      "d7ca36e5347b862304f32802ed28ed66214f02e79e00362aa8d3c508ffc57694",
+      "c0036964a5244f1654732bc7e29d22fb9493b52a0f3771197da8797ca11cfd41",
+      "4e1d51a56294ffa077dcff241448edaf380e0776e0b161aedd713db3dda2c2f9",
+      "03555f7f90c74222f35cd8aa3b883ca96f202bf4f94bbbcd3b57c35768f600af"
+    ],
+    "corporateFrameCss": [
+      {
+        "url": "https://cdn.prod.website-files.com/6385ee682225b5b4e42bc740/css/amicable-new-website-2023.shared.f8bb56e2e.min.css",
+        "sha256": "7856ca7a369a74ff19869f922131f479ea02e4b4c95c2cbef2fa9a69c845a90a"
+      },
+      {
+        "url": "https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css",
+        "sha256": "322d15d99efb792c941a5202fa8fc7ee9e932847227383ff9605163338a08eac"
+      }
+    ]
+  },
+  "cssReview": "The only change from the complete 20261128 main CSS is pointer-events:none on .w-lightbox-inactive and its hover selector. Those selectors do not match the declared iframe or its ancestors; inline CSS, ancestor attributes and Swiper CSS are unchanged. No imported CSS.",
+  "client": {
+    "reviewedAt": "2026-12-06T07:30:35.233Z",
+    "client": "https://app.screenloop.com/assets/application-31e8c7d274f8aa2d9ad0ce49a8014d6ead647777b830824f168ab0d732cda995.js",
+    "originalClientSHA256": "77b47b55b3eabf4b03b8ea5bf53968a854fc64c4ea3f5625810fa5288ea589cd",
+    "scope": "Exact current public inventory, local pagination, full criteria and React registration ASTs; only generated React/classnames import indices changed from the retained 20261121 contract. No downloaded program is executed.",
+    "functions": {
+      "getUrlOriginPath": "2dbcb45b2dfa55f7e35fb27e46a4c53b705af650a502403557fb1bbd291e0fb4",
+      "JobPostCardContainer": "a3ffe698c7b815f764ed81d8cf2bb633fd72ddde672311eef127506d3a767232",
+      "JobPostCard": "c95e03daa5aa8447aad74877a154450135ca02ed0ae93f05029ede171dec3826",
+      "getPageJobPosts": "51bf1e2331a04aa2894707cca84aeff22f4a686c6c8b94992d7b25fa169c070f",
+      "JobPostsList": "adcabae1ab38f496c6e476240baef3232e5c6b4a8bf93b9b700eceef67048114",
+      "filteredJobPosts": "ddbdb54d1376ac9221b2e7e32a88917d24f01e7ee7e0b176c70fde381249ca1c",
+      "getLocationOptions": "7386d74870240a837ff4877d760ef23cfd113315664a4a07df9a7a3916f516f3",
+      "getDepartmentOptions": "987d6d0e075e3bda48994de1e59e9f3d87832280bf0967e07057644be023c1ca",
+      "CareersPageBody": "5cc0bccb49b1a8a93ac8db9c43d17b6b57dfd81d7403b9c125a262ea59f040af",
+      "CareersPage": "365f903b4d84dcef4ac596bbc41d122b2f735987ff3cb2a29d5c714524f1433e",
+      "OverviewTab2": "343a890b369e0cc3483e472a9ba5f6fc3cbfc987cf1890a5b78fcc78714c5e91",
+      "JobPostPage": "8b5fce432641331933f0b4dc510ff17c54143594d69f9acf345bd3c663088767",
+      "useFeatureFlags": "48a9ffcdae1f07542e244e9b6dc4b4d76221d678bb17637e98b914ead85da9c0",
+      "careersTalentPoolPath": "5dfae8addc0495f8eddc074de493c336051925361a3e6c6cf10f8373c0b0b432",
+      "TalentPoolSection": "4d7d17375480363388a429e4bac924ceef52030ca173a27a8ef4fb35d7a7d703",
+      "TalentPoolButton": "76f72c844825a0486788a0a9375176605554c56d44feee66e3ba81b5c5013bc1",
+      "EmptyList": "593d1b5359b3b39c4d8e4728739de26aef560fb7dcbdb17a6e4c59aeb9d6d438"
+    },
+    "classes": {
+      "PluginManager": "17ec882bbb9fd23a24f1fb1be2276233b3ffe3bcce19a04d03a71f6e60b969a5",
+      "ReactPlugin": "5a246ed8ba7cbb1ff3319bd24b10a1a9ce3857830d5c1a37fb5772eea91c8f0d"
+    },
+    "imports": {
+      "import_react1406": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_classnames457": "f3b9f98599c737a0a61d25400bd7e763b44d7094c37acd407dace488df7ace06",
+      "import_react1409": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1410": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_classnames458": "f3b9f98599c737a0a61d25400bd7e763b44d7094c37acd407dace488df7ace06",
+      "import_react1412": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1630": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_classnames508": "f3b9f98599c737a0a61d25400bd7e763b44d7094c37acd407dace488df7ace06",
+      "import_react1632": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react231": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1408": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1407": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_client3": "1fc161ad46d39bb4e518bd7c99786f19c25023f55f9940d6ae879e332fd382b3",
+      "import_react1879": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef"
+    },
+    "bindings": {
+      "PAGE_SIZE3": "fe915500f59e283ece2c3d63948cb3d84d18ff8e46326777ad61cd7f4728d89d",
+      "MAX_WIDTH3": "7a1ce1d939a1a81475124c2b9710d5b9ea2ef82a46ed6ca0cce3f879f7b53bc7",
+      "FeatureFlagContext": "244b3e3e4fbc440e1038605cef77c4883e397289eb9ee69fc07c1c54581ca63d",
+      "styles_module_default234": "ba84d742b3d4356dee3bc9384ba5eeea7e60c644fe05e6eb5ff54b82bad3d680",
+      "styles_module_default235": "4c61f6b1ff9e6a9822fed1f34ce9b6d81c036ae81831778e8d3474c64e9890a5"
+    },
+    "registry": {
+      "name": "containers",
+      "component": "applicant_tracking/Careers/CareersPage",
+      "binding": "CareersPage"
+    },
+    "detailRegistry": {
+      "component": "applicant_tracking/Jobs/JobPostPage",
+      "binding": "JobPostPage"
+    }
+  },
+  "nativeScriptPlans": {
+    "board": [
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "6a223689de23ff91f279b7b8c7faef3f4de23dfabcb931598970c04f000f9147"
+      },
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "b76b12f9e1948e01913dbf0d3d6f55fd8b50bfbc316d99c56f2bcc695d599b21"
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/application-31e8c7d274f8aa2d9ad0ce49a8014d6ead647777b830824f168ab0d732cda995.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/white_background-3212ae576ac079bb282a463ab8839eb4057711f94284781fc059a7d8b9989019.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "defer": "",
+          "type": "module",
+          "src": "https://elements.hapi.vonq.com/api/injector.js"
+        }
+      }
+    ],
+    "detail": [
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "2d4da7eb7aedd5b6758da553242debc62f38bac394857ffcbeb16792aadc808e"
+      },
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "b76b12f9e1948e01913dbf0d3d6f55fd8b50bfbc316d99c56f2bcc695d599b21"
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/application-31e8c7d274f8aa2d9ad0ce49a8014d6ead647777b830824f168ab0d732cda995.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/white_background-3212ae576ac079bb282a463ab8839eb4057711f94284781fc059a7d8b9989019.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "defer": "",
+          "type": "module",
+          "src": "https://elements.hapi.vonq.com/api/injector.js"
+        }
+      }
+    ]
+  },
+  "auxiliaryClient": {
+    "url": "https://app.screenloop.com/assets/white_background-3212ae576ac079bb282a463ab8839eb4057711f94284781fc059a7d8b9989019.js",
+    "sha256": "b779e7863059873de107db2ff79ce9fe2a80558cb5c0dfaf1a08ee6467597c0a"
+  },
+  "auxiliaryClientReview": "(()=>{})();\n\n",
+  "reviewEvidence": "Current corporate/CSS/client/board/eight-role originals retained in fixtures/native-20261206.json.gz; stable closing reads in tests are simulated and require separate live reconciliation."
+}

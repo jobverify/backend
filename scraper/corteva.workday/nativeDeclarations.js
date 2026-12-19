@@ -49,7 +49,10 @@ function readBoard(html,nativeRoles){
  need(scripts.length===1&&(nativeRoles?/^\/gen\/js\/pcsxPwa\.[a-f0-9]{16}\.js$/.test(scripts[0].attrs.src):reviewedClients.has(PORTAL.slice(0,-1)+scripts[0].attrs.src)),'reviewed PCSX client missing')
  const clientURL=PORTAL.slice(0,-1)+scripts[0].attrs.src
  need(pcsx.configs?.pcsxConfig?.positionDetailsConfig?.efJdOverridesAtsPosting===false,'unreviewed description source override')
- return{tenantDomain:'corteva.com',boardURL:BOARD,clientURL,clientSHA256:nativeRoles?null:reviewedClients.get(clientURL),efJdOverridesAtsPosting:false,requestGeolocationUsed:false,programsExecuted:false,...(nativeRoles?{nativeRoleChecksRequired:true}:{} )}
+ const config=pcsx.configs.pcsxConfig,privacy=readNativeDocument(config.branding?.privacyHtml||'')
+ const alternativePublicApplicationBoards=[...new Set(privacy.nodes(n=>n.tag==='a'&&/^https:\/\/[^/]+\.myworkdayjobs\.com\//.test(n.attrs.href||'')).map(n=>n.attrs.href))]
+ return{tenantDomain:'corteva.com',boardURL:BOARD,clientURL,clientSHA256:nativeRoles?null:reviewedClients.get(clientURL),efJdOverridesAtsPosting:false,requestGeolocationUsed:false,programsExecuted:false,
+  alternativePublicApplicationBoards,nativeInventoryConfiguration:{domain:pcsx.domain,employerName:config.branding?.companyName,searchConfig:config.searchConfig},...(nativeRoles?{nativeRoleChecksRequired:true}:{} )}
 }
 export const board=html=>readBoard(html,false)
 // The collector reads the employer's own public role API and canonical role
@@ -77,6 +80,6 @@ export function canonical(html,id,role,now,expectedTenant){
  // The publisher supplies no timezone for validThrough. Hold dates close to
  // now instead of inventing an expiry instant from the scraper's timezone.
  need(typeof model.validThrough==='string'&&/^\d{4}-\d\d-\d\dT00:00:00$/.test(model.validThrough)&&Number.isFinite(Date.parse(model.validThrough+'Z'))&&new Date(model.validThrough+'Z').toISOString().slice(0,19)===model.validThrough&&model.validThrough.slice(0,10)>new Date(now+2*86400000).toISOString().slice(0,10),'expired, ambiguous or invalid structured validity calendar')
- need(typeof model.description==='string'&&model.description.replace(/\s+/g,' ').trim()===role.structuredDescription,'whole structured role criteria differ from native API')
+ need(typeof model.description==='string'&&[role.structuredDescription,role.structuredMarkdownDescription].includes(model.description.replace(/\s+/g,' ').trim()),'whole structured role criteria differ from native API')
  return{canonicalURL:links[0].attrs.href,tenantDomain:'corteva.com',publicRolePageRead:true,applicationInteractedWith:false,jobPosting:model,validThroughTimezone:null}
 }

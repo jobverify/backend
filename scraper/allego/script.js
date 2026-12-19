@@ -4,7 +4,7 @@ import { runRemainingRecruitmentBatchSource } from '../../scraper-support/utils/
 
 export const SOURCE = "allego"
 export const COMPANY = "Allego"
-export const CAREERS_URL = "https://www.allego.com/"
+export const CAREERS_URL = "https://www.allego.com/about/careers/"
 export const DISPOSITION = 'runtime-verified-recruitment'
 export const VERIFIED_ON = null
 export const VERIFIED_SURFACE_SUMMARY = 'Current extraction is implemented; complete and empty company inventories remain unverified.'

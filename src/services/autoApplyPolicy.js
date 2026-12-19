@@ -18,6 +18,16 @@ export function supportedTarget(value) {
   } catch { return null; }
 }
 
+// Navigation keeps the employer's URL; identity groups equivalent public URLs.
+export function autoApplyTargetKey(value) {
+  const target = supportedTarget(value);
+  if (!target) return null;
+  const url = new URL(target.url);
+  const parts = url.pathname.split('/').filter(Boolean);
+  const region = url.hostname.includes('.eu.') ? 'eu' : 'global';
+  return `${target.provider}:${region}:${parts[0]}:${target.provider === 'lever' ? parts[1].toLowerCase() : parts[2]}`;
+}
+
 export function submissionOutcome(text, before = '') {
   const value = String(text || '').toLowerCase();
   const refusals = [/there (?:was|is) an error/, /(?:error|failed|unable).{0,60}(?:submitting|submit|application)/,

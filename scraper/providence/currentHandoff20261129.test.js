@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { run } from './script.js'
+import { runCurrentPublications as run } from './currentPublished20261119.js'
+import { replayCurrentComplete } from './currentCompletionTestSupport.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const fixture = JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-handoff-20261129.json.gz', import.meta.url))))
@@ -54,15 +55,15 @@ test('current employer-declared experienced-careers chain reaches all six native
   assert.equal(jobs.nativeCollectionEvidence.applicationsSubmitted, false)
 })
 
-test('actual catalog dispatch preserves current declared handoff observations and partial inventory limits', async () => {
+test('actual catalog dispatch preserves current declared handoff and completed public inventory', async () => {
   const { getScraperCatalog, createCatalogScraper } = await import('../../scraper-support/providers/index.js')
   const provider = getScraperCatalog().find(item => item.source === 'providence')
   const scraper = createCatalogScraper(provider)
-  const jobs = await replay(undefined, scraper.run.bind(scraper)).promise
-  assert.equal(jobs.length, 85)
+  const jobs = await replayCurrentComplete(scraper.run.bind(scraper))
+  assert.equal(jobs.length, 83)
   assert.equal(jobs.nativeCollectionEvidence.publisherOpening.extraCorporate, experienced)
-  assert.equal(jobs.nativeCollectionEvidence.sourceScopeComplete, false)
-  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(jobs.nativeCollectionEvidence.sourceScopeComplete, true)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
 })
 
 test('removing the employer homepage intermediate anchor stops before any intermediate or native request', async () => {

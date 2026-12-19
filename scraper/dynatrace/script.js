@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import DYNATRACE_CATALOG from './catalog.js'
+import { runCurrentDynatrace } from './currentCoveo.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -100,10 +101,13 @@ export const hasOfficeLocationsSignal = (html = '') => {
 }
 
 export const createDynatraceScraper = () => ({
-  async run({
-    fetchText = defaultFetchText,
-    signal,
-  } = {}) {
+  async run(options = {}) {
+    // Preserve the explicit legacy HTML transport seam. Production follows the
+    // currently declared client and its first-party native search inventory.
+    if (!Object.hasOwn(options, 'fetchText') || Object.hasOwn(options, 'fetchImpl')) {
+      return runCurrentDynatrace(options)
+    }
+    const { fetchText = defaultFetchText, signal } = options
     const [
       allJobsHtml,
       locationsOverviewHtml,

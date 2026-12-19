@@ -4,6 +4,7 @@ import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import DISCORD_CATALOG from './catalog.js'
+import {qualifyDiscordIndiaZero} from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -324,10 +325,13 @@ export const createDiscordScraper = ({
 
     const scrapedAt = now()
     const aggregatedJobs = []
+    const nativePayloads = []
 
     for (const boardId of GREENHOUSE_BOARD_IDS) {
+      const payload = await fetchJson(buildGreenhouseJobsApiUrl(boardId), { method: 'GET' })
+      nativePayloads.push({boardId,payload})
       const boardJobs = extractJobsFromGreenhousePayload(
-        await fetchJson(buildGreenhouseJobsApiUrl(boardId), { method: 'GET' }),
+        payload,
         {
           boardId,
           scrapedAt,
@@ -337,7 +341,8 @@ export const createDiscordScraper = ({
       aggregatedJobs.push(...boardJobs)
     }
 
-    return Number.isFinite(maxJobs) ? aggregatedJobs.slice(0, maxJobs) : aggregatedJobs
+    const jobs = Number.isFinite(maxJobs) ? aggregatedJobs.slice(0, maxJobs) : aggregatedJobs
+    return qualifyDiscordIndiaZero(jobs,nativePayloads,{html:careersHtml,code:careersScript,fetchJson,now,maxJobs})
   },
 })
 

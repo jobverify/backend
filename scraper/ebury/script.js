@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { document, visibleDocument, text, remix } from './nativeHtml.js'
 
@@ -9,6 +10,10 @@ export const NATIVE_BOARD='https://job-boards.eu.greenhouse.io/ebury'
 export const API_URL='https://boards-api.greenhouse.io/v1/boards/ebury/jobs?content=true'
 const BOARD_ROUTE='routes/$url_token'
 const DETAIL_ROUTE='routes/$url_token_.jobs_.$job_post_id'
+// Current employer-declared anonymous client captured 2026-12-18. Both live
+// opening and closing responses matched these bytes; snippets alone cannot
+// qualify a changed or inert script as an executing role-identity contract.
+const REVIEWED_CLIENT={bytes:12897,sha256:'9a01f771be2d6c3e75e7635e8690ebc8eaa77ea7d54a5c5f3e001ffd2984adf6'}
 const need=(value,message)=>{if(!value)throw Error('Ebury native: '+message)}
 const sorted=values=>[...values].map(String).sort()
 const equal=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b))
@@ -25,6 +30,12 @@ const apiStates=jobs=>jobs.map(j=>Object.fromEntries(['id','internal_job_id','re
 const boardStates=pages=>({roles:pages.flatMap(b=>b.jobPosts.data).sort((a,b)=>String(a.id).localeCompare(String(b.id))),offices:pages.map(b=>b.offices),boards:pages.map(b=>b.board)})
 const canonical=url=>{let u;try{u=new URL(url)}catch{need(false,'invalid role URL identity')};need(u.origin==='https://job-boards.eu.greenhouse.io'&&!u.search&&!u.hash&&!u.username&&!u.password&&/^\/ebury\/jobs\/\d+$/.test(u.pathname),'foreign role URL identity');return u.href}
 const roleId=url=>canonical(url).split('/').at(-1)
+const currentEmployerRole=value=>{
+  let url;try{url=new URL(value,CAREERS_URL)}catch{return null}
+  if(url.origin!=='https://ebury.com'||url.pathname!=='/company/careers/job')return null
+  need(!url.username&&!url.password&&!url.hash&&url.searchParams.size===1&&url.searchParams.getAll('gh_jid').length===1&&/^\d+$/.test(url.searchParams.get('gh_jid')),'invalid current corporate role identity')
+  return url.href
+}
 const rawDate=value=>value==null||value===''?null:typeof value==='string'&&Number.isFinite(Date.parse(value))?value:null
 const defaultPage=async(url,{signal}={})=>{const response=await fetch(url,{method:'GET',redirect:'manual',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(60000)])});return {status:response.status,body:await response.text(),location:response.headers.get('location')}}
 const hiringLinksFrom=html=>{
@@ -49,7 +60,9 @@ const officeIndex=tree=>{
 }
 const corporatePage=(html,url)=>{
   const d=document(html),links=d.nodes(n=>n.tag==='a'&&n.attrs.href)
-  const roles=[...new Set(links.filter(n=>n.attrs.href.startsWith(NATIVE_BOARD+'/jobs/')).map(n=>canonical(n.attrs.href)))]
+  const employerRoles=[...new Set(links.map(n=>currentEmployerRole(n.attrs.href)).filter(Boolean))]
+  const roles=[...new Set([...links.filter(n=>n.attrs.href.startsWith(NATIVE_BOARD+'/jobs/')).map(n=>canonical(n.attrs.href)),
+    ...employerRoles.map(value=>NATIVE_BOARD+'/jobs/'+new URL(value).searchParams.get('gh_jid'))])]
   const paging=d.nodes(n=>n.attrs['aria-label']&&/^Page \d+ of \d+$/.test(n.attrs['aria-label']))
   need(paging.length===1,'corporate pagination state missing')
   const [,page,totalPages]=paging[0].attrs['aria-label'].match(/^Page (\d+) of (\d+)$/)
@@ -58,13 +71,13 @@ const corporatePage=(html,url)=>{
   const nextUrl=next.length?new URL(next[0].attrs.href,url).href:null
   if(nextUrl)need(new URL(nextUrl).origin==='https://ebury.com'&&new URL(nextUrl).pathname===new URL(CORPORATE_BOARD).pathname,'foreign corporate pagination')
   need(Number(page)===Number(totalPages)?nextUrl===null:Boolean(nextUrl),'corporate pagination truncated')
-  return {url,page:Number(page),totalPages:Number(totalPages),roles,next:nextUrl}
+  return {url,page:Number(page),totalPages:Number(totalPages),roles,employerRoles,next:nextUrl}
 }
 
 export async function run({fetchPage=defaultPage,signal,onAudit}={}) {
   const calls=[],reasons=new Set(),closedPostingIds=[],nativeJobs=[]
   const get=async url=>{
-    signal?.throwIfAborted();const response=await fetchPage(url,{method:'GET',signal});calls.push({url,status:response.status})
+    signal?.throwIfAborted();const response=await fetchPage(url,{method:'GET',signal});signal?.throwIfAborted();calls.push({url,status:response.status})
     need(Number.isInteger(response.status)&&typeof response.body==='string','transport envelope missing')
     if([401,403,429].includes(response.status))throw Error(`Ebury HTTP ${response.status}; stopped without retry`)
     if(/verify you are human|checking your browser|access denied|just a moment\.\.\./i.test(response.body.slice(0,8000)))throw Error('Ebury explicit bot gate; stopped without retry')
@@ -74,12 +87,32 @@ export async function run({fetchPage=defaultPage,signal,onAudit}={}) {
   const careers=await get(CAREERS_URL)
   need(careers.status===200,'corporate careers unavailable')
   const hiringLinks=hiringLinksFrom(careers.body)
-  need(hiringLinks.includes(CORPORATE_BOARD)&&hiringLinks.some(u=>u.startsWith(NATIVE_BOARD+'/jobs/')),'current corporate native handoff missing')
-  if(hiringLinks.some(u=>![CAREERS_URL,CORPORATE_BOARD,NATIVE_BOARD].includes(u)&&!u.startsWith(NATIVE_BOARD+'/jobs/')))reasons.add('additional-advertised-hiring-channel-unresolved')
+  need(hiringLinks.includes(CORPORATE_BOARD),'current corporate job board handoff missing')
+  if(hiringLinks.some(u=>![CAREERS_URL,CORPORATE_BOARD,NATIVE_BOARD].includes(u)&&!u.startsWith(NATIVE_BOARD+'/jobs/')&&!currentEmployerRole(u)))reasons.add('additional-advertised-hiring-channel-unresolved')
   const corporate=[];let url=CORPORATE_BOARD
   while(url){need(corporate.length<50&&!corporate.some(p=>p.url===url),'corporate pagination cycle/limit');const r=await get(url);need(r.status===200,'corporate board redirected');const p=corporatePage(r.body,url);need(p.page===corporate.length+1&&(!corporate.length||p.totalPages===corporate[0].totalPages),'corporate pagination identity');corporate.push(p);url=p.next}
-  const corporateIds=new Set(corporate.flatMap(p=>p.roles).map(roleId))
-  need(corporate.flatMap(p=>p.roles).length===corporateIds.size,'corporate duplicate page roles')
+  const pageRoleIds=new Set(corporate.flatMap(p=>p.roles).map(roleId))
+  need(corporate.flatMap(p=>p.roles).length===pageRoleIds.size,'corporate duplicate page roles')
+  const rootEmployerRoles=hiringLinks.map(currentEmployerRole).filter(Boolean)
+  const corporateIds=new Set([...pageRoleIds,...rootEmployerRoles.map(value=>new URL(value).searchParams.get('gh_jid')),...hiringLinks.filter(value=>value.startsWith(NATIVE_BOARD+'/jobs/')).map(roleId)])
+  const employerRoles=[...rootEmployerRoles,...corporate.flatMap(page=>page.employerRoles)],clientURL='https://boards.eu.greenhouse.io/embed/job_board/js?for=ebury'
+  const readCurrentBinding=async employerURL=>{
+    const page=await get(employerURL);need(page.status===200,'current employer role handoff unavailable')
+    const active=document(page.body).nodes(node=>node.tag==='script'&&node.attrs.src&&!Object.hasOwn(node.attrs,'nomodule')&&/^(?:|module|(?:text|application)\/javascript)$/i.test(node.attrs.type||''))
+      .map(node=>new URL(node.attrs.src,employerURL).href).filter(url=>new URL(url).hostname.endsWith('.greenhouse.io'))
+    need(active.length===1&&active[0]===clientURL,'current employer native client tenant binding changed')
+    if(hiringLinksFrom(page.body).some(url=>![CAREERS_URL,CORPORATE_BOARD,employerURL,clientURL].includes(url)))reasons.add('additional-current-role-hiring-channel-unresolved')
+    const client=await get(clientURL);need(client.status===200,'current native client handoff unavailable')
+    const clientBytes=Buffer.byteLength(client.body),clientSHA256=createHash('sha256').update(client.body).digest('hex')
+    need(clientBytes===REVIEWED_CLIENT.bytes&&clientSHA256===REVIEWED_CLIENT.sha256,'reviewed current native client fingerprint changed')
+    const values=field=>[...client.body.matchAll(new RegExp('\\b'+field+'\\s*:\\s*([\'\"])(.*?)\\1','g'))].map(match=>match[2])
+    need(equal(values('applicationURI'),['https://job-boards.eu.greenhouse.io/embed/job_app?for=ebury'])&&equal(values('boardURI'),['https://job-boards.eu.greenhouse.io/embed/job_board?for=ebury'])
+      &&equal(values('JOB_ID'),['gh_jid'])&&/this\.jobId\s*=\s*jobId\s*\|\|\s*Grnhse\.UriHelper\.getParam\(Grnhse\.Const\.JOB_ID\)/.test(client.body)
+      &&/token:\s*this\.jobId\b/.test(client.body),'current native client role/query identity changed')
+    return {employerURL,clientURL,clientBytes,clientSHA256,nativeBoard:NATIVE_BOARD,idParameter:'gh_jid',nativePostingId:new URL(employerURL).searchParams.get('gh_jid')}
+  }
+  const currentEmployerBinding=employerRoles.length?await readCurrentBinding(employerRoles[0]):null
+  need(currentEmployerBinding||hiringLinks.some(url=>url.startsWith(NATIVE_BOARD+'/jobs/')),'current corporate native handoff missing')
   const readBoard=async page=>{
     const r=await get(NATIVE_BOARD+(page===1?'':'?page='+page));need(r.status===200,'native board redirected')
     const b=remix(r.body,BOARD_ROUTE),j=b.jobPosts
@@ -128,11 +161,11 @@ export async function run({fetchPage=defaultPage,signal,onAudit}={}) {
     if(!locations.length||locations.some(l=>!l.country))reasons.add('native-country-scope-unresolved')
     const india=locations.find(l=>l.country==='India')
     const sourcePublishedAt=rawDate(a?.first_published??listing?.published_at??j.published_at)
-    nativeJobs.push({source:SOURCE,company:j.company_name,sourceEmployerName:j.company_name,title:j.title,originalTitle:j.title,jobId:id,nativePostingId:id,nativeInternalJobId:String(j.hiring_plan_id),nativeRequisitionId:a?.requisition_id??listing?.requisition_id??null,requisitionId:a?.requisition_id??listing?.requisition_id??null,location:india?india.location+', India':j.job_post_location||null,country:india?'India':countries.length===1?countries[0]:null,sourceCountries:countries,sourceLocations:locations,nativeLocation:j.job_post_location||null,nativeOffices:a?.offices||[],sourceUrl,applyUrl:j.public_url,link:j.public_url,sourceDescription,jobDescription:sourceDescription,description:sourceDescription,sourceDescriptionHtml,nativeDescriptionParts:parts,sourcePublishedAt,postingDate:sourcePublishedAt,sourcePublicationDatePrecision:sourcePublishedAt?/T/.test(sourcePublishedAt)?'timestamp':'date':null,nativePublishedAt:rawDate(j.published_at),nativeUpdatedAt:rawDate(a?.updated_at??listing?.updated_at),closingDate:rawDate(j.application_deadline??a?.application_deadline),sourceClosingDateIsExact:Boolean(/T/.test(j.application_deadline||a?.application_deadline||'')),nativeEmployment:j.employment??null,sourceDetailComplete:detailComplete,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,scrapedAt:new Date().toISOString()})
+    nativeJobs.push({source:SOURCE,company:j.company_name,sourceEmployerName:j.company_name,title:j.title,originalTitle:j.title,jobId:id,nativePostingId:id,nativeInternalJobId:String(j.hiring_plan_id),nativeRequisitionId:a?.requisition_id??listing?.requisition_id??null,requisitionId:a?.requisition_id??listing?.requisition_id??null,location:india?india.location+', India':j.job_post_location||null,country:india?'India':countries.length===1?countries[0]:null,sourceCountries:countries,sourceLocations:locations,nativeLocation:j.job_post_location||null,nativeOffices:a?.offices||[],nativeRecord:a?structuredClone(a):null,nativeRoleRecord:structuredClone(j),nativeBoardRecord:listing?structuredClone(listing):null,sourceUrl,applyUrl:j.public_url,link:j.public_url,sourceDescription,jobDescription:sourceDescription,description:sourceDescription,sourceDescriptionHtml,nativeDescriptionParts:parts,sourcePublishedAt,postingDate:sourcePublishedAt,sourcePublicationDatePrecision:sourcePublishedAt?/T/.test(sourcePublishedAt)?'timestamp':'date':null,nativePublishedAt:rawDate(j.published_at),nativeUpdatedAt:rawDate(a?.updated_at??listing?.updated_at),closingDate:rawDate(j.application_deadline??a?.application_deadline),sourceClosingDateIsExact:Boolean(/T/.test(j.application_deadline||a?.application_deadline||'')),nativeEmployment:j.employment??null,sourceDetailComplete:detailComplete,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,scrapedAt:new Date().toISOString()})
   }
   // Recheck finite inventories after all details and before any output cap.
   const closingCorporate=[]
-  for(const p of corporate){const r=await get(p.url);need(r.status===200,'closing corporate inventory unavailable');const c=corporatePage(r.body,p.url);closingCorporate.push(c);if(!equal(c.roles,p.roles)||c.totalPages!==p.totalPages||c.next!==p.next)reasons.add('inventory-drift-closing-corporate')}
+  for(const p of corporate){const r=await get(p.url);need(r.status===200,'closing corporate inventory unavailable');const c=corporatePage(r.body,p.url);closingCorporate.push(c);if(!equal(c.roles,p.roles)||!equal(c.employerRoles,p.employerRoles)||c.totalPages!==p.totalPages||c.next!==p.next)reasons.add('inventory-drift-closing-corporate')}
   const closingNative=[]
   for(let page=1;page<=nativePageLimit;page++)closingNative.push(await readBoard(page))
   if(!equal(closingNative.flatMap(b=>b.jobPosts.data.map(j=>j.id)),listedById.keys())||closingNative.some(b=>b.jobPosts.total!==first.jobPosts.total))reasons.add('inventory-drift-closing-native')
@@ -152,10 +185,11 @@ export async function run({fetchPage=defaultPage,signal,onAudit}={}) {
   const closingCareers=await get(CAREERS_URL);need(closingCareers.status===200,'closing corporate handoff unavailable')
   const closingHiringLinks=hiringLinksFrom(closingCareers.body)
   if(!equal(closingHiringLinks,hiringLinks))reasons.add('inventory-drift-closing-corporate-handoff')
+  if(currentEmployerBinding&&JSON.stringify(await readCurrentBinding(currentEmployerBinding.employerURL))!==JSON.stringify(currentEmployerBinding))reasons.add('inventory-drift-closing-current-native-binding')
   const companyComplete=reasons.size===0
   for(const job of nativeJobs){job.sourceListingComplete=companyComplete;job.sourceScopeComplete=companyComplete;job.lifecycleCleanupAllowed=companyComplete}
   const healthy=nativeJobs.filter(j=>j.sourceDetailComplete&&j.sourceCountries.includes('India'))
-  const audit={observedAt:new Date().toISOString(),companyComplete,hiringLinks,closingHiringLinks,corporatePages:corporate,closingCorporatePages:closingCorporate,corporatePostingIds:sorted(corporateIds),nativeOpeningTotal:first.jobPosts.total,nativeOpeningPostingIds:sorted(listedById.keys()),nativeClosingTotal:closingNative[0].jobPosts.total,nativeClosingPostingIds:sorted(closingNative.flatMap(b=>b.jobPosts.data.map(j=>j.id))),apiOpeningTotal:api.jobs.length,apiClosingTotal:closingApi.jobs.length,closedPostingIds,nativeJobs,reasons:[...reasons],calls}
+  const audit={observedAt:new Date().toISOString(),companyComplete,hiringLinks,closingHiringLinks,currentEmployerBinding,corporatePages:corporate,closingCorporatePages:closingCorporate,corporatePostingIds:sorted(corporateIds),nativeOpeningTotal:first.jobPosts.total,nativeOpeningPostingIds:sorted(listedById.keys()),nativeClosingTotal:closingNative[0].jobPosts.total,nativeClosingPostingIds:sorted(closingNative.flatMap(b=>b.jobPosts.data.map(j=>j.id))),apiOpeningTotal:api.jobs.length,apiClosingTotal:closingApi.jobs.length,closedPostingIds,nativeJobs,reasons:[...reasons],calls}
   await onAudit?.(audit)
   return attachInventoryEvidence(healthy,{status:companyComplete?nativeJobs.length?'complete-inventory':'verified-empty':'discovery-only',surface:CAREERS_URL,firstParty:true,listingComplete:companyComplete,pagesFetched:calls.length,reportedTotal:companyComplete?nativeJobs.length:null,indiaFacetCount:companyComplete?healthy.length:null,verifiedAt:audit.observedAt,reason:companyComplete?'ebury-current-corporate-native-full-role-inventory-reconciled':'ebury-native-partial:'+audit.reasons.join(';')})
 }

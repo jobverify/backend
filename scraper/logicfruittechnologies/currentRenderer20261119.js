@@ -6,6 +6,8 @@ import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFir
 
 const SOURCE='logicfruittechnologies',HOME='https://www.logic-fruit.com/'
 const PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261119.json',import.meta.url),'utf8'))
+const CURRENT_PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261208.json',import.meta.url),'utf8'))
+const PROFILES=[PROFILE,CURRENT_PROFILE]
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,'Current renderer: '+message)}
 const LOCATIONS=new Map([
@@ -60,7 +62,8 @@ export function qualifyCurrentLogicFruitRecord(row,status){
 }
 
 export function createCurrentLogicFruitRenderer(options){
- const receipts=[],styles=new Map(PROFILE.stylesheets.map(row=>[row.url,row])),roles=new Set(),snapshots=new Map()
+ const receipts=[],roles=new Set(),snapshots=new Map()
+ let activeProfile=PROFILE,styles=new Map(PROFILE.stylesheets.map(row=>[row.url,row])),authorityBound=false
  let bytes=0
  async function read(url,kind){
   options.signal?.throwIfAborted()
@@ -94,14 +97,17 @@ export function createCurrentLogicFruitRenderer(options){
    // The publisher serves this exact working SPA shell with HTTP404 on its
    // declared public job routes. Preserve404; no response is rewritten to200.
    need([200,404].includes(response.status)&&/^text\/html(?:;|$)/i.test(response.headers['content-type']||''),'own route original HTTP status or MIME changed')
-   need(receipt.sha256===PROFILE.homeSHA256,'own route is not the exact reviewed active SPA shell')
+   need(receipt.sha256===activeProfile.homeSHA256,'own route is not the exact reviewed active SPA shell')
   }
   return receipt
  }
  return {
   async authority(authority){
-   need(authority.homepageSHA256===PROFILE.homeSHA256&&authority.client.sha256===PROFILE.clientSHA256,'whole reviewed renderer authority changed')
-   for(const style of PROFILE.stylesheets)await read(style.url,'stylesheet')
+   const profile=PROFILES.find(row=>authority.homepageSHA256===row.homeSHA256&&authority.client.sha256===row.clientSHA256)
+   need(profile,'whole reviewed renderer authority changed')
+   need(!authorityBound||activeProfile===profile,'opening/closing renderer deployment changed')
+   activeProfile=profile;styles=new Map(profile.stylesheets.map(row=>[row.url,row]));authorityBound=true
+   for(const style of profile.stylesheets)await read(style.url,'stylesheet')
    await read(HOME+'jobs-current-opening/','shell')
   },
   async role(row,snapshot){
@@ -113,6 +119,6 @@ export function createCurrentLogicFruitRenderer(options){
    return qualifyCurrentLogicFruitRecord(row,page.status)
   },
   stats:()=>({receipts:structuredClone(receipts),requests:receipts.length,decodedBytes:bytes,
-   declaredRendererProfile:PROFILE,browserEquivalenceComplete:false,applicationSubmitted:false}),
+   declaredRendererProfile:activeProfile,browserEquivalenceComplete:false,applicationSubmitted:false}),
  }
 }

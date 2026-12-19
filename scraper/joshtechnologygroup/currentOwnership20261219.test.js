@@ -1,0 +1,24 @@
+import fs from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {run,createJoshTechnologyGroupScraper} from './script.js'
+import {runCurrentJosh} from './currentNative20261219.js'
+const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/current-20261219.json.gz',import.meta.url)))),packets=new Map(fixture.packets.map(p=>[p.url,p])),realFetch=globalThis.fetch
+test.before(()=>{globalThis.fetch=()=>{throw Error('Uncaptured network forbidden')}});test.after(()=>{globalThis.fetch=realFetch})
+function replay(after){let calls=0,lastSignal;return{get calls(){return calls},get lastSignal(){return lastSignal},async fetchImpl(url,init){const p=packets.get(url);assert.ok(p);calls++;lastSignal=init.signal;after?.(calls,init);return Object.defineProperties(new Response(Buffer.from(p.bodyBase64,'base64'),{status:p.status,headers:p.headers}),{url:{value:p.finalUrl},redirected:{value:false}})}}}
+test('Josh explicit legacy fetchText cannot be mixed with another JSON/body callback',async()=>{let reads=0;await assert.rejects(run({fetchText:async()=>{reads++;return''},fetchJson:async()=>{reads++;return{}}}));assert.equal(reads,0)})
+for(const [name,invoke]of[['public',o=>run(o)],['factory zero',o=>createJoshTechnologyGroupScraper({maxJobs:0}).run(o)],['direct',o=>runCurrentJosh(o)]])test('Josh '+name+' starts deadline before caller option getters',async()=>{
+ const now=performance.now;let clock=0,reads=0;Object.defineProperty(performance,'now',{configurable:true,value:()=>clock});try{await assert.rejects(invoke({sourceTimeoutMs:10,get fetchImpl(){clock=50;return async()=>{reads++;throw Error('Late request')}},requestIntervalMs:0}),e=>e.name==='TimeoutError');assert.equal(reads,0)}finally{Object.defineProperty(performance,'now',{configurable:true,value:now})}
+})
+for(const [kind,sourceMs,requestMs,late]of[['source',10,100,11],['request',100,10,11]])test('Josh late '+kind+' headers never gain denial ownership',async()=>{
+ const now=performance.now,headers=new Headers({'content-type':'text/html'});let clock=0,body=0,calls=0;Object.defineProperty(performance,'now',{configurable:true,value:()=>clock});try{await assert.rejects(run({sourceTimeoutMs:sourceMs,requestTimeoutMs:requestMs,requestIntervalMs:0,fetchImpl:async url=>{calls++;clock=late;return{status:403,url,headers,body:{getReader(){body++;throw Error('unread')},cancel(){}}}}}),e=>e.name==='TimeoutError'&&e.status===undefined);assert.equal(calls,1);assert.equal(body,0)}finally{Object.defineProperty(performance,'now',{configurable:true,value:now})}
+})
+test('Josh timely physical HTTP survives cleanup-only source expiry',async()=>{
+ const now=performance.now,headers=new Headers({'content-type':'text/html'});let clock=0,body=0;Object.defineProperty(performance,'now',{configurable:true,value:()=>clock});try{await assert.rejects(run({sourceTimeoutMs:10,requestTimeoutMs:100,requestIntervalMs:0,fetchImpl:async url=>({status:403,url,headers,body:{getReader(){body++;throw Error('unread')},cancel(){clock=20;return Promise.resolve()}}})}),e=>e.status===403);assert.equal(body,0)}finally{Object.defineProperty(performance,'now',{configurable:true,value:now})}
+})
+for(const reason of[Object.freeze({owner:'Josh'}),null,0])test('Josh pending transport preserves opaque caller '+String(reason),async()=>{const caller=new AbortController(),timer=setTimeout(()=>caller.abort(reason),5);try{await assert.rejects(run({signal:caller.signal,fetchImpl:()=>new Promise(()=>{}),requestIntervalMs:0}),e=>e===reason)}finally{clearTimeout(timer)}})
+for(const [name,invoke]of[['public',o=>run(o)],['direct',o=>runCurrentJosh(o)]])for(const boundary of['audit','cleanup'])for(const [mode,reason]of[['deadline',undefined],['caller',Object.freeze({owner:'Josh final'})],['caller',null],['caller',0]])test('Josh '+name+' final '+boundary+' '+mode+' '+String(reason)+' cannot return success',async()=>{
+ const now=performance.now,define=Object.defineProperty,caller=new AbortController();let clock=0;const fire=()=>{if(mode==='deadline')clock=1001;else caller.abort(reason)},io=replay((calls,init)=>{if(boundary==='cleanup'&&calls===58)init.signal.addEventListener('abort',fire,{once:true})});define(performance,'now',{configurable:true,value:()=>clock});if(boundary==='audit')Object.defineProperty=(target,key,descriptor)=>{const result=define(target,key,descriptor);if(key==='nativeCollectionEvidence'&&descriptor.value?.originalModels?.closing?.originals?.length===29)fire();return result}
+ try{await assert.rejects(invoke({signal:caller.signal,fetchImpl:io.fetchImpl,requestIntervalMs:0,sourceTimeoutMs:1000}),e=>mode==='deadline'?e.name==='TimeoutError':e===reason);assert.equal(io.calls,58);assert.ok(io.lastSignal)}finally{Object.defineProperty=define;define(performance,'now',{configurable:true,value:now})}
+})

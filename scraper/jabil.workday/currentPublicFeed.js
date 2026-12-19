@@ -9,7 +9,12 @@ const CAREERS = 'https://careers.jabil.com/'
 const SEARCH = CAREERS + 'jobs.html'
 const LIST = CAREERS + '.rest/delivery/jobs?all=true&slim=true'
 const DETAIL = CAREERS + '.rest/delivery/jobs?jobId='
-const CLIENT_HASH = '4871cf4a25efe2f4a6338a7293e4d9da6810b06520d618591729d521e0241cb2'
+const CLIENT_HASHES = new Set([
+  '4871cf4a25efe2f4a6338a7293e4d9da6810b06520d618591729d521e0241cb2',
+  // December16: the complete careers module and its 19 jobs-containing
+  // functions are unchanged; only Webpack dependency indices were renumbered.
+  'a3b68b9fd41a807aa8df44acfd990d43872ff182285cc64a8acc1275e3fd9056',
+])
 const places = row => row?.All_Job_Posting_Locations_for_Job_Requisition_group
 const indiaPlaces = row => Array.isArray(places(row)) ? places(row).filter(place => place['Location_Address_-_Country'] === 'India') : []
 const need = (condition, message) => {
@@ -66,7 +71,7 @@ export async function runCurrentJabilFeed(options = {}) {
       && /^\/\.resources\/jabil-main\/themes\/careers\/dist\/common~[\d-]+~cache\.js$/.test(node.attrs.src))
     need(clients.length === 1, 'current declared jobs client unavailable')
     const client = await readText(new URL(clients[0].attrs.src, SEARCH).href)
-    need(createHash('sha256').update(client).digest('hex') === CLIENT_HASH, 'current jobs client changed; renderer review required')
+    need(CLIENT_HASHES.has(createHash('sha256').update(client).digest('hex')), 'current jobs client changed; renderer review required')
     const opening = shape(await readJson(LIST))
     const selected = opening.filter(row => row.Status === 'Open' && indiaPlaces(row).length > 0)
     const jobs = await mapWithConcurrency(selected, 4, async row => {

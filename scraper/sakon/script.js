@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import SAKON_CATALOG from './catalog.js'
+import { runCurrentSakon } from './currentNative20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -51,7 +52,9 @@ export const hasEmptyListingSignal = (html = '') => {
   }
 
 export const createSakonScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    if (typeof options.fetchText !== 'function' || typeof options.fetchImpl === 'function') return runCurrentSakon(options)
+    const { fetchText = defaultFetchText } = options
     const careersHtml = await fetchText(CAREERS_URL)
 
     if (!hasOfficialCareersSignal(careersHtml) || !hasEmptyListingSignal(careersHtml)) {

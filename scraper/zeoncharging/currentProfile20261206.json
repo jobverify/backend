@@ -1,0 +1,97 @@
+{
+  "source": "zeoncharging",
+  "provenance": "Exact current own public original HTTP entities, finite whole programme AST/bytes. No browser/dependency/company-scope equivalence asserted.",
+  "documents": [
+    {
+      "url": "https://zeoncharging.com/",
+      "bytes": 151761,
+      "sha256": "9b606672eb792f94c58fe68a3fc9c2c34f6b207063f1c64fcaec8d211c79ea02",
+      "titles": [
+        "Zeon Charging | Fast EV Charging Stations in India"
+      ],
+      "authoritySHA256": "65c3732f2de101c61db5b69aa26c6841dd3789615f7d00240b32d6e42aa5c1ab",
+      "authorityScope": "Corporate identity, exact executable declarations, literal Flight imports/resources and all observed native recruitment handoffs; live charging-station business data excluded."
+    },
+    {
+      "url": "https://zeoncharging.com/about_us",
+      "bytes": 69914,
+      "sha256": "864033bb77d61a93f31ed712b6f9c22f43c1b8ef918239b08547bf5d77cad679",
+      "titles": [
+        "About Zeon Charging | India's EV Charging Company"
+      ]
+    },
+    {
+      "url": "https://zeoncharging.com/contact_us",
+      "bytes": 72832,
+      "sha256": "2f84b6817533faa53ba4d7ac286263ddc1c5839e946ceb7b9a1235c6c2586902",
+      "titles": [
+        "Contact Zeon Charging | EV Charging Support India"
+      ]
+    }
+  ],
+  "programmes": [
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/0q.jqcob1nte4.js",
+      "bytes": 27708,
+      "sha256": "449e5417d67fc662f0448acff70791136c7d51fd30e8778a1b4bac00384bba5b",
+      "wholeASTSHA256": "6015b74633fdcba953186a4943a6d3c0546ab70f2410c32cb84b1bb52d2edfd3",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/0q.jqcob1nte4.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/08ag3towgqsv1.js",
+      "bytes": 58530,
+      "sha256": "3aea2768e2af294baa57ace51e9ff79567d365f11093fe19e2ba6912239cd787",
+      "wholeASTSHA256": "4d12bbbc6a5591efd87713da6916280884f416b9698ef20bac5e9035f2b5b969",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/08ag3towgqsv1.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/0ed~zj0f5ngls.js",
+      "bytes": 231859,
+      "sha256": "b0568c54e32ea2babb38d96e2bebb1e507bae10a791e7ec67784efcb31643e21",
+      "wholeASTSHA256": "c52ede2d53fb25adaeb92d31eb593851dd1ca94ab5fae8cfccbf98d399300811",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/0ed~zj0f5ngls.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/16okrwav5m0...js",
+      "bytes": 89858,
+      "sha256": "0448d9e2fb1917ecf1df9b081c4368cefe9bc62de668f862524778132c99d0d4",
+      "wholeASTSHA256": "b33d1d7753d5e803b884a0723105694401e73287695d2e8970a938c6f255d102",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/16okrwav5m0...js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/1536snuv20z9y.js",
+      "bytes": 18247,
+      "sha256": "b1bfbe8cac072f014bbdfb63ac16989b8573cc8c394e240c07fd000507687252",
+      "wholeASTSHA256": "a3c78764371e7d699f43ff1e0f6e22f28561904fd545d23ddc7fc0eb771a72b2",
+      "parent": "https://zeoncharging.com/forms/apply_job?job_id=186003",
+      "attrs": {
+        "src": "/_next/static/chunks/1536snuv20z9y.js",
+        "async": ""
+      }
+    }
+  ],
+  "redirect": {
+    "url": "https://zeonelectric.in/",
+    "status": 301,
+    "location": "https://zeoncharging.com"
+  },
+  "detailPages": true,
+  "reviewedAt": "2026-12-06",
+  "notes": "Current publisher moved full JobPosting data to declared detail pages. Programmes are retained and parsed without execution; browser equivalence, form submission, and employer-wide inventory remain unqualified."
+}

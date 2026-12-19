@@ -6,7 +6,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = ACULIFE_PROVIDER.source
 export const COMPANY = ACULIFE_PROVIDER.companyName
 export const VERIFIED_SURFACE_SUMMARY = ACULIFE_PROVIDER.verifiedSurfaceSummary
-export const HOMEPAGE_URL = 'https://www.aculife.co.in/resource/home.aspx'
+export const HOMEPAGE_URL = 'https://aculife.co.in/resource/home.aspx'
 export const CAREER_PAGE_URL = ACULIFE_PROVIDER.companyCareerPage
 // Historical probes retained for compatibility; they are not published vacancy routes.
 export const NO_PUBLIC_JOB_ROUTE_URLS = [

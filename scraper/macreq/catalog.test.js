@@ -5,19 +5,19 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Macreq Manufacturing Services Private Ltd is registered as an exact-name apply-only zero-jobs provider without aliases', () => {
+test('Macreq Manufacturing Services Private Ltd is registered as an exact-name marketing publisher with unknown vacancy inventory and no aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'macreq')
 
   assert.ok(provider, 'Expected Macreq provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Macreq Manufacturing Services Private Ltd')
   assert.equal(provider.companyCareerPage, 'https://macreq.com/')
-  assert.equal(provider.atsPlatform, 'official-current-root-http404-inventory-unavailable')
+  assert.equal(provider.atsPlatform, 'official-current-marketing-publisher-inventory-unavailable')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-configured-native-root-metadata-first-stop-on-http404')
+  assert.equal(provider.paginationStrategy, 'exact-root200-and-sole-declared-programme-opening-closing')
   assert.equal(
     provider.extractionStrategy,
-    'actual-configured-root-http404-preserved+employer-native-hiring-and-company-scope-unqualified+no-guessed-alternate-routes',
+    'whole-reviewed-root-and-programme+native-marketing-observation+vacancy-inventory-and-company-scope-held',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

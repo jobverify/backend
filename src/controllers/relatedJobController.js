@@ -7,13 +7,12 @@ import { safeSourceUrl } from '../utils/jobProvenance.js';
 const RESULT_LIMIT = 3;
 const CANDIDATE_LIMIT = 12;
 const QUERY_TIMEOUT_MS = 1500;
-const CARD_FIELDS = 'title company companyKey city location locations jobType employmentType experienceLevel experienceRequired classification primaryRoleDomain skillIds workArrangement remoteStatus sourceRemoteStatusUnresolved salary postedAt closingDate status applyUrl sourceUrl workdayApplicationStatus workdayApplicationStatusReason workdayApplicationStatusCheckedAt';
+const CARD_FIELDS = 'title company companyKey city location locations jobType employmentType experienceLevel experienceRequired classification primaryRoleDomain skillIds workArrangement remoteStatus sourceRemoteStatusUnresolved salary postedAt sortDate closingDate status applyUrl sourceUrl workdayApplicationStatus workdayApplicationStatusReason workdayApplicationStatusCheckedAt';
 
 // Compact projections omit the source text used by the public taxonomy. Retain
 // Mongo's effective category instead of inferring it again from partial fields.
 const normalizeRelatedCard = row => {
-  const { _publicJobType, ...card } = normalizeJobListResponseJob(row);
-  return { ...card, jobType: row._publicJobType };
+  return { ...normalizeJobListResponseJob(row), jobType: row._publicJobType };
 };
 
 // Criteria come from a public seed listing, never user-selected search filters.
@@ -37,26 +36,37 @@ export async function getRelatedJobs(req, res, next) {
       .filter(value => typeof value === 'string' && value.trim()).slice(0, 8);
     const matches = [];
     if (seed.primaryRoleDomain && !/^(other|unspecified)$/i.test(seed.primaryRoleDomain)) {
-      matches.push({ primaryRoleDomain: seed.primaryRoleDomain });
+      matches.push([{ primaryRoleDomain: seed.primaryRoleDomain }, { status: 1, primaryRoleDomain: 1 }]);
     }
-    if (skillIds.length) matches.push({ skillIds: { $in: skillIds } });
-    const readCards = async criteria => {
+    if (skillIds.length) matches.push([{ skillIds: { $in: skillIds } }, { status: 1, skillIds: 1 }]);
+    const readCards = async (criteria, hint) => {
       const rows = await Job.find(publicFilter({ _id: { $ne: seed._id }, ...criteria }))
+        .hint(hint)
         .sort({ sortDate: -1, _id: -1 }).limit(CANDIDATE_LIMIT)
         .select(CARD_FIELDS).select({ _publicJobType: PUBLIC_JOB_TYPE_EXPRESSION })
         .maxTimeMS(QUERY_TIMEOUT_MS).lean().exec();
-      return rows.map(normalizeRelatedCard)
+      return rows;
+    };
+    const toCards = rows => [...new Map(rows.map(row => [String(row._id), row])).values()]
+        .sort((a, b) => (new Date(b.sortDate || 0) - new Date(a.sortDate || 0))
+          || String(b._id).localeCompare(String(a._id)))
+        .map(normalizeRelatedCard)
         .filter(row => row.applicationStatus === 'available' && safeSourceUrl(row.applicationUrl))
         .slice(0, RESULT_LIMIT)
-        .map(({ skillIds: _skillIds, ...card }) => card);
-    };
-    const [sameCompany, similar] = await Promise.all([
-      seed.company ? readCards(company) : [],
-      matches.length ? readCards({ $and: [
-        { $nor: [company] }, { $or: matches },
+        .map(({ skillIds: _skillIds, sortDate: _sortDate, ...card }) => card);
+    // Separate equality reads avoid Mongo's expensive OR/sort multiplanning.
+    // These indexes are part of the existing deployed Job index contract.
+    const [companyRows, ...similarRows] = await Promise.all([
+      seed.company ? readCards(company, seed.companyKey
+        ? { status: 1, isPublicIndia: 1, companyKey: 1, sortDate: -1, _id: -1 }
+        : { status: 1, company: 1 }) : [],
+      ...matches.map(([match, hint]) => readCards({ $and: [
+        { $nor: [company] }, match,
         { $expr: { $eq: [PUBLIC_JOB_TYPE_EXPRESSION, normalizedSeed.jobType] } },
-      ] }) : [],
+      ] }, hint)),
     ]);
+    const sameCompany = toCards(companyRows);
+    const similar = toCards(similarRows.flat());
     return res.json({ success: true, data: { jobId: String(seed._id), sameCompany, similar } });
   } catch (error) { return next(error); }
 }

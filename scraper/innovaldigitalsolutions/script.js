@@ -6,6 +6,7 @@ import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEv
 import { CANONICAL_CITIES } from '../../scraper-support/utils/cities.js'
 import { mapWithConcurrency } from '../../scraper-support/utils/mapWithConcurrency.js'
 import { toPlainText } from '../../scraper-support/detailExtractors/shared.js'
+import {beginCurrentDeadline,dispatchCurrentInnoval} from './currentNative20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const PROVIDER_METADATA = INNOVAL_DIGITAL_SOLUTIONS_CATALOG
@@ -144,7 +145,7 @@ const mapDetail = (card, html) => {
   }
 }
 
-export const createInnovalDigitalSolutionsScraper = ({ now = () => new Date().toISOString() } = {}) => ({
+const createLegacyInnovalDigitalSolutionsScraper = ({ now = () => new Date().toISOString() } = {}) => ({
   async run({ fetchPage, signal } = {}) {
     fetchPage ??= url => defaultFetchPage(url, { signal })
     const company = await getPage(fetchPage, COMPANY_PAGE_URL)
@@ -170,6 +171,12 @@ export const createInnovalDigitalSolutionsScraper = ({ now = () => new Date().to
       firstParty: true, listingComplete: true, pagesFetched: 1, reportedTotal: null, indiaFacetCount: jobs.length,
       verifiedAt: now(), reason: 'official-careers-handoff-complete-inline-listing-' + cards.length + '-cards-and-details-reconciled-active-india',
     })
+  },
+})
+export const createInnovalDigitalSolutionsScraper = ({now}={}) => ({
+  run(options={}) {
+    const entry=beginCurrentDeadline()
+    return dispatchCurrentInnoval(options,entry,captured=>createLegacyInnovalDigitalSolutionsScraper({now}).run(captured))
   },
 })
 export const run = async (options = {}) => createInnovalDigitalSolutionsScraper().run(options)

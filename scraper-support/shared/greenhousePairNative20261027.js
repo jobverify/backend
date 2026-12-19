@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import { attachInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { readNativeDocument } from '../utils/activeNativeHtml.js'
 
-// This protocol is deliberately source-owned by ESW and ExtraHop. Catalog flags
+// This protocol is deliberately source-owned by ESW, ExtraHop and Dutchie. Catalog flags
 // never grant completeness: each run must reconcile its current public surfaces.
 const BOARD_ROUTE='routes/$url_token'
 const DETAIL_ROUTE='routes/$url_token_.jobs_.$job_post_id'
@@ -49,21 +51,35 @@ function publication(v){
 
 export function createGreenhousePairScraper(config){
  const {source,companyName:company,boardToken,companyCareerPage:careers}=config
- if(!['esw','extrahop'].includes(source))fail('unsupported-source-owned-protocol')
+ if(!['esw','extrahop','dutchie'].includes(source))fail('unsupported-source-owned-protocol')
  const board=`https://job-boards.greenhouse.io/${boardToken}`,api=`https://boards-api.greenhouse.io/v1/boards/${boardToken}`
- const corporateHost=host=>source==='esw'?(host==='esw.com'||/^(?:uk|es|de|fr|it|pt)\.esw\.com$/.test(host)):host==='www.extrahop.com'
+ const corporateHost=host=>source==='esw'?(host==='esw.com'||/^(?:uk|es|de|fr|it|pt)\.esw\.com$/.test(host)):source==='dutchie'?host==='dutchie.com':host==='www.extrahop.com'
+ const careerRoute=source==='dutchie'?/^\/business\/careers\/?$/:/^\/careers\/?(?:how-we-work\/|work-with-us\/|open-roles\/|students-graduates)?$/
  function jobUrl(v,key){let u;try{u=new URL(v)}catch{fail('invalid-native-public-url')};if(u.origin!==new URL(board).origin||u.pathname.replace(/\/$/,'')!==`/${boardToken}/jobs/${id(key)}`||u.username||u.password||u.hash)fail('foreign-native-job-identity');return u.origin+u.pathname.replace(/\/$/,'')}
  function loader(body){const m=body.match(/window\.__remixContext\s*=\s*(\{[^]*?\});\s*<\/script>/);if(!m)fail('native-client-loader-unavailable');let d;try{d=JSON.parse(m[1]).state.loaderData}catch{fail('invalid-native-loader-json')};if(d?.root?.urlToken!==boardToken||d.root.internal||d.root.preview)fail('foreign-or-private-native-board');return d}
  function corporate(body,url){
   if(!/<html\b|<a\b/i.test(body))fail('invalid-corporate-html')
   const channels=[],roleIds=[],bindings=[],reasons=[]
+  if(source==='dutchie'){
+   const declaration=config.currentPublicDeclaration,endpoint='https://api.greenhouse.io/v1/boards/thedutchie/departments?content=true'
+   if(boardToken!=='thedutchie'||company!=='Dutchie'||careers!=='https://dutchie.com/business/careers'||declaration?.url!==endpoint)fail('invalid-current-dutchie-publication-profile')
+   const scripts=readNativeDocument(body).nodes(node=>node.tag==='script'&&!node.attrs.src&&!Object.hasOwn(node.attrs,'nomodule')
+    &&/^(?:|module|(?:text|application)\/javascript)$/i.test(node.attrs.type||''))
+   const matching=scripts.filter(node=>typeof node.raw==='string'&&Buffer.byteLength(node.raw)===declaration.bytes
+    &&createHash('sha256').update(node.raw).digest('hex')===declaration.sha256&&node.raw.includes("fetch('"+endpoint+"')"))
+   // The reviewed active client enumerates every department's public jobs. Its
+   // exact bytes and declared account bind the full native board, independently
+   // of the employer's hidden error-fallback anchor. Closing rechecks it too.
+   if(matching.length!==1)fail('current-dutchie-active-native-declaration-unavailable')
+   bindings.push(endpoint+'#script-sha256='+declaration.sha256)
+  }
   for(const m of body.matchAll(/<(a|link|iframe|script)\b([^>]*?)\b(?:href|src)\s*=\s*["']([^"']+)["']([^>]*)>/gi)){
    let u;try{u=new URL(decode(m[3]),url)}catch{continue}
    if(u.username||u.password||!['http:','https:'].includes(u.protocol))continue
    const href=u.origin+u.pathname
    const role=corporateHost(u.hostname)&&u.pathname.match(/^\/careers\/open-roles\/(\d+)\/$/)
    if(role){roleIds.push(role[1]);continue}
-   if(corporateHost(u.hostname)&&/^\/careers\/?(?:how-we-work\/|work-with-us\/|open-roles\/|students-graduates)?$/.test(u.pathname)){channels.push(href);continue}
+   if(corporateHost(u.hostname)&&careerRoute.test(u.pathname)){channels.push(href);continue}
    if(/(?:^|\.)greenhouse\.io$/.test(u.hostname)){
     const own=['job-boards.greenhouse.io','boards.greenhouse.io'].includes(u.hostname)&&new RegExp(`^/${boardToken}(?:/jobs/\\d+)?/?$`).test(u.pathname)
     const embed=u.hostname==='boards.greenhouse.io'&&u.pathname==='/embed/job_board/js'&&u.searchParams.get('for')===boardToken
@@ -167,6 +183,27 @@ export function createGreenhousePairScraper(config){
    for(const value of Array.isArray(entry.value)?entry.value:[entry.value]){if(typeof value!=='string'){reasons.add('unhandled-native-geography');continue}add('metadata',value,labelCountries(value,{typed:/countr/i.test(entry.name),graph}),`metadata[${i}]`)}
   }
   const assigned=sorted(locations.filter(v=>v.kind==='office').flatMap(v=>v.countryCodes))
+  if(source==='extrahop'){
+   const label=str(row.location.name),office=row.offices.length===1?row.offices[0]:null
+   const national=/^Remote\s+\((?:US|USA|United States)\)(?:\s*\|\s*(?:EST|EDT|CST|CDT|MST|MDT|PST|PDT))?$/i.test(label)
+   const restriction=label.match(/^Remote\s+\(([\p{L} ]+)\)$/u)?.[1]?.trim()
+   // Country authority is this role's sole explicit national office, never the
+   // bare state name, a company address, or another role's assigned workplace.
+   const soleUS=office&&country(office.location,true)==='US'&&same(assigned,['US'])
+    &&locations.filter(v=>v.kind!=='primary').every(v=>!v.unresolved&&same(v.countryCodes,['US']))
+   const state=restriction&&Object.values(stateNames).find(state=>state.toLowerCase()===restriction.toLowerCase())
+   const corroborating=soleUS&&state?office.child_ids.map(key=>graph.get(id(key))).filter(child=>{
+    const address=str(child?.location).split(',').map(str),scope=labelCountries(child?.location,{allowOfficeNames:false})
+    return address.slice(1,-1).some(part=>part.toLowerCase()===state.toLowerCase())&&same(scope.codes,['US'])&&!scope.unknown.length
+   }):[]
+   if(soleUS&&(national||corroborating.length)){
+    Object.assign(locations[0],{countryCodes:['US'],country:codes.get('US'),unresolved:false,countryInferred:false,
+     countryEvidence:national?'explicit-national-label-and-assigned-native-us-office':'compatible-state-restriction-and-assigned-native-us-office',
+     nativeCountryQualification:{method:'same-role-sole-explicit-national-office-and-compatible-display-restriction',
+      officeId:String(office.id),officeName:office.name,officeLocation:office.location,restriction:state||'US',
+      corroboratingNativeChildren:corroborating.map(child=>({id:String(child.id),name:child.name,location:child.location,parentId:String(child.parent_id)}))}})
+   }else if(national)reasons.add('native-remote-country-office-unresolved')
+  }
   // A generic display mode has no country claim; assigned native offices supply
   // the explicit worksite scope. A city or a region is never such a mode.
   if(MODE.test(str(row.location.name))&&assigned.length&&locations.filter(v=>v.kind==='office').every(v=>!v.unresolved)){locations[0].countryCodes=assigned;locations[0].country=assigned.length===1?codes.get(assigned[0]):null;locations[0].unresolved=false;locations[0].countryEvidence='explicit-assigned-native-offices'}
@@ -262,7 +299,7 @@ export function createGreenhousePairScraper(config){
      let expiry=null;if(liveDeadline!=null){if(typeof liveDeadline!=='string')geo.reasons.add('unhandled-native-expiry');else{expiry=publication(liveDeadline);if(Date.parse(expiry.value)<Date.now())geo.reasons.add('expired-native-listed-role')}}
      const conflicted=[...geo.reasons].some(r=>/contradict|mismatch/.test(r)),india=geo.india&&!conflicted&&!talent
      const chosen=geo.locations.find(v=>v.countryCodes.includes('IN'))||geo.locations[0]
-     const job={source,company,companyDomain:source==='esw'?'esw.com':'extrahop.com',companyCareerPage:careers,atsPlatform:'greenhouse-native-public-api',jobId:key,title:row.title,requisitionId:row.requisition_id==null?null:String(row.requisition_id),nativeInternalJobId:internal,location:chosen?.label||null,country:conflicted?null:india?'India':geo.codes.length===1?codes.get(geo.codes[0]):null,nativePrimaryLocation:row.location.name,sourceLocations:geo.locations,nativeCountryCodes:geo.codes,postingDate:date.value,postingDatePrecision:date.precision,nativeFirstPublished:row.first_published??null,nativeUpdatedAt:row.updated_at??null,nativeBoardPublishedAt:listing.published_at??null,nativeBoardUpdatedAt:listing.updated_at??null,nativeApplicationDeadline:row.application_deadline??null,expiryDate:expiry?.value??null,expiryDatePrecision:expiry?.precision??null,nativeSchemaDates:roleSchemas.map(s=>s.datePosted).filter(Boolean),nativeSchemaDateModified:roleSchemas.map(s=>s.dateModified).filter(Boolean),nativeSchemaValidThrough:roleSchemas.map(s=>s.validThrough).filter(Boolean),applyUrl:jobUrl(row.absolute_url,key),sourceUrl:jobUrl(row.absolute_url,key),link:jobUrl(row.absolute_url,key),department:row.departments?.map(d=>d.name).filter(Boolean).join(' | ')||null,sourceDescription:description,jobDescription:description,description,nativeApiDescriptionHtml:row.content,nativeRecord:row,nativeRoleState:talent?'talent-community':'public-opening',scrapedAt:new Date().toISOString()}
+     const job={source,company,companyDomain:source==='esw'?'esw.com':source==='dutchie'?'dutchie.com':'extrahop.com',companyCareerPage:careers,atsPlatform:'greenhouse-native-public-api',jobId:key,title:row.title,requisitionId:row.requisition_id==null?null:String(row.requisition_id),nativeInternalJobId:internal,location:chosen?.label||null,country:conflicted?null:india?'India':geo.codes.length===1?codes.get(geo.codes[0]):null,nativePrimaryLocation:row.location.name,sourceLocations:geo.locations,nativeCountryCodes:geo.codes,postingDate:date.value,postingDatePrecision:date.precision,nativeFirstPublished:row.first_published??null,nativeUpdatedAt:row.updated_at??null,nativeBoardPublishedAt:listing.published_at??null,nativeBoardUpdatedAt:listing.updated_at??null,nativeApplicationDeadline:row.application_deadline??null,expiryDate:expiry?.value??null,expiryDatePrecision:expiry?.precision??null,nativeSchemaDates:roleSchemas.map(s=>s.datePosted).filter(Boolean),nativeSchemaDateModified:roleSchemas.map(s=>s.dateModified).filter(Boolean),nativeSchemaValidThrough:roleSchemas.map(s=>s.validThrough).filter(Boolean),applyUrl:jobUrl(row.absolute_url,key),sourceUrl:jobUrl(row.absolute_url,key),link:jobUrl(row.absolute_url,key),department:row.departments?.map(d=>d.name).filter(Boolean).join(' | ')||null,sourceDescription:description,jobDescription:description,description,nativeApiDescriptionHtml:row.content,nativeRecord:row,nativeRoleState:talent?'talent-community':'public-opening',scrapedAt:new Date().toISOString()}
      job.nativeInternalJobId=internal
      job.nativeSchemas=roleSchemas
      job.schemaDatePosted=sorted(roleSchemas.map(s=>s.datePosted).filter(Boolean)).length===1?roleSchemas.find(s=>s.datePosted)?.datePosted:null

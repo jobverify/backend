@@ -1,0 +1,23 @@
+{
+  "source": "kaizeninstitute",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "companyName": "Kaizen Institute",
+  "adapter": "script",
+  "modulePath": "../kaizeninstitute/script.js",
+  "companyCareerPage": "https://kaizen.com/in/careers-in/",
+  "atsPlatform": "official-company-careers",
+  "countryFilter": "India",
+  "paginationStrategy": "opening-and-closing-declared-public-documents",
+  "extractionStrategy": "current-first-party-advertised-recruitment-documents-unqualified",
+  "parser": "custom-script",
+  "normalizationProfile": "engineering-default",
+  "companyDomain": "kaizen.com",
+  "zeroResultPolicy": "evidence-required",
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "verifiedOn": null,
+  "sourceCompanyWideScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedSurfaceSummary": "Current first-party homepage and India careers documents advertise consulting and corporate recruitment categories with a fragment and email channel. Individual vacancy IDs, counts, workplace countries, complete criteria, visibility, executable/CSS/media context and application binding remain unqualified. Runtime retains complete opening/closing documents and permanent coverage-gap inventory, null totals and forbidden cleanup; it does not claim verified zero. Source-owned evidence cannot be replaced by generic recovery."
+}

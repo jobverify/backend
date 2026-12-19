@@ -2,9 +2,11 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import metadata from './catalog.js'
 import {runCurrentConfiguredProjection} from './currentConfiguredProjection20261121.js'
+import {runCurrentCompleteInventory} from './currentCompleteInventory20261206.js'
 export const SOURCE=metadata.source,COMPANY=metadata.companyName,CAREERS_URL=metadata.companyCareerPage,PROVIDER_METADATA=metadata
-export const DISPOSITION='current-own-semantic-GQL-authorized-native-listed-India-projection'
-export const createDatafoldScraper=()=>({run:options=>runCurrentConfiguredProjection(options)})
+export const DISPOSITION='current-declared-backend-and-complete-native-public-India-inventory'
+export const createDatafoldScraper=()=>({run:options=>runCurrentCompleteInventory(options)})
+export const createDatafoldProjectionScraper=()=>({run:options=>runCurrentConfiguredProjection(options)})
 export const run=options=>createDatafoldScraper().run(options)
 // The prior renderer-qualified programme remains an explicit historical entry.
 export const createLegacyDatafoldScraper=()=>({run:async options=>(await import('./currentProgramme.js')).runCurrentDatafoldProgramme(options)})

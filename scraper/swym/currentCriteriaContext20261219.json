@@ -1,0 +1,800 @@
+{
+  "source": "swym",
+  "nativeCompanyId": "173721",
+  "nativeJobId": "5206335",
+  "purpose": "The culture reference is informational only in this entire reviewed authored role context, including original eligibility, interview and equal-opportunity paragraphs and their complete ordered ancestry. Changed context requires a new substantive review; a matching link alone is insufficient.",
+  "originalCohorts": [
+    "current-positive-20261206.json.gz",
+    "current-facets-full-20261219.json.gz"
+  ],
+  "criteria": [
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Founder’s Office - Product"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Swym | India (Remote) | Full-Time"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "The Role"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Swym builds the interactive layer of retail: shopper-facing solutions that turn anonymous browsers into known, marketable intent for some of the world&#39;s most ambitious brands. We&#39;re an AI-native, lean-by-design team - and we&#39;re hiring a Product thinker to sit at the centre of how we build, sharpen, and scale our platform."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Swym has the product, the customer base, and the market tailwind. What this role exists to do is make the product sharper, faster, and more compellingly positioned - by staying close to customers, close to the market, and close to the founding team as decisions get made."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "This isn&#39;t a role with a clean backlog and a pre-written roadmap. You&#39;ll work directly with the founders, translating half-formed product bets into structured thinking, sharp briefs, and shipped outcomes. Some days that means synthesising customer feedback into a product insight. Others, it means stress-testing a feature spec, mapping a competitor&#39;s positioning, or helping the team figure out what to build next and why."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "If you think in systems, obsess over user problems, and want to be in the room where product direction gets set - this is the role."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "About Swym"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Swym is an AI-first company. That&#39;s not a positioning statement; it describes how we operate, day to day, in every function."
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Our team is lean by design. We work at a level of leverage that isn&#39;t possible the traditional way. Across Marketing, Sales, Product, and CX, the work is built around AI agents, automated workflows, and tools that execute tasks autonomously while humans drive strategy and sign-off. If you&#39;ve been waiting for an environment that demands AI-native execution - not just tolerates it - this is it."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "What You’ll Do"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Own product thinking end-to-end"
+          ]
+        },
+        ". From discovery to spec to shipped - you&#39;ll be involved at every stage. You&#39;ll synthesise inputs from customers, data, and the market into a clear product direction, then work with engineering and design to bring it to life."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Operate with AI as your default"
+          ]
+        },
+        ". Use AI tools to punch well above your weight - for research, competitive analysis, customer insight synthesis, spec writing, and wherever else they accelerate your thinking. The expectation isn&#39;t that you know every tool. It&#39;s that you figure them out fast and use them aggressively."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Stay close to customers"
+          ]
+        },
+        ". Run discovery calls, analyse support patterns, and mine usage data to understand what merchants actually need - not just what they ask for. Translate that into product decisions the team can act on."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Map the market"
+          ]
+        },
+        ". Keep a sharp view of the ecommerce and SaaS landscape. Know what competitors are doing, where the white space is, and how Swym should be positioning its capabilities relative to what&#39;s out there."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Write specs that actually ship"
+          ]
+        },
+        ". Produce briefs and product documents that are clear enough for engineering to build from without a meeting to decode them. Clarity is the job."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Keep the product visible."
+          ]
+        },
+        " Maintain dashboards and artefacts - roadmaps, trackers, feature status - so the team always knows where things stand. Flag blockers before anyone asks."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Work cross-functionally."
+          ]
+        },
+        " Partner with marketing, sales, and CX to ensure that what gets built is what the market needs - and that the market knows it. Product thinking doesn&#39;t stop at the spec."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Learn fast and close the loop"
+          ]
+        },
+        ". Treat every shipped feature as a hypothesis. Track outcomes, document learnings, and feed insights back into the roadmap. Every build should make the next one sharper."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Requirements"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Non-negotiable"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "ul",
+      "attrs": {},
+      "children": [
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Hands-on experience in product, at a SaaS company, ecommerce platform, or as a founder or early-stage team member. You&#39;ve been close to the build, not just the deck."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Comfort with ambiguity. Vague briefs, unvalidated ideas, and shifting priorities are the norm here - not the exception. You don&#39;t wait for perfect clarity to start moving."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "A bias for action over analysis paralysis. You&#39;d rather ship and learn than wait for sign-off on every detail."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "AI-native operating capability. You&#39;re already using Claude, ChatGPT, or similar tools to multiply your output - not as an experiment, but as a default. This is assessed in the interview, not assumed."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Strong written communication. You&#39;ll be writing specs, briefs, insight summaries, and stakeholder updates regularly. Clarity and precision matter."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "The ability to think big and work small simultaneously. You can hold the strategic picture while also caring deeply about the details of a specific interaction."
+          ]
+        },
+        "\n"
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Strongly preferred"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "ul",
+      "attrs": {},
+      "children": [
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Founder experience or time on an early-stage startup team - you know what it means to build something from scratch and make decisions with incomplete information."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Familiarity with ecommerce - Shopify ecosystem, merchant workflows, retail tech, or adjacent domains."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Exposure to product analytics tools, customer research methods, or roadmap frameworks. You don&#39;t need to be an expert in all of them, but you should know your way around."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "You&#39;ve shipped something - a feature, a product, a side project - and you can talk clearly about the decisions you made and what you learned."
+          ]
+        },
+        "\n"
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "What Doesn’t Fit"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "ul",
+      "attrs": {},
+      "children": [
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Candidates who need a fully scoped brief before they can start thinking."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Anyone who measures output by activity rather than outcomes."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Operators who haven&#39;t meaningfully adopted AI in their workflow - not because we require a specific tool, but because the leverage expectation in this role demands it."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "People who want to do products in isolation. This role requires deep collaboration and a genuine interest in how the business works end-to-end."
+          ]
+        },
+        "\n"
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "What Success Looks Like in the First 12 Months"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Months 1-3 - Get Up to Speed"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Deep context on Swym&#39;s product, customers, and competitive landscape built fast. AI operating model established - research, synthesis, and spec writing already handled with AI assistance. First product discovery sprint completed and documented."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Months 4-6 - Build Momentum"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Roadmap artefacts are clean, trusted, and maintained. A shipped feature with clear before/after metrics. Cross-functional relationships established - you&#39;re the person people come to when something product-related needs thinking through."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Months 7-12 - Own It"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "You can name 3+ AI workflows you&#39;ve built or refined that materially changed your throughput. Product direction shaped meaningfully by your insight - not just executed. You&#39;re feeding strategic input into the product agenda, not just managing its output."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "How We Work"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Swym operates on a human-in-the-loop model. Agents research, draft, audit, and execute. Humans make strategy calls, write the final word, and own the outcome."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "In this role, that means your day isn&#39;t spent on busywork. AI handles the first draft of the competitive analysis, pulls customer feedback patterns, summarises discovery calls, and formats the spec. Your job is to direct that process, apply judgment, and produce something that actually moves the product forward."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "This is not a role where you wait for someone to hand you a task list. You&#39;ll set your own agenda, run your own discovery, and be expected to operate with a level of independence that most product roles don&#39;t offer - or demand."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "The team is small and the trust is high. That means you&#39;ll be in rooms - and conversations - where product bets get placed, not just executed. If you show up with energy and good judgment, the scope of what you own will grow fast."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Why This, Why Now"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "The brands Swym serves are at the front edge of a structural shift in retail. First-party intent data is becoming the only reliable signal in a post-cookie world. Swym sits at the centre of that shift - with 49,000+ customers, 500+ agency partners, and a data moat that widens every quarter."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Product is how we deepen that moat, stay ahead of the market, and make sure what we build compounds over time. This role is how that happens."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "If you want to learn faster than anywhere else, work AI-first with a team that means it, and have your fingerprints on real product outcomes from day one - this is your moment."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Our Vibe"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "We’re a close-knit, fully-remote crew that never forgot our scrappy startup roots. Trust is sacred. Teamwork is the superpower. Our data-driven culture is built around making our merchants the heroes of their own stories."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Benefits"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "ul",
+      "attrs": {},
+      "children": [
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Remote work: We’re a remote-first company - flexibility and freedom by default."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Time off: 20 days PTO, 10 sick days, 12 wellness leaves, and 10 fixed holidays."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Compensation: Competitive pay and stock options for everyone."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Health &amp; fitness: Full health coverage, including fitness classes."
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Employee Wellness &amp; Assistance Program: Confidential professional counseling (because we all need a little help sometimes)."
+          ]
+        },
+        "\n"
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "strong",
+          "attrs": {},
+          "children": [
+            "Interview Process"
+          ]
+        }
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "ul",
+      "attrs": {},
+      "children": [
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Resume Screening"
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Round 1 - Introductory Questionnaire"
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Round 2 - Introductory Call (30 min)"
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Round 3 - Written Assignment + Presentation (AI-fluency assessed here)"
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Round 4 - Call 2 with Product team (45 min)"
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Round 5 - Founder (45 min)"
+          ]
+        },
+        "\n",
+        {
+          "tag": "li",
+          "attrs": {},
+          "children": [
+            "Round 6 - HR Call (45 min)"
+          ]
+        },
+        "\n"
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        "Swym is a remote-first company. We are an equal opportunity employer committed to building a diverse, inclusive team."
+      ]
+    },
+    "\n\n",
+    {
+      "tag": "p",
+      "attrs": {},
+      "children": [
+        {
+          "tag": "a",
+          "attrs": {
+            "href": "https://stories.getswym.com/p/swymming-not-sinking-a-guide-to-our?utm_source=publication-search",
+            "target": "_blank",
+            "rel": "nofollow"
+          },
+          "children": [
+            "https://stories.getswym.com/p/swymming-not-sinking-a-guide-to-our?utm_source=publication-search"
+          ]
+        }
+      ]
+    },
+    "\n"
+  ]
+}

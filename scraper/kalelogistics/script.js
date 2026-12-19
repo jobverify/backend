@@ -7,6 +7,7 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { KALE_LOGISTICS_CATALOG } from './catalog.js'
+import {beginCurrentDeadline,runCurrentKale} from './currentNative20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -82,7 +83,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createKaleLogisticsScraper = ({
+const createLegacyKaleLogisticsScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   now = () => new Date().toISOString(),
 } = {}) => ({
@@ -111,6 +112,26 @@ export const createKaleLogisticsScraper = ({
   },
 })
 
+export const createKaleLogisticsScraper = (settings={}) => ({
+  async run(options={}) {
+    const entry=beginCurrentDeadline();let caller
+    const captured=new Map()
+    try {
+      caller=options.signal;captured.set('signal',caller);caller?.throwIfAborted()
+      for(const key of ['fetchText','fetchImpl','fetchListingPage','fetchPage','probeUrl','fetchBrowserText','fetchBrowserJson','fetchProtocolTolerantText','fetchJson']) {captured.set(key,options[key]);caller?.throwIfAborted()}
+      const bodyOnly=captured.get('fetchText'),metadata=captured.get('fetchImpl')
+      if(bodyOnly!=null&&typeof bodyOnly!=='function')throw new TypeError('Kale explicit legacy fetchText must be a function')
+      if(metadata!=null&&typeof metadata!=='function')throw new TypeError('Kale fetchImpl must be a function')
+      const snapshot=new Proxy(options,{get(target,key){return captured.has(key)?captured.get(key):Reflect.get(target,key,target)}})
+      if(typeof bodyOnly==='function') {
+        if(metadata!=null||['fetchPage','probeUrl','fetchBrowserText','fetchBrowserJson','fetchProtocolTolerantText','fetchJson'].some(key=>captured.get(key)!=null))throw new TypeError('Kale mixed metadata and legacy transports are unsupported')
+        return createLegacyKaleLogisticsScraper(settings).run(snapshot)
+      }
+      if(captured.get('fetchListingPage')!=null)throw new TypeError('Kale legacy listing callback requires explicit fetchText')
+      return runCurrentKale(snapshot,entry)
+    }catch(error){caller?.throwIfAborted();throw error}
+  },
+})
 export const run = async (options = {}) => createKaleLogisticsScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

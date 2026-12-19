@@ -135,7 +135,13 @@ export function parseAttDetail(html, row, {now = new Date().toISOString()} = {})
   need(row && /^[1-9]\d*$/.test(row.id ?? '') && row.country === 'India', 'Unqualified native listing role')
   canonical(document, row.url)
   const models = document.nodes(node => node.tag === 'script' && !node.attrs.src && node.attrs.type === 'application/ld+json').map(node => {
-    try { return JSON.parse(node.raw) } catch { need(false, 'Malformed native structured role') }
+    // TalentBrew can emit literal whitespace inside JSON string values. Escape
+    // only those characters, preserving their decoded values and all syntax.
+    // The full structured description still has to match the visible role.
+    const json = node.raw.replace(/"(?:\\[\s\S]|[^"\\])*"/g, literal =>
+      literal.replace(/\\[\s\S]|[\t\r\n]/g, token =>
+        token.length === 2 ? token : JSON.stringify(token).slice(1, -1)))
+    try { return JSON.parse(json) } catch { need(false, 'Malformed native structured role') }
   })
   const model = one(models.filter(value => value && value['@type'] === 'JobPosting'), 'native JobPosting')
   const req = model.identifier?.value

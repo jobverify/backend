@@ -26,7 +26,7 @@ export function currentAmeyoTransport({allowedURL,fetchImpl=globalThis.fetch,sig
   const requestStarted=performance.now(),elapsed=new AbortController(),requestSignal=AbortSignal.any([signal,AbortSignal.timeout(20000),elapsed.signal]),requestedAt=new Date().toISOString()
   const requestCheck=()=>{check();if(performance.now()-requestStarted>=20000&&!elapsed.signal.aborted)elapsed.abort(new DOMException('Ameyo current request deadline exceeded','TimeoutError'));requestSignal.throwIfAborted()}
   let response,reader,complete=false
-  const pending=Promise.resolve().then(()=>fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',signal:requestSignal,
+  const pending=Promise.resolve().then(()=>fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',cache:'no-store',signal:requestSignal,
    headers:{Accept:kind==='json'?'application/json':kind==='js'?'application/javascript':kind==='css'?'text/css':'text/html,application/xhtml+xml'}}))
   pending.then(value=>{if(!response&&requestSignal.aborted)disposeResponseBody(value,{bestEffort:true}).catch(()=>{})},()=>{})
   try{

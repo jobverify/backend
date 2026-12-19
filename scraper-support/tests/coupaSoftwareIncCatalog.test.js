@@ -14,7 +14,7 @@ const loadModule = async () => {
   }
 }
 
-test('getScraperCatalog includes Coupa Software Inc with the verified August 14 blocked-shell contract', async () => {
+test('getScraperCatalog includes Coupa Software Inc with the verified December 6 blocked-shell contract', async () => {
   const coupaCatalog = await loadModule()
   const provider = getScraperCatalog().find((item) => item.source === 'coupasoftwareinc')
 
@@ -29,11 +29,11 @@ test('getScraperCatalog includes Coupa Software Inc with the verified August 14 
   assert.equal(provider.paginationStrategy, 'first-party-html-pagination')
   assert.equal(
     provider.extractionStrategy,
-    'verified-cloudflare-challenge-empty+preserve-first-party-html-job-card-parser',
+    'first-response-access-stop+preserve-first-party-html-job-card-parser',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-14')
+  assert.equal(provider.verifiedOn, '2026-12-06')
   assert.match(provider.verifiedSurfaceSummary, /Just a moment/i)
   assert.match(provider.verifiedSurfaceSummary, /Enable JavaScript and cookies to continue/i)
   assert.match(provider.modulePath, /coupasoftwareinc[\\/]script\.js$/i)
@@ -41,9 +41,9 @@ test('getScraperCatalog includes Coupa Software Inc with the verified August 14 
 
   assert.equal(
     coupaCatalog.COUPA_SOFTWARE_INC_CATALOG.extractionStrategy,
-    'verified-cloudflare-challenge-empty+preserve-first-party-html-job-card-parser',
+    'first-response-access-stop+preserve-first-party-html-job-card-parser',
   )
-  assert.equal(coupaCatalog.COUPA_SOFTWARE_INC_CATALOG.verifiedOn, '2026-08-14')
+  assert.equal(coupaCatalog.COUPA_SOFTWARE_INC_CATALOG.verifiedOn, '2026-12-06')
 })
 
 test('buildScrapers exposes a runnable Coupa Software Inc scraper', () => {

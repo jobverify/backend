@@ -7,6 +7,7 @@ import {publicRead,structure,stable,bounded} from '../bizongo/publicRead.js'
 import {projectPublicClient} from './publicClient.js'
 import reviewedPublicClient from './public-client-20261103.js'
 import reviewedCurrentClient from './declared-client-20261121.js'
+import reviewedCurrentDeployment from './declared-client-20261219.js'
 
 export const SOURCE='brihaspathi'
 export const COMPANY='Brihaspathi Technologies Limited'
@@ -30,12 +31,12 @@ function inspectNativeAuthority(html){
  check(doc.nodes(n=>n.tag==='title').some(n=>/^Brihaspathi technologies limited$/i.test(clean(n.raw)||'')),'official employer title changed')
  const organizations=doc.nodes(n=>n.tag==='script'&&n.attrs.type==='application/ld+json').flatMap(n=>{try{return[JSON.parse(n.raw)]}catch{return[]}})
  check(organizations.some(n=>n['@type']==='Organization'&&n.name===COMPANY&&n.url==='https://brihaspathi.com/'),'official employer organization missing')
- const current=sha256(html)===reviewedCurrentClient.documentSha256
- const clientUrl=current?reviewedCurrentClient.clientUrl:CLIENT_URL
+ const current=[reviewedCurrentClient,reviewedCurrentDeployment].find(review=>sha256(html)===review.documentSha256)
+ const clientUrl=current?current.clientUrl:CLIENT_URL
  const clientNodes=structure(html).scripts.filter(n=>n.attrs.src===new URL(clientUrl).pathname&&n.executable)
  check(clientNodes.length===1,'current executable client delegation missing')
  check(doc.nodes(n=>n.attrs.id==='vacancies').length===1,'native open roles section missing')
- return{employer:COMPANY,clientUrl,declaredClientCohort:current?'reviewed-current-20261121':'reviewed-legacy-20261103',expectedClientSha256:current?reviewedCurrentClient.clientSha256:null}
+ return{employer:COMPANY,clientUrl,declaredClientCohort:current?(current.cohort??'reviewed-current-20261121'):'reviewed-legacy-20261103',expectedClientSha256:current?current.clientSha256:null}
 }
 
 function inspectDeclaredClient(authority,client){

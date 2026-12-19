@@ -1,11 +1,13 @@
 import {isDeepStrictEqual} from 'node:util'
 import {document,all,one,flow,norm,snapshot,originalInner} from './currentHtml.js'
 import {HOME,BRAND,json,need,readRoleDeclaration,sha} from './currentDeclarations.js'
+import {taxonomyFields,readTaxonomyAssignments} from './currentTaxonomy20261218.js'
 const keys=['id','date','date_gmt','guid','modified','modified_gmt','slug','status','type','link','title','featured_media','parent','template','meta','class_list','acf','yoast_head','yoast_head_json','jetpack_sharing_enabled','_links']
 export function readRole(html,rawJSON,card,org){
- const declared=readRoleDeclaration(html,card,org),cms=json(rawJSON);need(cms&&typeof cms==='object'&&!Array.isArray(cms)&&Object.keys(cms).length===keys.length&&keys.every(k=>Object.hasOwn(cms,k)),'unreviewed CMS record fields')
+ const declared=readRoleDeclaration(html,card,org),cms=json(rawJSON),expected=taxonomyFields.some(field=>cms&&Object.hasOwn(cms,field))?[...keys,...taxonomyFields]:keys;need(cms&&typeof cms==='object'&&!Array.isArray(cms)&&Object.keys(cms).length===expected.length&&expected.every(k=>Object.hasOwn(cms,k)),'unreviewed CMS record fields')
  need(Number.isSafeInteger(cms.id)&&String(cms.id)===card.postID&&cms.link===card.url&&cms.slug===new URL(card.url).pathname.split('/').at(-2)&&cms.type==='job-opening'&&cms.status==='publish','native CMS post identity/type/status differs')
  need(Array.isArray(cms.class_list)&&cms.class_list.every(v=>typeof v==='string')&&cms.class_list.filter(v=>/^post-\d+$/.test(v)).length===1&&cms.class_list.includes('post-'+card.postID)&&cms.class_list.filter(v=>v.startsWith('status-')).length===1&&cms.class_list.includes('status-publish')&&cms.class_list.includes('job-opening')&&cms.class_list.includes('type-job-opening'),'CMS class-list post identity or publication status differs')
+ const nativeTaxonomyAssignments=readTaxonomyAssignments(cms,declared.taxonomyClasses)
  need(typeof cms.title?.rendered==='string'&&norm(flow(one(document(cms.title.rendered).nodes(n=>n.tag==='root'),'CMS title')))===card.title,'native CMS title differs')
  need(isDeepStrictEqual(cms.meta,{_acf_changed:false})&&Array.isArray(cms.acf)&&cms.acf.length===0,'new native metadata/workplace fields require qualification')
  const graph=cms.yoast_head_json?.schema?.['@graph'];need(Array.isArray(graph)&&isDeepStrictEqual(one(graph.filter(m=>m['@type']==='Organization'),'CMS publisher'),org),'CMS and own publisher differ')
@@ -17,7 +19,7 @@ export function readRole(html,rawJSON,card,org){
  // A public CMS post and its site publisher are not literal hiring, country,
  // active-job or renderer evidence. Preserve that distinction in every row.
  const rendererNodes=all(one(declared.doc.nodes(n=>n.tag==='root'),'document')),styleNodes=rendererNodes.filter(n=>n.tag==='style'),rendererDeclarations={stylesheets:rendererNodes.filter(n=>n.tag==='link'&&(n.attrs.rel||'').split(/\s+/).some(v=>v.toLowerCase()==='stylesheet')).map(n=>({...n.attrs})),inlineStyleSHA256:styleNodes.map(n=>sha(n.raw||'')),inlineStyles:styleNodes.map(n=>({attrs:{...n.attrs},sha256:sha(n.raw||'')}))}
- return{postID:card.postID,title:card.title,url:card.url,canonicalURL:declared.canonicalURL,jsonURL:declared.jsonURL,nativeCMSRecord:cms,publisher:org,schemaModels:declared.models,nativeHeadingTree:declared.titleTree,nativeRoleScopeTree:snapshot(declared.root),criteriaTree:snapshot(declared.region),criteriaHTML:htmlBody,criteriaText:text,rendererDeclarations,nativeWorkplaceFields:fields,cmsPublicationFields:Object.fromEntries(['date','date_gmt','modified','modified_gmt'].map(k=>[k,cms[k]])),nativeHiringOrganizationQualified:false,nativeWorkplaceCountryQualified:false,renderedCriteriaVisibilityQualified:false}
+ return{postID:card.postID,title:card.title,url:card.url,canonicalURL:declared.canonicalURL,jsonURL:declared.jsonURL,nativeCMSRecord:cms,...(nativeTaxonomyAssignments?{nativeTaxonomyAssignments}:{}),publisher:org,schemaModels:declared.models,nativeHeadingTree:declared.titleTree,nativeRoleScopeTree:snapshot(declared.root),criteriaTree:snapshot(declared.region),criteriaHTML:htmlBody,criteriaText:text,rendererDeclarations,nativeWorkplaceFields:fields,cmsPublicationFields:Object.fromEntries(['date','date_gmt','modified','modified_gmt'].map(k=>[k,cms[k]])),nativeHiringOrganizationQualified:false,nativeWorkplaceCountryQualified:false,renderedCriteriaVisibilityQualified:false}
 }
 export const reconcile=(a,b,label)=>need(isDeepStrictEqual(a,b),'closing whole '+label+' changed')
 export function mapRole(card,opening,closing,at){

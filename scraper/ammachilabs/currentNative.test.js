@@ -7,11 +7,12 @@ const fixture=nativeFixture(import.meta.url),records=JSON.parse(fixture.get(JOBS
 test('WordPress posting IDs and generic organization identifier are not fabricated formal requisitions',()=>{
  const jobs=extractSearchResults(records);assert.equal(jobs.length,23);assert.ok(jobs.every(j=>j.requisitionId===null));assert.ok(jobs.every(j=>j.country===null))
 })
-test('all published archive/API/detail criteria reconcile before returning complete native descriptions with unknown countries',async()=>{
+test('all published archive/API/detail criteria reconcile before returning complete descriptions and bounded own workplace countries',async()=>{
  const reports=[],jobs=await run({fetchJson:async()=>records,fetchPage:fixture.fetchPage,onAudit:r=>reports.push(r)})
  assert.equal(jobs.length,22);assert.equal(reports.length,1);assert.equal(reports[0].observations.length,23);assert.equal(reports[0].nativeArchivePagesEnumerated,3);assert.equal(reports[0].closingReconciled,true)
  assert.equal(reports[0].scopeGapRecords.length,1);assert.match(reports[0].scopeGapRecords[0].nativeEmployerName,/CWEGE/);assert.equal(reports[0].scopeGapRecords[0].jobId,'26893')
- assert.ok(jobs.every(j=>j.sourceDetailComplete===true&&j.country===null&&j.requisitionId===null));assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.ok(jobs.every(j=>j.sourceDetailComplete===true&&j.requisitionId===null));assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.deepEqual(jobs.filter(j=>j.country==='India').map(j=>j.jobId),['58601','32465','27488']);assert.equal(jobs.filter(j=>j.country===null).length,19)
  const field=jobs.find(j=>j.jobId==='58601');assert.ok(field.jobDescription.includes('20000'),'published native salary criterion must not be dropped')
 })
 test('an API/detail native title mismatch remains an identity gap',async()=>{

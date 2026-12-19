@@ -132,7 +132,12 @@ test('Workday closing drift leaves no allowance for a second-pass malformed open
 
 test('Workday requires a fresh valid corporate binding after discarding closing drift', async t => {
   const result = await exercise(t, { corporateDenied: true })
-  assert.equal(result.error?.name, 'WorkdayIncompleteScopeError')
+  assert.equal(result.error?.name, 'WorkdayJobsApiError')
+  assert.equal(result.error?.httpStatus, 403)
+  assert.equal(result.error?.failureKind, 'blocked_or_access_denied')
+  assert.equal(result.error?.abortRetries, true)
+  assert.equal(result.error?.lifecycleCleanupAllowed, false)
+  assert.equal(result.error?.sourceScopeComplete, false)
   assert.equal(result.jobs, undefined)
   assert.equal(result.corporateCount, 2)
   assert.equal(result.listingCount, 2)

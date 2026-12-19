@@ -17,18 +17,18 @@ export const DYNATRACE_CATALOG = {
   mumbaiLocationUrl: 'https://www.dynatrace.com/careers/locations/mumbai/',
   officialOfficeLocationsUrl: 'https://www.dynatrace.com/company/locations/',
   officialIndiaLegalEntity: 'Dynatrace India Software Operations Pvt. Ltd.',
-  atsPlatform: 'official-first-party-careers-pages',
+  atsPlatform: 'first-party-coveo-careers-search',
   countryFilter: 'India',
   paginationStrategy:
-    'first-party-all-jobs-page-plus-india-location-pages-currently-contradictory-empty-slice',
+    'declared-native-all-results-read+country-facet-counts+closing-inventory-reconciliation',
   extractionStrategy:
-    'verified-first-party-all-jobs-page+verified-india-location-pages+verified-office-locations-page+documented-india-job-count-mismatch+return-empty-until-public-listings-reappear',
+    'declared-current-astro-client+first-party-coveo-search+full-visible-role-criteria+explicit-country+coverage-holds',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'dynatrace.com',
-  verifiedOn: '2026-08-17',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Monday, August 17, 2026 that Dynatrace uses the first-party careers surfaces at https://www.dynatrace.com/careers/, https://www.dynatrace.com/careers/jobs/, and https://www.dynatrace.com/careers/locations/. The live all-jobs page stated 0 open positions on the verified date, while the first-party locations overview showed India Bengaluru 1 job and India Mumbai 2 jobs. Both live India location pages at https://www.dynatrace.com/careers/locations/bengaluru/ and https://www.dynatrace.com/careers/locations/mumbai/ resolved to Dynatrace India Software Operations Pvt. Ltd. office pages with Explore all jobs links but no trustworthy first-party role cards, so this provider still documents a contradictory first-party India surface and returns an empty verified slice instead of forcing stale listings.',
+    'The December 6, 2026 All Dynatrace jobs publisher declares an unfiltered first-party Coveo search with 90 roles and a complete country census, including 10 explicit India roles. All 10 native detail pages establish employer, identity, country, dates, and full criteria; a closing read matches current membership. The server-rendered zero count is the client loading state. Complete public inventory and cleanup eligibility require all of these checks on each run.',
 }
 
 export default DYNATRACE_CATALOG

@@ -65,8 +65,12 @@ function registration(ast,queue){
 // and their route/data dependencies. Positions, comments and literal spelling
 // are ignored. Unrelated private application/contact components are not hashed.
 export function validateBounteousClient(source){
- const ast=program(source),{nodes,parents}=tree(ast),registrationArray=registration(ast,'webpack')
- requireValue(registrationArray.elements.length===2&&shape(registrationArray.elements[0]).includes('29'),'current careers public chunk changed')
+ const ast=program(source),{parents}=tree(ast),registrationArray=registration(ast,'webpack')
+ const chunks=registrationArray.elements[0]
+ // The Dec18 public body is byte-identical to the reviewed Nov3 component
+ // except for chunk29 becoming chunk26. Keep the complete semantic checks
+ // below and admit only those exact single numeric registrations.
+ requireValue(registrationArray.elements.length===2&&chunks?.type==='ArrayExpression'&&chunks.elements.length===1&&chunks.elements[0]?.type==='Literal'&&[26,29].includes(chunks.elements[0].value),'current careers public chunk changed')
  const modules=registrationArray.elements[1];requireValue(modules?.type==='ObjectExpression','public component module map missing')
  const property=one(modules.properties.filter(property=>property.type==='Property'&&!property.computed&&(property.key.name||property.key.value)==='Eh3C'),'declared careers component module'),factory=property.value
  requireValue(factory.type==='FunctionExpression'&&factory.params.map(parameter=>parameter.name).join(',')==='e,t,r','public module namespace changed')

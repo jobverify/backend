@@ -120,7 +120,7 @@ test('Lumber scraper fetches the verified homepage, careers surface, board, and 
   const lumber = await loadLumberModule()
   const requestedUrls = []
 
-  const jobs = await lumber.createLumberScraper({
+  const jobs = await lumber.createLegacyLumberScraper({
     now: () => '2026-08-03T08:00:00.000Z',
   }).run({
     fetchText: async (url) => {
@@ -197,11 +197,11 @@ test('Lumber catalog registration is present and buildScrapers exposes the runna
   assert.equal(provider.countryFilter, 'United States')
   assert.equal(
     provider.paginationStrategy,
-    'validate-official-careers-page-then-read-linked-public-applytojob-board',
+    'complete-current-native-board-opening-closing',
   )
   assert.equal(
     provider.extractionStrategy,
-    'official-careers-page-handoff-verification-plus-board-role-card-parsing',
+    'active-employer-handoff+native-role-country-and-full-detail+complete-inventory',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

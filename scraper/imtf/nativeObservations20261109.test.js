@@ -67,15 +67,16 @@ assert.ok(recoveryEnd>recoveryStart,'actual runner recovery diagnostics dependen
 const readOwnRecoveryDiagnostics=new Function(runner.slice(recoveryStart,recoveryEnd)+';return readOwnRecoveryDiagnostics')()
 const buildScraperAttemptDiagnostics=new Function('analyzePublishableJobs','extractionRawJobMetrics','readInventoryEvidence','jobIdentityHashes','extractionDetailHealth','readInventoryDelegationEvidence','readSourceObservationEvidence','readOwnRecoveryDiagnostics',expression('buildScraperAttemptDiagnostics','const resolveExecutionPath')+';return buildScraperAttemptDiagnostics')(analyzePublishableJobs,extractionRawJobMetrics,readInventoryEvidence,jobIdentityHashes,extractionDetailHealth,readInventoryDelegationEvidence,readSourceObservationEvidence,readOwnRecoveryDiagnostics)
 
-test('fresh original native cohort is retained through the actual factory without qualifying the corporate gaps or India absence',async()=>{
+test('original native cohort verifies current configured India absence while preserving corporate discrepancies and separate company scope',async()=>{
  const {jobs,error,calls}=await result()
  assert.equal(error,undefined,JSON.stringify(error))
  assert.equal(jobs.length,0)
- assert.deepEqual(readSourceObservationEvidence(jobs,'imtf'),{source:'imtf',recordKind:'vacancy-rows',observedRecordCount:9,observedVacancyCount:9,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+ assert.equal(readSourceObservationEvidence(jobs,'imtf'),null)
  const r=jobs.nativeCollectionEvidence
  assert.equal(r.nativeObservations.length,9);assert.equal(r.primaryFacts.length,6)
- assert.equal(r.failures.length,0);assert.equal(r.status,'retained-native-partial-observations')
- assert.equal(r.sourceScopeComplete,false);assert.equal(r.wholeCompanyScope,false);assert.equal(r.cleanupAllowed,false);assert.equal(r.verifiedZeroInventory,false)
+ assert.equal(r.failures.length,0);assert.equal(r.status,'complete-native-inventory')
+ assert.equal(r.sourceScopeComplete,true);assert.equal(r.wholeCompanyScope,false);assert.equal(r.cleanupAllowed,true);assert.equal(r.verifiedZeroInventory,false)
+ assert.equal(r.verifiedZeroIndiaInventory,true);assert.equal(r.observedNativeListingCount,9)
  assert.equal(r.companyGlobalTotal,null);assert.equal(r.companyIndiaTotal,null)
  assert.equal(r.nativeObservationInventory.opening.length,9);assert.equal(r.nativeObservationInventory.closingConsistent,true)
  assert.equal(r.advertisedIdentityUnion.length,10)
@@ -85,7 +86,7 @@ test('fresh original native cohort is retained through the actual factory withou
  assert.equal(f.title,'Lehrstelle Kaufleute EFZ / Employé·e de commerce CFC (Profil E/M)')
  assert.equal(f.employmentRaw,'Temporary');assert.equal(f.listing.employmentRaw,'Full time')
  assert.equal(f.listing.title,'Commercial Apprentice (Fed. VET Diploma – EFZ/CFC)')
- assert.equal(f.membership,'corporate-and-native');assert.equal(f.qualification,'quarantined-corporate-alignment')
+ assert.equal(f.membership,'corporate-and-native');assert.equal(f.qualification,'qualified-native-public-vacancy')
  assert.ok(f.corporateAlignmentGaps.some(g=>g.field==='employment'));assert.ok(f.corporateAlignmentGaps.some(g=>g.field==='title'))
  assert.equal(f.nativeOwnJSONSHA256,sha(raw(own(apprentice))))
  const only=r.nativeObservations.find(row=>row.nativePublicURLShortcode===nativeOnly)
@@ -96,18 +97,18 @@ test('fresh original native cohort is retained through the actual factory withou
   assert.equal(calls.filter(c=>roleCode(c.url)===observation.nativePublicURLShortcode).length,2,observation.canonicalURL)
   for(const url of [observation.markdownURL,own(observation.nativePublicURLShortcode)])assert.equal(calls.filter(c=>c.url===url).length,2,url)
  }
- assert.equal(calls.length,62);assert.equal(r.requestCount,62)
- assert.equal(calls.filter(c=>c.url===stale).length,1)
+ assert.equal(calls.length,64);assert.equal(r.requestCount,64)
+ assert.equal(calls.filter(c=>c.url===stale).length,2)
  assert.ok(calls.every(c=>c.init.method==='GET'&&c.init.redirect==='manual'&&c.init.credentials==='omit'&&!c.url.endsWith('/apply')))
  assert.ok(calls.some(c=>c.init.headers['Cache-Control']==='no-cache'))
- assert.equal(r.retainedResponses.length,62)
- assert.equal(readInventoryEvidence(jobs).status,'coverage-gap');assert.equal(readInventoryEvidence(jobs).reportedTotal,null)
- assert.equal(readInventoryEvidence(jobs).indiaFacetCount,null);assert.equal(readInventoryEvidence(jobs).listingComplete,false)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(r.retainedResponses.length,64)
+ assert.equal(readInventoryEvidence(jobs).status,'complete-inventory');assert.equal(readInventoryEvidence(jobs).reportedTotal,9)
+ assert.equal(readInventoryEvidence(jobs).indiaFacetCount,0);assert.equal(readInventoryEvidence(jobs).listingComplete,true)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
  const analysis=analyzePublishableJobs(jobs),diagnostics=buildScraperAttemptDiagnostics(jobs,analysis,provider())
- assert.equal(diagnostics.jobs,0);assert.equal(diagnostics.eligibleJobs,0);assert.equal(diagnostics.sourceObservations.observedVacancyCount,9)
- assert.equal(resolveZeroJobOutcome(registered(),jobs,analysis.indiaJobs),'coverage-gap')
- assert.deepEqual(inventoryCleanupOptions({...diagnostics,zeroJobEvidence:'coverage-gap'}),{replaceExisting:false})
+ assert.equal(diagnostics.jobs,0);assert.equal(diagnostics.eligibleJobs,0);assert.ok(!diagnostics.sourceObservations)
+ assert.equal(resolveZeroJobOutcome(registered(),jobs,analysis.indiaJobs),'fetched-zero')
+ assert.deepEqual(inventoryCleanupOptions({...diagnostics,zeroJobEvidence:'fetched-zero'}),{})
 })
 
 test('strict corporate Markdown entry point still rejects original substantive apprenticeship title and employment disagreements',()=>{
@@ -134,8 +135,8 @@ test('DERIVED corporate title and employment repaired later still recover native
  const changed=candidate.rawHTML.replaceAll(candidate.title,'Lehrstelle Kaufleute EFZ / Employé·e de commerce CFC (Profil E/M)').replace('Full time','Temporary').replace('Finances and Administration','Finance and Administration')
  const {jobs,error,calls}=await result({[CAREERS]:s=>s.replace(candidate.rawHTML,changed)})
  assert.equal(error,undefined,JSON.stringify(error));assert.equal(jobs.nativeCollectionEvidence.nativeObservations.length,9)
- assert.equal(jobs.nativeCollectionEvidence.recoveryTrigger.code,'IMTF_ROLE_NOT_FOUND');assert.equal(calls.length,62)
- assert.equal(calls.filter(c=>c.url===stale).length,1)
+ assert.equal(jobs.nativeCollectionEvidence.recoveryTrigger.code,'IMTF_ROLE_NOT_FOUND');assert.equal(calls.length,64)
+ assert.equal(calls.filter(c=>c.url===stale).length,2)
  assert.equal(jobs.nativeCollectionEvidence.unavailableCorporateReferences[0].closureVerified,false)
 })
 
@@ -170,7 +171,7 @@ for(const [label,url,change]of[
  ['own unpublished',own(nativeOnly),modifyJSON(n=>{n.state='draft'})],
  ['own unapproved',own(nativeOnly),modifyJSON(n=>{n.approvalStatus='pending'})],
  ['own malformed JSON',own(nativeOnly),s=>s.slice(0,-10)],
- ['incomplete native entity',own(nativeOnly),(s,n,p)=>({body:Buffer.from(s),bodyComplete:false})],
+ ['incomplete native entity',own(nativeOnly),s=>({body:Buffer.from(s),bodyComplete:false})],
 ])test('DERIVED real native '+label+' failure remains hard and stops new native admission',async()=>{
  const changed=change(raw(url),1,{})
  assert.notEqual(typeof changed==='string'?changed:JSON.stringify(changed),raw(url),'Test mutation must change the retained source')
@@ -265,7 +266,7 @@ test('an unrecognized redirect after the validated primary anchor cannot invoke 
  assert.equal(r.notFoundCareersShortcodes.length,0);assert.equal(calls.some(c=>c.url===llms),false)
 })
 
-for(const code of [apprentice,nativeOnly])test('DERIVED internally corroborated India '+(code===apprentice?'quarantined corporate':'native-only')+' observation remains unqualified and unpublished',async()=>{
+for(const code of [apprentice,nativeOnly])test('DERIVED internally corroborated India '+(code===apprentice?'corporate-discrepant':'native-only')+' vacancy is returned after full native reconciliation',async()=>{
  const city=code===apprentice?'Givisiez':'Casablanca',country=code===apprentice?'Switzerland':'Morocco'
  const location=s=>s.replaceAll(city+', '+country,'Bengaluru, India')
  const changes={[board]:s=>s.split('\n').map(line=>line.includes('/'+code+'.md')?location(line):line).join('\n'),[md(code)]:location,[own(code)]:modifyJSON(n=>{
@@ -273,9 +274,10 @@ for(const code of [apprentice,nativeOnly])test('DERIVED internally corroborated 
  })}
  if(code===apprentice){const candidate=listing.candidates.find(c=>c.shortcode===code);changes[CAREERS]=s=>s.replace(candidate.rawHTML,candidate.rawHTML.replace(candidate.locationRaw,'Bengaluru, India'))}
  const {jobs,error}=await result(changes)
- assert.equal(error,undefined,JSON.stringify(error));assert.equal(jobs.length,0)
+ assert.equal(error,undefined,JSON.stringify(error));assert.equal(jobs.length,1)
  const observation=jobs.nativeCollectionEvidence.nativeObservations.find(row=>row.nativePublicURLShortcode===code)
- assert.equal(observation.country,'India');assert.equal(observation.eligibleForPublication,false);assert.equal(observation.publicEligibility,null)
- assert.equal(analyzePublishableJobs(jobs).eligibleJobs.length,0);assert.equal(jobs.nativeCollectionEvidence.verifiedZeroInventory,false)
- assert.equal(resolveZeroJobOutcome(registered(),jobs,[]),'coverage-gap');assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(observation.country,'India');assert.equal(observation.eligibleForPublication,true);assert.equal(observation.publicEligibility,null)
+ assert.equal(analyzePublishableJobs(jobs).indiaJobs.length,1);assert.equal(jobs.nativeCollectionEvidence.verifiedZeroInventory,false)
+ assert.equal(jobs[0].nativePublicURLShortcode,code);assert.equal(jobs[0].sourceDetailComplete,true)
+ assert.equal(resolveZeroJobOutcome(registered(),jobs,analyzePublishableJobs(jobs).indiaJobs),null);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })

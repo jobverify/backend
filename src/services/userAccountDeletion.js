@@ -21,6 +21,8 @@ import TailoredResume from '../models/TailoredResume.js';
 import ResumeArtifact from '../models/ResumeArtifact.js';
 import CVRevision from '../models/CVRevision.js';
 import AutoApplyAttempt from '../models/AutoApplyAttempt.js';
+import AutoApplyProfile from '../models/AutoApplyProfile.js';
+import AutoApplyBatch from '../models/AutoApplyBatch.js';
 
 // Keep the account until cleanup succeeds, so a failed deletion can be retried.
 export const removeUserAccount = async (user) => {
@@ -34,7 +36,7 @@ export const removeUserAccount = async (user) => {
   // These private reports use `owner`, unlike the legacy `user` collections.
   await mongoose.connection.collection('jobverifications').deleteMany({ owner: userId });
   for (const Model of [ApplicationEvent, CandidateEvidence, CVRevision]) await Model.deleteMany({ user: userId });
-  for (const Model of [AutoApplyAttempt]) await Model.deleteMany({ user: userId });
+  for (const Model of [AutoApplyAttempt, AutoApplyProfile, AutoApplyBatch]) await Model.deleteMany({ user: userId });
   for (const Model of [Subscription, Click, JobAlertDelivery, PlanPurchase, AccessEvent, TelegramLinkToken, UserSuggestion, Application, Resume, TailoredResume, ResumeArtifact, ResumeUsage]) {
     await Model.deleteMany({ user: userId });
   }

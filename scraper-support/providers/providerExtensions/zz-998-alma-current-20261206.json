@@ -1,0 +1,23 @@
+[
+  {
+    "source": "alma",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../../scraper/alma/script.js",
+    "companyName": "Alma",
+    "companyCareerPage": "https://helloalma.com/careers/",
+    "companyDomain": "helloalma.com",
+    "atsPlatform": "employer-declared-parent-ashby",
+    "parser": "custom-script",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "backfillMode": "live-parser",
+    "zeroResultPolicy": "evidence-required",
+    "scraperTimeoutMs": 180000,
+    "paginationStrategy": "current-complete-parent-and-native-inventories-with-closing-reconciliation",
+    "verifiedSurfaceSummary": "Current Alma careers declares its Spring Health migration. The collector reconciles all parent corporate/native roles, retains title/department and description-only Alma affiliation, and verifies current native applications. Shared-parent employer scope and missing explicit countries remain coverage gaps; zero vacancies and cleanup are not certified."
+  }
+]

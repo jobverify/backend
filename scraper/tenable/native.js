@@ -8,6 +8,7 @@ import {decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml
 import {toPlainText} from '../../scraper-support/detailExtractors/shared.js'
 import {hasSourceDescription} from '../../src/utils/jobSourceContent.js'
 import {attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {verifyTenableRenderer} from './rendererBinding.js'
 import {auditTenableOfficeCountries} from './officeCountryProof.js'
 import {captureTenableScriptSurface} from './publisherScriptSurface.js'
@@ -71,11 +72,25 @@ function advertisedRoles(html){
 export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchJson,fetchPage,maxJobs,maxPages}={}){
   if(fetchText!==undefined||fetchJson!==undefined||fetchPage!==undefined)fail('body-only transport is unsupported')
   if(maxJobs!=null||maxPages!=null)fail('inventory caps are unsupported')
-  const audit={source:'tenable',productionWrites:false,receipts:[],details:[],closingDetails:[],unavailableAdvertisedRoles:[],closingUnavailableAdvertisedRoles:[]},reasons=[]
+  const audit={source:'tenable',productionWrites:false,receipts:[],details:[],closingDetails:[],unavailableAdvertisedRoles:[],closingUnavailableAdvertisedRoles:[]},reasons=[],deniedOrigins=new Map()
   const request=async(url,{allowed=[200],redirect='error',observeStatus=false}={})=>{
-    signal?.throwIfAborted();const timeout=AbortSignal.timeout(20000)
+    signal?.throwIfAborted()
+    const origin=new URL(url).origin
+    if(deniedOrigins.has(origin))throw deniedOrigins.get(origin)
+    const timeout=AbortSignal.timeout(20000)
     const response=await fetchImpl(url,{method:'GET',redirect,signal:signal?AbortSignal.any([signal,timeout]):timeout,
       headers:{Accept:'application/json,text/html,application/javascript','User-Agent':'Mozilla/5.0 (compatible; Jobverify native inventory)'}})
+    signal?.throwIfAborted()
+    if([401,403,429].includes(response.status)){
+      const error=Object.assign(new Error('Tenable current native inventory: restricted origin HTTP '+response.status+' at '+url),{
+        code:'TENABLE_ORIGIN_DENIED',status:response.status,httpStatus:response.status,requestedUrl:url,responseUrl:response.url,
+        abortRetries:true,softFailure:true,upstreamOutage:true,failureKind:'blocked_or_access_denied',
+        lifecycleCleanupAllowed:false,sourceScopeComplete:false})
+      deniedOrigins.set(origin,error)
+      audit.receipts.push({url,method:'GET',status:response.status,responseUrl:response.url,bodyComplete:false,observedAt:new Date().toISOString()})
+      void response.body?.cancel().catch(()=>{})
+      throw error
+    }
     const raw=Buffer.from(await response.clone().arrayBuffer()),body=await response.text()
     signal?.throwIfAborted();timeout.throwIfAborted()
     audit.receipts.push({url,method:'GET',status:response.status,responseUrl:response.url,observedAt:new Date().toISOString(),
@@ -137,7 +152,7 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchJson,fe
           resourceResponses.push({url:resolution.url,finalUrl:response.url,status:response.status,contentType:response.headers.get('content-type'),
             cfMitigated:response.headers.get('cf-mitigated'),redirectLocation:response.headers.get('location'),
             body,sha256:receipt.sha256,observedAt:receipt.observedAt,bytes:receipt.bytes})
-        }catch(error){signal?.throwIfAborted();resourceResponses.push({url:resolution.url,error:error.message,observedAt:new Date().toISOString()})}
+        }catch(error){signal?.throwIfAborted();if(error.code==='TENABLE_ORIGIN_DENIED')throw error;resourceResponses.push({url:resolution.url,error:error.message,observedAt:new Date().toISOString()})}
       }
       const svg=projectTenableSvgReferences(surface,url,config.svgReferencePolicy,consumers,resourceResponses)
       const sha256=hash(svg.signatureTree)
@@ -233,6 +248,16 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchJson,fe
     nativeRecordCount:records.length,vacancyCount:records.filter(row=>!isGreenhouseProspectPost(row)&&row.isListed!==false).length,prospectIds,
     prospectRecords:records.filter(isGreenhouseProspectPost),officeCountryProofs:countryAudit.proofs,officeCountryAudit:countryAudit,
     rawCountryValuesPreserved:true,complete,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete,reasons:[...new Set(reasons)]})
+  // Paired public native rows remain observations when current publisher,
+  // geography or criteria contracts prevent inventory authority. Prospects
+  // remain distinct from vacancies; zero India rows never prove an empty source.
+  if(!complete){
+    const observations={source:'tenable',recordKind:'mixed',observedRecordCount:records.length,
+      observedVacancyCount:audit.vacancyCount,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null}
+    attachSourceObservationEvidence(jobs,observations)
+    Object.assign(audit,observations)
+  }
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
   onAudit?.(structuredClone(audit));signal?.throwIfAborted()
   return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:config.apiUrl,firstParty:true,listingComplete:complete,
     pagesFetched:audit.receipts.length,reportedTotal:complete?audit.vacancyCount:null,indiaFacetCount:complete?jobs.length:null,verifiedAt:new Date().toISOString(),

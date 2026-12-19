@@ -17,7 +17,7 @@ export class WorkdayRequestScheduler {
   stateFor(url) {
     const key = getWorkdayShardKey(url)
     if (!this.shards.has(key)) {
-      this.shards.set(key, { active: 0, queue: [], nextStartAt: 0, cooldownUntil: 0, timer: null })
+      this.shards.set(key, { active: 0, queue: [], nextStartAt: 0, cooldownUntil: 0, timer: null, stoppedOrigins: new Map() })
     }
     return this.shards.get(key)
   }
@@ -25,8 +25,10 @@ export class WorkdayRequestScheduler {
   acquire(url, { signal = null, kind = 'listing' } = {}) {
     if (signal?.aborted) return Promise.reject(signal.reason)
     const state = this.stateFor(url)
+    const stopped = this.originFailure(url)
+    if (stopped) return Promise.reject(stopped)
     return new Promise((resolve, reject) => {
-      const entry = { resolve, signal, kind, onAbort: null }
+      const entry = { resolve, reject, url, signal, kind, onAbort: null }
       entry.onAbort = () => {
         const index = state.queue.indexOf(entry)
         if (index >= 0) state.queue.splice(index, 1)
@@ -46,9 +48,49 @@ export class WorkdayRequestScheduler {
     this.drain(state)
   }
 
+  // A denied origin stays stopped for this scheduler's lifetime. Other tenants
+  // on the shard keep their capacity, pacing and any server Retry-After delay.
+  recordAccessFailure(url, error) {
+    const status = Number(error.status ?? error.httpStatus ?? error.jobsApiHttpStatus)
+    if (![401, 403, 406, 407, 429, 451].includes(status) && error.accessChallenge !== true) return error
+    Object.assign(error, { status, httpStatus: status, abortRetries: true, softFailure: true,
+      upstreamOutage: true, failureKind: 'blocked_or_access_denied',
+      lifecycleCleanupAllowed: false, sourceScopeComplete: false })
+    error.requestedUrl ||= String(url)
+    const state = this.stateFor(url), origin = new URL(url).origin
+    if (!state.stoppedOrigins.has(origin)) state.stoppedOrigins.set(origin, error)
+    this.drain(state)
+    return error
+  }
+
+  originFailure(url) {
+    const previous = this.stateFor(url).stoppedOrigins.get(new URL(url).origin)
+    if (!previous) return null
+    const error = new Error('Workday origin already stopped after HTTP ' + previous.status, { cause: previous })
+    for (const key of ['status', 'httpStatus', 'jobsApiHttpStatus', 'accessChallenge', 'retryAfter', 'retryDelayMs', 'responseUrl']) {
+      if (previous[key] != null) error[key] = previous[key]
+    }
+    return Object.assign(error, { name: 'WorkdayOriginStoppedError', code: 'WORKDAY_ORIGIN_STOPPED',
+      requestedUrl: String(url), requestUrl: String(url), originalRequestedUrl: previous.requestedUrl,
+      abortRetries: true, softFailure: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied',
+      lifecycleCleanupAllowed: false, sourceScopeComplete: false })
+  }
+
+  throwIfOriginStopped(url) {
+    const error = this.originFailure(url)
+    if (error) throw error
+  }
+
   drain(state) {
     clearTimeout(state.timer)
     state.timer = null
+    for (let index = state.queue.length - 1; index >= 0; index--) {
+      const entry = state.queue[index], error = this.originFailure(entry.url)
+      if (!error) continue
+      state.queue.splice(index, 1)
+      entry.signal?.removeEventListener('abort', entry.onAbort)
+      entry.reject(entry.signal?.aborted ? entry.signal.reason : error)
+    }
     if (!state.queue.length || state.active >= this.maxConcurrent) return
     const waitMs = Math.max(state.nextStartAt, state.cooldownUntil) - this.now()
     if (waitMs > 0) {

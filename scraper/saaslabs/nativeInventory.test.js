@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {run} from './script.js'
-import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
+import {readCurrentSaaSLabs} from './currentNative.js'
+import {fetchTextWithRetry} from '../../scraper-support/utils/fetch.js'
 import {extractKulaNativeJobs,resolveKulaJobDescriptions} from '../../scraper-support/utils/kulaFlight.js'
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
@@ -13,6 +13,8 @@ const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/retained
 const bytes=Buffer.from(fixture.bodyBase64,'base64')
 assert.equal(createHash('sha256').update(bytes).digest('hex'),fixture.receipt.sha256)
 const html=bytes.toString('utf8'),accountName='saas-labs'
+// Historical evidence exercises its retained reader, never the current source binding.
+const run=options=>readCurrentSaaSLabs({fetchText:(url,{signal})=>fetchTextWithRetry(url,{signal}),...options})
 const raw=()=>extractKulaNativeJobs(html,{accountName})
 const resolved=()=>resolveKulaJobDescriptions(html,raw())
 const execute=async(document=html,options={})=>{
@@ -28,10 +30,8 @@ const change=(from,to)=>html.replace(/(<script[^>]*>)(self\.__next_f\.push\([\s\
  return open+'self.__next_f.push('+JSON.stringify(frame)+')'+close
 })
 
-test('registered original listing retains17 explicit India identities and JDs without claiming missing application criteria',async()=>{
- const provider=getScraperCatalog().find(row=>row.source==='saaslabs')
- assert.equal(provider.adapter,'script');assert.match(provider.modulePath.replaceAll('\\','/'),/\/saaslabs\/script\.js$/)
- let audit;const jobs=await createCatalogScraper(provider).run({fetchText:async url=>{assert.equal(url,fixture.receipt.url);return html},onAudit:value=>{audit=value}})
+test('historical original listing retains17 explicit India identities and JDs without claiming missing application criteria',async()=>{
+ let audit;const jobs=await run({fetchText:async url=>{assert.equal(url,fixture.receipt.url);return html},onAudit:value=>{audit=value}})
  const originals=raw(),full=resolved(),doc=readVisibleNativeDocument(html,{strict:true})
  assert.equal(jobs.length,17);assert.deepEqual(jobs.map(job=>job.jobId).sort(),originals.map(job=>String(job.id)).sort())
  for(const job of jobs){

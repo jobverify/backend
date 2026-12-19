@@ -338,7 +338,7 @@ export const createTceScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => (await import('./currentPublished20261119.js')).runCurrentPublications(options)
+export const run = async (options = {}) => (await import('./currentCollection20261206.js')).runCurrentCollection(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

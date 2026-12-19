@@ -10,9 +10,9 @@ function replay(edit=(p,s)=>s){const calls=[],counts=new Map();return{calls,opti
  const p=fixture.responses.find(p=>p.url===url);assert.ok(p,url);assert.equal(init.method,'GET');assert.equal(init.redirect,'manual');calls.push(url);const count=(counts.get(url)||0)+1;counts.set(url,count)
  return Object.defineProperty(new Response(edit(p,Buffer.from(p.bodyBase64,'base64').toString(),count),{status:p.status,headers:p.headers}),'url',{value:p.url})
 }}}}
-test('current coherent Contlo corporate deployment retains its full explicit India role with closing models and scope holds',async()=>{
+test('current coherent Contlo corporate deployment closes its full explicit India role inventory',async()=>{
  const{calls,options}=replay(),jobs=await run(options);assert.equal(jobs.length,1);assert.equal(jobs[0].country,'India');assert.equal(jobs[0].jobId,'10bfc88c061c2a93c7ea9098');assert.match(jobs[0].jobDescription,/1 to 3 years/)
- assert.equal(calls.length,16);assert.equal(jobs.nativeCollectionEvidence.closingFullNativeModelsMatch,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(calls.length,16);assert.equal(jobs.nativeCollectionEvidence.closingFullNativeModelsMatch,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 test('current Contlo still rejects unseen corporate code and mixed declared deployments',async()=>{
  const extra=replay((p,s)=>p.url==='https://contlo.com/'?s.replace('</body>','<script>window.extraHiringRules=true</script></body>'):s)

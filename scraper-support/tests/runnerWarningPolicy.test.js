@@ -142,6 +142,28 @@ for (const parallel of [false, true]) {
     assert.equal(result.state.history.broken.upstreamOutage, true)
     assert.equal(stageOutcome('scraper', result.summary, result.status), 'completed')
   })
+  for (const [scenario, failureKind] of [
+    ['readonly-source-error', 'upstream_inventory_unavailable'],
+    ['frozen-source-error', 'blocked_or_access_denied'],
+  ]) {
+    test(`${mode} CLI preserves ${scenario} diagnostics and continues without duplicate attempts`, t => {
+      const result = runScenario(t, scenario, parallel)
+      assert.equal(result.status, 0, result.stdout + result.stderr)
+      assert.deepEqual(result.state.started, ['broken', 'healthy'])
+      assert.deepEqual(result.state.saved, ['healthy'])
+      assert.equal(result.state.statuses.broken.softFailure, true)
+      assert.equal(result.state.history.broken.failureKind, failureKind)
+      assert.equal(result.state.history.broken.retry.attemptsUsed, 1)
+      assert.equal(result.summary.taskOutcomes.softFailed, 1)
+      assert.equal(result.summary.taskOutcomes.hardFailed, 0)
+      assert.equal(result.summary.health, 'degraded')
+      assert.equal(result.summary.pendingEstimate, 0)
+      assert.doesNotMatch(result.state.history.broken.error, /Cannot assign|not extensible/)
+      const checkpoint = JSON.parse(fs.readFileSync(path.join(result.directory, 'run-state.json'), 'utf8'))
+      assert.equal(checkpoint.completed.broken.result.failureKind, failureKind)
+      assert.equal(checkpoint.completed.healthy.result.success, true)
+    })
+  }
   for (const scenario of ['transaction-error', 'quota-error', 'database-seed-error', 'database-active-status-error', 'database-status-write-error']) {
     test(`${mode} CLI retains ${scenario} for recovery and fails the pipeline for database errors`, t => {
       const result = runScenario(t, scenario, parallel)

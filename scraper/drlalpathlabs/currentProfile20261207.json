@@ -1,0 +1,82 @@
+{
+  "id": "20261207",
+  "buildId": "60gKDReZpP374Fozws3w2",
+  "assets": {
+    "/_next/static/chunks/polyfills-42372ed130431b0a.js": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+    "/_next/static/chunks/webpack-b6b6ad631fcd0674.js": "f86d415bc294647b8ce792a521d4467d4142f4b789dc886c4fa200aa73c8fbeb",
+    "/_next/static/chunks/framework-7d3dc92bf3c4a3f5.js": "3a8b8e023ae6f7726d93e2184243ead427252960a91b16a261f659fa70da613a",
+    "/_next/static/chunks/main-d8ed9f8443ae61aa.js": "eb4fcd80d11997ebbfd1aaf6430b59eac965065af9a1b18e9cf05ed8aff21386",
+    "/_next/static/chunks/pages/_app-6b7292494f43f96b.js": "e6d43bf44d96f17e091563b2dda8eeb646b228b7488017e67d9e97911c415644",
+    "/_next/static/chunks/5498-9ed78741d65bf4b1.js": "fe61d4ff3a4dbaa77d24eec0de6d1db07d72d3d4613096adbb1f76c8a82cae38",
+    "/_next/static/chunks/63106-0203f9bf7d4eed52.js": "d1eb6321b55da4907bbe02160a52c2a8b771f813a97df38d05e3f1a84e3e8523",
+    "/_next/static/chunks/35536-dbf17e7b9ee36283.js": "95199b065f0f1f320ae38e62257577475a37a23c9e1ff3e816b071281b8d6d0d",
+    "/_next/static/chunks/pages/career/submit-your-cv-6606abf5898b9ebd.js": "b5f9d41113dfa42efdf409b267f431c444bcdf585a932a4d2f5402352971e33f",
+    "/_next/static/60gKDReZpP374Fozws3w2/_buildManifest.js": "301e8d91f158fb2ae68696407c7c794ccad6030a506506228c9a12d27f0a1ba8",
+    "/_next/static/60gKDReZpP374Fozws3w2/_ssgManifest.js": "d19d028d3173758a2023d14f325ef580c6c99da40ee117951ba9e81699561572",
+    "/_next/static/chunks/19357-b20eb32cfbfbc5f4.js": "08427034a1d284341ddf3cf594f33c909be09706f1959788fc1e68d7837eaf83",
+    "/_next/static/chunks/pages/career-af15024b345a2429.js": "7e0b69801f702fd9281e06972aa6db0a86403e24834d3a6f193bce0521c2a3bc",
+    "/_next/static/chunks/85610-cdae5f4dc3eab6eb.js": "51098d2f1704042f6b430d67af57e82f79277418a20d78dee1915d5f97cade64",
+    "/_next/static/chunks/27339-3eee8d6b253158cb.js": "248f502fb0c9bf86ac351903209bc6eb0bfad6ed3dc72008da1195dba24a745f",
+    "/_next/static/chunks/pages/career/job-opening-list-f766a771562d2445.js": "9a4abdfcd6d3f2bdaceb0862a46dc61e64912dd8669351bff1ce89314c3b6fc9",
+    "/_next/static/chunks/pages/career/job-opening/%5Bslug%5D-b5d564a8bf8ce11d.js": "63a44e78d2acea1967c01109c0854cf1ad831f29f5ecab553785520068668ca2"
+  },
+  "documents": {
+    "https://www.lalpathlabs.com/career/submit-your-cv": [
+      "Submit Your CV to Dr Lal PathLabs",
+      "5eecce5e75eb0cff1e553faba47c5d680783a2c2c8df735900f70f0bf72a3e60",
+      "dc789fd3fc5a953b988c63bdd2819c981a4779bb5f3c051d33d59cdd3c95838f"
+    ],
+    "https://www.lalpathlabs.com/career": [
+      "Careers at Dr Lal PathLabs",
+      "fbe2e5a4bef13bc15402bc2cc4396d2ac8e98740d3e4626a6c94cd4682e022dd",
+      "ecdf12ff31e20ba83d567883b09e573b56d031a46b0db1608e58cd46acce0c61"
+    ],
+    "https://www.lalpathlabs.com/career/job-opening-list": [
+      "Current Job Openings at Dr Lal PathLabs",
+      "8d8d54b30e8345f62b6a77e1973d286c386af1a9a5fcae5d545591c27634f3db",
+      "10b1ccbfdc061655fc18715185a69d23b0d64ab02919d545f153893937b02fbd"
+    ],
+    "role": [
+      "Diagnostic Centre and Pathology Lab for Blood Test | Dr Lal PathLabs",
+      "c8a78e3173a140da62a8132d5dfe520c296dbceb3b9a70fd92e16d297770d100",
+      "48277370f6adfd5e9b0da2192f5097a73505e2481e16f3d4f2d054ce3d2110f1"
+    ]
+  },
+  "proof": {
+    "captures": [
+      {
+        "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\soft\\evidence\\drlalpathlabs-current-20261207\\native-2026-12-07T11-46-12-384Z.json.gz",
+        "sha256": "7f40e8c56623c764ec50618444acf9fa4ce64839be3abff7da249fca3c3f2bc9",
+        "responses": 1
+      },
+      {
+        "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\soft\\evidence\\drlalpathlabs-current-20261207\\declared-pages-2026-12-07T11-49-37-850Z.json.gz",
+        "sha256": "8f35ea720951cdc014be2114e0bbd0ec33c08d71e8f8d24d9f813e7809e49ea8",
+        "responses": 2
+      },
+      {
+        "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\soft\\evidence\\drlalpathlabs-current-20261207\\declared-assets-2026-12-07T11-50-08-714Z.json.gz",
+        "sha256": "dcba2a040f90c37d7c3176a735471b288e2258a49e9ac754b9ce795d7bcaf5b8",
+        "responses": 16
+      },
+      {
+        "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\soft\\evidence\\drlalpathlabs-current-20261207\\declared-role-program-2026-12-07T11-58-03-405Z.json.gz",
+        "sha256": "e7823cc75b64a3eb9dcdc038819518c1efde68f519810b65855779f70abcd472",
+        "responses": 1
+      },
+      {
+        "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\soft\\evidence\\drlalpathlabs-current-20261207\\declared-native-2026-12-07T11-59-30-446Z.json.gz.dpapi",
+        "sha256": "b3f0b94d7ac393673cc339f5f87e3de8371d81d3dd5403e2a9a775ce49a07b5b",
+        "codec": "windows-dpapi-current-user-v1",
+        "responses": 13
+      }
+    ],
+    "bindingReview": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\soft\\evidence\\drlalpathlabs-current-20261207\\current-native-binding-review.json",
+    "bindingReviewSHA256": "c43d21a3626fd9a2ea1d9111e4d2450e4148b9beaec58634d553944fccb4448a",
+    "completeOriginalPublicGETEntities": 32,
+    "criteriaRendererUnchanged": true,
+    "renderedFullCriteriaQualified": false,
+    "renderedApplicationQualified": false,
+    "companyScopeQualified": false
+  }
+}

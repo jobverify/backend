@@ -62,27 +62,40 @@ const exercise = async (t, { corporate, vanity = null, requestTimeoutMs = 1000, 
   return { jobs, error, calls }
 }
 
-for (const status of [429, 503]) test('Workday retries a transient corporate proof HTTP ' + status + ' before certifying inventory', async t => {
+for (const status of [429, 503]) test(status === 429
+  ? 'Workday stops corporate HTTP 429 even when a subsequent response could certify inventory'
+  : 'Workday retries a transient corporate proof HTTP 503 before certifying inventory', async t => {
   const result = await exercise(t, {
     corporate: attempt => attempt === 1
       ? htmlResponse(CORPORATE, 'Temporary upstream response', status, { 'retry-after': '0' })
       : htmlResponse(CORPORATE, '<html><body><a href="' + BOARD + '">Open jobs</a></body></html>'),
   })
-  assert.ifError(result.error)
-  assert.equal(result.jobs.length, 0)
-  assert.equal(readInventoryEvidence(result.jobs).status, 'complete-inventory')
-  assert.deepEqual(result.calls.map(call => call.url), [CORPORATE, CORPORATE, BOARD, API, API])
+  if (status === 429) {
+    assert.equal(result.jobs, undefined)
+    assert.equal(result.error?.httpStatus, 429)
+    assert.equal(result.error?.abortRetries, true)
+    assert.equal(result.error?.failureKind, 'blocked_or_access_denied')
+    assert.deepEqual(result.calls.map(call => call.url), [CORPORATE])
+  } else {
+    assert.ifError(result.error)
+    assert.equal(result.jobs.length, 0)
+    assert.equal(readInventoryEvidence(result.jobs).status, 'complete-inventory')
+    assert.deepEqual(result.calls.map(call => call.url), [CORPORATE, CORPORATE, BOARD, API, API])
+  }
 })
 
-test('Workday exhausts bounded corporate rate-limit recovery with the original status and retry hint', async t => {
+test('Workday stops on the first corporate HTTP 429 with the original status and retry hint', async t => {
   const result = await exercise(t, {
     corporate: () => htmlResponse(CORPORATE, 'Too many requests', 429, { 'retry-after': '0' }),
   })
   assert.equal(result.jobs, undefined)
   assert.equal(result.error.httpStatus, 429)
   assert.equal(result.error.retryDelayMs, 0)
+  assert.equal(result.error.abortRetries, true)
+  assert.equal(result.error.lifecycleCleanupAllowed, false)
+  assert.equal(result.error.sourceScopeComplete, false)
   assert.equal(classifyScraperError(result.error).failureKind, 'blocked_or_access_denied')
-  assert.deepEqual(result.calls.map(call => call.url), [CORPORATE, CORPORATE, CORPORATE])
+  assert.deepEqual(result.calls.map(call => call.url), [CORPORATE])
 })
 
 test('Workday preserves a corporate proof denial without retrying or certifying inventory', async t => {
@@ -147,16 +160,26 @@ const interruptedBody = (status, kind, signal) => htmlResponse(CORPORATE, new Re
 }), status, { 'retry-after': '0' })
 
 for (const status of [429, 503]) for (const kind of ['stalled', 'corrupt']) {
-  test('Workday recovers corporate HTTP ' + status + ' without consuming its ' + kind + ' error body', async t => {
+  test('Workday ' + (status === 429 ? 'stops on' : 'recovers') + ' corporate HTTP ' + status + ' without consuming its ' + kind + ' error body', async t => {
     const result = await exercise(t, {
       corporate: (attempt, init) => attempt === 1
         ? interruptedBody(status, kind, init.signal)
         : htmlResponse(CORPORATE, '<html><body><a href="' + BOARD + '">Open jobs</a></body></html>'),
       requestTimeoutMs: 20,
     })
-    assert.ifError(result.error)
-    assert.equal(readInventoryEvidence(result.jobs).status, 'complete-inventory')
-    assert.deepEqual(result.calls.map(call => call.url), [CORPORATE, CORPORATE, BOARD, API, API])
+    if (status === 429) {
+      assert.equal(result.jobs, undefined)
+      assert.equal(result.error?.httpStatus, 429)
+      assert.equal(result.error?.abortRetries, true)
+      assert.equal(result.error?.failureKind, 'blocked_or_access_denied')
+      assert.equal(result.error?.lifecycleCleanupAllowed, false)
+      assert.equal(result.error?.sourceScopeComplete, false)
+      assert.deepEqual(result.calls.map(call => call.url), [CORPORATE])
+    } else {
+      assert.ifError(result.error)
+      assert.equal(readInventoryEvidence(result.jobs).status, 'complete-inventory')
+      assert.deepEqual(result.calls.map(call => call.url), [CORPORATE, CORPORATE, BOARD, API, API])
+    }
   })
 }
 
@@ -178,7 +201,7 @@ const deferred = () => {
 }
 const flush = async () => { for (let turn = 0; turn < 5; turn++) await setImmediate() }
 
-test('Workday owns corporate error-body disposal before releasing its slot or starting recovery', async t => {
+test('Workday owns denied corporate error-body disposal before releasing its slot and stopping', async t => {
   const cleanup = deferred(), caller = new AbortController()
   let cancellations = 0, releases = 0, bodyReads = 0
   const pending = exercise(t, {
@@ -205,10 +228,13 @@ test('Workday owns corporate error-body disposal before releasing its slot or st
     assert.equal(releases, 0, 'body cancellation still owns the active request slot')
     cleanup.resolve()
     const result = await pending
-    assert.ifError(result.error)
-    assert.equal(readInventoryEvidence(result.jobs).status, 'complete-inventory')
+    assert.equal(result.jobs, undefined)
+    assert.equal(result.error?.httpStatus, 429)
+    assert.equal(result.error?.abortRetries, true)
+    assert.equal(result.error?.failureKind, 'blocked_or_access_denied')
+    assert.deepEqual(result.calls.map(call => call.url), [CORPORATE])
     assert.equal(cancellations, 1)
-    assert.equal(releases, 5)
+    assert.equal(releases, 1)
   } finally {
     cleanup.resolve()
     caller.abort(new Error('Controlled test cleanup'))

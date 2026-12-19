@@ -14,6 +14,13 @@ export const CLIENTS = Object.freeze([
   {url: 'https://assets.gr8people.com/builds/app-career-site/_next/static/chunks/pages/_app-214209832d7e8cff.js', sha256: '75e26cac47358bb07ec4653e32d38369113571c9a2efe0b5de9c6b861439113a'},
   {url: 'https://assets.gr8people.com/builds/app-career-site/_next/static/chunks/661-f731e19d0bb3ca29.js', sha256: '3b25c7c420d81eae8504229a25255616135d908f9c4d1f799b6a8c5966fbfc43'},
 ])
+// December18 retains the complete slugger and all searchJobs documents. The
+// paired declarations and complete bytes still select one reviewed deployment.
+const CURRENT_CLIENTS = [
+  {url: 'https://assets.gr8people.com/builds/app-career-site/_next/static/chunks/pages/_app-d18ed146e88552ea.js', sha256: 'e9686a833b92f2a6cf71772adfc631e57b5c60bff429f2851227006a78348010'},
+  {url: 'https://assets.gr8people.com/builds/app-career-site/_next/static/chunks/661-332133f721e14907.js', sha256: 'bd4490fe744bc5eb55f2eba9dd85ddd083c73af0cf6571c5008117a005f2d4bb'},
+]
+const CLIENT_PROFILES = [CLIENTS, CURRENT_CLIENTS]
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const copy = value => structuredClone(value)
 const canonical = value => JSON.stringify(value, (_, item) => item && typeof item === 'object' && !Array.isArray(item)
@@ -22,7 +29,7 @@ const need = (ok, message) => {if (!ok) throw Object.assign(Error('Teradata nati
 const one = (items, label) => {need(items.length === 1, 'missing or ambiguous ' + label); return items[0]}
 const parsed = body => copy(readLiteralModel(body).value)
 const text = value => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : null
-const allowed = new Set([CAREERS, BOARD, API, ...CLIENTS.map(c => c.url)])
+const allowed = new Set([CAREERS, BOARD, API, ...CLIENT_PROFILES.flat().map(c => c.url)])
 
 export function corporateHandoff(html) {
   const doc = readNativeDocument(html)
@@ -40,14 +47,16 @@ export function boardContext(html) {
   const props = next.props?.pageProps
   need(next.page === '/jobs' && props?.client?.name === COMPANY && props.client.id === 'Q2xpZW50LzE=', 'current native publisher changed')
   need(canonical(props.jobPostingSettings) === canonical({visibleFields: ['POSITION_TYPE', 'WORKPLACE_TYPE']}), 'native visible criteria configuration changed')
-  for (const client of CLIENTS) need(doc.nodes(n => n.tag === 'script' && n.attrs.src === client.url).length === 1, 'reviewed current client is not declared')
-  return {client: props.client, visibleFields: props.jobPostingSettings.visibleFields, clients: CLIENTS}
+  const profiles=CLIENT_PROFILES.filter(clients=>clients.every(client=>doc.nodes(n=>n.tag==='script'&&n.attrs.src===client.url).length===1))
+  need(profiles.length===1, 'reviewed current client is not declared')
+  need(doc.nodes(n=>n.tag==='script'&&/\/(?:pages\/_app-|661-)/.test(n.attrs.src??'')).length===2, 'ambiguous current client declarations')
+  return {client: props.client, visibleFields: props.jobPostingSettings.visibleFields, clients: profiles[0]}
 }
 
 // The current client publishes these URL helpers with slugify lower/strict.
 // Read only its literal character map; never evaluate the downloaded program.
 export function currentClientSlugger(program) {
-  need(sha(program) === CLIENTS[0].sha256, 'declared native client changed')
+  need(CLIENT_PROFILES.some(clients=>sha(program)===clients[0].sha256), 'declared native client changed')
   const start = program.indexOf('4103:function(e)'), end = program.indexOf('slugify: string argument expected', start)
   need(start >= 0 && end > start, 'reviewed native URL transformation missing')
   const literal = program.slice(start, end).match(/var e=JSON\.parse\(('(?:\\.|[^'\\])*')\),t=JSON\.parse\(/)?.[1]
@@ -295,8 +304,9 @@ export const createNativeTeradataScraper = (defaults = {}) => ({async run(option
   }
   try {
     const corporate = corporateHandoff(await read(CAREERS)), board = boardContext(await read(BOARD))
+    audit.clientProofs=board.clients
     const programs = []
-    for (const client of CLIENTS) {const program = await read(client.url); need(sha(program) === client.sha256, 'declared native client changed'); programs.push(program)}
+    for (const client of board.clients) {const program = await read(client.url); need(sha(program) === client.sha256, 'declared native client changed'); programs.push(program)}
     slugger = currentClientSlugger(programs[0])
     const opening = await inventory('opening')
     openingInventoryComplete = true
@@ -317,7 +327,7 @@ export const createNativeTeradataScraper = (defaults = {}) => ({async run(option
       } catch (error) {held.push({key: job.jobId, reason: error.message})}
     }
     jobs = stableJobs
-    for (const client of CLIENTS) need(sha(await read(client.url)) === client.sha256, 'closing declared client changed')
+    for (const client of board.clients) need(sha(await read(client.url)) === client.sha256, 'closing declared client changed')
     need(canonical(boardContext(await read(BOARD))) === canonical(board), 'closing native publisher/configuration changed')
     need(canonical(corporateHandoff(await read(CAREERS))) === canonical(corporate), 'closing corporate handoff changed')
     for (const job of jobs) Object.assign(job, {sourceDetailComplete: true, sourceDetailStatus: 'complete', nativeRoleClosingReconciled: true})

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {runKaizenCurrent,beginKaizenDeadline} from './currentDocuments20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -148,7 +149,7 @@ const assertStablePage = ({
   }
 }
 
-export const createKaizenInstituteScraper = () => ({
+const createLegacyKaizenInstituteScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
     assertStablePage({
@@ -168,7 +169,9 @@ export const createKaizenInstituteScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createKaizenInstituteScraper().run(options)
+const dispatch = (options,entry) => runKaizenCurrent(options,entry,{run:values=>createLegacyKaizenInstituteScraper().run(values)})
+export const createKaizenInstituteScraper = () => ({run(options={}){const entry=beginKaizenDeadline();return dispatch(options,entry)}})
+export const run = (options = {}) => {const entry=beginKaizenDeadline();return dispatch(options,entry)}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

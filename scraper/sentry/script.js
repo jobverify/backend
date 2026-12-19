@@ -7,6 +7,7 @@ import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-su
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { NATIVE_API_URL, check, checkCohort, isCohortDrift, criteriaDisagreementId, digest, norm, ownCountries, readCorporateInventory, readCorporateRoleCriteria, reconcileNativeInventory, reviewDescription } from './native.js'
 import SENTRY_CATALOG from './catalog.js'
+import {runCurrentSsr} from './currentSsr20261218.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const CURRENT_CAREERS_URL = 'https://sentry.io/careers/'
@@ -105,26 +106,35 @@ const allRolesStayOnFirstPartyDomain = (roles = []) =>
 
 export const createSentryScraper = ({ fetchImpl = globalThis.fetch } = {}) => ({
   async run({
-    signal, maxJobs = null, totalBudgetMs = 90000, requestTimeoutMs = 20000,
+    signal, maxJobs = null, totalBudgetMs = 90000, requestTimeoutMs = 20000, maxRequests = 200, now, onAudit,
   } = {}) {
     signal?.throwIfAborted()
     check(Number.isFinite(totalBudgetMs) && totalBudgetMs > 0 && Number.isFinite(requestTimeoutMs) && requestTimeoutMs > 0, 'request budget must be finite and positive')
-    const bounded = composeAbortSignals(signal, AbortSignal.timeout(totalBudgetMs)), deadline = Date.now() + totalBudgetMs
+    check(Number.isSafeInteger(maxRequests)&&maxRequests>0&&maxRequests<=2000,'request count budget must be finite and positive')
+    const localDeadline=new AbortController()
+    const bounded = composeAbortSignals(signal, AbortSignal.timeout(totalBudgetMs),localDeadline.signal), deadline = performance.now() + totalBudgetMs
+    const checkpoint=()=>{
+      signal?.throwIfAborted();bounded.throwIfAborted()
+      if(performance.now()>=deadline){localDeadline.abort(new DOMException('Sentry total source budget exhausted','TimeoutError'));bounded.throwIfAborted()}
+    }
     const receipts = [], discardedCohorts = []
     let cohortAttempt = 0
     const request = async (url, json = false) => {
-      signal?.throwIfAborted(); bounded.throwIfAborted()
-      const result = await (json ? fetchJsonWithRetry : fetchTextWithRetry)(url, { fetchImpl, signal: bounded, timeoutMs: Math.max(1, Math.min(requestTimeoutMs, deadline - Date.now())), attempts: 1,
+      checkpoint()
+      check(receipts.length<maxRequests,'public request count budget exhausted')
+      const result = await (json ? fetchJsonWithRetry : fetchTextWithRetry)(url, { fetchImpl, signal: bounded, redirect:'manual', timeoutMs: Math.max(1, Math.ceil(Math.min(requestTimeoutMs, deadline - performance.now()))), attempts: 1,
         includeResponseMetadata: true, headers: { 'User-Agent': USER_AGENT, Accept: json ? 'application/json' : 'text/html,application/xhtml+xml',
           ...(cohortAttempt > 1 ? { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } : {}) }, label: SOURCE })
-      signal?.throwIfAborted(); bounded.throwIfAborted()
+      checkpoint()
       check(result.status === 200 && result.url === url, 'public response redirected away from the exact employer identity')
       const body = json ? result.payload : result.html
       receipts.push({ url, finalUrl: result.url, status: result.status, observedAt: new Date().toISOString(), parsedBodySHA256: digest(body), cohortAttempt })
       return body
     }
+    let initialCorporate
     const acquireCohort = async () => {
-      const corporate = readCorporateInventory(await request(CURRENT_CAREERS_URL))
+      const corporate = readCorporateInventory(initialCorporate??await request(CURRENT_CAREERS_URL))
+      initialCorporate=undefined
       const payload = await request(NATIVE_API_URL, true)
       let drift = null
       const reconcile = async (owner, native) => {
@@ -159,6 +169,11 @@ export const createSentryScraper = ({ fetchImpl = globalThis.fetch } = {}) => ({
     let cohort
     for (cohortAttempt = 1; cohortAttempt <= 2; cohortAttempt++) {
       const receiptStart = receipts.length
+      if(cohortAttempt===1){
+        initialCorporate=await request(CURRENT_CAREERS_URL)
+        if(/<title>Careers at Sentry \| Sentry<\/title>/.test(initialCorporate))
+          return runCurrentSsr({initial:initialCorporate,request,signal:bounded,checkpoint,receipts,maxJobs,now,onAudit})
+      }
       try { cohort = await acquireCohort(); break } catch (error) {
         signal?.throwIfAborted(); bounded.throwIfAborted()
         if (cohortAttempt === 2 || !isCohortDrift(error)) throw error
@@ -194,7 +209,7 @@ export const createSentryScraper = ({ fetchImpl = globalThis.fetch } = {}) => ({
         sourceNativeListingRecord: native, sourceNativeCorporateRole: row, sourceNativeInventory: observations,
         sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false }
     })
-    signal?.throwIfAborted(); bounded.throwIfAborted()
+    checkpoint()
     attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: records.length, observedVacancyCount: records.length, sourceScopeComplete: false })
     Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: nativeCollectionEvidence, configurable: true })
     return attachInventoryEvidence(jobs, { ...evidence, status: 'discovery-only', listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: receipts.length / 2,

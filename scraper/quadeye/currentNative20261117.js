@@ -8,7 +8,8 @@ import {nativeCountryName,nativeDate} from '../../scraper-support/shared/nativeJ
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {currentQuadeyeTransport} from './currentTransport20261117.js'
-import {currentQuadeyeObservationURLs,isCurrentQuadeyeObservation,runCurrentQuadeyeObservation} from './currentObservation20261129.js'
+import {currentQuadeyeObservationURLs,isCurrentQuadeyeObservation} from './currentObservation20261129.js'
+import {currentQuadeyeCollectionURLs,runCurrentQuadeyeCollection} from './currentCollection20261206.js'
 
 const profile=JSON.parse(readFileSync(new URL('./currentProfile20261117.json',import.meta.url),'utf8'))
 const ORIGIN=profile.origin,LIST=profile.listingURL,API=profile.inventoryURL
@@ -140,7 +141,7 @@ export async function runCurrentQuadeye(options={}){
  const empty=()=>attachInventoryEvidence([],{status:'coverage-gap',surface:LIST,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
   pagesFetched:0,verifiedAt:now,reason:'caller-cap-zero-no-public-observation'})
  if(cap===0)return empty()
- const allowed=new Set([LIST,API,...profile.assets.map(p=>p.url),...currentQuadeyeObservationURLs]),io=currentQuadeyeTransport({...options,allowedURL:url=>allowed.has(url)})
+ const allowed=new Set([LIST,API,...profile.assets.map(p=>p.url),...currentQuadeyeObservationURLs,...currentQuadeyeCollectionURLs]),io=currentQuadeyeTransport({...options,allowedURL:url=>allowed.has(url)})
  const round=async prefetched=>{
   const root=prefetched??await io.read(LIST),publisher=page(root.text,'listing'),assets=[]
   for(const expected of profile.assets){const p=await io.read(expected.url,expected.kind)
@@ -169,7 +170,7 @@ export async function runCurrentQuadeye(options={}){
  }
  try{
   const first=await io.read(LIST)
-  if(isCurrentQuadeyeObservation(first.text))return await runCurrentQuadeyeObservation(io,first,options)
+  if(isCurrentQuadeyeObservation(first.text))return await runCurrentQuadeyeCollection(io,first,options,url=>allowed.add(url))
   const opening=await round(first),closing=await round()
   requireCurrent(isDeepStrictEqual(opening.payload.data,closing.payload.data)&&isDeepStrictEqual(opening.native,closing.native)
    &&isDeepStrictEqual(opening.facts,closing.facts)&&isDeepStrictEqual(opening.details,closing.details)

@@ -1,0 +1,448 @@
+{
+  "source": "infocuspinnovations",
+  "documents": [
+    {
+      "url": "https://www.infocusp.com/",
+      "bytes": 390237,
+      "sha256": "8f0b85b257ecae006e8da5621190a047a1b8e38c172a01e158aaef789395225d",
+      "kind": "html"
+    },
+    {
+      "url": "https://www.infocusp.com/careers/openings/",
+      "bytes": 279009,
+      "sha256": "c02471fe06f62a6031d647a1e18de56a1cf106aab047790c0d025e5919085177",
+      "kind": "html"
+    },
+    {
+      "url": "https://infocusp.zohorecruit.in/jobs/Careers/",
+      "bytes": 1762804,
+      "sha256": "aac16f20f0b3092c442d3dc5e09815e96feb36582c64d5bba6339cc638b74d4d",
+      "kind": "html"
+    },
+    {
+      "url": "https://static.zohocdn.com/recruit/javascript/career-website-common.11c660ed9c1aa8a0d7ce33fe771a41f8.js",
+      "bytes": 2398675,
+      "sha256": "247f6bd23192b3861379d208dd9d7b6bc7d1205da665757e99063b0ad69ca05b",
+      "kind": "javascript"
+    }
+  ],
+  "controller": {
+    "source": "function L(){const l=document.getElementById(\"openings-root\");if(!l)return;l.querySelectorAll(\".job-toggle\").forEach(e=>{e.addEventListener(\"click\",()=>{const o=e.closest(\".job-card\"),n=o?.querySelector(\".job-details\");if(!o||!n)return;const t=e.getAttribute(\"aria-expanded\")===\"true\";e.setAttribute(\"aria-expanded\",String(!t)),n.setAttribute(\"aria-hidden\",String(t)),n.style.maxHeight=t?\"0\":`${n.scrollHeight}px`,o.classList.toggle(\"is-open\",!t),e.querySelector(\".job-toggle-icon\")?.classList.toggle(\"rotate-180\",!t);const s=e.querySelector(\".job-toggle-label\");s&&(s.textContent=t?\"View details\":\"Hide details\")})});const a=document.getElementById(\"openings-search\"),d=document.getElementById(\"openings-search-clear\"),m=document.getElementById(\"openings-search-arrow\"),u=document.getElementById(\"openings-location\"),g=document.getElementById(\"openings-department\"),y=document.getElementById(\"openings-empty\");function i(){const e=(a?.value||\"\").trim().toLowerCase(),o=u?.value||\"all\",n=g?.value||\"all\";let t=0;l.querySelectorAll(\".job-group\").forEach(s=>{const h=n===\"all\"||s.dataset.department===n;let c=0;s.querySelectorAll(\".job-card\").forEach(r=>{const E=(r.dataset.locations||\"\").split(\",\").map(b=>b.trim()),p=h&&(o===\"all\"||E.includes(o))&&(e===\"\"||(r.dataset.title||\"\").toLowerCase().includes(e));r.hidden=!p,p&&c++}),s.hidden=c===0,t+=c}),y?.classList.toggle(\"hidden\",t>0),d?.classList.toggle(\"opacity-0\",e===\"\"),m?.classList.toggle(\"opacity-0\",e!==\"\")}a?.addEventListener(\"input\",i),u?.addEventListener(\"change\",i),g?.addEventListener(\"change\",i),d?.addEventListener(\"click\",()=>{a&&(a.value=\"\",i(),a.focus())})}L();",
+    "sha256": "885107719c47d741631acdef73a8dd51a6ed7b4be43575d679ce938a57f22f1b"
+  },
+  "boardDOMReady": {
+    "source": "document.addEventListener(\"DOMContentLoaded\", function() {\ninitializeJobList();\nvar module = store.pushPayload(\"module\", moduleMeta);//NO I18N\nstore.addField(moduleRecordMapping.Potentials.id, \"$presence\", \"boolean\",{\"default\":true});//NO I18N\nstore.pushPayload(module[0].id, jobs);\nrenderJobListing(module[0].id);\nCookieConsentUtil?.pushListPageGtmEvent(meta.page_name);\n});",
+    "sha256": "bb3f4da17952e11895857e38c8666c268ec7c638022e236f6ac063121618b2aa"
+  },
+  "nativeClientConsumers": [
+    {
+      "path": "program.body[24]",
+      "name": "initializeJobList",
+      "source": "function initializeJobList(){portalPageJson=JSON.parse($L(\"#pageJson\").val()),moduleMeta=JSON.parse($L(\"#moduleMeta\").val()),jobs=JSON.parse($L(\"#jobs\").val()),meta=JSON.parse($L(\"#meta\").val()),Crm=Crm||{userDetails:{DATE_PATTERN:meta.date_format,TIME_FORMAT:\"HH:mm\",TIME_ZONE:meta.time_zone,isMobileCCEnabled:meta.mobile_country_code},getCrmBasePath:function(){return\"undefined\"!=typeof crmBasePath&&crmBasePath?crmBasePath:\"/recruit\"}}}"
+    },
+    {
+      "path": "program.body[25]",
+      "name": "renderJobListing",
+      "source": "function renderJobListing(e){var t=!1;if(facets=[],\"true\"===getPageParamVal(\"__pending_referrals\")){let e=portalPageJson.detail,t={};return t.setting=e.advsettings,t.font=e.font,t.header=e.section.header,t.data=e.section.data,t.data[0].remote=!1,t.footer=e.section.footer,t.meta=meta,t.remotejbcnt=0,t.fields=store.peekAll(\"field\"),t.page_id=page_id,Lyte.Component.render(\"career-website\",t,\"#career-website-main\"),void fetchPendingReferrals(getPageParamVal(\"__source\"),getPageParamVal(\"__time\"))}if(\"true\"===getPageParamVal(\"__refer\")){let e=portalPageJson.detail,t={};return t.setting=e.advsettings,t.font=e.font,t.header=e.section.header,t.data=e.section.data,t.data[0].remote=!1,t.footer=e.section.footer,t.meta=meta,t.remotejbcnt=0,t.fields=store.peekAll(\"field\"),t.page_id=page_id,t.refer_without_job=!0,Lyte.Component.render(\"career-website\",t,\"#career-website-main\"),void websiteMixin.getEmployeeReferralForm()}var o=portalPageJson.detail.section.data[0].groupby,a=portalPageJson.detail.section.data[0].layout,i=0;if(1===a||2===a){var r=portalPageJson.detail.section.data[0].sort_by,n=portalPageJson.detail.section.data[0].sort_order,l=store.peekRecord(\"field\",o);void 0===l&&(l=store.peekAll(\"field\").filterBy({api_name:\"Job_Type\"})[0]),groupInfo.id=l?l.id:void 0;var s=l?l.api_name:void 0,p=new Set,d={},c=[];store.peekAll(e).forEach((function(e){var o=I18n.getMsg(\"Others\");null!==e[s]&&\"object\"==typeof e[s]&&e[s].name?o=e[s].name:null!==e[s]&&void 0!==e[s]&&(o=e[s]);var a=void 0===d[o]?{data:[],toIndex:10,count:0,hasRemoteJobs:!1,remotejbcnt:0,remotejobdata:[]}:d[o];a.data.push(e),a.count++,e.Remote_Job&&(a.hasRemoteJobs=!0,a.remotejbcnt++,t=!0,a.remotejobdata.push(e)),d[o]=a,p.add(o)}));var u=Object.keys(d).sort();r===groupInfo.id&&\"desc\"===n&&u.reverse(),u.forEach((function(e){c[e]=d[e]})),groupInfo.items=Array.from(p).sort(),r===groupInfo.id&&\"desc\"===n&&groupInfo.items&&groupInfo.items.length&&groupInfo.items.reverse(),groupInfo.jobs=c}else if(3===a){let o=Array.from(portalPageJson.detail.section.data[0].facetfields),a={},r=portalPageJson.detail.section.data[0].remote,n={},l=store.peekAll(\"field\").sortBy(\"api_name\",\"desc\").filter((e=>(r?[\"Remote_Job\",\"Internal_Referral__s\",\"Internal_Apply__s\"]:[\"Internal_Referral__s\",\"Internal_Apply__s\"]).indexOf(e.api_name)>=0)).map((e=>e.id));(o||l.length)&&(l&&l.length&&l.each((e=>o.splice(0,0,e))),o.forEach((function(e){var t=store.peekRecord(\"field\",e);t&&t.api_name&&(a[t.api_name]={},n[t.api_name]=t)})),store.peekAll(e).forEach((function(e){Object.keys(a).forEach((function(t){var o=a[t],i=e[t];if(null!==i&&\"object\"==typeof i&&(i=i?i.name:\"\"),i=\"string\"==typeof i?i.trim():i){i=\"boolean\"===n[t].data_type?[n[t].field_label]:\"multipicklist\"===n[t].data_type?(i.startsWith(\"[\")&&i.endsWith(\"]\")?JSON.parse(i):i).map((function(e){return e?e.trim():e})):[i];for(var r=0;r<i.length;r++){var l=i[r];o[l]?o[l].count=o[l].count+1:o[l]={count:1}}}})),r&&e.Remote_Job&&(i++,t=!0)})),o.forEach((function(e){let t=store.peekRecord(\"field\",e);if(t&&t.api_name){var o=a[t.api_name],i=[];Object.keys(o).sort().forEach((function(e){i.push({name:e,count:o[e].count})})),i.length>0&&facets.push({field:store.peekRecord(\"field\",e),data:i})}}))),groupInfo.items=[],groupInfo.jobs=store.peekAll(e)}var m=portalPageJson.detail,y={};y.setting=m.advsettings,y.font=m.font,y.header=m.section.header,y.data=m.section.data,t||(y.data[0].remote=!1),y.internal_external={internal:0,external:0},y.footer=m.section.footer,y.group_record=groupInfo.jobs,y.group_item=groupInfo.items,y.facets=facets,y.nojobsfrombackend=jobs,y.meta=meta,y.remotejbcnt=i,y.fields=store.peekAll(\"field\"),y.page_id=page_id;let h=$L(\"career-website\");h.length?(y.pending_referrals=!1,h[0].setData(y)):Lyte.Component.render(\"career-website\",y,\"#career-website-main\");var f=$L(\"lyte-tooltip\")[0];f&&f.setData(\"ltPropAria\",!0)}"
+    }
+  ],
+  "employer": {
+    "mode": 1,
+    "website": "https://www.infocusp.com/",
+    "public_description": true,
+    "company_name": "Infocusp  Innovations",
+    "description": "<br/>",
+    "id": "218338000000371687",
+    "type": "internal",
+    "hide_company_name": false
+  },
+  "pageId": "218338000000371846",
+  "staticModels": {
+    "pageJson": {
+      "detail": {
+        "advsettings": {
+          "timezone": "Asia/Kolkata",
+          "meta": {
+            "image": {
+              "bgcolor": "#cccccc",
+              "name": "company_logo.jpg",
+              "textcolor": "#cccccc",
+              "type": "meta"
+            },
+            "keywords": "Everyone at PeoplePlus is free to explore and work the way you want. Come join us!",
+            "description": "Everyone at PeoplePlus is free to explore and work the way you want. Come join us!",
+            "title": "Jobs at PeoplePlus",
+            "type": "meta"
+          },
+          "language": "en_US",
+          "type": "setting"
+        },
+        "sync_candidate_portal": true,
+        "section": {
+          "data": [
+            {
+              "cvid": "218338000000000179",
+              "blocktype": "jobs",
+              "facetfields": [
+                "218338000000475394"
+              ],
+              "sort_by": "218338000000469254",
+              "title": "Join us",
+              "type": "jobs1",
+              "remote": false,
+              "detaillayout": 2,
+              "layout": 3,
+              "subtitle": "Current Openings",
+              "sysname": "jobs",
+              "name": "Jobs",
+              "is_chatbot_enabled": false,
+              "applynow": "I'm interested",
+              "issystem": false,
+              "sort_order": "asc",
+              "isenabled": true,
+              "register": false
+            }
+          ],
+          "footer": {
+            "privacy_message": false,
+            "sysname": "footer",
+            "name": "Footer",
+            "type": "footer"
+          },
+          "header": {
+            "layout": 2,
+            "favicon": {
+              "bgcolor": "#cccccc",
+              "name": "",
+              "textcolor": "#cccccc",
+              "type": "favicon"
+            },
+            "social": {
+              "links": [
+                {
+                  "name": "facebook",
+                  "type": "facebook",
+                  "isenabled": false
+                },
+                {
+                  "name": "twitter",
+                  "type": "twitter",
+                  "isenabled": false
+                },
+                {
+                  "name": "linkedin",
+                  "type": "linkedin",
+                  "isenabled": false
+                },
+                {
+                  "name": "instagram",
+                  "type": "instagram",
+                  "isenabled": false
+                },
+                {
+                  "name": "youtube",
+                  "type": "youtube",
+                  "isenabled": false
+                },
+                {
+                  "name": "rss",
+                  "type": "rss",
+                  "isenabled": false
+                }
+              ],
+              "type": "social",
+              "isenabled": false
+            },
+            "background": {
+              "bgcolor": "#171b27",
+              "transparency": "0.70",
+              "name": "Zoho_Cover_image.jpg",
+              "textcolor": "#FFFFFF",
+              "type": "background"
+            },
+            "sysname": "header",
+            "name": "Header",
+            "logo": {
+              "bgcolor": "#cccccc",
+              "name": "Infocusp_Logo_Mono_w_Padding.png",
+              "textcolor": "#cccccc",
+              "type": "logo"
+            },
+            "headings": {
+              "button": "View Openings",
+              "subtitle": "We're more than just a workplace.",
+              "description": "We know that finding a meaningful and rewarding job can be a long journey. Our goal is to make that process as easy as possible for you, and to create a work environment that's satisfying - one where you'll look forward to coming to every day. Start your journey with us by browsing available jobs.",
+              "type": "headings",
+              "title": "Find the career of your dreams"
+            },
+            "links": [
+              {
+                "linkto": "Home",
+                "name": "Home",
+                "linktype": 1,
+                "type": "link1",
+                "issystem": true
+              },
+              {
+                "linkto": "Jobs",
+                "name": "Jobs",
+                "linktype": 1,
+                "type": "link2",
+                "issystem": true
+              }
+            ],
+            "type": "header",
+            "defaultimage": 1
+          },
+          "type": "section"
+        },
+        "type": "detail",
+        "font": {
+          "color": {
+            "heading": "#232933",
+            "text": "#171B27",
+            "type": "color",
+            "brand": "#6875E2",
+            "subheading": "#5c6575"
+          },
+          "family": "lato",
+          "type": "font"
+        }
+      }
+    },
+    "moduleMeta": [
+      {
+        "api_name": "Job_Openings",
+        "id": "218338000000002481",
+        "module_name": "Potentials",
+        "fields": [
+          {
+            "id": "218338000000003081"
+          },
+          {
+            "id": "218338000000003091"
+          },
+          {
+            "id": "218338000000003107"
+          },
+          {
+            "id": "218338000000003067"
+          },
+          {
+            "id": "218338000000003125"
+          },
+          {
+            "id": "218338000000003127"
+          },
+          {
+            "id": "218338000000475394"
+          },
+          {
+            "id": "218338000000003101"
+          },
+          {
+            "id": "218338000000003103"
+          },
+          {
+            "id": "218338000000003105"
+          },
+          {
+            "id": "218338000000028001"
+          },
+          {
+            "id": "218338000000118007"
+          },
+          {
+            "id": "218338000000003143"
+          }
+        ],
+        "layouts": [
+          {
+            "id": "218338000000002565",
+            "sections": [
+              {
+                "display_label": "{0} Information",
+                "name": "Potential Information",
+                "id": "1",
+                "fields": [
+                  {
+                    "custom_field": false,
+                    "ui_type": 1,
+                    "api_name": "Job_Opening_Name",
+                    "field_label": "Posting Title",
+                    "data_type": "text",
+                    "length": 120,
+                    "id": "218338000000003081",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 24,
+                    "api_name": "Date_Opened",
+                    "field_label": "Date Opened",
+                    "data_type": "date",
+                    "length": 25,
+                    "id": "218338000000003091",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 2,
+                    "api_name": "Industry",
+                    "field_label": "Industry",
+                    "data_type": "picklist",
+                    "length": 120,
+                    "id": "218338000000003107",
+                    "required": true
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 2,
+                    "api_name": "Job_Type",
+                    "field_label": "Job Type",
+                    "data_type": "picklist",
+                    "length": 120,
+                    "id": "218338000000003067",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 2,
+                    "api_name": "Work_Experience",
+                    "field_label": "Work Experience",
+                    "data_type": "picklist",
+                    "length": 120,
+                    "id": "218338000000003125",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 2,
+                    "api_name": "Salary",
+                    "field_label": "Salary",
+                    "data_type": "picklist",
+                    "length": 120,
+                    "id": "218338000000003127",
+                    "required": false
+                  },
+                  {
+                    "custom_field": true,
+                    "ui_type": 100,
+                    "api_name": "Location",
+                    "field_label": "Location",
+                    "data_type": "multipicklist",
+                    "length": 1000,
+                    "id": "218338000000475394",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "display_label": "Address Information",
+                "name": "Address Information",
+                "id": "4",
+                "fields": [
+                  {
+                    "custom_field": false,
+                    "ui_type": 1,
+                    "api_name": "City",
+                    "field_label": "City",
+                    "data_type": "text",
+                    "length": 120,
+                    "id": "218338000000003101",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 1,
+                    "api_name": "State",
+                    "field_label": "State/Province",
+                    "data_type": "text",
+                    "length": 120,
+                    "id": "218338000000003103",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 2,
+                    "api_name": "Country",
+                    "field_label": "Country",
+                    "data_type": "picklist",
+                    "length": 120,
+                    "id": "218338000000003105",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 1,
+                    "api_name": "Zip_Code",
+                    "field_label": "Zip/Postal Code",
+                    "data_type": "text",
+                    "length": 30,
+                    "id": "218338000000028001",
+                    "required": false
+                  },
+                  {
+                    "custom_field": false,
+                    "ui_type": 301,
+                    "api_name": "Remote_Job",
+                    "field_label": "Remote Job",
+                    "data_type": "boolean",
+                    "length": 10,
+                    "id": "218338000000118007",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "display_label": "Description Information",
+                "name": "Description Information",
+                "id": "3",
+                "fields": [
+                  {
+                    "custom_field": false,
+                    "ui_type": 5501,
+                    "api_name": "Job_Description",
+                    "field_label": "Job Description",
+                    "data_type": "richtext",
+                    "length": 32000,
+                    "id": "218338000000003143",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "api_name": "Candidates",
+        "module_name": "Leads",
+        "id": "218338000000002475"
+      }
+    ]
+  },
+  "roleKeys": [
+    "City",
+    "Country",
+    "Currency",
+    "Date_Opened",
+    "Industry",
+    "Is_Locked",
+    "Job_Description",
+    "Job_Opening_Name",
+    "Job_Type",
+    "Keep_on_Career_Site",
+    "Location",
+    "Posting_Title",
+    "Publish",
+    "Remote_Job",
+    "State",
+    "Work_Experience",
+    "id"
+  ],
+  "permanentHolds": [
+    "native-page-title-PeoplePlus-conflicts-with-role-bound-Infocusp-employer-metadata",
+    "whole-browser-programme-dependency-rendering-and-company-scope-unqualified"
+  ]
+}

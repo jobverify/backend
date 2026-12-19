@@ -1,3 +1,4 @@
+import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import reviewed from './reviewedSurfaces.json' with {type:'json'}
 import {publicRead,requireNative,sha,structure,error} from './publicRead.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
@@ -8,6 +9,21 @@ const COMPANY='Alkem Laboratories',SOURCE='alkemlaboratories',corporate='https:/
 const check=(ok,message)=>requireNative(ok,COMPANY,message)
 export const publicFilter=()=>({SortByV2:{Key:'PostedDate',Order:2},...Object.fromEntries(['BunitIds','Experience','JobTypes','JobTypeV2','Locations','CreatedDate','Compensation','Skills','ClientIds'].map(key=>[key,{Value:null,FilterType:0}])),Keyword:'',Department:'',CustomFields:{}})
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+// Exact original base/script declarations in both retained current native
+// contexts, including all external attributes and complete inline body hashes.
+const CURRENT_CARRIERS='8edbc18c2fe3d57dec15073cae836f1ecb5965ca3f06af1ad50450667577f7f4'
+function carrierFingerprint(document){
+ const declarations=[]
+ const visit=node=>{
+  // Hidden/inert ancestors do not disable browser programs or base authority.
+  // Real HTML template contents remain inert, independently of visibility.
+  if(node.tag==='template'&&node.sourceNamespace==='html')return
+  if(node.tag==='base'||node.tag==='script')declarations.push({tag:node.tag,namespace:node.sourceNamespace,attrs:Object.fromEntries(Object.entries(node.attrs).sort(([a],[b])=>a.localeCompare(b))),bodySHA256:sha(node.raw??'')})
+  for(const child of node.children??[])visit(child)
+ }
+ visit(document.nodes(n=>n.tag==='root')[0])
+ return sha(JSON.stringify(declarations))
+}
 function organization(value){
  check(value?.OrgID===orgId&&value.OrgName==='Alkem Laboratories Limited'&&value.OrgURL==='https://www.alkemlabs.com/'&&value.CareerPageSubdomain==='alkem'&&value.IsCareerPagePublished===true,'public organization employer or publication changed')
  const pages=value.CareerPages?.filter(p=>p.Type==='CAREER_PAGE');check(pages?.length===1&&pages[0].BannerText==='Alkem Careers','public career page employer binding changed')
@@ -45,9 +61,15 @@ export async function runCurrentAlkem(options={}){
    check(!unreviewedInlineRecruiting(native.scripts).length,'unreviewed public native inline recruiting client')
    check(!native.scripts.some(s=>s.attrs.type==='application/ld+json'&&/JobPosting/.test(s.body)),'native structured public roles contradict an unreviewed empty shell')
    const main=core.find(s=>shape(s)==='main'),runtime=core.find(s=>shape(s)==='runtime-main')
-   const publicMain=inspectPublicMain(await scope.read(main.url.href,{phase,kind:'javascript',retainBody:false}))
+   const mainBody=await scope.read(main.url.href,{phase,kind:'javascript',retainBody:false}),publicMain=inspectPublicMain(mainBody)
    const profiles=[{main:reviewed.publicClientContract.main,employerRouter:{moduleId:3902}},...reviewed.additionalPublicClientContracts]
-   const profile=profiles.find(candidate=>same(publicMain,candidate.main))
+   const profile=profiles.find(candidate=>same(publicMain,candidate.main)&&(!candidate.finiteMain||sha(mainBody)===candidate.finiteMain.sha256&&Buffer.byteLength(mainBody)===candidate.finiteMain.bytes))
+   if(profile?.finiteMain){
+    const original=readNativeDocument(board,{sourceRanges:true}),bases=original.nodes(n=>n.tag==='base')
+    check(carrierFingerprint(original)===CURRENT_CARRIERS,'current native base/program declaration context changed')
+    check(bases.length===0||bases.length===1&&['/',origin+'/'].includes(bases[0].attrs.href),'current native document base changed')
+    for(const script of core){const nodes=original.nodes(n=>n.tag==='script'&&n.attrs.src===script.attrs.src);check(nodes.length===1&&nodes[0].sourceNamespace==='html'&&same(nodes[0].attrs,{src:script.attrs.src}),'original current native executable carrier changed')}
+   }
    check(profile,'public native API or employer router contract changed')
    const graph=inspectPublicRuntime(await scope.read(runtime.url.href,{phase,kind:'javascript',retainBody:false}),publicMain.publicChunkIds),inventory=[],routers=[]
    for(const path of graph.urls){
@@ -56,16 +78,16 @@ export async function runCurrentAlkem(options={}){
     const router=inspectPublicEmployerRouter(body,profile.employerRouter.moduleId);if(router)routers.push(router)
    }
    const publicInventory={stores:inventory.flatMap(row=>row.stores).sort((a,b)=>a.moduleId.localeCompare(b.moduleId)),defaults:inventory.flatMap(row=>row.defaults).sort((a,b)=>a.fingerprint.localeCompare(b.fingerprint))}
-   check(same(publicInventory,reviewed.publicClientContract.inventory),'public complete-array inventory controller or default filters changed')
+   check(same(publicInventory,profile.inventory??reviewed.publicClientContract.inventory),'public complete-array inventory controller or default filters changed')
    check(routers.length===1&&(!profile.employerRouter.functionSHA256||routers[0]===profile.employerRouter.functionSHA256),'public employer router module is missing, ambiguous or unreviewed')
    return{corporatePublicHandoff:handoff.publicHandoffSHA256,corporateHandoffActive:styles.ssrStyles.active&&styles.clientStyles.active,nativePublicContract:{main:publicMain,inventory:publicInventory},publicChunkIds:graph.publicChunkIds}
   }
-  const openingContext=await context('initial')
-  const anonymous=JSON.parse(await scope.read(api+'/api/token/noauth',{kind:'json',phase:'anonymous-public-reader',retainBody:false,headers:nativeHeaders()}))
+  const openingContext=await context('initial'),publicApi=openingContext.nativePublicContract.main.publicCopyApiBase??api,organizationApi=openingContext.nativePublicContract.main.apiBase
+  const anonymous=JSON.parse(await scope.read(publicApi+'/api/token/noauth',{kind:'json',phase:'anonymous-public-reader',retainBody:false,headers:nativeHeaders()}))
   check(typeof anonymous.access_token==='string'&&anonymous.access_token.length>0&&anonymous.token_type?.toLowerCase()==='bearer'&&anonymous.expires_in>0&&anonymous.ShouldRedirect===false,'anonymous public visitor contract changed');token=anonymous.access_token
   const readPhase=async phase=>{
-   const org=organization(JSON.parse(await scope.read(api+'/api/publicorganizations?accountName=alkem',{phase,kind:'json',headers:nativeHeaders()})))
-   const jobs=listing(JSON.parse(await scope.read(api+'/api/careerpagev2/filteredjobs?orgId='+orgId+'&pageType=0',{phase,kind:'json',method:'POST',body:JSON.stringify(publicFilter()),headers:{...nativeHeaders(),'Content-Type':'application/json;charset=UTF-8'}})))
+   const org=organization(JSON.parse(await scope.read(organizationApi+'/api/publicorganizations?accountName=alkem',{phase,kind:'json',headers:nativeHeaders()})))
+   const jobs=listing(JSON.parse(await scope.read(publicApi+'/api/careerpagev2/filteredjobs?orgId='+orgId+'&pageType=0',{phase,kind:'json',method:'POST',body:JSON.stringify(publicFilter()),headers:{...nativeHeaders(),'Content-Type':'application/json;charset=UTF-8'}})))
    return{org,jobs}
   }
   const initial=await readPhase('initial'),closingContext=await context('closing'),closing=await readPhase('closing')

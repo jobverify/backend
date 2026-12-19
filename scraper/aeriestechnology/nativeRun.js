@@ -1,7 +1,9 @@
 import {CORPORATE,BOARD,API,CONTROLLER,MAIN,TEMPLATE,verifyAeriesBinding,readAeriesRows,nativeRoleUrl,validateAeriesDetail} from './nativeContract.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {aeriesUnfilteredRequestBody,inspectAeriesEmptyRound} from './currentEmpty20261207.js'
+import {createHash} from 'node:crypto'
 const check=(ok,message)=>{if(!ok)throw new Error('Aeries current native inventory: '+message)}
-const body=()=>({parameters:JSON.stringify({intFunctionalArea:0,intPageIndex:1,searchKeyword:'',strLocation:'',jobSearch:'',queryString:'',FilterDataSource:null})})
 export async function runNativeAeries(options={}){
  options.signal?.throwIfAborted()
  const {fetchImpl=globalThis.fetch}=options,timeoutMs=options.timeoutMs??120000,cap=options.maxJobs??Infinity
@@ -12,17 +14,37 @@ export async function runNativeAeries(options={}){
  const abort=()=>{if(signal.aborted)throw signal.reason}
  async function bounded(fn){abort();let listener;try{return await Promise.race([Promise.resolve().then(()=>{abort();return fn()}),new Promise((_,reject)=>{listener=()=>reject(signal.reason);signal.addEventListener('abort',listener,{once:true})})])}finally{signal.removeEventListener('abort',listener);abort()}}
  function readBody(response,kind){const method=response[kind];abort();return Reflect.apply(method,response,[])}
- async function get(url,requestBody){const response=await bounded(()=>fetchImpl(url,{signal,redirect:'follow',headers:{Accept:'text/html,application/json,application/javascript','Content-Type':'application/json; charset=UTF-8'},...(requestBody?{method:'POST',body:JSON.stringify(requestBody)}:{})}));check(response.status===200&&response.url===url,'Native HTTP status or URL changed');const text=await bounded(()=>readBody(response,'text'));check(typeof text==='string'&&text.length<8000000,'Native response exceeds bounded content contract');return text}
- async function listing(){let payload;try{payload=JSON.parse(await get(API,body()))}catch(error){abort();throw new Error('Aeries native listing failed: '+error.message,{cause:error})}return readAeriesRows(payload,{now})}
+ const receipts=[];let retainEmptyReceipts=true
+ async function get(url,requestBody){const method=requestBody?'POST':'GET';const response=await bounded(()=>fetchImpl(url,{signal,redirect:'manual',credentials:'omit',method,headers:{Accept:'text/html,application/json,application/javascript',...(requestBody?{'Content-Type':'application/json;charset=UTF-8'}:{})},...(requestBody?{body:requestBody}:{})}));check(response.status===200&&response.url===url,'Native HTTP status or URL changed');const text=await bounded(()=>readBody(response,'text'));check(typeof text==='string'&&text.length<8000000,'Native response exceeds bounded content contract');if(retainEmptyReceipts)receipts.push({requestedUrl:url,url:response.url,method,requestBody:requestBody??null,status:response.status,decodedTextSHA256:createHash('sha256').update(text).digest('hex'),bodyText:text});return text}
+ async function payload(){try{return JSON.parse(await get(API,aeriesUnfilteredRequestBody))}catch(error){abort();throw new Error('Aeries native listing failed: '+error.message,{cause:error})}}
+ async function authority(){return{corporate:await get(CORPORATE),board:await get(BOARD),controller:await get(CONTROLLER),main:await get(MAIN),template:await get(TEMPLATE)}}
  try{
-  const corporate=await get(CORPORATE),board=await get(BOARD),controllerCode=await get(CONTROLLER),main=await get(MAIN),template=await get(TEMPLATE)
+  const openingAuthority=await authority(),{corporate,board,controller:controllerCode,main,template}=openingAuthority
   verifyAeriesBinding(corporate,board,controllerCode,main,template)
-  const rows=await listing(),jobs=[]
+  const initial=await payload()
+  if(initial?.d===''){
+   const opening=inspectAeriesEmptyRound(openingAuthority,initial),closingAuthority=await authority()
+   const closing=inspectAeriesEmptyRound(closingAuthority,await payload())
+   check(JSON.stringify(opening.contract)===JSON.stringify(closing.contract),'Native empty protocol changed during collection')
+   abort()
+   const jobs=attachInventoryEvidence([],{status:'verified-empty',surface:API,firstParty:true,listingComplete:true,lifecycleCleanupAllowed:false,pagesFetched:receipts.length,reportedTotal:0,indiaFacetCount:0,verifiedAt:now,reason:'reviewed-current-unfiltered-empty-wrapper-and-stable-closing-authority'})
+   attachSourceObservationEvidence(jobs,{source:'aeriestechnology',recordKind:'vacancy-rows',observedRecordCount:0,observedVacancyCount:0,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+   Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{...jobs.nativeCollectionEvidence,
+    scope:'configured-officially-declared-public-TalentRecruit-board',verifiedEmpty:true,nativePublishedTotal:null,
+    nativeOpeningModel:opening,nativeClosingModel:closing,closingNativeEmptyContractMatches:true,
+    closingWholeAuthorityTextMatches:Object.fromEntries(Object.keys(openingAuthority).map(key=>[key,openingAuthority[key]===closingAuthority[key]])),
+    lifecycleCleanupAllowed:false,browserEquivalenceComplete:false,applicationSubmitted:false,retainedResponses:receipts}})
+   return jobs
+  }
+  // Full role pages keep their existing bounded processing; the additional raw
+  // authority receipts are needed only for the reviewed empty-response branch.
+  retainEmptyReceipts=false;receipts.length=0
+  const rows=readAeriesRows(initial,{now}),jobs=[]
   for(let start=0;start<rows.length;start+=2)jobs.push(...await Promise.all(rows.slice(start,start+2).map(async row=>validateAeriesDetail(await get(nativeRoleUrl(row)),row,{now}))))
   check(new Set(jobs.map(j=>j.nativeDisplayJobId)).size===jobs.length,'Duplicate native display job identity')
-  const current=await listing();check(JSON.stringify(rows)===JSON.stringify(current),'Native full inventory changed during detail collection')
+  const current=readAeriesRows(await payload(),{now});check(JSON.stringify(rows)===JSON.stringify(current),'Native full inventory changed during detail collection')
   const missing=jobs.some(j=>!j.sourceDetailComplete),capped=cap<jobs.length,complete=!missing&&!capped
   abort()
-  return attachInventoryEvidence(jobs.slice(0,cap).map(j=>({...j,sourceListingComplete:complete})),{status:complete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',surface:API,firstParty:true,listingComplete:complete,pagesFetched:2,reportedTotal:rows.length,indiaFacetCount:rows.length,verifiedAt:now,reason:missing?'native-full-description-placeholder-or-missing':capped?'caller-cap':'current-all-public-Jobs-local-pagination-and-stable-full-details'})
+  return attachInventoryEvidence(jobs.slice(0,cap).map(j=>({...j,sourceListingComplete:complete})),{status:complete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',surface:API,firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:2,reportedTotal:rows.length,indiaFacetCount:rows.length,verifiedAt:now,reason:missing?'native-full-description-placeholder-or-missing':capped?'caller-cap':'current-all-public-Jobs-local-pagination-and-stable-full-details'})
  }catch(error){abort();controller.abort(error);options.signal?.throwIfAborted();throw error}finally{clearTimeout(timer)}
 }

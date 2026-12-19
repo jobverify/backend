@@ -9,7 +9,12 @@ import {getValidIndiaCityForJob} from '../../src/utils/publicJobLocationScope.js
 import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 import {famPublicURLs,famReviewedProgrammes,readFamPublicScope,readFamWorksiteScope,sameFamNativeRecords} from './publicScope20261112.js'
 const HOME='https://www.famapp.in/',CAREERS=HOME+'careers/',API='https://api.lever.co/v0/postings/fampay?mode=json'
-const CLIENT=HOME+'_next/static/chunks/2cyegqtq_3d48.js',HASH='57524cd1c9585b13a5aa22189602a6b489e6eac70cb1278d6043092b13199dcd'
+const CLIENTS=new Map([
+ [HOME+'_next/static/chunks/2cyegqtq_3d48.js','57524cd1c9585b13a5aa22189602a6b489e6eac70cb1278d6043092b13199dcd'],
+ // Current bundle: all recruiting endpoint/link logic is unchanged. Reviewed
+ // additions are role presentation summaries/bullets, not vacancy records.
+ [HOME+'_next/static/chunks/2ms-o-oarw6yw.js','56f288ab9c40f05f50154f3bbde931c1e6ff3eba9c1addbfc8b7074dc3d1e251'],
+])
 const aliases={famapp:'FamApp by Trio',fampay:'Fampay'}
 const criteriaText=value=>{
  const doc=readNativeDocument(value),root=doc.nodes(node=>node.tag==='root')[0]
@@ -31,7 +36,24 @@ const fullCriteria=row=>{
  return description
 }
 export const hasCurrentFamHome=html=>String(html).includes('FamApp: Lightning fast UPI payments with bank &amp; wallet')
-export const hasCurrentFamCareers=html=>String(html).includes('/_next/static/chunks/2cyegqtq_3d48.js')
+export const hasCurrentFamCareers=html=>readNativeDocument(html).nodes(node=>node.tag==='script'&&[...CLIENTS.keys()].some(url=>node.attrs.src===new URL(url).pathname)).length>0
+const accessCheckedFetch=(source,fetchImpl,onDenied=()=>{})=>async(input,init)=>{
+ const response=await fetchImpl(input,init)
+ if([401,403,429].includes(response.status)){
+  try{Promise.resolve(response.body?.cancel()).catch(()=>{})}catch{/* Cancellation must not mask the original denial. */}
+  const error=firstPartyFailure(source,'Native publisher access denied',{status:response.status,failureKind:'blocked_or_access_denied',sourceScopeComplete:false})
+  onDenied(error)
+  throw error
+ }
+ return response
+}
+export async function readFamPublicPage(url,options={}){
+ const source=options.source??'famapp',fetchImpl=options.fetchImpl??globalThis.fetch
+ const failure=(message,fields)=>firstPartyFailure(source,message,fields)
+ const page=await boundedDeclaredPublicGet(url,{signal:options.signal,timeoutMs:options.requestTimeoutMs??15000,
+  overflowError:failure('Native publisher response exceeds bounded entity size'),fetchImpl:accessCheckedFetch(source,fetchImpl)})
+ return{status:page.status,url:page.url,html:new TextDecoder('utf-8',{fatal:true}).decode(Buffer.from(page.bodyBase64,'base64'))}
+}
 export async function runCurrentFam(options={}){
  const {source,company,fetchImpl=globalThis.fetch}=options
  const failure=message=>firstPartyFailure(source,message,{nativeAuthorityFailure:true})
@@ -39,7 +61,9 @@ export async function runCurrentFam(options={}){
  need(Object.hasOwn(aliases,source)&&company===aliases[source],'Unverified native source alias or company identity')
  const timeoutMs=options.timeoutMs??120000
  need(Number.isSafeInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=300000,'Invalid native source deadline')
- const signal=AbortSignal.any([AbortSignal.timeout(timeoutMs),...(options.signal?[options.signal]:[])])
+ const sourceAbort=new AbortController()
+ const signal=AbortSignal.any([sourceAbort.signal,AbortSignal.timeout(timeoutMs),...(options.signal?[options.signal]:[])])
+ const publicFetch=accessCheckedFetch(source,fetchImpl,error=>sourceAbort.abort(error))
  const verifiedAt=typeof options.now==='function'?options.now():options.now??new Date().toISOString()
  need(typeof verifiedAt==='string'&&Number.isFinite(Date.parse(verifiedAt)),'Invalid native check time')
  let requests=0
@@ -47,7 +71,7 @@ export async function runCurrentFam(options={}){
  const read=async(url,type)=>{
   signal.throwIfAborted();requests++
   const requestedAt=new Date().toISOString()
-  const response=await boundedDeclaredPublicGet(url,{fetchImpl,signal,overflowError:failure('Native response exceeds bounded entity size')})
+  const response=await boundedDeclaredPublicGet(url,{fetchImpl:publicFetch,signal,overflowError:failure('Native response exceeds bounded entity size')})
   const bytes=Buffer.from(response.bodyBase64,'base64'),body=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
   retainedResponses.push({requestedUrl:url,method:'GET',requestedAt,completedAt:new Date().toISOString(),status:response.status,finalUrl:response.url,
    contentType:response.headers['content-type']??null,bodyBytes:bytes.length,bodySha256:createHash('sha256').update(bytes).digest('hex'),body})
@@ -77,14 +101,16 @@ export async function runCurrentFam(options={}){
   need(data.length===1,'Ambiguous current native careers page identity')
   const metadata=JSON.parse(data[0].raw)
   need(metadata.page==='/careers'&&metadata.isFallback===false&&Object.keys(metadata.query??{}).length===0,'Filtered or fallback current native page')
-  need(page.raw.nodes(n=>n.tag==='script'&&n.attrs.src===new URL(CLIENT).pathname&&!n.inert).length===1,'Current native careers client declaration changed')
+  const declarations=page.raw.nodes(n=>n.tag==='script'&&[...CLIENTS.keys()].some(url=>n.attrs.src===new URL(url).pathname)&&!n.inert)
+  need(declarations.length===1,'Current native careers client declaration changed')
+  const client=new URL(declarations[0].attrs.src,HOME).href
   need(clean(nativeText(page.body)).includes('Careers at Fam.'),'Missing current native careers region')
-  const code=await read(CLIENT,'js')
+  const code=await read(client,'js')
   // This reviewed publisher configuration declares the Fampay tenant, public
   // postings feed and native role URL builder. Static game sample roles and the
   // separate application POST endpoint never supply vacancy records.
-  need(createHash('sha256').update(code).digest('hex')===HASH,'Current native recruiting client profile requires review')
-  return{documents:{[HOME]:homeHTML,[CAREERS]:careersHTML},programmes:{[CLIENT]:code}}
+  need(createHash('sha256').update(code).digest('hex')===CLIENTS.get(client),'Current native recruiting client profile requires review')
+  return{documents:{[HOME]:homeHTML,[CAREERS]:careersHTML},programmes:{[client]:code}}
  }
  const inventory=async()=>{
   const rows=JSON.parse(await read(API,'json'))
@@ -101,12 +127,19 @@ export async function runCurrentFam(options={}){
  }
  const qualify=async(binding,records)=>{
   const pagination=[]
+  const together=async operations=>{
+   const results=await Promise.allSettled(operations)
+   signal.throwIfAborted()
+   const failed=results.find(result=>result.status==='rejected')
+   if(failed)throw failed.reason
+   return results.map(result=>result.value)
+  }
   try{
    const documents={...binding.documents},programmes={...binding.programmes}
-   await Promise.all([famPublicURLs.jobs,famPublicURLs.hq].map(async url=>{documents[url]=await read(url,'html')}))
+   await together([famPublicURLs.jobs,famPublicURLs.hq].map(async url=>{documents[url]=await read(url,'html')}))
    const urls=famReviewedProgrammes.filter(url=>!Object.hasOwn(programmes,url))
-   for(let offset=0;offset<urls.length;offset+=4)await Promise.all(urls.slice(offset,offset+4).map(async url=>{programmes[url]=await read(url,'js')}))
-   const[boardHTML,generalHTML,groupedBody]=await Promise.all([read(famPublicURLs.board,'html'),read(famPublicURLs.general,'html'),read(famPublicURLs.grouped,'json')])
+   for(let offset=0;offset<urls.length;offset+=4)await together(urls.slice(offset,offset+4).map(async url=>{programmes[url]=await read(url,'js')}))
+   const[boardHTML,generalHTML,groupedBody]=await together([read(famPublicURLs.board,'html'),read(famPublicURLs.general,'html'),read(famPublicURLs.grouped,'json')])
    const paginatedRecords=[]
    for(let page=0;page<=50;page++){
     const url=API+'&skip='+paginatedRecords.length+'&limit=100',rows=JSON.parse(await read(url,'json'))
@@ -118,10 +151,11 @@ export async function runCurrentFam(options={}){
    }
    need(pagination.at(-1)?.terminal,'Native explicit pagination did not reach a terminal empty page')
    return{certificate:readFamPublicScope({documents,programmes,boardHTML,generalHTML,records,paginatedRecords,groupedRecords:JSON.parse(groupedBody)}),pagination,error:null}
-  }catch(error){return{certificate:null,pagination,error:clean(error.message)}}
+  }catch(error){signal.throwIfAborted();return{certificate:null,pagination,error:clean(error.message)}}
  }
  const openingBinding=await bind(),opening=await inventory(),openingScope=await qualify(openingBinding,opening)
  const closingBinding=await bind(),closing=await inventory(),closingScope=await qualify(closingBinding,closing)
+ need(JSON.stringify(openingBinding.programmes)===JSON.stringify(closingBinding.programmes),'Native closing recruiting client changed')
  need(sameFamNativeRecords(opening,closing),'Native closing inventory or full criteria changed')
  const worksites=opening.map(row=>({id:row.id,...readFamWorksiteScope(row)})),byId=new Map(worksites.map(scope=>[scope.id,scope]))
  const unknown=worksites.filter(scope=>!scope.complete).map(scope=>scope.id)
@@ -154,7 +188,8 @@ export async function runCurrentFam(options={}){
   currentNativeCandidateCount:opening.length,explicitIndiaPrimaryCount:india.length,unknownWorksiteIds:unknown,missingFullCriteriaIds:missing,
   nativeWorksites:worksites,callerCapped:capped,openingPagination:openingScope.pagination,closingPagination:closingScope.pagination,
   publicScope:certificate,publicScopeFailures:[openingScope.error,closingScope.error].filter(Boolean),nativeInventoryReconciledAtClosing:true,
-  originalPublicationDatesKnown:false,applicationSubmissionVisited:false,verifiedAt,retainedResponses,originalNativeRecords:opening}
+  originalPublicationDatesKnown:false,applicationSubmissionVisited:false,verifiedAt,retainedResponses,originalNativeRecords:opening,
+  nativeClientProgrammes:Object.fromEntries(Object.entries(openingBinding.programmes).map(([url,body])=>[url,createHash('sha256').update(body).digest('hex')]))}
  const compact={...audit,retainedResponses:undefined,originalNativeRecords:undefined,nativeWorksites:undefined,
   publicScope:certificate?{...certificate,generalApplicationPool:{...certificate.generalApplicationPool,nativeJobPosting:undefined,nativeVisibleText:undefined}}:null,
   retainedResponseCount:retainedResponses.length,fullBatchEvidenceOnFirstExtractedJob:true,firstExtractedJobId:jobs[0]?.jobId??null}

@@ -1,0 +1,137 @@
+{
+  "reviewedOn": "2026-12-06",
+  "evidence": "fixtures/deployment-20261206.json.gz",
+  "reviewNotes": "Compared current app bytes with reviewed November 18 app: one utility module adds a MMMM YYYY date formatter and renames its local exported symbols; all remaining app bytes, current careers renderer chunk, CSS, native CMS component manifest and explicit India account/country handoff are unchanged. Exact animation targets remain checked at runtime. No publisher programs executed.",
+  "declaredScripts": [
+    {
+      "defer": "",
+      "nomodule": "",
+      "src": "/_next/static/chunks/polyfills-42372ed130431b0a.js"
+    },
+    {
+      "defer": "",
+      "src": "/_next/static/chunks/6074.1e311afc7e412bcf.js"
+    },
+    {
+      "defer": "",
+      "src": "/_next/static/chunks/3239.fa31ec9e6b15eabf.js"
+    },
+    {
+      "src": "/_next/static/chunks/webpack-a6b14972c5c1280d.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/framework-e6a24f004388438d.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/main-1ffa0857d7f2190a.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/pages/_app-155fa92c1a9e7ef3.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/2533-47a5aa046372dd15.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/1470-f0b3df9cfd289fa4.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/pages/careers-8504f5719bd45b77.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/9SoSsLO9guLeBkEkOR8VL/_buildManifest.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/9SoSsLO9guLeBkEkOR8VL/_ssgManifest.js",
+      "defer": ""
+    }
+  ],
+  "declaredStylesheets": [
+    {
+      "rel": "stylesheet",
+      "href": "/_next/static/css/a4d0ee7c6a37b337.css",
+      "data-n-g": ""
+    }
+  ],
+  "inlineScripts": [
+    {
+      "type": "application/json",
+      "data-cms-component-manifest": "true"
+    },
+    {
+      "id": "__NEXT_DATA__",
+      "type": "application/json"
+    }
+  ],
+  "componentManifest": {
+    "version": 1,
+    "expectedCount": 8,
+    "valid": true,
+    "issues": [],
+    "components": [
+      {
+        "index": 0,
+        "type": "cn-components.block-large-text",
+        "id": 480,
+        "valid": true,
+        "issues": []
+      },
+      {
+        "index": 1,
+        "type": "cn-components.block-nav-with-media",
+        "id": 57,
+        "valid": true,
+        "issues": []
+      },
+      {
+        "index": 2,
+        "type": "cn-components.block-two-column",
+        "id": 395,
+        "valid": true,
+        "issues": []
+      },
+      {
+        "index": 3,
+        "type": "cn-components.block-media-text",
+        "id": 1383,
+        "valid": true,
+        "issues": []
+      },
+      {
+        "index": 4,
+        "type": "cn-components.block-media-text",
+        "id": 1382,
+        "valid": true,
+        "issues": []
+      },
+      {
+        "index": 5,
+        "type": "cn-components.block-two-column",
+        "id": 396,
+        "valid": true,
+        "issues": []
+      },
+      {
+        "index": 6,
+        "type": "cn-components.block-media",
+        "id": 364,
+        "valid": true,
+        "issues": []
+      },
+      {
+        "index": 7,
+        "type": "cn-components.block-large-text",
+        "id": 481,
+        "valid": true,
+        "issues": []
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import { buildClassificationInput, cleanSourceText } from './jobClassificationPolicy.js';
 import { sourceGuardedClassification } from './postScrapeClassification.js';
 import { batchHash, batchSourceFields, batchSourceHash, batchYears, batchMaximum, graduationAnchor,
-  BATCH_ELIGIBILITY_VERSION, hasBatchEligibility, hasGraduationYearEvidence, isPreferredBatchSection } from '../utils/jobBatchEligibility.js';
+  BATCH_ELIGIBILITY_VERSION, hasBatchEligibility, hasGraduationYearEvidence, isPreferredBatchSection, isExcludedBatchSection } from '../utils/jobBatchEligibility.js';
 
 // Alerts may be rendered before the asynchronous batch phase has saved its
 // result. Reuse deterministic policy rules without starting an extractor or
@@ -43,29 +43,44 @@ const supportedProfile = profile => profile?.hasExplicitExperience === true && p
 // Only straightforward affirmative cohort statements bypass the model. Everything
 // with exclusions, preferences or open bounds is interpreted by the extractor.
 export function explicitSourceBatches(input) {
-  const segments = []; let preferred = false;
+  const segments = []; let preferred = false, excluded = false, excludedConstraint = false;
   for (const line of input.text.split('\n')) {
     const heading = line.trim().replace(/([a-z])([A-Z])/g, '$1 $2');
-    if (isPreferredBatchSection(heading)) preferred = true;
-    else if (/^(?:required|minimum|basic|qualifications?|responsibilities|requirements|description|title)\b/i.test(heading)) preferred = false;
-    if (!preferred) segments.push(...line.split(/[.!?;]/).filter(hasGraduationYearEvidence));
+    if (isExcludedBatchSection(heading)) { excluded = true; preferred = false; }
+    else if (isPreferredBatchSection(heading)) { preferred = true; excluded = false; }
+    else if (/^(?:required|minimum|basic|qualifications?|responsibilities|requirements|description|title)\b/i.test(heading)) {
+      preferred = false; excluded = false;
+    }
+    const candidates = line.split(/[.!?;]/).filter(hasGraduationYearEvidence);
+    if (excluded) excludedConstraint ||= candidates.length > 0;
+    else if (!preferred) segments.push(...candidates);
   }
-  if (!segments.length) return { years: [], ambiguous: false };
-  if (segments.some(part => /\b(?:not|except|excluding|before|after|earlier|later|prior|preferred|desirable|by|since|between|above|newer|onwards?)\b/i.test(part))) return { years: [], ambiguous: true };
+  if (excludedConstraint || !segments.length) return { years: [], ambiguous: excludedConstraint };
+  if (segments.some(part => /\b(?:not|except|excluding|before|after|earlier|later|prior|preferred|desirable|by|since|above|newer|onwards?)\b/i.test(part))) return { years: [], ambiguous: true };
   const years = [];
   for (const segment of segments) {
     const groups = [
-      /\b((?:19|20|21)\d{2}(?:\s*(?:,|\/|or|and|to|-|\u2013|\u2014)\s*(?:19|20|21)\d{2})*)\s+(?:graduation\s+)?(?:batches|batch|cohorts?|graduates?|pass[- ]?outs?)\b/gi,
-      /\b(?:batches|batch|cohorts?|class\s+of|graduat(?:ing|ed|ion)(?:\s+(?:year|batch))?)\s*(?:(?:of|in|from|year|batch|only)\s*)?((?:19|20|21)\d{2}(?:\s*(?:,|\/|or|and|to|-|\u2013|\u2014)\s*(?:19|20|21)\d{2})*)\b/gi,
-    ].flatMap(pattern => [...segment.matchAll(pattern)].map(match => match[1]));
+      /\b((?:19|20|21)\d{2}(?:\s*(?:,|\/|or|and|to|-|\u2013|\u2014)\s*(?:19|20|21)\d{2})*)\s+(?:engineering\s+)?(?:graduation\s+)?(?:batches|batch|cohorts?|graduates?|pass[- ]?outs?)\b/gi,
+      /\b(?:batches|batch|cohorts?|class\s+of|graduat(?:ing|ed|ion|es)(?:\s+(?:year|batch))?)\s*(?:(?:of|in|from|year|batch|only)\s*)?((?:between\s+)?(?:19|20|21)\d{2}(?:\s*(?:,|\/|or|and|to|-|\u2013|\u2014)\s*(?:19|20|21)\d{2})*)\b/gi,
+    ].flatMap(pattern => [...segment.matchAll(pattern)]);
     if (!groups.length) return { years: [], ambiguous: true };
-    for (const group of groups) {
-      const range = group.match(/\b((?:19|20|21)\d{2})\s*(?:-|\u2013|\u2014|to)\s*((?:19|20|21)\d{2})\b/i);
-      if (range) {
-        const min = Number(range[1]), max = Number(range[2]);
-        if (max < min || max - min > 40) return { years: [], ambiguous: true };
-        for (let year = min; year <= max; year++) years.push(year);
-      } else years.push(...(group.match(/\b(?:19|20|21)\d{2}\b/g) || []).map(Number));
+    for (const match of groups) {
+      const tail = segment.slice(match.index + match[0].length);
+      if (match[0].endsWith(match[1]) && /^\s*(?:[-\u2013\u2014/]|\bto\b|(?:,|\b(?:or|and)\b)\s*\d)/i.test(tail)) return { years: [], ambiguous: true };
+      const group = match[1];
+      const between = /^between\b/i.test(group);
+      const parts = between ? [group] : group.split(/\s*(?:,|\/|\bor\b|\band\b)\s*/i);
+      for (const part of parts) {
+        const range = between
+          ? part.match(/^between\s+((?:19|20|21)\d{2})\s+and\s+((?:19|20|21)\d{2})$/i)
+          : part.match(/^((?:19|20|21)\d{2})\s*(?:-|\u2013|\u2014|to)\s*((?:19|20|21)\d{2})$/i);
+        if (range) {
+          const min = Number(range[1]), max = Number(range[2]);
+          if (max < min || max - min > 40) return { years: [], ambiguous: true };
+          for (let year = min; year <= max; year++) years.push(year);
+        } else if (!between && /^(?:19|20|21)\d{2}$/.test(part)) years.push(Number(part));
+        else return { years: [], ambiguous: true };
+      }
     }
   }
   return { years: batchYears(years), ambiguous: years.length === 0, evidence: segments };

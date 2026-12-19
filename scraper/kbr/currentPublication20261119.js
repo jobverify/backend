@@ -15,6 +15,9 @@ export const CURRENT_JOBS_URL='https://jobs.kbr.com/jobs.html'
 export const SNAPSHOT_URL='https://jobs.kbr.com/data/kbr-jobs.json'
 export const WORKABLE_WIDGET_URL='https://apply.workable.com/api/v1/widget/accounts/kbr'
 export const WORKDAY_JOBS_API_URL='https://kbr.wd5.myworkdayjobs.com/wday/cxs/kbr/KBR_Careers/jobs'
+const CURRENT_FEED_CLIENT='https://jobs.kbr.com/jobs-data.js?v=20261124a'
+const CURRENT_FEED_CLIENT_SHA256='b21bccb6f59b49d84093cee7f31509daeaa69d3440f34a068931cb66f0ef2cb5'
+const CURRENT_WORKABLE_WIDGET_URL='https://apply.workable.com/api/v1/widget/accounts/kbr-16'
 const SOURCE='kbr',fail=message=>firstPartyFailure(SOURCE,'Current own publication: '+message)
 const need=(ok,message)=>{if(!ok)throw fail(message)}
 const same=(a,b)=>canonicalNativeRecord(a)===canonicalNativeRecord(b)
@@ -68,9 +71,16 @@ function declaredFeeds(html,boardURL){
    declarations.set(declaration.id.name,new URL(declaration.init.value,boardURL).href)
   }
  }
- need(declarations.get('JOBS_DATA_URL')===SNAPSHOT_URL&&declarations.get('WORKABLE_WIDGET_URL')===WORKABLE_WIDGET_URL,
-  'native board no longer declares the own jobs feed and companion account')
- return declarations
+  need(declarations.get('JOBS_DATA_URL')===SNAPSHOT_URL,'native board no longer declares the own jobs feed')
+  const clients=document.nodes(node=>node.tag==='script'&&!node.inert&&typeof node.attrs.src==='string'
+   &&(!node.attrs.type||node.attrs.type==='text/javascript'))
+   .filter(node=>{try{return new URL(node.attrs.src,boardURL).href===CURRENT_FEED_CLIENT}catch{return false}})
+  if(declarations.has('WORKABLE_WIDGET_URL')){
+   need(clients.length===0&&declarations.get('WORKABLE_WIDGET_URL')===WORKABLE_WIDGET_URL,'ambiguous or changed native companion account declaration')
+   return{snapshotURL:SNAPSHOT_URL,companionURL:WORKABLE_WIDGET_URL,clientURL:null}
+  }
+  need(clients.length===1,'native board no longer declares the own companion feed client')
+  return{snapshotURL:SNAPSHOT_URL,companionURL:CURRENT_WORKABLE_WIDGET_URL,clientURL:CURRENT_FEED_CLIENT}
 }
 function snapshot(body,observedAt){
  const data=originalJSON(body)
@@ -143,7 +153,8 @@ function readerFor(options){
   const parsed=new URL(url)
   return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&!parsed.port&&!parsed.search&&!parsed.hash
    &&(url===HOMEPAGE_URL||parsed.hostname==='careers.kbr.com'&&['/','/us/en','/overview/'].includes(parsed.pathname)
-    ||parsed.hostname==='jobs.kbr.com'&&['/','/jobs.html','/data/kbr-jobs.json'].includes(parsed.pathname))||url===WORKABLE_WIDGET_URL
+     ||parsed.hostname==='jobs.kbr.com'&&['/','/jobs.html','/data/kbr-jobs.json'].includes(parsed.pathname))
+     ||url===WORKABLE_WIDGET_URL||url===CURRENT_WORKABLE_WIDGET_URL||url===CURRENT_FEED_CLIENT
  }
  return {check,responses,async read(url,phase,kind){
   check();need(admitted(url)&&responses.length<24,'unbound or excessive original native request')
@@ -170,7 +181,8 @@ function readerFor(options){
   need(bytes.length<=1024*1024&&decodedBytes<=8*1024*1024,'post-stream native entity or aggregate budget exceeded')
   if(![301,302,307,308].includes(page.status)){
    need(page.status===200,'original native HTTP '+page.status)
-   need(kind==='json'?/^application\/json(?:;|$)/i.test(page.headers['content-type']??''):/^text\/html(?:;|$)/i.test(page.headers['content-type']??''),'original native MIME changed')
+    const mime=kind==='json'?/^application\/json(?:;|$)/i:kind==='javascript'?/^(?:application|text)\/(?:java|ecma)script(?:;|$)/i:/^text\/html(?:;|$)/i
+    need(mime.test(page.headers['content-type']??''),'original native MIME changed')
   }
   let body;try{body=new TextDecoder('utf8',{fatal:true}).decode(bytes)}catch{throw fail('original native entity is not UTF8')}
   return {...page,body}
@@ -201,11 +213,15 @@ export async function runCurrentKbr(options={}){
    const careers=await follow(ownLink(home.body,'Careers','careers.kbr.com'),phase,'careers.kbr.com')
    const landing=await follow(ownLink(careers.body,'Explore KBR Jobs','jobs.kbr.com'),phase,'jobs.kbr.com')
    const board=await follow(ownCurrentBoard(landing.body,landing.url),phase,'jobs.kbr.com')
-   declaredFeeds(board.body,board.url)
-   const feed=snapshot((await reader.read(SNAPSHOT_URL,phase,'json')).body,observedAt)
-   const companion=originalJSON((await reader.read(WORKABLE_WIDGET_URL,phase,'json')).body)
+    const feedDeclarations=declaredFeeds(board.body,board.url)
+    if(feedDeclarations.clientURL){
+     const client=await reader.read(feedDeclarations.clientURL,phase,'javascript')
+     need(sha(Buffer.from(client.body))===CURRENT_FEED_CLIENT_SHA256,'current companion feed client programme changed')
+    }
+    const feed=snapshot((await reader.read(feedDeclarations.snapshotURL,phase,'json')).body,observedAt)
+    const companion=originalJSON((await reader.read(feedDeclarations.companionURL,phase,'json')).body)
    need(companion.name==='KBR'&&Array.isArray(companion.jobs),'native companion employer account changed')
-   phases.push({phase,home:home.body,careers:careers.body,jobsLanding:landing.body,board:board.body,boardURL:board.url,snapshot:feed,companion})
+    phases.push({phase,home:home.body,careers:careers.body,jobsLanding:landing.body,board:board.body,boardURL:board.url,feedDeclarations,snapshot:feed,companion})
   }
   const [opening,closing]=phases,currentById=new Map(closing.snapshot.jobs.map(row=>[row.id,row])),qualified=[]
   const unlinkedIndiaRows=opening.snapshot.jobs.filter(row=>typeof row.location==='string'&&row.location.endsWith(', India')&&!row.application_url)

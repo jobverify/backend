@@ -32,27 +32,27 @@ test('Coralogix catalog captures the verified first-party careers page and India
   assert.equal(CORALOGIX_CATALOG.dryRunFile, 'coralogix/jobs.json')
   assert.equal(CORALOGIX_CATALOG.companyCareerPage, 'https://coralogix.com/careers/')
   assert.equal(CORALOGIX_CATALOG.companyDomain, 'coralogix.com')
-  assert.equal(CORALOGIX_CATALOG.atsPlatform, 'official-first-party-careers-page')
+  assert.equal(CORALOGIX_CATALOG.atsPlatform, 'comeet')
   assert.equal(CORALOGIX_CATALOG.countryFilter, 'India')
   assert.equal(
     CORALOGIX_CATALOG.paginationStrategy,
-    'single-first-party-open-positions-page+india-detail-pages',
+    'first-party-declared-exact-comeet-complete-array+final-inventory-after-closing-details',
   )
   assert.equal(
     CORALOGIX_CATALOG.extractionStrategy,
-    'verified-first-party-open-positions-page+same-domain-role-links+india-location-filter+first-party-detail-pages',
+    'current-corporate-client+exact-native-tenant+explicit-countries+full-original-visible-criteria+closing',
   )
   assert.equal(CORALOGIX_CATALOG.parser, 'custom-script')
   assert.equal(CORALOGIX_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(CORALOGIX_CATALOG.verifiedOn, '2026-07-25')
-  assert.equal(CORALOGIX_CATALOG.verifiedPublicJobCount, 3)
+  assert.equal(CORALOGIX_CATALOG.verifiedOn, '2026-12-06')
+  assert.equal(CORALOGIX_CATALOG.verifiedPublicJobCount, 12)
   assert.equal(CORALOGIX_CATALOG.verifiedSurfaceSummary, VERIFIED_SURFACE_SUMMARY)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Saturday, July 25, 2026/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /2026-12-06/i)
   assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/coralogix\.com\/careers\//i)
   assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/coralogix\.com\/careers\/co\//i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Cloud and Observability Engineer in Gurugram/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /Twelve explicitly typed India postings/i)
   assert.match(VERIFIED_SURFACE_SUMMARY, /Remote, India/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Forward Deployed Engineer in Gurugram/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /configured public inventory is complete/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Coralogix'), false)
 })
 

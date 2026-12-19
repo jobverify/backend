@@ -6,6 +6,7 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { OFFICE_LOCATIONS_URL, isAllCtOffices, hasPublishedOfficeHandoff, readIndiaOfficeWorksites } from './officeWorksites.js'
 import {usesCurrentCelebalApi,readCurrentCelebalApi}from'./currentPublicApi.js'
+import {usesCollection20261206,readCollection20261206,createCelebalTransport} from './currentCollection20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -25,9 +26,9 @@ export const SCRAPER_METADATA = {
   companyCareerPage: CAREERS_URL,
   companyDomain: 'celebaltech.com',
   countryFilter: 'India',
-  atsPlatform: 'nextjs-first-party-bundle',
-  paginationStrategy: 'client-side-pagination-from-public-nextjs-jobs-bundle',
-  extractionStrategy: 'official-careers-html+public-nextjs-chunk-dataset',
+  atsPlatform: 'first-party-careers-api',
+  paginationStrategy: 'declared-unfiltered-native-array+all-live-role-details+final-whole-inventory',
+  extractionStrategy: 'reviewed-native-clients+current-public-api+native-India-office-workplaces+full-role-criteria',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
 }
@@ -387,7 +388,7 @@ const findJobsBundle = async (chunkUrls, fetchText, visibleIds) => {
 }
 
 export const createCelebalTechnologiesScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText,signal,maxJobs,maxPages,now:runNow=now } = {}) {
+  async run({ fetchText = defaultFetchText,fetchImpl,signal,maxJobs,maxPages,now:runNow=now,requestIntervalMs,timeoutMs } = {}) {
     signal?.throwIfAborted()
     if(maxJobs===0||maxPages===0){
       const jobs=[]
@@ -396,6 +397,11 @@ export const createCelebalTechnologiesScraper = ({ now = () => new Date().toISOS
       return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
         pagesFetched:0,reportedTotal:null,indiaFacetCount:null,reason:'caller-zero-cap;native-inventory-unobserved'})
     }
+    if(fetchText===defaultFetchText){
+      const transport=createCelebalTransport({fetchImpl,signal,requestIntervalMs,timeoutMs})
+      try{return await createCelebalTechnologiesScraper({now}).run({fetchText:transport.readText,signal:transport.signal,maxJobs,maxPages,now:runNow})}
+      finally{transport.close()}
+    }
     let pagesFetched = 0
     const readText = async url => {
       signal?.throwIfAborted();pagesFetched+=1
@@ -403,6 +409,7 @@ export const createCelebalTechnologiesScraper = ({ now = () => new Date().toISOS
       signal?.throwIfAborted();return value
     }
     const careersHtml = await readText(CAREERS_URL)
+    if(usesCollection20261206(careersHtml))return readCollection20261206({html:careersHtml,readText,normalizeRole,now:runNow,maxJobs})
     if(usesCurrentCelebalApi(careersHtml))return readCurrentCelebalApi({html:careersHtml,readText,normalizeRole,now:runNow,maxJobs})
 
     if (!hasOfficialCareersSurface(careersHtml)) {

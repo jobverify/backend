@@ -46,13 +46,13 @@ test('Kumaran Systems local catalog captures the verified first-party careers pa
   )
   assert.equal(provider.atsPlatform, 'first-party-careers-page-with-public-zoho-recruit-api')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-api-request')
+  assert.equal(provider.paginationStrategy, 'complete-native-portal-api-array+declared-rss+closing-membership')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+public-zoho-recruit-api+india-country-filter',
+    'current-astro-publisher+zoho-native-full-details+rss-reconciliation+explicit-india-country',
   )
   assert.equal(provider.companyDomain, 'kumaran.com')
-  assert.equal(provider.verifiedOn, '2026-09-13')
+  assert.equal(provider.verifiedOn, '2026-12-06')
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.verifiedSurfaceSummary, /careers\.kumaran\.com/i)
   assert.match(provider.verifiedSurfaceSummary, /Astro careers component/i)
@@ -72,14 +72,14 @@ test('Kumaran Systems exact backlog row resolves from the local catalog without 
   assert.equal(report.unmatchedCount, 0)
 })
 
-// Local and central descriptors retain separate historical observations.
+// Catalog dates describe the capture; they never certify a later empty array.
 test('Kumaran local and effective catalog dates do not certify a fresh zero inventory', async () => {
   const { KUMARAN_SYSTEMS_CATALOG } = await loadCatalogModule()
   const effective = getScraperCatalog().find(item => item.source === 'kumaransystems')
   const scraper = buildScrapers().find(item => item.name === 'kumaransystems')
-  assert.equal(KUMARAN_SYSTEMS_CATALOG.verifiedOn, '2026-09-13')
-  assert.equal(effective.verifiedOn, '2026-07-18')
-  assert.notEqual(KUMARAN_SYSTEMS_CATALOG.verifiedOn, effective.verifiedOn)
+  assert.equal(KUMARAN_SYSTEMS_CATALOG.verifiedOn, '2026-12-06')
+  assert.equal(effective.verifiedOn, '2026-12-06')
+  assert.equal(effective.verifiedJobCount,49)
   assert.equal(effective.jobsApiUrl, 'https://careers.kumaran.com/recruit/v2/public/Job_Openings?pagename=Careers&source=CareerSite')
   assert.equal(effective.companyCareerPage, 'https://kumaran.com/careers/')
   assert.equal(effective.modulePath, modulePath)

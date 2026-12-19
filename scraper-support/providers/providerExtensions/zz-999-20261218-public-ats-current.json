@@ -1,0 +1,26 @@
+[
+  {
+    "source": "clearco",
+    "catalogOverride": true,
+    "adapter": "publicAts",
+    "runtimeInventoryVerification": {
+      "mode": "board-embed",
+      "boardUrl": "https://jobs.ashbyhq.com/clearco",
+      "employerHandoffPages": ["https://www.clear.co/careers/open-roles"]
+    }
+  },
+  {
+    "source": "choco",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../choco/script.js",
+    "atsPlatform": "hibob",
+    "jobsBoardUrl": "https://choco.careers.hibob.com/",
+    "runtimeInventoryVerification": null,
+    "zeroResultPolicy": "evidence-required",
+    "parser": "current-employer-bound-hibob-public-feed",
+    "paginationStrategy": "complete-public-feed-and-closing-reconciliation",
+    "extractionStrategy": "current-employer-handoff+reviewed-public-client+typed-native-country-and-posting-locations",
+    "verifiedSurfaceSummary": "Current Choco careers page advertises its HiBob tenant. Read and reconcile employer handoff, current native client, public employer configuration and complete feed twice per run. Typed singleton posting locations must match the native assigned site and country; hidden, additional, changed or unknown locations remain incomplete. Historical Ashby inventory is not used."
+  }
+]

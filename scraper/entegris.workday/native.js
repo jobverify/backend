@@ -7,6 +7,8 @@ import { normalizeNativeAttributeBoundaries } from '../../scraper-support/utils/
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { runVerifiedWorkdayBoardUnion } from '../../scraper-support/shared/workdayBoardUnion.js'
 import { WORKDAY_COUNTRY_INVENTORY_PROOF } from '../../scraper-support/myworkday/countryInventoryProof.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 
 export const CAREERS = 'https://www.entegris.com/careers'
 export const HANDOFF = 'https://www.entegris.com/en/home/about-us/careers/job-opportunities.html'
@@ -23,7 +25,12 @@ async function selectedIndiaScope(signal) {
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
     body: JSON.stringify({ appliedFacets: { locationCountry: [INDIA] }, limit: 20, offset: 0, searchText: '' }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) })
-  requireNative(response.status === 200 && response.url === API, 'native scope HTTP ' + response.status)
+  if (response.status !== 200 || isHttpAccessChallenge(response)) {
+    const error = buildHttpError(response, API)
+    await disposeResponseBody(response, { signal, bestEffort: true })
+    throw error
+  }
+  requireNative(response.url === API, 'native scope response authority changed')
   requireNative(response.headers.get('content-type')?.split(';')[0].trim() === 'application/json', 'native scope MIME changed')
   const reader = response.body?.getReader(), chunks = []
   requireNative(reader, 'native scope body unavailable')

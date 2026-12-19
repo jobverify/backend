@@ -15,11 +15,11 @@ export function nativeFlightRows(html){
  }
  return rows
 }
-const expected=(kind,row,schema)=>({token:row.url.split('/').at(-1),url:row.url,title:row.title,location:row.location,department:row.department,employment:row.type,criteria:schema.description,pageTitle:row.title+' at Contlo | Contlo Careers',socialTitle:row.title+' at Contlo',date:row.postedAt}[kind])
+const expected=(kind,row,schema)=>({token:row.nativeToken??row.url.split('/').at(-1),url:row.url,title:row.title,location:row.location,department:row.department,employment:row.type,criteria:schema.description,pageTitle:row.title+' at Contlo | Contlo Careers',socialTitle:row.title+' at Contlo',date:row.postedAt,slug:row.nativeToken?row.url.split('/').at(-1):undefined,summary:row.nativeSummary}[kind])
 const atPath=(value,path)=>path.reduce((v,k)=>v?.[k],value)
 export function flightBindingProfile(html,row,schema){
  const rows=nativeFlightRows(html),bindings=[],formPaths=[]
- const visit=(value,path)=>{if(typeof value==='string'){let kind;for(const key of['token','url','title','location','department','employment','criteria','pageTitle','socialTitle','date'])if(value===expected(key,row,schema)){kind=key;break}if(!kind){try{if(equal(JSON.parse(value),schema))kind='serializedJobPosting'}catch{}}if(kind)bindings.push({path,kind});return}if(!value||typeof value!=='object')return;if(!Array.isArray(value)&&Object.hasOwn(value,'token')&&Object.hasOwn(value,'organization')&&Object.hasOwn(value,'description'))formPaths.push(path);for(const[k,v]of Object.entries(value))visit(v,[...path,k])};visit(rows,[])
+ const visit=(value,path)=>{if(typeof value==='string'){let kind;for(const key of['token','url','title','location','department','employment','criteria','pageTitle','socialTitle','date','slug','summary'])if(value===expected(key,row,schema)){kind=key;break}if(!kind){try{if(equal(JSON.parse(value),schema))kind='serializedJobPosting'}catch{}}if(kind)bindings.push({path,kind});return}if(!value||typeof value!=='object')return;if(!Array.isArray(value)&&Object.hasOwn(value,'token')&&Object.hasOwn(value,'organization')&&Object.hasOwn(value,'description'))formPaths.push(path);for(const[k,v]of Object.entries(value))visit(v,[...path,k])};visit(rows,[])
  check(formPaths.length===1&&bindings.some(b=>b.kind==='criteria')&&bindings.some(b=>b.kind==='serializedJobPosting'),'whole literal form/criteria/schema hydration carriers')
  const profile={bindings,formPath:formPaths[0]};profile.wholeWireModelSHA256=sha(JSON.stringify(boundShape(rows,row,schema,profile)));return profile
 }
@@ -30,4 +30,4 @@ function boundShape(rows,row,schema,profile){
  const form=atPath(rows,profile.formPath);check(form&&form.token===expected('token',row,schema)&&form.organization==='Contlo'&&form.description&&typeof form.description==='object','exact native application token/employer/full criteria context')
  return shape
 }
-export function bindNativeFlight(html,row,schema,profile){const rows=nativeFlightRows(html);check(sha(JSON.stringify(boundShape(rows,row,schema,profile)))===profile.wholeWireModelSHA256,'whole native hydration model changed outside exact bound role data, including imports/resources/unknown passive context');return rows}
+export function bindNativeFlight(html,row,schema,profile){const rows=nativeFlightRows(html),checksum=sha(JSON.stringify(boundShape(rows,row,schema,profile)));check(checksum===profile.wholeWireModelSHA256||(profile.reviewedWholeWireModelVersions||[]).some(version=>version.sha256===checksum),'whole native hydration model changed outside exact bound role data, including imports/resources/unknown passive context');return rows}

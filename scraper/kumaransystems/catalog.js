@@ -13,14 +13,15 @@ export const KUMARAN_SYSTEMS_CATALOG = {
   jobsApiUrl: 'https://careers.kumaran.com/recruit/v2/public/Job_Openings?pagename=Careers&source=CareerSite',
   atsPlatform: 'first-party-careers-page-with-public-zoho-recruit-api',
   countryFilter: 'India',
-  paginationStrategy: 'single-api-request',
-  extractionStrategy: 'verified-first-party-careers-page+public-zoho-recruit-api+india-country-filter',
+  paginationStrategy: 'complete-native-portal-api-array+declared-rss+closing-membership',
+  extractionStrategy: 'current-astro-publisher+zoho-native-full-details+rss-reconciliation+explicit-india-country',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'kumaran.com',
-  verifiedOn: '2026-09-13',
+  verifiedOn: '2026-12-06',
+  verifiedJobCount: 49,
   verifiedSurfaceSummary:
-    'Verified on Sunday, September 13, 2026 that https://kumaran.com/careers/ remains the live first-party Kumaran Systems careers surface. Its current Astro careers component embeds the careers.kumaran.com Zoho Recruit widget, and the same public Zoho Recruit API currently exposes published India openings. This local scraper reads that public API directly after validating the first-party careers page.',
+    'Verified on December 6, 2026: the current Astro careers component declares the careers.kumaran.com Zoho board and complete public API. Its 69 native rows contain 68 published roles, reconciled with the declared RSS feed, including 49 published India openings with explicit native country and full closing details. Final native membership follows detail and publisher closing checks. Completeness covers this configured public inventory; company-wide totals remain unknown.',
   modulePath: path.join(currentDir, 'script.js'),
 }
 

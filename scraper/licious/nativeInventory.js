@@ -4,7 +4,8 @@ import { extractActiveDescription, readNativeDocument, decodeNativeEntities } fr
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.js'
-import { disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { disposeResponseBody, disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
 import {hasReviewedCriterionRendering} from './criterionRendering.js'
 
 export const CAREERS_URL = 'https://www.licious.in/careers'
@@ -32,7 +33,16 @@ const APP_COMPONENTS = new Map([
   // The current bootstrap is module89173; all six other complete modules,
   // including iframe/init28708, are unchanged. Other dependencies remain held.
   ['https://www.licious.in/_next/static/chunks/app/content/careers/jobs/page-81b2f24a33224a19.js','4a9de32ef85d53a776b5a9d9bd43d0b1dc37aa69f80ea13dc28668fa612f17e1'],
+  // Dec08 preserves all six complete native handoff modules. Bootstrap62675
+  // moves one existing import and refers to two changed runtime chunks;
+  // those other dependencies and rendered/company scope remain unqualified.
+  ['https://www.licious.in/_next/static/chunks/app/content/careers/jobs/page-17578f2f785df5d9.js','4aa0124fe4cb48a7a548d26e5632429498cb84446fe18cdeb1ae8a012c35e8b6'],
+  // Dec18 changes only bootstrap32483. All six native handoff modules,
+  // including complete iframe/init28708, remain byte-identical to Dec08.
+  ['https://www.licious.in/_next/static/chunks/app/content/careers/jobs/page-91154e73c1b5abc3.js','f6e6a4a6e1a81b1a8298ffbd1695d949fa8a7a9bef81406bec77a33a63eaa82d'],
 ])
+const CURRENT_CAREERS_SHA256='a95629d430160b246e4a7194f90bc1979e099df93230eeccb3d3342ce0ff90d5'
+const ENCODER_URL=NATIVE_ORIGIN+'/employer/ui/js/wowjsons/encoder.js',ENCODER_SHA256='bc535028f29f66d34b744894cb709099be52519bb83b5188fac1a1f4936f943e'
 const LISTING_INPUT = { source: 'careers', code: '', filterByBuId: -1 }
 // Freshly fetched, currently advertised clients establish the connected iframe,
 // unfiltered array, in1 backend and last-event publication rule. Never eval JS.
@@ -40,8 +50,20 @@ const LISTING_INPUT = { source: 'careers', code: '', filterByBuId: -1 }
 const CLIENT_HASHES = {
   component: '06e32b785b78eabd1fc422dc56288b0e80860e03e3b126070f4e5f106fa98d74',
   appComponent: '2ec55b865dc2493fb8174fc75bb6076d7bd298102723d1bccfbe366ec0f0feff',
-  integration: '035523655249028e0fcdbc27449373d24c5e75da2a2414529309e6eff560f3fc',
-  careers: '19e078b0f0328cf36adce43b62e3db3dcf624b8630349c3c3ab8668955c0bbf4',
+  // Dec08 adds only removal of a Google sign-in URL parameter. The complete
+  // existing message switch and iframe initializers remain unchanged.
+  integration: new Set([
+    '035523655249028e0fcdbc27449373d24c5e75da2a2414529309e6eff560f3fc',
+    '7bacc6be6c1f5c54094b8d46c8f59c5f28155c83c61276a0467cafa974954b6e',
+  ]),
+  // Dec08 changes application identity/verification code. The complete native
+  // listing, role, tenant, backend and publication methods remain unchanged;
+  // application/authentication behavior and wider company scope stay unproved.
+  careers: new Set([
+    '19e078b0f0328cf36adce43b62e3db3dcf624b8630349c3c3ab8668955c0bbf4',
+    '836d47a31262474603344275d85bf0f11a1830e3ffb63b07c1e701e8c41ce64b',
+    CURRENT_CAREERS_SHA256,
+  ]),
 }
 const norm = value => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -54,6 +76,16 @@ const parseJson = (body, label) => {
 }
 const defaultFetchPage = async (url, init, callerSignal) => {
   const response = await fetch(url, { ...init, redirect: 'error' })
+  // Classify response metadata before acquiring or consuming a denied body.
+  // Cleanup cannot replace the HTTP failure or the caller's abort reason.
+  try {
+    await requireNativeHttpResponse({ url: response.url, status: response.status, headers: response.headers }, url,
+      { context: 'Licious public native', signal: init.signal, callerSignal })
+  } catch (error) {
+    try { await disposeResponseBody(response, { signal: init.signal, bestEffort: true }) } catch {}
+    callerSignal?.throwIfAborted(); init.signal?.throwIfAborted()
+    throw error
+  }
   const reader = response.body?.getReader(), chunks = []
   let size = 0, readComplete = false
   if (reader) {
@@ -71,7 +103,7 @@ const defaultFetchPage = async (url, init, callerSignal) => {
       finally { reader.releaseLock() }
     }
   }
-  return { status: response.status, url: response.url, contentType: response.headers.get('content-type'), body: Buffer.concat(chunks).toString('utf8') }
+  return { status: response.status, url: response.url, headers: response.headers, contentType: response.headers.get('content-type'), body: Buffer.concat(chunks).toString('utf8') }
 }
 const tenantIdentity = value => {
   const routes = value?.tenantPreferencesMap?.career_page_url?.url
@@ -176,7 +208,8 @@ const executableScript = node => node.tag === 'script' && node.attrs.src
   && ['', 'module', 'text/javascript', 'application/javascript'].includes(norm(node.attrs.type).toLowerCase())
 
 export const createNativeLiciousScraper = ({ maxJobs: defaultMaxJobs = 0, now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchPage = defaultFetchPage, signal, maxJobs = defaultMaxJobs } = {}) {
+  async run({ fetchPage = defaultFetchPage, signal: callerSignal, maxJobs = defaultMaxJobs } = {}) {
+    const signal=AbortSignal.any([AbortSignal.timeout(120000),...(callerSignal?[callerSignal]:[])])
     requireNative(Number.isInteger(maxJobs) && maxJobs >= 0, 'invalid job limit')
     signal?.throwIfAborted()
     const checkedAt = new Date(now()).getTime(), reasons = new Set()
@@ -185,11 +218,19 @@ export const createNativeLiciousScraper = ({ maxJobs: defaultMaxJobs = 0, now = 
     const request = async (url, input) => {
       signal?.throwIfAborted()
       const scoped = signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000)
-      const response = await fetchPage(url, { signal: scoped, method: input ? 'POST' : 'GET', ...(input ? { body: JSON.stringify(input) } : {}),
-        headers: { Accept: 'application/json,text/html,application/javascript,*/*', ...(input ? { 'Content-Type': 'application/json' } : {}) } }, ...(fetchPage === defaultFetchPage ? [signal] : []))
-      signal?.throwIfAborted(); requests++
+      requireNative(requests<100,'public native request bound exceeded')
+      const response = await new Promise((resolve,reject)=>{
+        let done=false
+        const finish=(fn,value)=>{if(done)return;done=true;scoped.removeEventListener('abort',abort);fn(value)},abort=()=>finish(reject,callerSignal?.aborted?callerSignal.reason:scoped.reason)
+        scoped.addEventListener('abort',abort,{once:true})
+        Promise.resolve().then(()=>fetchPage(url, { signal: scoped, method: input ? 'POST' : 'GET', ...(input ? { body: JSON.stringify(input) } : {}),
+          headers: { Accept: 'application/json,text/html,application/javascript,*/*', ...(input ? { 'Content-Type': 'application/json' } : {}) } }, ...(fetchPage === defaultFetchPage ? [callerSignal] : []))).then(value=>finish(resolve,value),error=>finish(reject,error))
+        if(scoped.aborted)abort()
+      })
+      callerSignal?.throwIfAborted(); signal?.throwIfAborted(); requests++
       requireNative(response?.url === url, 'public native response redirected or changed identity')
-      if (response.status !== 200) throw Error(`Licious public native HTTP ${response.status}`)
+      await requireNativeHttpResponse({ url: response.url, status: response.status, headers: new Headers(response.headers ?? {}) }, url,
+        { context: 'Licious public native', signal: scoped, callerSignal })
       requireNative(typeof response.body === 'string' && Buffer.byteLength(response.body) <= 4 * 1024 * 1024, 'invalid or excessive public native response')
       return response.body
     }
@@ -232,13 +273,18 @@ export const createNativeLiciousScraper = ({ maxJobs: defaultMaxJobs = 0, now = 
       reasons.add('app-router-company-scope-unqualified')
     }
     requireNative(hash(await request(appPage ? appComponents[0].href : components[0].href)) === (appPage ? APP_COMPONENTS.get(appComponents[0].href) : CLIENT_HASHES.component), 'current job client contract changed')
-    requireNative(hash(await request(INTEGRATION_URL)) === CLIENT_HASHES.integration, 'current integration client contract changed')
+    requireNative(CLIENT_HASHES.integration.has(hash(await request(INTEGRATION_URL))), 'current integration client contract changed')
     if (hasAdditionalSurface(jobsPage, CURRENT_JOBS_URL, allowed)) reasons.add('additional-current-recruiting-surface')
-    const board = readVisibleNativeDocument(await request(PUBLIC_PORTAL_URL))
+    const boardHtml=await request(PUBLIC_PORTAL_URL),board = readVisibleNativeDocument(boardHtml)
     requireNative(board.nodes(n => executableScript(n) && new URL(n.attrs.src, PUBLIC_PORTAL_URL).href === CLIENT_URL).length === 1,
       'native board client handoff changed')
     if (hasAdditionalSurface(board, PUBLIC_PORTAL_URL, allowed)) reasons.add('additional-native-recruiting-surface')
-    requireNative(hash(await request(CLIENT_URL)) === CLIENT_HASHES.careers, 'current native inventory client contract changed')
+    const nativeClient=await request(CLIENT_URL),nativeClientHash=hash(nativeClient)
+    requireNative(CLIENT_HASHES.careers.has(nativeClientHash), 'current native inventory client contract changed')
+    if(nativeClientHash===CURRENT_CAREERS_SHA256){
+      requireNative(board.nodes(n=>executableScript(n)&&new URL(n.attrs.src,PUBLIC_PORTAL_URL).href===ENCODER_URL).length===1,'current native criterion converter declaration changed')
+      requireNative(hash(await request(ENCODER_URL))===ENCODER_SHA256,'current native criterion converter changed')
+    }
     const tenant = await jsonAt(TENANT_URL), identity = tenantIdentity(tenant)
     const rows = listingRows(await jsonAt(LISTING_API_URL, LISTING_INPUT)), ids = rows.map(row => row.reqId)
     const dateInput = { srcShortName: 'careers', requisitionIdList: ids }
@@ -251,8 +297,9 @@ export const createNativeLiciousScraper = ({ maxJobs: defaultMaxJobs = 0, now = 
       let payload
       try { payload = await jsonAt(DETAIL_URL, { source: 'careers', id: '', code: '', reqId: row.reqId }) }
       catch (error) {
-        signal?.throwIfAborted()
-        if (error instanceof NativeContractError) throw error
+        callerSignal?.throwIfAborted(); signal?.throwIfAborted()
+        if (error instanceof NativeContractError || error?.failureKind === 'blocked_or_access_denied'
+          || error?.failureKind === 'parser_or_contract_error' || [401, 402, 403, 406, 407, 429, 451].includes(error?.httpStatus ?? error?.status)) throw error
         reasons.add(`native-detail-unavailable:${row.reqId}`); continue
       }
       const detail = payload?.data?.reqDetailsBO
@@ -302,6 +349,9 @@ export const createNativeLiciousScraper = ({ maxJobs: defaultMaxJobs = 0, now = 
     const closing = listingRows(await jsonAt(LISTING_API_URL, LISTING_INPUT))
     const closingDates = publicationHistory(await jsonAt(PUBLICATION_DATES_URL, dateInput), ids, new Date(now()).getTime(), reasons)
     requireNative(tenantIdentity(await jsonAt(TENANT_URL)) === identity, 'closing native employer identity changed')
+    if(nativeClientHash===CURRENT_CAREERS_SHA256){
+      requireNative(hash(await request(CLIENT_URL))===nativeClientHash&&hash(await request(ENCODER_URL))===ENCODER_SHA256,'closing native renderer changed')
+    }
     const closingMap = new Map(closing.map(row => [row.reqId, row]))
     if (closing.length !== rows.length || rows.some(row => !closingMap.has(row.reqId) || state(closingMap.get(row.reqId)) !== state(row))) reasons.add('closing-native-inventory-not-reconciled')
     const healthy = rows.filter(row => jobs.has(row.reqId) && closingMap.has(row.reqId) && state(closingMap.get(row.reqId)) === state(row)

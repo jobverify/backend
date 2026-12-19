@@ -9,15 +9,15 @@ export const SAKON_CATALOG = {
   adapter: 'script',
   companyCareerPage: 'https://www.sakon.com/join-us',
   companyDomain: 'sakon.com',
-  atsPlatform: 'official-company-site-no-public-careers',
+  atsPlatform: 'first-party-declared-lever',
   countryFilter: 'India',
-  paginationStrategy: 'verified-first-party-join-us-page-with-empty-job-listing-state',
-  extractionStrategy: 'verified-first-party-join-us-page+verified-empty-job-listing-state+lets-talk-handoff-return-empty',
+  paginationStrategy: 'complete-declared-native-array+matching-closing-inventory',
+  extractionStrategy: 'current-declared-controller+full-lever-array+active-native-details+explicit-country',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://www.sakon.com/join-us was the live first-party Sakon careers page, that it still carried the Join the Team Powering the Intelligence Behind Global Telecom branding, and that its embedded jobs section rendered the empty-state text "No job listing available. Please change the filters or the Search criteria." instead of any public openings. The verified page only exposed generic CTA handoffs such as "Let\'s Talk" and "Get A Demo", so there was no trustworthy public jobs surface for Sakon on the verified date.',
+    'Current careers controller declares the complete Sakon Lever array; its no-data copy is a hidden filter default. The current feed has one US onsite role with matching public employer, title, location and full description. Runtime checks all current rows and a matching closing feed before qualifying the India inventory; unknown country or incomplete India criteria remains held.',
   modulePath: path.join(currentDir, 'script.js'),
 }
 

@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
 import {createCurrentNativeReader} from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
 import {readLiteralModel} from '../../scraper-support/native-sources/literalModel.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
@@ -14,6 +15,8 @@ const MAIN=HOME+'assets/index-CAHOli87.js',LIST='https://api.logic-fruit.com/api
 // corporate IN address and admin routes grant no vacancy/country authority.
 const HOME_SHA='d65b26f8c2d60767c52191428cc5eeb42cb151741f2a0d697a856e8b2e5d962c'
 const CLIENT_SHA='18bf558ab0c30409114ff20cd11c4bfeaa1ba76601276a660045f1cd4c613320'
+const CURRENT_PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261208.json',import.meta.url),'utf8'))
+const DEPLOYMENTS=[{mainURL:MAIN,homeSHA256:HOME_SHA,clientSHA256:CLIENT_SHA},CURRENT_PROFILE]
 const fail=message=>{throw firstPartyFailure(SOURCE,message)}
 const need=(ok,message)=>{if(!ok)fail(message)}
 const sha=value=>createHash('sha256').update(value).digest('hex')
@@ -50,11 +53,13 @@ function homeAuthority(page){
  const doc=readNativeDocument(page.body)
  need(!doc.nodes(node=>node.tag==='base').length,'Unreviewed native base authority')
  const roots=doc.nodes(node=>node.tag==='div'&&node.attrs.id==='root'),modules=doc.nodes(node=>node.tag==='script'&&node.attrs.type==='module'),structured=doc.nodes(node=>node.tag==='script'&&node.attrs.type==='application/ld+json')
- need(roots.length===1&&modules.length===1&&new URL(modules[0].attrs.src,HOME).href===MAIN&&structured.length===1,'Current native root/module identity changed')
+ need(roots.length===1&&modules.length===1&&structured.length===1,'Current native root/module identity changed')
+ const main=new URL(modules[0].attrs.src,HOME).href,deployment=DEPLOYMENTS.find(row=>row.mainURL===main)
+ need(deployment,'Current native root/module identity changed')
  const model=literal(structured[0].raw),employers=model?.['@graph']?.filter(item=>item?.['@type']==='Organization')
  need(employers?.length===1&&employers[0].name==='Logic Fruit Technologies'&&employers[0].url==='https://www.logic-fruit.com'&&employers[0]['@id']===HOME+'#organization','Current corporate employer identity changed')
- need(sha(page.body)===HOME_SHA,'Whole reviewed native HTML identity/authority changed')
- return {url:HOME,homepageHTML:page.body,corporateStructuredData:model,main:MAIN,homepageSHA256:page.sha256}
+ need(sha(page.body)===deployment.homeSHA256,'Whole reviewed native HTML identity/authority changed')
+ return {url:HOME,homepageHTML:page.body,corporateStructuredData:model,main,homepageSHA256:page.sha256}
 }
 
 export async function runCurrentLogicFruit(options={}){
@@ -65,13 +70,14 @@ export async function runCurrentLogicFruit(options={}){
  const sourceTimeoutMs=options.sourceTimeoutMs??90000
  if(!Number.isSafeInteger(sourceTimeoutMs)||sourceTimeoutMs<1||sourceTimeoutMs>180000)throw RangeError('Invalid native source deadline')
  options={...options,signal:AbortSignal.any([...(options.signal?[options.signal]:[]),AbortSignal.timeout(sourceTimeoutMs)])}
- const reader=createCurrentNativeReader({...options,sourceTimeoutMs:options.sourceTimeoutMs??90000},{source:SOURCE,admitted:[[HOME,'html'],[MAIN,'javascript'],[LIST,'json']],learnedURL:(url,kind)=>kind==='json'&&url.startsWith(DETAIL)&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.slice(DETAIL.length))})
+ const reader=createCurrentNativeReader({...options,sourceTimeoutMs:options.sourceTimeoutMs??90000},{source:SOURCE,admitted:[[HOME,'html'],...DEPLOYMENTS.map(row=>[row.mainURL,'javascript']),[LIST,'json']],learnedURL:(url,kind)=>kind==='json'&&url.startsWith(DETAIL)&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.slice(DETAIL.length))})
  const observations=[],jobs=[],renderer=createCurrentLogicFruitRenderer(options)
  async function authority(){
-  const home=homeAuthority(await reader.read(HOME)),program=await reader.read(MAIN)
-  need(sha(program.body)===CLIENT_SHA,'Whole reviewed current public client changed')
+  const home=homeAuthority(await reader.read(HOME)),program=await reader.read(home.main)
+  const deployment=DEPLOYMENTS.find(row=>row.mainURL===home.main)
+  need(sha(program.body)===deployment.clientSHA256,'Whole reviewed current public client changed')
   const nativeInventory=inventory((await reader.read(LIST)).body)
-  return {...home,client:{url:MAIN,sha256:program.sha256,bytes:Buffer.byteLength(program.body)},nativeInventory}
+  return {...home,client:{url:home.main,sha256:program.sha256,bytes:Buffer.byteLength(program.body)},nativeInventory}
  }
  try{
   const opening=await authority()

@@ -99,11 +99,17 @@ for (const source of sources) {
   })
 
   for (const status of [429, 503]) {
-    test(source.module.SOURCE + ' recovers an ordinary HTTP ' + status + ' before native identity delegation', async t => {
+    test(source.module.SOURCE + (status === 429 ? ' stops' : ' recovers') + ' an ordinary HTTP ' + status + ' before native identity delegation', async t => {
       const reader = harness(t, source, (url, attempt) => attempt === 1
         ? responseAt(url, 'Please try again later', { status, headers: { 'retry-after': '2' } })
         : responseAt(url, source.board))
       const outcome = await reader.settle()
+      if (status === 429) {
+        assert.equal(outcome.error?.httpStatus, 429)
+        assert.equal(outcome.error?.abortRetries, true)
+        assert.equal(reader.requests.filter(row => row.url === reader.boardUrl).length, 1)
+        return
+      }
       assert.equal(outcome.error, reader.downstream, 'recovery must reach the unchanged identity-verified inventory path')
       const attempts = reader.requests.filter(row => row.url === reader.boardUrl)
       assert.equal(attempts.length, 2)
@@ -120,37 +126,38 @@ for (const source of sources) {
   })
 }
 
-test('custom Workday pages stop after three ordinary throttle responses', async t => {
+test('custom Workday pages stop after one ordinary throttle response', async t => {
   const reader = harness(t, sources[4], url => responseAt(url, 'Too many requests', { status: 429, headers: { 'retry-after': '0' } }))
   const { error } = await reader.settle()
   assert.equal(error?.httpStatus, 429)
   assert.equal(error?.abortRetries, true, 'the outer source loop must not multiply page retries')
-  assert.equal(reader.requests.length, 3)
+  assert.equal(reader.requests.length, 1)
 })
 
-test('custom Workday pages recover an interrupted ordinary throttle body', async t => {
+test('custom Workday pages retain a terminal throttle status when its body is interrupted', async t => {
   const reader = harness(t, sources[4], (url, attempt) => {
     if (attempt > 1) return responseAt(url, sources[4].board)
     const response = responseAt(url, 'broken response', { status: 429, headers: { 'retry-after': '0' } })
     response.text = async () => { throw new TypeError('terminated') }
     return response
   })
-  assert.equal((await reader.settle()).error, reader.downstream)
-  assert.equal(reader.requests.length, 2)
+  assert.equal((await reader.settle()).error?.httpStatus, 429)
+  assert.equal(reader.requests.length, 1)
 })
 
 for (const status of [200, 429, 503]) {
   test('custom Workday pages stop readable maintenance returned as HTTP ' + status, async t => {
     const reader = harness(t, sources[4], url => responseAt(url, 'Workday is currently unavailable', { status, headers: { 'retry-after': '0' } }))
     const { error } = await reader.settle()
-    assert.equal(error?.name, 'WorkdayUpstreamOutageError')
+    if (status === 429) assert.equal(error?.httpStatus, 429)
+    else assert.equal(error?.name, 'WorkdayUpstreamOutageError')
     assert.equal(reader.requests.length, 1)
   })
 }
 
-test('custom Workday pages keep the source identity rejection after throttle recovery', async t => {
+test('custom Workday pages keep the source identity rejection after service recovery', async t => {
   const reader = harness(t, sources[4], (url, attempt) => attempt === 1
-    ? responseAt(url, 'Too many requests', { status: 429, headers: { 'retry-after': '0' } })
+    ? responseAt(url, 'Temporarily unavailable', { status: 503, headers: { 'retry-after': '0' } })
     : responseAt(url, '<title>Unrelated employer</title>'))
   const { error } = await reader.settle()
   assert.match(error?.message || '', /verified public Workday board changed materially/)
@@ -213,7 +220,7 @@ test('custom page Retry-After also delays native jobs API peers on the same shar
   t.mock.method(globalThis, 'fetch', async url => {
     starts.push({ url, at: Date.now() })
     if (url === pageUrl) return responseAt(url, starts.length === 1 ? 'Try later' : '<title>Native board</title>', starts.length === 1
-      ? { status: 429, headers: { 'retry-after': '2' } } : { headers: { 'content-type': 'text/html', 'x-page-evidence': 'retained' } })
+      ? { status: 503, headers: { 'retry-after': '2' } } : { headers: { 'content-type': 'text/html', 'x-page-evidence': 'retained' } })
     assert.equal(url, peerUrl)
     return Response.json({ total: 0, jobPostings: [] })
   })
@@ -267,7 +274,7 @@ test('a cancelled page cooldown removes its queued retry and preserves the opaqu
     signal: controller.signal, requestScheduler: scheduler,
     fetchImpl: async () => {
       attempts += 1
-      return responseAt(url, 'Try later', { status: 429, headers: { 'retry-after': '3600' } })
+      return responseAt(url, 'Try later', { status: 503, headers: { 'retry-after': '3600' } })
     },
   })
   const outcome = pending.then(value => ({ value }), error => ({ error }))
@@ -290,7 +297,7 @@ test('a failed error body retains its shard slot until owned disposal settles', 
     requestScheduler: scheduler,
     fetchImpl: async () => {
       attempts += 1
-      const response = responseAt(url, 'Native board', attempts === 1 ? { status: 429, headers: { 'retry-after': '0' } } : {})
+      const response = responseAt(url, 'Native board', attempts === 1 ? { status: 503, headers: { 'retry-after': '0' } } : {})
       if (attempts === 1) {
         response.text = async () => { throw new TypeError('terminated') }
         t.mock.method(response.body, 'cancel', () => {

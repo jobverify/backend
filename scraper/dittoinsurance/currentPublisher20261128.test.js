@@ -19,14 +19,14 @@ test('genuine current Ditto fixture preserves 31 independently captured opening 
  assert.equal(fixture.responses.filter(p=>p.requestedUrl===role).length,2)
 })
 
-test('registered current first-party Ditto publisher retains all 11 native India criteria records with explicit detail and cleanup holds',async()=>{
+test('registered current first-party Ditto publisher reconciles all 11 native India criteria records and complete public inventory',async()=>{
  const io=replay(),jobs=await run(io.options),backend=jobs.find(j=>j.jobId==='backend-developer-python-django-ftzrjl'),advisor=jobs.find(j=>j.jobId==='insurance-advisory-j7nclt')
  assert.equal(jobs.length,11);assert.ok(backend);assert.ok(advisor);assert.match(backend.jobDescription,/Django REST Framework/);assert.match(advisor.jobDescription,/Fluent spoken and written English/)
  assert.equal(backend.country,'India');assert.equal(backend.city,'Bengaluru');assert.equal(backend.postingDate,'2026-11-24')
  assert.equal(advisor.country,'India');assert.equal(advisor.remoteStatus,'Remote');assert.equal(advisor.city,null)
- for(const job of jobs){assert.equal(job.sourceDetailComplete,false);assert.equal(job.nativeCriteriaTextComplete,true);assert.equal(job.sourceRenderedCriteriaComplete,false);assert.equal(job.sourceApplicationQualificationComplete,false);assert.equal(job.sourceScopeComplete,false)}
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true);assert.equal(readInventoryEvidence(jobs).listingComplete,false)
- assert.equal(readSourceObservationEvidence(jobs,'dittoinsurance').observedRecordCount,11)
+ for(const job of jobs){assert.equal(job.sourceDetailComplete,true);assert.equal(job.nativeCriteriaTextComplete,true);assert.equal(job.sourceRenderedCriteriaComplete,false);assert.equal(job.sourceApplicationQualificationComplete,false);assert.equal(job.sourceScopeComplete,true)}
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),false);assert.equal(readInventoryEvidence(jobs).listingComplete,true)
+ assert.equal(readSourceObservationEvidence(jobs,'dittoinsurance'),null)
  assert.equal(io.reads.length,31);assert.equal(io.reads.some(url=>url.includes('zappyhire')),false)
  assert.equal(jobs.nativeCollectionEvidence.roleObservations.length,22);assert.equal(jobs.nativeCollectionEvidence.opening.rows.length,11)
  assert.deepEqual(jobs.nativeCollectionEvidence.opening.rows,jobs.nativeCollectionEvidence.closing.rows)

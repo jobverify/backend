@@ -1,18 +1,13 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createPublishingGapAtsScraper } from '../../scraper-support/utils/publishingGapAts.js'
+import { collectCurrentAbnormal } from './currentCollection20261206.js'
+import { PROVIDER_METADATA } from './metadata.js'
 
-export const PROVIDER_METADATA = {
-  "source": "abnormalsecurity",
-  "companyName": "Abnormal Security",
-  "atsPlatform": "greenhouse",
-  "boardToken": "abnormalsecurity",
-  "companyCareerPage": "https://abnormal.ai/careers/jobs/8016920003?gh_jid=8016920003"
-}
+export { PROVIDER_METADATA }
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-export const run = (options = {}) => createPublishingGapAtsScraper(PROVIDER_METADATA).run(options)
+export const run = (options = {}) => collectCurrentAbnormal(options)
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

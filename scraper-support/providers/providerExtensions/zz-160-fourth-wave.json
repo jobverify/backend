@@ -4,11 +4,23 @@
     "catalogOverride": true,
     "atsPlatform": "keka",
     "sourceScopeComplete": false,
-    "paginationStrategy": "complete-native-board-and-embed-opening-closing-reconciliation",
-    "extractionStrategy": "actual-next-client-employer-binding+native-keka-full-records+all-visible-details+explicit-country-evidence+partial-source-scope",
+    "paginationStrategy": "native-board-and-embed-opening-closing-details-and-final-census",
+    "extractionStrategy": "actual-client-employer-binding+reviewed-native-renderer+full-visible-details+typed-country-or-reviewed-role-workplace",
     "verifiedBrokenJobsCtaUrl": null,
-    "verifiedOn": "2026-10-30",
-    "verifiedSurfaceSummary": "The current registered implementation validates the actual careers route, default client component, NextScript activation, matching native configuration and container before reading the unfiltered Keka inventories and every role detail. Original records, description-owned country evidence and unresolved secondary locations are retained. Missing country evidence and description-versus-structured-location discrepancies keep this a partial recovery with unknown India coverage and lifecycle cleanup disabled."
+    "verifiedOn": "2026-12-06",
+    "verifiedSurfaceSummary": "December 6, 2026: 100 successful public responses verify 14 native Signzy roles and recover 13 full India descriptions. Nine roles have native typed India locations, one has an explicit India description header, and three use labelled geographic inference from exact native Bengaluru, Bangalore/Chennai or Gurgaon workplace headers. Native empty location arrays remain unchanged. Opening and closing own details and the final full board/embed census match. Jr Hunter (133484) has no workplace in its native array or description and remains held; source completion and lifecycle cleanup stay disabled.",
+    "lifecycleCleanupAllowed": false,
+    "inventoryVerification": {
+      "status": "coverage-gap",
+      "surface": "https://signzy.keka.com/careers/api/jobs/default/active",
+      "firstParty": true,
+      "listingComplete": false,
+      "pagesFetched": 100,
+      "reportedTotal": 14,
+      "indiaFacetCount": null,
+      "verifiedAt": "2026-12-06T04:29:47.704Z",
+      "reason": "unresolved-role-country:133484"
+    }
   },
   {
     "source": "kidvento",

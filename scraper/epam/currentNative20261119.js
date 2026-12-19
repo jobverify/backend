@@ -14,6 +14,7 @@ const need=(ok,message)=>{if(!ok)throw fail(message)}
 const one=(rows,label)=>{need(rows.length===1,'Missing or ambiguous '+label);return rows[0]}
 const norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 const sha=value=>createHash('sha256').update(value).digest('hex')
+const originalDiscoveryRenderer={url:'https://careers.epam.com/_next/static/chunks/pages/jobs/%5Bslug%5D-7fdaa81dfe49924f.js',sha256:'de15cb592f37827f806eab5cb9fa0ecaf88263914d741aa81ee24a678e1d5b12'}
 const canonical=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(k=>[k,item[k]])):item)
 function nextModel(html){
  const doc=readNativeDocument(html),root=one(doc.nodes(n=>n.tag==='root'),'native document')
@@ -40,7 +41,8 @@ export function parseCurrentIndex(html){
  const records=props.jobs.jobs
  need(records.length>0&&records.length<=10&&new Set(records.map(r=>r.unique_id)).size===records.length,'Native first discovery cohort absent, excessive or duplicated')
  const controller=one(doc.nodes(n=>n.tag==='script'&&n.attrs.src?.includes('/pages/jobs/')),'current native discovery renderer')
- need(new URL(controller.attrs.src,INDEX).href==='https://careers.epam.com/_next/static/chunks/pages/jobs/%5Bslug%5D-7fdaa81dfe49924f.js','Current native discovery renderer changed')
+ const renderer=selectCurrentEpamProgram(html).discoveryRenderer??originalDiscoveryRenderer
+ need(new URL(controller.attrs.src,INDEX).href===renderer.url,'Current native discovery renderer changed')
  return records.map(r=>({sourceUrl:ownRole(r),title:r.name,nativeRecord:r}))
 }
 function originalDate(raw,label){
@@ -116,12 +118,14 @@ export function parseCurrentRole(html,listing,observedAt){
 }
 export async function runCurrentNative(options={}){
  need(options.maxJobs==null,'Truncated native observations unsupported')
- const controllerURL='https://careers.epam.com/_next/static/chunks/pages/jobs/%5Bslug%5D-7fdaa81dfe49924f.js'
- const reader=createNativeReader(SOURCE,[INDEX,controllerURL],options)
+ const reader=createNativeReader(SOURCE,[INDEX],options)
  try{
   const observedAt=(typeof options.now==='function'?options.now():options.now)??new Date().toISOString()
   const opening=await reader.read(INDEX),listings=parseCurrentIndex(opening.body),openingRecords=listings.map(r=>r.nativeRecord)
   const currentEpamProgram=selectCurrentEpamProgram(opening.body)
+  const renderer=currentEpamProgram.discoveryRenderer??originalDiscoveryRenderer
+  const controllerURL=renderer.url
+  reader.allow(controllerURL)
   const files=[{url:currentEpamProgram.appURL,mime:'application/javascript',sha256:currentEpamProgram.appSha256},...currentEpamProgram.programAndStyleFiles]
   for(const file of files)reader.allow(file.url)
   for(const row of listings)reader.allow(row.sourceUrl)
@@ -129,7 +133,7 @@ export async function runCurrentNative(options={}){
   for(const phase of ['opening','closing']){
    const resources=new Map()
    for(const file of files){const resource=await reader.read(file.url,file.mime==='text/css'?'css':'javascript');need(sha(resource.body)===file.sha256,'Current native program or styling bytes changed');resources.set(file.url,resource.body)}
-   const controller=await reader.read(controllerURL,'javascript');need(sha(controller.body)==='de15cb592f37827f806eab5cb9fa0ecaf88263914d741aa81ee24a678e1d5b12','Current native discovery renderer bytes changed')
+   const controller=await reader.read(controllerURL,'javascript');need(sha(controller.body)===renderer.sha256,'Current native discovery renderer bytes changed')
    const facts=await mapOriginalRoles(listings,async row=>{
     const page=await reader.read(row.sourceUrl),fact=parseCurrentRole(page.body,row,observedAt)
     const verified=await verifyCurrentEpamProgram({html:page.body,sourceUrl:row.sourceUrl,nativeRecord:row.nativeRecord,read:async url=>{need(resources.has(url),'Unbound native resource');return resources.get(url)}})

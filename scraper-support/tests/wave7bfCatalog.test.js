@@ -77,9 +77,9 @@ test('Mobileum local catalog captures the verified first-party careers iframe an
   assert.equal(provider.recruitPageUrl, 'https://mobileum-node.my.salesforce-sites.com/Recruit/')
   assert.equal(provider.atsPlatform, 'salesforce-applicant-portal')
   assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-plus-salesforce-vacancies-table')
-  assert.equal(provider.verifiedPublicJobCount, 0)
+  assert.equal(provider.verifiedPublicJobCount, 3)
   assert.match(provider.verifiedSurfaceSummary, /Current Vacancies/i)
-  assert.match(provider.verifiedSurfaceSummary, /Seattle/i)
+  assert.match(provider.verifiedSurfaceSummary, /Bengaluru/i)
 
   assertCatalogMatchesBacklogRow({
     provider,

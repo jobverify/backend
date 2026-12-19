@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import {runCurrentAusweg} from './currentPublic20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -209,7 +210,9 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
 })
 
 export const createAuswegInfoControlsScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText, now: overrideNow } = {}) {
+  async run(options = {}) {
+    if(options.fetchImpl || !options.fetchText)return runCurrentAusweg({...options,now:options.now??now})
+    const {fetchText = defaultFetchText,now:overrideNow}=options
     const careersHtml = await fetchText(CAREERS_URL)
 
     return extractPublicListings(careersHtml).map((job) => ({

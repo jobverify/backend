@@ -304,6 +304,38 @@ export function recruitmentBoard(value) {
   return null
 }
 
+// A script can declare a supported embedded board, but its URL is never an
+// HTML navigation target. Other renderer dependencies stay with their reader.
+const activeRecruitmentEmbed = url => {
+  if (url.hash) return false
+  const board = recruitmentBoard(url.href)
+  if (board?.kind === 'keka') return board.mode === 'script'
+  if (board?.kind === 'ashby') return url.hostname === 'jobs.ashbyhq.com'
+    && url.pathname === `/${encodeURIComponent(board.token)}/embed`
+    && (!url.search || [...url.searchParams].length === 1 && url.searchParams.get('version') === '2')
+  return board?.kind === 'greenhouse' && url.pathname === '/embed/job_board/js'
+    && url.searchParams.getAll('for').length === 1
+    && [...url.searchParams.keys()].every(key => key === 'for')
+}
+
+const airtableHost = url => /^(?:www\.)?airtable\.com$/i.test(url.hostname)
+const hostedPublicForm = url => airtableHost(url)
+  && /^\/(?:embed\/)?(?:app[A-Za-z0-9]{14}\/)?shr[A-Za-z0-9]{14}\/?$/.test(url.pathname)
+
+const nonRecruitmentVendorPage = (url, officialEmployer = false) => {
+  // A shared form grants access to that form, not to the hosting vendor's
+  // own careers or marketing site. Airtable can still be the actual employer.
+  if (airtableHost(url)) return !officialEmployer && !hostedPublicForm(url)
+  const domain = vendor.exec(url.hostname)?.[0].replace(/^\./, '')
+  if (!domain) return false
+  if (/\/(?:dashboard|settings|login|sign-in|signin|my-profile)(?:\/|$)/i.test(url.pathname)
+    && !/\/(?:jobs?|requisitions?)\/[^/]+/i.test(url.pathname)) return true
+  // Vendor home, attribution and product links do not declare an employer's
+  // inventory, even when their label says "career site by".
+  return (url.hostname === domain || url.hostname === 'www.' + domain)
+    && !career.test(url.pathname) && !recruitmentNavigation.test(url.pathname)
+}
+
 export function recruitmentIndiaFacet(payload, { allowPublishedCountryFacets = false } = {}) {
   const matches = new Map()
   const visit = (node, depth = 0) => {
@@ -403,7 +435,7 @@ export function createVerifiedRecruitmentScraper(config) {
     const signal = AbortSignal.any([...(options.signal ? [options.signal] : []), AbortSignal.timeout(sourceTimeoutMs)])
     const now = options.now ? options.now() : new Date().toISOString()
     requireValue(Number.isFinite(Date.parse(now)), 'Invalid observation time')
-    const hosts = [...new Set([root, homepage].filter(url => url && !vendor.test(url.hostname)).map(url => url.hostname.replace(/^www\./, '')))]
+    const hosts = [...new Set([root, homepage].filter(url => url && !vendor.test(url.hostname) && !hostedPublicForm(url)).map(url => url.hostname.replace(/^www\./, '')))]
     const official = url => hosts.some(host => url.hostname === host || url.hostname.endsWith('.' + host))
     const grants = [], receipts = [], failures = [], failureCauses = [], jobs = [], seenJobs = new Set(), boards = new Map(), queue = []
     const identifiedCompanyHosts = new Set()
@@ -448,6 +480,19 @@ export function createVerifiedRecruitmentScraper(config) {
     let aggregateBytes = 0
     const cache = new Map()
     const workdayHttpFailures = new WeakSet()
+    const stoppedPublicOrigins = new Map()
+    const stopPublicOrigin = (requested, final, status, accessChallenge = false) => {
+      const error = Object.assign(new Error('Recruitment ' + (accessChallenge ? 'access challenge HTTP ' : 'HTTP ') + status), {
+        status, code: accessChallenge ? 'RECRUITMENT_ACCESS_CHALLENGE' : 'RECRUITMENT_HTTP_ERROR',
+        ...(accessChallenge ? { accessChallenge: true } : {}), requestUrl: diagnosticUrl(requested.href),
+      })
+      for (const target of [final || requested]) if (!stoppedPublicOrigins.has(target.origin)) {
+        stoppedPublicOrigins.set(target.origin, error)
+        observed.stoppedPublicOrigins ||= []
+        observed.stoppedPublicOrigins.push({ origin: target.origin, status, accessChallenge, requestUrl: error.requestUrl })
+      }
+      return error
+    }
     const permit = (value, methods = ['GET']) => {
       const url = https(value); requireValue(url, 'Invalid delegated recruitment URL')
       const prefix = pathKey(url)
@@ -464,19 +509,25 @@ export function createVerifiedRecruitmentScraper(config) {
       requireValue(url && allowed(url, method), 'Unbound recruitment request refused')
       const rawWorkday = jsonFormat && /(?:^|\.)myworkday(?:jobs|site)\.com$/i.test(url.hostname)
         && /^\/wday\/cxs\//.test(url.pathname) && !(format === 'json' && options.fetchJson)
+      if (!rawWorkday && stoppedPublicOrigins.has(url.origin)) {
+        const previous = stoppedPublicOrigins.get(url.origin)
+        throw Object.assign(new Error('Recruitment public origin already stopped after HTTP ' + previous.status, { cause: previous }), {
+          status: previous.status, code: 'RECRUITMENT_ORIGIN_STOPPED', requestUrl: diagnosticUrl(url.href),
+          ...(previous.accessChallenge ? { accessChallenge: true } : {}),
+        })
+      }
       const key = method + ':' + url.href + ':' + (init.body || '')
       if (method === 'GET' && init.cache !== 'no-store' && cache.has(key)) return cache.get(key)
       const attemptRead = async workdayAttempt => {
         if (rawWorkday) {
           requireValue(observed.requestCount < maxRequests, 'Recruitment request budget reached')
-          observed.requestCount++
         } else requireValue(++observed.requestCount <= maxRequests, 'Recruitment request budget reached')
         requireValue(format !== 'json-text' || !options.fetchJson || options.fetchImpl,
           'Original native JSON requires raw response text; a parsed JSON hook cannot supply it')
         const wait=requestIntervalMs-(Date.now()-(lastRequest.get(url.origin)||0))
         if(wait>0)await delay(wait,undefined,{signal})
         if (!rawWorkday) lastRequest.set(url.origin,Date.now())
-        let response, workdayHttpFailure
+        let response, workdayHttpFailure, publicHttpFailure
         if (!jsonFormat && options.fetchPage) {
           const page = await waitForRead(() => options.fetchPage(url.href, { signal }), signal)
           response = { ...page, contentType: page.contentType || 'text/html', body: page.html }
@@ -489,16 +540,32 @@ export function createVerifiedRecruitmentScraper(config) {
           }) : null
           const ownership = rawWorkday ? createWorkdayReadOwnership(release) : null
           try {
+          if (rawWorkday) workdayRequestScheduler.throwIfOriginStopped(url.href)
           if (rawWorkday) lastRequest.set(url.origin, Date.now())
           const timeout = AbortSignal.any([signal, AbortSignal.timeout(15000)])
-          const raw = await waitForRead(() => (options.fetchImpl || globalThis.fetch)(url.href, { ...init, method,
-            redirect: jsonFormat ? 'error' : 'follow', credentials: 'omit', signal: timeout,
-            headers: { Accept: jsonFormat ? 'application/json' : 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; Jobverify careers inventory check)', ...init.headers } }),
+          const raw = await waitForRead(() => {
+            if (rawWorkday) {
+              workdayRequestScheduler.throwIfOriginStopped(url.href)
+              requireValue(observed.requestCount < maxRequests, 'Recruitment request budget reached')
+              observed.requestCount++
+            }
+            return (options.fetchImpl || globalThis.fetch)(url.href, { ...init, method,
+            // Once an origin has stopped, an automatic redirect could revisit
+            // it before this reader can inspect the destination. Preserve the
+            // redirect response as unresolved instead of following it blindly.
+            redirect: jsonFormat ? 'error' : stoppedPublicOrigins.size ? 'manual' : 'follow', credentials: 'omit', signal: timeout,
+            headers: { Accept: jsonFormat ? 'application/json' : 'text/html', 'User-Agent': 'Mozilla/5.0 (compatible; Jobverify careers inventory check)', ...init.headers } }) },
           timeout, (late, reason) => rawWorkday ? disposeResponseBody(late, { reason, bestEffort: true })
             : late?.body?.cancel(reason), ownership)
           let reader, bodyFailure, disposalFailure, rawBody, bodyComplete = false, byteLimitFailure = false, accessChallenge = false, retryAfter
           const chunks = []; let bytes = 0
           const bodyHash = rawWorkday ? createHash('sha256') : null
+          if (!rawWorkday) {
+            accessChallenge = isHttpAccessChallenge(raw)
+            if ([401, 403, 429, 451].includes(raw.status) || accessChallenge) {
+              publicHttpFailure = stopPublicOrigin(url, https(raw.url), raw.status, accessChallenge)
+            }
+          }
           try {
             if (rawWorkday) {
               const final = https(raw.url)
@@ -508,19 +575,23 @@ export function createVerifiedRecruitmentScraper(config) {
               retryAfter = raw.headers.get('retry-after')
               if (raw.status !== 200 || accessChallenge) {
                 workdayHttpFailure = Object.assign(new Error('Recruitment HTTP ' + raw.status), {
-                  status: raw.status, code: 'RECRUITMENT_HTTP_ERROR',
+                  status: raw.status, code: 'RECRUITMENT_HTTP_ERROR', requestUrl: url.href, responseUrl: raw.url,
                   ...(accessChallenge ? { accessChallenge: true } : {}),
                 })
                 workdayHttpFailures.add(workdayHttpFailure)
               }
               if (accessChallenge) {
                 workdayHttpFailure.message = 'Recruitment Workday access challenge HTTP ' + raw.status
+                workdayRequestScheduler.recordAccessFailure(url.href, workdayHttpFailure)
                 throw workdayHttpFailure
               }
               if (raw.status === 429 || raw.status === 503) {
                 const serverDelay = parseRetryAfterHeader(retryAfter)
                 workdayRequestScheduler.recordRateLimit(url.href, Math.max(1000 * (2 ** (workdayAttempt - 1)),
                   serverDelay ?? (raw.status === 429 ? 5000 : 0)))
+              }
+              if ([401, 403, 406, 407, 429, 451].includes(raw.status)) {
+                workdayRequestScheduler.recordAccessFailure(url.href, workdayHttpFailure)
               }
             }
             if (Number(raw.headers.get('content-length')) > 4e6) byteLimitFailure = true
@@ -544,6 +615,7 @@ export function createVerifiedRecruitmentScraper(config) {
                 })
                 workdayHttpFailure.accessChallenge = true
                 workdayHttpFailures.add(workdayHttpFailure)
+                workdayRequestScheduler.recordAccessFailure(url.href, workdayHttpFailure)
                 throw workdayHttpFailure
               }
               if ((raw.status !== 200 || /^\s*</.test(rawBody))
@@ -555,7 +627,16 @@ export function createVerifiedRecruitmentScraper(config) {
               }
             }
           } catch (error) {
-            if (!rawWorkday) throw error
+            if (!rawWorkday) {
+              if (publicHttpFailure) {
+                publicHttpFailure.cause = error
+                receipts.push({ requestedURL: url.href, finalURL: raw.url, status: raw.status, format,
+                  bodyBytes: bytes, bodySHA256: sha(Buffer.concat(chunks)), bodyComplete: false,
+                  ...(accessChallenge ? { accessChallenge: true } : {}),
+                })
+              }
+              throw publicHttpFailure || error
+            }
             bodyFailure = error
           } finally {
             if (rawWorkday) {
@@ -583,12 +664,16 @@ export function createVerifiedRecruitmentScraper(config) {
           if (disposalFailure) throw disposalFailure.error
           signal.throwIfAborted()
           if (bodyFailure) throw byteLimitFailure ? bodyFailure : workdayHttpFailure || bodyFailure
-          response = { status: raw.status, url: raw.url, contentType: raw.headers.get('content-type') || '', body: rawBody ?? Buffer.concat(chunks).toString('utf8') }
+          response = { status: raw.status, url: raw.url, contentType: raw.headers.get('content-type') || '',
+            ...(accessChallenge ? { accessChallenge: true } : {}), body: rawBody ?? Buffer.concat(chunks).toString('utf8') }
           } finally { ownership?.finish() }
         }
         signal.throwIfAborted()
         const final = https(response.url)
         const body = response.body
+        if (!rawWorkday && ([401, 403, 429, 451].includes(response.status) || response.accessChallenge)) {
+          publicHttpFailure ||= stopPublicOrigin(url, final, response.status, response.accessChallenge === true)
+        }
         requireValue(typeof body === 'string' && Buffer.byteLength(body) <= 4e6, 'Missing or oversized recruitment body')
         if (final && !allowed(final, method) && config.allowVerifiedCorporateRedirects && format === 'page' && method === 'GET'
           && official(url) && ([root, homepage].some(entry => entry && samePage(entry, url))
@@ -650,10 +735,21 @@ export function createVerifiedRecruitmentScraper(config) {
         requireValue(final && allowed(final, method), 'Recruitment redirect changed authority')
         requireValue(!jsonFormat || final.href === url.href, 'Native API changed response identity')
         if (!rawWorkday) {
+          if (!jsonFormat && /(?:text\/html|application\/xhtml\+xml)/i.test(response.contentType)) {
+            const document = readNativeDocument(normalizeNativeAttributeBoundaries(body))
+            const heads = document.nodes(node => node.tag === 'head')
+            const challenged = heads.length === 1 && document.nodes(node => node.tag === 'title', heads[0])
+              .some(node => /^(?:just a moment[.!…]*|access denied|attention required!?|robot check|radware captcha page|forbidden access)(?:\s*\|\s*cloudflare)?$/i
+                .test(decodeNativeEntities(node.raw || '').trim()))
+            if (challenged) publicHttpFailure = stopPublicOrigin(url, final, response.status, true)
+          }
           aggregateBytes += Buffer.byteLength(body); requireValue(aggregateBytes <= 24e6, 'Recruitment aggregate byte budget reached')
           receipts.push({ requestedURL: url.href, finalURL: final.href, status: response.status, format,
-            bodyBytes: Buffer.byteLength(body), bodySHA256: sha(body) })
+            bodyBytes: Buffer.byteLength(body), bodySHA256: sha(body),
+            ...(publicHttpFailure?.accessChallenge ? { accessChallenge: true } : {}),
+          })
         }
+        if (publicHttpFailure) throw publicHttpFailure
         if (response.status !== 200) throw workdayHttpFailure || Object.assign(new Error('Recruitment HTTP ' + response.status), {
           status: response.status, code: 'RECRUITMENT_HTTP_ERROR',
         })
@@ -679,13 +775,17 @@ export function createVerifiedRecruitmentScraper(config) {
           try { return await attemptRead(attempt) }
           catch (error) {
             signal.throwIfAborted()
-            if (!(rawWorkday && workdayHttpFailures.has(error) && !error.accessChallenge
+            if (!(rawWorkday && workdayHttpFailures.has(error) && !error.accessChallenge && !error.abortRetries
               && [429, 503].includes(error.status) && attempt < 3 && observed.requestCount < maxRequests)) throw error
           }
         }
       })().catch(error => {
         signal.throwIfAborted()
         const bounded = diagnosticError(error)
+        if (!rawWorkday && ([401, 403, 429, 451].includes(bounded.status) || bounded.accessChallenge)
+          && !receipts.some(receipt => receipt.requestedURL === url.href)) {
+          stopPublicOrigin(url, null, bounded.status, bounded.accessChallenge === true)
+        }
         bounded.requestUrl = diagnosticUrl(url.href)
         throw bounded
       })
@@ -761,6 +861,7 @@ export function createVerifiedRecruitmentScraper(config) {
     }
     const bind = (value, officialURL, declaredExternal = false, bindingMethod = 'runtime-current-careers-link', publisherDeclaration = null) => {
       const url = https(value); if (!url) return
+      if (asset.test(url.pathname) || nonRecruitmentVendorPage(url, official(url))) return
       const bindingPage = https(officialURL)
       if (declaredExternal && bindingMethod === 'runtime-current-careers-link'
         && /^[a-z\d-]+\.breezy\.hr$/i.test(url.hostname) && url.pathname === '/' && !url.search && !url.hash
@@ -1082,10 +1183,15 @@ export function createVerifiedRecruitmentScraper(config) {
       links.push(...activeIframeDeclarations(activeHTML))
       links.push(...activeRecruitmentNavigationDeclarations(activeHTML))
       links.push(...doc.nodes(node => node.tag === 'script' && node.attrs.src && !Object.hasOwn(node.attrs, 'nomodule')
-        && /^(?:|module|(?:text|application)\/javascript)$/i.test(node.attrs.type || '')).map(node => ({ href: node.attrs.src, label: /\/embed/.test(node.attrs.src) ? 'careers embed' : '' })))
+        && /^(?:|module|(?:text|application)\/javascript)$/i.test(node.attrs.type || '')).map(node => ({ href: node.attrs.src, label: 'careers embed', carrier: 'script' })))
       for (const link of links) {
         let target; try { target = https(new URL(link.href, pageURL).href) } catch { continue }
         if (!target) continue
+        if (link.carrier === 'script') {
+          if (canDelegate && activeRecruitmentEmbed(target)) bind(target.href, page.url, true)
+          continue
+        }
+        if (asset.test(target.pathname) || nonRecruitmentVendorPage(target, official(target))) continue
         const context = link.label + ' ' + target.pathname + (config.allowDeclaredExternalCareersPages ? ' ' + target.hostname : '')
         const languageView = config.discoverRecruitmentLinks && corporatePage && !companyIdentified && official(target) && /^(?:English|EN(?:-[A-Z]{2})?)$/i.test(link.label.trim())
         const nativeRole = !corporatePage && allowed(target) && /^\/(?:p\/[^/]+|jobs\/\d+|job\/[^/]+)/i.test(target.pathname)
@@ -1377,17 +1483,27 @@ export function createVerifiedRecruitmentScraper(config) {
           requireValue(collection?.name === account.name && Array.isArray(collection.jobs)
             && !collection.error && collection.success !== false && collection.ok !== false, 'Invalid Workable public collection')
           observed.nativeInventoryReads.push({ kind: board.kind, surface: board.url, reportedTotal: collection.jobs.length })
-          const ids = new Map(); let inspected = 0
+          const postings = new Map(); let inspected = 0
           for (const row of collection.jobs) {
             requireValue(row && /^[A-Z0-9]{6,32}$/.test(row.shortcode || '') && text(row.title), 'Invalid Workable posting identity')
-            if (ids.has(row.shortcode)) {
-              requireValue(ids.get(row.shortcode) === row.title, 'Contradictory Workable posting identity'); continue
-            }
-            ids.set(row.shortcode, row.title); observed.nativeRecords++
+            const rows = postings.get(row.shortcode)
+            if (rows) {
+              requireValue(rows[0].title === row.title, 'Contradictory Workable posting identity')
+              rows.push(row)
+            } else postings.set(row.shortcode, [row])
+          }
+          // The widget repeats a posting for each location. Combine its country
+          // signals before selecting India details, independent of row order.
+          for (const rows of postings.values()) {
+            const row = rows[0]
+            observed.nativeRecords++
             observeNative({ scope: 'workable:' + board.token, id: row.shortcode, title: row.title, url: row.url })
-            const declaredCountries = asArray(row.locations).map(location => country(location?.countryCode || location?.country)).filter(Boolean)
-            if (!declaredCountries.length && country(row.country)) declaredCountries.push(country(row.country))
-            if (declaredCountries.length && !declaredCountries.includes('India')) continue
+            const declaredCountries = rows.flatMap(entry => {
+              const locations = asArray(entry.locations)
+              return locations.length ? locations.map(location => country(location?.countryCode || location?.country)) : [country(entry.country)]
+            })
+            // An unresolved location still needs its own native detail checked.
+            if (declaredCountries.every(value => value && value !== 'India')) continue
             if (inspected >= maxDetails || observed.requestCount >= maxRequests) { observed.unresolved.push('native-detail-budget-reached'); continue }
             inspected++
             const detail = await readJson(detailsURL + '/' + row.shortcode)

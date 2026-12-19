@@ -8,6 +8,9 @@ export const KARBONN_CATALOG = {
   companyName: 'Karbonn',
   officialBrandName: 'karbonn',
   adapter: 'script',
+  // The reviewed current reader owns its publication and rejection evidence.
+  // This does not assert complete employer or company inventory coverage.
+  authoritativeCurrentPublication: true,
   modulePath: path.join(currentDir, 'script.js'),
   companyCareerPage: 'https://karbonn.in/?page_id=944',
   homepageUrl: 'https://www.karbonnmobiles.com/',

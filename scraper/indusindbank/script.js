@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { INDUSIND_BANK_CATALOG } from './catalog.js'
+import {runCurrentPublic} from './currentPublic20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -337,7 +338,7 @@ export const mapListingRecordToJob = (
   }
 }
 
-export const createIndusIndBankScraper = ({
+export const createLegacyIndusIndBankScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run({ fetchPage = defaultFetchPage, fetchJson = defaultFetchJson } = {}) {
@@ -418,6 +419,14 @@ export const createIndusIndBankScraper = ({
   },
 })
 
+// Historical explicit metadata callbacks retain their old test/consumer contract.
+// Default and original-Response acquisition use the current held-observation path.
+export const createIndusIndBankScraper = (options = {}) => ({run(runOptions = {}) {
+  const started = performance.now()
+  const current = {...options, ...runOptions}
+  if (!current.fetchImpl && (current.fetchPage || current.fetchJson)) return createLegacyIndusIndBankScraper(current).run(current)
+  return runCurrentPublic(current, started)
+}})
 export const run = async (options = {}) => createIndusIndBankScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -91,5 +91,7 @@ test('run reads current native archive, authoritative API and all full details b
  assert.equal(source.buildSearchUrl(),source.JOBS_API_URL);assert.equal(calls.filter(u=>u===source.JOBS_API_URL).length,2)
  assert.equal(jobs.length,22);assert.equal(readSourceObservationEvidence(jobs,'ammachilabs').observedVacancyCount,23)
  assert.equal(reports[0].scopeGapRecords[0].jobId,'26893');assert.match(reports[0].scopeGapRecords[0].nativeEmployerName,/CWEGE/)
- assert.ok(jobs.every(j=>j.source==='ammachilabs'&&j.requisitionId===null&&j.country===null&&j.sourceDetailComplete))
+ assert.ok(jobs.every(j=>j.source==='ammachilabs'&&j.requisitionId===null&&j.sourceDetailComplete))
+ assert.deepEqual(jobs.filter(j=>j.country==='India').map(j=>j.jobId),['58601','32465','27488'])
+ assert.equal(jobs.filter(j=>j.country===null).length,19)
 })

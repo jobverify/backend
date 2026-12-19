@@ -11,7 +11,7 @@ for (const packet of fixture.packets) assert.equal(createHash('sha256').update(p
 const SEARCH = 'https://public.zwayam.com/jobs/search'
 const DETAIL = 'https://public.zwayam.com/jobs-service/v1/jobs/careersite'
 const template = JSON.parse(fixture.packets.find(packet => packet.url === SEARCH).body)
-const replay = async ({ removeAtClosing = false, closingUnavailable = false, changeClosingDisplay = false } = {}) => {
+const replay = async ({ removeAtClosing = false, closingUnavailable = false, changeClosingDisplay = false, changeClosingManagement = false } = {}) => {
   let searches = 0
   return createPersistentScraper({ requestIntervalMs: 0,
     fetchTextImpl: async url => {
@@ -24,7 +24,8 @@ const replay = async ({ removeAtClosing = false, closingUnavailable = false, cha
         const closing = searches++ > 0
         if (closing && closingUnavailable) throw Object.assign(new Error('HTTP 503 closing unavailable'), { status: 503 })
         const rows = structuredClone(closing && removeAtClosing ? fixture.rows.slice(1) : fixture.rows)
-        if (closing && changeClosingDisplay) rows[0].locationDisplayForManageJobs = 'Unbound closing office'
+        if (closing && changeClosingDisplay) rows[0].location = 'Unbound closing office'
+        if (closing && changeClosingManagement) rows[0].locationDisplayForManageJobs = 'Unbound administration text'
         const payload = structuredClone(template)
         Object.assign(payload.data, { data: rows.map(row => ({ _source: row })), totalCount: rows.length, hasMoreData: false })
         // Both actual native text1 facets say India; the second role's own
@@ -77,4 +78,12 @@ test('a changed supplied closing display location cannot retain an earlier Persi
   const jobs = await replay({ changeClosingDisplay: true })
   assert.equal(jobs.length, 0)
   assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+})
+
+test('unused closing management text does not invalidate an unchanged public Persistent role', async () => {
+  const jobs = await replay({ changeClosingManagement: true })
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].sourceNativeInventory.closingStable, true)
+  assert.equal(jobs[0].sourceNativeInventory.droppedStaleClosingRows, 0)
+  assert.notEqual(jobs[0].sourceNativeListing.locationDisplayForManageJobs, 'Unbound administration text')
 })

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import {createBoundDarwinboxScraper} from '../birlanu/currentNative.js'
+import {collectCurrentBukuwarung} from './currentKula20261218.js'
 import { fileURLToPath } from 'node:url'
 
 import { BOOKUWARUNG_CATALOG } from './catalog.js'
@@ -158,7 +159,11 @@ export const hasBlockedDarwinboxListingApiSignal = ({ status, body } = {}) => {
     && normalized.includes('cloudflare ray id')
 }
 
-export const createBukuwarungScraper = (defaults={}) => createBoundDarwinboxScraper({source:SOURCE,companyName:COMPANY,employerNames:['BukuWarung','PT Buku Usaha Digital'],officialUrl:OFFICIAL_CAREERS_URL,handoffUrl:OFFICIAL_DARWINBOX_HANDOFF_URL,handoffLabel:'See Open Positions',origin:'https://bukuwarung.darwinbox.com',companySignal:'Start your journey with BukuWarung',title:/Work Smart.*BukuWarung/i},defaults)
+export const createBukuwarungScraper = (defaults={}) => {
+ const legacy=createBoundDarwinboxScraper({source:SOURCE,companyName:COMPANY,employerNames:['BukuWarung','PT Buku Usaha Digital'],officialUrl:OFFICIAL_CAREERS_URL,handoffUrl:OFFICIAL_DARWINBOX_HANDOFF_URL,handoffLabel:'See Open Positions',origin:'https://bukuwarung.darwinbox.com',companySignal:'Start your journey with BukuWarung',title:/Work Smart.*BukuWarung/i},defaults)
+ const collect=options=>collectCurrentBukuwarung({...defaults,...options},legacy)
+ return{collect,run:async options=>(await collect(options)).jobs}
+}
 
 export const run = async (options = {}) => createBukuwarungScraper().run(options)
 

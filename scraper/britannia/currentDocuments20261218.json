@@ -1,0 +1,112 @@
+{
+  "https://hiringsolutions.blob.core.windows.net/attachments/499c18a0-aec3-4175-bced-ee47d91c4614/JD-JDforHROfficer-(Welfare)-24092026094156.doc": {
+    "jobId": "908c02fa-6a77-42d9-a7d5-72ef088a5e0a",
+    "jobCode": "BI-91440",
+    "nativeTitle": "HR OFFICER",
+    "kind": "reviewed-ooxml-altchunk-html",
+    "bodyBytes": 6646,
+    "bodySHA256": "7e85589766fe24616ec6b793fffe612ab65c6b6f4dcd1e4a21883d8c83627d4c",
+    "allowedContentTypes": [
+      "application/octet-stream"
+    ],
+    "parts": [
+      {
+        "name": "[Content_Types].xml",
+        "bytes": 465,
+        "sha256": "e2cd9e4030bea9e6f99e8de669c3a7b9c87a2be4b0664d7e5b585644982e40dd"
+      },
+      {
+        "name": "_rels/",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "_rels/.rels",
+        "bytes": 330,
+        "sha256": "a22c020bccad7c87ca031621e263c8f5a34bfb7cc9c498fdd10c62d07c1e5b9d"
+      },
+      {
+        "name": "word/",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "word/document.xml",
+        "bytes": 2056,
+        "sha256": "7917a378466d92a4f199caa94f198fd0ce2fb5340f350c978b4fc1c30b5b7f45"
+      },
+      {
+        "name": "word/afchunk.mht",
+        "bytes": 2633,
+        "sha256": "68857d2460cf695bb95100074deeaf15da3f58a36b0d1eadd0b5d9b752798903"
+      },
+      {
+        "name": "word/_rels/",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "word/_rels/document.xml.rels",
+        "bytes": 306,
+        "sha256": "d93c2af52901a748459397e77cf9fbf60b78fbce09e40fa2dab6d7f75634abbb"
+      }
+    ],
+    "htmlSHA256": "e15194bd4dc5c7f024030f3251eef3fcc4571d3ddbc26fcba7af1fc923c5db4f",
+    "textSHA256": "2f4d03bd341a4df4af41d8a9efed64372f1e3889cfe404ca63a4326617777308"
+  },
+  "https://hiringsolutions.blob.core.windows.net/attachments/18803d2b-31ae-4cdb-bf6e-57ae0420b0be/JD-QualityExecutive-05042025035515.doc": {
+    "jobId": "991519f1-f817-4703-a6d1-0a72139588f1",
+    "jobCode": "BI-80008",
+    "nativeTitle": "Officer Trainee quality",
+    "kind": "reviewed-ooxml-altchunk-html",
+    "bodyBytes": 8005,
+    "bodySHA256": "afc5af5026a6bb5d4854278798edb33a79edf2762685f145e4fb975501454bae",
+    "allowedContentTypes": [
+      "application/octet-stream"
+    ],
+    "parts": [
+      {
+        "name": "[Content_Types].xml",
+        "bytes": 465,
+        "sha256": "e2cd9e4030bea9e6f99e8de669c3a7b9c87a2be4b0664d7e5b585644982e40dd"
+      },
+      {
+        "name": "_rels/",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "_rels/.rels",
+        "bytes": 330,
+        "sha256": "a22c020bccad7c87ca031621e263c8f5a34bfb7cc9c498fdd10c62d07c1e5b9d"
+      },
+      {
+        "name": "word/",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "word/document.xml",
+        "bytes": 2056,
+        "sha256": "7917a378466d92a4f199caa94f198fd0ce2fb5340f350c978b4fc1c30b5b7f45"
+      },
+      {
+        "name": "word/afchunk.mht",
+        "bytes": 3992,
+        "sha256": "ae405cc0e5cdf26c08ba3fcde86c1048eb42735988f96319213818286cad9618"
+      },
+      {
+        "name": "word/_rels/",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "word/_rels/document.xml.rels",
+        "bytes": 306,
+        "sha256": "d93c2af52901a748459397e77cf9fbf60b78fbce09e40fa2dab6d7f75634abbb"
+      }
+    ],
+    "htmlSHA256": "f5818af96ac8a562bd16b75e9dc11f2d9842e47203e6541f605ddbd41ca11dc2",
+    "textSHA256": "e5face9cb68c1df8dcff06c22f79bbf5ee02466113489440365f81c0318b4e64"
+  }
+}

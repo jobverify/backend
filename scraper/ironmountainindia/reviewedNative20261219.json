@@ -1,0 +1,493 @@
+{
+  "source": "ironmountainindia",
+  "reviewedAt": "2026-12-19",
+  "corporateURL": "https://www.ironmountain.com/about-us",
+  "boardURL": "https://ironmountain.jobs/",
+  "jobsURL": "https://ironmountain.jobs/jobs/",
+  "wholeCriticalClients": [
+    {
+      "url": "https://ironmountain.jobs/_nuxt/DXutaOiE.js",
+      "bytes": 88052,
+      "sha256": "12faa5b8c68151585e2e62597eb7f2c6b3059f2da7326dc61813ae2ac357e99e",
+      "inspection": "programme-0004-index.json"
+    },
+    {
+      "url": "https://ironmountain.jobs/_nuxt/Dqn0baDs.js",
+      "bytes": 37928,
+      "sha256": "186ed8a9eb1561457d283886b609c16c13cf06b607db3e4db0bac967fc61d278",
+      "inspection": "programme-0005-index.json"
+    },
+    {
+      "url": "https://ironmountain.jobs/_nuxt/CE1jpcZx.js",
+      "bytes": 2699,
+      "sha256": "736dd52ce25f7ffae4862b15b98dcc72aace0a07c77c0676d28222b71adf51f3",
+      "inspection": "programme-0006-index.json"
+    },
+    {
+      "url": "https://ironmountain.jobs/_nuxt/B-4Mh2Fk.js",
+      "bytes": 5305,
+      "sha256": "40f7f41bdb0adf70766a48b55053da5b085b984ea39fe9f93731591cc0c5b415",
+      "inspection": "programme-0007-index.json"
+    },
+    {
+      "url": "https://ironmountain.jobs/_nuxt/Dbf7PaU6.js",
+      "bytes": 77137,
+      "sha256": "58d8fdba156a6a9e73cfe7a7c47849299d21b0722d694c118d2a3571c86445c4",
+      "inspection": "programme-0012-index.json"
+    }
+  ],
+  "publicRequestConfiguration": {
+    "url": "https://ironmountain.jobs/",
+    "scriptStart": 29118,
+    "scriptEnd": 33810,
+    "scriptSHA256": "a4562ce2eca7702fc527d98c4fc50bd2efb5bd80c4265f6439a32099f7082a50",
+    "public": {
+      "filters": [
+        {
+          "key": "jobcategory",
+          "name": "jobcategory",
+          "display": "Job Category",
+          "solr_queries": {
+            "FR Iron Mountain": "buid:(\"17170\" OR \"17169\" OR \"17168\") AND (country:(\"FR\" OR \"France\") OR state:(\"Quebec\"))",
+            "Transportation Administration Jobs": "text:(\"Category: Transportation Administration\" OR \"Category: gja_Transportation Administration\")",
+            "Technology Jobs": "text:(\"Category: Technology\" OR \"Category: gja_Technology\")",
+            "Strategy Jobs": "text:(\"Category: Strategy\" OR \"Category: gja_Strategy\")",
+            "Sales Operations Group Jobs": "text:(\"Category: Sales Operations Group\" OR \"Category: gja_Sales Operations Group\")",
+            "Risk Management Jobs": "text:(\"Category: Risk Management\" OR \"Category: gja_Risk Management\")",
+            "General Management Jobs": "text:(\"Category: General Management\" OR \"Category: gja_General Management\")",
+            "Customer Support Jobs": "text:(\"Category: Customer Support\" OR \"Category: gja_Customer Support\")",
+            "Corporate Affairs Jobs": "text:(\"Category: Corporate Affairs\" OR \"Category: gja_Corporate Affairs\")",
+            "Administrative Services Jobs": "text:(\"Category: Administrative Services\" OR \"Category: gja_Administrative Services\")",
+            "Portuguese Default": "country:(\"Brazil\" OR \"BRA\")",
+            "Polish Default": "country:(\"Poland\")",
+            "Spanish Default": "country:(\"Spain\" OR \"Argentina\" OR \"Chile\" OR \"Colombia\" OR \"Mexico\" OR \"Peru\")",
+            "French Default": "country:(\"France\") OR state:(\"Quebec\")",
+            "German Default": "country:(\"Germany\" OR \"Austria\")",
+            "Data Center Jobs": "title:(\"Data Center\")",
+            "Crozier": "text:(\"Crozier\")",
+            "Clutter": "text:(\"Clutter\")",
+            "MakeSpace": "text:(\"#makespace\")",
+            "Work From Home (Virtual)": "text:\"Work From Home (Virtual) Yes\"",
+            "Work From Home (Virtual) - No": "text:\"Work From Home (Virtual) No\"",
+            "Part-Time": "text:\"Type Part-Time\"",
+            "Full-Time": "text:\"Type Full-Time\"",
+            "Iron Mountain French Canadian": "buid:17171",
+            "Iron Mountain Canada": "country:(\"CAN\")",
+            "Transportation Jobs": "text:\"Category: Transportation\" OR \"Category: gja_Transportation\"",
+            "Security Jobs": "text:(\"Category Security\")",
+            "Sales Jobs": "text:(\"Category: Sales\" OR \"Category: gja_Sales\")",
+            "Recruiting Jobs": "text:(\"Category Recruiting\")",
+            "Real Estate & Facilities Jobs": "text:(\"Category: Real Estate & Facilities\" OR \"Category: gja_Real Estate & Facilities\")",
+            "Project/Program Management Group Jobs": "text:(\"Category: Project/Program Management Group\" OR \"Category: gja_Project/Program Management Group\")",
+            "Product Management Jobs": "text:(\"Category Product Management\")",
+            "Procurement Jobs": "text:(\"Category Procurement\")",
+            "Operations Transportation Jobs": "text:(\"Category Operations Transportation\")",
+            "Operations Group Jobs": "text:(\"Category: Operations Group\" OR \"Category: gja_Operations Group\")",
+            "Marketing Jobs": "text:(\"Category: Marketing\" OR \"Category: gja_Marketing\")",
+            "Legal Jobs": "text:(\"Category: Legal\" OR \"Category: gja_Legal\")",
+            "Internal Communications Jobs": "text:(\"Category Internal Communications\")",
+            "Information Technology Jobs": "text:(\"Category: Information Technology\" OR \"Category: gja_Information Technology\")",
+            "Human Resources Jobs": "text:(\"Category: Human Resources\" OR \"Category: gja_Human Resources\")",
+            "Finance Sales Jobs": "text:(\"Category Finance Sales\")",
+            "Finance Jobs": "text:(\"Category: Finance\" OR \"Category: gja_Finance\")",
+            "Executive Jobs": "text:(\"Category: Executive\" OR \"Category: gja_Executive\")",
+            "Customer Services & Support Jobs": "text:(\"Category Customer Services & Support\")",
+            "Consulting Services Jobs": "text:(\"Category Consulting Services\")",
+            "Business Development Jobs": "text:(\"Category Business Development\")",
+            "Administration Jobs": "text:(\"Category Administration\")",
+            "Account Management Jobs": "text:(\"Category Account Management\")"
+          }
+        },
+        {
+          "key": "remotevirtual",
+          "name": "remotevirtual",
+          "display": "Remote/Virtual",
+          "solr_queries": {
+            "Remote/Virtual - No": "*:* -city:(\"remote\") OR -title:(\"remote\" OR \"virtual\" OR \"remote/virtual\")",
+            "Remote/Virtual - Yes": "city:(\"remote\") OR title:(\"remote\" OR \"virtual\" OR \"remote/virtual\")"
+          }
+        },
+        {
+          "display": "Country",
+          "key": "country",
+          "name": "location"
+        },
+        {
+          "display": "State",
+          "key": "state",
+          "name": "location"
+        },
+        {
+          "display": "City",
+          "name": "location",
+          "key": "city"
+        },
+        {
+          "display": "Title",
+          "key": "title",
+          "name": "title"
+        }
+      ],
+      "job-folder": "ironmountain-jobs",
+      "num_items": 15,
+      "source": "solr",
+      "x-origin": "ironmountain.jobs",
+      "api-proxy": true,
+      "use_solr_filters": false
+    },
+    "app": {
+      "baseURL": "/",
+      "buildId": "1c0a6d06-d03f-4a38-836f-f1b9a6c605a9",
+      "buildAssetsDir": "/_nuxt/",
+      "cdnURL": ""
+    },
+    "scope": "Selected public request configuration only. Other raw original content remains unqualified and uninterpreted."
+  },
+  "globalListingURL": "https://ironmountain.jobs/api/v1/solr/search?page=1&num_items=15",
+  "indiaFilterURL": "https://ironmountain.jobs/locations/ind/jobs",
+  "indiaPageURL": "https://ironmountain.jobs/locations/ind/jobs/",
+  "indiaListingURL": "https://ironmountain.jobs/api/v1/solr/search?page=1&location=ind&num_items=15",
+  "detailOrigin": "https://microsites.dejobs.org",
+  "detailPathPrefix": "/ironmountain-jobs/data/",
+  "nativeFullDetailFieldSets": [
+    [
+      "GeoLocation",
+      "all_locations",
+      "apply_info",
+      "assets",
+      "audiences",
+      "buid",
+      "city",
+      "city_ac",
+      "city_exact",
+      "city_slab",
+      "city_slab_exact",
+      "city_slug",
+      "company",
+      "company_ac",
+      "company_canonical_microsite",
+      "company_canonical_microsite_exact",
+      "company_digital_strategies_customer",
+      "company_enhanced",
+      "company_exact",
+      "company_member",
+      "company_slab",
+      "company_slab_exact",
+      "country",
+      "country_ac",
+      "country_exact",
+      "country_short",
+      "country_short_exact",
+      "country_slab",
+      "country_slab_exact",
+      "country_slug",
+      "date_added",
+      "date_added_exact",
+      "date_new",
+      "date_new_exact",
+      "date_updated",
+      "date_updated_exact",
+      "default_facet_tags",
+      "description",
+      "django_ct",
+      "django_id",
+      "facet_hash",
+      "featured_facet_tags",
+      "federal_contractor",
+      "full_address",
+      "full_loc",
+      "full_loc_exact",
+      "google_place_id",
+      "guid",
+      "html_description",
+      "id",
+      "internal_tags",
+      "is_posted",
+      "job_category",
+      "job_function",
+      "job_shift",
+      "job_source_name",
+      "job_type",
+      "lat_long_buid_slab",
+      "lat_long_buid_slab_exact",
+      "link",
+      "location",
+      "location_exact",
+      "location_info",
+      "location_name",
+      "mapped_moc",
+      "on_sites",
+      "onet",
+      "onet_exact",
+      "other",
+      "reqid",
+      "salted_date",
+      "standard_facet_tags",
+      "state",
+      "state_ac",
+      "state_exact",
+      "state_short",
+      "state_short_exact",
+      "state_slab",
+      "state_slab_exact",
+      "state_slug",
+      "street_name",
+      "street_number",
+      "text",
+      "title",
+      "title_ac",
+      "title_exact",
+      "title_slab",
+      "title_slab_exact",
+      "title_slug",
+      "uid",
+      "zipcode"
+    ]
+  ],
+  "reviewedNativeDetails": [
+    {
+      "url": "https://microsites.dejobs.org/ironmountain-jobs/data/5A1F396977E146999645E805A0AEDFE2.json",
+      "bytes": 23082,
+      "sha256": "41ac9de95b5a5059ffd944a85bfd14a37d91b4529cee3300224a58c79bf5fa7c",
+      "guid": "5A1F396977E146999645E805A0AEDFE2",
+      "reqid": "J0110393",
+      "title": "Senior Software Engineer",
+      "country": "India",
+      "countryShort": "IND",
+      "city": "Bangalore",
+      "allLocations": [],
+      "other": "{}",
+      "isPosted": false,
+      "deletedAtPresent": false,
+      "buid": 17170,
+      "criteriaCharacters": 4444,
+      "descriptionCharacters": 4761,
+      "rawDates": {
+        "date_new": "2026-12-17T14:49:45Z",
+        "date_added": "2026-12-17T14:54:08.246Z",
+        "date_updated": "2026-12-17T14:49:45Z"
+      },
+      "scope": "Public native DTO as data only. No browser/application/legal-employer equivalence.",
+      "criteriaTags": [
+        "root",
+        "p",
+        "ul",
+        "li",
+        "strong"
+      ],
+      "criteriaAttributes": [],
+      "inactiveNodes": 0,
+      "assets": [
+        "asset1",
+        "asset2",
+        "asset3"
+      ]
+    },
+    {
+      "url": "https://microsites.dejobs.org/ironmountain-jobs/data/0F429F6129544991AD4BF915EB19B0D7.json",
+      "bytes": 23350,
+      "sha256": "dd4a67341dac480af179c1dcef506c2a8ba45ea949f0e5d891c9cc54d9c49565",
+      "guid": "0F429F6129544991AD4BF915EB19B0D7",
+      "reqid": "J0108943",
+      "title": "Technical Program Manager – Delivery Governance and Enablement (APAC Offshore Lead)",
+      "country": "India",
+      "countryShort": "IND",
+      "city": "Bangalore",
+      "allLocations": [],
+      "other": "{}",
+      "isPosted": false,
+      "deletedAtPresent": false,
+      "buid": 17170,
+      "criteriaCharacters": 5126,
+      "descriptionCharacters": 5451,
+      "rawDates": {
+        "date_new": "2026-12-16T14:48:56Z",
+        "date_added": "2026-12-16T14:54:07.224Z",
+        "date_updated": "2026-12-16T14:48:56Z"
+      },
+      "scope": "Public native DTO as data only. No browser/application/legal-employer equivalence.",
+      "criteriaTags": [
+        "root",
+        "p",
+        "ul",
+        "li",
+        "strong"
+      ],
+      "criteriaAttributes": [],
+      "inactiveNodes": 0,
+      "assets": [
+        "asset1",
+        "asset2",
+        "asset3"
+      ]
+    },
+    {
+      "url": "https://microsites.dejobs.org/ironmountain-jobs/data/4DDD5F57112F426FAA806208FC5D6A4A.json",
+      "bytes": 19883,
+      "sha256": "10d18f32efc2bbbd818696ebc5abb5b9241cc2e0670c65fb2dc5e397149eb81e",
+      "guid": "4DDD5F57112F426FAA806208FC5D6A4A",
+      "reqid": "J0108109",
+      "title": "Supervisor, Operations",
+      "country": "India",
+      "countryShort": "IND",
+      "city": "New Delhi",
+      "allLocations": [],
+      "other": "{}",
+      "isPosted": false,
+      "deletedAtPresent": false,
+      "buid": 17170,
+      "criteriaCharacters": 2548,
+      "descriptionCharacters": 2669,
+      "rawDates": {
+        "date_new": "2026-12-09T08:49:11Z",
+        "date_added": "2026-12-09T08:54:06.485Z",
+        "date_updated": "2026-12-09T08:49:11Z"
+      },
+      "scope": "Public native DTO as data only. No browser/application/legal-employer equivalence.",
+      "criteriaTags": [
+        "root",
+        "p",
+        "strong"
+      ],
+      "criteriaAttributes": [],
+      "inactiveNodes": 0,
+      "assets": [
+        "asset1",
+        "asset2",
+        "asset3"
+      ]
+    },
+    {
+      "url": "https://microsites.dejobs.org/ironmountain-jobs/data/F35B00B45B3F4EC4957126DD4E9D28B6.json",
+      "bytes": 25234,
+      "sha256": "8b96792fe83c497b5a005c01bbd51d4c53c7cedd894173948eb89325fe29d2e8",
+      "guid": "F35B00B45B3F4EC4957126DD4E9D28B6",
+      "reqid": "J0110778",
+      "title": "Operations Learning Specialist",
+      "country": "India",
+      "countryShort": "IND",
+      "city": "Bangalore",
+      "allLocations": [],
+      "other": "{}",
+      "isPosted": false,
+      "deletedAtPresent": false,
+      "buid": 17170,
+      "criteriaCharacters": 4615,
+      "descriptionCharacters": 5288,
+      "rawDates": {
+        "date_new": "2026-12-07T08:52:11Z",
+        "date_added": "2026-12-14T19:54:11.788Z",
+        "date_updated": "2026-12-07T08:52:11Z"
+      },
+      "scope": "Public native DTO as data only. No browser/application/legal-employer equivalence.",
+      "criteriaTags": [
+        "root",
+        "p",
+        "strong",
+        "ul",
+        "li"
+      ],
+      "criteriaAttributes": [],
+      "inactiveNodes": 0,
+      "assets": [
+        "asset1",
+        "asset2",
+        "asset3"
+      ]
+    },
+    {
+      "url": "https://microsites.dejobs.org/ironmountain-jobs/data/D7C2F60ACDFA4325B014EFDD21B6756D.json",
+      "bytes": 30144,
+      "sha256": "8990cd69438b9f076168f9627b39cb058587cd8b6c0e394624a5a0380699ff98",
+      "guid": "D7C2F60ACDFA4325B014EFDD21B6756D",
+      "reqid": "J0110741",
+      "title": "Manager, Data Center (Noida)",
+      "country": "India",
+      "countryShort": "IND",
+      "city": "Noida",
+      "allLocations": [],
+      "other": "{}",
+      "isPosted": false,
+      "deletedAtPresent": false,
+      "buid": 17170,
+      "criteriaCharacters": 5261,
+      "descriptionCharacters": 5815,
+      "rawDates": {
+        "date_new": "2026-12-07T08:48:36Z",
+        "date_added": "2026-12-07T08:52:26.602Z",
+        "date_updated": "2026-12-07T08:48:36Z"
+      },
+      "scope": "Public native DTO as data only. No browser/application/legal-employer equivalence.",
+      "criteriaTags": [
+        "root",
+        "p",
+        "strong",
+        "ul",
+        "li"
+      ],
+      "criteriaAttributes": [],
+      "inactiveNodes": 0,
+      "assets": [
+        "asset1",
+        "asset2",
+        "asset3"
+      ]
+    },
+    {
+      "url": "https://microsites.dejobs.org/ironmountain-jobs/data/F9C893DB0C4E49C093B071DD31F7A9F8.json",
+      "bytes": 20895,
+      "sha256": "0d360bed9601007eeea2464238394a26e689206a534a3db2468dfd0bfb8392ed",
+      "guid": "F9C893DB0C4E49C093B071DD31F7A9F8",
+      "reqid": "J0109411",
+      "title": "ServiceNow HRSD Developer",
+      "country": "India",
+      "countryShort": "IND",
+      "city": "Bangalore",
+      "allLocations": [],
+      "other": "{}",
+      "isPosted": false,
+      "deletedAtPresent": false,
+      "buid": 17170,
+      "criteriaCharacters": 4562,
+      "descriptionCharacters": 4883,
+      "rawDates": {
+        "date_new": "2026-11-17T14:54:48Z",
+        "date_added": "2026-12-18T16:54:11.924Z",
+        "date_updated": "2026-11-17T14:54:48Z"
+      },
+      "scope": "Public native DTO as data only. No browser/application/legal-employer equivalence.",
+      "criteriaTags": [
+        "root",
+        "p",
+        "ul",
+        "li",
+        "strong"
+      ],
+      "criteriaAttributes": [],
+      "inactiveNodes": 0,
+      "assets": [
+        "asset1",
+        "asset2",
+        "asset3"
+      ]
+    }
+  ],
+  "discoveryIndiaRows": 14,
+  "discoveryAPIAdvertisedIndiaTotal": 14,
+  "programmeBindings": {
+    "listing": "entry Fa routes -> jobs AppSearchProvider (route location + public num_items) -> CE1jpcZx m/p -> B-4Mh2Fk Oe/X; Y false; same-origin api-proxy true; GET; explicit Accept/Content-Type/X-Origin headers",
+    "detail": "entry Fa GUID route -> Dbf7PaU6 Se.doJobRequest -> _e/ve/ye/ge -> B-4Mh2Fk X; shouldUseNewPath false; public GET; credentials omit. HTML is a client shell; DTO is retained as native data only.",
+    "country": "The global API supplies the literal India facet link /locations/ind/jobs. Its public same-origin302 supplies /locations/ind/jobs/. The request uses published route param location=ind.",
+    "status": "Native client checkExpired checks own deleted_at presence. Raw is_posted values are retained without reinterpretation. No Workday posted/canApply proof is claimed."
+  },
+  "scope": {
+    "nativeDataOnly": true,
+    "browserPublicationComplete": false,
+    "renderedCriteriaComplete": false,
+    "applicationQualified": false,
+    "formalLegalEmployer": null,
+    "companyScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "protectedOriginals": "Uninterpreted and unused. No normalized protected carrier or browser equivalence."
+  }
+}

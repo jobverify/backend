@@ -51,7 +51,8 @@ const defaultFetchPage = async (url, { signal } = {}) => {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
-    redirect: 'follow',
+    redirect: 'manual',
+    credentials: 'omit',
     signal: composeAbortSignals(signal, AbortSignal.timeout(15000)),
   })
 
@@ -65,8 +66,9 @@ const defaultFetchPage = async (url, { signal } = {}) => {
 
 const defaultFetchText = async (url, options) => {
   const response = await defaultFetchPage(url, options)
+  assertPublicResponse(response, url)
   if (response.status < 200 || response.status >= 300) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+    throw Object.assign(new Error(`HTTP ${response.status} for ${url}`), { status: response.status, originalResponse: response })
   }
 
   return response.html
@@ -82,6 +84,22 @@ const getHeader = (page = {}, name) => {
     return String(headers.get(normalizedName) || headers.get(name) || '')
   }
   return String(headers[normalizedName] || headers[name] || '')
+}
+
+// Retain the first response. An access challenge is unknown inventory and
+// never authorizes a second transport probe to the denied origin.
+const assertPublicResponse = (page, url) => {
+  const status = Number(page?.status)
+  if ([401, 403, 406, 407, 429, 451].includes(status)
+    || getHeader(page, 'cf-mitigated').toLowerCase() === 'challenge'
+    || /captcha|challenge/i.test(getHeader(page, 'location'))
+    || /<title[^>]*>\s*(?:Just a moment|Access Denied|Attention Required)/i.test(getPageHtml(page))) {
+    throw Object.assign(new Error(`Coupa public jobs access denied (HTTP ${status}) for ${url}`), {
+      status, url, failureKind: 'blocked_or_access_denied', softFailure: true,
+      upstreamOutage: true, abortRetries: true, lifecycleCleanupAllowed: false,
+      originalResponse: { ...page, url: page.url || url },
+    })
+  }
 }
 
 const buildJobId = (title, sourceUrl) => {
@@ -262,21 +280,30 @@ export const createCoupaSoftwareIncScraper = ({
 } = {}) => ({
   async run({ fetchText = defaultFetchText, fetchPage = defaultFetchPage, fetchDetailPage = defaultFetchPage, detailEnrichmentBudgetMs, signal } = {}) {
     signal?.throwIfAborted()
+    const deniedOrigins = new Map()
+    const checkResponse = (page, url) => {
+      const origin = new URL(url).origin
+      if (deniedOrigins.has(origin)) throw deniedOrigins.get(origin)
+      try { assertPublicResponse(page, url) } catch (error) { deniedOrigins.set(origin, error); throw error }
+    }
     const loadJobsPage = async (url) => {
+      if (deniedOrigins.has(new URL(url).origin)) throw deniedOrigins.get(new URL(url).origin)
       try {
         const html = await fetchText(url, { signal })
         signal?.throwIfAborted()
+        checkResponse({ status: 200, url, html }, url)
         return html
       } catch (error) {
         signal?.throwIfAborted()
+        const status = error.status ?? error.originalResponse?.status ?? Number(error.message?.match(/\bHTTP\s+(\d{3})\b/i)?.[1])
+        checkResponse(error.originalResponse ?? { status, url }, url)
+        if (error.abortRetries) throw error
         const fallbackPage = await fetchPage(url, { signal })
         signal?.throwIfAborted()
-        if (isVerifiedCloudflareChallengedPage(fallbackPage, url)) {
-          return null
-        }
+        checkResponse(fallbackPage, url)
 
         const fallbackHtml = getPageHtml(fallbackPage)
-        if (hasOfficialJobsPageSignal(fallbackHtml)) {
+        if (fallbackPage.status >= 200 && fallbackPage.status < 300 && hasOfficialJobsPageSignal(fallbackHtml)) {
           return fallbackHtml
         }
 
@@ -285,9 +312,6 @@ export const createCoupaSoftwareIncScraper = ({
     }
 
     const firstPage = await loadJobsPage(JOBS_PAGE_URL)
-    if (firstPage == null) {
-      return []
-    }
     if (!hasOfficialJobsPageSignal(firstPage)) {
       throw new Error('The verified Coupa jobs page no longer matches the trusted first-party surface')
     }
@@ -301,9 +325,6 @@ export const createCoupaSoftwareIncScraper = ({
       if (!nextUrl || visited.has(nextUrl)) continue
       visited.add(nextUrl)
       const html = await loadJobsPage(nextUrl)
-      if (html == null) {
-        return []
-      }
       for (const job of extractIndiaJobsFromPage(html)) {
         if (!jobs.some((existing) => existing.jobId === job.jobId)) {
           jobs.push(job)
@@ -313,10 +334,12 @@ export const createCoupaSoftwareIncScraper = ({
 
     const detailFacts = new Map()
     const hydrated = await hydrateSourceDescriptions(jobs.map(job => ({ ...normalizeJob(job, now()), sourceListingComplete: false })), {
-      signal, detailEnrichmentBudgetMs,
+      signal, detailEnrichmentBudgetMs, concurrency: 1,
       fetchDetail: async (job, { signal: detailSignal }) => {
+        if (deniedOrigins.has(new URL(job.sourceUrl).origin)) throw deniedOrigins.get(new URL(job.sourceUrl).origin)
         const response = await fetchDetailPage(job.sourceUrl, { signal: detailSignal })
         detailSignal.throwIfAborted()
+        checkResponse(response, job.sourceUrl)
         const detail = extractCoupaJobDescription(job, response)
         if (detail) {
           const { sourceDescription, ...facts } = detail

@@ -51,21 +51,21 @@ test('Amicorp local catalog captures the verified first-party careers hub and de
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'single-first-party-careers-page-plus-first-party-page-sitemap-validation',
+    'single-first-party-careers-page+declared-public-CMS-card-reconciliation+closing-details-and-final-inventory',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+first-party-detail-pages+shared-zoho-public-apply-form+india-location-filter',
+    'verified-first-party-careers-page+declared-published-CMS-record+full-native-detail-pages+explicit-india-workplaces+closing',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'amicorp.com')
-  assert.equal(provider.verifiedOn, '2026-09-03')
-  assert.match(provider.verifiedSurfaceSummary, /September 3, 2026/i)
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/amicorp\.com\/ami-news\/careers\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/amicorp\.com\/page-sitemap1\.xml/i)
-  assert.match(provider.verifiedSurfaceSummary, /senior-local-fund-operations-amif-jd1551/i)
-  assert.match(provider.verifiedSurfaceSummary, /og:updated_time/i)
+  assert.match(provider.verifiedSurfaceSummary, /public WordPress page record/i)
+  assert.match(provider.verifiedSurfaceSummary, /Native title\/date conflicts/i)
+  assert.match(provider.verifiedSurfaceSummary, /Verification is per collection/i)
   assert.match(provider.verifiedSurfaceSummary, /Zoho public application form/i)
   assert.equal(provider.modulePath, amicorpModulePath)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Amicorp'), false)

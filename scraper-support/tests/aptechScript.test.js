@@ -83,7 +83,7 @@ test('Aptech helpers stay pinned to the verified first-party shell, bundle hando
   assert.equal(aptech.SOURCE, 'aptech')
   assert.equal(aptech.COMPANY, 'Aptech')
   assert.equal(aptech.OFFICIAL_BRAND_NAME, 'Aptech Limited')
-  assert.equal(aptech.VERIFIED_ON, '2026-07-15')
+  assert.equal(aptech.VERIFIED_ON, null)
   assert.equal(aptech.HOMEPAGE_URL, 'https://www.aptech-worldwide.com/')
   assert.equal(aptech.CAREERS_URL, 'https://www.aptech-worldwide.com/careers-with-aptech')
   assert.equal(aptech.CAREERS_API_URL, 'https://api.aptech-worldwide.com/careers/getlist')

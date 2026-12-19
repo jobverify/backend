@@ -15,15 +15,18 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 // non-executing business-protocol checks. No program or application is activated.
 const mimes={html:/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i,json:/^application\/json(?:;|$)/i,javascript:/^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:;|$)/i,embeddedProgram:/^(?:text\/html|(?:text|application)\/(?:x-)?(?:java|ecma)script)(?:;|$)/i,application:/^(?:text\/html|text\/plain|application\/json|application\/xhtml\+xml)(?:;|$)/i}
 
-export function createCurrentReader(options,allowedURL){
+export function createCurrentReader(options,allowedURL,{requestCeiling=LIMITS.maxRequests,sourceDeadline=null}={}){
  options.signal?.throwIfAborted();need(!options.fetchText&&!options.fetchJson&&!options.fetchPage,'original Response transport required')
- const limits=Object.fromEntries(Object.entries(LIMITS).map(([name,ceiling])=>{const value=options[name]??ceiling;need(Number.isSafeInteger(value)&&value>0&&value<=ceiling,'invalid '+name+' bound');return[name,value]}))
+ need([8,12].includes(requestCeiling),'invalid source-owned request ceiling')
+ const limits=Object.fromEntries(Object.entries({...LIMITS,maxRequests:requestCeiling}).map(([name,ceiling])=>{const value=options[name]??ceiling;need(Number.isSafeInteger(value)&&value>0&&value<=ceiling,'invalid '+name+' bound');return[name,value]}))
  const interval=options.requestIntervalMs??500;need(Number.isSafeInteger(interval)&&interval>=0&&interval<=5000&&(options.fetchImpl||interval>=500),'invalid native request spacing')
  const owner=new AbortController(),signal=options.signal?AbortSignal.any([options.signal,owner.signal]):owner.signal
- const timer=setTimeout(()=>owner.abort(new DOMException(SOURCE+' source deadline exceeded','TimeoutError')),limits.sourceTimeoutMs)
+ const deadline=sourceDeadline??performance.now()+limits.sourceTimeoutMs,timeoutReason=new DOMException(SOURCE+' source deadline exceeded','TimeoutError')
+ need(Number.isFinite(deadline),'invalid internal monotonic source deadline')
+ const timer=setTimeout(()=>owner.abort(timeoutReason),Math.max(0,deadline-performance.now()))
  const responses=[],denied=new Set();let total=0,next=0,inFlight=false
- const check=()=>{options.signal?.throwIfAborted();signal.throwIfAborted()}
- return {check,isDenied:url=>denied.has(new URL(url).origin),close(){clearTimeout(timer);owner.abort()},async callback(fn,value){check();let listener;try{return await Promise.race([Promise.resolve().then(()=>fn(value)),new Promise((_,reject)=>{listener=()=>reject(signal.reason);signal.addEventListener('abort',listener,{once:true});if(signal.aborted)listener()})])}finally{if(listener)signal.removeEventListener('abort',listener)}},stats:()=>({...limits,requestIntervalMs:interval,requests:responses.length,decodedBytes:total,deniedOrigins:[...denied],originalResponses:structuredClone(responses)}),async read(url,{kind='html',phase='opening',allowedStatuses=[200]}={}){
+ const check=()=>{options.signal?.throwIfAborted();if(performance.now()>=deadline&&!owner.signal.aborted)owner.abort(timeoutReason);signal.throwIfAborted()}
+ return {signal,deadline,check,isDenied:url=>denied.has(new URL(url).origin),close(){clearTimeout(timer);owner.abort()},async callback(fn,value){check();let listener;try{return await Promise.race([Promise.resolve().then(()=>fn(value)),new Promise((_,reject)=>{listener=()=>reject(signal.reason);signal.addEventListener('abort',listener,{once:true});if(signal.aborted)listener()})])}finally{if(listener)signal.removeEventListener('abort',listener)}},stats:()=>({...limits,requestIntervalMs:interval,requests:responses.length,decodedBytes:total,deniedOrigins:[...denied],originalResponses:structuredClone(responses)}),async read(url,{kind='html',phase='opening',allowedStatuses=[200]}={}){
   check();need(!denied.has(new URL(url).origin),'native origin already denied');need(total<limits.maxTotalBytes,'native aggregate byte ceiling already reached');need(!inFlight&&responses.length<limits.maxRequests&&mimes[kind]&&allowedURL(url,kind),'unbound, concurrent or excessive native read');inFlight=true;let activeReceipt=null
   try{
    if(next>performance.now())try{await delay(next-performance.now(),undefined,{signal})}catch(error){check();throw error}
@@ -49,4 +52,14 @@ export function createCurrentReader(options,allowedURL){
    const text=new TextDecoder(charset,{fatal:true}).decode(bytes);check();return {...page,text,sha256:receipt.sha256,redirected:false}
   }catch(error){check();if(activeReceipt?.observedStatus===200&&error instanceof Error&&error.accessChallenge!==true)Object.assign(error,{failureKind:'parser_or_contract_error',nativeHttpStatus:200});throw error}finally{inFlight=false}
  }}
+}
+
+// Caller aborts keep their exact original reason. An elapsed source deadline
+// still carries every completed response, including a delegated closing pass.
+export function currentFailureWithEvidence(error,reader,callerSignal,audit){
+ if(callerSignal?.aborted)return callerSignal.reason
+ let failure=error
+ try{reader.check()}catch(reason){failure=reason}
+ if(failure&&typeof failure==='object'&&Object.isExtensible(failure))Object.assign(failure,{sourceAudit:error?.sourceAudit??audit})
+ return failure
 }

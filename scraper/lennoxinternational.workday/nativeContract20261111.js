@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {isDeepStrictEqual} from 'node:util'
 import {parse} from 'acorn'
 import {decodeHTML} from 'entities'
-import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {readNativeDocument,activeRecruitmentNavigationDeclarations} from '../../scraper-support/utils/activeNativeHtml.js'
 import {nativeCountryName,nativeDate} from '../../scraper-support/shared/nativeJobPosting.js'
 import fs from 'node:fs'
 
@@ -23,6 +23,25 @@ const one=(values,label)=>{need(values.length===1,'unique active '+label+' requi
 const cls=(n,name)=>(n.attrs.class||'').split(/\s+/).includes(name)
 const canonical=(doc,expected)=>need(one(doc.nodes(n=>n.tag==='link'&&n.attrs.rel?.toLowerCase()==='canonical'),'canonical').attrs.href===expected,'native canonical URL conflict')
 const noBase=doc=>need(!doc.nodes(n=>n.tag==='base').length,'native base URL not reviewed')
+const versionedAsset=/^https:\/\/cdn02\.icims\.com\/a\/images\.icims\.com\/content\/(platform_\d+\.\d+\.\d+\.\d{6}-[a-f0-9]+-\d+-pg-\d+)(\/script\/[a-zA-Z/]+\.js)$/
+const matchingReviewedDeployment=signatures=>{
+ // iCIMS republishes the same three programs under a new release directory.
+ // Normalize only those exact program paths; every other script attribute,
+ // inline program and handler must still match the reviewed deployment.
+ // The collector verifies each original program's SHA-256 before reading
+ // listings, and again at closing. A release URL never approves new code.
+ const assets=[],releases=new Set()
+ const normalized=signatures.map(signature=>{
+  const match=signature.attributes.src?.match(versionedAsset)
+  if(!match)return signature
+  const expected=current20261125Profile.shellAssets.find(asset=>asset.url.match(versionedAsset)?.[2]===match[2])
+  if(!expected)return signature
+  assets.push({url:signature.attributes.src,sha256:expected.sha256});releases.add(match[1])
+  return{...signature,attributes:{...signature.attributes,src:expected.url}}
+ })
+ if(assets.length!==3||releases.size!==1||!isDeepStrictEqual(normalized,current20261125Profile.shellScripts))return null
+ return{...current20261125Profile,shellScripts:signatures,shellAssets:assets}
+}
 export function readCorporate(html,url){
  need(profile.corporateURLs.includes(url),'corporate URL not reviewed')
  const doc=activeDocument(html);noBase(doc)
@@ -34,6 +53,13 @@ export function readCorporate(html,url){
  need(title.length===1&&/Lennox India/.test(title[0]),'corporate publisher title unavailable')
  const anchors=doc.nodes(n=>n.tag==='a'&&typeof n.attrs.href==='string'&&/icims\.com/.test(n.attrs.href))
  need(anchors.length>0&&anchors.every(n=>n.attrs.href===profile.shellURL)&&anchors.every(n=>/openings|careers/i.test(doc.text(n))),'current corporate native delegation conflict')
+ const known=new Set([...profile.corporateURLs,profile.shellURL,'https://www.lennox.com/careers/'])
+ const navigation=doc.nodes(n=>n.tag==='a'&&/jobs?|careers?|openings?|vacanc/i.test((n.attrs.href||'')+' '+doc.text(n)))
+ for(const node of navigation)need(known.has(new URL(node.attrs.href,url).href),'additional corporate recruitment inventory handoff')
+ need(activeRecruitmentNavigationDeclarations(html,url).every(item=>known.has(item.href)),'additional corporate recruitment navigation')
+ const frames=[]
+ const visit=node=>{if(typeof node==='string')return;if(node.activeFrame)frames.push(node);for(const child of node.children)visit(child)};visit(doc.root)
+ need(frames.every(node=>node.tag==='iframe'&&node.attrs.id==='videoFrame'&&!Object.hasOwn(node.attrs,'src')&&!Object.hasOwn(node.attrs,'srcdoc')),'additional corporate inventory frame')
  return{url,title:title[0],declaredNativeURL:profile.shellURL,activeDeclarations:anchors.map(n=>({url:n.attrs.href,text:doc.text(n)}))}
 }
 export function readShell(html){
@@ -47,6 +73,7 @@ export function readShell(html){
  const scripts=executableNodes(n=>n.tag==='script'&&n.attrs.type!=='application/ld+json')
  const signatures=scripts.map(n=>({attributes:n.attrs,...(n.attrs.src?{}:{sha256:sha(n.raw??'')})}))
  const release=[profile,currentProfile,current20261125Profile].find(release=>isDeepStrictEqual(signatures,release.shellScripts))
+  ??matchingReviewedDeployment(signatures)
  need(release,'reviewed native shell program set changed')
  const handlers=executableNodes(n=>Object.keys(n.attrs).some(k=>/^on/i.test(k))).map(n=>({tag:n.tag,handlers:Object.fromEntries(Object.entries(n.attrs).filter(([k])=>/^on/i.test(k)))}))
  need(isDeepStrictEqual(handlers,release.shellHandlers),'reviewed native shell handlers changed')
@@ -72,11 +99,33 @@ function headerFields(doc,node){
  values['Job Locations']=doc.text(one(spans,'native workplace value'))
  return values
 }
+function readPublicIndiaScope(doc){
+ const form=one(doc.nodes(n=>n.tag==='form'&&n.attrs.id==='searchForm'),'native search scope form')
+ const action=new URL(form.attrs.action)
+ need(action.origin==='https://globalcareers-lennox.icims.com'&&action.pathname==='/jobs/search'&&action.searchParams.get('in_iframe')==='1'&&[...action.searchParams.keys()].every(key=>['in_iframe','hashed'].includes(key)),'native search scope form changed')
+ const inputs=doc.nodes(n=>n.tag==='input'&&n.attrs.name,form).map(n=>({name:n.attrs.name,value:n.attrs.value??''}))
+ need(isDeepStrictEqual(inputs,[{name:'ss',value:'1'},{name:'in_iframe',value:'1'},{name:'searchKeyword',value:''},{name:'latitude',value:''},{name:'longitude',value:''}]),'native search filters or keyword changed')
+ const selects=doc.nodes(n=>n.tag==='select',form)
+ need(isDeepStrictEqual(selects.map(n=>n.attrs.name),['searchCategory','searchPositionType','searchLocation']),'native search scope facets changed')
+ const fields=selects.map(select=>({name:select.attrs.name,options:doc.nodes(n=>n.tag==='option',select).map(n=>({value:n.attrs.value,label:doc.text(n),selected:Object.hasOwn(n.attrs,'selected')}))}))
+ for(const field of fields.slice(0,2))need(isDeepStrictEqual(field.options.filter(option=>option.selected).map(({value,label})=>({value,label})),[{value:'',label:'(All)'}]),'native category or employment filter changed')
+ const locations=fields[2].options
+ need(locations.length>1&&new Set(locations.map(n=>n.value)).size===locations.length&&locations.every(n=>typeof n.value==='string'&&!!n.label),'native location facet unavailable')
+ const indiaLocations=locations.filter(n=>/^India(?:-|$)/.test(n.label)||/^13228(?:-|$)/.test(n.value)).map(({value,label})=>({value,label}))
+ need(isDeepStrictEqual(indiaLocations,[{value:'13228--Chennai',label:'India-Chennai'}]),'complete native India location facet changed')
+ need(isDeepStrictEqual(locations.filter(n=>n.selected).map(({value,label})=>({value,label})),indiaLocations),'selected native India location facet changed')
+ return{kind:'complete-declared-public-India-location-facet',indiaLocations,inputs,fields}
+}
 export function readListing(html,{requestedURL=profile.frameURL,pageNumber=1,maxPages=1}={}){
  need([1,2].includes(maxPages)&&Number.isSafeInteger(pageNumber)&&pageNumber>=1&&pageNumber<=maxPages,'bounded native page context changed')
  const context=maxPages===2?currentProfile.listingPages.find(page=>page.requestedURL===requestedURL&&page.pageNumber===pageNumber):null
  need(maxPages===1?requestedURL===profile.frameURL&&pageNumber===1:context,'native pagination endpoint or facet changed')
  const doc=activeDocument(html);noBase(doc)
+ need(activeRecruitmentNavigationDeclarations(html,requestedURL).length===0,'additional native listing recruitment navigation')
+ const frames=[]
+ const visit=node=>{if(typeof node==='string')return;if(node.activeFrame)frames.push(node);for(const child of node.children)visit(child)};visit(doc.root)
+ need(frames.length===0,'additional native listing inventory frame')
+ const publicScope=readPublicIndiaScope(doc)
  const header=doc.text(one(doc.nodes(n=>cls(n,'iCIMS_SearchResultsHeader')),'native pagination header'))
  const pageMatch=/\bPage ([1-9]\d*) of ([1-9]\d*)\b/.exec(header)
  const declaredPageCount=Number(pageMatch?.[2])
@@ -119,7 +168,7 @@ export function readListing(html,{requestedURL=profile.frameURL,pageNumber=1,max
  }
  const nextURL=reviewedPage&&pageNumber<declaredPageCount?currentProfile.listingPages.find(page=>page.pageNumber===pageNumber+1)?.requestedURL:null
  need(pageNumber===declaredPageCount||typeof nextURL==='string','native pagination continuation missing')
- return{requestedURL,canonicalURL:reviewedPage?.canonicalURL??profile.listingCanonical,header,rows,observedNativeCount:rows.length,listingPageCount:1,pageNumber,declaredPageCount,nextURL}
+ return{requestedURL,canonicalURL:reviewedPage?.canonicalURL??profile.listingCanonical,header,rows,observedNativeCount:rows.length,listingPageCount:1,pageNumber,declaredPageCount,nextURL,publicScope}
 }
 
 const boundaries=new Set(['address','article','aside','body','br','caption','dd','details','div','dl','dt','fieldset','figcaption','figure','footer','form','h1','h2','h3','h4','h5','h6','header','hr','li','main','nav','ol','p','section','summary','table','tbody','td','th','thead','tr','ul'])

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { BOEING_INDIA_CATALOG } from './catalog.js'
+import { collectCurrentBoeing } from './currentCollection20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -290,7 +291,9 @@ export const extractSearchResults = (html = '') => (
       const location = normalizeWhitespace(match[4])
       const postingDate = normalizeIsoDate(match[5])
 
-      if (!sourceUrl || !jobId || !title || !location || !/india/i.test(location)) {
+      const explicitIndia = /\bIndia\b/i.test(location || '')
+      const multipleLocations = /;\s*and other locations$/i.test(location || '')
+      if (!sourceUrl || !jobId || !title || !location || (!explicitIndia && !multipleLocations)) {
         return null
       }
 
@@ -299,8 +302,8 @@ export const extractSearchResults = (html = '') => (
         company: COMPANY_NAME,
         department: null,
         location,
-        city: extractCity(location),
-        country: 'India',
+        city: explicitIndia ? extractCity(location) : null,
+        country: explicitIndia ? 'India' : null,
         jobId,
         requisitionId: jobId,
         sourceUrl,
@@ -321,6 +324,10 @@ export const extractSearchResults = (html = '') => (
 export const extractJobDetail = (html = '', listing = {}) => {
   const jsonLd = extractJsonLd(html)
   const descriptionHtml = jsonLd?.description || ''
+  const nativePlaces = Array.isArray(jsonLd?.jobLocation) ? jsonLd.jobLocation : []
+  const indiaPlace = nativePlaces.find(place => /^(?:India|IN)$/.test(place?.address?.addressCountry || ''))
+  const multiplePlaces = nativePlaces.length > 1
+  const locations = nativePlaces.map(place => [place?.address?.addressLocality, place?.address?.addressRegion, place?.address?.addressCountry].filter(Boolean).join(', '))
 
   const visibleLocation = normalizeWhitespace(
     extractFirst(/<span class="job-description__job-location">([\s\S]*?)<\/span>/i, html),
@@ -347,13 +354,14 @@ export const extractJobDetail = (html = '', listing = {}) => {
     ) || normalizeWhitespace(jsonLd?.title) || listing.title || null,
     company: COMPANY_NAME,
     department,
-    location: location || normalizeWhitespace([
+    location: multiplePlaces ? locations.join('; ') : location || normalizeWhitespace([
       jsonLd?.jobLocation?.[0]?.address?.addressLocality,
       jsonLd?.jobLocation?.[0]?.address?.addressRegion,
       jsonLd?.jobLocation?.[0]?.address?.addressCountry,
     ].filter(Boolean).join(', ')) || listing.location || null,
-    city: normalizeWhitespace(jsonLd?.jobLocation?.[0]?.address?.addressLocality) || extractCity(location) || listing.city || null,
-    country: normalizeWhitespace(jsonLd?.jobLocation?.[0]?.address?.addressCountry) || listing.country || 'India',
+    city: multiplePlaces ? normalizeWhitespace(indiaPlace?.address?.addressLocality || indiaPlace?.address?.addressRegion) : normalizeWhitespace(jsonLd?.jobLocation?.[0]?.address?.addressLocality) || extractCity(location) || listing.city || null,
+    country: multiplePlaces ? (indiaPlace ? 'India' : null) : normalizeWhitespace(jsonLd?.jobLocation?.[0]?.address?.addressCountry) || listing.country || 'India',
+    ...(multiplePlaces ? {locations, nativeJobPosting: jsonLd} : {}),
     jobId: normalizeWhitespace(
       extractFirst(/data-selector-name="jobdetails"[^>]*data-job-id="([^"]+)"/i, html),
     ) || listing.jobId || null,
@@ -392,7 +400,9 @@ export const createBoeingIndiaScraper = ({
   maxPages = Number.POSITIVE_INFINITY,
   maxJobs = null,
 } = {}) => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText) return collectCurrentBoeing({...options, maxPages, maxJobs})
+    const {fetchText = defaultFetchText} = options
     const homepage = await fetchText(HOMEPAGE_URL)
 
     if (

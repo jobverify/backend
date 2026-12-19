@@ -20,6 +20,7 @@ import {
   getTopJobs,
   getUserGrowthTimeSeries,
   getUsersTable,
+  getUserInsights,
   getUserById,
   deleteUser,
   updateUserRole,
@@ -49,6 +50,7 @@ import {
   adminScraperToggleValidation,
   adminUserStatusValidation,
   adminUsersQueryValidation,
+  adminUserInsightsQueryValidation,
   mongoIdParamValidation,
 } from "../validation/requestValidators.js";
 
@@ -101,6 +103,7 @@ router.get("/analytics/user-growth", getUserGrowthTimeSeries);
 
 // User Account Management
 router.get("/users", adminUsersQueryValidation, validateRequest, getUsersTable);
+router.get("/users/insights", adminUserInsightsQueryValidation, validateRequest, getUserInsights);
 router.get("/users/:id", mongoIdParamValidation("id", "user ID"), validateRequest, getUserById);
 router.delete("/users/:id", mongoIdParamValidation("id", "user ID"), validateRequest, deleteUser);
 router.put(

@@ -15,14 +15,14 @@ export const CEIPAL_CATALOG = {
   companyDomain: 'ceipal.com',
   atsPlatform: 'first-party-current-opening-page',
   countryFilter: 'India',
-  paginationStrategy: 'single-first-party-current-opening-page',
+  paginationStrategy: 'current-careers-handoff-native-opening-and-stable-closing',
   extractionStrategy:
-    'verified-first-party-current-opening-page+mailto-apply+india-location-filter',
+    'active-native-role-sections+full-description+declared-mailto+current-office-country-corroboration',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://www.ceipal.com/careers is the live first-party CEIPAL careers landing page and that its View Open Positions flow resolves to the first-party page at https://www.ceipal.com/current-opening. The verified page publicly showed "We\'re Hiring", listed the role Enterprise Business Development Representative with Location: Rochester, NY, and instructed candidates to submit resumes to apply@ceipal.com. The verified live page did not expose an India role on that date, so this scraper keeps the real first-party parser but returns only India matches.',
+    'Current public careers links both lead to /current-opening, which publishes one Enterprise Business Development Representative with a full native description and apply@ceipal.com application. Its native location Rochester, NY is corroborated by the current employer contact page address Rochester, NY 14606 USA and structured US address. Country provenance remains office corroboration, not a role-typed country. Matching closing reads qualify the complete public inventory with zero India roles.',
 }
 
 export default CEIPAL_CATALOG

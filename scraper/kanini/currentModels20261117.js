@@ -9,6 +9,10 @@ const one=(rows,name)=>{check(rows.length===1,'unique '+name);return rows[0]}
 const noncePaths=new Set(['elementorFrontendConfig.nonces.floatingButtonsClickTracking','elementorProFrontendConfig.nonce','ElementorProFrontendConfig.nonce','localize.nonce'])
 const proNonceProfile={original:'efa53166bae286915d11944fa4c0791bfd364d94b749a56047f6ee58ba7fedf3',
  skeleton:'f8976a75291ed41f615d7446f9d1c1e065c35a72f059a6d0e6cfe5936e0dd98c'}
+// Current listing metadata adds the exact published logo URL as featuredImage.
+// Every other field and operation, apart from the existing typed nonce, is exact.
+const listingFrontendRevision={original:'f188689f8424fb7093656c0f42b81e978176b09677b64244f2b0807e037fb423',
+ skeleton:'7563aaed32873e4e1bfed7c276c9139c1b7aa20691621e972d76e8583718584e'}
 // November 18 ordinary public deployment: the complete emoji bootstrap differs
 // only in its literal wp-emoji-release.min.js query, 6.8.12 -> 6.8.13. All job
 // query, renderer, employer and form programs retain their existing profiles.
@@ -25,8 +29,9 @@ export function inspectPrograms(doc,expected){
  const scripts=doc.nodes(n=>n.tag==='script'&&!Object.hasOwn(n.attrs,'nomodule')&&/^(?:|module|(?:text|application)\/javascript)$/i.test(n.attrs.type??''))
  check(scripts.length===expected.length,'whole active program declaration graph')
  const cookieIndexes=cookieRevision.map(entry=>expected.findIndex(n=>equal(n.attrs,{src:entry.src+'?ver=3.5.9',id:entry.id})))
- if(cookieIndexes.every((index,i)=>index>=0&&equal(scripts[index].attrs,{src:cookieRevision[i].src+'?ver=3.5.10',id:cookieRevision[i].id}))){
-  expected=expected.map((entry,index)=>{const revision=cookieIndexes.indexOf(index);return revision<0?entry:{...entry,attrs:{...entry.attrs,src:cookieRevision[revision].src+'?ver=3.5.10'}}})
+ const cookieVersion=['3.5.10','3.6.0'].find(version=>cookieIndexes.every((index,i)=>index>=0&&equal(scripts[index].attrs,{src:cookieRevision[i].src+'?ver='+version,id:cookieRevision[i].id})))
+ if(cookieVersion){
+  expected=expected.map((entry,index)=>{const revision=cookieIndexes.indexOf(index);return revision<0?entry:{...entry,attrs:{...entry.attrs,src:cookieRevision[revision].src+'?ver='+cookieVersion}}})
  }
  // The current home and listing exchange only these two adjacent, unchanged
  // marketing declarations. All attributes, other positions and inline code
@@ -43,8 +48,9 @@ export function inspectPrograms(doc,expected){
   for(const m of masks.slice().sort((a,b)=>b.start-a.start))skeleton=skeleton.slice(0,m.start)+'<NATIVE-NONCE:'+m.path+'>'+skeleton.slice(m.end)
   const program=sha(skeleton),reviewedEmoji=want.programSHA256===emojiRevision[0]&&program===emojiRevision[1]
   const reviewedPro=want.attrs.id==='elementor-pro-frontend-js-before'&&want.programSHA256===proNonceProfile.original
+  const reviewedListing=want.attrs.id==='elementor-frontend-js-before'&&want.programSHA256===listingFrontendRevision.original&&program===listingFrontendRevision.skeleton
   const expectedPaths=reviewedPro?['ElementorProFrontendConfig.nonce']:want.noncePaths
-  check(equal(masks.map(m=>m.path),expectedPaths)&&(program===(reviewedPro?proNonceProfile.skeleton:want.programSHA256)||reviewedEmoji),'whole current program changed outside exact nonce fields')
+  check(equal(masks.map(m=>m.path),expectedPaths)&&(program===(reviewedPro?proNonceProfile.skeleton:want.programSHA256)||reviewedEmoji||reviewedListing),'whole current program changed outside exact nonce fields')
  }
  return scripts
 }

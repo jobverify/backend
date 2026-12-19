@@ -9,6 +9,8 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const profile=JSON.parse(readFileSync(new URL('./currentProfile20261129.json',import.meta.url),'utf8'))
+const currentProfile=JSON.parse(readFileSync(new URL('./currentProfile20261219.json',import.meta.url),'utf8'))
+const reviewedProfiles=[profile,currentProfile]
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const fail=(ok,message)=>{if(!ok)throw Object.assign(Error('Quadeye current publisher observation: '+message),{
  failureKind:'parser_or_contract_error',softFailure:false,abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
@@ -26,12 +28,13 @@ const target=value=>value?.type==='SequenceExpression'&&value.expressions.length
 const property=(object,name)=>one(object.properties.filter(value=>value.type==='Property'&&!value.computed&&key(value.key)===name),'property '+name).value
 const parseFunction=source=>parse('('+source+')',{ecmaVersion:'latest',sourceType:'script'}).body[0].expression
 
-export const currentQuadeyeObservationURLs=profile.assets.map(asset=>asset.url)
+export const currentQuadeyeObservationURLs=[...new Set(reviewedProfiles.flatMap(review=>review.assets.map(asset=>asset.url)))]
 // This chooses a finite review path; the complete carrier and every original
 // programme still have to pass admission before any API observation is read.
-export const isCurrentQuadeyeObservation=html=>clientScriptDeclarations(html).some(node=>node.attrs.src===new URL(profile.listingProgramURL).pathname)
+const selectedProfiles=html=>reviewedProfiles.filter(review=>clientScriptDeclarations(html).some(node=>node.attrs.src===new URL(review.listingProgramURL).pathname))
+export const isCurrentQuadeyeObservation=html=>selectedProfiles(html).length>0
 
-function carrier(html){
+function carrier(html,profile){
  fail(!hasClientDocumentBase(html),'unreviewed document base')
  const doc=readNativeDocument(html),root=one(doc.nodes(node=>node.tag==='root'),'native document'),styles=[]
  const inspect=(node,namespace='html')=>{
@@ -110,7 +113,7 @@ function exported(source,id,name){
  }
  return one(values,'native export '+name)
 }
-function proveRead(programmes){
+function proveRead(programmes,profile){
  const clientSource=registered(programmes.get(profile.queryProgramURL),81088),client=parseFunction(clientSource),loader=client.params[0].name
  const imports=new Map([...walk(client)].filter(node=>node.type==='VariableDeclarator'&&node.id.type==='Identifier'&&node.init?.type==='CallExpression'&&member(node.init.callee,loader,'i')).map(node=>[node.id.name,node.init.arguments[0]?.value]))
  fail(isDeepStrictEqual(Object.fromEntries(imports),{t:73313,r:548}),'native query imports changed')
@@ -140,14 +143,17 @@ function proveRead(programmes){
  const binding=one([...walk(view)].filter(node=>node.type==='VariableDeclarator'&&node.id.type==='ObjectPattern'&&node.init===hook),'native query result')
  const data=one(binding.id.properties.filter(node=>key(node.key)==='data'),'native query data').value.name
  const viewerCall=one([...walk(view)].filter(node=>node.type==='CallExpression'&&node.arguments[0]?.type==='Identifier'&&node.arguments[1]?.type==='ObjectExpression'&&node.arguments[1].properties.some(value=>key(value.key)==='JobData'&&value.value?.name===data)),'native listing data flow')
- const viewer=one([...walk(route)].filter(node=>node.type==='VariableDeclarator'&&node.id.name===viewerCall.arguments[0].name),'native listing renderer').init
+ // Resolve the renderer in its declaring module scope. The current compiler
+ // reuses that identifier inside nested functions; those are separate bindings.
+ const viewer=one(route.body.body.filter(node=>node.type==='VariableDeclaration').flatMap(node=>node.declarations)
+  .filter(node=>node.id.name===viewerCall.arguments[0].name),'native listing renderer').init
  fail(viewer.type==='ArrowFunctionExpression','native listing renderer changed')
  const parameter=one(viewer.params[0].properties.filter(node=>key(node.key)==='JobData'),'native listing data parameter').value.name
  fail([...walk(viewer)].filter(node=>node.type==='VariableDeclarator'&&node.init?.type==='LogicalExpression'&&node.init.operator==='||'&&node.init.left.type==='ChainExpression'&&member(node.init.left.expression,parameter,'data')&&node.init.right.type==='ArrayExpression'&&node.init.right.elements.length===0).length===1,'native API/listing collection binding changed')
  return {...profile.readDeclaration,browserEquivalenceComplete:false,handlerEquivalenceComplete:false}
 }
 
-function observations(payload){
+function observations(payload,profile){
  fail(plain(payload)&&payload.success===true&&Array.isArray(payload.data)&&payload.data.length<=200&&Object.keys(payload).every(name=>['success','data','cached'].includes(name))&&(!Object.hasOwn(payload,'cached')||typeof payload.cached==='boolean'),'native publisher inventory envelope changed')
  const seen=new Set()
  return payload.data.map(row=>{
@@ -162,19 +168,23 @@ function observations(payload){
  })
 }
 
-export async function runCurrentQuadeyeObservation(io,first,options){
- const round=async prefetched=>{
-  const root=prefetched??await io.read(profile.listingURL),publisher=carrier(root.text),programmes=new Map(),assets=[]
-  for(const spec of profile.assets){
+export async function readCurrentQuadeyeRound(io,prefetched){
+  const root=prefetched??await io.read(profile.listingURL),selected=one(selectedProfiles(root.text),'reviewed current publisher cohort'),publisher=carrier(root.text,selected),programmes=new Map(),assets=[]
+  const review=selected
+  for(const spec of review.assets){
    const packet=await io.read(spec.url,spec.kind)
    fail(packet.bodyBytes===spec.bytes&&packet.bodySHA256===spec.sha256&&sha(packet.text)===spec.sha256,'complete declared program/stylesheet bytes changed '+spec.url)
    programmes.set(spec.url,packet.text);assets.push({url:spec.url,bytes:spec.bytes,sha256:spec.sha256})
   }
-  const declaration=proveRead(programmes);io.check()
-  const payload=(await io.read(profile.inventoryURL,'json')).value,records=observations(payload);io.check()
+  const declaration=proveRead(programmes,review);io.check()
+  const payload=(await io.read(review.inventoryURL,'json')).value,records=observations(payload,review);io.check()
   return {publisher,assets,declaration,payload,records}
- }
- const opening=await round(first),closing=await round()
+}
+
+export {registered as readQuadeyeRegisteredModule}
+
+export async function runCurrentQuadeyeObservation(io,first,options){
+ const opening=await readCurrentQuadeyeRound(io,first),closing=await readCurrentQuadeyeRound(io)
  fail(isDeepStrictEqual(opening.payload.data,closing.payload.data)&&isDeepStrictEqual(opening.publisher,closing.publisher)&&isDeepStrictEqual(opening.assets,closing.assets)&&isDeepStrictEqual(opening.records,closing.records),'closing complete native publisher payload changed')
  io.check()
  const jobs=[],count=opening.records.length,verifiedAt=new Date().toISOString()

@@ -1,10 +1,10 @@
 import test from 'node:test'
+import { run as registeredRun } from './script.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {run as registeredRun} from './script.js'
-import {createCatalogScraper,getScraperCatalog} from '../../scraper-support/providers/index.js'
+import {runCurrentTce as historicalRun} from './currentNative20261115.js'
 import {readSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-native-20261115.json.gz',import.meta.url))))
@@ -12,8 +12,7 @@ const body=p=>Buffer.from(p.bodyBase64,'base64').toString('utf8'),sha=b=>createH
 export async function replayCurrentTce(change,options={}){
  const counts=new Map(),calls=[],mutations=[]
  try{
-  const {actualCatalog=false,...runOptions}=options,provider=actualCatalog?createCatalogScraper(getScraperCatalog().find(p=>p.source==='tataconsultingengineers')):null,invoke=provider?provider.run.bind(provider):registeredRun
-  const jobs=await invoke({maxJobs:null,requestIntervalMs:0,now:()=>fixture.capturedAt,...runOptions,
+  const jobs=await historicalRun({maxJobs:null,requestIntervalMs:0,now:()=>fixture.capturedAt,...options,
    fetchText:async url=>{const p=fixture.originalProgramRed.packets.find(p=>p.requestedUrl===url);assert.ok(p,'Original current RED packet missing');return body(p)},
    fetchImpl:async(value,init)=>{
     const url=String(value),index=counts.get(url)??0;counts.set(url,index+1)
@@ -31,7 +30,7 @@ export async function replayCurrentTce(change,options={}){
  }catch(error){return{jobs:[],calls,mutations,error}}
 }
 
-test('registered TCE retains two complete own typed India roles and every original native criterion',async()=>{
+test('historical November 15 TCE reader retains two complete own typed India roles and every original native criterion',async()=>{
  const r=await replayCurrentTce();assert.ifError(r.error);assert.equal(r.jobs.length,2);assert.equal(r.calls.length,10)
  for(const job of r.jobs){
   const expected=fixture.passes[0].roles.find(role=>role.url===job.sourceUrl)
@@ -49,8 +48,8 @@ test('registered TCE retains two complete own typed India roles and every origin
  assert.equal(e.verifiedZero,false);assert.equal(e.sourceScopeComplete,false);assert.equal(e.metadataAuthorityOnly,true);assert.equal(e.externalProgramsExecuted,false)
 })
 
-test('actual catalog retains mixed25/2 audit and maxJobs does not change observed native counts',async()=>{
- const r=await replayCurrentTce(null,{actualCatalog:true,maxJobs:1});assert.ifError(r.error);assert.equal(r.jobs.length,1);assert.equal(r.calls.length,10)
+test('historical November 15 reader retains mixed25/2 audit and maxJobs does not change observed native counts',async()=>{
+ const r=await replayCurrentTce(null,{maxJobs:1});assert.ifError(r.error);assert.equal(r.jobs.length,1);assert.equal(r.calls.length,10)
  assert.deepEqual(readSourceObservationEvidence(r.jobs,'tataconsultingengineers'),{source:'tataconsultingengineers',recordKind:'mixed',observedRecordCount:25,observedVacancyCount:2,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
  assert.equal(r.jobs.nativeCollectionEvidence.nativeRows.length,25);assert.equal(r.jobs.nativeCollectionEvidence.originalResponses.length,10)
 })
@@ -201,15 +200,18 @@ for(const reason of[Object.freeze(new Error('active stream caller stop')),'opaqu
  const controller=new AbortController();let canceled=0,released=0
  const result=registeredRun({
   signal:controller.signal,requestIntervalMs:0,
-  fetchImpl:async()=>({
-   status:301,url:'https://www.tataconsultingengineers.com/careers',headers:new Headers({location:'https://www.tataconsultingengineers.com/careers/'}),
+   fetchImpl:async url=>({
+    status:301,url,redirected:false,headers:new Headers({location:'https://www.tataconsultingengineers.com/careers/'}),
    body:{getReader(){return{
     read(){setTimeout(()=>controller.abort(reason),2);return new Promise(()=>{})},
     cancel(){canceled++},releaseLock(){released++},
    }}},
   }),
  })
- await assert.rejects(result,error=>error===reason);assert.equal(canceled,1);assert.equal(released,1)
+  await assert.rejects(result,error=>error===reason)
+  // The current reader propagates opaque caller abort immediately, then releases
+  // its canceled stream without waiting on an uncooperative disposal promise.
+  await new Promise(resolve=>setTimeout(resolve,0));assert.equal(canceled,1);assert.equal(released,1)
 })
 test('uncooperative public fetch settles within source deadline',async()=>{
  const start=performance.now();await assert.rejects(registeredRun({sourceDeadlineMs:8,requestIntervalMs:0,fetchImpl:()=>new Promise(()=>{})}));assert.ok(performance.now()-start<1000)
@@ -217,7 +219,7 @@ test('uncooperative public fetch settles within source deadline',async()=>{
 test('intrinsic oversized stream is rejected with one cancel and release before buffering',async()=>{
  let canceled=0,released=0
  const huge=new Uint8Array(4000001);Object.defineProperty(huge,'byteLength',{value:0})
- await assert.rejects(registeredRun({requestIntervalMs:0,fetchImpl:async()=>({status:200,url:'https://www.tataconsultingengineers.com/careers',headers:new Headers(),body:{getReader(){return{read:async()=>({done:false,value:huge}),cancel(){canceled++},releaseLock(){released++}}}}})}))
+  await assert.rejects(registeredRun({requestIntervalMs:0,fetchImpl:async url=>({status:200,url,redirected:false,headers:new Headers(),body:{getReader(){return{read:async()=>({done:false,value:huge}),cancel(){canceled++},releaseLock(){released++}}}}})}))
  assert.equal(canceled,1);assert.equal(released,1)
 })
 test('genuine fixture byte hashes and original program RED remain preserved',()=>{

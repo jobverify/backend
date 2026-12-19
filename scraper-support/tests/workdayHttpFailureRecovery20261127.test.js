@@ -29,7 +29,7 @@ const interruptedResponse = (url, status, kind, signal) => Object.defineProperty
 
 for (const boundary of ['bootstrap', 'jobs API']) {
   for (const status of [429, 503]) for (const kind of ['corrupt', 'stalled']) {
-    test('Workday recovers ' + boundary + ' HTTP ' + status + ' with a ' + kind + ' error body', async t => {
+    test('Workday ' + (status === 429 ? 'stops' : 'recovers') + ' ' + boundary + ' HTTP ' + status + ' with a ' + kind + ' error body', async t => {
       const requests = []
       t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
         requests.push(String(url))
@@ -38,8 +38,13 @@ for (const boundary of ['bootstrap', 'jobs API']) {
         assert.equal(String(url), API)
         return Response.json(EMPTY)
       })
-      assert.deepEqual(await page({ bootstrapUrl: boundary === 'bootstrap' ? BOARD : null }), EMPTY)
-      assert.deepEqual(requests, boundary === 'bootstrap' ? [BOARD, BOARD, API] : [API, API])
+      if (status === 429) {
+        await assert.rejects(page({ bootstrapUrl: boundary === 'bootstrap' ? BOARD : null }), error => error.httpStatus === 429 && error.abortRetries === true)
+        assert.deepEqual(requests, [boundary === 'bootstrap' ? BOARD : API])
+      } else {
+        assert.deepEqual(await page({ bootstrapUrl: boundary === 'bootstrap' ? BOARD : null }), EMPTY)
+        assert.deepEqual(requests, boundary === 'bootstrap' ? [BOARD, BOARD, API] : [API, API])
+      }
     })
   }
 
@@ -58,7 +63,7 @@ for (const boundary of ['bootstrap', 'jobs API']) {
     assert.deepEqual(requests, [boundary === 'bootstrap' ? BOARD : API])
   })
 
-  test('Workday exhausts ' + boundary + ' HTTP 429 recovery without treating its corrupt body as inventory', async t => {
+  test('Workday stops ' + boundary + ' HTTP 429 without treating its corrupt body as inventory', async t => {
     const requests = []
     t.mock.method(globalThis, 'fetch', async (url, init) => {
       requests.push(String(url))
@@ -70,7 +75,7 @@ for (const boundary of ['bootstrap', 'jobs API']) {
       assert.equal(classifyScraperError(error).failureKind, 'blocked_or_access_denied')
       return true
     })
-    assert.deepEqual(requests, Array(3).fill(boundary === 'bootstrap' ? BOARD : API))
+    assert.deepEqual(requests, [boundary === 'bootstrap' ? BOARD : API])
   })
 }
 
@@ -111,16 +116,23 @@ const scopeRun = async (t, respond) => {
 }
 
 for (const status of [429, 503]) for (const kind of ['corrupt', 'stalled']) {
-  test('Workday recovers location-scope HTTP ' + status + ' with a ' + kind + ' error body before deciding India scope', async t => {
+  test('Workday ' + (status === 429 ? 'stops' : 'recovers') + ' location-scope HTTP ' + status + ' with a ' + kind + ' error body before deciding India scope', async t => {
     const result = await scopeRun(t, (attempt, init) => attempt === 1
       ? interruptedResponse(DETAIL, status, kind, init.signal)
       : Response.json({ jobPostingInfo: {
         jobReqId: 'R1', title: 'Engineer', location: 'Bengaluru, India', additionalLocations: ['Pune, India'],
       } }))
-    assert.ifError(result.error)
-    assert.equal(result.jobs.length, 1)
-    assert.ok(result.jobs[0].locations.some(location => /Pune/.test(location)))
-    assert.deepEqual(result.requests, [BOARD, API, DETAIL, DETAIL])
+    if (status === 429) {
+      assert.equal(result.jobs, undefined)
+      assert.equal(result.error.httpStatus, 429)
+      assert.equal(result.error.abortRetries, true)
+      assert.deepEqual(result.requests, [BOARD, API, DETAIL])
+    } else {
+      assert.ifError(result.error)
+      assert.equal(result.jobs.length, 1)
+      assert.ok(result.jobs[0].locations.some(location => /Pune/.test(location)))
+      assert.deepEqual(result.requests, [BOARD, API, DETAIL, DETAIL])
+    }
   })
 }
 

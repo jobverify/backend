@@ -3,15 +3,15 @@ import { fileURLToPath } from 'node:url'
 import {isDeepStrictEqual} from 'node:util'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import {createLennoxTransport} from './transport20261111.js'
+import {createLennoxTransport,MAX_NATIVE_READS} from './transport20261111.js'
 import {profile,need,readCorporate,readShell,readListing,readRole} from './nativeContract20261111.js'
 
 export const SOURCE = "lennoxinternational"
 export const COMPANY = "Lennox International"
 export const CAREERS_URL = 'https://www.lennox.com/in'
 export const DISPOSITION = 'current-source-local-icims-own-role-contract'
-export const VERIFIED_ON = '2026-11-11'
-export const VERIFIED_SURFACE_SUMMARY = 'Corporate India pages actively delegate to the global iCIMS shell; its reviewed active iframe program declares a native listing. Own role schema, native header and full criteria are reconciled with separate closing reads. Company and India totals and cleanup remain unverified.'
+export const VERIFIED_ON = '2026-12-06'
+export const VERIFIED_SURFACE_SUMMARY = 'Corporate India pages delegate to the native iCIMS India selection. Its complete current location facet declares only India-Chennai; all categories and employment types are selected. Every page, own role country, employer and full criteria reconcile with closing reads before current public India inventory completion is qualified.'
 export async function run(options={}){
  need(!options.fetchText&&!options.fetchJson&&!options.fetchPage&&options.maxJobs==null&&options.maxPages==null,'full native HTTP response contract required; partial caller caps unsupported')
  const receipts=[],session=createLennoxTransport(options,receipts)
@@ -36,7 +36,7 @@ export async function run(options={}){
   for(const url of profile.corporateURLs)corporate.push(await read(url,html=>readCorporate(html,url)))
   const shell=await read(profile.shellURL,readShell);await verifyAssets(shell)
   const listing=await readPages(shell),models=[]
-  need(receipts.length+2*listing.rows.length+listing.listingPageCount+1+shell.reviewedShellAssets.length+profile.corporateURLs.length<=64,'native read budget cannot cover complete observed full-detail and pagination closing')
+  need(receipts.length+2*listing.rows.length+listing.listingPageCount+1+shell.reviewedShellAssets.length+profile.corporateURLs.length<=MAX_NATIVE_READS,'native read budget cannot cover complete observed full-detail and pagination closing')
   for(const row of listing.rows)models.push(await read(row.requestedURL,html=>readRole(html,row)))
   for(let i=0;i<listing.rows.length;i++){
    const row=listing.rows[i],closing=await read(row.requestedURL,html=>readRole(html,row))
@@ -49,16 +49,19 @@ export async function run(options={}){
    const url=profile.corporateURLs[i];need(isDeepStrictEqual(corporate[i],await read(url,html=>readCorporate(html,url))),'closing corporate declaration changed')
   }
   const jobs=models.filter(model=>model.country==='India'),nonIndia=models.filter(model=>model.country!=='India')
-  const audit={source:SOURCE,productionWrites:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,authoritativeSourceTotal:null,authoritativeIndiaFacetCount:null,
+  const complete=nonIndia.length===0
+  for(const job of jobs)Object.assign(job,{sourceScopeComplete:complete,sourceListingComplete:complete,lifecycleCleanupAllowed:complete})
+  const audit={source:SOURCE,productionWrites:false,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete,authoritativeSourceTotal:complete?models.length:null,authoritativeIndiaFacetCount:complete?jobs.length:null,inventoryScope:'employer-declared-current-public-India-inventory',companyGlobalTotal:null,
    observedNativeCount:listing.rows.length,observedIndiaCount:jobs.length,observedNonIndiaCount:nonIndia.length,unknownCountryCount:0,corporateDeclarations:corporate,shellDeclaration:shell,
    listing,originalPages:receipts,nativeRecords:structuredClone(models),closingInventoryMatches:true,closingOwnModelsMatch:true,closingCorporateMatches:true,
-   remainingProofs:['company global hiring channels and complete India scope','legal employer identity'],legalEmployerVerified:false}
+   remainingProofs:complete?[]:['native foreign record contradicts selected India location facet'],legalEmployerVerified:false,applicationInteractedWith:false}
   Object.defineProperty(jobs,'sourceAudit',{value:audit})
-  const fullEvidence={source:SOURCE,observedListingCount:models.length,observedIndiaListingCount:jobs.length,nonIndiaListingCount:nonIndia.length,candidateDetails:models.length,failures:[],jobs:structuredClone(jobs),exclusions:structuredClone(nonIndia),extractedDetailJobs:jobs.length,excludedDetailJobs:nonIndia.length,listingPaginationComplete:true,closingInventoryMatches:true,sourceScopeComplete:false,firstExtractedJobID:jobs[0]?.jobId??null,retainedResponses:receipts.map(p=>({url:p.url,bodySHA256:p.sha256,requestedAt:p.requestedAt,completedAt:p.observedAt})),originalPages:receipts,corporateDeclarations:corporate,shellDeclaration:shell}
-  for(let i=0;i<jobs.length;i++)jobs[i].nativeCollectionEvidence=i===0?fullEvidence:{source:SOURCE,observedListingCount:models.length,observedIndiaListingCount:jobs.length,nonIndiaListingCount:nonIndia.length,candidateDetails:models.length,failures:[],extractedDetailJobs:jobs.length,excludedDetailJobs:nonIndia.length,listingPaginationComplete:true,closingInventoryMatches:true,sourceScopeComplete:false,retainedResponsesOnFirstExtractedJob:true,fullBatchEvidenceOnFirstExtractedJob:true,firstExtractedJobID:jobs[0].jobId,retainedResponseCount:receipts.length}
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...audit,publicInventoryComplete:complete}})
+  const fullEvidence={source:SOURCE,observedListingCount:models.length,observedIndiaListingCount:jobs.length,nonIndiaListingCount:nonIndia.length,candidateDetails:models.length,failures:[],jobs:structuredClone(jobs),exclusions:structuredClone(nonIndia),extractedDetailJobs:jobs.length,excludedDetailJobs:nonIndia.length,listingPaginationComplete:true,closingInventoryMatches:true,sourceScopeComplete:complete,firstExtractedJobID:jobs[0]?.jobId??null,retainedResponses:receipts.map(p=>({url:p.url,bodySHA256:p.sha256,requestedAt:p.requestedAt,completedAt:p.observedAt})),originalPages:receipts,corporateDeclarations:corporate,shellDeclaration:shell,publicScope:listing.publicScope}
+  for(let i=0;i<jobs.length;i++)jobs[i].nativeCollectionEvidence=i===0?fullEvidence:{source:SOURCE,observedListingCount:models.length,observedIndiaListingCount:jobs.length,nonIndiaListingCount:nonIndia.length,candidateDetails:models.length,failures:[],extractedDetailJobs:jobs.length,excludedDetailJobs:nonIndia.length,listingPaginationComplete:true,closingInventoryMatches:true,sourceScopeComplete:complete,retainedResponsesOnFirstExtractedJob:true,fullBatchEvidenceOnFirstExtractedJob:true,firstExtractedJobID:jobs[0].jobId,retainedResponseCount:receipts.length}
   await session.race(()=>options.onAudit?.(structuredClone(audit)));session.check()
-  attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:models.length,observedVacancyCount:models.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
-  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:listing.listingPageCount,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:'current-lennox-india-selected-native-listing-and-own-criteria-observed-company-scope-unverified'})
+  if(!complete)attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:models.length,observedVacancyCount:models.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+  return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:profile.shellURL,firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched:listing.listingPageCount,reportedTotal:complete?models.length:null,indiaFacetCount:complete?jobs.length:null,verifiedAt:new Date().toISOString(),reason:complete?'complete-current-public-India-facet-all-pages-and-own-criteria-with-stable-closing':'native-foreign-record-contradicts-selected-India-location-facet'})
  }catch(error){
   if(error instanceof Error&&!options.signal?.aborted&&Object.isExtensible(error)){
    const retry=Object.getOwnPropertyDescriptor(error,'abortRetries')

@@ -199,7 +199,12 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
 })
 
 export const createCybageScraper = ({ maxJobs = null } = {}) => ({
-  async run({ fetchText = defaultFetchText, now = () => new Date().toISOString() } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText) {
+      const { runCurrentCybagePublic } = await import('./currentPublic20261219.js')
+      return runCurrentCybagePublic({ ...options, maxJobs: options.maxJobs ?? maxJobs ?? 0 })
+    }
+    const { fetchText = defaultFetchText, now = () => new Date().toISOString() } = options
     const careersHtml = await fetchText(CAREERS_URL)
     const listings = extractListings(careersHtml)
     const selectedListings = Number.isInteger(maxJobs) ? listings.slice(0, maxJobs) : listings

@@ -14,16 +14,32 @@ const tokenSeconds = value => {
   if (!Number.isFinite(seconds) || seconds < 60 || seconds > 370 * 86400) throw providerError({ retryable: false });
   return seconds;
 };
-export function socialAccountConfig(platform, env = process.env) {
+export function socialAccountSetup(platform, env = process.env) {
   if (!PLATFORMS.includes(platform)) throw socialError('Unknown social platform.');
+  const prefix = `SOCIAL_${platform.toUpperCase()}`;
+  const destinationKey = platform === 'linkedin' ? 'SOCIAL_LINKEDIN_ORGANIZATION_ID' : 'SOCIAL_INSTAGRAM_ACCOUNT_ID';
+  const required = [`${prefix}_CLIENT_ID`, `${prefix}_CLIENT_SECRET`, destinationKey, 'SOCIAL_TOKEN_ENCRYPTION_KEY'];
+  const missing = required.filter(name => typeof env[name] !== 'string' || !env[name].trim());
+  const invalid = [];
+  if (!missing.includes(destinationKey) && !/^\d+$/.test(env[destinationKey])) invalid.push(destinationKey);
+  if (!missing.includes('SOCIAL_TOKEN_ENCRYPTION_KEY') && !/^[A-Za-z0-9+/]{43}=$/.test(env.SOCIAL_TOKEN_ENCRYPTION_KEY)) invalid.push('SOCIAL_TOKEN_ENCRYPTION_KEY');
+  let callbackUrl = null;
+  try {
+    const apiOrigin = new URL(env.PUBLIC_API_ORIGIN || 'https://api.jobverify.in');
+    if (apiOrigin.protocol !== 'https:' || apiOrigin.username || apiOrigin.password || apiOrigin.search || apiOrigin.hash || apiOrigin.pathname !== '/') throw new Error('Invalid origin');
+    callbackUrl = `${apiOrigin.origin}/api/admin/social-accounts/${platform}/callback`;
+  } catch { invalid.push('PUBLIC_API_ORIGIN'); }
+  return { configured: !missing.length && !invalid.length, missing, invalid, callbackUrl };
+}
+
+export function socialAccountConfig(platform, env = process.env) {
+  const setup = socialAccountSetup(platform, env);
+  if (!setup.configured) throw Object.assign(socialError(`${platform === 'linkedin' ? 'LinkedIn' : 'Instagram'} connection is not configured.`, 503), { setup });
   const prefix = `SOCIAL_${platform.toUpperCase()}`;
   const clientId = env[`${prefix}_CLIENT_ID`]; const clientSecret = env[`${prefix}_CLIENT_SECRET`];
   const id = platform === 'linkedin' ? env.SOCIAL_LINKEDIN_ORGANIZATION_ID : env.SOCIAL_INSTAGRAM_ACCOUNT_ID;
-  if (!clientId || !clientSecret || !/^\d+$/.test(id ?? '') || !/^[A-Za-z0-9+/]{43}=$/.test(env.SOCIAL_TOKEN_ENCRYPTION_KEY ?? '')) throw socialError(`${platform === 'linkedin' ? 'LinkedIn' : 'Instagram'} connection is not configured.`, 503);
-  const apiOrigin = new URL(env.PUBLIC_API_ORIGIN || 'https://api.jobverify.in');
-  if (apiOrigin.protocol !== 'https:' || apiOrigin.username || apiOrigin.password || apiOrigin.search || apiOrigin.hash || apiOrigin.pathname !== '/') throw socialError('Configure the public HTTPS API origin.', 503);
   return { clientId, clientSecret, destination: platform === 'linkedin' ? `urn:li:organization:${id}` : id,
-    redirectURI: `${apiOrigin.origin}/api/admin/social-accounts/${platform}/callback`, scopes: SOCIAL_SCOPES[platform] };
+    redirectURI: setup.callbackUrl, scopes: SOCIAL_SCOPES[platform] };
 }
 
 export function createSocialProvider({ env = process.env, fetch: fetcher = (...args) => globalThis.fetch(...args) } = {}) {

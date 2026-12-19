@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentMaveric } from './adrenalin20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -313,7 +314,9 @@ export const createMavericSystemsScraper = ({
   },
 })
 
-export const run = async (options = {}) => createMavericSystemsScraper(options).run()
+// Historical SuccessFactors parsers remain available for retained fixtures.
+// Live collection follows the employer's current Adrenalin delegation.
+export const run = async (options = {}) => runCurrentMaveric(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

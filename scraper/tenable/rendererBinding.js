@@ -49,7 +49,7 @@ export function verifyTenableRenderer(searchHtml,program,expected=config){
   if(country?.type!=='ArrayExpression'||country.elements[0]?.value!==expected.countryAlias.nativeLabel
     ||country.elements[1]?.value!==expected.countryAlias.countryCode)fail('publisher country-name/code pair changed')
   const sha256=createHash('sha256').update(program).digest('hex')
-  if(sha256!==expected.rendererSha256)fail('complete unreviewed program bytes')
+  if(![expected.rendererSha256,...(expected.reviewedRendererSha256s||[])].includes(sha256))fail('complete unreviewed program bytes')
   return {url:expected.rendererUrl,sha256,apiUrl:expected.firstPartyApiUrl,productionElement:'tenable-job-board',
     countryAlias:{nativeLabel:country.elements[0].value,countryCode:country.elements[1].value,variable:expected.countryAlias.actualRendererVariable},
     method:'actual-visible-production-element-invoked-program-native-GET-and-full-jobs-assignment'}

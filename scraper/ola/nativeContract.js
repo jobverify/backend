@@ -22,7 +22,10 @@ export const sha256=value=>createHash('sha256').update(value).digest('hex')
 export const check=(ok,message)=>{if(!ok)throw Object.assign(Error('Ola native source: '+message),{code:'OLA_NATIVE_CONTRACT'})}
 export const norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 export const canonical=value=>JSON.stringify(value,function(_key,item){return item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item})
-export const reviewed=JSON.parse(readFileSync(new URL('./reviewedSurfaces.json',import.meta.url),'utf8'))
+const historicalReviewed=JSON.parse(readFileSync(new URL('./reviewedSurfaces.json',import.meta.url),'utf8'))
+export const currentDeployment=JSON.parse(readFileSync(new URL('./currentProfile20261219.json',import.meta.url),'utf8'))
+export const reviewed={...historicalReviewed,assets:[...historicalReviewed.assets,...currentDeployment.assets.filter(asset=>!historicalReviewed.assets.some(old=>old.url===asset.url))],nativeClientVersions:[...(historicalReviewed.nativeClientVersions||[]),currentDeployment.version],corporateStyleVersions:Object.fromEntries(Object.keys(SOURCES).map(source=>[source,[...(historicalReviewed.corporateStyleVersions?.[source]||[]),currentDeployment.corporateVersions[source]]]))}
+export const currentCorporateDeployment=(html,source)=>sha256(html)===currentDeployment.currentCorporateSHA256[source]||source==='olaelectric'&&canonical(corporateStylesheets(html,source))===canonical(currentDeployment.corporateVersions.olaelectric.stylesheets)
 export const LIVE_FILTER_BODY={SortByV2:{Key:'PostedDate',Order:2},BunitIds:{Value:null,FilterType:0},Experience:{Value:null,FilterType:0},JobTypes:{Value:null,FilterType:0},JobTypeV2:{Value:null,FilterType:0},Locations:{Value:null,FilterType:0},CreatedDate:{Value:null,FilterType:0},Compensation:{Value:null,FilterType:0},Skills:{Value:null,FilterType:0},Keyword:'',ClientIds:{Value:null,FilterType:0},Department:'',CustomFields:{}}
 const executable=node=>node.tag==='script'&&(!node.attrs.type||/^(?:module|(?:text|application)\/(?:x-)?(?:java|ecma)script)$/i.test(node.attrs.type))&&!Object.hasOwn(node.attrs,'nomodule')
 const inlineHashes=html=>executableDocument(html).nodes(n=>executable(n)&&!n.attrs.src).map(n=>sha256(n.raw||''))
@@ -35,6 +38,7 @@ const compact=html=>plain(html).replace(/\s/g,'')
 const closure=text=>/\b(?:this|the)\s+(?:job|role|position|vacancy)\s+(?:(?:is|has been|has)\s+)?(?:closed|filled|expired|removed|cancelled|canceled|withdrawn|no longer (?:available|open|active|accepting applications)|not available)\b|\b(?:applications (?:are |have been )?closed|no longer accepting applications)\b/i.test(text)
 export const assetContract=(url,body)=>{const asset=reviewed.assets.find(a=>a.url===url);check(asset&&sha256(body)===asset.sha256,'advertised public asset bytes changed: '+url);return asset}
 const nativeClientVersion=html=>{
+  check(executableDocument(html).nodes(node=>Object.keys(node.attrs).some(name=>/^on/i.test(name))).length===0,'unreviewed native event carrier')
   const scripts=scriptURLs(html,ORIGIN),baseline=reviewed.surfaces.native
   const versions=[{scriptURLs:baseline.externalScripts.filter(url=>url.startsWith(ORIGIN+'/')),
     externalScripts:baseline.externalScripts,assetURLs:reviewed.assets.filter(a=>a.kind==='js'&&a.url.startsWith(ORIGIN+'/')
@@ -54,11 +58,11 @@ const corporateStyleVersion=(html,source)=>[reviewed.surfaces[source],...(review
   .find(v=>canonical(corporateStylesheets(html,source))===canonical(v.stylesheets)
     &&canonical(inlineStyles(html))===canonical(v.inlineStyleSHA256))
 export const surfaceAssets=(source,html=null,corporateHTML=null)=>{
-  const selected=html?new Set(nativeClientVersion(html).assetURLs):null
+  const version=html?nativeClientVersion(html):null,selected=version?new Set([...version.assetURLs,...(version.stylesheets||historicalReviewed.assets.filter(a=>a.kind==='css'&&a.url.startsWith(ORIGIN+'/'))).map(s=>s.url)]):null
   const corporateVersions=[reviewed.surfaces[source],...(reviewed.corporateStyleVersions?.[source]||[])]
   const styles=corporateHTML?[corporateStyleVersion(corporateHTML,source)||reviewed.surfaces[source]]:corporateVersions
   return reviewed.assets.filter(a=>(a.url.startsWith(ORIGIN+'/')||styles.some(v=>v.stylesheets.some(s=>s.url===a.url)))
-    &&(!selected||a.kind!=='js'||!a.url.startsWith(ORIGIN+'/')||selected.has(a.url)))
+    &&(!selected||!a.url.startsWith(ORIGIN+'/')||selected.has(a.url)))
 }
 export function corporateContract(html,source,css='') {
   const cfg=SOURCES[source],baseline=reviewed.surfaces[source],doc=document(html,css),reasons=[]
@@ -79,9 +83,9 @@ export function corporateContract(html,source,css='') {
   return {reasons,delegationVisible:delegated.length>0,extraHiringPaths:[...new Set(extra)].sort(),frames,scripts:scripts.map(s=>s.url),inlineExecutableSHA256:inlineHashes(html),stylesheets:stylesheets(html,cfg.corporateURL),legalNotices:[...plain(html).matchAll(/Copyright[^.]{0,100}(?:Pvt Ltd|Mobility Ltd)/gi)].map(m=>m[0])}
 }
 export function nativeSurfaceContract(html,css='',{role=false}={}) {
-  const baseline=reviewed.surfaces.native,doc=document(html,css),scripts=scriptURLs(html,ORIGIN)
-  check(canonical(stylesheets(html,ORIGIN))===canonical(baseline.stylesheets)&&canonical(inlineStyles(html))===canonical(baseline.inlineStyleSHA256),'unreviewed native stylesheet visibility')
+  const baseline=reviewed.surfaces.native,doc=document(html,css)
   const version=nativeClientVersion(html)
+  check(canonical(stylesheets(html,ORIGIN))===canonical(version.stylesheets||baseline.stylesheets)&&canonical(inlineStyles(html))===canonical(version.inlineStyleSHA256||baseline.inlineStyleSHA256),'unreviewed native stylesheet visibility')
   check(canonical(inlineHashes(html))===canonical(baseline.inlineExecutableSHA256),'native executable client changed or inert')
   check(doc.nodes(n=>n.tag==='base').length===0&&projectedIframeSources(doc).length===0&&executableDocument(html).nodes(n=>['iframe','object','embed'].includes(n.tag)).length===0,'unreviewed native base/frame')
   check(doc.nodes(n=>n.tag==='div'&&n.attrs.id==='root').length===1,'native public application root hidden or missing')
@@ -89,7 +93,7 @@ export function nativeSurfaceContract(html,css='',{role=false}={}) {
   check(data.length===1&&data[0].attrs.type==='application/ld+json'&&(role||data[0].raw==='$GOOGLE_LD'),'unreviewed native inline configuration')
   const links=doc.nodes(n=>n.tag==='a'&&n.attrs.href).map(n=>new URL(n.attrs.href,ORIGIN).href)
   if(!role)check(links.length===0,'unreviewed native board hiring link')
-  return {doc,links,authorCSS:css,nativeClientURLs:version.scriptURLs,
+  return {doc,links,authorCSS:css,nativeClientURLs:version.scriptURLs,version,
     visibleClosure:closure(doc.nodes(n=>n.tag==='body').map(n=>doc.text(n)).join(' '))}
 }
 export function organizationContract(value) {

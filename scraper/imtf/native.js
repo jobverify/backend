@@ -69,7 +69,7 @@ export async function collect(input={}){
  const finish=async()=>{
   options.signal?.throwIfAborted()
   r.requestCount=control.requests;r.admissionStopped=control.stopped
-  r.status=r.failures.length?'partial':r.nativeObservationInventory?.closingConsistent?'retained-native-partial-observations':r.alignmentGaps.length?'partial':r.observedListingCount===null?'skipped':'retained-native-shape-valid'
+  r.status=r.failures.length?'partial':r.sourceScopeComplete?'complete-native-inventory':r.alignmentGaps.length?'partial':r.observedListingCount===null?'skipped':'retained-native-shape-valid'
   if(options.onAudit){try{await control.wait(()=>options.onAudit(r),options.auditTimeoutMs,'IMTF_AUDIT_TIMEOUT')}catch(error){options.signal?.throwIfAborted();if(!r.failures.length)throw error;r.auditSinkFailure=errorSummary(error)}}
   return r
  }
@@ -103,18 +103,27 @@ export async function collect(input={}){
     // The current fully validated native role can establish the anchor itself;
     // a preceding corporate-aligned row supplies no additional native trust.
     anchor??=identity
-    if(gaps.some(gap=>gap.field==='title'||gap.field==='employment')){
+    let fact
+    if(gaps.length&&gaps.every(gap=>gap.field==='department')){
+     // Previously reviewed literal department pairs can retain a primary fact.
+     // Any other corporate summary needs the independent full native check.
+     try{fact=parseMarkdown(markdown,candidate,identity)}catch(error){if(data(error,'code')!=='IMTF_SOURCE_SHAPE')throw error}
+    }
+    if(gaps.length&&!fact){
      // This typed cross-surface result follows native identity/content proof.
      // It does not catch or downgrade a native parser/acquisition exception.
-     r.recoveryTrigger={stage:'corporate-native-alignment',code:'IMTF_CORPORATE_ALIGNMENT_GAP',message:'Unresolved corporate/native title or employment',originalCorporateGuard:{code:'IMTF_SOURCE_SHAPE',message:'Markdown title/employment/header mismatch'},candidate,nativeFact,gaps}
+     r.recoveryTrigger={stage:'corporate-native-alignment',code:'IMTF_CORPORATE_ALIGNMENT_GAP',message:'Corporate/native summary fields differ; validate the declared native inventory',originalCorporateGuard:{code:'IMTF_SOURCE_SHAPE',message:'Markdown title/employment/header mismatch'},candidate,nativeFact,gaps}
      recoveryRequested=true;break
     }
-    const fact=parseMarkdown(markdown,candidate,identity);control.check();anchor??=identity
+    fact??=parseMarkdown(markdown,candidate,identity);control.check();anchor??=identity
     r.facts.push(fact)
     if(fact.departmentAlignmentGap)r.alignmentGaps.push({stage:'role-department-alignment',name:'IMTFAlignmentGap',message:'Unresolved corporate/native department labels',code:'IMTF_DEPARTMENT_ALIGNMENT_GAP',...fact.departmentAlignmentGap,nativePublicURLShortcode:fact.nativePublicURLShortcode,nativeNumericJobId:fact.nativeNumericJobId,nativeAccountId:fact.nativeAccountId,canonicalURL:fact.canonicalURL,markdownURL:fact.markdownURL,nativeFullMarkdownSHA256:fact.nativeFullMarkdownSHA256})
     if(fact.country==='India')r.jobs.push(fact)
     else if(fact.country===null){failure('native-country',Error('Unrecognized explicit native country'),{candidate,fact});break}
    }catch(error){options.signal?.throwIfAborted();failure('role-markdown',error,{...candidate,...identity});break}
+  }
+  if(!recoveryRequested&&anchor&&!r.failures.length&&control.requests<options.maxRequests&&(options.maxPages===null||control.requests<options.maxPages)){
+   recoveryRequested=true;r.recoveryTrigger={stage:'native-inventory',code:'IMTF_NATIVE_INVENTORY_RECONCILIATION',message:'Validate every member of the declared native inventory'}
   }
   if(recoveryRequested){
    Object.assign(r,{primaryFacts:r.facts.slice(),primaryJobs:r.jobs.slice(),nativeObservations:[],unavailableCorporateReferences:[],primaryQualificationGaps:[r.recoveryTrigger],jobs:[]})
@@ -128,7 +137,15 @@ export async function collect(input={}){
 }
 
 const plainMarkdown=s=>s.replace(/^#{1,2} /gm,'').replace(/\*\*/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').trim()
-export function toJobs(r){return r.jobs.map(f=>({id:f.nativeNumericJobId,jobId:f.nativeNumericJobId,requisitionId:null,nativePublicURLShortcode:f.nativePublicURLShortcode,nativeNumericJobId:f.nativeNumericJobId,nativeAccountId:f.nativeAccountId,title:f.title,company:'IMTF',source:'imtf',sourceUrl:f.sourceURL,applyUrl:f.nativeApplicationURL,link:f.nativeApplicationURL,applicationVisited:false,location:f.listing.locationRaw,city:f.nativeCityRaw,country:f.country,isIndia:true,postingDate:f.nativePublicationRaw,postedAt:f.nativePublicationRaw,publicationPrecision:'day',publicationTimezone:null,firstEverPublication:null,nativeRequisitionId:null,closingDate:null,lifecycle:null,legalEmployer:null,jobDescription:plainMarkdown(f.sourceDescriptionMarkdown),sourceDescription:plainMarkdown(f.sourceDescriptionMarkdown),sourceDescriptionMarkdown:f.sourceDescriptionMarkdown,nativeFullMarkdown:f.nativeFullMarkdown,nativeFacts:f,nativeCollectionEvidence:r,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,publicEligibility:null}))}
+export function toJobs(r){return r.jobs.map(f=>{
+ const india=f.nativeAllLocations?.filter(place=>place.country==='India'),complete=r.sourceScopeComplete===true
+ return{id:f.nativeNumericJobId,jobId:f.nativeNumericJobId,requisitionId:null,nativePublicURLShortcode:f.nativePublicURLShortcode,nativeNumericJobId:f.nativeNumericJobId,nativeAccountId:f.nativeAccountId,title:f.title,company:'IMTF',source:'imtf',sourceUrl:f.sourceURL,applyUrl:f.nativeApplicationURL,link:f.nativeApplicationURL,applicationVisited:false,
+  location:india?.length?india.map(place=>[place.city,place.country].filter(Boolean).join(', ')).join(' / '):f.listing?.locationRaw??f.nativeLocationRaw,
+  city:india?.length?(india.length===1?india[0].city:null):f.nativeCityRaw,country:india?.length?'India':f.country,isIndia:true,
+  postingDate:f.nativePublicationRaw,postedAt:f.nativePublicationRaw,publicationPrecision:'day',publicationTimezone:null,firstEverPublication:null,nativeRequisitionId:null,closingDate:null,lifecycle:null,legalEmployer:null,
+  jobDescription:plainMarkdown(f.sourceDescriptionMarkdown),sourceDescription:plainMarkdown(f.sourceDescriptionMarkdown),sourceDescriptionMarkdown:f.sourceDescriptionMarkdown,nativeFullMarkdown:f.nativeFullMarkdown,nativeFacts:f,nativeCollectionEvidence:r,
+  sourceDetailComplete:true,sourceDetailStatus:'complete',sourceScopeComplete:complete,sourceListingComplete:complete,lifecycleCleanupAllowed:complete,publicEligibility:null}
+ })}
 
 export async function runNative(input={}){
  const options=optionsFor(input),r=await collect(options),first=r[FIRST_FAILURE]
@@ -140,10 +157,17 @@ export async function runNative(input={}){
   for(const key of ['status','failureKind','softFailure','upstreamOutage','abortRetries','sourceScopeComplete','lifecycleCleanupAllowed']){const value=data(first,key);if(value!==undefined)Object.defineProperty(error,key,{value,configurable:true,enumerable:true})}
   throw error
  }
- const selected=options.maxJobs===null?r:{...r,jobs:r.jobs.slice(0,options.maxJobs)}
- const jobs=attachInventoryEvidence(toJobs(selected),{status:'coverage-gap',surface:CAREERS,firstParty:Boolean(r.homeCareersHrefs?.length),listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:r.retainedResponses.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:(r.status==='skipped'?'caller-zero-cap-no-inventory-proof;':'provisional-official-IMTF-brand-handoff;whole-company-inventory-unknown;')+'native-state='+r.status+';partial-failures='+r.failures.length+';alignment-gaps='+r.alignmentGaps.length+';cleanup-forbidden'})
- if(r.nativeObservationInventory?.closingConsistent)attachSourceObservationEvidence(jobs,r)
- Object.defineProperty(jobs,'nativeCollectionEvidence',{value:r,configurable:true})
- Object.defineProperty(jobs,Symbol.for('jobverify.imtf-native-evidence'),{value:r})
+ const limited=options.maxJobs!==null&&r.jobs.length>options.maxJobs
+ const selected=limited?{...r,jobs:r.jobs.slice(0,options.maxJobs),sourceScopeComplete:false,cleanupAllowed:false,lifecycleCleanupAllowed:false,sourceExplicitOutputLimit:options.maxJobs}:r
+ const complete=selected.sourceScopeComplete===true
+ const jobs=attachInventoryEvidence(toJobs(selected),{status:complete?'complete-inventory':'coverage-gap',surface:CAREERS,firstParty:Boolean(r.homeCareersHrefs?.length),listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched:r.retainedResponses.length,
+  reportedTotal:complete?r.observedNativeListingCount:null,indiaFacetCount:complete?r.jobs.length:null,verifiedAt:complete?new Date().toISOString():null,
+  reason:complete?'employer-advertised-native-inventory-and-all-locations-qualified;full-own-criteria-and-final-membership-reconciled':limited?'caller-job-limit;cleanup-forbidden':(r.status==='skipped'?'caller-zero-cap-no-inventory-proof;':'official-IMTF-brand-handoff;current-inventory-unqualified;')+'native-state='+r.status+';partial-failures='+r.failures.length+';alignment-gaps='+r.alignmentGaps.length+';cleanup-forbidden'})
+ if(!complete&&r.nativeObservationInventory?.closingConsistent){
+  Object.assign(selected,{source:'imtf',recordKind:'vacancy-rows',observedRecordCount:r.observedNativeListingCount,observedVacancyCount:r.observedNativeListingCount})
+  attachSourceObservationEvidence(jobs,selected)
+ }
+ Object.defineProperty(jobs,'nativeCollectionEvidence',{value:selected,configurable:true})
+ Object.defineProperty(jobs,Symbol.for('jobverify.imtf-native-evidence'),{value:selected})
  return jobs
 }

@@ -268,7 +268,7 @@ test('Mobileum scraper validates the first-party iframe handoff and filters the 
     },
   })
 
-  assert.deepEqual(requestedUrls, [mobileum.CAREERS_URL, mobileum.RECRUIT_URL])
+  assert.deepEqual(requestedUrls, [mobileum.CAREERS_URL, mobileum.RECRUIT_URL, mobileum.RECRUIT_URL])
   assert.deepEqual(jobs, [])
 })
 

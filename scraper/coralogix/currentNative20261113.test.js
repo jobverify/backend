@@ -28,8 +28,8 @@ test('Coralogix current declared Comeet feed preserves seven India location post
   assert.match(jobs.find(job => job.jobId === '53.64A').jobDescription, /7\+ years experience as a new business hunter/)
   assert.equal(readInventoryEvidence(jobs).reportedTotal, 58)
   assert.equal(readInventoryEvidence(jobs).listingComplete, true)
-  assert.equal(jobs[0].sourceScopeComplete, false)
-  assert.equal(jobs[0].lifecycleCleanupAllowed, false)
+  assert.equal(jobs[0].sourceScopeComplete, true)
+  assert.equal(jobs[0].lifecycleCleanupAllowed, true)
   assert.equal(jobs.nativeCollectionEvidence?.observedDetails.length, 7)
   assert.equal(decorateJobsWithProviderMetadata(jobs, getScraperCatalog().find(row => row.source === 'coralogix')).nativeCollectionEvidence?.observedDetails.length, 7)
 })
@@ -139,7 +139,7 @@ test('Coralogix caller cancellation bounds an ignoring native reader', async () 
   await assert.rejects(task, value => value === reason)
 })
 
-for (const mode of ['foreign-only', 'empty']) test(`Coralogix decorated ${mode} board keeps the company cleanup hold through runner assessment`, async () => {
+for (const mode of ['foreign-only', 'empty']) test(`Coralogix decorated ${mode} complete public board preserves verified India zero through runner assessment`, async () => {
   const jobs = await replay((page, url) => {
     if (url.includes('/positions?')) page.html = JSON.stringify(mode === 'empty' ? [] : JSON.parse(page.html).filter(row => row.location.country !== 'IN'))
   })
@@ -149,7 +149,7 @@ for (const mode of ['foreign-only', 'empty']) test(`Coralogix decorated ${mode} 
   assert.equal(decorated.length, 0)
   assert.equal(assessment.zeroJobEvidence, 'fetched-zero')
   assert.equal(assessment.runnerOutcome.success, true)
-  assert.equal(assessment.inventoryEvidence.lifecycleCleanupAllowed, false)
-  assert.equal(assessment.cleanupOptions.replaceExisting, false)
+  assert.equal(assessment.inventoryEvidence.lifecycleCleanupAllowed, true)
+  assert.notEqual(assessment.cleanupOptions.replaceExisting, false)
   assert.equal(assessment.inventoryEvidence.reportedTotal, mode === 'empty' ? 0 : 51)
 })

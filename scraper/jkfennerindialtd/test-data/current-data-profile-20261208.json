@@ -1,0 +1,110 @@
+{
+  "source": "jkfennerindialtd",
+  "reviewedAt": "2026-12-08T03:35:40.893Z",
+  "scope": "finite-native-data-only; current build plus whole QR carriers; no country/publication-instant/rendering/application/company-inventory qualification",
+  "homeURL": "https://jkfenner.com/",
+  "homeSHA256": "2b2061892ff8d514ff192529fa84db4ae4b2a5eff503c3280bcd841e5a1b93a5",
+  "careersURL": "https://jkfenner.com/about-us/careers",
+  "careersSHA256": "ba650ff49238b7511456acb62aca9185eb023a48db6990bb12341d0781dc3b8f",
+  "corporateAssets": [
+    {
+      "url": "https://jkfenner.com/_next/static/chunks/0d9zqbjjp7dmi.js",
+      "sha256": "6333e926ba8ff67df83d07c3d792cbf26bd5f712851ccc7276eed656f1aad38e"
+    },
+    {
+      "url": "https://jkfenner.com/_next/static/chunks/3w789p49xa0xp.js",
+      "sha256": "9fc0801e151f398338245a6af61d54bfe8304a594d6343185d50df7855b18044"
+    }
+  ],
+  "frameURL": "https://zingnext.zinghr.com/zingtalent/career-website-config?CareerClientKey=d810dada-6d41-4a51-8243-c748e3835713",
+  "careerKey": "d810dada-6d41-4a51-8243-c748e3835713",
+  "apiOrigin": "https://mservices.zinghr.com/",
+  "configURL": "https://mservices.zinghr.com/recruitmentnext/v1/CareerConfiguration/GetCareerConfigurationDetailsByKey?CareerKey=d810dada-6d41-4a51-8243-c748e3835713",
+  "listingURL": "https://mservices.zinghr.com/recruitmentnext/v1/CareerConfiguration/GetCareerRequisitionList",
+  "listingBody": {
+    "filter": {
+      "industryIds": [],
+      "jobRoleIds": [],
+      "workIds": [],
+      "workExperience": {
+        "minRange": 0,
+        "maxRange": 60
+      },
+      "freshness": 0
+    },
+    "pageIndex": 1,
+    "pageSize": 12,
+    "searchText": "",
+    "careerKey": "d810dada-6d41-4a51-8243-c748e3835713"
+  },
+  "nativeAssets": [
+    {
+      "url": "https://zingnext.zinghr.com/zingtalent/_next/static/chunks/pages/career-website-config-a814969d0eedeb3d.js",
+      "sha256": "c350491ce75bfab5664213f7a3cf7a57dab2066da70e722aa7af1f66e489ecc1"
+    },
+    {
+      "url": "https://zingnext.zinghr.com/zingtalent/_next/static/chunks/9513-6cdc6d341a9901e7.js",
+      "sha256": "4a89b060ca066f8aa6e00d124b085fd68c2daec97536d337f975a355bc2319d0"
+    },
+    {
+      "url": "https://zingnext.zinghr.com/zingtalent/_next/static/chunks/pages/_app-1809a9cb381d6e6f.js",
+      "sha256": "65d2c511997acab6bf140b7cc62d6114d5e2acf08484b863b44bc7e063742304"
+    },
+    {
+      "url": "https://zingnext.zinghr.com/extrajs/js/zingnext/production/update.js",
+      "sha256": "302427c6abf259d6161d1e55bcb8bd1514f208faa3cced151e2aec0f593a83eb"
+    }
+  ],
+  "frameSHA256": "890ec0992f8b68192b685e155e81aa95d4a4e231815906510b962fe72f5a58b3",
+  "configurationSHA256": "e9a19038604a336743b4138e23173bbf8e6a6966b02f40a84df25bf653670148",
+  "models": [
+    {
+      "requisitionId": "6afef8c18464bddc41f7f67e",
+      "listingSHA256": "6c93ef6b2f41f664fd1f7c050ae66676e741ce18547018aac7cf057335fa633e",
+      "modelSHA256": "b11e3ff0af6183384ee74a1c3c7bf1cb2ec0911dcee1f45829cb4476097e870e",
+      "carrierSHA256": "3904eb921964be240c53a5778f0f4d1b987a4abf50070ff19ddb1f307e7e2a35",
+      "carrierText": "J.K FENNER (INDIA) LIMITED\nJOB PROFILE \nJob Title   Branch Manager \nLocation   Ahmedabad\nReporting to   Regional Manager\nAge   35-40 years\nQualification:   Required   BE( Mechanical)-MBA\nExperience:   Required   8 - 10 YEARS\nIndustry/ Company\nPreference\nJob Responsibilities   >Responsible for industrial products west\n>Handling promotion activities of products\n>Expanding the market share\n>Improving sales promotion activities\n>In charge of stocks in the branches\n>Handling debtors\n>Generating new customers by creating awareness about the products\n>On the job training for sales engineers\n>Co-coordinating the superiors in building new schemes\n>Brand management by coordinating the advertisement department\n>Market forecast/Planning.\n>Customizing the product to the customers\n>Customer follow up in after sales services\n>Keep, tracking the market information\n>Managing the sales team efficiently\n>Inventory control\n>Co-coordinating with R& D Department for new product development\nKey Result Areas   Sales Turnover; Debtors; Bench Marking; Market Share(Volume/Value);\nAttend New Customers\nSkills / Competencies   Communication, Innovation, Achievement Orientation, Analytical\nSkills, Conceptual Thinking, Crisis management, Decision making,\nFlexibility, Influencing, Initiative, Integrity, Leadership, Learning and\nsharing, Negotiation, Planning, Prioritizing, Time Management,\nMentoring. ",
+      "carrierTextExtraction": "full one-page PDF positional-text extraction",
+      "nativeCriteriaConflict": null,
+      "nativeLocationLabel": "Ahmedabad",
+      "historicalModelSHA256": "8b6e0464159fddcf7a67d3bbef74344810e17065d62ab45f7bab1e7b57fd5117",
+      "qrImage": {
+        "urlWithoutReadQuery": "https://zinghrprodblob.blob.core.windows.net/jkfenner/Documents/Recruitment/RequisitionQrCode/804ad51224d0472da556470a30a60439.png",
+        "sha256": "2697977b4cbe9c94b2b52b59c89e06571f8115eb35921d610829d2c11100cad5",
+        "bytes": 4854,
+        "contentType": "application/png",
+        "dimensions": {
+          "width": 740,
+          "height": 740,
+          "bitDepth": 8,
+          "colourType": 6
+        }
+      }
+    },
+    {
+      "requisitionId": "6afefc328464bddc41f7f6a1",
+      "listingSHA256": "2398fe652fc690c116945ef46cb0451b761717f2d294a2189dae870b53d7b18c",
+      "modelSHA256": "ff5b8379415ba1bcb0ce283fbb30cbf75723d57791e35c67d755170b15c58d7d",
+      "carrierSHA256": "877d0b5f4036639b19e2d0d9bbc1ed3d4fdbcf5d10809a12ffc468f85d18dd5e",
+      "carrierText": "Job Title:      Team Leader  - Sales & Marketing\nGrade:           Senior Officer / Assistant Manager\nLocation:        Siliguri\nReporting to:  Business Head / Marketing Head\nAge:              Below 35 Years\nQualification:  Graduate with any stream\nJob Description:\nWorking on the marketing plan as framed by Marketing Head / Business Head\nWorking on Price List as per market input and Business Head\nEnsuring POP material is available as an when required \nLook for avenues of Branding of our products at customer end\nSupporting sales and lead generation efforts.\nCraft strategies for all Marketing teams, including Digital, Advertising, Communications and Creative\nSet, monitor, and report on team goals\nCreating and managing MIS of product portfolio and segment portfolio.\nKey Result areas:\n> 4 years experience in auto after market  industry\nDrive sales and build retail distribution\nEnsure sales force effectiveness\nSkills and Competencies:\nTechnical:\n Functional Knowledge\nManagerial:\nConfident leader\nExcellent Interpersonal and Communication skills\nStrong Performance & Development Orientation\nTeam Player       ",
+      "carrierTextExtraction": "all original DOCX XML paragraph/table/header/footer/note text; no media entries",
+      "nativeCriteriaConflict": "Authored criteria require 4+/>4 years, while structured work is 0-7 and relevant is 0-4; both retained without reconciliation",
+      "nativeLocationLabel": "Siliguri",
+      "historicalModelSHA256": "0c73a45f4af66fc603e87380f9c9918973ef0b20f016c4d793b452fa0fd51d6b",
+      "qrImage": {
+        "urlWithoutReadQuery": "https://zinghrprodblob.blob.core.windows.net/jkfenner/Documents/Recruitment/RequisitionQrCode/d3578d41461d4e64b52a1017548a62eb.png",
+        "sha256": "64dda8a800ab4ccbf20bbc911578b0d9b0d1800f5e7816bd242a82eb391b19fc",
+        "bytes": 4860,
+        "contentType": "application/png",
+        "dimensions": {
+          "width": 740,
+          "height": 740,
+          "bitDepth": 8,
+          "colourType": 6
+        }
+      }
+    }
+  ],
+  "reviewedDeployment": "20261208",
+  "readQRCodeCarriers": true
+}

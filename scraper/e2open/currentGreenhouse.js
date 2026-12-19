@@ -5,7 +5,9 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const careers='https://www.e2open.com/company/careers/',jobsPage='https://www.e2open.com/jobs/'
-const client='https://www.e2open.com/sb/e2open-js.v170.js',clientSHA='1582b7172edc05d3e71cf9e2000801fd79baea428ad6740a97c1af3570f2b522'
+// v172 is the exact same 365584-byte program as the retained reviewed v170.
+// Select one coherent publisher declaration; a version name never qualifies new bytes.
+const clients=['https://www.e2open.com/sb/e2open-js.v170.js','https://www.e2open.com/sb/e2open-js.v172.js'],clientSHA='1582b7172edc05d3e71cf9e2000801fd79baea428ad6740a97c1af3570f2b522'
 const api='https://boards-api.greenhouse.io/v1/boards/e2openllc/',board='https://job-boards.eu.greenhouse.io/e2openllc'
 const urls=[api+'jobs',api+'departments?render_as=tree',api+'offices?render_as=tree']
 const need=(condition,reason)=>{if(!condition)throw Object.assign(Error('e2open current Greenhouse: '+reason),{abortRetries:true})}
@@ -20,14 +22,18 @@ export function hasCurrentGreenhouseMarker(html){
  return readNativeDocument(html).nodes(node=>node.attrs.id==='page-block-greenhouse'||node.tag==='script'&&typeof node.attrs.src==='string'&&/\/sb\/e2open-js\.v\d+\.js$/.test(absolute(node.attrs.src)||'')).length>0
 }
 function publisher(careersHtml,jobsHtml){
+ let client
  for(const [html,title]of [[careersHtml,'Supply Chain Careers with e2open - Supply Chain Software'],[jobsHtml,'Jobs - Supply Chain Software | Strategic Digital Supply Chain | e2open']]){
-  const head=activeHead(html),doc=readNativeDocument(html),scripts=doc.nodes(node=>node.tag==='script'&&absolute(node.attrs.src)===client)
-  need(head.titles.length===1&&head.titles[0]===title&&scripts.length===1&&classic(scripts[0]),'current publisher client handoff changed')
+  const head=activeHead(html),doc=readNativeDocument(html),scripts=doc.nodes(node=>node.tag==='script'&&/\/sb\/e2open-js\.v\d+\.js$/.test(absolute(node.attrs.src)||''))
+  const declared=scripts.length===1?absolute(scripts[0].attrs.src):null
+  need(head.titles.length===1&&head.titles[0]===title&&scripts.length===1&&classic(scripts[0])&&clients.includes(declared)&&(!client||client===declared),'current publisher client handoff changed')
+  client=declared
  }
  const careerdoc=readNativeDocument(careersHtml),doc=readNativeDocument(jobsHtml)
  need(careerdoc.nodes(node=>node.tag==='a'&&absolute(node.attrs.href)===jobsPage&&/View our open positions|Search e2open Jobs/i.test(careerdoc.text(node))).length>=2,'current corporate jobs handoff changed')
  const containers=doc.nodes(node=>node.attrs.id==='page-block-greenhouse')
  need(containers.length===1&&containers[0].tag==='section'&&doc.nodes(node=>node.attrs.id==='jobs-data',containers[0]).length===1,'current native client container handoff changed')
+ return client
 }
 function inventory(bodies){
  const [list,departments,offices]=bodies.map(body=>JSON.parse(body))
@@ -110,10 +116,10 @@ function nativeDetail(native,html){
   sourceDetailComplete:false,sourceCountryEvidence:null,holds:[vacancy?'new-native-vacancy-country-and-render-contract-unreviewed':'native-prospect-post-is-not-a-vacancy',...(!fullNativeCriteriaVisible?['unqualified-full-original-criteria']:[]),...(!activeApplication?['inactive-or-unqualified-native-application']:[])]}
 }
 export async function readCurrentGreenhouse({careersHtml,jobsHtml,readText,onAudit,now=()=>new Date().toISOString()}){
- publisher(careersHtml,jobsHtml)
+ const client=publisher(careersHtml,jobsHtml)
  let pagesFetched=2
  const read=async url=>{pagesFetched++;const body=await readText(url);need(typeof body==='string'&&Buffer.byteLength(body)<=4000000,'bounded original native body required');return body}
- const program=async()=>{const code=await read(client);need(hash(code)===clientSHA,'declared client program changed')}
+ const program=async()=>{const code=await read(client);need(Buffer.byteLength(code)===365584&&hash(code)===clientSHA,'declared client program changed')}
  await program()
  const opening=inventory(await Promise.all(urls.map(read))),details=new Map()
  for(const row of opening.list.jobs){const html=await read(row.absolute_url);details.set(row.id,{html,proof:nativeDetail(row,html)})}
@@ -127,7 +133,7 @@ export async function readCurrentGreenhouse({careersHtml,jobsHtml,readText,onAud
    nativeOpeningDetailHTML:before.html,nativeClosingDetailHTML:html,nativeOpeningDetailSHA256:before.proof.sha256,nativeClosingDetailSHA256:after.sha256,
    renderedByCurrentDepartmentClient:opening.renderedNativeIds.includes(row.id),sourceScopeComplete:false,lifecycleCleanupAllowed:false})
  }
- publisher(await read(careers),await read(jobsPage));await program()
+ need(publisher(await read(careers),await read(jobsPage))===client,'closing current publisher client handoff changed');await program()
  const vacancies=observations.filter(row=>row.vacancy).length,jobs=[]
  const audit={source:'e2open',recordKind:vacancies?'mixed':'hiring-signals',observedRecordCount:opening.list.jobs.length,observedVacancyCount:vacancies,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,
   currentClient:{url:client,sha256:clientSHA},sourceNativeRaw:opening.list.jobs,sourceNativeMeta:opening.list.meta,sourceNativeDepartments:opening.departments,sourceNativeOffices:opening.offices,

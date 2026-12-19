@@ -12,12 +12,12 @@ test('L.G.Balakrishnan & Bros Ltd is registered as a verified first-party candid
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'L.G.Balakrishnan & Bros Ltd')
   assert.equal(provider.companyCareerPage, 'https://connectgate.lgbportal.co.in/careers/')
-  assert.equal(provider.atsPlatform, 'official-current-native-candidate-portal-country-application-scope-held')
+  assert.equal(provider.atsPlatform, 'official-lgb-public-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'literal-own-root301-and-active-current-portal-native-rows-full-details-programmes-opening-closing')
+  assert.equal(provider.paginationStrategy, 'unfiltered-native-list+declared-programmes+opening-closing-details+final-membership-before-cap')
   assert.equal(
     provider.extractionStrategy,
-    'whole-current-own-native-vacancy-rows-and-criteria+native-ids-and-full-forms-retained+country-browser-application-and-company-scope-held',
+    'full-native-criteria-and-forms-retained+job-address-country-inference+CSRF-value-normalized-reconciliation',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

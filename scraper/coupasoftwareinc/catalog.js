@@ -14,12 +14,12 @@ export const COUPA_SOFTWARE_INC_CATALOG = {
   atsPlatform: 'coupa-careers-site',
   countryFilter: 'India',
   paginationStrategy: 'first-party-html-pagination',
-  extractionStrategy: 'verified-cloudflare-challenge-empty+preserve-first-party-html-job-card-parser',
+  extractionStrategy: 'first-response-access-stop+preserve-first-party-html-job-card-parser',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-14',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Friday, August 14, 2026 that https://careers.coupa.com/en/jobs/ currently returns a Cloudflare "Just a moment..." challenge with HTTP 403, cf-mitigated=challenge, and the visible "Enable JavaScript and cookies to continue" blocker instead of the previously public Coupa jobs listings page. This provider preserves the verified first-party route and returns an honest empty result while that blocked contract remains in place.',
+    'The December 6, 2026 read of https://careers.coupa.com/en/jobs/ returned HTTP 403, cf-mitigated=challenge, and the Cloudflare "Just a moment..." / "Enable JavaScript and cookies to continue" shell. The source preserves the first response and stops the denied origin. Current inventory remains unknown; the retained jobs parser is used only when the public listing is accessible.',
   modulePath: path.resolve(currentDir, 'script.js'),
   dryRunFile: 'coupasoftwareinc/jobs.json',
 }

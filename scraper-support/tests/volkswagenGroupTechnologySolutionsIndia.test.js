@@ -68,26 +68,17 @@ test('the exact Volkswagen Group Technology Solutions India CSV name resolves to
   assert.equal(report.matched[0]?.source, 'volkswagengrouptechnologysolutionsindia')
 })
 
-test('the Volkswagen provider catalog captures the live SuccessFactors DWR contract', () => {
-  const provider = getScraperCatalog()
-    .find((entry) => entry.source === 'volkswagengrouptechnologysolutionsindia')
-
-  assert.ok(provider)
+test('the Volkswagen provider catalog records the current declared group inventory', () => {
+  const provider = getScraperCatalog().find(entry => entry.source === 'volkswagengrouptechnologysolutionsindia')
   assert.equal(provider.companyName, 'Volkswagen Group Technology Solutions India')
-  assert.equal(provider.atsPlatform, 'successfactors-dwr')
-  assert.equal(provider.paginationStrategy, 'successfactors-dwr-initial-search')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-successfactors-bootstrap+dwr-search-results+detail-pages',
-  )
-  assert.equal(provider.verifiedOn, '2026-08-13')
-  assert.match(provider.verifiedSurfaceSummary, /Thursday, August 13, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /3 postings/i)
-  assert.match(provider.verifiedSurfaceSummary, /Sr\. Developer/i)
-  assert.match(provider.verifiedSurfaceSummary, /Technical Expert/i)
+  assert.equal(provider.atsPlatform, 'successfactors-rmk-public-search')
+  assert.equal(provider.verifiedOn, '2026-12-06')
+  assert.equal(provider.verifiedPublicJobCount, 0)
+  assert.match(provider.verifiedSurfaceSummary, /159 unique vacancies/)
+  assert.match(provider.verifiedSurfaceSummary, /historical volkswag04 DWR tenant is not queried/)
 })
 
-test('the Volkswagen scraper parses the live SuccessFactors DWR postings and detail pages', async () => {
+test('the retained Volkswagen legacy parser reads historical SuccessFactors DWR fixtures', async () => {
   const volkswagen = await loadModule()
   const requestedUrls = []
 
@@ -150,7 +141,7 @@ test('the Volkswagen scraper parses the live SuccessFactors DWR postings and det
     ],
   )
 
-  const jobs = await volkswagen.createVolkswagenGroupTechnologySolutionsIndiaScraper({
+  const jobs = await volkswagen.createLegacyVolkswagenGroupTechnologySolutionsIndiaScraper({
     now: () => FIXED_SCRAPED_AT,
   }).run({
     fetchText: async (url) => {
@@ -217,11 +208,11 @@ test('the Volkswagen scraper parses the live SuccessFactors DWR postings and det
   assert.match(jobs[2].jobDescription || '', /design engineering collaboration/i)
 })
 
-test('the Volkswagen scraper rejects SuccessFactors bootstrap drift instead of masking changes', async () => {
+test('the retained Volkswagen legacy parser rejects SuccessFactors bootstrap drift', async () => {
   const volkswagen = await loadModule()
 
   await assert.rejects(
-    volkswagen.createVolkswagenGroupTechnologySolutionsIndiaScraper().run({
+    volkswagen.createLegacyVolkswagenGroupTechnologySolutionsIndiaScraper().run({
       fetchText: async () => '<html><body>Software Engineer Pune</body></html>',
     }),
     /SuccessFactors board bootstrap/i,

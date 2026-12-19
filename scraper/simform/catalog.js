@@ -10,17 +10,17 @@ export const SIMFORM_CATALOG = {
   adapter: 'script',
   officialCareersPageUrl: 'https://www.simform.com/careers/',
   companyCareerPage: 'https://www.simform.com/current-openings/',
-  atsPlatform: 'kula-empty-board-sentinel',
+  atsPlatform: 'first-party-kula-wordpress-proxy',
   countryFilter: 'India',
-  paginationStrategy: 'verified-current-openings-empty-state',
+  paginationStrategy: 'native-total-page-counts-and-closing-inventory-reconciliation',
   extractionStrategy:
-    'verified-current-openings-page+verified-empty-state+fail-closed-sentinel',
+    'declared-current-kula-client+read-only-native-proxy+full-details+explicit-country+coverage-holds',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'simform.com',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://www.simform.com/current-openings/ is the live first-party jobs surface and that it rendered the empty-state markers No jobs found matching your criteria and Load More Jobs on the current Kula board shell, so the local provider stays fail-closed until trustworthy public jobs appear again.',
+    'The December 6, 2026 current publisher declares a Kula client using a first-party WordPress read-only proxy. Its native inventory reports 42 roles; full details qualify 38 India roles, with two country conflicts and two recruitment-event lifecycle holds. The server-rendered no-jobs message is a loading-shell default. Complete company scope, browser execution, application routing, and lifecycle cleanup remain unverified.',
   dryRunFile: 'simform/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

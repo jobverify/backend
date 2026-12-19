@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
+import {readReviewedPeopleStrongClient} from './currentClient20261218.js'
 import { readNativeDocument, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 import { boundedDeclaredPublicRead } from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
 import { readLiteralModel } from '../../scraper-support/native-sources/literalModel.js'
@@ -49,7 +50,10 @@ async function corporate(read){
 async function client(read){
  const shell=await read(origin+'/home'),d=readNativeDocument(shell),scripts=d.nodes(n=>n.tag==='script'&&/^main-[A-Z0-9]+\.js$/.test(n.attrs.src||''))
  need(d.nodes(n=>n.tag==='app-root').length===1&&scripts.length===1,'current native app shell unavailable')
- const main=scripts[0].attrs.src,js=await read(origin+'/'+main),modules=[...js.matchAll(/path:"job",loadChildren:\(\)=>import\("(\.\/chunk-[A-Z0-9]+\.js)"\)/g)]
+ const main=scripts[0].attrs.src,js=await read(origin+'/'+main)
+ const current=await readReviewedPeopleStrongClient({source,origin,shell,mainPath:main,mainBody:js,read})
+ if(current){need(response(await read(base+'urlinfo')).url===new URL(origin).hostname,'native tenant identity mismatch');need(Array.isArray(response(await read(base+'layout?isPreview=false'))),'current public layout missing');return current}
+ const modules=[...js.matchAll(/path:"job",loadChildren:\(\)=>import\("(\.\/chunk-[A-Z0-9]+\.js)"\)/g)]
  need(modules.length===1,'current native job module missing or ambiguous')
  const module=modules[0][1],job=await read(new URL(module,origin+'/'+main).href),profileEntry=Object.entries(profiles).find(([,p])=>p.jobSHA256===sha(job))
  need(profileEntry,'Unverified initial native filter/search body')

@@ -1,0 +1,11 @@
+# Current IndusInd public observations
+
+The default/original-Response path retains the public Workline vacancy rows without allowing one missing public route to discard its siblings. The existing explicit `fetchPage`/`fetchJson` callback path is historical compatibility; it is not current qualification evidence.
+
+Current genuine collection: 27 original HTTP200 responses, 18 native rows, 17 published detail routes. Requisition105224 has no TrackToken/SearchKeyWord and stays held with its original row. All17 own detail pages have a visible DBNull-to-String server-error banner and city-only placement. These are source observations, not qualified India jobs. The source preserves all raw original responses, original native rows/dates/fields, per-role errors and missing-file/route reasons. It never manufactures an application URL or India from a city/state, and does not emit listing metadata as full criteria.
+
+The listing-only POST is bound to the full saved GeneralOpenings programme hash and its actual direct classic-script caller/owner/order. Publisher programmes are parsed as data and never executed. Unknown browser dependencies, external media, full linked criteria, explicit work countries and company inventory remain held. The paired current listing match does not establish complete current role criteria, a company total, verified zero or cleanup authority.
+
+An independently authorized exploratory DOCX read is preserved in the report directory. Its data contains Mumbai Office, image/drawing content and an external settings relationship. It is not used as country or full-criteria qualification. Runtime collection does not follow application/sign-in/account forms or document operations while those roles remain unqualified.
+
+`fixtures/discovery-20261219.json.gz` contains seven genuine separate exploratory originals and explicitly is not registered opening/closing evidence. Mutation tests reuse these captured bodies as controlled experiments only. `fixtures/registered-20261219.json.gz` is an exact copy of the real27-response registered acquisition; its expected fixture is derived output, not a fabricated original. The registered regression checks every request, all original body digests, all54 generated receipt clocks, every native audit/inventory/pipeline field and audit callback with no exclusions.

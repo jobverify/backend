@@ -11,8 +11,8 @@ export const AMEYO_CATALOG = {
   companyDomain: 'ameyo.com',
   atsPlatform: 'recruiterbox',
   countryFilter: 'India',
-  paginationStrategy: 'verified-exotel-branded-homepage-or-verified-homepage-522-outage-plus-upstream-recruiterbox-openings-json',
-  extractionStrategy: 'verified-exotel-branded-homepage-or-verified-homepage-522-outage+verified-exotel-careers-page+recruiterbox-openings-json',
+  paginationStrategy: 'official-product-redirect+active-recruiterbox2176+opening-closing-final-census',
+  extractionStrategy: 'delegated-native-employer+full-native-criteria-application-model+own-workplace-country',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   homepageUrl: 'https://www.ameyo.com/',
@@ -25,9 +25,13 @@ export const AMEYO_CATALOG = {
     'https://www.ameyo.com/jobs/',
   ],
   upstreamCompanyName: 'Exotel Techcom Pvt Ltd',
-  verifiedOn: '2026-10-03',
+  currentProductUrl: 'https://exotel.com/ameyo-contact-center-by-exotel/',
+  currentCareersHandoffUrl: 'https://exotel.com/about-us/careers/',
+  sourceScope: 'official-employer-delegated-current-parent-board',
+  lifecycleCleanupAllowed: false,
+  verifiedOn: '2026-12-07',
   verifiedSurfaceSummary:
-    'Verified on October 3, 2026 that https://www.ameyo.com/ is reachable again and prominently brands Ameyo XTRM by Exotel, but its old https://exotel.com/careers/ navigation link is absent. The canonical Exotel careers page at https://exotel.com/about-us/careers/ still exposes Recruiterbox widget 2176. The public feed at https://app.recruiterbox.com/widget/2176/openings/ returns 31 India roles, including https://app.recruiterbox.com/widget/2176/opening/708128/.',
+    'Verified on December 7, 2026 that https://www.ameyo.com/ redirects to the employer-owned Ameyo product page, whose Careers link reaches https://exotel.com/about-us/careers/. Active module 20189 delegates to Recruiterbox widget 2176. The public widget/2176/openings/ feed publishes 44 India roles under the actual employer Exotel Techcom Pvt Ltd: 36 explicit native countries and eight resolved only from their own onsite India workplaces. All descriptions, application questions, closing models and final census are retained. Company-wide totals remain unknown and lifecycle cleanup is forbidden. The https://exotel.com/careers/ field is retained for historical callback compatibility.',
   modulePath: path.join(currentDir, 'script.js'),
 }
 

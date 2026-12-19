@@ -1,0 +1,229 @@
+{
+  "reviewedAt": "2026-12-18T21:13:25.234Z",
+  "scope": "Complete current configured amicable.io Screenloop board; no assertion about undisclosed vacancies or a separate employer named Amicable AI.",
+  "frame": {
+    "id": "current-20261218",
+    "corporateStyleDeclarations": [
+      {
+        "href": "https://cdn.prod.website-files.com/6385ee682225b5b4e42bc740/css/amicable-new-website-2023.shared.452aa3b93.min.css",
+        "rel": "stylesheet",
+        "type": "text/css",
+        "integrity": "sha384-RSqjuTAZwPOyzhy9ctk5wazZb3xIEJ5XwzsaZpv/TwJwIJxQPgHx/bRv9/Ch55pd",
+        "crossorigin": "anonymous"
+      },
+      {
+        "rel": "preload",
+        "href": "https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css",
+        "as": "style",
+        "onload": "this.onload=null;this.rel='stylesheet'"
+      }
+    ],
+    "corporateFramePath": [
+      {
+        "tag": "iframe",
+        "attrs": {}
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "iframe-wrapper"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "embed-form ef-styled w-embed w-iframe"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "container-full"
+        }
+      },
+      {
+        "tag": "section",
+        "attrs": {
+          "id": "explore-vacancies",
+          "class": "section-primary sp-pb-default bg-light"
+        }
+      },
+      {
+        "tag": "main",
+        "attrs": {
+          "class": "page-wrapper pw-relative"
+        }
+      },
+      {
+        "tag": "body",
+        "attrs": {}
+      },
+      {
+        "tag": "html",
+        "attrs": {}
+      },
+      {
+        "tag": "root",
+        "attrs": {}
+      }
+    ],
+    "corporateInlineCss": [
+      "d7ca36e5347b862304f32802ed28ed66214f02e79e00362aa8d3c508ffc57694",
+      "c0036964a5244f1654732bc7e29d22fb9493b52a0f3771197da8797ca11cfd41",
+      "4e1d51a56294ffa077dcff241448edaf380e0776e0b161aedd713db3dda2c2f9",
+      "03555f7f90c74222f35cd8aa3b883ca96f202bf4f94bbbcd3b57c35768f600af"
+    ],
+    "corporateFrameCss": [
+      {
+        "url": "https://cdn.prod.website-files.com/6385ee682225b5b4e42bc740/css/amicable-new-website-2023.shared.452aa3b93.min.css",
+        "sha256": "14521ab9fb17ed5790d11aac7be5777f775b74974de5b3d360b8349c72edf0f1"
+      },
+      {
+        "url": "https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css",
+        "sha256": "322d15d99efb792c941a5202fa8fc7ee9e932847227383ff9605163338a08eac"
+      }
+    ]
+  },
+  "cssReview": "Compared all 3321 retained rule pieces with 20261206: only .w-lightbox-backdrop list-style disc to outside and whitespace in .fc-gradient.primary changed. Neither selector matches the frame or ancestors. Frame path, four inline styles and Swiper bytes are unchanged; no imported CSS.",
+  "client": {
+    "reviewedAt": "2026-12-18T21:13:25.234Z",
+    "client": "https://app.screenloop.com/assets/application-91cc48c4b70b55504df68fb77cadbf0cba6d4e8004db1d582464279d13bed313.js",
+    "originalClientSHA256": "c7c0b7c9ed3c75216fbeb41401ef0d20f6768936e3f22f4003ca4e7ab08eabe1",
+    "scope": "Exact current public inventory, local pagination, full criteria and React registration ASTs. Current client adds signedId/secure_id routing and internal-board decoration; this collector accepts only the public, unsigned, published path and checks those native fields. Overview criteria rendering remains unchanged; only its Back URL gains secure_id preservation. No downloaded program is executed.",
+    "functions": {
+      "getUrlOriginPath": "2dbcb45b2dfa55f7e35fb27e46a4c53b705af650a502403557fb1bbd291e0fb4",
+      "JobPostCardContainer": "79bbda38f1e6a44ef97b1d2a51f93635b0bb56e3fab363f00668f3d25961b59b",
+      "JobPostCard": "4c6e82690319e1a59b1746ad7d270c96e5175df4a49c63a6ae008215b8313f55",
+      "getPageJobPosts": "51bf1e2331a04aa2894707cca84aeff22f4a686c6c8b94992d7b25fa169c070f",
+      "JobPostsList": "25bef76dff02d0be6735fe4ca2625aee34d002680a8a959bdbbfff315ed285aa",
+      "filteredJobPosts": "ddbdb54d1376ac9221b2e7e32a88917d24f01e7ee7e0b176c70fde381249ca1c",
+      "getLocationOptions": "7386d74870240a837ff4877d760ef23cfd113315664a4a07df9a7a3916f516f3",
+      "getDepartmentOptions": "987d6d0e075e3bda48994de1e59e9f3d87832280bf0967e07057644be023c1ca",
+      "CareersPageBody": "c909ea95579cb953833de2a12bae302ab66123cbb834f3736d1f5eaf7ca8095c",
+      "CareersPage": "67762d3d6e237a0fef7be053104ce7c27becfcfbbb1cb85db3ecb2a2bcf3083a",
+      "OverviewTab2": "4f4354125a2899008838e6bedbf1740abb646f02f13900c4cc706a69603a3ed5",
+      "JobPostPage": "bd20c7173cb4edff739f328c3cc92110fde54d38af0daaf9f590fc541ffb11c7",
+      "useFeatureFlags": "48a9ffcdae1f07542e244e9b6dc4b4d76221d678bb17637e98b914ead85da9c0",
+      "careersTalentPoolPath": "5dfae8addc0495f8eddc074de493c336051925361a3e6c6cf10f8373c0b0b432",
+      "TalentPoolSection": "ccc04464f46cff51114cf4cd303bd1adffda105d8d48570e094beeb492c88c56",
+      "TalentPoolButton": "8cfa63aca93b9104e700c421d0c5ec5af785ac923135529673a79c1db74a0403",
+      "EmptyList": "877d3183ca9b7342a4616c3743812c9e0f708250039707d662c20d91113da22b",
+      "careersPageUrl": "82e1057a27414cde289c41662eb8c2a4b83831fec62a81ac0aa10e1aee65502b"
+    },
+    "classes": {
+      "PluginManager": "17ec882bbb9fd23a24f1fb1be2276233b3ffe3bcce19a04d03a71f6e60b969a5",
+      "ReactPlugin": "c4ad51cca0232f7ee6992db6448270aec8946d95ebebe9428e6c2469abc8edb9"
+    },
+    "imports": {
+      "import_react1410": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_classnames457": "f3b9f98599c737a0a61d25400bd7e763b44d7094c37acd407dace488df7ace06",
+      "import_react1413": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1414": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_classnames458": "f3b9f98599c737a0a61d25400bd7e763b44d7094c37acd407dace488df7ace06",
+      "import_react1416": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1639": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_classnames511": "f3b9f98599c737a0a61d25400bd7e763b44d7094c37acd407dace488df7ace06",
+      "import_react1641": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react231": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1412": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_react1411": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef",
+      "import_client3": "1fc161ad46d39bb4e518bd7c99786f19c25023f55f9940d6ae879e332fd382b3",
+      "import_react1885": "a6be02f894de35483ebbb7d7abe19625c376b7a58f7e70ce32df93f01e8fe1ef"
+    },
+    "bindings": {
+      "PAGE_SIZE3": "fe915500f59e283ece2c3d63948cb3d84d18ff8e46326777ad61cd7f4728d89d",
+      "MAX_WIDTH3": "7a1ce1d939a1a81475124c2b9710d5b9ea2ef82a46ed6ca0cce3f879f7b53bc7",
+      "FeatureFlagContext": "244b3e3e4fbc440e1038605cef77c4883e397289eb9ee69fc07c1c54581ca63d",
+      "styles_module_default235": "ba84d742b3d4356dee3bc9384ba5eeea7e60c644fe05e6eb5ff54b82bad3d680",
+      "styles_module_default236": "4c61f6b1ff9e6a9822fed1f34ce9b6d81c036ae81831778e8d3474c64e9890a5",
+      "VISIBLE_JOB_POST_STATES": "4924696cba2a543f96d18bc2025685e821081666d7037f4b76e8a6300fff4675"
+    },
+    "registry": {
+      "name": "containers",
+      "component": "applicant_tracking/Careers/CareersPage",
+      "binding": "CareersPage"
+    },
+    "detailRegistry": {
+      "component": "applicant_tracking/Jobs/JobPostPage",
+      "binding": "JobPostPage"
+    }
+  },
+  "nativeScriptPlans": {
+    "board": [
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "6a223689de23ff91f279b7b8c7faef3f4de23dfabcb931598970c04f000f9147"
+      },
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "b76b12f9e1948e01913dbf0d3d6f55fd8b50bfbc316d99c56f2bcc695d599b21"
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/application-91cc48c4b70b55504df68fb77cadbf0cba6d4e8004db1d582464279d13bed313.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/white_background-3212ae576ac079bb282a463ab8839eb4057711f94284781fc059a7d8b9989019.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "defer": "",
+          "type": "module",
+          "src": "https://elements.hapi.vonq.com/api/injector.js"
+        }
+      }
+    ],
+    "detail": [
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "2d4da7eb7aedd5b6758da553242debc62f38bac394857ffcbeb16792aadc808e"
+      },
+      {
+        "attrs": {
+          "type": "text/javascript"
+        },
+        "inlineSha256": "b76b12f9e1948e01913dbf0d3d6f55fd8b50bfbc316d99c56f2bcc695d599b21"
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/application-91cc48c4b70b55504df68fb77cadbf0cba6d4e8004db1d582464279d13bed313.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "src": "https://app.screenloop.com/assets/white_background-3212ae576ac079bb282a463ab8839eb4057711f94284781fc059a7d8b9989019.js",
+          "defer": "defer",
+          "data-turbo-track": "reload"
+        }
+      },
+      {
+        "attrs": {
+          "defer": "",
+          "type": "module",
+          "src": "https://elements.hapi.vonq.com/api/injector.js"
+        }
+      }
+    ]
+  },
+  "auxiliaryClient": {
+    "url": "https://app.screenloop.com/assets/white_background-3212ae576ac079bb282a463ab8839eb4057711f94284781fc059a7d8b9989019.js",
+    "sha256": "b779e7863059873de107db2ff79ce9fe2a80558cb5c0dfaf1a08ee6467597c0a"
+  },
+  "auxiliaryClientReview": "(()=>{})();\n\n",
+  "reviewEvidence": "Original corporate/CSS/client/board/ten-role responses retained in fixtures/native-20261218.json.gz. Reusing originals for closing in fixtures is simulated; fresh registered collection separately reconciles opening and closing."
+}

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import { FINBOX_CATALOG } from './catalog.js'
+import {runCurrentFinBox} from './currentAuthority20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -186,10 +187,9 @@ const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
 })
 
 export const createFinBoxScraper = () => ({
-  async run({
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText && !options.fetchJson) return runCurrentFinBox(options)
+    const {fetchText = defaultFetchText, fetchJson = defaultFetchJson} = options
     const careersHtml = await fetchText(CAREERS_PAGE_URL)
     if (!hasVerifiedCareersShell(careersHtml)) {
       throw new Error('FinBox verified first-party careers handoff no longer matches the public Reczee embed surface')
@@ -243,3 +243,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     await saveToDB(jobs, SOURCE)
   }
 }
+

@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { captureCurrentOptions, need } from './currentRead20261219.js'
+import { runCurrentJkTyre } from './currentNative20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -103,7 +105,7 @@ export const hasVerifiedEmptyCurrentOpeningsSignal = (html) => {
 export const hasPublicJobSignal = (html) =>
   PUBLIC_JOB_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
 
-export const createJkTyreAndIndustriesLtdScraper = () => ({
+const createLegacyJkTyreAndIndustriesLtdScraper = () => ({
   async run({ fetchText = defaultFetchText } = {}) {
     const homepageHtml = await fetchText(HOMEPAGE_URL)
 
@@ -134,6 +136,19 @@ export const createJkTyreAndIndustriesLtdScraper = () => ({
     if (!hasVerifiedEmptyCurrentOpeningsSignal(currentOpeningsHtml)) {
       throw new Error('JK Tyre and Industries Ltd verified current openings page no longer matches the known empty-state surface')
     }
+  },
+})
+
+export const createJkTyreAndIndustriesLtdScraper = (defaults = {}) => ({
+  async run(options = {}) {
+    const context = captureCurrentOptions(defaults, options)
+    if (context.options.fetchText !== undefined) {
+      need(typeof context.options.fetchText === 'function' && context.options.fetchImpl === undefined,
+        'explicit legacy text transport cannot be mixed with current Response transport')
+      context.checkEntry()
+      return createLegacyJkTyreAndIndustriesLtdScraper().run(context.options)
+    }
+    return runCurrentJkTyre(context)
   },
 })
 

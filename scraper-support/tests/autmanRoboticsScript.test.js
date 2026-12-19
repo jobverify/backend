@@ -210,10 +210,10 @@ test('Autman Robotics fails closed when the homepage or careers page contract ch
   )
 })
 
-test('Autman Robotics returns [] when the verified homepage degrades to a general-application-only surface and the dedicated careers runtime is unreachable', async () => {
+test('Autman Robotics preserves an unavailable dedicated careers runtime beside a general-application homepage', async () => {
   const autmanRobotics = await loadAutmanRoboticsModule()
 
-  const jobs = await autmanRobotics.createAutmanRoboticsScraper({
+  await assert.rejects(autmanRobotics.createAutmanRoboticsScraper({
     now: () => '2026-08-13T17:35:00.000Z',
   }).run({
     fetchText: async (url) => {
@@ -221,15 +221,13 @@ test('Autman Robotics returns [] when the verified homepage degrades to a genera
       if (url === autmanRobotics.CAREERS_URL) return unreachableCareersRuntimeText
       throw new Error(`Unexpected Autman Robotics URL: ${url}`)
     },
-  })
-
-  assert.deepEqual(jobs, [])
+  }), error => error.failureKind === 'network_or_timeout' && error.lifecycleCleanupAllowed === false)
 })
 
-test('Autman Robotics returns [] when the verified general-application homepage remains live but the dedicated careers route responds with a 504', async () => {
+test('Autman Robotics preserves a careers HTTP504 while the general-application homepage remains live', async () => {
   const autmanRobotics = await loadAutmanRoboticsModule()
 
-  const jobs = await autmanRobotics.createAutmanRoboticsScraper().run({
+  await assert.rejects(autmanRobotics.createAutmanRoboticsScraper().run({
     fetchText: async (url) => {
       if (url === autmanRobotics.HOMEPAGE_URL) return currentHomepageHtml
       if (url === autmanRobotics.CAREERS_URL) {
@@ -238,7 +236,5 @@ test('Autman Robotics returns [] when the verified general-application homepage 
 
       throw new Error(`Unexpected Autman Robotics URL: ${url}`)
     },
-  })
-
-  assert.deepEqual(jobs, [])
+  }), error => error.status === 504 && error.failureKind === 'network_or_timeout')
 })

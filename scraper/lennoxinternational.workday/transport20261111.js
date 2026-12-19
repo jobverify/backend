@@ -1,6 +1,10 @@
 import {createHash} from 'node:crypto'
 import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
 
+// Opening and closing: two corporate pages, one shell, three programs,
+// two listing pages and at most thirty role details, each read twice.
+export const MAX_NATIVE_READS=2*(2+1+3+2+30)
+
 const need=(ok,message)=>{if(!ok)throw Object.assign(Error('[lennoxinternational] '+message),{abortRetries:true})}
 const duration=(value,max)=>{if(!Number.isSafeInteger(value)||value<1||value>max)throw RangeError('[lennoxinternational] invalid native deadline');return value}
 const timeout=()=>new DOMException('[lennoxinternational] source deadline exceeded','TimeoutError')
@@ -22,7 +26,7 @@ export function createLennoxTransport(options,receipts){
   if(signal.aborted)aborted()
  })
  return{check,race,signal,async read(url,kind){
-  check();need(['html','json','javascript'].includes(kind),'unreviewed native response kind');need(receipts.length<64,'native request budget exceeded')
+  check();need(['html','json','javascript'].includes(kind),'unreviewed native response kind');need(receipts.length<MAX_NATIVE_READS,'native request budget exceeded')
   const receipt={url,method:'GET',kind,requestedAt:new Date().toISOString(),bodyComplete:false};receipts.push(receipt)
   try{
    const fetchImpl=options.fetchImpl??globalThis.fetch

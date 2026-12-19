@@ -40,24 +40,24 @@ test('Leena AI local catalog captures the verified first-party Explore Jobs surf
   assert.equal(LEENA_AI_CATALOG.companyCareerPage, 'https://leena.ai/careers')
   assert.equal(LEENA_AI_CATALOG.openRolesTabUrl, 'https://leena.ai/careers?tab=explore-jobs')
   assert.equal(LEENA_AI_CATALOG.companyDomain, 'leena.ai')
-  assert.equal(LEENA_AI_CATALOG.verifiedPublicJobCount, 14)
-  assert.equal(LEENA_AI_CATALOG.atsPlatform, 'official-company-careers')
+  assert.equal(LEENA_AI_CATALOG.verifiedPublicJobCount, 3)
+  assert.equal(LEENA_AI_CATALOG.atsPlatform, 'workable-public-detail')
   assert.equal(LEENA_AI_CATALOG.countryFilter, 'India')
   assert.equal(
     LEENA_AI_CATALOG.paginationStrategy,
-    'single-first-party-careers-page-static-careers-bundle',
+    'employer-declared-complete-feed+all-india-native-details+final-feed-after-closing-details',
   )
   assert.equal(
     LEENA_AI_CATALOG.extractionStrategy,
-    'verified-first-party-careers-page+static-careers-bundle-open-role-data',
+    'current-declared-client+reciprocal-account+explicit-native-countries+full-native-criteria+closing-proof',
   )
   assert.equal(LEENA_AI_CATALOG.parser, 'custom-script')
   assert.equal(LEENA_AI_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(LEENA_AI_CATALOG.verifiedOn, '2026-07-19')
-  assert.match(LEENA_AI_CATALOG.verifiedSurfaceSummary, /Sunday, July 19, 2026/i)
+  assert.equal(LEENA_AI_CATALOG.verifiedOn, '2026-12-06')
+  assert.match(LEENA_AI_CATALOG.verifiedSurfaceSummary, /2026-12-06/i)
   assert.match(LEENA_AI_CATALOG.verifiedSurfaceSummary, /https:\/\/leena\.ai\/careers/i)
   assert.match(LEENA_AI_CATALOG.verifiedSurfaceSummary, /careers-[a-f0-9]+\.js/i)
-  assert.match(LEENA_AI_CATALOG.verifiedSurfaceSummary, /14 live India role entries/i)
+  assert.match(LEENA_AI_CATALOG.verifiedSurfaceSummary, /three India roles have full same-ID Workable criteria/i)
 
   assert.equal(provider.source, 'leenaai')
   assert.equal(provider.companyName, 'Leena AI')

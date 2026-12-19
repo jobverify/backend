@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import BASEROW_CATALOG from './catalog.js'
+import { runCurrentBaserow } from './currentNative20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -139,9 +140,9 @@ export const hasVerifiedDetailPageSignal = (role, html = '') => {
 }
 
 export const createBaserowScraper = () => ({
-  async run({
-    fetchText = defaultFetchText,
-  } = {}) {
+  async run(options = {}) {
+    if (typeof options.fetchText !== 'function' || typeof options.fetchImpl === 'function') return runCurrentBaserow(options)
+    const { fetchText = defaultFetchText } = options
     const careersHtml = await fetchText(CAREERS_PAGE_URL)
 
     if (!hasVerifiedCareersPageSignal(careersHtml)) {

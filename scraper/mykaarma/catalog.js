@@ -17,14 +17,15 @@ export const MYKAARMA_CATALOG = {
   ripplingBoardSlug: 'mykaarma',
   atsPlatform: 'rippling',
   countryFilter: 'India',
-  paginationStrategy: 'single-rippling-embed-page',
-  extractionStrategy: 'verified-first-party-careers-page+rippling-embed-next-data+india-location-filter',
+  paginationStrategy: 'rippling-native-pages-opening-and-final-census',
+  extractionStrategy: 'verified-first-party-handoff+rippling-native-country-census+own-role-application-and-closing-details',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'mykaarma.com',
-  verifiedOn: '2026-07-16',
+  verifiedOn: '2026-12-06',
+  verifiedJobCount: 9,
   verifiedSurfaceSummary:
-    'Verified on Thursday, July 16, 2026 that https://mykaarma.com/careers/ is the live first-party myKaarma careers page, that it exposes the Rippling board shell with data-job-board-id="mykaarma" and the public embed at https://ats.rippling.com/embed/mykaarma/jobs?s=https%3A%2F%2Fmykaarma.com%2Fcareers%2F, and that the live embed payload exposes an India opening for Finance and Accounting Executive in NOIDA, India.',
+    'Verified on December 6, 2026 through the registered scraper: https://mykaarma.com/careers/ declares the mykaarma Rippling board and public embed at https://ats.rippling.com/embed/mykaarma/jobs?s=https%3A%2F%2Fmykaarma.com%2Fcareers%2F. Two complete unfiltered pages contain 24 location rows and 18 unique vacancies, with 9 typed India jobs in NOIDA, India or Remote, IND. All 9 full native role and own application records reconcile with closing details; final pages follow corporate closing. Active declared recruitment handoffs are checked. Company-wide totals and native publication dates remain unknown.',
   dryRunFile: 'mykaarma/jobs.json',
 }
 

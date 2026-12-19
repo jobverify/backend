@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
@@ -131,7 +132,7 @@ const extractSectionLines = (lines, startPattern, endPatterns) => {
 
 // Validate the entire published location, including every place in a list.
 // A city substring cannot establish India scope when other location tokens remain.
-const INDIA_LOCATION_ATOM = String.raw`(?:Malur(?:_Karnataka|\s*\(Kolar District\)\s*25\s*Km\s+from\s+Bangalore)?|Whitefield(?:\s*(?:,|-)\s*|\s+)(?:Bangalore|Bengaluru)|Bangalore|Bengaluru|Hyderabad|Jaipur|Punjab|Himachal Pradesh|Jammu\s*&\s*Kashmir|Pune|Mumbai|Chennai|Delhi)`
+const INDIA_LOCATION_ATOM = String.raw`(?:Malur(?:_Karnataka|\s*\(Kolar District\)\s*25\s*Km\s+from\s+Bangalore)?|Whitefield(?:\s*(?:,|-)\s*|\s+)(?:Bangalore|Bengaluru)|(?:Bangalore|Bengaluru)(?:\s*-\s*Karnataka)?|Hyderabad|Jaipur|Punjab|Himachal Pradesh|Jammu\s*&\s*Kashmir|Pune|Mumbai|Chennai|Delhi)`
 const INDIA_LOCATION_PATTERN = new RegExp(
   String.raw`^(?:India|All(?:\s+Over)?\s+India|${INDIA_LOCATION_ATOM}(?:\s*(?:/|,)\s*${INDIA_LOCATION_ATOM})*(?:\s*,\s*India)?)$`,
   'i',
@@ -309,6 +310,11 @@ export const extractJobDetail = (html) => {
     /^Ready to Apply\?$/i,
     /^Job Overview$/i,
   ])
+  const benefitLines = extractSectionLines(lines, /^Benefits & Perks$/i, [
+    /^Share This Job$/i,
+    /^Ready to Apply\?$/i,
+    /^Job Overview$/i,
+  ])
 
   const overviewStart = lines.indexOf('Job Overview')
   const overviewEnd = lines.findIndex((line, index) =>
@@ -351,10 +357,12 @@ export const extractJobDetail = (html) => {
     minimumQualification: normalizeWhitespace(fields.Education) || qualificationLines[0] || null,
     workMode: normalizeWhitespace(fields['Work Mode']),
     requiredSkills: qualificationLines.length > 0 ? qualificationLines : responsibilityLines,
+    nativeSections: { about: aboutLines, responsibilities: responsibilityLines, qualifications: qualificationLines, benefits: benefitLines },
     jobDescription: normalizeWhitespace([
       ...aboutLines,
       ...responsibilityLines,
       ...qualificationLines,
+      ...benefitLines,
     ].join(' ')),
   }
 }
@@ -444,7 +452,7 @@ export const createPanaceaMedicalTechnologiesScraper = ({
         state: locationFields.state,
         country: 'India',
         jobId,
-        requisitionId: detail.jobId || jobId,
+        requisitionId: detail.jobId || null,
         sourceUrl: summary.detailUrl,
         applyUrl: summary.applyUrl,
         employmentType: detail.employmentType || summary.employmentType || null,
@@ -469,18 +477,35 @@ export const createPanaceaMedicalTechnologiesScraper = ({
       })
     }
 
+    // Reacquire the complete declared publication, including both list pages
+    // and every role. A changed publisher entity cannot keep opening positives.
+    const openingResponses = [...nativeResponses]
+    for (const response of openingResponses) {
+      if (await read(response.url) !== response.html) throw new Error('Panacea closing native publisher HTML or role criteria changed: ' + response.url)
+    }
+    const closingResponses = nativeResponses.slice(openingResponses.length)
+    const nativeClosingSummaries = closingResponses.filter(response => jobPageUrls.includes(response.url)).flatMap(response => extractJobSummaries(response.html))
+    const detailUrls = new Set(uniqueSummaries.map(summary => summary.detailUrl))
+    const nativeClosingDetails = closingResponses.filter(response => detailUrls.has(response.url)).map(response => ({ sourceUrl: response.url, detail: extractJobDetail(response.html) }))
+    if (!isDeepStrictEqual(uniqueSummaries, nativeClosingSummaries) || !isDeepStrictEqual(nativeDetails, nativeClosingDetails)) {
+      throw new Error('Panacea closing full native listing or detail models changed')
+    }
+    for (const job of jobs) Object.assign(job, { sourceListingComplete: true, sourceDetailComplete: true, sourceClosingQualified: true })
     attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows',
       observedRecordCount: uniqueSummaries.length, observedVacancyCount: uniqueSummaries.length,
       sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null })
     Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
-      source: SOURCE, nativeOpeningSummaries: uniqueSummaries, nativeDetails, nativeResponses,
+      source: SOURCE, inventoryScope: 'configured-public-counted-postings', nativeOpeningSummaries: uniqueSummaries,
+      nativeClosingSummaries, nativeDetails, nativeClosingDetails, nativeResponses,
+      openingResponseIndices: openingResponses.map((_, index) => index), closingResponseIndices: closingResponses.map((_, index) => openingResponses.length + index),
+      closingNativeHTMLTextMatches: true, closingFullNativeModelsMatch: true, configuredPublicInventoryComplete: true,
       nativeReportedTotal: expectedCount, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
       companyGlobalTotal: null, companyIndiaTotal: null,
     } })
-    return attachInventoryEvidence(jobs, { status: 'discovery-only', surface: CAREERS_URL,
-      firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
-      pagesFetched: nativeResponses.length, reportedTotal: expectedCount, indiaFacetCount: null,
-      verifiedAt: (overrideNow || now)(), reason: 'counted-native-listing-and-full-details-retained;closing-and-company-wide-coverage-unverified' })
+    return attachInventoryEvidence(jobs, { status: 'complete-inventory', surface: CAREERS_URL,
+      firstParty: true, listingComplete: true, lifecycleCleanupAllowed: false,
+      pagesFetched: nativeResponses.length, reportedTotal: expectedCount, indiaFacetCount: jobs.length,
+      verifiedAt: (overrideNow || now)(), reason: 'complete-configured-counted-public-postings-and-full-criteria-with-closing-reconciliation;company-wide-coverage-unverified' })
   },
 })
 

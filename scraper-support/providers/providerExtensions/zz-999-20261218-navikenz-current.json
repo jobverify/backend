@@ -1,0 +1,21 @@
+{
+  "source": "navikenz",
+  "companyName": "Navikenz",
+  "catalogOverride": true,
+  "adapter": "script",
+  "modulePath": "../../scraper/navikenz/script.js",
+  "dryRunFile": "navikenz/jobs.json",
+  "companyDomain": "navikenz.com",
+  "companyCareerPage": "https://navikenz.com/careers/",
+  "officialHomepageUrl": "https://navikenz.com/",
+  "atsPlatform": "native-company-careers",
+  "parser": "navikenz-current-native",
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "zeroResultPolicy": "evidence-required",
+  "paginationStrategy": "current-declared-pages-and-opening-closing-reconciliation",
+  "extractionStrategy": "visible-current-listed-role+matching-detail-and-application+native-city-with-inferred-country",
+  "verifiedOn": null,
+  "verifiedSurfaceSummary": "Current visible cards, full matching role pages, application identities and opening/closing inventories are read on every run. Native city-only geography remains explicitly inferred. Unknown locations, drift and unverified empty inventories remain unresolved. Whole-employer lifecycle cleanup is held."
+}

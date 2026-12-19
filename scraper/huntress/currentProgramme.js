@@ -4,6 +4,8 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {CORPORATE,BOARD,API,sha,failure,need,corporateProgramme,nativeBoard,nativeAPI} from './currentProgrammeData.js'
 import {parseEightfoldJson as parseNativeJSON} from '../../scraper-support/utils/recruitmentEightfoldData.js'
+import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const ENTITY_BYTES=4*1024*1024,TOTAL_BYTES=12*1024*1024
 const typedArray=Object.getPrototypeOf(Uint8Array.prototype)
@@ -17,6 +19,8 @@ const SECURITY_PROFILE={
  [BOARD]:['57755a728c840458183872d6bc8af36915c881cef4266d2ba1932fe4056b9b54',null,'f495210addd4c5882999afa5e924569823b6f504f3c95c760b36a0e1ba9e633e',null,null,null],
  [API]:[null,null,null,null,null,null],
 }
+const CURRENT_CORPORATE_CSP='8f9b90fee3762d9e4069f05aa9dc12d365c14bbdc6911d0096d734be57167d48'
+const CURRENT_BOARD_CSP='8a7350ba2af649653477813202396790ac89d28f8240c590c1e17aaff376b864'
 const header=(page,name)=>page.headers?.get?.(name)??page.headers?.[name]??null
 const qualifyMediaType=(value,expected)=>{
  need(typeof value==='string','Original native MIME unavailable')
@@ -72,9 +76,10 @@ export async function readCurrentHuntressProgramme(options={}){
   scope:'current-corporate-declared-Huntress-Greenhouse-API-published-programme-only',
   completenessLimit:'Complete published API fields and reconciled finite SSR posting identities/countries only. Own-role UI/schema, application availability and screening, registry legal identity and all other hiring programmes remain unqualified.'}
  let total=0,stage='opening-corporate'
+ const admitted=new Set([CORPORATE,BOARD,API]),requestReserve=Math.min(options.maxRequests??8,8)
  const read=async url=>{
   check()
-  need([CORPORATE,BOARD,API].includes(url)&&rawResponses.length<6,'Unreviewed public URL or native request reserve exceeded')
+  need(admitted.has(url)&&rawResponses.length<requestReserve,'Unreviewed public URL or native request reserve exceeded')
   const receipt={requestedURL:url,method:'GET',requestedAt:new Date().toISOString(),stage};rawResponses.push(receipt)
   const requestStarted=performance.now(),request=new AbortController(),requestSignal=AbortSignal.any([signal,request.signal])
   const checkRequest=()=>{
@@ -83,12 +88,26 @@ export async function readCurrentHuntressProgramme(options={}){
    requestSignal.throwIfAborted()
   }
   const deadline=setTimeout(()=>request.abort(new DOMException('Huntress request deadline exceeded','TimeoutError')),bound.request)
-  try{
-   const page=await wait(()=>options.readPage(url,{method:'GET',cache:'no-store',redirect:'manual',credentials:'omit',
-    signal:requestSignal,maxBodyBytes:Math.min(ENTITY_BYTES,TOTAL_BYTES-total)}),requestSignal)
-   checkRequest()
+  let observedHTTPError
+  const observeHeaders=page=>{
    need(page&&typeof page==='object','Original native response unavailable')
    Object.assign(receipt,{url:page.url,status:page.status,headers:page.headers&&Object.fromEntries(new Headers(page.headers)),completedAt:new Date().toISOString()})
+   // Headers arriving after either absolute deadline are not an in-budget
+   // physical denial. Caller cancellation always precedes local qualification.
+   checkRequest()
+   need(page.url===url,'Original native response URL identity changed')
+   const challenge=isHttpAccessChallenge({headers:new Headers(receipt.headers)})
+   if(page.status!==200||challenge){
+    const error=failure('Native public HTTP '+page.status);error.status=page.status
+    if(challenge||[401,402,403,406,407,429,451].includes(page.status))Object.assign(error,{failureKind:'blocked_or_access_denied',upstreamOutage:true,...(challenge?{accessChallenge:true}:{})})
+    else if(page.status>=500)Object.assign(error,{failureKind:'network_or_timeout',upstreamOutage:true})
+    observedHTTPError=error;throw error
+   }
+  }
+  try{
+   const page=await wait(()=>options.readPage(url,{method:'GET',cache:'no-store',redirect:'manual',credentials:'omit',
+    signal:requestSignal,maxBodyBytes:Math.min(ENTITY_BYTES,TOTAL_BYTES-total),observeHeaders,checkDeadline:checkRequest}),requestSignal)
+   observeHeaders(page)
    need(typeof page.bodyBase64==='string','Missing original raw native response body')
    need(page.bodyBase64.length<=Math.ceil(ENTITY_BYTES/3)*4,'Original native body byte bound exceeded')
    const bytes=Buffer.from(page.bodyBase64,'base64');total+=bytes.length
@@ -96,15 +115,10 @@ export async function readCurrentHuntressProgramme(options={}){
    need(bytes.length>0&&bytes.length<=ENTITY_BYTES&&total<=TOTAL_BYTES,'Original native entity/aggregate byte bound exceeded')
    Object.assign(receipt,{bodyBase64:page.bodyBase64,bodyBytes:bytes.length,bodySHA256:sha(bytes)})
    need(!Object.keys(receipt.headers||{}).some(unreviewedResponseHeader),'Unreviewed response redirect/download/authentication/challenge header')
-   need(page.url===url,'Original native response URL identity changed')
-   if(page.status!==200){
-    const error=failure('Native public HTTP '+page.status);error.status=page.status
-    if([401,403,429,451].includes(page.status))Object.assign(error,{failureKind:'blocked_or_access_denied',upstreamOutage:true})
-    else if(page.status>=500)Object.assign(error,{failureKind:'network_or_timeout',upstreamOutage:true})
-    throw error
-   }
    const securityHashes=SECURITY.map(name=>header(receipt,name)===null?null:sha(header(receipt,name)))
-   const securityProfiles=url===BOARD?[SECURITY_PROFILE[url],['b17fdaf38f91345ae5a1821aca3e175eaabf2c5b0f49c8c69561b1e1841edfad',...SECURITY_PROFILE[url].slice(1)]]:[SECURITY_PROFILE[url]]
+   const securityURL=url===BOARD+'?page=2'?BOARD:url
+   const securityProfiles=securityURL===BOARD?[SECURITY_PROFILE[BOARD],['b17fdaf38f91345ae5a1821aca3e175eaabf2c5b0f49c8c69561b1e1841edfad',...SECURITY_PROFILE[BOARD].slice(1)],[CURRENT_BOARD_CSP,...SECURITY_PROFILE[BOARD].slice(1)]]
+    :securityURL===CORPORATE?[SECURITY_PROFILE[CORPORATE],[CURRENT_CORPORATE_CSP,...SECURITY_PROFILE[CORPORATE].slice(1)]]:[SECURITY_PROFILE[securityURL]]
    need(securityProfiles.some(profile=>securityHashes.every((value,index)=>value===profile[index])),'Unreviewed native enforced/report-only CSP or security-header profile')
    receipt.securityProfile={enforcedCSPPresent:header(receipt,'content-security-policy')!==null,
     reportOnlyCSPPresent:header(receipt,'content-security-policy-report-only')!==null,
@@ -114,6 +128,12 @@ export async function readCurrentHuntressProgramme(options={}){
    try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{throw failure('Original native UTF-8 invalid')}
    checkRequest()
    return {text,receipt}
+  }catch(error){
+   options.signal?.throwIfAborted()
+   // An already admitted physical status survives only cleanup-time expiry.
+   // Failed/late awaits without such an observation retain absolute deadlines.
+   if(observedHTTPError)throw observedHTTPError
+   checkRequest();throw error
   }finally{clearTimeout(deadline);request.abort()}
  }
  const closeSecurity=(opening,closing)=>{
@@ -121,10 +141,27 @@ export async function readCurrentHuntressProgramme(options={}){
  }
  try{
   const corporate=await read(CORPORATE),publisher=corporateProgramme(corporate.text);audit.publisher=publisher
+  need(corporate.receipt.securityProfile.headerSHA256['content-security-policy']===(publisher.securityProfileCSP??SECURITY_PROFILE[CORPORATE][0]),'Incoherent corporate security/programme deployment')
   check()
   stage='opening-native-board'
   const boardPage=await read(BOARD),board=nativeBoard(boardPage.text,now);audit.nativeBoard=board
   need(board.securityProfileCSP===boardPage.receipt.securityProfile.headerSHA256['content-security-policy'],'Incoherent native security/programme deployment')
+  let secondPage=null
+  if(board.totalPages===2){
+   need(requestReserve>=8,'Eight-read native page request reserve unavailable')
+   need(options.maxPages===undefined||options.maxPages>=3,'Three native/corporate page reserve unavailable')
+   need(options.maxJobs===undefined||options.maxJobs>=board.reportedTotal,'A caller job budget cannot qualify native zero')
+   const url=BOARD+'?page=2';admitted.add(url);stage='opening-native-board-page2'
+   secondPage=await read(url)
+   const last=nativeBoard(secondPage.text,now,url)
+   need(last.finitePagingDeployment===board.finitePagingDeployment&&last.page===2&&last.reportedTotal===board.reportedTotal
+    &&last.securityProfileCSP===secondPage.receipt.securityProfile.headerSHA256['content-security-policy'],
+   'Incoherent native second-page scope/security/deployment')
+   const posts=[...board.posts,...last.posts],cards=[...board.cards,...last.cards]
+   need(posts.length===board.reportedTotal&&new Set(posts.map(post=>post.id)).size===posts.length,'Incomplete/duplicate native paged posting union')
+   board.pages=[{requestedURL:BOARD,model:board.model,posts:board.posts,cards:board.cards},{requestedURL:url,model:last.model,posts:last.posts,cards:last.cards}]
+   board.posts=posts;board.cards=cards;board.literalPageReadURL=url
+  }
   check()
   stage='opening-native-api'
   const apiPage=await read(API)
@@ -139,6 +176,11 @@ export async function readCurrentHuntressProgramme(options={}){
   stage='closing-native-api'
   const closingAPI=await read(API);closeSecurity(apiPage,closingAPI)
   need(closingAPI.receipt.bodySHA256===apiPage.receipt.bodySHA256,'Closing whole native API payload changed')
+  if(secondPage){
+   stage='closing-native-board-page2'
+   const closingSecond=await read(BOARD+'?page=2');closeSecurity(secondPage,closingSecond)
+   need(closingSecond.receipt.bodySHA256===secondPage.receipt.bodySHA256,'Closing whole native SSR second page changed')
+  }
   stage='closing-native-board'
   const closingBoard=await read(BOARD);closeSecurity(boardPage,closingBoard)
   need(closingBoard.receipt.bodySHA256===boardPage.receipt.bodySHA256,'Closing whole native SSR programme changed')
@@ -149,7 +191,8 @@ export async function readCurrentHuntressProgramme(options={}){
   audit.corporateClosing={rawBodiesEqual:corporate.receipt.bodySHA256===closingCorporate.receipt.bodySHA256,
    reviewedRepresentationEqual:true,openingRawSHA256:corporate.receipt.bodySHA256,closingRawSHA256:closingCorporate.receipt.bodySHA256,
    openingVariant:publisher.variant,closingVariant:closingPublisher.variant,comparisonOnlyCanonicalSHA256:publisher.canonicalSHA256}
-  Object.assign(audit,{requests:6,nativeProgrammeRequests:6,currentPublishedProgrammeComplete:true,nativeIndiaCount:0,
+  const programmeRequests=secondPage?8:6
+  Object.assign(audit,{requests:programmeRequests,nativeProgrammeRequests:programmeRequests,currentPublishedProgrammeComplete:true,nativeIndiaCount:0,
    wholeNativeAPIClosingUnchanged:true,wholeNativeBoardClosingUnchanged:true,currentCorporateAuthorityRechecked:true,
    programmeQualification:{status:'qualified-zero',kind:'API-published-finite-programme',reportedTotal:api.value.meta.total,indiaCount:0}})
   check()
@@ -160,17 +203,18 @@ export async function readCurrentHuntressProgramme(options={}){
    observedVacancyCount:api.value.jobs.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
   return attachInventoryEvidence(jobs,{status:'complete-inventory',surface:BOARD,firstParty:true,listingComplete:true,
-   lifecycleCleanupAllowed:false,pagesFetched:6,reportedTotal:api.value.meta.total,indiaFacetCount:0,verifiedAt:now,
-   reason:'Complete current Huntress API-published finite programme: every full native API record has explicit foreign country scope and reconciles with unfiltered single-page native SSR identities; API/board and reviewed corporate authority close unchanged. Native employer Huntress Labs and original fields remain intact. Own-role UI, application screening, company-global scope and cleanup remain unqualified.'})
+   lifecycleCleanupAllowed:false,pagesFetched:programmeRequests,reportedTotal:api.value.meta.total,indiaFacetCount:0,verifiedAt:now,
+   reason:'Complete current Huntress API-published finite programme: every full native API record has explicit foreign country scope and reconciles with unfiltered '+(secondPage?'literal two-page':'single-page')+' native SSR identities; API/board and reviewed corporate authority close unchanged. Native employer Huntress Labs and original fields remain intact. Own-role UI, application screening, company-global scope and cleanup remain unqualified.'})
  }catch(error){
+  options.signal?.throwIfAborted()
   Object.assign(audit,{requests:rawResponses.length,nativeProgrammeRequests:rawResponses.length,currentPublishedProgrammeComplete:false,
    programmeQualification:{status:'held',stage,code:error.code||error.name||'ERROR',message:String(error.message||error).slice(0,500)}})
-  if(error&&typeof error==='object'){
+  if(error&&typeof error==='object'&&Object.isExtensible(error)){
    if(!Object.hasOwn(error,'softFailure'))Object.assign(error,{softFailure:true,upstreamOutage:false,abortRetries:true,failureKind:'coverage_gap',lifecycleCleanupAllowed:false})
    Object.defineProperty(error,'nativeCollectionEvidence',{value:audit,configurable:true})
   }
   throw error
- }finally{clearTimeout(timer);controller.abort()}
+ }finally{clearTimeout(timer);controller.abort();options.signal?.throwIfAborted()}
 }
 
 export async function runCurrentHuntressProgramme(options={}){
@@ -190,11 +234,17 @@ export async function runCurrentHuntressProgramme(options={}){
    headers:{Accept:url===API?'application/json':'text/html'}}),init.signal,value=>value?.body?.cancel())
   let reader,done=false
   try{
+   // The outer owner records and qualifies original headers before any body
+   // reader is acquired. Even a never-ending denied body is never consumed.
+   init.observeHeaders(response)
    const chunks=[];let size=0
    if(response.body!==null){
+    init.checkDeadline()
     reader=response.body.getReader()
     for(;;){
+     init.checkDeadline()
      const chunk=await wait(()=>reader.read(),init.signal)
+     init.checkDeadline()
      if(chunk.done){done=true;break}
      need(types.isUint8Array(chunk.value),'Original native response chunk is not a Uint8Array')
      const length=byteLength.call(chunk.value)
@@ -202,8 +252,11 @@ export async function runCurrentHuntressProgramme(options={}){
      size+=length;chunks.push(Buffer.from(new Uint8Array(arrayBuffer.call(chunk.value),byteOffset.call(chunk.value),length)))
     }
    }
-   init.signal.throwIfAborted()
+   init.checkDeadline()
    return {url:response.url,status:response.status,headers:Object.fromEntries(response.headers),bodyBase64:Buffer.concat(chunks,size).toString('base64')}
+  }catch(error){
+   if(!reader&&!done)await disposeResponseBody(response,{signal:init.signal,bestEffort:true}).catch(()=>{})
+   throw error
   }finally{
    if(reader&&!done)ignore(()=>reader.cancel(init.signal.reason))
    if(reader)ignore(()=>reader.releaseLock())

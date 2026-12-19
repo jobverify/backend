@@ -1,0 +1,40 @@
+{
+  "source": "drytis",
+  "reviewedOn": "2026-12-08",
+  "scope": "Exact current complete publisher bodies only; employment identity, country, rendered applications, full company inventory and cleanup remain unqualified.",
+  "documents": [
+    {
+      "url": "https://drytis.com/",
+      "bytes": 114352,
+      "sha256": "c6945a8e433968754f0d8358fdbeb07f929b7d9a2ebe26df93becb71d92245dc"
+    },
+    {
+      "url": "https://drytis.com/careers/",
+      "bytes": 33281,
+      "sha256": "654bfd6fdfc8fa973bae820ca0d948b5eb51242b44fe366c79206c94335e2bbf"
+    },
+    {
+      "url": "https://drytis.com/assets/live-widget.js",
+      "bytes": 7182,
+      "sha256": "1ad70c0ffbbe7e09498c8e6fe38b86a2e7f8775ea1c3828ac4623c86553ebf7a"
+    },
+    {
+      "url": "https://drytis.com/assets/site-home.js",
+      "bytes": 24051,
+      "sha256": "ddd28749965a49f98a33ca6b1c9f48f6dd0af9e5aebecf771c024756bed43895"
+    }
+  ],
+  "titles": [
+    "drytis — Built with AI. Perfected by engineers.",
+    "Drytis Careers: Get Notified About Future Job Openings"
+  ],
+  "requiredPrograms": [
+    [
+      "https://drytis.com/assets/site-home.js",
+      "https://drytis.com/assets/live-widget.js"
+    ],
+    [
+      "https://drytis.com/assets/live-widget.js"
+    ]
+  ]
+}

@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {captureCurrentOptions,need} from './currentRead20261219.js'
+import {runCurrentKathir} from './currentNative20261219.js'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
@@ -204,7 +206,7 @@ const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createKathirSudhirAutomationScraper = ({ now = () => new Date().toISOString() } = {}) => ({
+const createLegacyKathirSudhirAutomationScraper = ({ now = () => new Date().toISOString() } = {}) => ({
   async run({ fetchText = defaultFetchText, now: overrideNow, signal } = {}) {
     signal?.throwIfAborted()
     const read = async url => { signal?.throwIfAborted(); const value = await fetchText(url, { signal }); signal?.throwIfAborted(); return value }
@@ -247,6 +249,18 @@ export const createKathirSudhirAutomationScraper = ({ now = () => new Date().toI
       companyDomain: 'kathirsudhirautomation.com',
       atsPlatform: 'official-company-careers',
     }))
+  },
+})
+
+export const createKathirSudhirAutomationScraper = (defaults={}) => ({
+  async run(options={}) {
+    const context=captureCurrentOptions(defaults,options)
+    if(context.options.fetchText!==undefined){
+      need(typeof context.options.fetchText==='function'&&context.options.fetchImpl===undefined,'legacy text transport cannot be mixed with a current response transport')
+      context.checkEntry()
+      return createLegacyKathirSudhirAutomationScraper(defaults).run(context.options)
+    }
+    return runCurrentKathir(context)
   },
 })
 

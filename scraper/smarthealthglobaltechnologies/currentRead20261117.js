@@ -26,7 +26,7 @@ export function createCurrentReader(options,admitted,{redirects={},maxReads=100,
     try{
      caller?.throwIfAborted();Object.assign(receipt,{status:response.status,finalURL:response.url,headers:Object.fromEntries(response.headers)})
      if(redirects[requested]&&response.status===redirects[requested].status&&!isHttpAccessChallenge(response)){
-      need(response.url===requested&&response.headers.get('location')===redirects[requested].target,'exact own native redirect changed')
+      need(response.url===requested&&response.redirected!==true&&response.headers.get('location')===redirects[requested].target,'exact own native redirect changed')
      }else try{await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},requested,{context:SOURCE+' current native read',signal:init.signal,callerSignal:caller??null})}catch(error){observedHTTPError=error;throw error}
      return response
     }catch(error){disposeResponseBody(response,{bestEffort:true}).catch(()=>{});throw error}

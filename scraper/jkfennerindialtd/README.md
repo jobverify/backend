@@ -1,0 +1,7 @@
+The December 19 path observes the current corporate Careers declaration and its exact existing ZingHR public listing programme. All corporate HTML, native programme bodies, configuration, listing and complete native detail envelopes are retained for opening and closing reads. Only the publisher-proven unfiltered vacancy listing uses POST; no application, authentication, document-viewer or QR target is requested.
+
+This path returns no qualified jobs. Corporate whole-programme/CSS/browser activation, hidden React-streamed handoff visibility, complete document/media criteria, explicit workplace country, publication instants and company-wide scope remain unqualified. Native document access URLs remain untouched raw data. Complete configuration and listing reconcile on closing; complete detail envelopes are retained without asserting equality or interpreting/normalizing their access parameters. Company totals stay null, inventory remains coverage-gap, and cleanup is forbidden. The two current native records are observations, not an India total or proof of an empty board.
+
+Exact historical November/December deployment bytes retain their existing metadata-rich compatibility contract. Explicit body-only historical `fetchText` remains a compatibility adapter; it is not proof of the current public publisher.
+
+Evidence, original source snapshots, public request provenance, tests, fresh registered originals and exact replay: `reports/scraper-fixes-20261218/jkfennerindialtd/`.

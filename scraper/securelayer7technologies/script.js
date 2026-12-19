@@ -262,7 +262,32 @@ export const createSecureLayer7TechnologiesScraper = () => ({
   async run({ fetchText = defaultFetchText } = {}) {
     const html = await fetchText(CAREERS_URL)
 
-    return extractOpenPositions(html).map((job) => ({
+    const jobs = extractOpenPositions(html)
+    const detailedJobs = []
+    for (const job of jobs) {
+      const applicationUrl = new URL(job.applyUrl)
+      if (applicationUrl.origin !== 'https://sechire.net'
+        || applicationUrl.pathname !== `/jobs/${job.jobId}`) {
+        throw new Error('SecureLayer7 detail URL does not match the official job identity')
+      }
+      const payload = JSON.parse(await fetchText(`https://sechire.net/api/jobs/${encodeURIComponent(job.jobId)}/public`))
+      const detail = payload?.job
+      if (payload.success !== true || detail?.slug !== job.jobId
+        || normalizeWhitespace(detail.title) !== job.title || detail.status !== 'active'
+        || detail.isPublic === false || !normalizeWhitespace(detail.description)) {
+        throw new Error(`SecureLayer7 detail identity or active description unavailable for ${job.jobId}`)
+      }
+      const sections = [['Responsibilities', 'responsibilities'], ['Requirements', 'requirements'],
+        ['Qualifications', 'qualifications'], ['Nice to have', 'niceToHave'],
+        ['Benefits', 'benefits'], ['Highlights', 'highlights'], ['Hiring process', 'hiringProcess']]
+      const description = [detail.description.trim()]
+      for (const [heading, key] of sections) {
+        const items = Array.isArray(detail[key]) ? detail[key].map(normalizeWhitespace).filter(Boolean) : []
+        if (items.length) description.push(`${heading}\n${items.map(item => `- ${item}`).join('\n')}`)
+      }
+      detailedJobs.push({ ...job, jobDescription: description.join('\n\n') })
+    }
+    return detailedJobs.map((job) => ({
       ...job,
       source: SOURCE,
       link: job.applyUrl || job.sourceUrl,

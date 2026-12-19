@@ -22,33 +22,8 @@ test('pageIndicatesLinkedinOnly recognizes Chargebee careers pages that route ap
   assert.equal(pageIndicatesLinkedinOnly('<main>No jobs here</main>'), false)
 })
 
-test('run validates the official Chargebee careers page signal and returns an empty result set', async () => {
-  const requestedUrls = []
-  const scraper = createChargebeeScraper()
-
-  const jobs = await scraper.run({
-    fetchText: async (url) => {
-      requestedUrls.push(url)
-      return `
-        <section>
-          <p>Explore our LinkedIn Jobs</p>
-          <a href="${LINKEDIN_JOBS_URL}">Explore Opportunities</a>
-        </section>
-      `
-    },
-  })
-
-  assert.deepEqual(requestedUrls, [CAREER_PAGE_URL])
-  assert.deepEqual(jobs, [])
-})
-
-test('run throws when the Chargebee careers page no longer matches the LinkedIn-only public flow', async () => {
-  const scraper = createChargebeeScraper()
-
-  await assert.rejects(
-    scraper.run({
-      fetchText: async () => '<main>Unexpected careers experience</main>',
-    }),
-    /LinkedIn-only signal/i,
-  )
+test('run requires a structured current publisher observation and never maps a text-only LinkedIn signal to empty success', async () => {
+  const requestedUrls=[]
+  await assert.rejects(createChargebeeScraper().run({fetchText:async()=> '<p>Explore our LinkedIn Jobs</p>',fetchPage:async url=>{requestedUrls.push(url);return{url,status:200,headers:{},html:'<p>Explore our LinkedIn Jobs</p>'}}}), /canonical redirect changed/)
+  assert.deepEqual(requestedUrls,[CAREER_PAGE_URL])
 })

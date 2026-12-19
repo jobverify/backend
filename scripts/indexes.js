@@ -35,6 +35,9 @@ const { default: Application } = await import('../src/models/Application.js');
 const { default: ApplicationEvent } = await import('../src/models/ApplicationEvent.js');
 const { default: CandidateEvidence } = await import('../src/models/CandidateEvidence.js');
 const { default: AutoApplyAttempt } = await import('../src/models/AutoApplyAttempt.js');
+const { default: AutoApplyBatch } = await import('../src/models/AutoApplyBatch.js');
+const { default: AutoApplyProfile } = await import('../src/models/AutoApplyProfile.js');
+const { default: AutoApplyWorkerLease } = await import('../src/models/AutoApplyWorkerLease.js');
 const { default: Resume } = await import('../src/models/Resume.js');
 const { default: ResumeArtifact } = await import('../src/models/ResumeArtifact.js');
 const { default: CVRevision } = await import('../src/models/CVRevision.js');
@@ -80,6 +83,9 @@ const MODELS = [
   ['ApplicationEvent', ApplicationEvent],
   ['CandidateEvidence', CandidateEvidence],
   ['AutoApplyAttempt', AutoApplyAttempt],
+  ['AutoApplyBatch', AutoApplyBatch],
+  ['AutoApplyProfile', AutoApplyProfile],
+  ['AutoApplyWorkerLease', AutoApplyWorkerLease],
   ['Resume', Resume],
   ['ResumeArtifact', ResumeArtifact],
   ['CVRevision', CVRevision],

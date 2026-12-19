@@ -1,3 +1,4 @@
+import {readReviewedPeopleStrongClient} from '../../scraper/amararajaenergymobility/currentClient20261218.js'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {parse as parseProgram} from 'acorn'
@@ -198,7 +199,12 @@ async function corporate(source,read){
 }
 async function client(source,read){
  const s=spec(source),shell=await read(s.origin+s.shell);proof(/<app-root\b/i.test(shell),'Native app shell missing');const main=shell.match(/<script\b[^>]*\bsrc=["'](main-[A-Z0-9]+\.js)["']/)?.[1];proof(main,'Current native main missing')
- const js=await read(s.origin+'/'+main),module=js.match(/path:"job",loadChildren:\(\)=>import\("(\.\/chunk-[A-Z0-9]+\.js)"\)/)?.[1];proof(module,'Current job module missing')
+ const js=await read(s.origin+'/'+main)
+ if(source==='anthem'){
+  const current=await readReviewedPeopleStrongClient({source,origin:s.origin,shell,mainPath:main,mainBody:js,read})
+  if(current){const info=response(await read(s.origin+'/api/cp/rest/altone/cp/urlinfo'));proof(info.url===new URL(s.origin).hostname,'Native tenant identity mismatch');proof(Array.isArray(response(await read(s.origin+'/api/cp/rest/altone/cp/layout?isPreview=false'))),'Current public layout missing');return current}
+ }
+ const module=js.match(/path:"job",loadChildren:\(\)=>import\("(\.\/chunk-[A-Z0-9]+\.js)"\)/)?.[1];proof(module,'Current job module missing')
  const job=await read(new URL(module,s.origin+'/'+main).href);proof(job.includes(PEOPLESTRONG_NATIVE_PARTS)&&job.includes('getJobDetails(')&&job.includes('jobDescription'),'Current full public detail protocol missing')
  let imports=[...new Set([...job.matchAll(/from\s*["'](\.\/chunk-[A-Z0-9]+\.js)["']/g)].map(x=>x[1]))];proof(imports.length>0&&imports.length<=32,'Unbounded or missing current service imports');let found=false,emptyInitialFilter=false
  const filterVar=job.match(/this\.filterTO=new ([\w$]+)/)?.[1],filterImport=[...job.matchAll(/import\{([^}]+)\}from"(\.\/chunk-[A-Z0-9]+\.js)"/g)].find(x=>x[1].split(',').some(n=>n.trim().endsWith(' as '+filterVar)))?.[2]

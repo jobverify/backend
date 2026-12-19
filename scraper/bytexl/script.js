@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { collectCurrentByteXL } from './currentMigration.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -233,11 +234,15 @@ const defaultFetchPage = async (url) => {
   }
 }
 
-export const createBytexlScraper = ({ maxJobs = null } = {}) => ({
+export const createBytexlScraper = ({ maxJobs = null, now = () => new Date().toISOString() } = {}) => ({
   async run({ fetchPage = defaultFetchPage, fetchText = defaultFetchText } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('The verified homepage for byteXL no longer matches the official company surface')
+    }
+
+    if (homepage.url === 'https://bytexl.ai/') {
+      return collectCurrentByteXL(homepage, {fetchPage, now, maxJobs})
     }
 
     const careersPage = await fetchPage(CAREERS_PAGE_URL)
@@ -274,7 +279,7 @@ export const createBytexlScraper = ({ maxJobs = null } = {}) => ({
   },
 })
 
-export const run = async (options) => createBytexlScraper().run(options)
+export const run = async (options = {}) => createBytexlScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

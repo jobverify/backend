@@ -94,12 +94,10 @@ test('production workflow completes a paced 192-role native-detail workload with
   assert.ok(elapsedMs < sourceTimeoutMs)
 })
 
-test('production workflow detail workers retain shard Retry-After cooldowns', async t => {
+test('production workflow detail workers stop the denied origin after its first HTTP 429', async t => {
   applyWorkflowWorkdayEnv(t)
-  const { jobs, requests, requestStarts } = await exercise(t, { count: 12, mode: 'rate-limited' })
-  assert.ok(requests.length > 1 && requests.length <= 4)
-  assert.ok(requestStarts.slice(1).every((start, index) => start - requestStarts[index] >= 1000),
-    'Each in-flight worker must respect a previous detail worker\'s server cooldown')
+  const { jobs, requests } = await exercise(t, { count: 12, mode: 'rate-limited' })
+  assert.equal(requests.length, 1, 'Queued detail workers cannot fetch after the origin is denied')
   assert.equal(jobs.length, 12)
   assert.ok(jobs.every(job => job.sourceDetailComplete === false && job.sourceDetailFailureKind === 'upstream'))
 })

@@ -8,6 +8,7 @@ const schema = new Schema({
   status: { type: String, required: true, enum: ['queued_inspection', 'inspecting', 'review', 'queued_submission', 'submitting', 'applied', 'blocked', 'unconfirmed', 'cancelled'] },
   provider: { type: String, enum: ['lever', 'greenhouse'], required: true },
   url: { type: String, required: true },
+  targetKey: { type: String, default: '' },
   company: { type: String, required: true },
   title: { type: String, required: true },
   generationId: { type: String, required: true },
@@ -18,6 +19,8 @@ const schema = new Schema({
   formHash: { type: String, default: '' },
   answers: { type: Schema.Types.Mixed, default: {} },
   approvedAt: { type: Date, default: null },
+  authorizationMode: { type: String, enum: ['reviewed', 'selected_jobs'], default: 'reviewed' },
+  batchId: { type: String, default: null },
   submitStartedAt: { type: Date, default: null },
   confirmation: { type: String, default: '', maxlength: 500 },
   error: { type: String, default: '', maxlength: 500 },
@@ -25,5 +28,7 @@ const schema = new Schema({
   leaseUntil: { type: Date, default: () => new Date(0) },
 }, { timestamps: true });
 schema.index({ user: 1, job: 1 }, { unique: true });
+schema.index({ user: 1, url: 1 });
+schema.index({ user: 1, targetKey: 1 });
 schema.index({ status: 1, leaseUntil: 1, createdAt: 1 });
 export default model('AutoApplyAttempt', schema);

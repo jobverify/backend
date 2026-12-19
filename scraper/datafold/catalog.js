@@ -7,11 +7,11 @@ const PROVIDER_METADATA={
  homepageUrl:'https://www.datafold.com/',companyCareerPage:'https://www.datafold.com/careers/',jobsBoardUrl:'https://jobs.ashbyhq.com/datafold',boardToken:'datafold',
  atsPlatform:'ashby',countryFilter:'India',parser:'custom-script',normalizationProfile:'engineering-default',
  currentProgrammeZeroProfile:null,authoritativeCurrentPublication:true,backfillMode:'live-parser',scraperTimeoutMs:180000,
- paginationStrategy:'paired-current-own-native-board-documented-feed-and-every-full-public-role',
- extractionStrategy:'own-static-connected-GQL-account-and-same-record-native-links;literal-native-board-and-role-state;documented-listed-feed;explicit-work-applicant-and-criteria-country;configured-listed-India-projection',
+ paginationStrategy:'paired-current-own-native-board-full-public-roles-and-declared-backend-queries-with-final-reconciliation',
+ extractionStrategy:'declared-own-board-and-compensation-queries-reconciled-with-every-full-native-role-and-explicit-work-applicant-country',
  verifiedOn:null,verifiedAt:null,verifiedPublicJobCount:null,verifiedGlobalJobCount:null,verifiedIndiaJobCount:null,
- sourceScopeComplete:false,lifecycleCleanupAllowed:false,
- verifiedSurfaceSummary:'Current Datafold careers source must statically connect its actual account, anonymous GraphQL operations, same-record native links, title consumer and recruitment mount without executing publisher JavaScript. Paired original native board and documented listed-feed GETs must reconcile every full public role, original criteria, compensation, explicit work/applicant country, publication and public handoff. Only the configured native listed India projection can qualify as empty when every current role is explicitly foreign. The own GraphQL backend response, browser/renderer activation and membership, application/screening controls, legal employer, company totals, India facet and lifecycle cleanup remain unverified. No whole page, programme, client, CSS, ID or roster hashes provide runtime qualification.'
+ sourceScopeComplete:null,lifecycleCleanupAllowed:null,runtimeSourceScopeVerification:true,zeroResultPolicy:'evidence-required',
+ verifiedSurfaceSummary:'Current Datafold careers authority and both complete native inventories/full public roles must reconcile with the actual declared anonymous board and per-role compensation queries. Final employer producer and native feed reads must agree after all details. Complete configured-public-inventory India-zero evidence is runtime-only and requires explicit matching work/applicant countries and full criteria for every role. Company-wide hiring, browser execution and application submission are separate claims. No cached counts or marketing empty messages certify absence.'
 }
 export default PROVIDER_METADATA
 export{PROVIDER_METADATA}

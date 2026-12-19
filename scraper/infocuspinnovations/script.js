@@ -5,6 +5,7 @@ import { createBrowserNetworkFallback } from '../../scraper-support/shared/brows
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import INFOCUSPINNOVATIONS_CATALOG from './catalog.js'
+import {runCurrentInfoCusp,beginCurrentDeadline} from './currentNative20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -255,13 +256,16 @@ const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
 export const createInfoCuspInnovationsScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
-  async run({
+  async run(options = {}) {
+    const entry=beginCurrentDeadline()
+    if (useCurrent(options)) return runCurrentInfoCusp(options,entry,{maxJobs})
+    const {
     fetchText = defaultFetchText,
     fetchJson = defaultFetchJson,
     fetchBrowserText,
     fetchBrowserJson,
     now = () => new Date().toISOString(),
-  } = {}) {
+    } = options
     const browserFallback = createBrowserNetworkFallback({
       fetchText,
       fetchJson,
@@ -331,7 +335,7 @@ export const createInfoCuspInnovationsScraper = ({
           if (hasVerifiedKekaForbiddenApiSignal(blockedJobsHtml)) {
             return []
           }
-        } catch {}
+        } catch { /* Preserve the historical body-only fallback contract. */ }
 
         if (typeof fetchBrowserText === 'function') {
           const renderedCareersHtml = await fetchBrowserText(CAREERS_URL)
@@ -360,6 +364,11 @@ export const createInfoCuspInnovationsScraper = ({
 })
 
 export const run = async (options = {}) => createInfoCuspInnovationsScraper().run(options)
+
+function useCurrent(options) {
+  try { return typeof options.fetchText!=='function'||options.fetchImpl }
+  catch (error) { options.signal?.throwIfAborted();throw error }
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

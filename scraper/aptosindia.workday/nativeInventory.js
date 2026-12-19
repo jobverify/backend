@@ -8,7 +8,8 @@ const BOARD = 'https://aptos.wd108.myworkdayjobs.com/Aptos'
 const API = 'https://aptos.wd108.myworkdayjobs.com/wday/cxs/aptos/Aptos/jobs'
 const INDIA = 'c4f78be1a8f14da0ab49ce1162348a5e'
 const USA = 'bc33aa3152ec42d4995f4791a106ed09'
-const offices = new Map([['IN Bangalore Office', 'IN'], ['US Atlanta Office', 'US'], ['US Remote', 'US']])
+const CANADA = 'a30a87ed25634629aa6c3958aa2b91ea'
+const offices = new Map([['IN Bangalore Office', 'IN'], ['US Atlanta Office', 'US'], ['US Remote', 'US'], ['CA Montreal Office', 'CA']])
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const requireProof = (value, reason) => { if (!value) throw new Error(reason) }
 const fields = (object, allowed) => object && typeof object === 'object' && !Array.isArray(object)
@@ -24,6 +25,7 @@ const country = value => {
   requireProof(fields(value, ['descriptor', 'id', 'alpha2Code']), 'unreviewed-native-country')
   if (value.id === INDIA && value.descriptor === 'India' && (value.alpha2Code == null || value.alpha2Code === 'IN')) return 'IN'
   if (value.id === USA && value.descriptor === 'United States of America' && (value.alpha2Code == null || value.alpha2Code === 'US')) return 'US'
+  if (value.id === CANADA && value.descriptor === 'Canada' && (value.alpha2Code == null || value.alpha2Code === 'CA')) return 'CA'
   throw new Error('unreviewed-or-conflicting-native-country')
 }
 const rowIdentity = row => {
@@ -94,7 +96,7 @@ export async function qualifyAptosInventory({ jobs, initialPayload, filteredPayl
     signal?.throwIfAborted()
     requireProof(maxPages === Infinity || Number.isSafeInteger(maxPages) && maxPages > 0, 'native-page-limit-reached')
     validPage(initialPayload, 0)
-    requireProof(filteredPayloads.length > 0 && jobs.length > 0, 'no-qualified-india-inventory')
+    requireProof(filteredPayloads.length > 0 || jobs.length === 0, 'unbound-india-candidates')
     audit.openingCorporate = receipt(careersPage); firstParty = true
     const read = async (url, body) => {
       signal?.throwIfAborted()
@@ -133,7 +135,7 @@ export async function qualifyAptosInventory({ jobs, initialPayload, filteredPayl
         && country(info.jobRequisitionLocation.country) === code
         && info.location === row.locationsText && info.jobRequisitionLocation.descriptor === row.locationsText
         && offices.get(row.locationsText) === code, 'native-worksite-scope-not-reconciled')
-      const employer = code === 'IN' ? 'Aptos India Private Limited' : 'Aptos LLC'
+      const employer = code === 'IN' ? 'Aptos India Private Limited' : code === 'CA' ? 'Aptos Canada Inc' : 'Aptos LLC'
       requireProof(fields(payload.hiringOrganization, ['name', 'url']) && payload.hiringOrganization.name === employer
         && payload.hiringOrganization.url === '', 'native-employer-not-reconciled')
       requireProof(date(info.startDate) && (info.endDate == null || date(info.endDate)), 'native-role-dates-not-reconciled')
@@ -168,7 +170,8 @@ export async function qualifyAptosInventory({ jobs, initialPayload, filteredPayl
     requireProof(hash(initialPayload.jobPostings.map(workdayInventoryIdentity)) === hash(opening.rows.slice(0, 20).map(workdayInventoryIdentity))
       && initialPayload.total === opening.total, 'initial-native-inventory-changed')
     const models = await hydrate(opening), india = models.filter(row => row.code === 'IN')
-    Object.assign(audit, { rawRoles: models.length, indiaRoles: india.length, foreignRoles: models.length - india.length })
+    Object.assign(audit, { rawRoles: models.length, indiaRoles: india.length, foreignRoles: models.length - india.length,
+      openingNativeModels: models })
     const filteredRows = [], filteredIds = new Set(); let filteredTotal
     for (const payload of filteredPayloads) {
       validPage(payload, filteredRows.length, filteredTotal === undefined ? payload?.total : filteredTotal)
@@ -179,11 +182,17 @@ export async function qualifyAptosInventory({ jobs, initialPayload, filteredPayl
       }
     }
     const keys = rows => rows.map(workdayInventoryIdentity).sort()
-    requireProof(filteredRows.length === filteredTotal && hash(keys(filteredRows)) === hash(keys(india.map(row => row.listing)))
+    // An absent India facet is only discovery. An independently enumerated,
+    // hydrated and closing-reconciled whole board can prove there are no India
+    // roles without inventing a filtered response or changing its global total.
+    const noIndiaModels = filteredPayloads.length === 0 && india.length === 0 && jobs.length === 0
+    requireProof((noIndiaModels || filteredRows.length === filteredTotal)
+      && hash(keys(filteredRows)) === hash(keys(india.map(row => row.listing)))
       && jobs.length === india.length && new Set(jobs.map(job => job.requisitionId)).size === india.length
       && jobs.every(job => india.some(row => row.id === job.requisitionId && row.info.externalUrl === job.link)), 'india-filtered-inventory-not-reconciled')
     const closing = await enumerate(), closedModels = await hydrate(closing)
     requireProof(opening.total === closing.total && hash(models) === hash(closedModels), 'closing-native-inventory-or-criteria-changed')
+    audit.closingNativeModels = closedModels
     audit.closingCorporate = receipt(await fetchPage(CAREERS, { signal }))
     signal?.throwIfAborted()
     const qualified = jobs.map(job => {
@@ -196,7 +205,8 @@ export async function qualifyAptosInventory({ jobs, initialPayload, filteredPayl
           country: info.country, worksite: info.jobRequisitionLocation, rawLocation: info.location }] }
     })
     audit.inventorySignature = hash(models)
-    return finish(qualified, true, 'native-inventory-and-role-criteria-reconciled')
+    return finish(qualified, true, qualified.length ? 'native-inventory-and-role-criteria-reconciled'
+      : 'native-complete-global-inventory-with-zero-qualified-india-roles')
   } catch (error) {
     signal?.throwIfAborted()
     return finish(jobs, false, 'aptos-native-proof-unavailable:' + error.message)

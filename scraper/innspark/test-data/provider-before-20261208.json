@@ -1,0 +1,14 @@
+{
+  "source": "innspark",
+  "companyName": "Innspark",
+  "adapter": "script",
+  "modulePath": "../innspark/script.js",
+  "companyCareerPage": "https://www.innspark.in/career",
+  "atsPlatform": "framer-current-cms-candidates-and-general-intake-unqualified",
+  "countryFilter": "India",
+  "paginationStrategy": "declared-cms-chunk-observed-subset-and-own-detail-models-opening-closing",
+  "extractionStrategy": "active-own-career+whole-reviewed-framer-programmes+bounded-native-cms-candidates+whole-rendered-details+criteria-application-and-company-scope-held",
+  "parser": "custom-script",
+  "normalizationProfile": "engineering-default",
+  "companyDomain": "innspark.in"
+}

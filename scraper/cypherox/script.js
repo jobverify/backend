@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createCorporateFeedReader } from '../../scraper-support/utils/currentCorporateFeed20261118.js'
 
 import CYPHEROX_CATALOG from './catalog.js'
 
@@ -139,7 +140,16 @@ export const createCypheroxScraper = ({
   async run(options = {}) {
     const { fetchText = defaultFetchText, now = defaultNow } = options
     options.signal?.throwIfAborted()
-    const careersHtml = await fetchText(CAREERS_URL, { signal: options.signal })
+    const requestBudget = options.maxRequests
+    if (requestBudget != null && (!Number.isSafeInteger(requestBudget) || requestBudget <= 0 || requestBudget > 128)) {
+      throw Object.assign(new Error('Cypherox invalid request budget'), { abortRetries: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false })
+    }
+    // A caller budget includes this dispatch read. Use one bounded HTTP read
+    // rather than a retrying text helper when a strict request cap is supplied.
+    const careersHtml = requestBudget == null
+      ? await fetchText(CAREERS_URL, { signal: options.signal })
+      : (await createCorporateFeedReader(SOURCE, { signal: options.signal, maxRequests: 1,
+        fetchImpl: options.fetchImpl || globalThis.fetch }).readPage(CAREERS_URL)).html
     options.signal?.throwIfAborted()
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified Cypherox careers page no longer matches the trusted first-party surface')
@@ -148,6 +158,11 @@ export const createCypheroxScraper = ({
     // The current native cards must satisfy their full contract even when an
     // alternate metadata feed is added to the same document.
     if (/\bcareer-area-block-wrap\b/.test(careersHtml)) {
+      const {hasCurrentCypheroxFeedDeclaration,runCurrentCypheroxFeed}=await import('./currentFeed20261219.js')
+      if(hasCurrentCypheroxFeedDeclaration(careersHtml)){
+        if(requestBudget===1)throw Object.assign(new Error('Cypherox request budget reached after dispatch'),{abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+        return runCurrentCypheroxFeed({...options,now,...(requestBudget==null?{}:{maxRequests:requestBudget-1})})
+      }
       const { runCurrentCypheroxCards } = await import('./currentCards20261119.js')
       return runCurrentCypheroxCards({ ...options, now })
     }

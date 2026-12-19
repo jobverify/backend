@@ -16,10 +16,10 @@ test('getScraperCatalog includes Teach For India as an official Salesforce caree
   assert.equal(provider.companyCareerPage, 'https://www.teachforindia.org/work-with-us')
   assert.equal(provider.atsPlatform, 'salesforce-sites')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-remoting-request')
+  assert.equal(provider.paginationStrategy, 'native-inline-job-map-opening-closing')
   assert.equal(
     provider.extractionStrategy,
-    'official-handoff+salesforce-sites-remoting+detail-pages+mailto-apply',
+    'active-employer-handoff+bound-native-listings+full-detail-json+public-detail-apply+India-location-qualification',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.companyDomain, 'teachforindia.org')

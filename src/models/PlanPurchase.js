@@ -100,6 +100,7 @@ const PlanPurchaseSchema = new Schema(
 );
 
 PlanPurchaseSchema.index({ user: 1, createdAt: -1 });
+PlanPurchaseSchema.index({ status: 1, provider: 1, createdAt: -1 });
 PlanPurchaseSchema.index(
   { provider: 1, providerOrderId: 1 },
   {

@@ -156,9 +156,9 @@ test('Coupa Software Inc local catalog captures the verified blocked-shell contr
   assert.equal(provider.paginationStrategy, 'first-party-html-pagination')
   assert.equal(
     provider.extractionStrategy,
-    'verified-cloudflare-challenge-empty+preserve-first-party-html-job-card-parser',
+    'first-response-access-stop+preserve-first-party-html-job-card-parser',
   )
-  assert.equal(provider.verifiedOn, '2026-08-14')
+  assert.equal(provider.verifiedOn, '2026-12-06')
   assert.match(provider.verifiedSurfaceSummary, /Just a moment/i)
   assert.match(provider.verifiedSurfaceSummary, /Enable JavaScript and cookies to continue/i)
   assert.match(provider.modulePath, /coupasoftwareinc[\\/]script\.js$/i)
@@ -179,7 +179,7 @@ test('Coupa Software Inc helpers preserve the verified first-party jobs page par
   assert.equal(coupa.SOURCE, 'coupasoftwareinc')
   assert.equal(coupa.COMPANY, 'Coupa Software Inc')
   assert.equal(coupa.JOBS_PAGE_URL, 'https://careers.coupa.com/en/jobs/')
-  assert.equal(coupa.VERIFIED_ON, '2026-08-14')
+  assert.equal(coupa.VERIFIED_ON, '2026-12-06')
   assert.equal(coupa.hasOfficialJobsPageSignal(jobsPageOneHtml), true)
   assert.deepEqual(coupa.extractIndiaJobsFromPage(jobsPageOneHtml), [
     {
@@ -261,39 +261,14 @@ test('Coupa Software Inc run paginates the verified first-party jobs pages and r
   assert.equal(jobs[2].employmentType, 'Remote')
 })
 
-test('Coupa Software Inc returns [] when direct requests fall back to the verified Cloudflare challenge shell', async () => {
+test('Coupa Software Inc preserves an initial access denial without another probe', async () => {
   const coupa = await loadScriptModule()
-  const verifiedChallengeHtml = `
-    <!doctype html>
-    <html lang="en">
-      <head>
-        <title>Just a moment...</title>
-      </head>
-      <body>
-        <h1>Just a moment...</h1>
-        <p>Enable JavaScript and cookies to continue</p>
-      </body>
-    </html>
-  `
-
-  const jobs = await coupa.createCoupaSoftwareIncScraper().run({
-    detailEnrichmentBudgetMs: 0,
-      fetchText: async (url) => {
-        throw new Error(`HTTP 403 for ${url}`)
-      },
-      fetchPage: async (url) => ({
-        status: 403,
-        url,
-        headers: {
-          server: 'cloudflare',
-          'cf-ray': 'abc123',
-          'cf-mitigated': 'challenge',
-        },
-        html: verifiedChallengeHtml,
-      }),
-    })
-
-  assert.deepEqual(jobs, [])
+  let probes = 0
+  await assert.rejects(coupa.createCoupaSoftwareIncScraper().run({
+    fetchText: async url => { throw new Error('HTTP 403 for ' + url) },
+    fetchPage: async () => { probes++; throw new Error('Must not probe a denied origin') },
+  }), error => error.status === 403 && error.abortRetries === true && error.failureKind === 'blocked_or_access_denied')
+  assert.equal(probes, 0)
 })
 
 test('Coupa Software Inc fails closed when the verified jobs shell changes materially', async () => {

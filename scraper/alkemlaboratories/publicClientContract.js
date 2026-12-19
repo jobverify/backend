@@ -22,9 +22,11 @@ export function inspectPublicMain(body){return memo('main',body,()=>{
  const {pack,modules}=webpack(syntax(body)),wanted=['getUnAuthenticatedAccessToken','getOrgDetailsFromAccountName','getPublicOrgInfo','getPublicJobRefsForOrgFiltered'],candidates=[]
  for(const[moduleId,module]of modules)walk(module,node=>{if(!['ClassDeclaration','ClassExpression'].includes(node.type))return;const methods=node.body.body.filter(n=>n.type==='MethodDefinition');if(wanted.every(key=>methods.some(n=>name(n)===key)))candidates.push({moduleId,module,node,methods})})
  check(candidates.length===1,'public API service class is missing or ambiguous')
- const service=candidates[0],apiBases=[]
- for(const method of service.methods.filter(n=>n.kind==='constructor'))walk(method,node=>{if(node.type==='AssignmentExpression'&&node.left?.object?.type==='ThisExpression'&&node.left.property?.name==='API_SERVER_BASE_URL')apiBases.push(node.right?.value)})
+ const service=candidates[0],apiBases=[],copyBases=[]
+ for(const method of service.methods.filter(n=>n.kind==='constructor'))walk(method,node=>{if(node.type==='AssignmentExpression'&&node.left?.object?.type==='ThisExpression'){if(node.left.property?.name==='API_SERVER_BASE_URL')apiBases.push(node.right?.value);if(node.left.property?.name==='API_SERVER_COPY_BASE_URL')copyBases.push(node.right?.value)}})
  check(apiBases.length===1&&typeof apiBases[0]==='string','public native API origin binding changed')
+ let usesCopy=false;for(const method of service.methods.filter(n=>wanted.includes(name(n))))walk(method,node=>{if(node.type==='MemberExpression'&&node.object?.type==='ThisExpression'&&node.property?.name==='API_SERVER_COPY_BASE_URL')usesCopy=true})
+ check(!usesCopy||copyBases.length===1&&typeof copyBases[0]==='string','public copied API origin binding changed')
  const publicMethods=Object.fromEntries(wanted.map(key=>{const methods=service.methods.filter(n=>name(n)===key);check(methods.length===1,'ambiguous public API method '+key);return[key,fingerprint(methods[0])] }))
  const aliases=new Set([service.node.id?.name].filter(Boolean)),bindings=[]
  const top=service.module.body?.body||[]
@@ -36,10 +38,10 @@ export function inspectPublicMain(body){return memo('main',body,()=>{
  check(renders.length===1,'public root router binding changed')
  const loaders=[]
  for(const variable of variables){const ids=[];walk(variable.init||{},node=>{if(node.type==='CallExpression'&&node.callee?.property?.name==='e'&&node.arguments?.length===1&&Number.isSafeInteger(node.arguments[0].value))ids.push(node.arguments[0].value)})
-  if(ids.length&&[3902,3903].some(id=>literals(variable).includes(id)))loaders.push({variable,ids:[...new Set(ids)].sort((a,b)=>a-b)})
+  if(ids.length&&[3902,3903,3992].some(id=>literals(variable).includes(id)))loaders.push({variable,ids:[...new Set(ids)].sort((a,b)=>a-b)})
  }
  check(loaders.length===1,'public employer router lazy module changed')
- return{apiBase:apiBases[0],apiServiceModule:service.moduleId,publicMethods,publicServiceBindings:bindings,entryId,rootRender:fingerprint(renders[0]),publicLazyBootstrap:fingerprint(loaders[0].variable),publicChunkIds:loaders[0].ids}
+ return{apiBase:apiBases[0],...(usesCopy?{publicCopyApiBase:copyBases[0]}:{}),apiServiceModule:service.moduleId,publicMethods,publicServiceBindings:bindings,entryId,rootRender:fingerprint(renders[0]),publicLazyBootstrap:fingerprint(loaders[0].variable),publicChunkIds:loaders[0].ids}
 })}
 export function inspectPublicRuntime(body,ids){return memo('runtime:'+ids.join(','),body,()=>{
  const ast=syntax(body),maps=[],paths=[]

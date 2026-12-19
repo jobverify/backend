@@ -1,0 +1,216 @@
+[
+  {
+    "release": "20261113",
+    "inline": [
+      {
+        "attrs": {},
+        "parent": "head",
+        "digest": "34a99d870557230169db0b4001ddf6b2b706715d6676746705f13e7179453ee3"
+      },
+      {
+        "attrs": {
+          "class": "yoast-schema-graph",
+          "type": "application/ld+json"
+        },
+        "parent": "head",
+        "digest": "9d31dc05c1a4d3e202364a093ec11f2fa0619cbcacac46f8f1000695e8ca417c"
+      },
+      {
+        "attrs": {
+          "type": "speculationrules"
+        },
+        "parent": "body",
+        "digest": "808653038b0d241182fc2a40258d0bfaca1375f22802e38b7b04dd87271822a4"
+      },
+      {
+        "attrs": {},
+        "parent": "body",
+        "digest": "reviewed-unexecuted-passive-context"
+      }
+    ],
+    "external": [
+      {
+        "attrs": {
+          "async": "",
+          "src": "https://fast.wistia.com/player.js"
+        },
+        "parent": "div",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "async": "",
+          "src": "https://fast.wistia.com/embed/77rd7wbpwq.js",
+          "type": "module"
+        },
+        "parent": "div",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "async": "",
+          "src": "https://static-assets.ripplingcdn.com/ats/embeds/job-board.v1.js"
+        },
+        "parent": "div",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "id": "libs-js",
+          "src": "https://mykaarma.com/wp-content/themes/mykaarma/js/libs.js?ver=1.1"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "id": "site-js",
+          "src": "https://mykaarma.com/wp-content/themes/mykaarma/js/site.js?ver=2.6.4"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "id": "load-js",
+          "src": "https://mykaarma.com/wp-content/themes/mykaarma/js/load.js?ver=2.3"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "src": "https://static.claydar.com/init.v1.js?id=c74RDdWHYD"
+        },
+        "parent": "body",
+        "body": ""
+      }
+    ]
+  },
+  {
+    "release": "20261218",
+    "inline": [
+      {
+        "attrs": {
+          "id": "mykaarma-google-tag-manager"
+        },
+        "parent": "head",
+        "digest": "c4f632ef99903a32dd10d1e03591e04752992afe4364d6037bab11596ff51b75"
+      },
+      {
+        "attrs": {
+          "class": "yoast-schema-graph",
+          "type": "application/ld+json"
+        },
+        "parent": "head",
+        "digest": "40c86c73b7631c0c9e7c88e42af2c76ebdcedd35bf974173861572074e48d8b0"
+      },
+      {
+        "attrs": {
+          "id": "wp-importmap",
+          "type": "importmap"
+        },
+        "parent": "head",
+        "digest": "047e49aebfa7a87d37978494a7ca0e1ae23c420587476da4f5ae61d035b43a61"
+      },
+      {
+        "attrs": {
+          "type": "speculationrules"
+        },
+        "parent": "body",
+        "digest": "808653038b0d241182fc2a40258d0bfaca1375f22802e38b7b04dd87271822a4"
+      },
+      {
+        "attrs": {},
+        "parent": "body",
+        "digest": "reviewed-unexecuted-passive-context"
+      }
+    ],
+    "external": [
+      {
+        "attrs": {
+          "async": "",
+          "src": "https://fast.wistia.com/player.js"
+        },
+        "parent": "div",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "async": "",
+          "src": "https://fast.wistia.com/embed/77rd7wbpwq.js",
+          "type": "module"
+        },
+        "parent": "div",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "async": "",
+          "src": "https://static-assets.ripplingcdn.com/ats/embeds/job-board.v1.js"
+        },
+        "parent": "div",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "data-wp-router-options": "{\"loadOnClientNavigation\":true}",
+          "fetchpriority": "low",
+          "id": "@wordpress/block-library/navigation/view-js-module",
+          "src": "https://mykaarma.com/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js?ver=1bf28ded04f9f188bdcb",
+          "type": "module"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "data-wp-strategy": "defer",
+          "defer": "",
+          "id": "mykaarma-legacy-runtime-js",
+          "src": "https://mykaarma.com/wp-content/themes/mykaarma/assets/legacy/runtime.js?ver=1797384554"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "data-wp-strategy": "defer",
+          "defer": "",
+          "id": "mykaarma-footer-rules-js",
+          "src": "https://mykaarma.com/wp-content/themes/mykaarma/assets/footer-rules.js?ver=1797384531"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "data-wp-strategy": "defer",
+          "defer": "",
+          "id": "mykaarma-site-alert-js",
+          "src": "https://mykaarma.com/wp-content/themes/mykaarma/assets/site-alert.js?ver=1797384531"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "data-wp-strategy": "defer",
+          "defer": "",
+          "id": "mykaarma_scripts-js",
+          "src": "https://mykaarma.com/wp-content/themes/mykaarma/assets/common.js?ver=1797466531"
+        },
+        "parent": "body",
+        "body": ""
+      },
+      {
+        "attrs": {
+          "id": "mykaarma-clay",
+          "src": "https://static.claydar.com/init.v1.js?id=c74RDdWHYD"
+        },
+        "parent": "body",
+        "body": ""
+      }
+    ]
+  }
+]

@@ -5,6 +5,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { IRON_MOUNTAIN_INDIA_CATALOG as PROVIDER_METADATA } from './catalog.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { buildNativeDataUrl, extractNativeIronJob, resolveNativeWorkday, validateNativeNlx } from './nativeDetails.js'
+import { captureCurrentOptions, need } from './currentRead20261219.js'
+import { runCurrentIronMountain } from './currentNative20261219.js'
 
 export { buildNativeDataUrl, extractNativeIronJob, resolveNativeWorkday, validateNativeNlx }
 
@@ -192,7 +194,7 @@ export const mapSitemapEntryToJob = (entry = {}) => {
   }
 }
 
-export const createIronMountainIndiaScraper = ({
+const createLegacyIronMountainIndiaScraper = ({
   now = () => new Date().toISOString(),
   maxJobs = null,
 } = {}) => ({
@@ -284,7 +286,21 @@ export const createIronMountainIndiaScraper = ({
   },
 })
 
-export const run = async (options = {}) => createIronMountainIndiaScraper(options).run(options)
+export const createIronMountainIndiaScraper = (defaults = {}) => ({
+ async run(passed = {}) {
+  const context = captureCurrentOptions(defaults, passed)
+  const options = context.options
+  if (options.fetchPage !== undefined) {
+   need(typeof options.fetchPage === 'function' && options.fetchImpl === undefined,
+    'response receipts require an explicit unmixed historical fetchPage transport')
+   context.checkEntry()
+   return createLegacyIronMountainIndiaScraper(options).run(options)
+  }
+  return runCurrentIronMountain(context)
+ },
+})
+
+export const run = async (options = {}) => createIronMountainIndiaScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

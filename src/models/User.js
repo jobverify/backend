@@ -186,6 +186,8 @@ const UserSchema = new Schema(
       default: [],
     },
     onboardingCompleted: { type: Boolean, default: false },
+    // User acknowledgement only; this does not verify channel membership.
+    channelFollowAcknowledged: { type: Boolean, default: false },
     gettingStartedStatus: {
       type: String,
       enum: ['pending', 'in_progress', 'skipped', 'completed'],
@@ -243,6 +245,10 @@ UserSchema.pre('save', function preserveStoredAccountState() {
 UserSchema.index({ role: 1 });
 UserSchema.index({ accessRole: 1 });
 UserSchema.index({ createdAt: -1 });
+UserSchema.index({ createdAt: -1, _id: -1 });
+UserSchema.index({ lastLoginAt: -1, _id: -1 });
+UserSchema.index({ 'profile.name': 1, _id: 1 });
+UserSchema.index({ 'premium.status': 1, 'premium.planId': 1, 'premium.expiresAt': 1 });
 UserSchema.index({ "profile.passingYear": 1 });
 UserSchema.index({ "premium.expiresAt": 1 });
 UserSchema.index({ "google.sub": 1 }, { sparse: true });

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { runPublishedReNewPartial } from './publishedLinkedIn.js'
+import { runCurrentOfficialReNew } from './currentOfficial20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -302,9 +303,10 @@ const defaultFetchText = async (url) => {
 
 export const createRenewPowerScraper = () => {
   const run = async (options = {}) => {
-    if (!Object.hasOwn(options, 'fetchText') || options.fetchPublishedText) {
+    if (options.fetchPublishedText) {
       return runPublishedReNewPartial({ ...options, source: SOURCE, company: COMPANY })
     }
+    if (!Object.hasOwn(options, 'fetchText')) return runCurrentOfficialReNew(options)
     // Keep the explicit legacy transport seam for archived RMK parser consumers.
     const { maxPages = config.maxPages, maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null, fetchText = defaultFetchText, now = () => new Date().toISOString() } = options
     const jobs = []

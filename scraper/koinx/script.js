@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import {dispatchCurrentKoinx} from './currentNative20261219.js'
 import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -98,7 +99,7 @@ const defaultFetchPage = async (url) => {
   }
 }
 
-export const createKoinXScraper = () => ({
+const createLegacyKoinXScraper = () => ({
   async run({ fetchPage = defaultFetchPage, fetchBrowserPage } = {}) {
     let browserSession = null
 
@@ -139,6 +140,8 @@ export const createKoinXScraper = () => ({
     }
   },
 })
+
+export const createKoinXScraper=()=>({run:options=>dispatchCurrentKoinx(options??{},legacy=>createLegacyKoinXScraper().run(legacy))})
 
 export const run = async (options = {}) => createKoinXScraper().run(options)
 

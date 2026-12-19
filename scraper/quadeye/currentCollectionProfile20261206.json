@@ -1,0 +1,36 @@
+{
+  "source": "quadeye",
+  "reviewedAt": "2026-12-06",
+  "origin": "https://www.quadeye.com",
+  "listingURL": "https://www.quadeye.com/jobs",
+  "inventoryURL": "https://www.quadeye.com/api/zoho-recruit/job-openings",
+  "careerURL": "https://www.quadeye.com/career",
+  "contactURL": "https://www.quadeye.com/contact-us",
+  "contactProgram": {
+    "url": "https://www.quadeye.com/_next/static/chunks/1i8-hyjvkjyix.js",
+    "module": 39921,
+    "bytes": 33822,
+    "sha256": "ca56c88d0f9e6481d207d090fe8483f838128b36b48ccf8d00f211d3121f6925"
+  },
+  "detailProgram": {
+    "url": "https://www.quadeye.com/_next/static/chunks/3fr_jrj7opixd.js",
+    "module": 49730,
+    "bytes": 11545,
+    "sha256": "8c5e9960d7b43f2a2a6acb6cd3a29c6fc99ba32606a9adeadafbc6289599b4a2",
+    "descriptionField": "data.Job_Description",
+    "locationField": "data.Job_Location",
+    "identityField": "data.id",
+    "query": "useGetJobOpeningByIdQuery(id)",
+    "descriptionTruncated": false,
+    "publisherCodeExecuted": false
+  },
+  "officeAliases": {
+    "gurgaon": "gurugram"
+  },
+  "officeAliasReferences": [
+    "https://gurugram.gov.in/about-district/",
+    "https://gurugram.gov.in/history/",
+    "https://gurugram.gov.in/about-district/administrative-setup/"
+  ],
+  "scope": "All current public rows served to the configured Quadeye jobs page; India options are selected using explicit role countries or the employer's current country-bound offices."
+}

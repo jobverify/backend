@@ -32,7 +32,7 @@ const ownHotstarRole=value=>{
  // A declared named role for another brand cannot be reassigned merely
  // because it discusses collaboration with Hotstar in the same description.
  for(const match of canonical.matchAll(/\bthis\s+(?:(?:role|position|vacancy)\s+)?is\s+(?:a|an)\s+([a-z][a-z0-9&'-]*(?:\s+[a-z][a-z0-9&'-]*){0,4}?)\s+(?:role|position|vacancy)\b/gi))
-  if(!/^(?:Jio\s*Hotstar|individual contributor|high-impact leadership|hands-on)$/i.test(match[1]))return false
+  if(!/^(?:Jio\s*Hotstar|(?:high-impact\s+)?individual contributor|high-impact leadership|hands-on)$/i.test(match[1]))return false
  for(const match of canonical.matchAll(/\b(?:this|the)\s+(?:role|position|vacancy)\s+is\s+(?:for|at|within)\s+([^.!?;:]+)/gi))
   if(!/^(?:the\s+)?Jio\s*Hotstar\b/i.test(match[1].trim()))return false
  // Collaboration names the counterparty, not the brand owning this vacancy.

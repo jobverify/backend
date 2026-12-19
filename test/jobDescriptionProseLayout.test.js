@@ -29,3 +29,11 @@ test('collapsed heading recovery cannot rewrite a code fence or table cell', () 
     assert.deepEqual(formatProseLayout(source), { text: source, paragraphBreaks: 0 });
   }
 });
+
+test('an education label exposed by collapsed heading recovery is formatted in one pass', () => {
+  const degree = "Bachelor's degree in supply chain management, logistics, business administration, or a related field; a master's degree or certification (e.g., APICS CPIM) is a plus.";
+  const source = 'Qualifications Education: ' + degree;
+  const expected = 'Qualifications\n\nEducation:\n\n' + degree;
+  assert.equal(formatProseLayout(source).text, expected);
+  assert.equal(formatProseLayout(expected).text, expected);
+});

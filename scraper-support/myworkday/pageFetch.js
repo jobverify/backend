@@ -50,11 +50,13 @@ const fetchPageAttempt = async (url, {
   const dispose = () => disposal ||= disposeResponseBody(response, { bestEffort: true }).catch(() => {})
   try {
     controller.signal.throwIfAborted()
+    requestScheduler.throwIfOriginStopped?.(url)
     response = await fetchImpl(url, { headers, redirect: 'follow', signal: controller.signal })
     controller.signal.throwIfAborted()
 
     if (isHttpAccessChallenge(response)) {
       observedFailure = pageAccessChallenge(response, url, source)
+      requestScheduler.recordAccessFailure?.(url, observedFailure)
       throw observedFailure
     }
 
@@ -70,7 +72,13 @@ const fetchPageAttempt = async (url, {
       requestScheduler.recordRateLimit(url, retryDelayMs)
     } else if (observedFailure) {
       // Access denials and unsupported statuses never trigger a second page read.
+      requestScheduler.recordAccessFailure?.(url, observedFailure)
       throw observedFailure
+    }
+    if (response.status === 429) {
+      Object.assign(observedFailure, { abortRetries: true, softFailure: true, upstreamOutage: true,
+        failureKind: 'blocked_or_access_denied', lifecycleCleanupAllowed: false, sourceScopeComplete: false })
+      requestScheduler.recordAccessFailure?.(url, observedFailure)
     }
 
     const page = {
@@ -83,8 +91,10 @@ const fetchPageAttempt = async (url, {
     controller.signal.throwIfAborted()
     if (BROWSER_CHALLENGE_HTML.test(page.html)) {
       observedFailure = pageAccessChallenge(response, url, source)
+      requestScheduler.recordAccessFailure?.(url, observedFailure)
       throw observedFailure
     }
+    if (response.status === 429 && observedFailure) throw observedFailure
     if (hasWorkdayOutageSignal(page)) {
       observedFailure = new WorkdayUpstreamOutageError(
         `[${source}] Workday is currently unavailable upstream at ${page.url || url}`,

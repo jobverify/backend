@@ -158,6 +158,17 @@ const visibleDescription = html => {
   const doc = readMagnitVisible(html), text = doc.text(one(doc.nodes(n => n.tag === 'root'), 'description root'))
   return extractActiveDescription(text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
 }
+const readDayforceWorkplace = html => {
+  if (typeof html !== 'string') return null
+  const doc = readMagnitVisible(html)
+  const labels = doc.nodes(node => node.tag === 'p').map(node => clean(doc.text(node))).filter(text => /^Location\s*:/i.test(text))
+  if (labels.length !== 1) return null
+  // A role's explicit workplace is country evidence; client references and working hours are not.
+  const match = labels[0].match(/^Location\s*:\s*(Remote\s*[-\u2010-\u2015]\s*(US|U\.S\.|USA|United States|India)\s+Based(?:\s*[-\u2010-\u2015]\s*working\s+[A-Z]{2,5}\s+hours)?)$/i)
+  if (!match) return null
+  return { countryCode: /^India$/i.test(match[2]) ? 'IN' : 'US', locationText: match[1],
+    sourceField: 'jobPostingContent.jobDescription', evidenceType: 'explicit-role-location' }
+}
 const verifyCorporate = html => {
   const doc = readMagnitVisible(html), head = readNativeDocument(html)
   valid(one(head.nodes(n => n.tag === 'link' && n.attrs.rel === 'canonical'), 'corporate canonical').attrs.href === C
@@ -201,14 +212,15 @@ const readDirectList = (html, reasons) => {
     const select = one(doc.nodes(n => n.tag === 'select' && n.attrs.id === id), 'unfiltered ' + id)
     const options = descendants(select, n => n.tag === 'option'), selected = options.filter(n => Object.hasOwn(n.attrs, 'selected'))
     const unfiltered = options.length && (selected.length ? selected : [options[0]]).every(option => option.attrs.value === '')
-    // The current unfiltered board has one available country, Finland, and
-    // selects that sole option automatically. It supplies no blank/all option.
-    // Qualify only this reviewed rendition and bind every role's native country
-    // to it below; a selected option among multiple countries stays invalid.
-    const onlyFinland = id === 'inputCountry' && options.length === 1 && selected.length === 1
-      && options[0].attrs.value === 'FI' && options[0].attrs['data-cid'] === '74' && doc.text(options[0]) === 'Finland'
-    valid(unfiltered || onlyFinland, 'DirectSource native inventory is filtered')
-    if (onlyFinland) soleCountry = 'FI'
+    // Reviewed no-query boards automatically select their sole available
+    // country, without a blank/all option: formerly Finland, currently Poland.
+    // Bind every detail to that country below. Selecting one of multiple
+    // countries, or changing the native country ID, remains a filtered view.
+    const soleReviewedCountry = id === 'inputCountry' && options.length === 1 && selected.length === 1
+      && [['FI', '74', 'Finland'], ['PL', '163', 'Poland']].find(([code, nativeId, name]) =>
+        options[0].attrs.value === code && options[0].attrs['data-cid'] === nativeId && doc.text(options[0]) === name)
+    valid(unfiltered || soleReviewedCountry, 'DirectSource native inventory is filtered')
+    if (soleReviewedCountry) soleCountry = soleReviewedCountry[0]
   }
   const industry = one(doc.nodes(n => n.tag === 'select' && n.attrs.id === 'inputIndustry'), 'unfiltered business groups')
   const groups = descendants(industry, n => n.tag === 'option')
@@ -279,9 +291,14 @@ const readDayforceDetail = (detail, rendered, listing, culture, reasons) => {
   valid(detail?.jobPostingId === id && detail.jobReqId === listing.jobReqId && folded(detail.jobTitle) === folded(listing.jobTitle), 'Dayforce posting/requisition identity conflicts')
   valid(rendered?.jobPostingId === id && postingState(rendered) === postingState(detail), 'Dayforce API/rendered posting identity conflicts')
   const locations = normalizedLocations(detail.postingLocations), renderedLocations = normalizedLocations(rendered.postingLocations)
-  const known = locations.length > 0 && locations.every(row => row.country) && renderedLocations.every(row => row.country)
+  valid(JSON.stringify(locations) === JSON.stringify(renderedLocations) && countrySignature(detail.postingLocations) === countrySignature(listing.postingLocations), 'Dayforce native country/location identity conflicts')
+  const explicitRoleLocation = readDayforceWorkplace(detail.jobPostingContent?.jobDescription)
+  if (explicitRoleLocation) for (const location of locations) valid(!location.country || location.country === explicitRoleLocation.countryCode, 'Dayforce native country/workplace identity conflicts')
+  const explicitRemote = explicitRoleLocation && [detail, rendered, listing].every(row => row.hasVirtualLocation === true)
+    && [detail, rendered].every(row => Array.isArray(row.postingLocations) && row.postingLocations.length === 0)
+    && (listing.postingLocations === null || Array.isArray(listing.postingLocations) && listing.postingLocations.length === 0)
+  const known = locations.length > 0 && locations.every(row => row.country) && renderedLocations.every(row => row.country) || Boolean(explicitRemote)
   if (!known) reasons.add('native-country-unresolved:dayforce:' + id)
-  else valid(JSON.stringify(locations) === JSON.stringify(renderedLocations) && countrySignature(detail.postingLocations) === countrySignature(listing.postingLocations), 'Dayforce native country/location identity conflicts')
   for (const location of locations) valid(!(location.country === 'IN' && /(?:^|,\s*)(?:Canada|United States|USA|Netherlands|Poland|Finland)\s*$/i.test(location.address))
     && !(location.country && location.country !== 'IN' && /(?:^|,\s*)India\s*$/i.test(location.address)), 'Dayforce native country/address identity conflicts')
   valid(typeof detail.isInternal === 'boolean' && positiveId(detail.jobApplicationTemplateId), 'Dayforce public application identity unavailable')
@@ -294,6 +311,7 @@ const readDayforceDetail = (detail, rendered, listing, culture, reasons) => {
   if (!full) reasons.add('native-description-incomplete:dayforce:' + id)
   const description = full ? fragments.filter(Boolean).join('\n\n') : null
   const india = known ? locations.filter(row => row.country === 'IN') : []
+  if (explicitRemote && explicitRoleLocation.countryCode === 'IN') india.push({ id: null, country: 'IN', city: '', state: '', address: explicitRoleLocation.locationText })
   const url = O + (culture === 'en-US' ? '' : '/' + culture) + '/prounlimited/CANDIDATEPORTAL/jobs/' + id
   return { source: 'magnitglobal', company: 'Magnit Global', nativeEmployerBrand: 'Magnit', jobId: String(id), requisitionId: String(detail.jobReqId),
     title: detail.jobTitle, country: india.length ? 'India' : null, city: india.length === 1 ? india[0].city || null : null,
@@ -304,7 +322,7 @@ const readDayforceDetail = (detail, rendered, listing, culture, reasons) => {
     sourceNativeDescriptionFragmentCount: full ? fragments.filter(Boolean).length : 0,
     postingDate: dateUTC(detail.postingStartTimestampUTC), closingDate: qualifiedClosingDate(dateUTC(detail.postingExpiryTimestampUTC)),
     sourcePublicationDateUnavailable: !detail.postingStartTimestampUTC, remoteStatus: detail.hasVirtualLocation === true ? 'Remote' : null,
-    sourceNativeCountryEvidence: { system: 'Dayforce', selectedIndiaLocations: india, nativeLocations: detail.postingLocations },
+    sourceNativeCountryEvidence: { system: 'Dayforce', selectedIndiaLocations: india, nativeLocations: detail.postingLocations, explicitRoleLocation },
     sourceNativeEmployerEvidence: { brand: 'Magnit', clientNamespace: 'prounlimited', clientId: 80745, jobBoardId: 1, culture, legalEmployer: null },
     sourceNativeDates: { postingStartTimestampUTC: detail.postingStartTimestampUTC, postingExpiryTimestampUTC: detail.postingExpiryTimestampUTC },
     sourceNativePostingStatus: detail.postingStatus }

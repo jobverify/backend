@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFile } from 'node:fs/promises'
 
 const loadSecureLayer7Module = async () => {
   try {
@@ -161,13 +162,36 @@ test('run fetches the SecureLayer7 careers page, excludes non-India roles, and d
   const jobs = await securelayer7.createSecureLayer7TechnologiesScraper().run({
     fetchText: async (url) => {
       requestedUrls.push(url)
-      return careersHtml
+      if (url === 'https://securelayer7.net/careers') return careersHtml
+      const slug = url.split('/').at(-2)
+      return JSON.stringify({ success: true, job: { slug, title: slug === 'senior-red-team-operator-pune' ? 'Senior Red Team Operator' : 'Senior Cybersecurity Sales Specialist - BFSI', status: 'active', description: 'Complete employer description for this opening.' } })
     },
   })
 
-  assert.deepEqual(requestedUrls, ['https://securelayer7.net/careers'])
+  assert.deepEqual(requestedUrls, ['https://securelayer7.net/careers', 'https://sechire.net/api/jobs/senior-red-team-operator-pune/public', 'https://sechire.net/api/jobs/enterprise-cybersecurity-sales/public'])
   assert.equal(jobs.length, 2)
   assert.equal(jobs[0].source, 'securelayer7technologies')
   assert.equal(jobs[0].link, jobs[0].applyUrl)
   assert.match(jobs[0].scrapedAt, /^\d{4}-\d{2}-\d{2}T/)
+})
+
+test('full employer detail replaces the truncated careers summary and retains requirements', async () => {
+  const securelayer7 = await loadSecureLayer7Module()
+  const detail = JSON.parse(await readFile(new URL('./fixtures/securelayer7/research-intern-detail.json', import.meta.url), 'utf8'))
+  const jobs = await securelayer7.run({ fetchText: async url => {
+    if (url === securelayer7.CAREERS_URL) return careersHtml
+    const slug = url.split('/').at(-2)
+    return JSON.stringify({ ...detail, job: { ...detail.job, slug, title: slug === 'senior-red-team-operator-pune' ? 'Senior Red Team Operator' : 'Senior Cybersecurity Sales Specialist - BFSI' } })
+  } })
+  assert.ok(jobs[0].jobDescription.includes(detail.job.description))
+  assert.ok(jobs[0].jobDescription.includes(detail.job.requirements[0]))
+  assert.ok(jobs[0].jobDescription.includes(detail.job.responsibilities[0]))
+  assert.equal(jobs[0].jobDescription.split(detail.job.description).length, 2)
+})
+
+test('wrong or unavailable native details cannot publish a truncated summary', async () => {
+  const securelayer7 = await loadSecureLayer7Module()
+  for (const job of [{ slug: 'different-role', status: 'active', description: 'Other role' }, { slug: 'senior-red-team-operator-pune', status: 'closed', description: 'Closed role' }]) {
+    await assert.rejects(securelayer7.run({ fetchText: async url => url === securelayer7.CAREERS_URL ? careersHtml : JSON.stringify({ success: true, job }) }), /detail|identity|active/i)
+  }
 })

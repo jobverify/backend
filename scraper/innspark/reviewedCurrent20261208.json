@@ -1,0 +1,66 @@
+{
+  "source": "innspark",
+  "documents": [
+    {
+      "url": "https://www.innspark.in/",
+      "bytes": 891648,
+      "sha256": "c4b921ab25eb66434ac5c91c7e2c87d60539aa0d1f0f559caee49920812c2f12",
+      "kind": "html"
+    },
+    {
+      "url": "https://www.innspark.in/career",
+      "bytes": 556659,
+      "sha256": "18c38d1a892d2699744a7bd1f7277d2960105e1c273c5b158163403c1387c01a",
+      "kind": "html"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/1sNZZx0WfiICxcFLjma7xv/script_main.Bsx7xdxe.mjs",
+      "bytes": 17576,
+      "sha256": "180343fcbe8cd406c89826fea00061be3c7282a07dd1add1c492794f30774410",
+      "kind": "javascript"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/1sNZZx0WfiICxcFLjma7xv/YIpYPFT8f5zbbo-9woXH1oh6mUzdxlR4ZnQyfqrIlPI.D63BpiFC.mjs",
+      "bytes": 58384,
+      "sha256": "d5e028ffba548a65f7e6f2f26f252b4a13c1f2b584df55f764647757168ed71d",
+      "kind": "javascript"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/1sNZZx0WfiICxcFLjma7xv/EdVuX-7_hahRaziy3NEtJ08I0_1kobAWWgxzSVnoFC0.sUv9mzbj.mjs",
+      "bytes": 494032,
+      "sha256": "06b5124ef3c0b6edf5e882c6195d2df7017b8c7f3350a0075b3c66faa59f94cf",
+      "kind": "javascript"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/1sNZZx0WfiICxcFLjma7xv/xW96XXhgHOLSEMDe3dJb8xkExgdNcA2x1NG1s4dU4AQ.C8yPHGsi.mjs",
+      "bytes": 195,
+      "sha256": "63d314df54089f5902d865f6b83d95704367d93d5d3a2cf8db4c293327c32f48",
+      "kind": "javascript"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/1sNZZx0WfiICxcFLjma7xv/MqSzg3MfP.C1Z05-HB.mjs",
+      "bytes": 34142,
+      "sha256": "e0e1808d55874ecaad929d3debc9d893be2f9b32af9b7da29a0b5d853a4f1557",
+      "kind": "javascript"
+    }
+  ],
+  "redirects": [
+    {
+      "url": "https://innspark.in/",
+      "status": 308,
+      "location": "https://www.innspark.in/",
+      "sha256": "7cd8e4ed86e7efcc53cedb9298d564cec101c4a08df6588e884dce517a645a64",
+      "bytes": 60
+    }
+  ],
+  "nativeBinaryCarriers": [
+    {
+      "url": "https://framerusercontent.com/cms/3q19XMF2L4qLhO4NFltI/1XM9PfmR3wNWleE93xzC/MqSzg3MfP-chunk-default-0.framercms",
+      "mime": "application/javascript"
+    },
+    {
+      "url": "https://framerusercontent.com/cms/3q19XMF2L4qLhO4NFltI/1XM9PfmR3wNWleE93xzC/MqSzg3MfP-indexes-default-0.framercms",
+      "mime": "application/javascript"
+    }
+  ]
+}

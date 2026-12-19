@@ -1,0 +1,1653 @@
+{
+  "revision": "corporate-20261219",
+  "admissionScope": "literal corporate records and exact own JobPosting handoff only; executable, CSS, UI, application and wider inventory qualification remain held",
+  "corporate": {
+    "requestedUrl": "https://www.evonik.com/en/careers.html",
+    "bytes": 310973,
+    "sha256": "6fb458091753e83fdc8bcc0fd0d283f646afd71cedd7189ff0e106bf1b15c540"
+  },
+  "seed": {
+    "requestedUrl": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R44725",
+    "bytes": 187822,
+    "sha256": "3f7420a47378a07ab979cc1084d83ea97f47e139970b2a62ce0c029e1cf0cf93",
+    "model": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "description": "<p><b>Was wir bieten</b></p><p></p><p>Der Technische Service ist hochintegrierter Technik-Partner und Technologietreiber im Asset Lifecycle von Evonik. In einem modernen, innovativen und kreativen Umfeld arbeiten wir in einem Team von Technik-Spezialisten an spannenden und herausfordernden Themen und entwickeln moderne Strategien und zukunftsweisende Methoden zur Optimierung im Asset Lifecycle. Wir treiben die digitale Transformation unserer Methoden und Prozesse im Zusammenspiel mit der Digitalisierung von Anlagen voran und setzen dabei Maßstäbe in der chemischen Industrie.</p><p></p><p>Eine intensive Einarbeitung „on the job“ mit kompetenten Kollegen garantiert einen schnellen Einstieg in die eigenverantwortliche Aufgabenbearbeitung. Flexible Arbeitsmodelle, eine leistungsgerechte Bezahlung, die Förderung Ihrer persönlichen Entwicklung sowie der fachlichen Qualifikation sind für uns selbstverständlich. Wir sorgen für einen stetigen Know-how-Transfer innerhalb der Branche und halten Sie so auf dem neuesten Stand der Technik und Regelwerke.</p><p></p><p><b>Informieren Sie sich gerne über unsere vielfältigen Benefits:</b></p><p><a target=\"_blank\" href=\"https://careers.evonik.com/de/warum/benefits\">https://careers.evonik.com/de/warum/benefits</a></p><p></p><p>Bringen Sie sich ein, entwickeln Sie Ihre Stärken weiter, gehen Sie neue Wege und finden Sie bei uns einen Job, der zu Ihnen passt.</p><p></p><p><b>Hier erfahren Sie mehr über Evonik direkt von unseren Mitarbeitern:</b></p><p><a target=\"_blank\" href=\"https://careers.evonik.com/de/ueber-uns/das-sind-wir/\">https://careers.evonik.com/de/ueber-uns/das-sind-wir/</a></p><p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p><p><b>Verantwortlichkeiten</b></p><p></p><ul><li><p>Eigenverantwortliche Konzeption und Projektierung elektrotechnischer Einrichtungen von Produktionsanlagen und insbesondere den zugehörigen Gebäuden</p></li><li><p>Eigenverantwortliche Bearbeitung der Bereiche Elektroinfrastruktur, Stark- und Schwachstrom-Anlagen, Beleuchtung, Sicherheitsbeleuchtung, Kommunikationstechnik und Gefahr- und Brandmeldeanlagen</p></li><li><p>Planung und Projektierung von elektrotechnischen Anlagen der technischen Gebäudeausstattung gemäß der Leistungsphasen 1 - 9 der HOAI</p></li><li><p>Ausschreibung, Vergabe und Bauüberwachung von elektrotechnischen Anlagen</p></li><li><p>Übernahme des Fremdfirmenmanagements sowie der Funktion als verantwortliche Elektrofachkraft (vEFK)</p></li></ul><p></p><p><b>Anforderungen</b></p><p></p><ul><li><p>Erfolgreich abgeschlossenes ingenieurswissenschaftliches Studium mit dem Schwerpunkt Elektrotechnik und/oder Automatisierungstechnik oder alternativ eine entsprechende Ausbildung mit Weiterbildung zum Techniker / Meister mit fundierter Berufserfahrung</p></li><li><p>Mehrjährige planerische Tätigkeit im Bereich der Elektrotechnik sowie Erfahrung in der Abwicklung von Projekten</p></li><li><p>Idealerweise Erfahrung als verantwortliche Elektrofachkraft</p></li><li><p>Kenntnisse in der HOAI, VOB (wünschenswert) und gängigen VDE-Vorschriften</p></li><li><p>Gute Kenntnisse der Normen und Regeln in der Elektrotechnik</p></li><li><p>Selbstständige, teamorientierte und innovative Arbeitsweise</p></li><li><p>Hohes Maß an sozialer Kompetenz und Teamfähigkeit sowie hohe Ergebnis- und Kundenorientierung</p></li></ul><p></p><p></p><p style=\"text-align:left !important\"><b>Your Application</b><br /> </p><p style=\"text-align:left !important\">To ensure that your application is proceeded as quickly as possible and to protect the environment, please apply online via our <a target=\"_blank\" href=\"https://evonik.wd3.myworkdayjobs.com/en-US/External_Careers\">careers portal</a>. Further information about Evonik as Employer can be found at <a target=\"_blank\" href=\"https://www.evonik.com/en/careers.html\"><span style=\"color:#0000ff\"><u>www.evonik.com/en/careers.html</u></span></a>.  </p><p style=\"text-align:left !important\">Please address your application to the Talent Acquisition Manager, stating your earliest possible starting date and your salary expectations.</p><p style=\"text-align:inherit !important\"></p><p style=\"text-align:inherit !important\"></p><p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b>Your Talent Acquisition Manager:</b></p>Patrick Rott<p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">Company is</p>Evonik Operations GmbH",
+      "title": "Ingenieur (m/w/d) Elektrotechnik",
+      "directApply": true,
+      "industry": "Chemical Industry",
+      "datePosted": "2026-12-18",
+      "employmentType": "FULL_TIME",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "Evonik",
+        "sameAs": "https://www.evonik.com",
+        "logo": "https://www.evonik.com/content/dam/evonik/images/logos---brands/evonik_logo.jpg"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Darmstadt",
+            "addressCountry": "Germany"
+          }
+        }
+      ],
+      "sameAs": "https://evonik.wd3.myworkdayjobs.com/External_Careers/job/Darmstadt/EMR-Betriebsingenieur--m-w-d-_R44725-2/apply",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Evonik",
+        "value": "R44725"
+      }
+    },
+    "recommendationEnvelope": {
+      "bytes": 187822,
+      "cards": [
+        {
+          "id": "R51636",
+          "bytes": 1891,
+          "sha256": "2dfdcf96ce30d3d9b607a9d7b6e5ce47dc48217587e3477910bd803ed2ae5925",
+          "attrs": {
+            "class": "tile-recojob group relative size-full flex gap-04 no-focus-style   ",
+            "href": "/en/careers/jobs/job.html?jobId=R51636",
+            "target": "_self",
+            "rel": "follow",
+            "title": "Montagekoordinator (m/w/d) Elektrotechnik"
+          }
+        },
+        {
+          "id": "R51446",
+          "bytes": 1873,
+          "sha256": "38ebceb54ece6851c8479ddc9f3fed690b7169291169cf1d55125bbe6b90e71b",
+          "attrs": {
+            "class": "tile-recojob group relative size-full flex gap-04 no-focus-style   ",
+            "href": "/en/careers/jobs/job.html?jobId=R51446",
+            "target": "_self",
+            "rel": "follow",
+            "title": "Facharbeiter (m/w/d) EMR komplex"
+          }
+        },
+        {
+          "id": "R51746",
+          "bytes": 1881,
+          "sha256": "46f7ad3221dc4b944bec2ea144d5e9327b7183c404a8a110b141b39c0d2791fd",
+          "attrs": {
+            "class": "tile-recojob group relative size-full flex gap-04 no-focus-style   ",
+            "href": "/en/careers/jobs/job.html?jobId=R51746",
+            "target": "_self",
+            "rel": "follow",
+            "title": "Senior Projektingenieur EMR (m/w/d)"
+          }
+        },
+        {
+          "id": "R51751",
+          "bytes": 1867,
+          "sha256": "a63b874c0cb7a63093b444f8f46a7830ecf92349dffec5e446591ace26d0d491",
+          "attrs": {
+            "class": "tile-recojob group relative size-full flex gap-04 no-focus-style   ",
+            "href": "/en/careers/jobs/job.html?jobId=R51751",
+            "target": "_self",
+            "rel": "follow",
+            "title": "EMR-Projektingenieur (m/w/d)"
+          }
+        },
+        {
+          "id": "R52279",
+          "bytes": 1897,
+          "sha256": "fbe10397e1f148272408ef7110f7b92c581b0369afdb8200e73307efaed35f4b",
+          "attrs": {
+            "class": "tile-recojob group relative size-full flex gap-04 no-focus-style   ",
+            "href": "/en/careers/jobs/job.html?jobId=R52279",
+            "target": "_self",
+            "rel": "follow",
+            "title": "Industriemechaniker / Rohrschlosser (m/w/d)"
+          }
+        }
+      ],
+      "outerRuns": [
+        {
+          "bytes": 159999,
+          "sha256": "5cac140e4ae66b4627e482588224c40066de846f3f3c193ccf7aea5d2363a120"
+        },
+        {
+          "bytes": 178,
+          "sha256": "939eceadd147220a136c08ed927ed9d3842f267da766282b5792d0769b627443"
+        },
+        {
+          "bytes": 178,
+          "sha256": "939eceadd147220a136c08ed927ed9d3842f267da766282b5792d0769b627443"
+        },
+        {
+          "bytes": 178,
+          "sha256": "939eceadd147220a136c08ed927ed9d3842f267da766282b5792d0769b627443"
+        },
+        {
+          "bytes": 178,
+          "sha256": "939eceadd147220a136c08ed927ed9d3842f267da766282b5792d0769b627443"
+        },
+        {
+          "bytes": 17702,
+          "sha256": "ee7fae74aa48a068ef914a58aefaf26bb5a638b206224e3ea4c41a33e8f16e40"
+        }
+      ]
+    },
+    "recommendationScope": "Only these five complete original cards may permute; every byte outside them, including main criteria and authority, remains exact."
+  },
+  "corporateRoleDeclarations": [
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R44725",
+      "text": "Ingenieur (m/w/d) Elektrotechnik Germany | Darmstadt 2026-12-18",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R44725",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Ingenieur (m/w/d) Elektrotechnik"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R48965",
+      "text": "Ausbildung 2027 Kaufleute für Büromanagement (m/w/d) - Hanau Germany | Hanau 2026-12-18",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R48965",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Ausbildung 2027 Kaufleute für Büromanagement (m/w/d) - Hanau"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R53593",
+      "text": "Gerente de Negócios - Crosslinkers Brazil | São Paulo 2026-12-18",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R53593",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Gerente de Negócios - Crosslinkers"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R53192",
+      "text": "ESHQ Manager Netherlands | Delfzijl 2026-12-18",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R53192",
+        "target": "_self",
+        "rel": "follow",
+        "title": "ESHQ Manager"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R53876",
+      "text": "Expert Electrolysis & Application Technology, AEM Center Shanghai China | Shanghai Xinzhuang 2026-12-17",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R53876",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Expert Electrolysis & Application Technology, AEM Center Shanghai"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R53878",
+      "text": "Lab Engineer Electrolysis & Application Technology, AEM Center Shanghai China | Shanghai Xinzhuang 2026-12-17",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R53878",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Lab Engineer Electrolysis & Application Technology, AEM Center Shanghai"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R48889",
+      "text": "Ausbildung 2027 Elektroniker für Betriebstechnik (m/w/d) - Darmstadt Germany | Darmstadt 2026-12-17",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R48889",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Ausbildung 2027 Elektroniker für Betriebstechnik (m/w/d) - Darmstadt"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R53448",
+      "text": "Regional Applied Technology Head, Americas Multiple locations 2026-12-17",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R53448",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Regional Applied Technology Head, Americas"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R53091",
+      "text": "Küchenhilfe (m/w/d) Germany | Wesseling SYNEQT 2026-12-17",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R53091",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Küchenhilfe (m/w/d)"
+      }
+    },
+    {
+      "url": "https://www.evonik.com/en/careers/jobs/job.html?jobId=R48176",
+      "text": "Instrument & Electrical Technician United States of America | Mapleton, IL 2026-12-17",
+      "attrs": {
+        "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+        "href": "/en/careers/jobs/job.html?jobId=R48176",
+        "target": "_self",
+        "rel": "follow",
+        "title": "Instrument & Electrical Technician"
+      }
+    }
+  ],
+  "corporateCardEnvelope": {
+    "bytes": 310973,
+    "cards": [
+      {
+        "id": "R44725",
+        "bytes": 1393,
+        "sha256": "0d1e61a68b0113750a475c0d5c82651aee48ff1fafbe87bda12de95619969c28",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R44725",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Ingenieur (m/w/d) Elektrotechnik"
+        }
+      },
+      {
+        "id": "R48965",
+        "bytes": 1449,
+        "sha256": "fcbb9bea7eefabf1df0389c17a4f0ace494097c5410a9d8ee863384c2f3fe2cb",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R48965",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Ausbildung 2027 Kaufleute für Büromanagement (m/w/d) - Hanau"
+        }
+      },
+      {
+        "id": "R53593",
+        "bytes": 1399,
+        "sha256": "969bff48c1cda4cc36fcff826196cf210158f09098acf66b3ab1aaf239c2df54",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R53593",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Gerente de Negócios - Crosslinkers"
+        }
+      },
+      {
+        "id": "R53192",
+        "bytes": 1356,
+        "sha256": "315e52dbd05ff926522db0823535542c86d4989b2931b82f7059614e51c5a2c9",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R53192",
+          "target": "_self",
+          "rel": "follow",
+          "title": "ESHQ Manager"
+        }
+      },
+      {
+        "id": "R53876",
+        "bytes": 1474,
+        "sha256": "d42d9ce3f84e052b25af892288f4a7c3e531836a02c6c14e6d36e6f962ec4462",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R53876",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Expert Electrolysis & Application Technology, AEM Center Shanghai"
+        }
+      },
+      {
+        "id": "R53878",
+        "bytes": 1486,
+        "sha256": "ed7d553d6acc41f9e466ba63e5c5c5f0567b318c5a773b6ac9700719bd18286b",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R53878",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Lab Engineer Electrolysis & Application Technology, AEM Center Shanghai"
+        }
+      },
+      {
+        "id": "R48889",
+        "bytes": 1467,
+        "sha256": "c129a5e63c10d721347c141eb31ad4818cd12aa7472c6942822739e33a4796aa",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R48889",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Ausbildung 2027 Elektroniker für Betriebstechnik (m/w/d) - Darmstadt"
+        }
+      },
+      {
+        "id": "R53448",
+        "bytes": 1412,
+        "sha256": "d4e95c0ade53501e03d5d90792b57578505ccc7c5acb75b6817bb2550134cb6e",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R53448",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Regional Applied Technology Head, Americas"
+        }
+      },
+      {
+        "id": "R53091",
+        "bytes": 1376,
+        "sha256": "a638a3ac7912e70d87032a4c2cb55e7fb489fc234efce95d52a1cd708f27b521",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R53091",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Küchenhilfe (m/w/d)"
+        }
+      },
+      {
+        "id": "R48176",
+        "bytes": 1425,
+        "sha256": "358edde6e227c3c366d15e114c8bdec78a9d3b9f4032141ac25d5607a8b8e2f4",
+        "attrs": {
+          "class": "tile-job relative block overflow-hidden h-full group transition-colors duration-300 bg-color-primary hover:bg-color-primary-dark text-color-secondary   ",
+          "href": "/en/careers/jobs/job.html?jobId=R48176",
+          "target": "_self",
+          "rel": "follow",
+          "title": "Instrument & Electrical Technician"
+        }
+      }
+    ],
+    "outerRuns": [
+      {
+        "bytes": 169019,
+        "sha256": "9ea1b24b8abc39abc0923639ab772ce66db6a1f6c4e81752c9bb13db0419b5c0"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 248,
+        "sha256": "45cb123ead4b3f3907bc8b5a49c999cbe5acc08ff474d96ea58e6565bd0ab68b"
+      },
+      {
+        "bytes": 125485,
+        "sha256": "9b87bae871572814e9aa654eeda979b4350ed9c770200ffccacf90b7588edb88"
+      }
+    ],
+    "ownerSlots": [
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ],
+      [
+        {
+          "tag": "root",
+          "attrs": {},
+          "activeFrame": null,
+          "inert": null
+        },
+        {
+          "tag": "html",
+          "attrs": {
+            "lang": "en",
+            "x-data": "",
+            ":style": "$store.globalStore.scrollDisabled ? { paddingRight : window.innerWidth - document.body.offsetWidth + 'px', overflow: 'hidden'} : null"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "body",
+          "attrs": {
+            "data-cmp-data-layer-enabled": ""
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "px-016 pb-016 tablet:px-020 tablet:pb-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "main",
+          "attrs": {
+            "id": "main-container",
+            "data-search_endpoint_graphql": "https://evonik-isv.trueinnovation.de/search-prod/graphql",
+            "data-search_lang": "en",
+            "data-search_myevonik": "false",
+            "class": "container mb-016 tablet:mb-030",
+            "data-area-of-interest-url": "/content/experience-fragments/evonik/de/en/modals/forms/aem/customer/areas-of-interest/master"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "article",
+          "attrs": {
+            "class": "container-content"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "section",
+          "attrs": {
+            "class": "slider-jobs"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "container-00 slider-jobs__container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row-container"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "col pointer-events-none"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "x-data": "swiperSlider",
+            "class": "swiper relative flex flex-col ",
+            ":id": "$id('swiper')",
+            "@resize.window.debounce.500ms": "handleResize()",
+            "data-swiper": "{\"a11y\": { \"prevSlideMessage\": \"Previous Guideline\", \"nextSlideMessage\": \"Next Guideline\", \"firstSlideMessage\": \"This is the first Guideline\", \"lastSlideMessage\": \"This is the last Guideline\" } }"
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-wrapper pointer-events-auto "
+          },
+          "activeFrame": false,
+          "inert": false
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "swiper-slide w-10/12 tablet:w-5/12 laptop:w-[29.255%] desktop:w-3/12 mr-016 tablet:mr-020"
+          },
+          "activeFrame": false,
+          "inert": false
+        }
+      ]
+    ]
+  }
+}

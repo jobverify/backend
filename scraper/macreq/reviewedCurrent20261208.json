@@ -1,0 +1,22 @@
+{
+  "source": "macreq",
+  "reviewedDeployment": "2026-12-08",
+  "publisherTitle": "Macreq \u2014 Precision Contract Manufacturer | Aerospace & Defence, India",
+  "currentRegisteredVacancyInventoryVerified": false,
+  "fullSourceRecovery": false,
+  "documents": [
+    {
+      "url": "https://macreq.com/",
+      "bytes": 14611,
+      "sha256": "c72270b7e4246612da32f7843725a4f541a45a23aaf3392ab00031a20a049579",
+      "kind": "html"
+    },
+    {
+      "url": "https://macreq.com/app.js",
+      "bytes": 1010,
+      "sha256": "c852fbd74cd6c0e68cc1e89df85467c7d6e55a310e9f7713a895473621cca351",
+      "kind": "javascript"
+    }
+  ],
+  "qualification": "Finite complete publisher bodies and declared programmes only; company vacancy inventory, employing entity and application contract remain unqualified."
+}

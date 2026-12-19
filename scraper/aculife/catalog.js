@@ -5,7 +5,7 @@ export const ACULIFE_PROVIDER = {
   companyName: 'Aculife',
   adapter: 'script',
   modulePath: '../../scraper/aculife/script.js',
-  companyCareerPage: 'https://www.aculife.co.in/resource/career.aspx',
+  companyCareerPage: 'https://aculife.co.in/resource/career.aspx',
   atsPlatform: 'official-company-site-discovery-only',
   countryFilter: 'India',
   paginationStrategy: 'first-party-homepage-and-general-application-form',

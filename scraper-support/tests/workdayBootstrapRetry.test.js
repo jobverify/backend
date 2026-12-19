@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { fetchWorkdayJobsApiPage } from '../myworkday/engine.js'
+import { WorkdayRequestScheduler } from '../myworkday/requestScheduler.js'
 
 const createResponse = ({
   body = '',
@@ -9,7 +10,7 @@ const createResponse = ({
   headers = {},
 } = {}) => new Response(body, { status, headers })
 
-test('fetchWorkdayJobsApiPage retries a transient bootstrap 429 before calling the jobs API', async () => {
+test('fetchWorkdayJobsApiPage stops after bootstrap 429 before calling the jobs API', async () => {
   const originalFetch = global.fetch
   const calls = []
 
@@ -57,7 +58,7 @@ test('fetchWorkdayJobsApiPage retries a transient bootstrap 429 before calling t
   }
 
   try {
-    const payload = await fetchWorkdayJobsApiPage({
+    await assert.rejects(fetchWorkdayJobsApiPage({
       bootstrapUrl: 'https://autodesk.wd1.myworkdayjobs.com/en-US/uni?locationCountry=c4f78be1a8f14da0ab49ce1162348a5e',
       jobsApiUrl: 'https://autodesk.wd1.myworkdayjobs.com/wday/cxs/autodesk/uni/jobs',
       appliedFacets: {
@@ -66,22 +67,19 @@ test('fetchWorkdayJobsApiPage retries a transient bootstrap 429 before calling t
       offset: 0,
       source: 'autodesk',
       retryBaseDelayMs: 1,
-    })
-
-    assert.deepEqual(payload, {
-      total: 0,
-      jobPostings: [],
-    })
+      requestScheduler: new WorkdayRequestScheduler(),
+    }), { httpStatus: 429, abortRetries: true, failureKind: 'blocked_or_access_denied',
+      lifecycleCleanupAllowed: false, sourceScopeComplete: false })
     assert.deepEqual(
       calls.map(({ method }) => method),
-      ['GET', 'GET', 'POST'],
+      ['GET'],
     )
   } finally {
     global.fetch = originalFetch
   }
 })
 
-test('fetchWorkdayJobsApiPage recovers from repeated transient jobs API 429 responses', async () => {
+test('fetchWorkdayJobsApiPage stops after the first jobs API 429 response', async () => {
   const originalFetch = global.fetch
   const calls = []
 
@@ -132,7 +130,7 @@ test('fetchWorkdayJobsApiPage recovers from repeated transient jobs API 429 resp
   }
 
   try {
-    const payload = await fetchWorkdayJobsApiPage({
+    await assert.rejects(fetchWorkdayJobsApiPage({
       bootstrapUrl: 'https://mastercard.wd1.myworkdayjobs.com/CorporateCareers',
       jobsApiUrl: 'https://mastercard.wd1.myworkdayjobs.com/wday/cxs/mastercard/CorporateCareers/jobs',
       appliedFacets: {
@@ -141,15 +139,12 @@ test('fetchWorkdayJobsApiPage recovers from repeated transient jobs API 429 resp
       offset: 0,
       source: 'mastercard',
       retryBaseDelayMs: 1,
-    })
-
-    assert.deepEqual(payload, {
-      total: 0,
-      jobPostings: [],
-    })
+      requestScheduler: new WorkdayRequestScheduler(),
+    }), { httpStatus: 429, abortRetries: true, failureKind: 'blocked_or_access_denied',
+      lifecycleCleanupAllowed: false, sourceScopeComplete: false })
     assert.deepEqual(
       calls.map(({ method }) => method),
-      ['GET', 'POST', 'POST', 'POST'],
+      ['GET', 'POST'],
     )
   } finally {
     global.fetch = originalFetch

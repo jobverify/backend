@@ -187,3 +187,16 @@ test('a source full stop cannot disappear when paragraph merging changes the act
   assert.notEqual(validateProsePart('Support engineers.\n\nManagers build services.',
     'Support engineers managers build services.'), null);
 });
+
+for (const [source, output] of [
+  ['General Requirement - English Language: fluent in reading. Other Skills - Expertise on Microsoft Outlook',
+    'General Requirement\n- English Language: fluent in reading. Other Skills\n- Expertise on Microsoft Outlook'],
+  ['Build services. Technical Skills - Python services - Database design',
+    'Build services. Technical Skills\n- Python services\n- Database design'],
+  ['Build services. Preferred Skills - AWS operations - Linux administration',
+    'Build services. Preferred Skills\n- AWS operations\n- Linux administration'],
+]) test('source-only list recovery preserves terminal qualification scope: ' + source, () => {
+  assert.equal(validateProsePart(source, output), null);
+  assert.notEqual(validateProsePart(source, output + '\n## Required qualifications'), null);
+  assert.notEqual(validateProsePart(source, output + '\n## Preferred qualifications'), null);
+});

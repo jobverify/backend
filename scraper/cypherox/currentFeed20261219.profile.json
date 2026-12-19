@@ -1,0 +1,83 @@
+{
+  "reviewedAt": "2026-12-19",
+  "pageURL": "https://www.cypherox.com/career",
+  "pageProjectedSHA256": "2faa8e1b94b11b7b10de1f5b84d09bd11d936d020de04fe3199be97477593eda",
+  "emailCarrierCount": 5,
+  "feedURL": "https://cxportal.cypherox.com/api/openings",
+  "nativeProgramURL": "https://www.cypherox.com/assets/js/cx-careers.js?v=20261210q",
+  "review": "Complete current page and authored asset cohort. Full cx-careers program selects this production feed on the declared www.cypherox.com host, GETs the complete openings array with omitted credentials, replaces built-in cards only for a nonempty response, renders every native section/item as escaped text and binds role title/office to the existing form controls. Empty feed or access failure cannot certify zero; browser/application execution and company-wide scope remain unqualified. Existing source review supports only Rajkot/Ahmedabad city-country inference.",
+  "assets": [
+    {
+      "url": "https://www.cypherox.com/assets/css/swiper.min.css",
+      "bytes": 19811,
+      "sha256": "648015520de30f60a08a4d2e3a2cc089620ef6316f1535b6ce5d917b6c3df47d",
+      "kind": "css"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/css/swiper-bundle.min.css",
+      "bytes": 24736,
+      "sha256": "b027ce97cb89aad5b0c544e3a10ee03dd6a0f8b375231767e62704257d0cea83",
+      "kind": "css"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/css/styles.lean.css?v=20261209",
+      "bytes": 296041,
+      "sha256": "43b2626b0b10554869503efbc1c0fec6f26b2c23c334dcb687c47e7925bc9f72",
+      "kind": "css"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/css/cx-nav.css?v=20261209d",
+      "bytes": 20082,
+      "sha256": "5de060de6d321cbd34361fd4f48803ef3d24e4cda214bcbe3debc11333304870",
+      "kind": "css"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/js/cx-nav.js?v=20261209d",
+      "bytes": 17643,
+      "sha256": "25052aea0f2730a246c2729d2b77753c20301a529bd22b23665a5815271edce0",
+      "kind": "js"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/css/cx-polish.css?v=20261210s",
+      "bytes": 16146,
+      "sha256": "2d9deba6bad0eba5057f04b53810ef604e7a4e160f99e013d3e55d99fb04affb",
+      "kind": "css"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/js/cx-polish.js?v=20261210s",
+      "bytes": 9054,
+      "sha256": "54d0c2966ad46179a66159626e6e66e51b496265615c02cc12515b429f19a817",
+      "kind": "js"
+    },
+    {
+      "url": "https://www.cypherox.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js",
+      "bytes": 1239,
+      "sha256": "2595496fe48df6fcf9b1bc57c29a744c121eb4dd11566466bc13d2e52e6bbcc8",
+      "kind": "js"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/css/cx-footer.css?v=20261204c",
+      "bytes": 10436,
+      "sha256": "bbefef6576c5589bb50e144d2271d22056e5eb437f4a31ca6de4760fc8aead30",
+      "kind": "css"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/js/cx-footer.js?v=20261204a",
+      "bytes": 3535,
+      "sha256": "171ac94f30e86babf51fc1c0c7d17a978d5ee1814053c919be9f46cd388cccdb",
+      "kind": "js"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/js/cx-careers.js?v=20261210q",
+      "bytes": 6006,
+      "sha256": "b60ea56558368d0e99b8dc3c01e6416e813774c3320f35eaaa56582600f50bf9",
+      "kind": "js"
+    },
+    {
+      "url": "https://www.cypherox.com/assets/js/cx-offices.js?v=20261210a",
+      "bytes": 1178,
+      "sha256": "257ebfde98c6a5fc8394f231057dd039a836431d78f375764bfafad74ae24e40",
+      "kind": "js"
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {collectFirstPartyNativeRoles} from '../../scraper-support/native-sources/collectFirstPartyNativeRoles.js'
 import {E2LOGY_SOFTWARE_SOLUTIONS_CATALOG as CATALOG} from './catalog.js'
-import {CAREERS_URL,extractCurrentListings,extractCurrentDetail,isCurrentRoleURL} from './currentNative.js'
+import {CAREERS_URL,CANONICAL_URL,extractCurrentListings,extractCurrentDetail,isCurrentRoleURL} from './currentNative.js'
 const currentDir=path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE=CATALOG.source,COMPANY=CATALOG.companyName,COMPANY_DOMAIN=CATALOG.companyDomain,ZOHO_SITE='https://e2logy.zohorecruit.com'
 export {CAREERS_URL}
@@ -14,7 +14,8 @@ export const extractListings=extractCurrentListings,extractJobDetail=extractCurr
 export const createE2logySoftwareSolutionsScraper=(defaults={})=>({
  run(options={}){
   return collectFirstPartyNativeRoles({requestTimeoutMs:30000,sourceTimeoutMs:180000,...defaults,...options},{source:SOURCE,company:COMPANY,companyDomain:COMPANY_DOMAIN,atsPlatform:CATALOG.atsPlatform,requestTimeoutCeilingMs:30000,
-   configuredURL:CAREERS_URL,parseIndex:extractCurrentListings,parseDetail:extractCurrentDetail,isRoleURL:isCurrentRoleURL})
+   configuredURL:CAREERS_URL,currentURL:CANONICAL_URL,redirectTarget:CANONICAL_URL,allowDirectEntry:true,
+   parseIndex:extractCurrentListings,parseDetail:extractCurrentDetail,isRoleURL:isCurrentRoleURL})
  }
 })
 export const run=options=>createE2logySoftwareSolutionsScraper().run(options)

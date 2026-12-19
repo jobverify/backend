@@ -6,6 +6,7 @@ import { activeHead, readNativeDocument } from '../../scraper-support/utils/acti
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { createPublishingGapAtsScraper } from '../../scraper-support/utils/publishingGapAts.js'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentConduktor } from './currentAuthority20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -111,7 +112,9 @@ const sameUrl = (left, right) => {
 }
 
 export const createConduktorScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, fetchJson, signal } = {}) {
+  async run(options = {}) {
+    if (!options.fetchPage) return runCurrentConduktor(options)
+    const { fetchPage = defaultFetchPage, fetchJson, signal } = options
     signal?.throwIfAborted()
     const careersPage = await fetchPage(CAREERS_PAGE_URL, { signal })
     signal?.throwIfAborted()

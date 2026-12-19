@@ -26,7 +26,7 @@ const loadBoeingIndiaModule = async () => {
   }
 }
 
-test('Boeing India local catalog captures the Thursday, August 13, 2026 first-party careers redirect, India search route, and detail-page handoff', async () => {
+test('Boeing India local catalog describes the current first-party route and unresolved scope', async () => {
   const { BOEING_INDIA_CATALOG } = await loadBoeingIndiaCatalog()
   const boeingIndia = await loadBoeingIndiaModule()
 
@@ -58,7 +58,10 @@ test('Boeing India local catalog captures the Thursday, August 13, 2026 first-pa
   )
   assert.equal(BOEING_INDIA_CATALOG.parser, 'custom-script')
   assert.equal(BOEING_INDIA_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(BOEING_INDIA_CATALOG.verifiedOn, '2026-08-13')
+  assert.equal(BOEING_INDIA_CATALOG.verifiedOn, null)
+  assert.equal(BOEING_INDIA_CATALOG.sourceScopeComplete, false)
+  assert.equal(BOEING_INDIA_CATALOG.lifecycleCleanupAllowed, false)
+  assert.equal(BOEING_INDIA_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(BOEING_INDIA_CATALOG.dryRunFile, 'boeingindia/jobs.json')
   assert.match(BOEING_INDIA_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.boeing\.com\/careers\//i)
   assert.match(BOEING_INDIA_CATALOG.verifiedSurfaceSummary, /https:\/\/jobs\.boeing\.com\//i)
@@ -66,11 +69,6 @@ test('Boeing India local catalog captures the Thursday, August 13, 2026 first-pa
     BOEING_INDIA_CATALOG.verifiedSurfaceSummary,
     /https:\/\/jobs\.boeing\.com\/search-jobs\/India\/185\/2\/1269750\/22\/79\/50\/2/i,
   )
-  assert.match(
-    BOEING_INDIA_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/jobs\.boeing\.com\/job\/bengaluru\/experienced-software-engineer-ui-ux-designer\/185\/97595724928/i,
-  )
-  assert.match(BOEING_INDIA_CATALOG.verifiedSurfaceSummary, /0 results found in India/i)
   assert.match(BOEING_INDIA_CATALOG.verifiedSurfaceSummary, /Workday/i)
   assert.equal(BOEING_INDIA_CATALOG.modulePath, boeingIndiaModulePath)
 

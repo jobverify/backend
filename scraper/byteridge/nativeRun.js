@@ -130,6 +130,15 @@ export async function runNativeByteridge(options = {}) {
     // Data-only qualification is bounded by both observed program snapshots.
     // This does not approve execution of any changed UI/application module.
     if(criteriaProof)for(const url of firstPage.publicClientURLs)check(sha256(await get(url))===currentCriteriaClientSHA256[url],'closing current native client bytes changed')
+    const configuredClosing=firstPage.configuredInventoryClosingRequired===true
+    let final=null
+    if(configuredClosing){
+      for(const url of firstPage.publicClientURLs)check(sha256(await get(url))===publicReadClients[url],'closing current native client bytes changed')
+      // The final corporate and native censuses happen after every full detail
+      // and closing program measurement, so late membership changes stay held.
+      final=await surface()
+      Object.assign(final,await nativeList())
+    }
     const ids=phase=>phase.listing.records.map(row=>row.JobId).sort()
     const proxyIds=phase=>phase.proxy.records.map(row=>row.JobId).sort()
     const reasons=[...opening.corporate.reasons,...closing.corporate.reasons,...opening.proxy.reasons,...closing.proxy.reasons,...opening.listing.reasons,...closing.listing.reasons,...openingDetails.reasons,...closingDetails.reasons]
@@ -138,6 +147,12 @@ export async function runNativeByteridge(options = {}) {
     if(canonical(proxyIds(opening))!==canonical(proxyIds(closing))) reasons.push('corporate-global-identities-changed')
     if(canonical(ids(opening))!==canonical(proxyIds(opening)) || canonical(ids(closing))!==canonical(proxyIds(closing))) reasons.push('corporate-native-global-identities-disagree')
     if(canonical(opening.corporate)!==canonical(closing.corporate) || canonical(opening.binding)!==canonical(closing.binding) || canonical(opening.organization)!==canonical(closing.organization)) reasons.push('corporate-or-native-employer-scope-changed')
+    if(final){
+      if(canonical(final.proxy)!==canonical(opening.proxy))reasons.push('final-configured-corporate-inventory-changed')
+      if(canonical(final.listing)!==canonical(opening.listing))reasons.push('final-configured-native-inventory-changed')
+      if(canonical(final.corporate)!==canonical(opening.corporate)||canonical(final.binding)!==canonical(opening.binding)||canonical(final.organization)!==canonical(opening.organization))reasons.push('final-configured-employer-scope-changed')
+      for(const reason of [...final.corporate.reasons,...final.proxy.reasons,...final.listing.reasons])reasons.push(reason)
+    }
     const healthy=[]
     for(const row of opening.listing.records) {
       const left=openingDetails.results.get(row.JobId), right=closingDetails.results.get(row.JobId)
@@ -151,13 +166,19 @@ export async function runNativeByteridge(options = {}) {
     }
     if(maxJobs<healthy.length) reasons.push('caller-cap-after-full-native-reconciliation')
     const complete=reasons.length===0
+    // A reconciled, corporate-advertised inventory is a narrower factual scope
+    // than all company hiring channels. Keep the company-wide hold and cleanup
+    // restriction while recognizing the independently completed public census.
+    const configuredComplete=complete||Boolean(final)&&reasons.every(reason=>reason==='current-native-client-company-inventory-unqualified')
     const evidence={source:'byteridge',surface:CAREER_PAGE_URL,nativeSurface:NATIVE_ORIGIN,observedGlobalRecords:opening.listing.records.length,reportedTotal:opening.listing.total,confirmedIndiaRecords:healthy.length,confirmedForeignRecords:[...openingDetails.results.values()].filter(r=>r.country!=='India').length,unresolvedRecords:opening.listing.records.length-openingDetails.results.size,
       closingReconciled:true,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete,reasons:[...new Set(reasons)],sourceFrameContexts:{opening:opening.corporate.frameContexts,closing:closing.corporate.frameContexts},retainedResponses,verifiedAt:now,anonymousSessionCredentialsRetained:false,publicRolePageFetched:true,applicationPublicContextValidated:!criteriaProof,applicationSubmitted:false,candidateActionsTaken:false,
+      ...(configuredClosing?{configuredPublicInventoryComplete:configuredComplete,finalCensusAfterClosingDetails:true,closingProgramsReconciled:true,
+        finalConfiguredCensus:{corporateTotal:final.proxy.total,nativeTotal:final.listing.total,corporateIds:proxyIds(final),nativeIds:ids(final)},companyWideScopeComplete:complete}:{}),
       ...(criteriaProof?{nativeCriteriaDataOnly:true,sourceDetailComplete:false,sourceRenderedCriteriaComplete:false,sourceApplicationQualificationComplete:false,sourceAvailabilityVerified:false,
         heldNativeCriteriaRecords:{opening:openingDetails.heldNativeCriteriaRecords,closing:closingDetails.heldNativeCriteriaRecords},
         nativeReadService:{apiOrigin:criteriaProof.apiOrigin,methods:criteriaProof.readMethods,programs:criteriaProof.programs},
         unqualifiedProgramModules:criteriaProof.unqualifiedModules.map(({source,...metadata})=>metadata)}:{})}
-    const jobs=healthy.slice(0,maxJobs).map(job=>({...job,sourceListingComplete:complete,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete,sourceObservedGlobalJobCount:opening.listing.records.length,sourceObservedIndiaJobCount:healthy.length,nativeCollectionEvidence:evidence}))
+    const jobs=healthy.slice(0,maxJobs).map(job=>({...job,sourceListingComplete:configuredComplete,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete,sourceObservedGlobalJobCount:opening.listing.records.length,sourceObservedIndiaJobCount:healthy.length,nativeCollectionEvidence:evidence}))
     if(criteriaProof){
       if(jobs.length)jobs[0].nativeUnqualifiedProgramEvidence=criteriaProof.unqualifiedModules
       else Object.defineProperty(jobs,'nativeUnqualifiedProgramEvidence',{value:criteriaProof.unqualifiedModules,enumerable:false})
@@ -165,7 +186,7 @@ export async function runNativeByteridge(options = {}) {
     Object.defineProperty(jobs,'nativeInventoryEvidence',{value:evidence,enumerable:false})
     Object.defineProperty(jobs,Symbol.for('jobverify.verified-recruitment-observations'),{value:{...evidence,nativeRecords:evidence.observedGlobalRecords,unresolved:evidence.reasons}})
     signal.throwIfAborted()
-    return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:CAREER_PAGE_URL,firstParty:true,listingComplete:complete,pagesFetched:retainedResponses.length,reportedTotal:opening.listing.total,indiaFacetCount:healthy.length,verifiedAt:now,reason:complete?'complete-native-global-and-corporate-snapshots-reconciled':evidence.reasons.join(';')})
+    return attachInventoryEvidence(jobs,{status:configuredComplete?'complete-inventory':'coverage-gap',surface:CAREER_PAGE_URL,firstParty:true,listingComplete:configuredComplete,...(configuredClosing?{lifecycleCleanupAllowed:complete}:{}),pagesFetched:retainedResponses.length,reportedTotal:opening.listing.total,indiaFacetCount:configuredClosing&&!configuredComplete?null:healthy.length,verifiedAt:now,reason:complete?'complete-native-global-and-corporate-snapshots-reconciled':configuredComplete?'complete-configured-corporate-and-native-inventory;company-wide-and-cleanup-unqualified':evidence.reasons.join(';')})
   } catch(error) {
     options.signal?.throwIfAborted()
     if(/timed? out|timeout|fetch failed|connect|socket|econn|enotfound|eai_again|tls|deadline/i.test(String(error?.message))) Object.assign(error,{softFailure:true,upstreamOutage:true,abortRetries:true,failureKind:'network_or_timeout'})

@@ -150,9 +150,12 @@ const mapListingToJob = (listing, html, scrapedAt) => {
 export const createAppInventivTechnologiesScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText) {
+      const { runCurrentAppInventivPublic } = await import('./currentPublic20261219.js')
+      return runCurrentAppInventivPublic({ ...options, now: options.now || now })
+    }
+    const { fetchText = defaultFetchText } = options
     const careersHtml = await fetchText(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified AppInventiv Technologies careers page no longer matches the trusted first-party surface')

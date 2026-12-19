@@ -14,12 +14,12 @@ export const SHIPDELIGHT_CATALOG = {
   atsPlatform: 'first-party-empty-careers-page',
   countryFilter: 'India',
   paginationStrategy: 'single-public-page',
-  extractionStrategy: 'verified-first-party-careers-page+verified-empty-openings-state',
+  extractionStrategy: 'active-complete-openings-content+reviewed-unconditional-renderer+closing-page',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-17',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Friday, July 17, 2026 that the official Shipdelight careers page at https://shipdelight.com/career was the live first-party public hiring surface for this exact-name provider. The verified page exposed a Current Job Openings section with the explicit empty-state message "No open position available!", so this provider is intentionally fail-closed and returns an honest empty list until the same verified first-party surface exposes trustworthy public openings.',
+    'The current public Current Job Openings section explicitly says No open position available. Its declared Next.js careers component renders that assertion unconditionally, without a vacancy loader, filter or pagination. The runtime validates active employer/content identity, the reviewed current renderer, absence of contradictory roles or additional handoffs, and a matching closing page before reporting verified empty inventory.',
   dryRunFile: 'shipdelight/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

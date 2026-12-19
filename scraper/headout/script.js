@@ -5,7 +5,7 @@ import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { HEADOUT_CATALOG } from './catalog.js'
-import {CURRENT_HEADOUT_CLIENT,runCurrentHeadout} from './currentAshby.js'
+import {CURRENT_HEADOUT_CLIENTS,runCurrentHeadout} from './currentAshby.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -265,6 +265,7 @@ export const extractIndiaJobsFromGreenhousePayload = (
       return {
         title,
         company: COMPANY,
+        atsPlatform: 'greenhouse',
         location,
         city: deriveCity(location, officeLocations),
         country: 'India',
@@ -321,15 +322,24 @@ export const createHeadoutScraper = ({
     signal,
     timeoutMs = 180000,
   } = {}) {
+    signal?.throwIfAborted()
     if(!Number.isSafeInteger(timeoutMs)||timeoutMs<=0||timeoutMs>300000)throw Error('Headout invalid bounded deadline')
-    const scopedSignal=AbortSignal.any([AbortSignal.timeout(timeoutMs),...(signal?[signal]:[])])
+    const deadline=performance.now()+timeoutMs,timeout=new AbortController(),reason=new DOMException('Headout source deadline exceeded','TimeoutError')
+    const timer=setTimeout(()=>timeout.abort(reason),timeoutMs)
+    const scopedSignal=AbortSignal.any([timeout.signal,...(signal?[signal]:[])])
+    const check=()=>{
+      signal?.throwIfAborted()
+      if(performance.now()>=deadline&&!timeout.signal.aborted)timeout.abort(reason)
+      scopedSignal.throwIfAborted()
+    }
     const read=(reader,url,options={})=>new Promise((resolve,reject)=>{
-      const abort=()=>{scopedSignal.removeEventListener('abort',abort);reject(scopedSignal.reason)}
+      const abort=()=>{scopedSignal.removeEventListener('abort',abort);try{check();reject(scopedSignal.reason)}catch(error){reject(error)}}
       scopedSignal.addEventListener('abort',abort,{once:true})
-      if(scopedSignal.aborted){abort();return}
-      Promise.resolve().then(()=>{scopedSignal.throwIfAborted();return reader(url,{...options,signal:scopedSignal})})
-        .then(value=>{scopedSignal.removeEventListener('abort',abort);scopedSignal.throwIfAborted();resolve(value)},error=>{scopedSignal.removeEventListener('abort',abort);reject(error)}).catch(reject)
+      try{check()}catch(error){scopedSignal.removeEventListener('abort',abort);reject(error);return}
+      Promise.resolve().then(()=>{check();return reader(url,{...options,signal:scopedSignal})})
+        .then(value=>{scopedSignal.removeEventListener('abort',abort);check();resolve(value)},error=>{scopedSignal.removeEventListener('abort',abort);check();reject(error)}).catch(reject)
     })
+    try{
     const textAt=(url,options)=>read(fetchText,url,options),jsonAt=(url,options)=>read(fetchJson,url,options)
     const careersHtml = await textAt(CAREERS_URL)
 
@@ -338,7 +348,7 @@ export const createHeadoutScraper = ({
     }
 
     const candidateLoaderUrls = extractCandidateLoaderScriptUrls(careersHtml)
-    if(candidateLoaderUrls.includes(CURRENT_HEADOUT_CLIENT))return runCurrentHeadout({careersHtml,fetchText:textAt,fetchJson:jsonAt,signal:scopedSignal,maxJobs})
+    if(candidateLoaderUrls.some(url=>CURRENT_HEADOUT_CLIENTS.includes(url)))return await runCurrentHeadout({careersHtml,fetchText:textAt,fetchJson:jsonAt,signal:scopedSignal,maxJobs,now,check})
     let verifiedLoaderFound = false
 
     for (const loaderUrl of candidateLoaderUrls) {
@@ -370,7 +380,9 @@ export const createHeadoutScraper = ({
       new Map(jobs.map((job) => [job.sourceUrl, job])).values(),
     )
 
+    check()
     return Number.isFinite(maxJobs) ? dedupedJobs.slice(0, maxJobs) : dedupedJobs
+    }catch(error){check();throw error}finally{clearTimeout(timer)}
   },
 })
 

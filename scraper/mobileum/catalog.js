@@ -16,13 +16,13 @@ export const MOBILEUM_CATALOG = {
   countryFilter: 'India',
   paginationStrategy: 'single-first-party-careers-page-plus-salesforce-vacancies-table',
   extractionStrategy:
-    'verified-first-party-careers-iframe+official-salesforce-vacancies-table+india-filter',
+    'current-first-party-iframe+active-salesforce-table+native-details+closing-inventory-reconciliation',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
-  verifiedPublicJobCount: 0,
+  verifiedOn: '2026-12-06',
+  verifiedPublicJobCount: 3,
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://www.mobileum.com/about/careers-and-culture is the first-party Mobileum careers page and that its Job Opportunities section embeds the official Salesforce applicant portal at https://mobileum-node.my.salesforce-sites.com/Recruit/. The verified applicant portal exposed a public Current Vacancies table, but the visible roles were non-India vacancies such as Senior Director - Technical Delivery in Seattle and Technical Delivery Manager in Portugal/Greece. This local provider therefore uses the official public vacancies table while keeping the exact-name India filter, which currently yields zero jobs.',
+    'On December 6, 2026 the active Job Opportunities iframe on Mobileum careers declares the public Salesforce Current Vacancies table. Page 1 of 1 contains three Bengaluru, India vacancies: VN5872, VN5469 and VN5875. Each current detail has matching native identity, explicit country and full authored criteria. A closing table read reconciles the same three vacancies; incomplete pagination, unknown countries and detail failures cannot authorize verified zero or cleanup.',
   dryRunFile: 'mobileum/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

@@ -249,7 +249,7 @@ test('extractJobDetail parses the verified detail page structure', async () => {
   assert.match(job.jobDescription, /automation, regression, and performance coverage/i)
 })
 
-test('run uses the verified homepage, careers page, injected HTTP summary pages, and job details', async () => {
+test('historical SuccessFactors helper preserves injected summary and detail parsing', async () => {
   const mavericSystems = await loadMavericSystemsModule()
 
   assert.ok(mavericSystems, 'Expected Maveric Systems scraper module to exist')
@@ -258,7 +258,7 @@ test('run uses the verified homepage, careers page, injected HTTP summary pages,
   const summaryHtml = buildSummaryHtml()
   const summaryPageTwoHtml = buildSummaryPageTwoHtml()
   const detailHtml = buildDetailHtml()
-  const jobs = await mavericSystems.run({
+  const jobs = await mavericSystems.createMavericSystemsScraper({
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url === 'https://maveric-systems.com/') {
@@ -274,7 +274,7 @@ test('run uses the verified homepage, careers page, injected HTTP summary pages,
       requestedUrls.push(searchUrl)
       return [summaryHtml, summaryPageTwoHtml]
     },
-  })
+  }).run()
 
   assert.deepEqual(requestedUrls.slice(0, 2), [
     'https://maveric-systems.com/',
@@ -312,11 +312,11 @@ test('run accepts the verified Sucuri first-party challenge shells when the Succ
   assert.equal(jobs[0].source, 'mavericsystems')
 })
 
-test('API-only run stops before returning a partial Maveric board when SuccessFactors requires unverified pagination', async () => {
+test('historical helper stops when SuccessFactors requires unverified pagination', async () => {
   const mavericSystems = await loadMavericSystemsModule()
 
   await assert.rejects(
-    mavericSystems.run({
+    mavericSystems.createMavericSystemsScraper({
       fetchText: async (url) => {
         if (url === mavericSystems.HOMEPAGE_URL) {
           return '<html><body><h1>Maveric Systems</h1></body></html>'
@@ -327,7 +327,7 @@ test('API-only run stops before returning a partial Maveric board when SuccessFa
         if (url === mavericSystems.SUMMARY_URL) return buildSummaryHtml()
         throw new Error(`Unexpected Maveric Systems URL: ${url}`)
       },
-    }),
+    }).run(),
     /Maveric Systems API-only migration required.*pagination.*browser automation is disabled/i,
   )
 })

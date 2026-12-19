@@ -1,0 +1,5714 @@
+{
+  "source": "zeoncharging",
+  "provenance": "Genuine Dec19 original HTTP entities and explicit original page/Flight declarations; no publisher script execution. See reports/scraper-fixes-20261218/zeoncharging/repair-report.md.",
+  "documents": [
+    {
+      "url": "https://zeoncharging.com/",
+      "bytes": 150729,
+      "sha256": "674ec65aa809d927e113db3cc68db711c2b34706fdc05c58c2f736bdd3f616f8",
+      "titles": [
+        "Zeon Charging | Fast EV Charging Stations in India"
+      ],
+      "authoritySHA256": "4e4821e30907eddc214669f3669dfe784db4de523e1a1fd2bdaacc0cdaed70c5",
+      "authorityScope": "Corporate identity, exact executable declarations, literal Flight imports/resources and all observed native recruitment handoffs; live charging-station business data excluded."
+    },
+    {
+      "url": "https://zeoncharging.com/about_us",
+      "bytes": 68839,
+      "sha256": "ccc0d819565b000c34ed13fefcf556be8b48cc2a02c8cf36718a987aeba7f00f",
+      "titles": [
+        "About Zeon Charging | India's EV Charging Company"
+      ]
+    },
+    {
+      "url": "https://zeoncharging.com/contact_us",
+      "bytes": 71800,
+      "sha256": "b56e2ff71a39ed2b8d6f7ae5c6bb774fd2b4881d59fb18c4f3f5aa10798dbc26",
+      "titles": [
+        "Contact Zeon Charging | EV Charging Support India"
+      ]
+    }
+  ],
+  "programmes": [
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/0q.jqcob1nte4.js",
+      "bytes": 27708,
+      "sha256": "449e5417d67fc662f0448acff70791136c7d51fd30e8778a1b4bac00384bba5b",
+      "wholeASTSHA256": "6015b74633fdcba953186a4943a6d3c0546ab70f2410c32cb84b1bb52d2edfd3",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/0q.jqcob1nte4.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/08ag3towgqsv1.js",
+      "bytes": 58530,
+      "sha256": "3aea2768e2af294baa57ace51e9ff79567d365f11093fe19e2ba6912239cd787",
+      "wholeASTSHA256": "4d12bbbc6a5591efd87713da6916280884f416b9698ef20bac5e9035f2b5b969",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/08ag3towgqsv1.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/16cb11j-~srn9.js",
+      "bytes": 235084,
+      "sha256": "dd93f50e094ac3464f7e8bda883e4375b777285bf889dc34d6026e1e1a3eb3ce",
+      "wholeASTSHA256": "1991170398b9c80cd8fb12c3b6b0f3928be237b5dc6e21ab015e77be4a125396",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/16cb11j-~srn9.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/16okrwav5m0...js",
+      "bytes": 89858,
+      "sha256": "0448d9e2fb1917ecf1df9b081c4368cefe9bc62de668f862524778132c99d0d4",
+      "wholeASTSHA256": "b33d1d7753d5e803b884a0723105694401e73287695d2e8970a938c6f255d102",
+      "parent": "https://zeoncharging.com/about_us",
+      "attrs": {
+        "src": "/_next/static/chunks/16okrwav5m0...js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://zeoncharging.com/_next/static/chunks/03nkaq1_5t6ll.js",
+      "bytes": 18247,
+      "sha256": "a2bd3e445bba1dbec8f12d0891710baf07acdf90f0b132bf588f8b9d71cfe321",
+      "wholeASTSHA256": "81775dd5b1b4af293a763c20ae122de2b7e38c61589c25fccbb1aae57d67e4de",
+      "parent": "https://zeoncharging.com/forms/apply_job?job_id=186007",
+      "attrs": {
+        "src": "/_next/static/chunks/03nkaq1_5t6ll.js",
+        "async": ""
+      }
+    }
+  ],
+  "redirect": {
+    "url": "https://zeonelectric.in/",
+    "status": 301,
+    "location": "https://zeoncharging.com"
+  },
+  "detailPages": true,
+  "reviewedAt": "2026-12-19",
+  "notes": "Observed corporate font/style resource update (Poppins to Open Sans), shared charging-map connector/power filtering update, current form UI chunk and four declared careers cards. Complete native criteria and own application identities reconcile separately; no company-wide inventory claim or application submission.",
+  "nativeAuthorities": {
+    "https://zeoncharging.com/careers": {
+      "scripts": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0k6c9i47ki3cm.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/05psiu8df5jy_.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0~rk~iesp54ct.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/128aahewwf1we.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0o1u0j0g2qqin.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/turbopack-0yug41-dslswg.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0x.73w57rn4ou.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0i.l9589uvx0j.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/17ouyk1n2l6i..js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/00iw.y-cqj3lw.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0q.jqcob1nte4.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/08ag3towgqsv1.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/16cb11j-~srn9.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/16okrwav5m0...js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_s=self.__next_s||[]).push([0,{\"children\":\"\\n  (function () {\\n    function getImplicitPreference() {\\n      var mediaQuery = '(prefers-color-scheme: dark)'\\n      var mql = window.matchMedia(mediaQuery)\\n      var hasImplicitPreference = typeof mql.matches === 'boolean'\\n\\n      if (hasImplicitPreference) {\\n        return mql.matches ? 'dark' : 'light'\\n      }\\n\\n      return null\\n    }\\n\\n    function themeIsValid(theme) {\\n      return theme === 'light' || theme === 'dark'\\n    }\\n\\n    var themeToSet = 'light'\\n    var preference = window.localStorage.getItem('payload-theme')\\n\\n    if (themeIsValid(preference)) {\\n      themeToSet = preference\\n    } else {\\n      var implicitPreference = getImplicitPreference()\\n\\n      if (implicitPreference) {\\n        themeToSet = implicitPreference\\n      }\\n    }\\n\\n    document.documentElement.setAttribute('data-theme', themeToSet)\\n  })();\\n  \",\"id\":\"theme-script\"}])",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "document.documentElement.setAttribute('data-reveal-init','')",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/03~yq9q893hmn.js",
+            "nomodule": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"@id\":\"https://zeoncharging.com/#organization\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon\",\"legalName\":\"Zeon Electric Private Limited\",\"url\":\"https://zeoncharging.com\",\"logo\":\"https://zeoncharging.com/zeon/favicon-192.png\",\"email\":\"care@zeoncharging.com\",\"telephone\":\"+91-97896-16161\",\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Tirupur\",\"addressRegion\":\"Tamil Nadu\",\"addressCountry\":\"IN\"},\"contactPoint\":{\"@type\":\"ContactPoint\",\"contactType\":\"customer support\",\"telephone\":\"+91-97896-16161\",\"email\":\"care@zeoncharging.com\",\"areaServed\":\"IN\"},\"sameAs\":[\"https://www.linkedin.com/company/zeoncharging\",\"https://www.instagram.com/zeoncharging\",\"https://www.facebook.com/zeoncharging\",\"https://x.com/zeoncharging\",\"https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg\"]},{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon EV Charging\",\"url\":\"https://zeoncharging.com/\",\"publisher\":{\"@id\":\"https://zeoncharging.com/#organization\"}}]",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0m97bbjp.vgzu.js",
+            "id": "_R_",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_f=self.__next_f||[]).push([0])",
+          "roleSchema": false
+        }
+      ],
+      "flightContexts": [
+        "{\"path\":[\"root\",\"html\",\"body\",\"script\"],\"attrs\":{}}"
+      ],
+      "styles": [],
+      "links": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0fmrdkhmgqpoc.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/000sgunf~8d0s.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0hheapthgnlol.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/09eupmbbnbl1d.css",
+            "data-precedence": "next"
+          }
+        }
+      ],
+      "handlers": [],
+      "embeds": [],
+      "forms": [],
+      "anchors": [
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "a"
+          ],
+          "attrs": {
+            "class": "skip-to-content",
+            "href": "#main-content"
+          },
+          "text": "Skip to content"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "class": "flex h-[40px] items-center",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/"
+          },
+          "text": "Home"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/charging_locations"
+          },
+          "text": "Locations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mobile_app"
+          },
+          "text": "Mobile App"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/auto_charge"
+          },
+          "text": "Auto Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/rfid"
+          },
+          "text": "RFID"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/how_to_charge"
+          },
+          "text": "How To Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/fleet_charger"
+          },
+          "text": "Fleet Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mission_vision"
+          },
+          "text": "Mission"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "h3",
+            "a"
+          ],
+          "attrs": {
+            "class": "transition-colors hover:text-brand",
+            "href": "/careers/business-development-executive-bde-186007"
+          },
+          "text": "Business Development Executive (BDE)"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "View full details: Business Development Executive (BDE)",
+            "class": "mt-2 w-fit text-[13px] font-semibold text-brand transition-colors hover:text-white",
+            "href": "/careers/business-development-executive-bde-186007"
+          },
+          "text": "View full details →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186007",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply Now"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "h3",
+            "a"
+          ],
+          "attrs": {
+            "class": "transition-colors hover:text-brand",
+            "href": "/careers/ev-charging-infrastructure-engineer-civil-186005"
+          },
+          "text": "EV Charging Infrastructure Engineer (Civil)"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "View full details: EV Charging Infrastructure Engineer (Civil)",
+            "class": "mt-2 w-fit text-[13px] font-semibold text-brand transition-colors hover:text-white",
+            "href": "/careers/ev-charging-infrastructure-engineer-civil-186005"
+          },
+          "text": "View full details →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186005",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply Now"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "h3",
+            "a"
+          ],
+          "attrs": {
+            "class": "transition-colors hover:text-brand",
+            "href": "/careers/ev-charging-operations-maintenance-engineer-electrical-186006"
+          },
+          "text": "EV Charging Operations & Maintenance Engineer (Electrical)"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "View full details: EV Charging Operations & Maintenance Engineer (Electrical)",
+            "class": "mt-2 w-fit text-[13px] font-semibold text-brand transition-colors hover:text-white",
+            "href": "/careers/ev-charging-operations-maintenance-engineer-electrical-186006"
+          },
+          "text": "View full details →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186006",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply Now"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "h3",
+            "a"
+          ],
+          "attrs": {
+            "class": "transition-colors hover:text-brand",
+            "href": "/careers/senior-full-stack-engineer-186003"
+          },
+          "text": "Senior Full Stack Engineer"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "View full details: Senior Full Stack Engineer",
+            "class": "mt-2 w-fit text-[13px] font-semibold text-brand transition-colors hover:text-white",
+            "href": "/careers/senior-full-stack-engineer-186003"
+          },
+          "text": "View full details →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "div",
+            "section",
+            "div",
+            "div",
+            "article",
+            "div",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186003",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply Now"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/charging_stations_list"
+          },
+          "text": "Charging Stations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-stations"
+          },
+          "text": "Stations by City"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-routes"
+          },
+          "text": "Highway Routes"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/contact_us"
+          },
+          "text": "Contact Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/faqs"
+          },
+          "text": "FAQ"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/careers"
+          },
+          "text": "Career"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/stories"
+          },
+          "text": "Stories"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/fx=zeon__suggest_location"
+          },
+          "text": "Suggest A Location"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.linkedin.com/company/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging LinkedIn"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.instagram.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Instagram"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "YouTube Zeon Charging"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.facebook.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Facebook"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://x.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging X"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[10px] text-white/90 transition-colors duration-100 hover:text-[#facad4] [&_path]:fill-current [&_svg]:h-[25px] [&_svg]:w-[21px]",
+            "href": "https://www.whatsapp.com/channel/0029VajaqApLo4hZEAW6gF1s",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging WhatsApp Channel"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/terms_and_conditions"
+          },
+          "text": "Terms & Conditions"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/privacy_policy"
+          },
+          "text": "Privacy Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/return_and_refund_policy"
+          },
+          "text": "Return & Refund Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/cookie_policy"
+          },
+          "text": "Cookies"
+        }
+      ]
+    },
+    "https://zeoncharging.com/careers/business-development-executive-bde-186007": {
+      "scripts": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0k6c9i47ki3cm.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/05psiu8df5jy_.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0~rk~iesp54ct.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/128aahewwf1we.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0o1u0j0g2qqin.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/turbopack-0yug41-dslswg.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0x.73w57rn4ou.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0i.l9589uvx0j.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/17ouyk1n2l6i..js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/00iw.y-cqj3lw.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_s=self.__next_s||[]).push([0,{\"children\":\"\\n  (function () {\\n    function getImplicitPreference() {\\n      var mediaQuery = '(prefers-color-scheme: dark)'\\n      var mql = window.matchMedia(mediaQuery)\\n      var hasImplicitPreference = typeof mql.matches === 'boolean'\\n\\n      if (hasImplicitPreference) {\\n        return mql.matches ? 'dark' : 'light'\\n      }\\n\\n      return null\\n    }\\n\\n    function themeIsValid(theme) {\\n      return theme === 'light' || theme === 'dark'\\n    }\\n\\n    var themeToSet = 'light'\\n    var preference = window.localStorage.getItem('payload-theme')\\n\\n    if (themeIsValid(preference)) {\\n      themeToSet = preference\\n    } else {\\n      var implicitPreference = getImplicitPreference()\\n\\n      if (implicitPreference) {\\n        themeToSet = implicitPreference\\n      }\\n    }\\n\\n    document.documentElement.setAttribute('data-theme', themeToSet)\\n  })();\\n  \",\"id\":\"theme-script\"}])",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "document.documentElement.setAttribute('data-reveal-init','')",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/03~yq9q893hmn.js",
+            "nomodule": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"@id\":\"https://zeoncharging.com/#organization\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon\",\"legalName\":\"Zeon Electric Private Limited\",\"url\":\"https://zeoncharging.com\",\"logo\":\"https://zeoncharging.com/zeon/favicon-192.png\",\"email\":\"care@zeoncharging.com\",\"telephone\":\"+91-97896-16161\",\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Tirupur\",\"addressRegion\":\"Tamil Nadu\",\"addressCountry\":\"IN\"},\"contactPoint\":{\"@type\":\"ContactPoint\",\"contactType\":\"customer support\",\"telephone\":\"+91-97896-16161\",\"email\":\"care@zeoncharging.com\",\"areaServed\":\"IN\"},\"sameAs\":[\"https://www.linkedin.com/company/zeoncharging\",\"https://www.instagram.com/zeoncharging\",\"https://www.facebook.com/zeoncharging\",\"https://x.com/zeoncharging\",\"https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg\"]},{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon EV Charging\",\"url\":\"https://zeoncharging.com/\",\"publisher\":{\"@id\":\"https://zeoncharging.com/#organization\"}}]",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[null,{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://zeoncharging.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Careers\",\"item\":\"https://zeoncharging.com/careers\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Business Development Executive (BDE)\",\"item\":\"https://zeoncharging.com/careers/business-development-executive-bde-186007\"}]}]",
+          "roleSchema": true
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0m97bbjp.vgzu.js",
+            "id": "_R_",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_f=self.__next_f||[]).push([0])",
+          "roleSchema": false
+        }
+      ],
+      "flightContexts": [
+        "{\"path\":[\"root\",\"html\",\"body\",\"script\"],\"attrs\":{}}"
+      ],
+      "styles": [],
+      "links": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0fmrdkhmgqpoc.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/000sgunf~8d0s.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0hheapthgnlol.css",
+            "data-precedence": "next"
+          }
+        }
+      ],
+      "handlers": [],
+      "embeds": [],
+      "forms": [],
+      "anchors": [
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "a"
+          ],
+          "attrs": {
+            "class": "skip-to-content",
+            "href": "#main-content"
+          },
+          "text": "Skip to content"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "class": "flex h-[40px] items-center",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/"
+          },
+          "text": "Home"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/charging_locations"
+          },
+          "text": "Locations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mobile_app"
+          },
+          "text": "Mobile App"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/auto_charge"
+          },
+          "text": "Auto Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/rfid"
+          },
+          "text": "RFID"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/how_to_charge"
+          },
+          "text": "How To Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/fleet_charger"
+          },
+          "text": "Fleet Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mission_vision"
+          },
+          "text": "Mission"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "hover:text-white",
+            "href": "/careers"
+          },
+          "text": "Careers"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186007",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply for this role"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/senior-full-stack-engineer-186003"
+          },
+          "text": "Senior Full Stack Engineer · Tiruppur"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/ev-charging-infrastructure-engineer-civil-186005"
+          },
+          "text": "EV Charging Infrastructure Engineer (Civil) · Tamil Nadu, Kerala, Karnataka & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/ev-charging-operations-maintenance-engineer-electrical-186006"
+          },
+          "text": "EV Charging Operations & Maintenance Engineer (Electrical) · Tamil Nadu, Kerala, Karnataka & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full px-4 py-2 text-[13px] font-semibold text-white ring-1 ring-white/30 hover:bg-white/10",
+            "href": "/careers"
+          },
+          "text": "All open positions →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/charging_stations_list"
+          },
+          "text": "Charging Stations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-stations"
+          },
+          "text": "Stations by City"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-routes"
+          },
+          "text": "Highway Routes"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/contact_us"
+          },
+          "text": "Contact Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/faqs"
+          },
+          "text": "FAQ"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/careers"
+          },
+          "text": "Career"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/stories"
+          },
+          "text": "Stories"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/fx=zeon__suggest_location"
+          },
+          "text": "Suggest A Location"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.linkedin.com/company/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging LinkedIn"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.instagram.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Instagram"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "YouTube Zeon Charging"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.facebook.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Facebook"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://x.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging X"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[10px] text-white/90 transition-colors duration-100 hover:text-[#facad4] [&_path]:fill-current [&_svg]:h-[25px] [&_svg]:w-[21px]",
+            "href": "https://www.whatsapp.com/channel/0029VajaqApLo4hZEAW6gF1s",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging WhatsApp Channel"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/terms_and_conditions"
+          },
+          "text": "Terms & Conditions"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/privacy_policy"
+          },
+          "text": "Privacy Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/return_and_refund_policy"
+          },
+          "text": "Return & Refund Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/cookie_policy"
+          },
+          "text": "Cookies"
+        }
+      ]
+    },
+    "https://zeoncharging.com/careers/ev-charging-infrastructure-engineer-civil-186005": {
+      "scripts": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0k6c9i47ki3cm.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/05psiu8df5jy_.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0~rk~iesp54ct.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/128aahewwf1we.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0o1u0j0g2qqin.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/turbopack-0yug41-dslswg.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0x.73w57rn4ou.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0i.l9589uvx0j.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/17ouyk1n2l6i..js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/00iw.y-cqj3lw.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_s=self.__next_s||[]).push([0,{\"children\":\"\\n  (function () {\\n    function getImplicitPreference() {\\n      var mediaQuery = '(prefers-color-scheme: dark)'\\n      var mql = window.matchMedia(mediaQuery)\\n      var hasImplicitPreference = typeof mql.matches === 'boolean'\\n\\n      if (hasImplicitPreference) {\\n        return mql.matches ? 'dark' : 'light'\\n      }\\n\\n      return null\\n    }\\n\\n    function themeIsValid(theme) {\\n      return theme === 'light' || theme === 'dark'\\n    }\\n\\n    var themeToSet = 'light'\\n    var preference = window.localStorage.getItem('payload-theme')\\n\\n    if (themeIsValid(preference)) {\\n      themeToSet = preference\\n    } else {\\n      var implicitPreference = getImplicitPreference()\\n\\n      if (implicitPreference) {\\n        themeToSet = implicitPreference\\n      }\\n    }\\n\\n    document.documentElement.setAttribute('data-theme', themeToSet)\\n  })();\\n  \",\"id\":\"theme-script\"}])",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "document.documentElement.setAttribute('data-reveal-init','')",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/03~yq9q893hmn.js",
+            "nomodule": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"@id\":\"https://zeoncharging.com/#organization\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon\",\"legalName\":\"Zeon Electric Private Limited\",\"url\":\"https://zeoncharging.com\",\"logo\":\"https://zeoncharging.com/zeon/favicon-192.png\",\"email\":\"care@zeoncharging.com\",\"telephone\":\"+91-97896-16161\",\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Tirupur\",\"addressRegion\":\"Tamil Nadu\",\"addressCountry\":\"IN\"},\"contactPoint\":{\"@type\":\"ContactPoint\",\"contactType\":\"customer support\",\"telephone\":\"+91-97896-16161\",\"email\":\"care@zeoncharging.com\",\"areaServed\":\"IN\"},\"sameAs\":[\"https://www.linkedin.com/company/zeoncharging\",\"https://www.instagram.com/zeoncharging\",\"https://www.facebook.com/zeoncharging\",\"https://x.com/zeoncharging\",\"https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg\"]},{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon EV Charging\",\"url\":\"https://zeoncharging.com/\",\"publisher\":{\"@id\":\"https://zeoncharging.com/#organization\"}}]",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[null,{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://zeoncharging.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Careers\",\"item\":\"https://zeoncharging.com/careers\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"EV Charging Infrastructure Engineer (Civil)\",\"item\":\"https://zeoncharging.com/careers/ev-charging-infrastructure-engineer-civil-186005\"}]}]",
+          "roleSchema": true
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0m97bbjp.vgzu.js",
+            "id": "_R_",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_f=self.__next_f||[]).push([0])",
+          "roleSchema": false
+        }
+      ],
+      "flightContexts": [
+        "{\"path\":[\"root\",\"html\",\"body\",\"script\"],\"attrs\":{}}"
+      ],
+      "styles": [],
+      "links": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0fmrdkhmgqpoc.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/000sgunf~8d0s.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0hheapthgnlol.css",
+            "data-precedence": "next"
+          }
+        }
+      ],
+      "handlers": [],
+      "embeds": [],
+      "forms": [],
+      "anchors": [
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "a"
+          ],
+          "attrs": {
+            "class": "skip-to-content",
+            "href": "#main-content"
+          },
+          "text": "Skip to content"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "class": "flex h-[40px] items-center",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/"
+          },
+          "text": "Home"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/charging_locations"
+          },
+          "text": "Locations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mobile_app"
+          },
+          "text": "Mobile App"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/auto_charge"
+          },
+          "text": "Auto Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/rfid"
+          },
+          "text": "RFID"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/how_to_charge"
+          },
+          "text": "How To Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/fleet_charger"
+          },
+          "text": "Fleet Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mission_vision"
+          },
+          "text": "Mission"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "hover:text-white",
+            "href": "/careers"
+          },
+          "text": "Careers"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186005",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply for this role"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/senior-full-stack-engineer-186003"
+          },
+          "text": "Senior Full Stack Engineer · Tiruppur"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/ev-charging-operations-maintenance-engineer-electrical-186006"
+          },
+          "text": "EV Charging Operations & Maintenance Engineer (Electrical) · Tamil Nadu, Kerala, Karnataka & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/business-development-executive-bde-186007"
+          },
+          "text": "Business Development Executive (BDE) · Tamil Nadu, Maharashtra, Karnataka, Kerala, Andhra Pradesh & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full px-4 py-2 text-[13px] font-semibold text-white ring-1 ring-white/30 hover:bg-white/10",
+            "href": "/careers"
+          },
+          "text": "All open positions →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/charging_stations_list"
+          },
+          "text": "Charging Stations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-stations"
+          },
+          "text": "Stations by City"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-routes"
+          },
+          "text": "Highway Routes"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/contact_us"
+          },
+          "text": "Contact Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/faqs"
+          },
+          "text": "FAQ"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/careers"
+          },
+          "text": "Career"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/stories"
+          },
+          "text": "Stories"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/fx=zeon__suggest_location"
+          },
+          "text": "Suggest A Location"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.linkedin.com/company/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging LinkedIn"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.instagram.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Instagram"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "YouTube Zeon Charging"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.facebook.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Facebook"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://x.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging X"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[10px] text-white/90 transition-colors duration-100 hover:text-[#facad4] [&_path]:fill-current [&_svg]:h-[25px] [&_svg]:w-[21px]",
+            "href": "https://www.whatsapp.com/channel/0029VajaqApLo4hZEAW6gF1s",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging WhatsApp Channel"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/terms_and_conditions"
+          },
+          "text": "Terms & Conditions"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/privacy_policy"
+          },
+          "text": "Privacy Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/return_and_refund_policy"
+          },
+          "text": "Return & Refund Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/cookie_policy"
+          },
+          "text": "Cookies"
+        }
+      ]
+    },
+    "https://zeoncharging.com/careers/ev-charging-operations-maintenance-engineer-electrical-186006": {
+      "scripts": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0k6c9i47ki3cm.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/05psiu8df5jy_.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0~rk~iesp54ct.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/128aahewwf1we.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0o1u0j0g2qqin.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/turbopack-0yug41-dslswg.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0x.73w57rn4ou.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0i.l9589uvx0j.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/17ouyk1n2l6i..js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/00iw.y-cqj3lw.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_s=self.__next_s||[]).push([0,{\"children\":\"\\n  (function () {\\n    function getImplicitPreference() {\\n      var mediaQuery = '(prefers-color-scheme: dark)'\\n      var mql = window.matchMedia(mediaQuery)\\n      var hasImplicitPreference = typeof mql.matches === 'boolean'\\n\\n      if (hasImplicitPreference) {\\n        return mql.matches ? 'dark' : 'light'\\n      }\\n\\n      return null\\n    }\\n\\n    function themeIsValid(theme) {\\n      return theme === 'light' || theme === 'dark'\\n    }\\n\\n    var themeToSet = 'light'\\n    var preference = window.localStorage.getItem('payload-theme')\\n\\n    if (themeIsValid(preference)) {\\n      themeToSet = preference\\n    } else {\\n      var implicitPreference = getImplicitPreference()\\n\\n      if (implicitPreference) {\\n        themeToSet = implicitPreference\\n      }\\n    }\\n\\n    document.documentElement.setAttribute('data-theme', themeToSet)\\n  })();\\n  \",\"id\":\"theme-script\"}])",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "document.documentElement.setAttribute('data-reveal-init','')",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/03~yq9q893hmn.js",
+            "nomodule": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"@id\":\"https://zeoncharging.com/#organization\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon\",\"legalName\":\"Zeon Electric Private Limited\",\"url\":\"https://zeoncharging.com\",\"logo\":\"https://zeoncharging.com/zeon/favicon-192.png\",\"email\":\"care@zeoncharging.com\",\"telephone\":\"+91-97896-16161\",\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Tirupur\",\"addressRegion\":\"Tamil Nadu\",\"addressCountry\":\"IN\"},\"contactPoint\":{\"@type\":\"ContactPoint\",\"contactType\":\"customer support\",\"telephone\":\"+91-97896-16161\",\"email\":\"care@zeoncharging.com\",\"areaServed\":\"IN\"},\"sameAs\":[\"https://www.linkedin.com/company/zeoncharging\",\"https://www.instagram.com/zeoncharging\",\"https://www.facebook.com/zeoncharging\",\"https://x.com/zeoncharging\",\"https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg\"]},{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon EV Charging\",\"url\":\"https://zeoncharging.com/\",\"publisher\":{\"@id\":\"https://zeoncharging.com/#organization\"}}]",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[null,{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://zeoncharging.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Careers\",\"item\":\"https://zeoncharging.com/careers\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"EV Charging Operations & Maintenance Engineer (Electrical)\",\"item\":\"https://zeoncharging.com/careers/ev-charging-operations-maintenance-engineer-electrical-186006\"}]}]",
+          "roleSchema": true
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0m97bbjp.vgzu.js",
+            "id": "_R_",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_f=self.__next_f||[]).push([0])",
+          "roleSchema": false
+        }
+      ],
+      "flightContexts": [
+        "{\"path\":[\"root\",\"html\",\"body\",\"script\"],\"attrs\":{}}"
+      ],
+      "styles": [],
+      "links": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0fmrdkhmgqpoc.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/000sgunf~8d0s.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0hheapthgnlol.css",
+            "data-precedence": "next"
+          }
+        }
+      ],
+      "handlers": [],
+      "embeds": [],
+      "forms": [],
+      "anchors": [
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "a"
+          ],
+          "attrs": {
+            "class": "skip-to-content",
+            "href": "#main-content"
+          },
+          "text": "Skip to content"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "class": "flex h-[40px] items-center",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/"
+          },
+          "text": "Home"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/charging_locations"
+          },
+          "text": "Locations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mobile_app"
+          },
+          "text": "Mobile App"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/auto_charge"
+          },
+          "text": "Auto Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/rfid"
+          },
+          "text": "RFID"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/how_to_charge"
+          },
+          "text": "How To Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/fleet_charger"
+          },
+          "text": "Fleet Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mission_vision"
+          },
+          "text": "Mission"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "hover:text-white",
+            "href": "/careers"
+          },
+          "text": "Careers"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186006",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply for this role"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/senior-full-stack-engineer-186003"
+          },
+          "text": "Senior Full Stack Engineer · Tiruppur"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/ev-charging-infrastructure-engineer-civil-186005"
+          },
+          "text": "EV Charging Infrastructure Engineer (Civil) · Tamil Nadu, Kerala, Karnataka & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/business-development-executive-bde-186007"
+          },
+          "text": "Business Development Executive (BDE) · Tamil Nadu, Maharashtra, Karnataka, Kerala, Andhra Pradesh & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full px-4 py-2 text-[13px] font-semibold text-white ring-1 ring-white/30 hover:bg-white/10",
+            "href": "/careers"
+          },
+          "text": "All open positions →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/charging_stations_list"
+          },
+          "text": "Charging Stations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-stations"
+          },
+          "text": "Stations by City"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-routes"
+          },
+          "text": "Highway Routes"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/contact_us"
+          },
+          "text": "Contact Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/faqs"
+          },
+          "text": "FAQ"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/careers"
+          },
+          "text": "Career"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/stories"
+          },
+          "text": "Stories"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/fx=zeon__suggest_location"
+          },
+          "text": "Suggest A Location"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.linkedin.com/company/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging LinkedIn"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.instagram.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Instagram"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "YouTube Zeon Charging"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.facebook.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Facebook"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://x.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging X"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[10px] text-white/90 transition-colors duration-100 hover:text-[#facad4] [&_path]:fill-current [&_svg]:h-[25px] [&_svg]:w-[21px]",
+            "href": "https://www.whatsapp.com/channel/0029VajaqApLo4hZEAW6gF1s",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging WhatsApp Channel"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/terms_and_conditions"
+          },
+          "text": "Terms & Conditions"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/privacy_policy"
+          },
+          "text": "Privacy Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/return_and_refund_policy"
+          },
+          "text": "Return & Refund Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/cookie_policy"
+          },
+          "text": "Cookies"
+        }
+      ]
+    },
+    "https://zeoncharging.com/careers/senior-full-stack-engineer-186003": {
+      "scripts": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0k6c9i47ki3cm.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/05psiu8df5jy_.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0~rk~iesp54ct.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/128aahewwf1we.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0o1u0j0g2qqin.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/turbopack-0yug41-dslswg.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0x.73w57rn4ou.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0i.l9589uvx0j.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/17ouyk1n2l6i..js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/00iw.y-cqj3lw.js",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_s=self.__next_s||[]).push([0,{\"children\":\"\\n  (function () {\\n    function getImplicitPreference() {\\n      var mediaQuery = '(prefers-color-scheme: dark)'\\n      var mql = window.matchMedia(mediaQuery)\\n      var hasImplicitPreference = typeof mql.matches === 'boolean'\\n\\n      if (hasImplicitPreference) {\\n        return mql.matches ? 'dark' : 'light'\\n      }\\n\\n      return null\\n    }\\n\\n    function themeIsValid(theme) {\\n      return theme === 'light' || theme === 'dark'\\n    }\\n\\n    var themeToSet = 'light'\\n    var preference = window.localStorage.getItem('payload-theme')\\n\\n    if (themeIsValid(preference)) {\\n      themeToSet = preference\\n    } else {\\n      var implicitPreference = getImplicitPreference()\\n\\n      if (implicitPreference) {\\n        themeToSet = implicitPreference\\n      }\\n    }\\n\\n    document.documentElement.setAttribute('data-theme', themeToSet)\\n  })();\\n  \",\"id\":\"theme-script\"}])",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "document.documentElement.setAttribute('data-reveal-init','')",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/03~yq9q893hmn.js",
+            "nomodule": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"@id\":\"https://zeoncharging.com/#organization\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon\",\"legalName\":\"Zeon Electric Private Limited\",\"url\":\"https://zeoncharging.com\",\"logo\":\"https://zeoncharging.com/zeon/favicon-192.png\",\"email\":\"care@zeoncharging.com\",\"telephone\":\"+91-97896-16161\",\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Tirupur\",\"addressRegion\":\"Tamil Nadu\",\"addressCountry\":\"IN\"},\"contactPoint\":{\"@type\":\"ContactPoint\",\"contactType\":\"customer support\",\"telephone\":\"+91-97896-16161\",\"email\":\"care@zeoncharging.com\",\"areaServed\":\"IN\"},\"sameAs\":[\"https://www.linkedin.com/company/zeoncharging\",\"https://www.instagram.com/zeoncharging\",\"https://www.facebook.com/zeoncharging\",\"https://x.com/zeoncharging\",\"https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg\"]},{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Zeon Charging\",\"alternateName\":\"Zeon EV Charging\",\"url\":\"https://zeoncharging.com/\",\"publisher\":{\"@id\":\"https://zeoncharging.com/#organization\"}}]",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "script"
+          ],
+          "attrs": {
+            "type": "application/ld+json"
+          },
+          "raw": "[null,{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://zeoncharging.com/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Careers\",\"item\":\"https://zeoncharging.com/careers\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Senior Full Stack Engineer\",\"item\":\"https://zeoncharging.com/careers/senior-full-stack-engineer-186003\"}]}]",
+          "roleSchema": true
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {
+            "src": "/_next/static/chunks/0m97bbjp.vgzu.js",
+            "id": "_R_",
+            "async": ""
+          },
+          "raw": "",
+          "roleSchema": false
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "script"
+          ],
+          "attrs": {},
+          "raw": "(self.__next_f=self.__next_f||[]).push([0])",
+          "roleSchema": false
+        }
+      ],
+      "flightContexts": [
+        "{\"path\":[\"root\",\"html\",\"body\",\"script\"],\"attrs\":{}}"
+      ],
+      "styles": [],
+      "links": [
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0fmrdkhmgqpoc.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/000sgunf~8d0s.css",
+            "data-precedence": "next"
+          }
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "head",
+            "link"
+          ],
+          "attrs": {
+            "rel": "stylesheet",
+            "href": "/_next/static/chunks/0hheapthgnlol.css",
+            "data-precedence": "next"
+          }
+        }
+      ],
+      "handlers": [],
+      "embeds": [],
+      "forms": [],
+      "anchors": [
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "a"
+          ],
+          "attrs": {
+            "class": "skip-to-content",
+            "href": "#main-content"
+          },
+          "text": "Skip to content"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "class": "flex h-[40px] items-center",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/"
+          },
+          "text": "Home"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex h-[40px] items-center px-[3px] text-[12.6px] leading-[20px] transition-colors duration-500 hover:text-[#e41d37] text-[#666]",
+            "href": "/charging_locations"
+          },
+          "text": "Locations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mobile_app"
+          },
+          "text": "Mobile App"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/auto_charge"
+          },
+          "text": "Auto Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/rfid"
+          },
+          "text": "RFID"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/how_to_charge"
+          },
+          "text": "How To Charge"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/fleet_charger"
+          },
+          "text": "Fleet Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "nav",
+            "div",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block py-[5px] pr-4 text-[13px] text-[#727272] transition-colors duration-200 hover:text-[#e41d37]",
+            "href": "/mission_vision"
+          },
+          "text": "Mission"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "header",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "aria-label": "Zeon Charging home",
+            "href": "/"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "nav",
+            "a"
+          ],
+          "attrs": {
+            "class": "hover:text-white",
+            "href": "/careers"
+          },
+          "text": "Careers"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "article",
+            "div",
+            "a"
+          ],
+          "attrs": {
+            "class": "flex w-full items-center justify-center gap-1.5 rounded-full py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90 hover:shadow-[0_8px_24px_rgba(228,29,55,0.35)] active:scale-[0.98]",
+            "href": "/forms/apply_job?job_id=186003",
+            "style": "background:linear-gradient(-90deg, #5C000C 0%, #e41d37 100%)"
+          },
+          "text": "Apply for this role"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/ev-charging-infrastructure-engineer-civil-186005"
+          },
+          "text": "EV Charging Infrastructure Engineer (Civil) · Tamil Nadu, Kerala, Karnataka & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/ev-charging-operations-maintenance-engineer-electrical-186006"
+          },
+          "text": "EV Charging Operations & Maintenance Engineer (Electrical) · Tamil Nadu, Kerala, Karnataka & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full bg-white/10 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 hover:bg-white/20",
+            "href": "/careers/business-development-executive-bde-186007"
+          },
+          "text": "Business Development Executive (BDE) · Tamil Nadu, Maharashtra, Karnataka, Kerala, Andhra Pradesh & Telangana"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "div",
+            "div",
+            "main",
+            "section",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "inline-block rounded-full px-4 py-2 text-[13px] font-semibold text-white ring-1 ring-white/30 hover:bg-white/10",
+            "href": "/careers"
+          },
+          "text": "All open positions →"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/about_us"
+          },
+          "text": "About Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/charging_stations_list"
+          },
+          "text": "Charging Stations"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-stations"
+          },
+          "text": "Stations by City"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/ev-charging-routes"
+          },
+          "text": "Highway Routes"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/contact_us"
+          },
+          "text": "Contact Us"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/faqs"
+          },
+          "text": "FAQ"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/careers"
+          },
+          "text": "Career"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/stories"
+          },
+          "text": "Stories"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_location_partner"
+          },
+          "text": "Location Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/become_a_zeon_franchise_partner"
+          },
+          "text": "Franchisee Partner"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/add_your_charger"
+          },
+          "text": "Add Your Charger"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "nav",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block text-[12.5px] font-light leading-[30px] text-white/90 transition-colors duration-100 hover:text-[#eee]",
+            "href": "/fx=zeon__suggest_location"
+          },
+          "text": "Suggest A Location"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.linkedin.com/company/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging LinkedIn"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.instagram.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Instagram"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.youtube.com/channel/UCGx5HHRzbfgc2vfpfCRqvUg",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "YouTube Zeon Charging"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://www.facebook.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging Facebook"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[12.5px] transition-colors duration-100 [&_svg]:w-[20px]",
+            "href": "https://x.com/zeoncharging",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging X"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[10px] text-white/90 transition-colors duration-100 hover:text-[#facad4] [&_path]:fill-current [&_svg]:h-[25px] [&_svg]:w-[21px]",
+            "href": "https://www.whatsapp.com/channel/0029VajaqApLo4hZEAW6gF1s",
+            "rel": "noopener noreferrer",
+            "target": "_blank",
+            "title": "Zeon Charging WhatsApp Channel"
+          },
+          "text": ""
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/terms_and_conditions"
+          },
+          "text": "Terms & Conditions"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/privacy_policy"
+          },
+          "text": "Privacy Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/return_and_refund_policy"
+          },
+          "text": "Return & Refund Policy"
+        },
+        {
+          "path": [
+            "root",
+            "html",
+            "body",
+            "footer",
+            "div",
+            "ul",
+            "li",
+            "a"
+          ],
+          "attrs": {
+            "class": "block px-[15px] text-[12.5px] font-light leading-[30px] text-[#f1f1f1] transition-colors duration-100 hover:text-[#eee]",
+            "href": "/cookie_policy"
+          },
+          "text": "Cookies"
+        }
+      ]
+    }
+  }
+}

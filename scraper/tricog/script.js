@@ -1,3 +1,5 @@
+import { runCurrentTricog } from './currentNative20261206.js'
+
 export const SOURCE = 'tricog'
 export const COMPANY = 'Tricog'
 export const CAREERS_URL = 'https://tricog.com/careers/'
@@ -115,7 +117,9 @@ const defaultFetchHtml = async (url) => {
 }
 
 export const createTricogScraper = ({ careersUrl = CAREERS_URL } = {}) => ({
-  async run({ fetchHtml = defaultFetchHtml } = {}) {
+  async run(options = {}) {
+    if (options.fetchHtml === undefined && careersUrl === CAREERS_URL) return runCurrentTricog(options)
+    const { fetchHtml = defaultFetchHtml } = options
     const html = await fetchHtml(careersUrl)
 
     assertNoPublicListings(html, careersUrl)

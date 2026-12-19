@@ -72,6 +72,17 @@ export const classifyScraperError = (error = {}) => {
     return { softFailure: false, upstreamOutage: false, failureKind: 'configuration_error' }
   }
 
+  // An explicit incomplete-inventory result is not a parser exception. Keep
+  // typed HTTP evidence visible when the same hold was caused by an outage.
+  if (error.failureKind === 'coverage_gap') {
+    const httpFailureKind = classifyStructuredHttpFailure(error)
+    return {
+      softFailure: true,
+      upstreamOutage: httpFailureKind !== null || error.upstreamOutage === true,
+      failureKind: httpFailureKind || 'coverage_gap',
+    }
+  }
+
   if (error.softFailure === true) {
     const httpFailureKind = error.failureKind ? null : classifyStructuredHttpFailure(error)
     return {

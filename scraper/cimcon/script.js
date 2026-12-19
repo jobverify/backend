@@ -1,4 +1,5 @@
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import { verifyCurrentCimconIndiaZero } from './currentInventory.js'
 
 export const SOURCE = 'cimcon'
 export const COMPANY = 'CIMCON Software India Pvt. Ltd.'
@@ -80,6 +81,7 @@ const isIndiaOpening = (opening) => /\bIndia\b/i.test(String(opening?.location ?
 
 const defaultFetchText = async (url) => {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(20000),
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -87,7 +89,10 @@ const defaultFetchText = async (url) => {
   })
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+    const error = Object.assign(new Error(`HTTP ${response.status} for ${url}`), {status: response.status})
+    if (response.status === 403 || response.status === 429) error.abortRetries = true
+    await response.body?.cancel().catch(() => {})
+    throw error
   }
 
   return response.text()
@@ -110,6 +115,10 @@ export const createCimconScraper = () => ({
       }
 
       throw new Error('CIMCON careers page no longer exposes the verified current openings section')
+    }
+
+    if (openings.every((opening) => !isIndiaOpening(opening))) {
+      return verifyCurrentCimconIndiaZero(careersHtml, {fetchText, now})
     }
 
     return openings

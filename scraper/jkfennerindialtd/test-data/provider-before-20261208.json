@@ -1,0 +1,15 @@
+{
+  "source": "jkfennerindialtd",
+  "authoritativeCurrentPublication": true,
+  "companyName": "J.K.Fenner India Ltd",
+  "adapter": "script",
+  "modulePath": "../jkfennerindialtd/script.js",
+  "companyCareerPage": "https://jkfenner.com/career-list/",
+  "atsPlatform": "official-company-careers",
+  "countryFilter": "India",
+  "paginationStrategy": "single-first-party-careers-page",
+  "extractionStrategy": "verified-official-homepage+first-party-careers-table+apply-links",
+  "parser": "custom-script",
+  "normalizationProfile": "engineering-default",
+  "companyDomain": "jkfenner.com"
+}

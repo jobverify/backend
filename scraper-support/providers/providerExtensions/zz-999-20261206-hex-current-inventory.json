@@ -1,0 +1,25 @@
+[
+  {
+    "source": "hex",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../../scraper/hex/script.js",
+    "parser": "custom-script",
+    "companyName": "Hex",
+    "companyCareerPage": "https://hex.tech/careers/",
+    "companyDomain": "hex.tech",
+    "sourceScopeComplete": null,
+    "sourceListingComplete": null,
+    "lifecycleCleanupAllowed": null,
+    "runtimeSourceScopeVerification": true,
+    "authoritativeCurrentPublication": true,
+    "currentProgrammeZeroProfile": null,
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedGlobalJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "zeroResultPolicy": "evidence-required",
+    "scraperTimeoutMs": 360000,
+    "verifiedSurfaceSummary": "Current corporate roles, native account declarations, public board and complete feed reconcile by role identity, title, publication, full criteria and explicit foreign primary/secondary countries. Final inventories and producer programs must agree before the configured India-empty result permits cleanup. Company-wide hiring, browser execution and application submissions are not asserted."
+  }
+]

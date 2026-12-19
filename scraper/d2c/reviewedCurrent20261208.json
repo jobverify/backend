@@ -1,0 +1,21 @@
+{
+  "source": "d2c",
+  "reviewedOn": "2026-12-08",
+  "scope": "Exact current complete publisher bodies only; employment identity, country, rendered applications, full company inventory and cleanup remain unqualified.",
+  "documents": [
+    {
+      "url": "https://ai.miravlabs.com/",
+      "bytes": 68143,
+      "sha256": "24f49fb0d9b4d6b0e52058e9f5cf68abbe68ab9b1a2fce53b12f24ca26e5a3e2"
+    }
+  ],
+  "redirects": [
+    {
+      "url": "https://d2c.in/",
+      "status": 301,
+      "location": "https://ai.miravlabs.com/",
+      "bytes": 306,
+      "sha256": "74306f6a5474f89a4d420847f39d6d504bcd2a69c8572442c1567e0a283a2273"
+    }
+  ]
+}

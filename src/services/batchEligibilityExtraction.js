@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { REWRITE_MODEL } from './jobDescriptionPolicy.js';
 import { prepareRewriteRuntime, startRewriteWorker } from '../../rewriting/worker.js';
-import { batchHash, batchYears, validBatchYear, hasGraduationYearEvidence, isPreferredBatchSection } from '../utils/jobBatchEligibility.js';
+import { batchHash, batchYears, validBatchYear, hasGraduationYearEvidence, isPreferredBatchSection, isExcludedBatchSection } from '../utils/jobBatchEligibility.js';
 
 const samples = JSON.parse(readFileSync(new URL('../../test/test-data/batchEligibilityExtraction.json', import.meta.url), 'utf8'));
 export const BATCH_EXTRACTION_IDENTITY = batchHash([REWRITE_MODEL.sha256, REWRITE_MODEL.runtimeTag,
@@ -27,15 +27,40 @@ const sectionWords = text => text.replace(/([a-z])([A-Z])/g, '$1 $2');
 const experienceQuantities = text => {
   const evidence = numericEvidence(text);
   return [...new Set([...evidence.matchAll(/\b\d+(?:\.\d+)?\b/g)].map(match => {
+    const before = evidence.slice(0, match.index);
     const after = evidence.slice(match.index + match[0].length);
+    const label = before.match(/\b(years?|yrs?|months?)\s+(?:of\s+)?(?:(?:professional|relevant|work)\s+)*experience\s*(?::|is|=)?\s*(?:\d+(?:\.\d+)?\s*(?:-|to|and)\s*)?$/i);
     const unit = after.match(/^\s*(?:\+|plus|or more|and (?:above|over))?\s*(years?|yrs?|months?)\b/i)
       || after.match(/^\s*(?:-|\u2013|\u2014|to|and)\s*(?:(?:at least|at most)\s*)?\d+(?:\.\d+)?\s*\+?\s*(years?|yrs?|months?)\b/i)
-      || evidence.slice(0, match.index).match(/\b(years?|yrs?|months?)\s+(?:of\s+)?(?:(?:professional|relevant|work)\s+)*experience\s*(?::|is|=)?\s*(?:\d+(?:\.\d+)?\s*(?:-|to|and)\s*)?$/i);
+      || (label && !/\b\d+(?:\.\d+)?\s*(?:\+|plus|or more|and (?:above|over))?\s*$/i.test(before.slice(0, label.index)) ? label : null);
     return unit ? Number(match[0]) / (/^month/i.test(unit[1]) ? 12 : 1) : null;
   }).filter(value => value !== null && value >= 0 && value <= 40))].sort((a, b) => a - b);
 };
 const unsupportedGraduation = text => /\b(?:not|except|exclud\w*|after|since|later|newer|above|onwards?)\b/i.test(text)
   || /\b(?:before|prior\s+to)\s+(?:19|20|21)\d{2}\b/i.test(text);
+// Match only the graduation reference within a quote. Other dates in the
+// same sentence must not become eligible years or supply a range endpoint.
+const graduationYear = '(?:19|20|21)\\d{2}';
+const graduationYearList = `${graduationYear}(?:\\s*(?:,|/|or|and|to|-|\\u2013|\\u2014)\\s*${graduationYear})*`;
+const calendarWord = '(?:early|late|mid|the|end|of|academic|calendar|school|year|spring|summer|autumn|fall|winter|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|\\d{1,2}(?:st|nd|rd|th)?)';
+const calendarPrefix = `(?:${calendarWord}(?:\\s+|,\\s*)){0,6}(?:\\d{1,2}[/-]){0,2}`;
+const calendarYear = `${calendarPrefix}${graduationYear}`;
+const graduationDate = `${calendarYear}(?:\\s*(?:,|/|or|and|to|-|\\u2013|\\u2014)\\s*${calendarYear})*`;
+const earlierGraduation = '(?:\\s+(?:or|and)\\s+earlier)?';
+const separateRequirement = '\\b(?:(?:and|or|but)\\s+(?:(?:must|should|shall|will|can|may)\\s+)?(?:have|has|had|be|attend|complete|start|begin|work|apply|participate)|internship|experience|interviews?|vacancy|posted|published|worked|employed|employment)\\b';
+const graduationQualifier = `(?:(?!${separateRequirement})[^\\d.;:!?]){1,180}`;
+const graduationReferences = [
+  `\\b${graduationYearList}\\s+(?:(?:or|and)\\s+earlier\\s+)?(?:engineering\\s+)?(?:graduation\\s+)?(?:batches|batch|cohorts?|graduates?|pass[- ]?outs?)\\b`,
+  `\\b(?:batches|batch|cohorts?|class\\s+of|pass[- ]?outs?)\\s*(?:(?:of|in|from|years?|only)\\s*|:\\s*)*(?:between\\s+)?${graduationDate}\\b${earlierGraduation}`,
+  `\\bgraduat(?:e|es|ing|ed)(?!\\s+(?:degree|diploma)\\b)\\s+(?:(?:of|in|from|by|during|before|after|with|on|prior\\s+to|towards)\\s+)?(?:between\\s+)?${graduationDate}\\b${earlierGraduation}`,
+  `\\bgraduat(?:e|es|ing|ed)\\s+(?:from|with)\\s+${graduationQualifier}\\s+(?:in|by|during|on)\\s+${graduationDate}\\b${earlierGraduation}`,
+  `\\bgraduation(?:\\s+(?:date|years?|batch|completion))?\\s*(?:(?:(?:must|should|shall)\\s+be\\s+)?(?:completed|expected|anticipated)\\s+)?(?:(?:of|in|from|by|during|before|after|on|prior\\s+to|is)\\s*|:\\s*)*(?:between\\s+)?${graduationDate}\\b${earlierGraduation}`,
+].map(pattern => new RegExp(pattern, 'gi'));
+const graduationYearsIn = text => [...text.matchAll(/\b(?:19|20|21)\d{2}\b/g)].map(match => Number(match[0]));
+const graduationIntervals = [
+  `\\b(${graduationYear})\\s*(?:-|\\u2013|\\u2014|to)\\s*${calendarPrefix}(${graduationYear})\\b`,
+  `\\bbetween\\s+${calendarPrefix}(${graduationYear})\\s+and\\s+${calendarPrefix}(${graduationYear})\\b`,
+].map(pattern => new RegExp(pattern, 'gi'));
 
 export function validateBatchExtraction(value, text) {
   if (!value || !Object.keys(properties).every(key => Object.hasOwn(value, key))
@@ -55,14 +80,17 @@ export function validateBatchExtraction(value, text) {
     if (!value.graduationEvidence.length || !value.graduationEvidence.every(quoted)
       || !hasGraduationYearEvidence(graduation)
       || unsupportedGraduation(graduation) || /\bpreferred\b/i.test(graduation)) invalid();
+    const references = value.graduationEvidence.flatMap(evidence => graduationReferences
+      .flatMap(pattern => [...evidence.matchAll(pattern)].map(match => match[0])));
+    const referencedYears = references.flatMap(graduationYearsIn);
+    const intervals = references.flatMap(reference => graduationIntervals.flatMap(pattern => [...reference.matchAll(pattern)]));
     for (const year of value.graduationYears) {
-      if (!graduation.includes(String(year))) {
-        const intervals = [...graduation.matchAll(/\b((?:19|20|21)\d{2})\s*(?:-|\u2013|\u2014|to)\s*((?:19|20|21)\d{2})\b/gi)];
+      if (!referencedYears.includes(year)) {
         if (!intervals.some(match => year >= Number(match[1]) && year <= Number(match[2]))) invalid();
       }
     }
-    if (value.graduationMaxYear !== null && (!graduation.includes(String(value.graduationMaxYear))
-      || !/\b(?:earlier|before|prior)\b/i.test(graduation))) invalid();
+    if (value.graduationMaxYear !== null && !references.some(reference => /\b(?:earlier|before|prior)\b/i.test(reference)
+      && graduationYearsIn(reference).at(-1) === value.graduationMaxYear)) invalid();
   }
   const groundedRanges = [];
   for (const range of value.experienceRanges) {
@@ -78,9 +106,8 @@ export function validateBatchExtraction(value, text) {
     const context = sectionWords(source.slice(Math.max(0, position - 500), position));
     const sections = [...context.matchAll(/\b(preferred|required|minimum|basic|desirable)\s+(?:qualifications?|requirements?|experience)\s*:/gi)];
     if (/^(?:preferred|desirable)$/i.test(sections.at(-1)?.[1] || '')) invalid();
-    const numbers = [...evidence.matchAll(/\b\d+(?:\.\d+)?\b/g)].map(match => Number(match[0]));
-    const supportedNumber = years => numbers.some(number => Math.abs(number - years) < .00001
-      || /\bmonths?\b/i.test(evidence) && Math.abs(number / 12 - years) < .00001);
+    const quantities = experienceQuantities(evidence);
+    const supportedNumber = years => quantities.some(quantity => Math.abs(quantity - years) < .00001);
     const implicitZero = range.minimumYears === 0 && /\b(?:up to|at most|maximum|no more than|not more than)\b/i.test(evidence);
     if (!supportedNumber(range.minimumYears) && !implicitZero || range.maximumYears !== null && !supportedNumber(range.maximumYears)) invalid();
     const intervals = [...evidence.replace(/[\u2013\u2014]/g, '-').matchAll(/(?:\bbetween\s+)?(\d+(?:\.\d+)?)\s*(?:-|to|and(?=\s+\d))\s*(\d+(?:\.\d+)?)\s*(years?|yrs?|months?)\b/gi)];
@@ -89,13 +116,13 @@ export function validateBatchExtraction(value, text) {
       return !range.isOpenEnded && Math.abs(Number(match[1]) / divisor - range.minimumYears) < .00001
         && Math.abs(Number(match[2]) / divisor - range.maximumYears) < .00001;
     })) invalid();
-    if (range.isOpenEnded && !/(?:\+|\bat least\b|\bminimum\b|\bor more\b|\band (?:above|over)\b)/i.test(evidence)) invalid();
+    if (range.isOpenEnded && !/(?:\+|\b\d+(?:\.\d+)?\s+plus\s+(?:years?|yrs?|months?)\b|\bat least\b|\bminimum\b|\bor more\b|\band (?:above|over)\b)/i.test(evidence)) invalid();
     if (range.alternative && !/\b(?:degree|bachelor|master|ph\.?d|diploma)\b/i.test(evidence)) invalid();
     // A model may repeat a stated minimum as a finite maximum. Repair
     // only a single grounded quantity with an explicit minimum-only cue.
     // All numeric and source checks above still apply before normalization.
-    const minimumOnly = numbers.length === 1
-      && /(?:\b(?:at least|minimum(?: of)?)\s+\d+(?:\.\d+)?\s*(?:years?|yrs?|months?)\b|\b\d+(?:\.\d+)?\s*\+\s*(?:years?|yrs?|months?)\b|\b\d+(?:\.\d+)?\s*(?:years?|yrs?|months?)\s+(?:or more|and (?:above|over))\b)/i.test(evidence)
+    const minimumOnly = quantities.length === 1
+      && /(?:\b(?:at least|minimum(?: of)?)\s+\d+(?:\.\d+)?\s*(?:years?|yrs?|months?)\b|\b\d+(?:\.\d+)?\s*(?:\+|plus)\s*(?:years?|yrs?|months?)\b|\b\d+(?:\.\d+)?\s*(?:years?|yrs?|months?)\s+(?:or more|and (?:above|over))\b)/i.test(evidence)
       && !/\b(?:exactly|at most|up to|maximum|not|no|never|without|except|excluding)\b/i.test(evidence);
     groundedRanges.push(!range.isOpenEnded && range.minimumYears === range.maximumYears && minimumOnly
       ? { ...range, maximumYears: null, isOpenEnded: true } : range);
@@ -118,9 +145,9 @@ export function batchExtractionChunks(text) {
 export function batchEvidenceFacts(chunk) {
   let section = 'unspecified';
   const facts = [];
-  for (const part of chunk.split(/\n|(?<=[.!?])\s+/).map(normalized).filter(Boolean)) {
-    const heading = /^(?:(?:required|minimum|basic|preferred|desirable|optional|educational|academic|professional|work|technical|job)\s+){0,3}(?:qualifications?|requirements?|responsibilities|experience|about us|description|title)\s*$/i.test(sectionWords(part));
-    if (heading || /^(?:preceding section:|[^:]{0,60}(?:qualifications?|requirements?|responsibilities|experience|about us|description|title):\s*$)/i.test(part)) {
+  for (const part of chunk.split(/\n|(?<=[.!?])\s+|\s+[\u00b7\u2022*]\s+/).map(normalized).filter(Boolean)) {
+    const heading = /^(?:(?:required|minimum|basic|preferred|desirable|optional|educational|academic|professional|work|technical|job)\s+){0,3}(?:qualifications?|requirements?|responsibilities|experience|skills|education|eligibility|preferred|desirable|optional|not eligible|ineligible|excluded|exclusions?|about us|description|title)\s*$/i.test(sectionWords(part));
+    if (heading || /^(?:preceding section:|[^:]{0,60}(?:qualifications?|requirements?|responsibilities|experience|skills|education|eligibility|preferred|desirable|optional|not eligible|ineligible|excluded|exclusions?|about us|description|title):\s*$)/i.test(part)) {
       section = part.replace(/^Preceding section:\s*/i, ''); continue;
     }
     facts.push({ id: facts.length + 1, section, text: part });
@@ -131,6 +158,7 @@ export function batchEvidenceFacts(chunk) {
 export async function extractBatchChunk(worker, chunk, { signal, onCompletion }) {
   const facts = batchEvidenceFacts(chunk), value = empty('not_stated');
   if (!facts.length) return value;
+  if (facts.some(fact => isExcludedBatchSection(fact.section) && hasGraduationYearEvidence(fact.text))) return empty('conflicting');
   const sourceIds = selected => ({ type: 'integer', enum: selected.map(fact => fact.id) });
   const request = async (prompt, schema, selected) => {
     const requestSignal = AbortSignal.timeout(90000);
@@ -149,7 +177,7 @@ export async function extractBatchChunk(worker, chunk, { signal, onCompletion })
     return raw;
   };
   const quote = id => facts.find(fact => fact.id === id)?.text || invalid();
-  const graduationFacts = facts.filter(fact => !isPreferredBatchSection(fact.section)
+  const graduationFacts = facts.filter(fact => !isPreferredBatchSection(fact.section) && !isExcludedBatchSection(fact.section)
     && !/\b(?:preferred|desirable|optional)\b/i.test(fact.text) && hasGraduationYearEvidence(fact.text));
   if (graduationFacts.length) {
     const graduation = await request('Extract explicitly eligible graduation years for this vacancy. Never infer from experience or posting dates. Return years, maximumYear (only for YEAR and earlier), and sourceIds of the clauses that state them. If absent or excluded, return empty arrays and null.', {
@@ -169,6 +197,7 @@ export async function extractBatchChunk(worker, chunk, { signal, onCompletion })
       return /\b(?:experience|background|worked|work history|served|tenure)\b/i.test(context)
         && /\b(?:years?|yrs?|months?)\b/i.test(fact.text) && /\b\d+(?:\.\d+)?\b/.test(numericEvidence(fact.text))
         && !/(?:\b(?:around|approximately|roughly|about|circa)\s*|~\s*)\d+(?:\.\d+)?(?:\s*(?:-|to)\s*\d+(?:\.\d+)?)?\s*(?:years?|yrs?|months?)\b/i.test(numericEvidence(fact.text))
+        && !isExcludedBatchSection(fact.section)
         && !/\b(?:preferred|desirable|optional|nice.to.have|bonus|about us|our company|company has|company history|we have|founded|established)\b/i.test(context);
     });
     if (!experienceFacts.length) return value;

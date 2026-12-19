@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import {runCurrentLumber} from './currentInventory20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -293,7 +294,8 @@ export const saveDryRunJobs = (jobs, filePath) => {
   writeFileSync(filePath, JSON.stringify(jobs, null, 2), 'utf-8')
 }
 
-export const createLumberScraper = ({ now = () => new Date().toISOString() } = {}) => ({
+// Archived fixture behavior only. The registered factory below uses current proof.
+export const createLegacyLumberScraper = ({ now = () => new Date().toISOString() } = {}) => ({
   async run({ fetchText = defaultFetchText, now: overrideNow } = {}) {
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
@@ -330,6 +332,7 @@ export const createLumberScraper = ({ now = () => new Date().toISOString() } = {
   },
 })
 
+export const createLumberScraper = ({now}={}) => ({run:options=>runCurrentLumber({...options,now:options?.now??now})})
 export const run = async (options = {}) => createLumberScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

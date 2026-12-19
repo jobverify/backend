@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import { AMANTRA_CATALOG } from './catalog.js'
+import { runCurrentAmantra } from './currentNative20261218.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -416,7 +417,7 @@ export const createAmantraScraper = ({
   },
 })
 
-export const run = async (options = {}) => createAmantraScraper().run(options)
+export const run = async (options = {}) => runCurrentAmantra(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

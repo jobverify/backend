@@ -2,6 +2,20 @@
   "reviewedOn": "2026-11-17",
   "reviewedClientVersions": [
     {
+      "reviewedOn": "2026-12-19",
+      "bytes": 113653,
+      "sha256": "dd08bcfa2261d796da33ffb8fd1825bab71e65c802e17091bdd1b1b87eb8aad7",
+      "reviewSummary": "Complete Acorn-token comparison with the reviewed December 7 program changes only optional teacher referral-link handling: a new linkReferral helper normalizes utm_content to five alphanumeric uppercase characters only for utm_source=t2t, initializes the optional referral from current attribution, tracks fromLink for explanatory copy, and clears that marker on manual referral edits. All other executable tokens remain identical. This is applicant intake, not a vacancy inventory or proof of job work-country. No publisher code, application, authentication or payment is executed.",
+      "reviewArtifact": "reports/scraper-fixes-20261218/routing-repairs/wave2/cuemath-program-review.md"
+    },
+    {
+      "reviewedOn": "2026-12-07",
+      "bytes": 112989,
+      "sha256": "5e88510380ae272eb32be68e5a1bd141dbcb02d9f8805cc73df2fb7f31ab38cf",
+      "reviewSummary": "Full-program Acorn comparison against the reviewed November 20 original: 111 unchanged declarations, 20 changed, 50 removed, none added. All added diff lines and changed intake, eligibility, form, authentication and routing control flow were reviewed. The current program removes payment/fee/invoice screens, city/PIN/state validation and the hiring-process video. It retains applicant resident/graduation/hours questions, email/OTP, first/last name, gender, phone, referral, student-region choice and communication consent. Applicant regions and India residence are not a published vacancy inventory or per-role workplace. No publisher code, API, authentication, application, development-stage skip or payment is executed.",
+      "reviewArtifact": "output/scraper-repair-20261206/cuemath-client-review-20261207.json"
+    },
+    {
       "reviewedOn": "2026-11-20",
       "bytes": 142265,
       "sha256": "82f02357caa1d7e7e344c864a7e80d5944dba7a4d112ac468630cccc7c045e73",

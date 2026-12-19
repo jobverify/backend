@@ -80,6 +80,18 @@ Explicit dummy requisition titles such as `dummy req for testing` are non-vacanc
 
 The word `Graduate` in an apprenticeship or role title does not make nearby recruitment-intake or legislation dates graduation-year evidence. Batch resolution, extraction candidate selection and quoted-source validation share this check. A title-only HAL apprenticeship notice therefore resolves to unknown batch eligibility without starting an extractor; explicit graduation cohorts, calendar-qualified graduation predicates and independent employer experience remain usable. Batch policy version 2 and the extraction fingerprint invalidate older derived results on the next normal run. Obsolete extraction metadata is discarded when source rules resolve without it, so subsequent unchanged runs can reuse the outcome. Missing employer descriptions still require source recovery; these changes do not invent descriptions or update production data by themselves.
 
+## Batch eligibility log repairs (5 December 2026)
+
+Graduation evidence must connect a year to an actual graduation cohort or candidate graduation date. Processing batches, walk-in dates, apprenticeship legislation and dates in embedded job metadata cannot establish graduation eligibility merely because the same text mentions graduates. Affirmative ranges such as `Graduates between 2021 and 2023` resolve to all three cohorts without model extraction; an ordinary list containing 2021 and 2023 does not imply 2022. Explicit engineering-graduate cohorts are also recognized. Exclusions, reversed ranges and ambiguous date constraints retain conservative handling.
+
+Bullet lists are separated into source clauses before extraction so an otherwise valid graduation quote is not rejected because neighboring bullets exceed the existing 1,200-character evidence limit. Source validation and the evidence limit remain in force. Batch policy version 4 and the extraction fingerprint refresh older saved batch decisions on the next normal pipeline run. Regression coverage uses all eleven affected source records from the supplied archive, mocked model responses and a temporary MongoDB instance. These checks do not run a local model or repair production records.
+
+## Additional batch source grounding (6 December 2026)
+
+Mixed cohort expressions retain every range and list member: `Graduates from 2021-2023 and 2025-2026` includes 2021, 2022, 2023, 2025 and 2026. Reversed or malformed components leave the whole constraint unresolved rather than publishing a partial list. Batch policy version 5 refreshes older cached cohort decisions on the next pipeline run.
+
+Extraction validation accepts graduation years and bounds only from the graduation reference inside the cited text. Posting dates, interview dates and dated prior employment elsewhere in the same quote cannot supply eligible cohorts. Experience quantities keep their own year or month unit; team sizes and project counts cannot become experience requirements. Valid source-backed calendar dates, cohort ranges, fractional experience and open minimums (including `2 plus years`) remain supported. The extraction fingerprint refreshes older extraction caches. These changes are verified with source fixtures, mocked responses and temporary database tests, without local model inference or production writes.
+
 ## Local setup
 
 From the backend directory, use Python 3.12 and install the CPU dependencies:

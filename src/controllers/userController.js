@@ -170,6 +170,7 @@ const buildProfilePayload = (user, savedJobsCount) => ({
   profileOverview: buildProfileOverview(user, savedJobsCount),
   onboardingCompleted: user.onboardingCompleted,
   gettingStartedStatus: user.gettingStartedStatus,
+  channelFollowAcknowledged: user.channelFollowAcknowledged === true,
   lastLoginAt: user.lastLoginAt,
 });
 
@@ -202,6 +203,9 @@ export const updateUserProfile = async (req, res) => {
     if (user) {
       if (req.body.gettingStartedStatus !== undefined) {
         user.gettingStartedStatus = req.body.gettingStartedStatus;
+      }
+      if (typeof req.body.channelFollowAcknowledged === 'boolean') {
+        user.channelFollowAcknowledged = req.body.channelFollowAcknowledged;
       }
       // Update profile fields if provided
       if (req.body.name !== undefined) user.profile.name = normalizeProfileText(req.body.name);

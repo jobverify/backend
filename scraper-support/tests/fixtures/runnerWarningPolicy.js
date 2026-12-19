@@ -27,6 +27,19 @@ globalThis.runnerWarningFixture = {
     return (scenario === 'concurrent-description-error' ? ['broken', 'peer', 'healthy'] : ['broken', 'healthy']).map(name => ({ name, sourceLifecycleTimeoutMs: 0,
       dryRunFile: scenario === 'artifact-error' ? directory : path.join(directory, `${name}.json`), run: async () => {
       state.started.push(name)
+      if (name === 'broken' && scenario === 'readonly-source-error') {
+        throw Object.defineProperties(new Error('Native inventory unavailable'), {
+          softFailure: { value: true },
+          upstreamOutage: { value: true },
+          failureKind: { value: 'upstream_inventory_unavailable' },
+          abortRetries: { value: true },
+          lifecycleCleanupAllowed: { value: false },
+          sourceScopeComplete: { value: false },
+        })
+      }
+      if (name === 'broken' && scenario === 'frozen-source-error') {
+        throw Object.freeze(Object.assign(new Error('Native access denied'), { status: 403 }))
+      }
       if (name === 'broken' && scenario === 'source-code-error') throw Object.assign(new TypeError('source parser is not a function'), { abortRetries: true })
       if (name === 'broken' && scenario === 'source-network-error') throw Object.assign(new Error('provider DNS unavailable'), { code: 'ENOTFOUND', abortRetries: true })
       if (scenario === 'all-fail' || (name === 'broken' && ['source-failure', 'fatal-source'].includes(scenario))) {

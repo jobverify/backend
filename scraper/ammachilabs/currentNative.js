@@ -2,6 +2,7 @@ import {structure,hasClass,within,inner,htmlEscape,need,publicRead,stable} from 
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {nativeCountryName,nativeLocationCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
+import {ownWorkplaceCountry} from './ownWorkplaceCountry20261207.js'
 const SOURCE='ammachilabs',COMPANY='Ammachi Labs',CAREERS='https://ammachilabs.org/careers/',API='https://ammachilabs.org/wp-json/wp/v2/jobs?per_page=100&page=1'
 const one=(nodes,label)=>{need(nodes.length===1,COMPANY,'missing or ambiguous '+label);return nodes[0]}
 const privateField=key=>/^position_(?:apply_now|inline_apply_now|button|pdf_export)(?:-|$)/.test(key)
@@ -51,7 +52,24 @@ function archive(html,url,rootIsPageOne=false){
  need(jobs.length>0&&new Set(jobs).size===jobs.length,COMPANY,'missing or duplicate native archive role links')
  return{jobs,pages:[...new Set(pages)],rootIsPageOne}
 }
-function detail(html,record){
+async function publicationDate(publicDate,record,readTimezone){
+ const clock=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'Z'))&&new Date(value+'Z').toISOString()===value+'.000Z'
+ const match=typeof publicDate==='string'&&/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(Z|[+-]\d{2}:\d{2})$/.exec(publicDate)
+ need(match&&clock(match[1])&&clock(record.date_gmt)&&Number.isFinite(Date.parse(publicDate)),COMPANY,'original native job publication date unavailable or invalid')
+ const gmtAgreement=Date.parse(publicDate)===Date.parse(record.date_gmt+'Z')
+ let siteTimezone=null
+ if(!gmtAgreement){
+  // The current site changed its timezone while older WordPress GMT fields
+  // still duplicate the local clock. Accept that exact, observable case only
+  // when the role's explicit offset and the live site declaration agree.
+  need(clock(record.date)&&match[1]===record.date&&(!match[2]||/^0+$/.test(match[2]))&&record.date_gmt===record.date,COMPANY,'original native job publication date conflict')
+  const timezone=await readTimezone()
+  need(timezone.timezone_string==='Asia/Kolkata'&&timezone.gmt_offset===5.5&&match[3]==='+05:30',COMPANY,'native publication timezone conflict')
+  siteTimezone={name:timezone.timezone_string,gmtOffset:timezone.gmt_offset}
+ }
+ return{postingDate:new Date(publicDate).toISOString(),nativePublicationEvidence:{schemaDatePosted:publicDate,apiLocalDate:record.date??null,apiGmtDate:record.date_gmt,gmtAgreement,reconciliation:gmtAgreement?'native-schema-and-api-gmt':'native-local-clock-and-declared-site-timezone',siteTimezone}}
+}
+async function detail(html,record,readTimezone){
  const s=structure(html),post=one(s.visible(n=>hasClass(n,'job-post')),'public job detail'),title=s.text(one(within(post,n=>hasClass(n,'position_title')&&hasClass(n,'jobs-row')),'native title row'))
  const nativeTitle=record.position_title||record.title?.rendered
  need(title.endsWith(s.text(structure('<p>'+nativeTitle+'</p>').root)),COMPANY,'native API/detail title identity changed')
@@ -74,15 +92,23 @@ function detail(html,record){
  need(fields.some(f=>['position_description','position_responsibilities','position_qualifications'].includes(f.field)&&f.text),COMPANY,'native full role criteria missing')
  const metadataFields=new Set(['position_title','position_hiring_organization','position_employment_type','position_job_location','position_date_posted','position_valid_through'])
  const criteria=fields.filter(f=>f.text&&!metadataFields.has(f.field)),jobDescription=criteria.map(f=>(f.label?'<h3>'+htmlEscape(f.label)+'</h3>':'')+f.html).join('\n')
- const publicDate=schemas[0].datePosted,apiDate=record.date_gmt?record.date_gmt+'Z':record.date
- need(typeof publicDate==='string'&&Number.isFinite(Date.parse(publicDate))&&Date.parse(publicDate)===Date.parse(apiDate),COMPANY,'original native job publication date conflict')
+ const publication=await publicationDate(schemas[0].datePosted,record,readTimezone)
  // WordPress's default identifier repeats the employer name. It is not a
  // formal requisition; the published post ID is retained only as jobId.
- return{nativePostId:String(record.id),nativeTitle,nativeEmployerName,employerScopeQualified,nativeCountries:[...new Set(nativeCountries)],nativeWorkplaceAlternatives,countryEvidenceQualified:!unresolvedWorkplaces&&!multipleCountries&&nativeCountries.length>0,nativeCountryGapReasons:[...new Set([...nativeWorkplaceAlternatives.flatMap(p=>p.reasons),...(multipleCountries?['multiple-native-workplace-countries-require-reviewed-selection']:[])])],fields,jobDescription,originalCriteriaText:criteria.map(f=>[f.label,f.text].filter(Boolean).join(' ')).join('\n'),postingDate:new Date(publicDate).toISOString(),schemaModel:Object.fromEntries(Object.entries(schemas[0]).filter(([key])=>!['image','logo','interactionStatistic'].includes(key)))}
+ return{nativePostId:String(record.id),nativeTitle,nativeEmployerName,employerScopeQualified,nativeCountries:[...new Set(nativeCountries)],nativeWorkplaceAlternatives,countryEvidenceQualified:!unresolvedWorkplaces&&!multipleCountries&&nativeCountries.length>0,nativeCountryGapReasons:[...new Set([...nativeWorkplaceAlternatives.flatMap(p=>p.reasons),...(multipleCountries?['multiple-native-workplace-countries-require-reviewed-selection']:[])])],fields,jobDescription,originalCriteriaText:criteria.map(f=>[f.label,f.text].filter(Boolean).join(' ')).join('\n'),...publication,schemaModel:Object.fromEntries(Object.entries(schemas[0]).filter(([key])=>!['image','logo','interactionStatistic'].includes(key)))}
 }
 export async function runCurrentAmmachi(options,mapRecords){return publicRead({source:SOURCE,company:COMPANY},options,async({read,stamp,audit,publicPages})=>{
  const verifiedAt=stamp(),cap=options.maxJobs??Infinity;need(cap===Infinity||Number.isSafeInteger(cap)&&cap>=0,COMPANY,'invalid caller cap')
  const snapshot=async phase=>{
+   let timezone
+   const readTimezone=async()=>{
+    if(!timezone){
+     const body=await read('https://ammachilabs.org/wp-json/',{kind:'json',phase})
+     try{timezone=JSON.parse(body)}catch{need(false,COMPANY,'native publication timezone declaration is invalid')}
+     need(timezone&&typeof timezone==='object'&&!Array.isArray(timezone),COMPANY,'native publication timezone declaration is missing')
+    }
+    return timezone
+   }
   const firstHtml=await read(CAREERS,{phase}),initial=archive(firstHtml,CAREERS),pages=new Map([[CAREERS,initial]]),pending=[...initial.pages]
   const seen=new Set([CAREERS])
   while(pending.length){const url=pending.shift();if(seen.has(url))continue;seen.add(url);need(pages.size<100,COMPANY,'unbounded public archive continuation');const page=archive(await read(url,{phase,allowedFinalUrls:url===CAREERS+'page/1/'?[url,CAREERS]:[url]}),url,initial.rootIsPageOne)
@@ -97,7 +123,7 @@ export async function runCurrentAmmachi(options,mapRecords){return publicRead({s
   need(/^\d+$/.test(total||'')&&/^\d+$/.test(pageCount||'')&&Number(pageCount)===Math.ceil(Number(total)/100)&&Number(pageCount)===1,COMPANY,'native API total/pagination metadata missing or unsupported')
   need(records.length===Number(total)&&records.length===archiveLinks.length&&new Set(records.map(r=>r.id)).size===records.length,COMPANY,'native total/cardinality and public archive inventory mismatch')
   for(const record of records)need(Number.isSafeInteger(record.id)&&record.id>0&&record.status==='publish'&&archiveLinks.includes(record.link),COMPANY,'native publish state, posting identity or archive membership conflict')
-  const details=[];for(const record of records)details.push(detail(await read(record.link,{phase}),record))
+   const details=[];for(const record of records)details.push(await detail(await read(record.link,{phase}),record,readTimezone))
   return{records,details,archivePages:[...pages.keys()].sort(),archiveLinks:archiveLinks.sort(),stableModels:records.map(apiModel),declaredApiTotal:Number(total)}
  }
  const first=await snapshot('initial'),closing=await snapshot('closing')
@@ -105,16 +131,27 @@ export async function runCurrentAmmachi(options,mapRecords){return publicRead({s
  const mapped=mapRecords(first.records),byId=new Map(first.details.map(d=>[d.nativePostId,d])),jobs=mapped.map(row=>{const d=byId.get(row.jobId);return{...row,source:SOURCE,link:row.sourceUrl,requisitionId:null,jobDescription:d.jobDescription,postingDate:d.postingDate,closingDate:null,sourceDetailComplete:true,fullNativeCriteriaAvailable:true,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,scrapedAt:verifiedAt,nativeRoleDescriptionSections:d.fields,nativeOriginalCriteriaText:d.originalCriteriaText,nativeLocationEvidence:{positionJobLocation:first.records.find(r=>String(r.id)===row.jobId).position_job_location,countryQualified:Boolean(row.country),reason:row.country?'explicit-native-role-country':'native-job-owned-country-unpublished'},nativeRoleIdentity:{wordPressPostId:row.jobId,formalRequisitionId:null,structuredIdentifierIsOrganizationDefault:true}}})
  for(const job of jobs){
   const d=byId.get(job.jobId),record=first.records.find(r=>String(r.id)===job.jobId)
+   job.nativePublicationEvidence=d.nativePublicationEvidence
+   job.sourcePostingDateIsExact=d.nativePublicationEvidence.gmtAgreement
   job.nativeLocationEvidence.apiCountry=job.country
   const unresolved=d.nativeWorkplaceAlternatives.some(p=>!p.countryQualified)||d.nativeCountries.length>1
   if(unresolved)job.country=null
   else{need(!job.country||!d.nativeCountries.length||d.nativeCountries[0]===job.country,COMPANY,'native API/detail country conflict');if(!job.country&&d.nativeCountries.length)job.country=d.nativeCountries[0]}
   Object.assign(job.nativeLocationEvidence,{positionJobLocationComponents:Object.fromEntries(['streetAddress','addressLocality','addressRegion','postalCode','addressCountry','remote'].map(key=>[key,record['position_job_location_'+key]??null])),countryQualified:Boolean(job.country),reason:unresolved?'native-workplace-alternatives-unresolved-or-conflicting':job.country?'explicit-native-job-owned-country':'native-job-owned-country-unpublished',detailJobOwnedCountries:d.nativeCountries,detailWorkplaceAlternatives:d.nativeWorkplaceAlternatives,countryGapReasons:d.nativeCountryGapReasons})
+  const inferred=ownWorkplaceCountry({detail:d,record,currentCountry:job.country})
+  if(inferred){
+   job.country=inferred.country;if(!job.location)job.location=inferred.workplaceLabel
+   job.sourceCountryEvidence=inferred
+   Object.assign(job.nativeLocationEvidence,{countryQualified:true,reason:inferred.kind,
+    nativeCountryFieldGapReasons:job.nativeLocationEvidence.countryGapReasons,countryGapReasons:[],workplaceCountryInference:inferred})
+  }
   job.nativeRoleIdentity.employerScopeQualified=d.employerScopeQualified;job.nativeEmployerName=d.nativeEmployerName;if(!d.employerScopeQualified)job.company=d.nativeEmployerName
  }
  const scopeGapRecords=jobs.filter(j=>!j.nativeRoleIdentity.employerScopeQualified),qualified=jobs.filter(j=>j.nativeRoleIdentity.employerScopeQualified)
  const evidence={status:'coverage-gap',surface:CAREERS,firstParty:publicPages.every(p=>p.status===200&&p.responseIdentity==='validated-public-response'),listingComplete:false,pagesFetched:publicPages.length,reportedTotal:null,indiaFacetCount:null,verifiedAt,reason:'full-public-native-archive-and-criteria-reconciled;native-role-work-countries-and-broader-company-scope-unknown'+(scopeGapRecords.length?';native-employer-outside-configured-lab-held-with-full-evidence':'')}
- await audit({verifiedAt,observations:jobs,scopeGapRecords,nativeArchivePagesEnumerated:first.archivePages.length,nativeApiTotal:first.declaredApiTotal,nativeApiAndArchiveCohortMatched:true,fullNativeRoleDetails:first.details,closingReconciled:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,unknownCountryRecords:jobs.filter(j=>!j.country).length,inventoryEvidence:evidence})
+ await audit({verifiedAt,observations:jobs,scopeGapRecords,nativeArchivePagesEnumerated:first.archivePages.length,nativeApiTotal:first.declaredApiTotal,nativeApiAndArchiveCohortMatched:true,fullNativeRoleDetails:first.details,closingReconciled:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,unknownCountryRecords:jobs.filter(j=>!j.country).length,
+  ownWorkplaceCountryResolvedRecords:jobs.filter(j=>j.sourceCountryEvidence?.kind==='own-role-workplace-with-primary-geography').length,
+  targetUnknownCountryRecords:qualified.filter(j=>!j.country).length,inventoryEvidence:evidence})
  const selected=attachInventoryEvidence(qualified.slice(0,cap),evidence)
  return attachSourceObservationEvidence(selected,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:jobs.length,observedVacancyCount:jobs.length,sourceScopeComplete:false})
 })}

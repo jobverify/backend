@@ -18,15 +18,16 @@ function replay(edit = (packet, body) => body) {
   } }
 }
 
-test('Ameyo current coherent Exotel deployment retains native roles without assigning unproven Ameyo employers', async () => {
+test('Ameyo coherent Exotel deployment recovers delegated native roles with accurate employer names', async () => {
   const jobs = await run(replay())
   const native = JSON.parse(text(captured.responses.find(packet => packet.url.endsWith('/widget/2176/openings/'))))
-  assert.equal(jobs.length, 0)
+  assert.equal(jobs.length, native.length)
+  assert.ok(jobs.every(job => job.company === 'Exotel Techcom Pvt Ltd'))
   assert.deepEqual(jobs.nativeCollectionEvidence.nativeOpeningInventory.fullRows, native)
   assert.ok(native.length > 30)
   assert.ok(native.every(row => row.company_name === 'Exotel Techcom Pvt Ltd'))
   assert.equal(jobs.nativeCollectionEvidence.closingFullNativeInventoryMatch, true)
-  assert.equal(jobs.nativeCollectionEvidence.failures.length, native.length)
+  assert.equal(jobs.nativeCollectionEvidence.failures.length, 0)
   assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 

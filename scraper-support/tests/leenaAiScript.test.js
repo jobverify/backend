@@ -169,7 +169,7 @@ test('Leena AI scraper keeps the verified first-party Explore Jobs surface expli
   assert.equal(leenaAi.CAREERS_URL, 'https://leena.ai/careers')
   assert.equal(leenaAi.OPEN_ROLES_TAB_URL, 'https://leena.ai/careers?tab=explore-jobs')
   assert.equal(leenaAi.OPEN_ROLES_SECTION_ID, 'open-roles-section')
-  assert.equal(leenaAi.VERIFIED_ON, '2026-07-19')
+  assert.equal(leenaAi.VERIFIED_ON, '2026-12-06')
   assert.equal(leenaAi.hasOfficialLeenaAiCareersSignals(officialCareersHtml), true)
   assert.equal(
     leenaAi.hasOfficialLeenaAiCareersSignals(

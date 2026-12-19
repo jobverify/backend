@@ -5,9 +5,12 @@ import {need,one,all,norm,scalarFields,constraints} from './currentFacts20261120
 const HOME='https://www.datafold.com/careers/',ORIGIN=new URL(HOME).origin,brand=/\bDatafold\b/i
 const pageTypes=new Set(['WebPage','AboutPage','Article']),employerKeys=new Set(['publisher','hiringOrganization','employer','company','parentOrganization']),applicationKeys=new Set(['applyurl','applicationurl','jobapplicationurl','applyuri','applicationuri','jobapplicationuri','applylink','applicationlink','joburl','detailurl'])
 const key=value=>value.replace(/[-_\s]/g,'').toLowerCase(),schemaType=value=>typeof value==='string'?value.replace(/^https?:\/\/schema\.org\//,''):value
-function identity(value,kind){
+const employerProfiles=new Set(['https://www.linkedin.com/company/datafold/','https://x.com/datafoldcom','https://github.com/datafold'])
+function identity(value,kind,{social=false}={}){
  need(typeof value==='string'&&value.trim()===value&&value.length>0,'Own structured publisher identity malformed')
- const url=new URL(value,HOME);need(!url.username&&!url.password&&!url.search,'Own structured publisher URL authority differs');url.hash=''
+ const url=new URL(value,HOME);need(!url.username&&!url.password&&!url.search,'Own structured publisher URL authority differs')
+ if(social&&employerProfiles.has(url.href))return
+ url.hash=''
  need(kind==='page'?url.href===HOME:url.origin===ORIGIN&&(url.pathname==='/'||url.href===HOME),'Own structured publisher/page identity differs')
 }
 export function qualifyOwnPublisher(d,html,at,carrier){
@@ -34,7 +37,7 @@ export function qualifyOwnPublisher(d,html,at,carrier){
   need(!types.includes('JobPosting'),'Additional own published role needs qualification')
   const page=relationship==='page'||types.some(type=>pageTypes.has(type)),employer=relationship==='employer'||types.includes('Organization'),website=types.includes('WebSite')
   if(page||employer||website){
-   for(const field of ['url','@id','sameAs'])if(value[field]!=null){const identities=Array.isArray(value[field])?value[field]:[value[field]];need(identities.length>0&&identities.length<=128,'Own publisher identity array malformed');identities.forEach(value=>identity(value,page?'page':'employer'))}
+   for(const field of ['url','@id','sameAs'])if(value[field]!=null){const identities=Array.isArray(value[field])?value[field]:[value[field]];need(identities.length>0&&identities.length<=128,'Own publisher identity array malformed');identities.forEach(identityValue=>identity(identityValue,page?'page':'employer',{social:!page&&employer&&field==='sameAs'}))}
    for(const field of ['name','legalName','alternateName'])if(value[field]!=null){const names=Array.isArray(value[field])?value[field]:[value[field]];need(names.length>0&&names.every(name=>typeof name==='string'&&(page||website?brand.test(name):norm(name)==='Datafold')),'Own structured publisher name differs')}
    constraints(scalarFields(value).filter(field=>!employer||!['country','countrycode','addresscountry'].includes(key(field.key))),[],{employer:'Datafold',observedAt:at,countryAlternatives:[]})
   }

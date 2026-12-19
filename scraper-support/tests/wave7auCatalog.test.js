@@ -193,14 +193,14 @@ test('Nucsoft local catalog captures the verified current openings cards and fir
   assert.equal(provider.openingsPageUrl, 'https://nucsoft.com/openings')
   assert.equal(provider.applicationFormUrl, 'https://nucsoft.com/application-form')
   assert.equal(provider.atsPlatform, 'first-party-careers-page-opening-links')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-carousel')
+  assert.equal(provider.paginationStrategy, 'current-carousel-and-all-client-paginated-native-openings')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+visible-opening-cards+opening-query-links',
+    'active-card-identities+native-description-sections+declared-application-navigation+scope-hold',
   )
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Flutter Developer/i)
-  assert.match(provider.verifiedSurfaceSummary, /DBA\/SQL Developer/i)
+  assert.equal(provider.verifiedOn, '2026-12-06')
+  assert.match(provider.verifiedSurfaceSummary, /PL\/SQL & ETL Developer/i)
+  assert.match(provider.verifiedSurfaceSummary, /Database Administrator/i)
   assert.match(provider.verifiedSurfaceSummary, /nucsoft\.com\/openings\?job=/i)
 
   assertCatalogMatchesBacklogRow({

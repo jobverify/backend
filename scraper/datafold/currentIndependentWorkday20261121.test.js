@@ -18,7 +18,6 @@ const source=await import(pathToFileURL(path.resolve('scraper/datafold/script.js
 const {default:metadata}=await import(pathToFileURL(path.resolve('scraper/datafold/catalog.js')))
 const {readInventoryEvidence}=await import(pathToFileURL(path.resolve('scraper-support/utils/inventoryEvidence.js')))
 const {assessSoftFailureAcquisition}=await import(pathToFileURL(path.resolve('scripts/softFailureAssessment20261113.mjs')))
-const {getScraperCatalog,createCatalogScraper}=await import(pathToFileURL(path.resolve('scraper-support/providers/index.js')))
 const HOME='https://www.datafold.com/careers/',BOARD='https://jobs.ashbyhq.com/datafold',FEED='https://api.ashbyhq.com/posting-api/job-board/datafold'
 const decode=r=>Buffer.from(r.bodyBase64,'base64').toString('utf8')
 const feed=JSON.parse(decode(fixture.responses.find(r=>r.requestedURL===FEED))),ROLE=feed.jobs[0].jobUrl,OTHER_ROLE=feed.jobs[1].jobUrl
@@ -51,8 +50,8 @@ const saved={fetch:globalThis.fetch,http:http.request,https:https.request}
 http.request=blocked;https.request=blocked;globalThis.fetch=blocked
 const cases=[]
 const add=(name,expected,change,options={})=>cases.push({name,expected,change,options})
-add('actual default factory baseline','complete',null)
-add('registered factory ordinary options baseline','complete',null,{registered:true,ordinary:true})
+add('explicit historical projection factory baseline','complete',null)
+add('historical projection ordinary options baseline','complete',null,{ordinary:true})
 for(const[name,old,replacement]of[
  ['actual own account','const ASHBY_ORG = "datafold"','const ASHBY_ORG = "different"'],
  ['actual own endpoint',"const ASHBY_GQL = 'https://jobs.ashbyhq.com/api/non-user-graphql'","const ASHBY_GQL = 'https://other.example/api/non-user-graphql'"],
@@ -206,9 +205,9 @@ add('native issuer coherent own sameAs','complete',model(ROLE,m=>{m.organization
 async function runCase(test){
  const counts=new Map(),calls=[],mutations=[],audits=[]
  const fetchImpl=async(url,init={})=>{url=String(url);assert.ok(allowed.has(url),'Only own/board/feed/full-role reads');assert.equal(init.method,'GET');assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit');const phase=counts.get(url)??0;counts.set(url,phase+1);assert.ok(phase<2,'No extra retries/re-reads');const original=fixture.responses.filter(r=>r.requestedURL===url)[phase];assert.ok(original,'Actual paired original response exists');const r={text:decode(original),status:original.status,finalURL:original.finalURL,headers:{...original.headers}},before=JSON.stringify(r);test.change?.(r,url,phase);if(JSON.stringify(r)!==before)mutations.push({url,phase,originalSHA256:original.sha256,changedSHA256:sha(Buffer.from(r.text)),status:r.status});calls.push({url,phase,status:r.status,bytes:Buffer.byteLength(r.text)});return Object.defineProperties(new Response(Buffer.from(r.text),{status:r.status,headers:r.headers}),{url:{value:r.finalURL},redirected:{value:false}})}
- const factory=test.options.registered?createCatalogScraper(getScraperCatalog().find(r=>r.source==='datafold')):source.createDatafoldScraper()
+ const factory=source.createDatafoldProjectionScraper()
  let result,error
- try{if(test.options.ordinary){globalThis.fetch=fetchImpl;try{result=await factory.run({})}finally{globalThis.fetch=blocked}}else result=await factory.run({fetchImpl,requestIntervalMs:0,now:fixture.capturedAt,...test.options.run,onAudit:a=>audits.push(a)})}catch(e){error=e}
+ try{if(test.options.ordinary){globalThis.fetch=fetchImpl;try{result=await factory.run({})}finally{globalThis.fetch=blocked}}else result=await factory.run({fetchImpl,requestIntervalMs:0,now:new Date().toISOString(),...test.options.run,onAudit:a=>audits.push(a)})}catch(e){error=e}
  if(test.change)assert.ok(mutations.length>0,'Probe reached and changed actual response')
  const evidence=result?readInventoryEvidence(result):null,assessment=result?assessSoftFailureAcquisition(metadata,result):null
  const actual=error?(error.nativeContradiction===true&&error.failureKind==='parser_or_contract_error'?'hold':error.nativeUnavailable?'unavailable':'error'):evidence?.status==='complete-inventory'&&result.length===0&&assessment?.zeroJobEvidence==='fetched-zero'?'complete':evidence?.status==='coverage-gap'?'gap':'other'

@@ -102,8 +102,13 @@ export async function runNativeInventory({ fetchImpl=fetch, signal, maxJobs, max
   // This server-rendered Keka surface puts scalar identity on active elements,
   // rather than in inline scripts. Hidden/template fallback content is excluded.
   const ids=document.nodes(node=>Object.hasOwn(node.attrs,'selectedjobid')).map(node=>node.attrs.selectedjobid)
-  const titles=document.nodes(node=>node.tag==='h1')
   const descriptions=document.nodes(node=>document.hasClass(node,'job-description-container'))
+   // Authored criteria can contain their own headings. Only headings outside
+   // the unique criteria container identify the vacancy; the full container
+   // still has to agree with the native description below.
+   const criteriaNodes=new Set(),pending=descriptions.length===1?[descriptions[0]]:[]
+   while(pending.length){const node=pending.pop();criteriaNodes.add(node);pending.push(...node.children.filter(child=>typeof child!=='string'))}
+   const titles=document.nodes(node=>node.tag==='h1'&&!criteriaNodes.has(node))
   if(!ids.length||ids.some(id=>! /^[1-9]\d*$/.test(id)||id!==job.jobId)||titles.length!==1||descriptions.length!==1
     ||text(document.text(titles[0]))!==text(native.title)||text(document.text(descriptions[0]))!==text(native.description)) fail(`detail identity or description disagreement for ${job.jobId}`)
   job.sourceNativeInventorySha256=hash(rawBody)

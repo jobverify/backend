@@ -20,8 +20,8 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Headout local catalog captures the verified first-party Greenhouse contract', async () => {
-  const { HEADOUT_CATALOG } = await loadCatalogModule()
+test('Headout preserves the historical Greenhouse catalog separately from the active Ashby catalog', async () => {
+  const { LEGACY_HEADOUT_CATALOG: HEADOUT_CATALOG, HEADOUT_CATALOG: current } = await loadCatalogModule()
   const headout = await loadScriptModule()
 
   assert.equal(HEADOUT_CATALOG.source, 'headout')
@@ -52,6 +52,13 @@ test('Headout local catalog captures the verified first-party Greenhouse contrac
 
   assert.equal(headout.PROVIDER_METADATA.source, HEADOUT_CATALOG.source)
   assert.equal(headout.CAREERS_URL, HEADOUT_CATALOG.companyCareerPage)
+  assert.equal(current.atsPlatform, 'ashby')
+  assert.equal(current.verifiedOn, null)
+  assert.equal(current.verifiedPublicJobCount, null)
+  assert.equal(current.verifiedIndiaJobCount, null)
+  assert.equal(current.requiresRuntimeVerification, true)
+  for (const field of ['runtimeVerified', 'sourceScopeComplete', 'sourceListingComplete', 'lifecycleCleanupAllowed']) assert.equal(current[field], false, field)
+  assert.equal(current.legacyRecruitmentVerification.verifiedOn, HEADOUT_CATALOG.verifiedOn)
 })
 
 test('Headout exact-name backlog rows resolve directly from local provider metadata', async () => {
@@ -73,7 +80,7 @@ test('Headout exact-name backlog rows resolve directly from local provider metad
   )
 })
 
-test('getScraperCatalog includes Headout as a verified Greenhouse provider', () => {
+test('getScraperCatalog includes Headout as the current Ashby provider with scope holds', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'headout')
 
   assert.ok(provider)
@@ -81,7 +88,7 @@ test('getScraperCatalog includes Headout as a verified Greenhouse provider', () 
   assert.equal(provider.companyName, 'Headout')
   assert.equal(provider.companyCareerPage, 'https://www.headout.com/careers/')
   assert.equal(provider.companyDomain, 'headout.com')
-  assert.equal(provider.atsPlatform, 'greenhouse')
+  assert.equal(provider.atsPlatform, 'ashby')
   assert.match(provider.modulePath, /headout[\\/]script\.js$/i)
 })
 
@@ -91,6 +98,6 @@ test('buildScrapers exposes a runnable Headout scraper without changing the runn
   assert.ok(scraper)
   assert.equal(typeof scraper.run, 'function')
   assert.equal(scraper.provider.source, 'headout')
-  assert.equal(scraper.provider.atsPlatform, 'greenhouse')
+  assert.equal(scraper.provider.atsPlatform, 'ashby')
   assert.match(scraper.dryRunFile, /headout[\\/]jobs\.json$/i)
 })
