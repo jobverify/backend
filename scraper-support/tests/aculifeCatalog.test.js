@@ -24,7 +24,7 @@ test('Aculife provider metadata captures the verified first-party discovery-only
   assert.equal(provider.source, 'aculife')
   assert.equal(provider.companyName, 'Aculife')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.companyCareerPage, 'https://www.aculife.co.in/resource/career.aspx')
+  assert.equal(provider.companyCareerPage, 'https://aculife.co.in/resource/career.aspx')
   assert.equal(provider.atsPlatform, 'official-company-site-discovery-only')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.paginationStrategy, 'first-party-homepage-and-general-application-form')
@@ -69,7 +69,7 @@ test('buildScrapers and company coverage resolve Aculife from the shared catalog
   assert.ok(provider)
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Aculife')
-  assert.equal(provider.companyCareerPage, 'https://www.aculife.co.in/resource/career.aspx')
+  assert.equal(provider.companyCareerPage, 'https://aculife.co.in/resource/career.aspx')
   assert.match(scraper.dryRunFile, /aculife[\\/]jobs\.json$/i)
 
   const report = generateCompanyCoverageReport({

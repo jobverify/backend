@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { readNativeDocument, extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readLiteralModel } from '../../scraper-support/native-sources/literalModel.js'
 
 export const currentEpamProgram = JSON.parse(readFileSync(new URL('./reviewedProgram20261119.json', import.meta.url)))
 const currentEpamPrograms = [
   { ...currentEpamProgram, buildId: 'q-LgJCy1q4KoyYNU4SRgM' },
   JSON.parse(readFileSync(new URL('./reviewedProgram20261129.json', import.meta.url))),
+  JSON.parse(readFileSync(new URL('./reviewedProgram20261218.json', import.meta.url))),
 ]
 const sha = value => createHash('sha256').update(value).digest('hex')
 const canonical = value => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
@@ -157,7 +158,13 @@ export function inspectCurrentEpamContext({ html, sourceUrl, nativeRecord }) {
       requireProgram(!node.inert && currentEpamProgram.criterionNodePatterns[node.tag]
         ?.some(pattern => canonical(pattern) === canonical(normalizedAttrs(node))), 'native-role-original-criteria-markup-changed')
     }
-    requireProgram(doc.text(criteria[0]) === nativeRecord.text.replace(/\s+/g, ' ').trim(),
+    // December18 places its authored benefits accordion inside the description
+    // container. Compare every word with the native model; benefits/disclaimer
+    // qualification remains separately held by parseCurrentRole.
+    const expectedCriteria = currentEpamProgram.criteriaIncludesBenefits === true
+      ? [nativeRecord.text, 'We offer/Benefits', ...(nativeRecord.benefits ?? []).map(row => extractActiveDescription(row.content))].join(' ')
+      : nativeRecord.text
+    requireProgram(doc.text(criteria[0]) === expectedCriteria.replace(/\s+/g, ' ').trim(),
       'native-role-rendered-original-criteria-disagree')
   } catch (error) { criteriaMarkupQualified = false; criteriaFailure = error.message }
   const bodies = doc.nodes(node => node.tag === 'body')

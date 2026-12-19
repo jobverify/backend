@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { HEX_CATALOG } from './catalog.js'
 import {hasCurrentHexPublisher} from './currentNative.js'
 import {runCurrentHex} from './currentPublished20261120.js'
+import {runCompleteHexInventory} from './currentCompleteInventory20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -89,11 +90,13 @@ export const hasCompleteUsOnlyInventory = (html = '') => {
     && cards.every((card) => card.title && isExplicitlyUsOnlyLocation(card.location))
 }
 
-export const createHexScraper = () => ({
+export const createHexProjectionScraper = () => ({
   async run(options = {}) {
     return runCurrentHex(options)
   },
 })
+
+export const createHexScraper = () => ({run:options=>runCompleteHexInventory(options)})
 
 export const run = async (options = {}) => createHexScraper().run(options)
 

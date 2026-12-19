@@ -143,5 +143,24 @@
     "show_job_summary": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
     "company_url": "bfedd1e24d3108380df904ccc2433f4d7b12ff72ab478903455402cb66811deb",
     "logo_path": "6976acae553dfa5c1026982cfd4cd601b9f8dc653d72f40e9ceac89dd8ae4090"
+  },
+  "corporateWidgetProgramReleases": [
+    {
+      "reviewedAt": "2026-12-07",
+      "sha256": "e5a17b66c93df0d6e07a94e8acad6072cb6f56fb5ae56ed4aeb9cd4c7f875bc9",
+      "assetOverrides": {
+        "https://jobsapi.ceipal.com/APISource/v2/js/app.min.js": "a9a08fb2964a6c739e15c4cb6f906491ad8713151c833b9b225b14f88e15a790"
+      },
+      "review": "The complete widget differs only in three reviewed iframe-sizing regions. The paired complete native app differs only in its changeIframeHeight function. All executable AST nodes outside those complete regions, including request/data-handling contracts, are unchanged. Bind both exact whole hashes to this coherent native-view asset identity; retain every primary pin. Corporate UI and company completeness remain unqualified."
+    }
+  ],
+  "commonDetailHashAlternatives": {
+    "form_fields": [
+      {
+        "reviewedAt": "2026-12-07",
+        "sha256": "7a1ca35fc3b5681461359f048ca6b265d83a33dcea17608b225e00b3a0748baf",
+        "review": "Exact complete original form model. Only two options were appended to the optional referred_by Source dropdown:49 Indeed Organic Jobs and50 Indeed Unknown Product Source. Every other form value and required flag is unchanged. Form rendering/request logic is identical in both reviewed programs. Country, criteria, selected role, application acceptance and company completeness are not inferred from these applicant options."
+      }
+    ]
   }
 }

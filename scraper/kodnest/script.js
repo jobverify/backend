@@ -1,6 +1,8 @@
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
 import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 import { readCurrentEmployerRoute } from './currentEmployerRoute.js'
+import { captureCurrentOptions, need } from './currentRead20261219.js'
+import { runCurrentKodNest } from './currentNative20261219.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -214,7 +216,7 @@ const readPublicCareers = async ({ config, bundleAssetPath, fetchPage, fetchText
   throw new Error('KodNest careers feed exceeded the verified pagination limit')
 }
 
-export const createKodNestScraper = ({ now = () => new Date().toISOString(), pageSize = 100, maxPages = 25 } = {}) => ({
+export const createLegacyKodNestScraper = ({ now = () => new Date().toISOString(), pageSize = 100, maxPages = 25 } = {}) => ({
   async run(options = {}) {
     const caller = options.signal
     caller?.throwIfAborted()
@@ -285,6 +287,18 @@ export const createKodNestScraper = ({ now = () => new Date().toISOString(), pag
 
     return []
     } finally { clearTimeout(timer); caller?.throwIfAborted() }
+  },
+})
+
+export const createKodNestScraper = (defaults = {}) => ({
+  async run(passed = {}) {
+    const context = captureCurrentOptions(defaults, passed)
+    const { options } = context
+    if (options.fetchPage !== undefined) {
+      need(typeof options.fetchPage === 'function' && options.fetchImpl === undefined, 'explicit legacy page callback requires an unmixed transport')
+      return createLegacyKodNestScraper({ now: options.now, pageSize: options.pageSize, maxPages: options.maxPages }).run(options)
+    }
+    return runCurrentKodNest(context)
   },
 })
 

@@ -2,6 +2,9 @@ import {createHash} from 'node:crypto'
 import {activeHead,activeIframeSources,activeScripts,extractActiveDescription,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {extractKulaNativeJobs,resolveKulaJobDescriptions} from '../../scraper-support/utils/kulaFlight.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
+import {corporateRoleDeclarations,reviewCashfreeNavigation,reviewCashfreeSales,readCashfreeLinkedRole,qualifyCashfreeRenderer,CASHFREE_SALES,CASHFREE_CORPORATE_ANIMATION,CASHFREE_CORPORATE_ANIMATION_SHA256} from './configuredScope20261206.js'
 
 export const CASHFREE_CAREERS='https://www.cashfree.com/careers/'
 export const CASHFREE_BOARD='https://careers.kula.ai/cashfree?jobs=true'
@@ -12,24 +15,26 @@ const canonical=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='ob
 const corporate=html=>{
  const document=readNativeDocument(html)
  const head=activeHead(html),links=document.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical')
- // The current publisher replaced its iframe with this complete, reviewed
- // shadow-root program. Do not execute it or accept a matching URL substring.
+ // The publisher uses this complete, reviewed shadow-root program and may
+ // also embed the same account board. Do not execute the program or accept a
+ // matching URL substring, a foreign frame, or duplicate frame declarations.
  // Its generated links delegate to the same Cashfree Kula account; its stale
  // role set is reconciled separately rather than treated as native vacancies.
  if(head.titles.length===1&&head.titles[0]==='Careers'){
-  check(links.length===1&&links[0].attrs.href==='https://www.cashfree.com/careers','official careers canonical identity changed')
+  check(links.length===1&&['https://www.cashfree.com/careers',CASHFREE_CAREERS].includes(links[0].attrs.href),'official careers canonical identity changed')
   check(document.nodes(node=>node.attrs.id==='cfj').length===1
    &&document.nodes(node=>node.tag==='img'&&node.attrs.alt==='Cashfree').length>0,'current visible corporate Kula delegation host missing')
-  const programs=activeScripts(html).filter(raw=>/careers\.kula\.ai/.test(raw))
+  const programs=activeScripts(html).filter(raw=>/careers\.kula\.ai/.test(raw)),frames=activeIframeSources(html)
   check(programs.length===1&&createHash('sha256').update(programs[0]).digest('hex')==='4ce78acddedd92f93decede0ba7f6589cdce68648573c6481f16a39c4b739e1e'
-   &&activeIframeSources(html).length===0,'unreviewed current corporate Kula handoff contract')
-  return [...programs[0].matchAll(/^\s*\[(\d+), \d+, '/gm)].map(match=>Number(match[1]))
+   &&frames.length<=1&&frames.every(url=>url===CASHFREE_BOARD),'unreviewed current corporate Kula handoff contract')
+  const roles=corporateRoleDeclarations(programs[0])
+  return{roles,ids:roles.map(row=>row.id),navigation:reviewCashfreeNavigation(html,CASHFREE_CAREERS,roles.map(row=>row.url))}
  }
  check(activeHead(html).titles.some(title=>/Career/i.test(title)&&/Cashfree Payments/.test(title)),'official careers employer identity changed')
  check(links.length===1&&links[0].attrs.href===CASHFREE_CAREERS,'official careers canonical identity changed')
  const frames=activeIframeSources(html)
  check(frames.filter(url=>url===CASHFREE_BOARD).length===1&&frames.filter(url=>/careers\.kula\.ai/.test(url)).every(url=>url===CASHFREE_BOARD),'current official Cashfree-to-Kula handoff is missing')
- return null
+ return{roles:[],ids:null,navigation:reviewCashfreeNavigation(html,CASHFREE_CAREERS)}
 }
 const rowsValid=rows=>{
  check(Array.isArray(rows)&&rows.length<=5000,'native inventory shape or size invalid')
@@ -52,7 +57,7 @@ const board=html=>{
   check(!urls.has(id)||urls.get(id)===url,'native same-posting public URLs conflict');urls.set(id,url)
  }
  check(urls.size===rows.length&&rows.every(row=>urls.has(row.id)),'native public role links and rendered account inventory do not reconcile')
- return{rows,urls}
+ return{rows,urls,navigation:reviewCashfreeNavigation(html,CASHFREE_BOARD,[...urls.values()])}
 }
 const model=row=>canonical({id:row.id,account_id:row.account_id,title:row.title,listed:row.listed,kind:row.kind,is_confidential:row.is_confidential,on_career_page:row.on_career_page,
  launch_at:row.launch_at,end_at:row.end_at,ats_job:row.ats_job})
@@ -79,7 +84,7 @@ const detail=(row,url)=>{
   experienceRequired:null,minimumQualification:null,preferredQualification:null,requiredSkills:[],postingDate:row.launch_at||null,closingDate:row.end_at||null,
   jobDescription:description,sourceDescription:description,sourceNativeDescriptionHTML:value.job_description,sourceNativeAccountId:row.account_id,
   sourceNativeRecord:structuredClone(row),sourceCountryEvidence:country?'Explicit native same-ID worksite country_code and country agree.':null,
-  sourceDetailComplete:true,sourceListingComplete:false,sourceCompanyWideScopeComplete:false}
+  sourceDetailComplete:true,sourceDetailStatus:'complete',sourceNativeCountry:country,sourceCountryInferred:false,sourceListingComplete:false,sourceCompanyWideScopeComplete:false}
 }
 
 export async function runCurrentCashfree(options={}){
@@ -88,16 +93,27 @@ export async function runCurrentCashfree(options={}){
  check(options.maxJobs==null||Number.isSafeInteger(options.maxJobs)&&options.maxJobs>=0,'invalid result cap')
  const wait=value=>new Promise((resolve,reject)=>{let done=false;const finish=(fn,result)=>{if(done)return;done=true;signal.removeEventListener('abort',abort);fn(result)},abort=()=>finish(reject,signal.reason);signal.addEventListener('abort',abort,{once:true});Promise.resolve(value).then(value=>finish(resolve,value),error=>finish(reject,error));if(signal.aborted)abort()})
  let requests=0
- const read=async(url,json=false)=>{
+ const receipts=[]
+ const readPage=async(url,{json=false,allowMissing=false}={})=>{
+  url=new URL(url).href
   signal.throwIfAborted();requests++
   const page=await wait(Promise.resolve().then(async()=>{
    if(options.fetchPage)return options.fetchPage(url,{signal})
-   const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(25000)]),response=await fetch(url,{signal:requestSignal,redirect:'manual',headers:{'User-Agent':'Mozilla/5.0',Accept:json?'application/json':'text/html'}})
-   const html=await response.text();requestSignal.throwIfAborted();return{status:response.status,url:response.url,html}
+   const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(25000)]),response=await(options.fetchImpl??options.fetch??fetch)(url,{method:'GET',signal:requestSignal,redirect:'manual',credentials:'omit',headers:{'User-Agent':'Mozilla/5.0',Accept:json?'application/json':url.endsWith('.js')?'text/javascript':'text/html'}})
+   const html=await response.text();requestSignal.throwIfAborted();return{status:response.status,url:response.url,headers:response.headers,html}
   }))
-  signal.throwIfAborted();check(page?.status===200&&(!page.url||page.url===url),'HTTP status or native endpoint identity changed at '+url)
+  signal.throwIfAborted()
+  check(page&&Number.isSafeInteger(page.status),'Invalid public response status')
+  const response={status:page.status,url:page.url??url,headers:new Headers(page.headers??{})}
+  const bodyChallenge=/<title>\s*(?:Just a moment|Access Denied|Attention Required)|\/sitecaptcha\.html/i.test((page.html??'')+' '+(response.headers.get('location')??''))
+  if(bodyChallenge)throw Object.assign(Error('Cashfree public access challenge at '+url),{httpStatus:page.status,status:page.status,requestedUrl:url,responseUrl:response.url,accessChallenge:true,abortRetries:true,failureKind:'blocked_or_access_denied',sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+  if(!(allowMissing&&page.status===404&&response.url===url&&!isHttpAccessChallenge(response)))await requireNativeHttpResponse(response,url,{context:'Cashfree native read',signal,callerSignal:options.signal??null})
   check(typeof page.html==='string'&&Buffer.byteLength(page.html)<=10000000,'invalid or oversized public response')
-  if(!json)return page.html
+  receipts.push({url,status:page.status,sha256:createHash('sha256').update(page.html).digest('hex'),observedAt:new Date().toISOString()})
+  return{...page,url:response.url}
+ }
+ const read=async(url,json=false)=>{
+  const page=await readPage(url,{json});if(!json)return page.html
   let payload;try{payload=JSON.parse(page.html)}catch{throw Error('Cashfree native Kula: invalid public JSON')};return payload
  }
  const apiURL=page=>'https://careers.kula.ai/api/internal/ats_job_posts?accountName=cashfree&page='+page+'&type=ats_job_post.index&items=99'
@@ -113,7 +129,18 @@ export async function runCurrentCashfree(options={}){
   }
   rowsValid(rows);check(rows.length===meta.count,'native complete inventory count mismatch');return{rows,total:meta.count,pages:meta.pages}
  }
- const corporateDeclaredRoleIds=corporate(await read(CASHFREE_CAREERS))
+ // The publisher moved its visual careers animations to this declared asset.
+ // Its reviewed bytes change presentation only; the separately pinned Kula
+ // delegation remains the authority for recruiting navigation and role models.
+ const readCorporate=async()=>{
+  const html=await read(CASHFREE_CAREERS)
+  const parsed=corporate(html)
+  const declared=readNativeDocument(html).nodes(node=>node.tag==='script'&&node.attrs.src===CASHFREE_CORPORATE_ANIMATION)
+  check(declared.length<=1,'duplicate corporate animation declaration')
+  if(declared.length)check(createHash('sha256').update(await read(CASHFREE_CORPORATE_ANIMATION)).digest('hex')===CASHFREE_CORPORATE_ANIMATION_SHA256,'corporate animation bytes changed')
+  return parsed
+ }
+ const openingCorporate=await readCorporate(),corporateDeclaredRoleIds=openingCorporate.ids
  const openingBoard=board(await read(CASHFREE_BOARD)),opening=await inventory(),nativeByID=new Map(openingBoard.rows.map(row=>[row.id,row]))
  check(opening.rows.length===openingBoard.rows.length&&opening.rows.every(row=>nativeByID.has(row.id)),'rendered and API complete inventory identities differ')
  const failures=[],observedDetails=[],candidates=new Map()
@@ -123,7 +150,37 @@ export async function runCurrentCashfree(options={}){
   check(model(row)===model(nativeByID.get(row.id)),'native rendered and API role criteria or publication model conflict')
   candidates.set(row.id,job)
  }catch(error){failures.push({stage:'native-detail',nativeJobId:String(row.id),message:error.message})}}
- const closing=await inventory(),closingBoard=board(await read(CASHFREE_BOARD)),closingCorporateIds=corporate(await read(CASHFREE_CAREERS))
+ const corporateOnly=openingCorporate.roles.filter(row=>!nativeByID.has(row.id)),linkedOpening=new Map(),corporateExclusions=[]
+ const rendererProofs=new Map()
+ let rendererEvidence=null,salesEvidence=null
+ const qualifyLinkedRenderer=async linked=>{
+  if(linked.renderer&&!rendererProofs.has(linked.renderer)){
+   const proof=qualifyCashfreeRenderer(await read(linked.renderer),linked.renderer)
+   rendererProofs.set(linked.renderer,proof)
+   rendererEvidence??=proof
+  }
+ }
+ const retainFailure=(stage,role,error)=>{
+  if(error.failureKind==='blocked_or_access_denied'||error.accessChallenge||[401,403,429].includes(error.httpStatus??error.status)||signal.aborted)throw error
+  failures.push({stage,nativeJobId:String(role?.id??''),message:error.message})
+ }
+ for(const role of corporateOnly){try{
+  const linked=readCashfreeLinkedRole(await readPage(role.url,{allowMissing:true}),role)
+  await qualifyLinkedRenderer(linked)
+  linkedOpening.set(role.id,linked)
+ }catch(error){retainFailure('corporate-linked-role',role,error)}}
+ if(openingCorporate.navigation.includes(CASHFREE_SALES)){try{salesEvidence=reviewCashfreeSales(await read(CASHFREE_SALES))}catch(error){retainFailure('corporate-sales-navigation',null,error)}}
+ for(const role of corporateOnly){if(!linkedOpening.has(role.id))continue;try{
+  const linked=readCashfreeLinkedRole(await readPage(role.url,{allowMissing:true}),role),openingLinked=linkedOpening.get(role.id)
+  await qualifyLinkedRenderer(linked)
+  check(canonical(linked)===canonical(openingLinked),'corporate-linked publication/criteria changed at closing')
+  const{model:_model,renderer:_renderer,...exclusion}=linked
+  corporateExclusions.push({...exclusion,openingClosingMatch:true})
+ }catch(error){retainFailure('corporate-closing-role',role,error)}}
+ // Final authoritative membership follows every selected linked-role closing
+ // read. The corporate list may retain stale links, but each absent ID must
+ // have its own stable, current exclusion proof before scope is complete.
+ const closingCorporate=await readCorporate(),closingCorporateIds=closingCorporate.ids,closingBoard=board(await read(CASHFREE_BOARD)),closing=await inventory()
  const closingByID=new Map(closing.rows.map(row=>[row.id,row])),closingNativeByID=new Map(closingBoard.rows.map(row=>[row.id,row]))
  const models=rows=>canonical([...rows].sort((a,b)=>a.id-b.id).map(row=>({id:row.id,model:model(row)})))
  const stable=models(opening.rows)===models(closing.rows)&&models(openingBoard.rows)===models(closingBoard.rows)
@@ -139,17 +196,22 @@ export async function runCurrentCashfree(options={}){
  const ids=values=>canonical([...values].sort((a,b)=>a-b))
  const corporateNativeMembershipMatches=corporateDeclaredRoleIds==null&&closingCorporateIds==null
   ||corporateDeclaredRoleIds!=null&&closingCorporateIds!=null&&ids(corporateDeclaredRoleIds)===ids(closingCorporateIds)&&ids(corporateDeclaredRoleIds)===ids(opening.rows.map(row=>row.id))
- const complete=stable&&corporateNativeMembershipMatches&&!failures.length&&!unknown.length&&jobs.length===allJobs.length
+ const corporateDeclaredInventoryReconciled=canonical(openingCorporate)===canonical(closingCorporate)&&corporateOnly.length===corporateExclusions.length
+  &&(!openingCorporate.navigation.includes(CASHFREE_SALES)||salesEvidence?.inventory===false)
+ const complete=stable&&corporateDeclaredInventoryReconciled&&!failures.length&&!unknown.length&&jobs.length===allJobs.length
  const summary=pass=>({reportedTotal:pass.total,uniqueRoleIds:pass.rows.map(row=>String(row.id)),pages:pass.pages})
  const audit={source:'cashfreepayments',observedListingCount:opening.total,observedIndiaListingCount:observedDetails.filter(job=>job.country==='India').length,
   candidateDetails:opening.total,extractedDetailJobs:jobs.length,unknownCountryListingCount:unknown.length,nonIndiaListingCount:exclusions.length,
   opening:summary(opening),closing:summary(closing),closingInventoryMatches:stable,listingPaginationComplete:true,sourceScopeComplete:complete,
-  sourceDeclaredBoardScopeComplete:complete,sourceCompanyWideScopeComplete:false,corporateDeclaredRoleIds,corporateNativeMembershipMatches,failures,exclusions,observedDetails,jobs:jobs.map(job=>({id:job.jobId}))}
- for(const job of jobs)Object.assign(job,{scrapedAt:new Date().toISOString(),sourceListingComplete:complete,sourceDeclaredBoardScopeComplete:complete})
+  sourceDeclaredBoardScopeComplete:complete,sourceCompanyWideScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,corporateDeclaredRoleIds,corporateNativeMembershipMatches,
+  corporateDeclaredInventoryReconciled,corporateExclusions,rendererEvidence,rendererProofs:[...rendererProofs.values()],salesEvidence,closingInventoryAfterLinkedRoles:true,retainedResponses:receipts,
+  failures,exclusions,observedDetails,jobs:jobs.map(job=>({id:job.jobId}))}
+ for(const job of jobs)Object.assign(job,{scrapedAt:new Date().toISOString(),sourceListingComplete:complete,sourceScopeComplete:complete,sourceDeclaredBoardScopeComplete:complete,lifecycleCleanupAllowed:complete,nativeRoleClosingReconciled:true})
  if(jobs.length)jobs[0].nativeCollectionEvidence={...audit,observedDetails:observedDetails.map(job=>({id:job.jobId,country:job.country,sourceUrl:job.sourceUrl}))}
+ Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
  attachInventoryEvidence(jobs,{firstParty:true,surface:CASHFREE_BOARD,status:complete?(opening.total?'complete-inventory':'verified-empty'):'coverage-gap',listingComplete:complete,
   reportedTotal:opening.total,indiaFacetCount:unknown.length?null:allJobs.length,pagesFetched:requests,verifiedAt:new Date().toISOString(),
-  reason:`Declared current official Cashfree Kula account1291; full public API pages and same-ID rendered native descriptions/flags/offices/URLs; closing full models match=${stable}; native failures=${failures.length}; country gaps=${unknown.length}; company-wide scope remains unknown`})
+  lifecycleCleanupAllowed:complete,reason:`Configured Cashfree corporate/Kula public inventory; full API pages and same-ID rendered criteria/flags/countries/URLs; final native models match=${stable}; corporate-only linked roles reconciled=${corporateDeclaredInventoryReconciled}; failures=${failures.length}; country gaps=${unknown.length}`})
  if(options.onAudit)await wait(Promise.resolve().then(()=>options.onAudit(audit)))
  signal.throwIfAborted();return jobs
 }

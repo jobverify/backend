@@ -10,6 +10,11 @@ const PARTS='basic,organisational,descriprion,workflow,skill,qualification,certi
 const proof=(v,m)=>{if(!v)throw Object.assign(Error('Landmark PeopleStrong: '+m),{code:'LANDMARK_NATIVE_UNVERIFIED'})}
 const norm=v=>v==null?null:String(v).replace(/\s+/g,' ').trim()||null
 const sha=v=>createHash('sha256').update(v).digest('hex')
+// December19 moves the anonymous service into main and switches the bundler's
+// literals/chunk names. The four native request methods have the same parsed
+// syntax as Nov19 after parameter renaming and plain-string normalization.
+// This is one exact reviewed complete pair; unknown programs remain held.
+const bundledClient={main:'main-3KYWIY4D.js',mainSHA:'0c6a4763a23ca80a681dd53684001bd598c4372dec83ddfa6fa3c83bf941ed68',jobModule:'./chunk-BlAAqLda.js',detailSHA:'b923ce3fdbad241124ac85f6d054e0efb394c5328baa99d0e759e7c52694b46d'}
 // This complete deployment factors the existing45-row paginator into ay=45.
 // Bind all three programs; matching endpoint snippets alone cannot admit it.
 const factoredPageSizeProfiles=[
@@ -61,6 +66,14 @@ export function mapPeopleStrongRole(listing,detail,org,{now=new Date().toISOStri
 async function verifyClient(read){
  const shell=await read(PEOPLESTRONG_ORIGIN+'/home',{allowAppShell404:true});proof(/<app-root\b/i.test(shell),'Current native app shell missing')
  const mains=readNativeDocument(shell).nodes(node=>node.tag==='script'&&/^main-[A-Z0-9]+\.js$/.test(node.attrs.src??''));proof(mains.length===1&&mains[0].attrs.type==='module'&&Object.keys(mains[0].attrs).every(key=>['src','type'].includes(key)),'Current public native main declaration changed');const main=mains[0].attrs.src,js=await read(PEOPLESTRONG_ORIGIN+'/'+main)
+ if(main===bundledClient.main){
+  proof(sha(js)===bundledClient.mainSHA,'Current bundled anonymous client deployment changed')
+  const lazy=await read(new URL(bundledClient.jobModule,PEOPLESTRONG_ORIGIN+'/'+main).href)
+  proof(sha(lazy)===bundledClient.detailSHA,'Current bundled detail client deployment changed')
+  const layout=await read(BASE+'layout?isPreview=false'),info=response(await read(BASE+'urlinfo'))
+  proof(/Landmark Group/i.test(layout)&&info.url==='careers-landmarkgroupindia.peoplestrong.com','Current delegated employer identity mismatch')
+  return{main,jobModule:bundledClient.jobModule,layoutIdentity:true,mainSHA:sha(js),serviceUrl:PEOPLESTRONG_ORIGIN+'/'+main,serviceSHA:sha(js),detailSHA:sha(lazy)}
+ }
  const jobModule=js.match(/path:"job",loadChildren:\(\)=>import\("(\.\/chunk-[A-Z0-9]+\.js)"\)/)?.[1];proof(jobModule,'Current job module not advertised')
  const imports=[...new Set([...js.matchAll(/from\s*["'](\.\/chunk-[A-Z0-9]+\.js)["']/g)].map(x=>x[1]))];let service=null,serviceUrl=null
  for(const file of imports){const url=new URL(file,PEOPLESTRONG_ORIGIN+'/'+main).href,text=await read(url);if(text.includes('getjoblist(')&&text.includes('jobs/v1?offset=')){service=text;serviceUrl=url;break}}

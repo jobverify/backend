@@ -170,7 +170,7 @@ test('run follows the official handoff, loads remote listings, and decorates sha
   const requestedTexts = []
   const requestedPosts = []
 
-  const jobs = await teachForIndia.createTeachForIndiaScraper().run({
+  const jobs = await teachForIndia.createLegacyTeachForIndiaScraper().run({
     fetchText: async (url) => {
       requestedTexts.push(url)
       if (url === teachForIndia.WORK_WITH_US_URL) return landingHtml
@@ -203,7 +203,7 @@ test('run follows the official handoff, loads remote listings, and decorates sha
 test('run returns zero jobs cleanly when the verified Teach For India board is public but empty', async () => {
   const teachForIndia = await loadTeachForIndiaModule()
 
-  const jobs = await teachForIndia.createTeachForIndiaScraper().run({
+  const jobs = await teachForIndia.createLegacyTeachForIndiaScraper().run({
     fetchText: async (url) => {
       if (url === teachForIndia.WORK_WITH_US_URL) return landingHtml
       if (url === teachForIndia.CAREERS_URL) return noOpeningsHtml

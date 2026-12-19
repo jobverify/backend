@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto'
 import {runMyKaarmaNative} from './nativeReader20261107.js'
 import {qualifyProgram} from './nativeClientProfile20261107.js'
 import {E,listing,mergeListings} from './nativeContract20261107.js'
-import {readInventoryEvidence,sourceLifecycleCleanupForbidden} from '../../scraper-support/utils/inventoryEvidence.js'
+import {readInventoryEvidence,sourceLifecycleCleanupForbidden,isFreshCompleteInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {assessSoftFailureAcquisition} from '../../scripts/softFailureAssessment20261113.mjs'
 
 const capture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/deployment-20261118/current-originals.json.gz',import.meta.url))))
@@ -41,17 +41,19 @@ test('MyKaarma November 18 exact original declarations retain the complete nativ
  assert.ok(india.some(group=>group.identity.id==='5aeede94-9f77-4171-8c6f-fe5cca03c9cc'))
 })
 
-test('MyKaarma November 18 originals retain seven full India role and application pairs with cleanup held',async()=>{
+test('MyKaarma November 18 fixture census qualifies seven full India role and application pairs',async()=>{
  const{jobs,reads}=await replay(),proof=readInventoryEvidence(jobs)
  assert.equal(jobs.length,7);assert.equal(reads.length,34)
  assert.ok(jobs.every(job=>job.country==='India'&&job.sourceDetailComplete&&job.nativeRoleClosingReconciled
   &&job.nativeApplicationRecord.jobPost.uuid===job.jobId&&job.nativeClosingRecord.jobPost.uuid===job.jobId
-  &&job.jobDescription.length>3000&&job.lifecycleCleanupAllowed===false))
+  &&job.jobDescription.length>3000&&job.lifecycleCleanupAllowed===true))
  assert.equal(jobs.nativeCollectionEvidence.observedNativeLocationRows,22)
  assert.equal(jobs.nativeCollectionEvidence.observedNativeUniqueVacancies,16)
- assert.equal(proof.listingComplete,false);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(proof.listingComplete,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
  const assessment=assessSoftFailureAcquisition({source:'mykaarma',companyName:'MyKaarma'},jobs)
  assert.equal(assessment.indiaJobs,7);assert.equal(assessment.eligibleJobs,4)
+ // Complete archived content is not a fresh current observation.
+ assert.equal(isFreshCompleteInventoryEvidence(proof,{now:new Date('2026-12-06T00:00:00Z')}),false)
  assert.equal(assessment.runnerOutcome.rawRecords,16);assert.equal(assessment.runnerOutcome.partial,true)
  assert.equal(assessment.cleanupOptions.replaceExisting,false)
 })

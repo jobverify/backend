@@ -22,6 +22,9 @@ const REVIEWED_POST_CLIENTS=new Map([
  // Whole lexical AST review: only binding renames and the logout handler
  // changed from Nov28; native configuration/group/listing readers are intact.
  [ORIGIN+'/ms/candidatev2/main.ff6ebae425393f3c.js','0f7764e2515faf0e7719a1cee1dda973885744a9b1fb6a2dd66bda364fe7d22b'],
+ // Exact current employer-origin bytes match the already reviewed December 7
+ // Data Patterns client. Shell, company scope and API evidence remain separate.
+ [ORIGIN+'/ms/candidatev2/main.5415e727b50901be.js','75e10b5756dd96b1f779d404c8b071664fc6e3453b38ea7389db73565463a17e'],
 ])
 const CURRENT_LISTING=ORIGIN+'/ms/candidateapi/job/alljobs?companyId=main'
 const CONFIG=ORIGIN+'/ms/candidateapi/getCompanyConfig?is_preview=false&companyId=main',GROUP=ORIGIN+'/ms/candidateapi/groupcompanycareersetting?companyId=main',LISTING=ORIGIN+'/ms/candidateapi/job?page=1&companyId=main'

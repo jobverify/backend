@@ -5,8 +5,8 @@
     "catalogOverride": true,
     "adapter": "script",
     "atsPlatform": "turbohire",
-    "extractionStrategy": "official-careers-page+turbohire-board+noauth-token+filteredjobs-api+full-native-public-role+CareerPage-publication+closing-reconciliation",
-    "sourceScopeNotes": "Current corporate handoff and native organization must agree with the full public role. Only Active public CareerPage vacancies with full descriptions and explicit native country can be returned. Listing previews, Offered roles and missing descriptions cannot establish extraction. Company inventory completeness and lifecycle cleanup remain unqualified."
+    "extractionStrategy": "official-current-handoff+exact-public-client-and-role-programs+unfiltered-native-census+two-full-DTO-and-JobPosting-rounds+role-declared-DOCX+final-census",
+    "sourceScopeNotes": "The configured corporate-advertised public TurboHire board is qualified through exact current initial and role program bytes, explicit same-role India workplaces, complete DTO/JobPosting criteria, CareerPage dates and application identity. The reviewed current public renderer permits Offered and other declared public workflow stages; Closed and Inactive disable applications and remain distinct verified exclusions. An exact role-declared DOCX is independently read as complete OOXML text with no OCR/model fallback; changed documents, unknown stages, criteria/country conflicts, caller caps and final inventory churn remain held. Full closing detail snapshots and all twelve program measurements precede the final corporate/native census. Completion covers the configured advertised public inventory. Company-wide hiring and lifecycle cleanup remain unqualified. No login, application submission, candidate/private API, database or pipeline write."
   },
   {
     "source": "navi",

@@ -1,0 +1,310 @@
+{
+  "profile": "techjays-reviewed-publication-20261206",
+  "qualification": "Finite original document, native model and declared asset cohort. Four role JobPosting addresses explicitly identify IN; two roles publish no location or criteria. Browser rendering, application controls, company-wide inventory and cleanup remain unqualified.",
+  "reviewEvidence": "output/scraper-repair-20261206/techjays-deployment-review.json",
+  "roles": 6,
+  "roleCountry": null,
+  "companyScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "nativeJobKeys": [
+    "id",
+    "title",
+    "slug",
+    "publicToken",
+    "department",
+    "location",
+    "description",
+    "applyUrl",
+    "updatedAt"
+  ],
+  "nativeRoleIdentity": [
+    {
+      "id": 22,
+      "title": "Partnerships Manager – Sales & Alliances",
+      "slug": "partnerships-manager-sales-alliances-22",
+      "publicToken": "rYqprW73sK24SvaLhoOKcA"
+    },
+    {
+      "id": 24,
+      "title": "Account Manager",
+      "slug": "account-manager-24",
+      "publicToken": "EnC7PgnDibLw7bsR7NEH3Q"
+    },
+    {
+      "id": 31,
+      "title": "Director of Engineering - AI",
+      "slug": "director-of-engineering-ai-31",
+      "publicToken": "-_XqzlxISa-lBr5iUvOFOg"
+    },
+    {
+      "id": 32,
+      "title": "Business Development Lead",
+      "slug": "business-development-lead-32",
+      "publicToken": "gnAtDyKNr3H8a21GCjm4ig"
+    },
+    {
+      "id": 33,
+      "title": "AI Engineer",
+      "slug": "ai-engineer-33",
+      "publicToken": "x26h7YnNaVRAb0sboNWM2w"
+    },
+    {
+      "id": 34,
+      "title": "Devops Engineer",
+      "slug": "devops-engineer-34",
+      "publicToken": "HKQ9KKL38EJfH9p3p2gkWA"
+    }
+  ],
+  "nativeRoleSemantics": [
+    {
+      "id": 22,
+      "department": {
+        "name": "Business Development",
+        "slug": "business-development"
+      },
+      "location": "Coimbatore / Hybrid",
+      "descriptionPresent": true,
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Coimbatore",
+          "addressRegion": "Tamil Nadu",
+          "addressCountry": "IN"
+        }
+      },
+      "occupationalCategory": "Business Development",
+      "criteriaRepresentation": "plaintext-dash-lists"
+    },
+    {
+      "id": 24,
+      "department": {
+        "name": "Customer Solutions",
+        "slug": "customer-solutions"
+      },
+      "location": "Coimbatore / Hybrid",
+      "descriptionPresent": true,
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Coimbatore",
+          "addressRegion": "Tamil Nadu",
+          "addressCountry": "IN"
+        }
+      },
+      "occupationalCategory": "Customer Solutions",
+      "criteriaRepresentation": "plaintext-dash-lists"
+    },
+    {
+      "id": 31,
+      "department": {
+        "name": "Development",
+        "slug": "development"
+      },
+      "location": "Coimbatore / Hybrid",
+      "descriptionPresent": true,
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Coimbatore",
+          "addressRegion": "Tamil Nadu",
+          "addressCountry": "IN"
+        }
+      },
+      "occupationalCategory": "Development",
+      "criteriaRepresentation": "verbatim"
+    },
+    {
+      "id": 32,
+      "department": {
+        "name": "Business Development",
+        "slug": "business-development"
+      },
+      "location": "Coimbatore / Hybrid",
+      "descriptionPresent": true,
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Coimbatore",
+          "addressRegion": "Tamil Nadu",
+          "addressCountry": "IN"
+        }
+      },
+      "occupationalCategory": "Business Development",
+      "criteriaRepresentation": "verbatim"
+    },
+    {
+      "id": 33,
+      "department": null,
+      "location": null,
+      "descriptionPresent": false,
+      "jobLocation": null,
+      "occupationalCategory": null,
+      "criteriaRepresentation": "verbatim"
+    },
+    {
+      "id": 34,
+      "department": null,
+      "location": null,
+      "descriptionPresent": false,
+      "jobLocation": null,
+      "occupationalCategory": null,
+      "criteriaRepresentation": "verbatim"
+    }
+  ],
+  "documents": [
+    {
+      "url": "https://www.techjays.com/",
+      "sha256": "a2aa64e21f990e78488039557edbf27d07198cf845777d210fef375d5edfefa7",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers",
+      "sha256": "70afdc2ff0ee87e032d63e802b618c7f1984e258f80badb172b863a7ef02b3bc",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers/partnerships-manager-sales-alliances-22",
+      "sha256": "8359cb60e681287e2c9cddf9bc2f59f8b6306c6af1a2782920bc722ae91d5cc0",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers/account-manager-24",
+      "sha256": "5dd32f4e8e67960af1f230b733a4034406e0ee5db264278b0134ad91f8403057",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers/director-of-engineering-ai-31",
+      "sha256": "4629a5f3ccc1dcfa5daa684352a1be1da57478b85ba166eb82ace5570f561488",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers/business-development-lead-32",
+      "sha256": "99851e890765603902202eb9a723e80183fb0756f7b0f3e4add43dd09a6e7be6",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers/ai-engineer-33",
+      "sha256": "70749d2d71d563893a981c8c17fd0bac12fa7a0e135443fb2f282b68ffa79776",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    },
+    {
+      "url": "https://www.techjays.com/careers/devops-engineer-34",
+      "sha256": "1953d7ce41fef636eb3246b3b06d5055861d8fb97b478b1475d9cdc9a5da532e",
+      "csp": "frame-ancestors 'none'",
+      "cspReportOnly": ""
+    }
+  ],
+  "assets": [
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/12yt460qmi7b4.css",
+      "sha256": "767cbb17d150516c1b831d025394af6ceb0c23885e5fcb95a13a17bc6aa39f0a",
+      "type": "style"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0u8dh09kk9-um.css",
+      "sha256": "f08281b6472fc7374f672b0394a7b29f224780485223751a71e2120dcd329610",
+      "type": "style"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3hk8tip95nlcr.css",
+      "sha256": "8bb5608a3f36e54325cce0893ae4b1da1269b64de2747d54f14227ddfc604dfb",
+      "type": "style"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3frr2kw0d-f2b.css",
+      "sha256": "3e64bffafd03458f848a55065da134d47c5d581b2303fa4294ff3ac201657d6a",
+      "type": "style"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3ff77lahkleny.js",
+      "sha256": "63f3174bbed111b3007ea0bb1ba5c3950d1078c803a4d2377df8b3be5e7bc370",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3_7igea-fxuju.js",
+      "sha256": "9104cbf66e72e1bd5f81450d3c084e7961589081a95411fc8efaff4ef76526d3",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/turbopack-1slapfm344510.js",
+      "sha256": "5e5e98496cb4e6880c50d466a258c68186aabf129c1863eca7e08a295d50855b",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/00igo-tw8tkav.js",
+      "sha256": "e08e5b3961db911e7aaae3c538dd5f3d47e52fdaa409a0463202e2c24b53747e",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0ja4ee6ek9x4g.js",
+      "sha256": "0162fd9a73d63454e132d399d91c2a74618bad4de353d45676b5eff61187491d",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/214w9orxuei3i.js",
+      "sha256": "c367c286241e7c90a633747f1100cd1241e9c1d371ea32c7169de8cbf3f1a834",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/3dw3a3rq3va7a.js",
+      "sha256": "5038a58bf3e658b27d0f132504a0dfcc4052daa6128958fbe7f0fe3e87e5071a",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/1m_ghrl5txh8z.js",
+      "sha256": "ed5d72589055470291f86ebe96a6c7d485cf6c32f3d26a5d963e2faa45d012a4",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0hkvf_azyijrm.js",
+      "sha256": "41d0ba3088443f6e9d8b841a54201c248028f36941700eed14d3d3653cf98b0b",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/2j_n-klwbt3pp.js",
+      "sha256": "96a7276cf5b79bfd2b2770f5c3057c97f30476eb183bce0ab47d2b8b32008c5a",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/2q0822ahuc5-0.js",
+      "sha256": "a290c20ef96860f4101fe3ce95b21e5f73cd768c823959df5ead97846cef5e5d",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/2w13crpt_4bsd.js",
+      "sha256": "6db3f50e2bcab2f5feabb5c39df4ef61be13bfcce77faa7dae5bcddc24f66aeb",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/2k2sjg5sw72ue.js",
+      "sha256": "5e0f33951d7422493bad4f7d4cb713fe01cdb630757bd917b66dee9d0987fd07",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/1fl34651bxrth.js",
+      "sha256": "000c649b4525a34dc6cedd7488f59e6c81e56acdb5ad7fec2f7fdeac5cbe1f3b",
+      "type": "script"
+    },
+    {
+      "url": "https://www.techjays.com/_next/static/immutable/chunks/01049eztn33m2.js",
+      "sha256": "a88bae4b211206b8d985b530e83c3145bb59e095df26ffd0394cdb83e66fde58",
+      "type": "script"
+    }
+  ]
+}

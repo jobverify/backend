@@ -6,7 +6,6 @@ import {createHash} from 'node:crypto'
 import {parse} from 'acorn'
 import {run} from './script.js'
 import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
-import {readSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {readInventoryEvidence,sourceLifecycleCleanupForbidden} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/deployment-20261127/native-capture.json.gz',import.meta.url))))
@@ -21,7 +20,9 @@ function replay(edit=(url,body)=>body){
  return {reads,options:{requestIntervalMs:0,fetchImpl:async(url,init)=>{
   url=String(url);assert.equal(init.method,'GET');assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit')
   const count=(counts.get(url)??0)+1;counts.set(url,count)
-  const packet=fixture.responses.filter(packet=>packet.requestedUrl===url)[count-1]
+  const packets=fixture.responses.filter(packet=>packet.requestedUrl===url)
+  // The added final census is a stable-document unit replay, not a new HTTP observation.
+  const packet=packets[count-1]||(url===board&&count===3?packets.at(-1):null)
   assert.ok(packet,'Only separately captured current declared public GET '+url+' observation '+count);reads.push(url)
   return Object.defineProperty(new Response(edit(url,content(packet),count),{status:packet.status,headers:packet.headers}),'url',{value:packet.responseUrl})
  }}}
@@ -42,12 +43,12 @@ function detailRows(html,edit){let changed=false;const result=html.replace(/(<sc
 });assert.equal(changed,true);assert.notEqual(result,html);return result}
 const contract=error=>error.failureKind==='parser_or_contract_error'
 
-test('GENWORX genuine current deployment retains complete native records and preserves the independent criteria hold',async()=>{
+test('GENWORX retained deployment qualifies both native roles while preserving full original application models',async()=>{
  assert.equal(fixture.synthetic,false);assert.equal(fixture.responses.length,18)
  for(const packet of fixture.responses){const body=Buffer.from(packet.bodyBase64,'base64');assert.equal(packet.status,200);assert.equal(body.length,packet.bytes);assert.equal(createHash('sha256').update(body).digest('hex'),packet.sha256)}
  const {reads,options}=replay(),jobs=await run(options),evidence=jobs.nativeCollectionEvidence
- assert.equal(reads.length,18);assert.equal(reads.filter(url=>url===feature).length,2)
- assert.equal(readSourceObservationEvidence(jobs,'genworx').observedRecordCount,2)
+ assert.equal(reads.length,19);assert.equal(reads.filter(url=>url===feature).length,2)
+ assert.equal(evidence.observedListingCount,2)
  assert.equal(evidence.nativeOpeningInventory.meta.org_info.company_name,'Genworx.Ai Technology Solutions Private Limited')
  assert.deepEqual(evidence.nativeOpeningInventory,evidence.nativeClosingInventory)
  for(const detail of evidence.nativeOpeningInventory.details){
@@ -55,21 +56,21 @@ test('GENWORX genuine current deployment retains complete native records and pre
   assert.deepEqual(detail.application,JSON.parse(content(original)));assert.equal(detail.application.webforms[0].sections.length,8)
   assert.equal(detail.row.Country,'India');assert.ok(detail.row.Job_Description.length>1000)
  }
- assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,marketing);assert.equal(jobs[0].country,'India')
+ assert.equal(jobs.length,2);assert.equal(jobs[0].jobId,marketing);assert.equal(jobs[0].country,'India')
  assert.match(jobs[0].jobDescription,/Five to eight years in B2B marketing/)
  assert.deepEqual(jobs[0].nativeDetailRecord,evidence.nativeOpeningInventory.details.find(row=>row.row.id===marketing).row)
- assert.ok(evidence.failures.some(row=>row.id===software&&/criteria/.test(row.reason)))
+ assert.deepEqual(evidence.failures,[]);assert.ok(jobs.some(job=>job.jobId===software&&job.sourceDetailComplete))
  assert.equal(jobs[0].applicationValidationQualified,false);assert.equal(jobs[0].publicEligibility,null)
- assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.equal(evidence.sourceScopeComplete,false)
+ assert.equal(readInventoryEvidence(jobs).listingComplete,true);assert.equal(evidence.sourceScopeComplete,true)
  assert.equal(evidence.companyIndiaTotal,null);assert.equal(evidence.browserEquivalenceComplete,false)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 
 test('GENWORX current native revision qualifies independently of the current social-image shell variant',async()=>{
  const original=content(previous.responses.find(packet=>packet.requestedUrl===home))
  const {reads,options}=replay((url,body)=>url===home?original:body),jobs=await run(options)
- assert.equal(reads.length,16);assert.equal(reads.includes(feature),false)
- assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,marketing);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(reads.length,17);assert.equal(reads.includes(feature),false)
+ assert.equal(jobs.length,2);assert.equal(jobs[0].jobId,marketing);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 
 for(const mode of ['title','canonical','module-route','module-program','handoff','foreign-module','duplicate-meta','mixed-images','unreviewed-images','meta-handler','extra-script'])test('GENWORX current employer shell rejects '+mode,async()=>{
@@ -110,22 +111,22 @@ test('GENWORX current deployment remains bound to the exact native legal employe
 for(const country of [null,'United States'])test('GENWORX current native workplace country remains explicit: '+country,async()=>{
  let changed=0;const {options}=replay((url,body)=>url===board?hidden(body,'jobs',rows=>{rows.find(row=>row.id===marketing).Country=country;changed++})
   :url.includes('/jobs/Careers/'+marketing+'/')?detailRows(body,rows=>{rows[0].Country=country;changed++}):body)
- const jobs=await run(options),evidence=jobs.nativeCollectionEvidence;assert.equal(changed,4);assert.equal(jobs.length,0)
- assert.equal(evidence.observedListingCount,2);assert.ok(evidence.failures.some(row=>row.id===marketing&&row.reason===(country?'native-explicit-foreign-country':'native-country-unknown')))
+ const jobs=await run(options),evidence=jobs.nativeCollectionEvidence;assert.equal(changed,5);assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,software)
+ assert.equal(evidence.observedListingCount,2);assert.ok(evidence[country?'exclusions':'failures'].some(row=>row.id===marketing&&row.reason===(country?'native-explicit-foreign-country':'native-country-unknown')))
  assert.equal(evidence.nativeOpeningInventory.rows.find(row=>row.id===marketing).Country,country)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),!country)
 })
 
 test('GENWORX current full criteria word-boundary disagreement stays held',async()=>{
  let changed=0;const {options}=replay((url,body)=>url===board?hidden(body,'jobs',rows=>{const row=rows.find(row=>row.id===marketing);row.Job_Description=replaceOne(row.Job_Description,'Five to eight','Fivetoeight');changed++}):body)
- const jobs=await run(options);assert.equal(changed,2);assert.equal(jobs.length,0);assert.equal(jobs.nativeCollectionEvidence.observedListingCount,2)
+ const jobs=await run(options);assert.equal(changed,3);assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,software);assert.equal(jobs.nativeCollectionEvidence.observedListingCount,2)
  assert.ok(jobs.nativeCollectionEvidence.failures.some(row=>row.id===marketing&&row.reason==='native-listing-detail-criteria-presentation-not-certified'))
  assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
 })
 
 for(const addition of ['<a href="https://example.invalid/mandatory">Additional mandatory criteria</a>','<div hidden>Additional mandatory criteria</div>'])test('GENWORX retains unsupported current criteria markup as an unqualified observation: '+addition,async()=>{
  let changed=0;const {options}=replay((url,body)=>url.includes('/jobs/Careers/'+marketing+'/')?detailRows(body,rows=>{rows[0].Job_Description+=addition;changed++}):body)
- const jobs=await run(options);assert.equal(changed,2);assert.equal(jobs.length,0);assert.equal(jobs.nativeCollectionEvidence.observedListingCount,2)
+ const jobs=await run(options);assert.equal(changed,2);assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,software);assert.equal(jobs.nativeCollectionEvidence.observedListingCount,2)
  assert.ok(jobs.nativeCollectionEvidence.nativeOpeningInventory.details.find(row=>row.row.id===marketing).row.Job_Description.endsWith(addition))
  assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
 })

@@ -324,7 +324,13 @@ test('Panacea scraper extracts paginated job summaries and detail enrichment fro
       'BE / B Tech / M Tech in Electrical & Electronics Engineering / Electrical Engineering.',
       '0 to 3 years of hands-on experience in electrical testing.',
     ],
-    jobDescription: 'Responsible for PCB assembly, quality verification, and final testing of UPS systems. PCB assembly and component verification. Quality verification and incoming inspection of components. BE / B Tech / M Tech in Electrical & Electronics Engineering / Electrical Engineering. 0 to 3 years of hands-on experience in electrical testing.',
+    nativeSections: {
+      about: ['Responsible for PCB assembly, quality verification, and final testing of UPS systems.'],
+      responsibilities: ['PCB assembly and component verification.', 'Quality verification and incoming inspection of components.'],
+      qualifications: ['BE / B Tech / M Tech in Electrical & Electronics Engineering / Electrical Engineering.', '0 to 3 years of hands-on experience in electrical testing.'],
+      benefits: ['Competitive compensation and health insurance.'],
+    },
+    jobDescription: 'Responsible for PCB assembly, quality verification, and final testing of UPS systems. PCB assembly and component verification. Quality verification and incoming inspection of components. BE / B Tech / M Tech in Electrical & Electronics Engineering / Electrical Engineering. 0 to 3 years of hands-on experience in electrical testing. Competitive compensation and health insurance.',
   })
 })
 
@@ -348,6 +354,12 @@ test('run fetches homepage, Join Us, paginated listings, and detail pages to bui
   })
 
   assert.deepEqual(requestedUrls, [
+    panacea.HOMEPAGE_URL,
+    panacea.JOIN_US_URL,
+    panacea.CAREERS_URL,
+    'https://www.panaceamedical.in/careers/page/2/',
+    'https://www.panaceamedical.in/careers/jobs/electrical-testing-engineer/',
+    'https://www.panaceamedical.in/careers/jobs/area-sales-manager/',
     panacea.HOMEPAGE_URL,
     panacea.JOIN_US_URL,
     panacea.CAREERS_URL,
@@ -379,7 +391,7 @@ test('run fetches homepage, Join Us, paginated listings, and detail pages to bui
     ],
     postingDate: '2026-07-30',
     closingDate: '2026-09-28',
-    jobDescription: 'Responsible for PCB assembly, quality verification, and final testing of UPS systems. PCB assembly and component verification. Quality verification and incoming inspection of components. BE / B Tech / M Tech in Electrical & Electronics Engineering / Electrical Engineering. 0 to 3 years of hands-on experience in electrical testing.',
+    jobDescription: 'Responsible for PCB assembly, quality verification, and final testing of UPS systems. PCB assembly and component verification. Quality verification and incoming inspection of components. BE / B Tech / M Tech in Electrical & Electronics Engineering / Electrical Engineering. 0 to 3 years of hands-on experience in electrical testing. Competitive compensation and health insurance.',
     source: 'panaceamedicaltechnologiespvtltd',
     link: 'https://www.panaceamedical.in/apply/?position=Electrical+testing+Engineer&job_id=43',
     scrapedAt: '2026-08-07T12:00:00.000Z',
@@ -387,7 +399,9 @@ test('run fetches homepage, Join Us, paginated listings, and detail pages to bui
     companyDomain: 'panaceamedical.in',
     atsPlatform: 'official-first-party-careers-portal',
     sourceScopeComplete: false,
-    sourceListingComplete: false,
+    sourceListingComplete: true,
+    sourceDetailComplete: true,
+    sourceClosingQualified: true,
     lifecycleCleanupAllowed: false,
   })
   assert.equal(jobs[1].jobId, '44')

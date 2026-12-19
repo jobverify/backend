@@ -7,7 +7,13 @@ import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEv
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { withCallerSignal } from '../abmknowledgeware/publicIntake.js'
 
-const profile=DECLARED_JOB_FEED_PROFILES.prefect
+const baseProfile=DECLARED_JOB_FEED_PROFILES.prefect
+// These are complete reviewed deployment bodies, not a filename/hash wildcard.
+// Keep the earlier deployment for its retained contract controls.
+const reviewedDeclarations=[baseProfile.declaration,{...baseProfile.declaration,
+ scriptSpecifier:'/_next/static/immutable/chunks/2f4cex8lqruic.js',
+ scriptURL:'https://www.prefect.io/_next/static/immutable/chunks/2f4cex8lqruic.js',
+ scriptSHA256:'efbfb5bba29395d3bb53754ba4719fce0962793fb8cd77524d5088b38f76a7e6'}]
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value
@@ -83,6 +89,22 @@ const closedEnvelope=(value,count)=>value&&typeof value==='object'&&!Array.isArr
  &&['meta','pagination','pageInfo'].every(key=>value[key]==null||closedEnvelope(value[key],count))
 const validBoard=data=>Array.isArray(data?.jobBoard?.jobPostings)&&closedEnvelope(data,data.jobBoard.jobPostings.length)&&closedEnvelope(data.jobBoard,data.jobBoard.jobPostings.length)
 const activeScript=node=>!node.inert&&!Object.hasOwn(node.attrs,'nomodule')&&['','text/javascript','application/javascript','module'].includes((node.attrs.type??'').trim().toLowerCase())
+function currentDeclaration(packet,expected=null){
+ const url=baseProfile.primaryPages.at(-1)
+ const held=()=>Object.assign(fail('current careers page has no unique active reviewed native declaration','PREFECT_NATIVE_DECLARATION_CHANGED'),{
+  softFailure:true,failureKind:'coverage_gap',abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+  inventoryEvidence:{status:'coverage-gap',surface:url,firstParty:false,listingComplete:false,reportedTotal:null,indiaFacetCount:null,pagesFetched:1},
+  nativeCollectionEvidence:{source:'prefect',declarationDiscoveryResponse:packet,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null}})
+ try{
+  if(packet?.status!==200||packet.url!==url||typeof packet.bodyBase64!=='string'
+   ||!/^(?:text\/html|application\/xhtml\+xml)\b/i.test(new Headers(packet.headers??{}).get('content-type')??''))throw held()
+  const html=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.from(packet.bodyBase64,'base64'))
+  const scripts=readNativeDocument(html).nodes(node=>node.tag==='script'&&activeScript(node))
+  const matches=reviewedDeclarations.flatMap(declaration=>scripts.filter(node=>node.attrs.src===declaration.scriptSpecifier).map(()=>declaration))
+  if(matches.length!==1||expected&&!same(matches[0],expected))throw held()
+  return structuredClone(matches[0])
+ }catch(error){if(error?.code==='PREFECT_NATIVE_DECLARATION_CHANGED')throw error;throw held()}
+}
 
 export const createCurrentPrefectScraper=(defaults={})=>({name:'prefect',async run(passed={}){
  const options={...defaults,...passed},{signal,maxJobs=null,collectionBudgetMs=180000}=options
@@ -94,6 +116,7 @@ export const createCurrentPrefectScraper=(defaults={})=>({name:'prefect',async r
  timeout.name='TimeoutError'
  const timer=setTimeout(()=>deadline.abort(timeout),collectionBudgetMs),requestSignal=signal?AbortSignal.any([signal,deadline.signal]):deadline.signal
  const held=new Map(),transportErrors=[],starts=new Map()
+ let selectedDeclaration=null
  const fetchPage=async url=>{
   requestSignal.throwIfAborted()
   const host=new URL(url).hostname
@@ -112,9 +135,15 @@ export const createCurrentPrefectScraper=(defaults={})=>({name:'prefect',async r
   },requestSignal)
   if(typeof packet?.bodyBase64==='string'&&Buffer.byteLength(packet.bodyBase64,'base64')>16*1024*1024){const error=fail('native response exceeds input limit');transportErrors.push(error);throw error}
   if([401,403,429].includes(packet?.status))held.set(host,packet)
+  if(url===baseProfile.primaryPages.at(-1)&&selectedDeclaration)currentDeclaration(packet,selectedDeclaration)
   return packet
  }
  const execute=async()=>{
+  const declarationDiscoveryResponse=await fetchPage(baseProfile.primaryPages.at(-1))
+  requestSignal.throwIfAborted()
+  if(held.size){const packet=held.values().next().value;throw Object.assign(fail('public native request denied','PREFECT_PUBLIC_ACCESS_DENIED'),{status:packet.status,failureKind:'blocked',abortRetries:true})}
+  selectedDeclaration=currentDeclaration(declarationDiscoveryResponse)
+  const profile={...baseProfile,declaration:selectedDeclaration}
   let audit
   await createDeclaredJobFeedScraper(profile).run({...options,signal:requestSignal,maxJobs:null,fetchPage,onAudit:value=>{audit=value},onRecords:()=>{}})
   requestSignal.throwIfAborted()
@@ -167,11 +196,13 @@ export const createCurrentPrefectScraper=(defaults={})=>({name:'prefect',async r
   const eligible=observations.filter(row=>row.country==='India'&&row.sourceCurrentNativeRoleQualified&&row.sourceDetailComplete&&!row.sourceNativeCountryConflict)
   const capped=maxJobs>0&&eligible.length>maxJobs,jobs=(maxJobs>0?eligible.slice(0,maxJobs):eligible).map(row=>({...row,scrapedAt:new Date().toISOString(),sourceListingComplete:complete&&!capped,sourceDeclaredBoardScopeComplete:complete&&!capped}))
   const evidence={status:complete&&!capped?'complete-inventory':'discovery-only',surface:profile.publicAPIURL,firstParty:audit.rawPages.some(page=>page.transportQualified),listingComplete:complete&&!capped,
-   pagesFetched:audit.rawPages.length+io.rawPages.length,reportedTotal:complete?observations.length:null,indiaFacetCount:complete?eligible.length:null,verifiedAt:new Date().toISOString(),
+   pagesFetched:1+audit.rawPages.length+io.rawPages.length,reportedTotal:complete?observations.length:null,indiaFacetCount:complete?eligible.length:null,verifiedAt:new Date().toISOString(),
    reason:complete&&!capped?'current-declared-prefect-board-all-full-criteria-country-and-final-membership-qualified;company-wide-scope-and-cleanup-unqualified':'current-prefect-native-board-has-unresolved-detail-country-temporal-or-output-cap-gaps'}
-  const result={...audit,observations,final,rawPages:[...audit.rawPages,...io.rawPages],inventoryEvidence:evidence,sourceDeclaredBoardScopeComplete:complete&&!capped,sourceCompanyWideScopeComplete:false,lifecycleCleanupAllowed:false}
+  const result={...audit,observations,final,declarationSelection:structuredClone(profile.declaration),declarationDiscoveryResponse,
+   rawPages:[...audit.rawPages,...io.rawPages],inventoryEvidence:evidence,sourceDeclaredBoardScopeComplete:complete&&!capped,sourceCompanyWideScopeComplete:false,lifecycleCleanupAllowed:false}
   Object.defineProperty(jobs,'sourceAudit',{value:result})
   attachSourceObservationEvidence(jobs,{source:'prefect',recordKind:'vacancy-rows',observedRecordCount:observations.length,observedVacancyCount:observations.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:result,configurable:true})
   attachInventoryEvidence(jobs,evidence)
   await withCallerSignal(()=>options.onAudit?.(structuredClone(result)),requestSignal)
   await withCallerSignal(()=>options.onRecords?.(structuredClone(observations)),requestSignal)

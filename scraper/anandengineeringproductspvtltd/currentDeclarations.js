@@ -4,6 +4,7 @@ import {parseNativeJSON} from '../aecom.workday/nativeJSON.js'
 import {document,one,cls,norm,flow,snapshot} from './currentHtml.js'
 import {need,failure} from './currentErrors.js'
 import {OUTSIDE_CRITERIA_TEMPLATE} from './currentTemplateContract.js'
+import {readTaxonomyClasses} from './currentTaxonomy20261218.js'
 export {need,failure,isFailure} from './currentErrors.js'
 const profileNeed=(value,message)=>{if(!value)throw Object.assign(failure(message),{softFailure:true,upstreamOutage:false,failureKind:'surface_drift_or_fail_closed'})}
 export const HOME='https://anandengg.in/',CAREERS=HOME+'open-positions/',BRAND='Anand Engineering'
@@ -32,8 +33,10 @@ export function readRoleDeclaration(html,card,org){
  const body=one(doc.nodes(n=>n.tag==='body'),'native body');need(cls(body,'postid-'+card.postID),'native document post ID differs')
  const region=one(doc.nodes(n=>n.attrs['data-id']==='2615a90',root),'complete authored job-facts column');need(doc.nodes(n=>n.tag==='form',region).length===0,'application form entered criteria scope');need(doc.nodes(n=>n.tag==='h3'&&norm(flow(n))==='Job Description',region).length===1,'whole job-description section missing')
  const forms=doc.nodes(n=>n.tag==='form',root);need(forms.length===1&&forms[0].attrs.name==='Career Form','current application declaration differs')
- const outside=node=>{if(typeof node==='string')return node;if(node.attrs['data-id']==='2615a90')return{nativeCriteriaColumn:true};if(node.tag==='form')return{unvisitedApplicationForm:true};const attrs={...node.attrs};if(attrs.class)attrs.class=attrs.class.replace('post-'+card.postID,'post-<current>');return{tag:node.tag,attrs,children:(node.raw===undefined?node.children:node.raw?[node.raw]:[]).map(outside)}}
+ const taxonomyClasses=readTaxonomyClasses(card),baseClass=OUTSIDE_CRITERIA_TEMPLATE.attrs.class.replace('post-<current>','post-'+card.postID)
+ profileNeed(root.attrs.class===baseClass+(taxonomyClasses.length?' '+taxonomyClasses.join(' '):''),'native role taxonomy classes differ from the current card or reviewed template')
+ const outside=node=>{if(typeof node==='string')return node;if(node.attrs['data-id']==='2615a90')return{nativeCriteriaColumn:true};if(node.tag==='form')return{unvisitedApplicationForm:true};const attrs={...node.attrs};if(node===root)attrs.class=baseClass;if(attrs.class)attrs.class=attrs.class.replace('post-'+card.postID,'post-<current>');return{tag:node.tag,attrs,children:(node.raw===undefined?node.children:node.raw?[node.raw]:[]).map(outside)}}
  profileNeed(isDeepStrictEqual(outside(root),OUTSIDE_CRITERIA_TEMPLATE),'unreviewed native template outside complete criteria column')
  const link=one(doc.nodes(n=>n.tag==='link'&&(n.attrs.rel||'').toLowerCase()==='alternate'&&n.attrs.type==='application/json'),'declared own native JSON'),jsonURL=link.attrs.href;need(jsonURL===HOME+'wp-json/wp/v2/job-opening/'+card.postID,'native CMS counterpart differs')
- return{doc,root,region,models,jsonURL,canonicalURL:canonical.attrs.href,titleTree:snapshot(title),publisher:own}
+ return{doc,root,region,models,jsonURL,canonicalURL:canonical.attrs.href,titleTree:snapshot(title),publisher:own,taxonomyClasses}
 }

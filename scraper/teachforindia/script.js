@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import {runCurrentTfi} from './currentData20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -198,7 +199,8 @@ const defaultPostJson = (url, body) => fetchJsonWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createTeachForIndiaScraper = () => ({
+// Archived fixture behavior only. The registered factory below uses current proof.
+export const createLegacyTeachForIndiaScraper = () => ({
   async run({
     fetchText = defaultFetchText,
     postJson = defaultPostJson,
@@ -246,6 +248,7 @@ export const createTeachForIndiaScraper = () => ({
   },
 })
 
+export const createTeachForIndiaScraper = () => ({run:runCurrentTfi})
 export const run = async (options = {}) => createTeachForIndiaScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

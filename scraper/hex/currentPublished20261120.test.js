@@ -10,7 +10,7 @@ import {assessSoftFailureAcquisition} from '../../scripts/softFailureAssessment2
 import {CAREERS,readCurrentHexInventory,inspectCurrentHexRole,runCurrentHex} from './currentPublished20261120.js'
 import {constraints} from './currentFacts20261120.js'
 import {currentReader} from './currentRead20261120.js'
-import {createHexScraper} from './script.js'
+import {createHexScraper,createHexProjectionScraper} from './script.js'
 import metadata from './catalog.js'
 
 const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-native-20261120.json.gz',import.meta.url)))),text=r=>Buffer.from(r.bodyBase64,'base64').toString('utf8'),at=fixture.observedAt,index=text(fixture.responses[0]),native=readCurrentHexInventory(index,{observedAt:at}),row=native.cards[0],html=text(fixture.responses[1])
@@ -35,7 +35,7 @@ test('Current genuine count42 and all84 native roles retain explicit US country 
 })
 test('Historical native factory fixture uses86 original GET Responses with the assessor at its capture clock',async t=>{
  t.mock.timers.enable({apis:['Date'],now:Date.parse(at)})
- const io=replay();let audit;const jobs=await createHexScraper().run({fetchImpl:io.fetchImpl,requestIntervalMs:0,now:at,onAudit:value=>{audit=value}}),assessed=assessSoftFailureAcquisition(metadata,jobs)
+ const io=replay();let audit;const jobs=await createHexProjectionScraper().run({fetchImpl:io.fetchImpl,requestIntervalMs:0,now:at,onAudit:value=>{audit=value}}),assessed=assessSoftFailureAcquisition(metadata,jobs)
  assert.equal(io.calls.length,86);assert.equal(jobs.length,0);assert.equal(audit.observations.length,2);for(const phase of audit.observations)assert.equal(phase.roles.length,42)
  assert.equal(assessed.zeroJobEvidence,'fetched-zero');assert.equal(assessed.runnerOutcome.success,true);assert.equal(readInventoryEvidence(jobs).status,'complete-inventory');assert.equal(readInventoryEvidence(jobs).reportedTotal,null);assert.equal(readInventoryEvidence(jobs).indiaFacetCount,null);assert.equal(readSourceObservationEvidence(jobs,'hex').observedVacancyCount,42);assert.equal(readSourceObservationEvidence(jobs,'hex').companyGlobalTotal,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
  for(const receipt of audit.originalResponses){const bytes=Buffer.from(receipt.bodyBase64,'base64');assert.equal(receipt.sha256,createHash('sha256').update(bytes).digest('hex'))}assert.equal(audit.nativeProgramsExecuted,false);assert.equal(audit.applicationsSubmitted,false);assert.equal(audit.legalEmployer,null)

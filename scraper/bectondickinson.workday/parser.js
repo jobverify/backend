@@ -63,6 +63,7 @@ export function createSourceConfig({ now = () => new Date().toISOString() } = {}
   }
   const config = {
     source: SOURCE, companyName: COMPANY, boardURL: BOARD, sameReadIdentity: (from, to) => from === to,
+    nativeIndiaFacetCount: () => nativeGlobalIndiaFacetCount,
     validateURL(value) {
       if ([HOME, GLOBAL, CORPORATE, BOARD].includes(value) || details.has(value)) return
       const url = new URL(value)

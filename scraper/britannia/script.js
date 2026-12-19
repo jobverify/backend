@@ -8,6 +8,8 @@ import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEv
 import { createPublicTurboHireTransport } from '../../scraper-support/utils/turboHirePublicTransport.js'
 import { TURBOHIRE_CURRENT_PUBLIC_CLIENT } from '../../scraper-support/utils/turboHirePublicClient.js'
 import { isReviewedBritanniaClientURL, verifyBritanniaPublicClient } from './publicClient.js'
+import { runCurrentBritanniaInventory } from './currentInventory20261207.js'
+import { createHash } from 'node:crypto'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -165,16 +167,19 @@ export const createBritanniaScraper = ({
     options.signal?.throwIfAborted()
     if (cap === 0) return attachInventoryEvidence([], { status: 'coverage-gap', surface: BOARD_URL,
       firstParty: true, listingComplete: false, pagesFetched: 0, verifiedAt: now(), reason: 'caller-cap-zero-no-public-reads' })
+    const rolePages = new Set(), readReceipts = [], measuredPrograms = new Map()
     const transport = createPublicTurboHireTransport({ source: 'britannia', ...options,
       allowedURL: (url, method, body) => method === 'GET'
-        ? [OFFICIAL_CAREERS_URL, BOARD_URL, NOAUTH_TOKEN_URL].includes(url) || isReviewedBritanniaClientURL(url)
+        ? [OFFICIAL_CAREERS_URL, BOARD_URL, NOAUTH_TOKEN_URL, API_BASE_URL+'/api/publicorganizations/'+ORG_ID].includes(url) || isReviewedBritanniaClientURL(url) || rolePages.has(url)
           || /^https:\/\/thapi-stage2\.azurewebsites\.net\/api\/publicjobs\/[0-9a-f-]{36}\?fieldVisibility=CareerPage$/i.test(url)
         : method === 'POST' && url === FILTERED_JOBS_URL && body === '{}',
     })
-    const { fetchText, fetchScript, fetchJson, signal } = transport
+    const traced = kind => async (url, init) => { readReceipts.push({url,method:init?.method||'GET',kind}); return transport[kind](url,init) }
+    const fetchText=traced('fetchText'),fetchScript=traced('fetchScript'),fetchJson=traced('fetchJson'),signal=transport.signal
+    const tracedTransport={fetchText,fetchScript,fetchJson,signal}
     try {
       let currentClient
-      const verifyPublisher = async () => {
+      const verifyPublisher = async ({measurePrograms=true}={}) => {
         const careersHtml = await fetchText(OFFICIAL_CAREERS_URL)
         if (!hasOfficialCareersSignal(careersHtml)) {
           throw new Error('Britannia official careers page no longer matches the verified public surface')
@@ -189,11 +194,20 @@ export const createBritanniaScraper = ({
         if (!hasOfficialBoardSignal(boardHtml)) {
           throw new Error('The official Britannia TurboHire board no longer matches the verified public surface')
         }
-        const client = await verifyBritanniaPublicClient({ boardHTML: boardHtml, fetchScript })
+        const client = await verifyBritanniaPublicClient({ boardHTML: boardHtml, fetchScript: async url => {
+          if(!measurePrograms){if(!measuredPrograms.has(url))throw Error('Britannia missing closing program measurement');return measuredPrograms.get(url)}
+          const body=await fetchScript(url);measuredPrograms.set(url,body);return body
+        } })
         if (currentClient && JSON.stringify(client) !== JSON.stringify(currentClient)) throw Error('Britannia current public client changed during closing')
         currentClient = client
+        const doc=readNativeDocument(careersHtml)
+        const hiringLinks=doc.nodes(n=>n.tag==='a'&&n.attrs.href).map(n=>({url:new URL(n.attrs.href,OFFICIAL_CAREERS_URL).href,text:doc.text(n)})).filter(n=>/career|jobs?|apply|hiring|vacanc|recruit|turbohire/i.test(n.url+' '+n.text)).map(n=>n.url).sort()
+        const frames=doc.nodes(n=>n.tag==='iframe'||n.tag==='object'||n.tag==='embed').map(n=>n.attrs)
+        const scriptDeclarations=doc.nodes(n=>n.tag==='script'&&n.attrs.src).map(n=>new URL(n.attrs.src,OFFICIAL_CAREERS_URL).href).sort()
+        const inline=doc.nodes(n=>n.tag==='script'&&!n.attrs.src&&!['application/json','application/ld+json'].includes(n.attrs.type)).map(n=>createHash('sha256').update(n.raw||'').digest('hex')).sort()
+        return{client,hiringLinks,frames,scriptDeclarations,inline,scopeReasons:[...(hiringLinks.some(url=>![OFFICIAL_CAREERS_URL,OFFICIAL_CAREERS_URL+'#',BOARD_URL].includes(url))?['additional-corporate-hiring-path']:[]),...(frames.length?['unreviewed-corporate-hiring-frame']:[])]}
       }
-      await verifyPublisher()
+      const publisherSnapshot=await verifyPublisher()
 
       const tokenPayload = await fetchJson(NOAUTH_TOKEN_URL, {
         method: 'GET',
@@ -211,6 +225,11 @@ export const createBritanniaScraper = ({
         signal,
       }
       const listingsPayload = await fetchJson(FILTERED_JOBS_URL, listingRequest)
+
+      if(currentClient.configuredInventory){
+        for(const row of listingsPayload.Result||[])if(typeof row.JobIdObfuscated==='string'&&/^(?:[A-Za-z\d_=+-]|%[a-f\d]{2})+$/i.test(row.JobIdObfuscated))rolePages.add(ORIGIN+'/job/publicjobs/'+row.JobIdObfuscated)
+        return await runCurrentBritanniaInventory({payload:listingsPayload,client:currentClient,transport:tracedTransport,headers:buildAuthenticatedHeaders(tokenPayload.access_token),options,cap,now:now(),context:{orgId:ORG_ID,origin:ORIGIN,boardURL:BOARD_URL,corporateURL:OFFICIAL_CAREERS_URL,listURL:FILTERED_JOBS_URL},verifyPublisher,publisherSnapshot,readReceipts})
+      }
 
       const jobs = extractPublicJobs(listingsPayload).map((job) => ({
         ...job,

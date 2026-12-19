@@ -8,6 +8,7 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const profile=JSON.parse(fs.readFileSync(new URL('./currentProfile20261115.json',import.meta.url),'utf8'))
+const migration=JSON.parse(fs.readFileSync(new URL('./currentMigration20261219.json',import.meta.url),'utf8'))
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const problem=message=>Object.assign(Error('Lightmetrics current native: '+message),{softFailure:true,abortRetries:true,failureKind:'coverage_gap',sourceScopeComplete:false,lifecycleCleanupAllowed:false})
 const need=(value,message)=>{if(!value)throw problem(message)}
@@ -55,22 +56,47 @@ export async function runCurrentLightmetrics(options={}){
  const duration=options.sourceDeadlineMs??85000,interval=options.requestIntervalMs??500
  need(Number.isSafeInteger(duration)&&duration>0&&duration<=85000,'invalid source deadline')
  need(Number.isSafeInteger(interval)&&interval>=0&&interval<=60000&&(interval>=500||options.fetchImpl),'invalid native host pacing')
- const observedAt=typeof options.now==='function'?options.now():new Date().toISOString();need(Number.isFinite(Date.parse(observedAt)),'invalid observation clock')
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(problem('source deadline exceeded')),duration)
+ const started=performance.now(),observedAt=typeof options.now==='function'?options.now():new Date().toISOString();need(Number.isFinite(Date.parse(observedAt)),'invalid observation clock')
+ const controller=new AbortController(),expired=()=>problem('source deadline exceeded'),timer=setTimeout(()=>controller.abort(expired()),Math.max(1,Math.ceil(duration-(performance.now()-started))))
  const signal=options.signal?AbortSignal.any([options.signal,controller.signal]):controller.signal,receipts=[],last=new Map()
+ const checkSource=()=>{options.signal?.throwIfAborted();if(performance.now()-started>=duration&&!controller.signal.aborted)controller.abort(expired());signal.throwIfAborted()}
+ // Own unread cancellation without letting slow or rejected cleanup delay the
+ // observed HTTP result. Late responses and denied bodies never get a reader.
+ const disposed=new WeakSet()
+ const dispose=(response,reason)=>{
+  if(!response||disposed.has(response))return
+  disposed.add(response)
+  try{Promise.resolve(response.body?.cancel?.(reason)).then(()=>{},()=>{})}catch{}
+ }
  const allowed=new Set([profile.configuredHome]);let reads=0,total=0
  const read=async url=>{
-  signal.throwIfAborted();need(allowed.has(url)&&Object.hasOwn(profile.originalPackets,url)&&++reads<=60,'unbound current native URL or request cap')
+  checkSource();need(allowed.has(url)&&(Object.hasOwn(profile.originalPackets,url)||url===migration.intermediateHome)&&++reads<=60,'unbound current native URL or request cap')
   const origin=new URL(url).origin,wait=Math.max(0,interval-(performance.now()-(last.get(origin)??-Infinity)))
   if(wait)await delay(wait,undefined,{signal});last.set(origin,performance.now())
-  const p=await boundedDeclaredPublicRead(url,{signal,timeoutMs:15000,overflowError:problem('native streaming byte bound'),fetchImpl:async(value,init)=>{
-   const response=await(options.fetchImpl||globalThis.fetch)(value,{...init,cache:'no-store',credentials:'omit'});let bytes=0
-   const body=response.body===null?null:{cancel:r=>response.body.cancel(r),getReader(){const reader=response.body.getReader();return{
+  let p,denial
+  try{p=await boundedDeclaredPublicRead(url,{signal,timeoutMs:15000,overflowError:problem('native streaming byte bound'),fetchImpl:async(value,init)=>{
+   const requestStarted=performance.now();let response
+   const check=()=>{checkSource();init.signal?.throwIfAborted();if(performance.now()-requestStarted>=15000)throw new DOMException('Native request deadline exceeded','TimeoutError')}
+   try{
+    check();response=await(options.fetchImpl||globalThis.fetch)(value,{...init,cache:'no-store',credentials:'omit'});check()
+    const status=response.status;check()
+    if([401,403,429].includes(status)){
+     denial=Object.assign(problem('HTTP '+status+' for '+value),{status,httpStatus:status,requestedUrl:value,responseUrl:null,failureKind:'blocked_or_access_denied',upstreamOutage:true})
+     const receipt={requestedURL:value,status,url:null,headers:{},bodyRead:false,bodyBase64:null,bytes:null,sha256:null};receipts.push(receipt)
+     try{receipt.url=response.url;denial.responseUrl=response.url;receipt.headers=Object.fromEntries(response.headers)}catch{}
+     dispose(response,denial);options.signal?.throwIfAborted();throw denial
+    }
+    let bytes=0;const originalBody=response.body
+    const body=originalBody===null?null:{cancel:r=>dispose(response,r),getReader(){const reader=originalBody.getReader();return{
     async read(){const part=await reader.read();if(!part.done){need(types.isUint8Array(part.value),'native stream must contain bytes');need(part.value.byteLength<=4000000-bytes&&part.value.byteLength<=16000000-total,'native streaming byte bound');bytes+=part.value.byteLength;total+=part.value.byteLength}return part},
     cancel:r=>reader.cancel(r),releaseLock:()=>reader.releaseLock()}}}
-   return{status:response.status,url:response.url,headers:response.headers,body}
-  }})
-  const bytes=Buffer.from(p.bodyBase64,'base64'),expected=profile.originalPackets[url];receipts.push({requestedURL:url,...p,bytes:bytes.length,sha256:sha(bytes)})
+    return{status,url:response.url,headers:response.headers,body}
+   }catch(error){dispose(response,error);options.signal?.throwIfAborted();throw error}
+  }})}catch(error){options.signal?.throwIfAborted();throw denial||error}
+  checkSource()
+  const bytes=Buffer.from(p.bodyBase64,'base64'),expected=url===migration.intermediateHome?migration.intermediatePacket:
+   url===profile.configuredHome&&p.headers.location===migration.intermediateHome?migration.configuredPacket:profile.originalPackets[url]
+  receipts.push({requestedURL:url,...p,bytes:bytes.length,sha256:sha(bytes)})
   need(p.status===expected.status&&p.url===expected.finalURL,'native HTTP status or final URL changed')
   need((p.headers['content-type']||'').split(';')[0].trim().toLowerCase()===expected.mime,'native MIME changed')
   const wholePrograms=profile.reviewedWholeProgramVariants?.[url]||[expected]
@@ -79,7 +105,9 @@ export async function runCurrentLightmetrics(options={}){
   try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{throw problem('original native UTF8 unavailable')}
  }
  const pass=async()=>{
-  await read(profile.configuredHome);allowed.add(profile.home)
+  await read(profile.configuredHome)
+  if(receipts.at(-1).headers.location===migration.intermediateHome){allowed.add(migration.intermediateHome);await read(migration.intermediateHome)}
+  allowed.add(profile.home)
   const documents=new Map(),home=await read(profile.home);documents.set(profile.home,home)
   const hd=readNativeDocument(home),handoffs=hd.nodes(n=>n.tag==='a'&&n.attrs.href&&new URL(n.attrs.href,profile.home).href===profile.board)
   need(handoffs.length>0&&hd.nodes(n=>n.tag==='title'&&/LightMetrics/.test(n.raw||'')).length===1,'current own corporate identity/careers handoff missing')
@@ -94,7 +122,7 @@ export async function runCurrentLightmetrics(options={}){
   return{cards,selected}
  }
  try{
-  const opening=await pass(),closing=await pass();need(equal(opening,closing),'full closing native role, country, criteria or membership changed');signal.throwIfAborted()
+  const opening=await pass(),closing=await pass();need(equal(opening,closing),'full closing native role, country, criteria or membership changed');checkSource()
   const holds=opening.cards.filter(c=>!profile.roleModels.some(r=>r.url===c.url)).map(c=>({title:c.title,url:c.url,reason:'native-work-country-unresolved;full-native-detail-not-qualified',originalCard:c}))
   const jobs=opening.selected.map(r=>({source:profile.source,company:profile.company,companyDomain:'lightmetrics.ai',companyCareerPage:profile.board,title:r.title,
    jobId:null,requisitionId:null,sourceNativeIdentifier:null,sourceNativeIdentity:{kind:'current-own-canonical-role-url',value:r.url},sourceCanonicalRoleURL:r.url,

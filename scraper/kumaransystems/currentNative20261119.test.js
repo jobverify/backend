@@ -37,12 +37,15 @@ test('Kumaran factory entry also rejects body-only clients before any public rea
 })
 
 const native=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-native-20261119.json.gz',import.meta.url))))
+const rss=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/declared-rss-current-20261206.json.gz',import.meta.url))))
 async function full(change=()=>{},options={}){
  const calls=[],visits=new Map()
  const fetchImpl=async(url,init)=>{
   assert.equal(init.method,'GET');assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit')
   const count=visits.get(url)??0;visits.set(url,count+1)
-  const all=native.packets.filter(p=>p.requestedUrl===url),p=structuredClone(all[count])
+  // Retain the old originals. The current RSS is deliberately newer and must
+  // keep this historical census incomplete when its identities do not match.
+  const all=native.packets.filter(p=>p.requestedUrl===url),p=structuredClone(url===rss.url?{...rss,text:rss.body,finalUrl:rss.responseURL}:all[count])
   assert.ok(p,'only captured native request '+url+' #'+count)
   change(p,url,count+1);calls.push(url)
   return Object.defineProperty(new Response(p.text,{status:p.status,headers:p.headers}),'url',{value:p.finalUrl})
@@ -52,15 +55,21 @@ async function full(change=()=>{},options={}){
  return{jobs,calls,evidence:jobs.nativeCollectionEvidence}
 }
 
-test('Kumaran128 original current responses preserve51 full India records,67 raw rows and array cleanup hold',async()=>{
+test('Kumaran historical native originals retain50 full India records and hold the role whose newer RSS criteria differ',async()=>{
  const {jobs,calls,evidence}=await full()
- assert.equal(jobs.length,51);assert.equal(calls.length,128)
+ assert.equal(jobs.length,50);assert.equal(calls.length,129)
+ assert.ok(!jobs.some(job=>job.jobId==='31840000021996116'))
+ const held=evidence.heldRecords.find(record=>record.jobId==='31840000021996116');assert.ok(held)
+ assert.equal(held.reason,'declared-rss-native-criteria-not-reconciled');assert.deepEqual(held.opening,held.closing)
+ assert.ok(held.opening.data[0].Job_Description.includes('GitHub Actions'))
+ assert.ok(held.rss.criteria.includes('AI solutions development teams'))
  assert.equal(evidence.rawNativeOpeningInventory.data.length,67)
  assert.equal(evidence.rawNativeClosingInventory.data.length,67)
- assert.equal(evidence.originalResponses.length,128)
+ assert.equal(evidence.originalResponses.length,129)
  assert.equal(evidence.sourceScopeComplete,false);assert.equal(evidence.lifecycleCleanupAllowed,false)
  assert.equal(readInventoryEvidence(jobs).listingComplete,false)
- assert.equal(readInventoryEvidence(jobs).reportedTotal,null)
+ assert.equal(readInventoryEvidence(jobs).reportedTotal,67)
+ assert.ok(evidence.coverageIssues.includes('declared-rss-native-identities-not-reconciled'))
  assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
  assert.ok(jobs.every(j=>j.country==='India'&&j.sourceDetailComplete&&j.sourceClosingQualified&&j.sourceScopeComplete===false&&j.lifecycleCleanupAllowed===false))
 })

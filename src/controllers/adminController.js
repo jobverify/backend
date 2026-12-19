@@ -24,22 +24,19 @@ import { classifyScraperError } from "../../scraper-support/utils/failureClassif
 import { refreshJobDatasetSummary } from "../services/jobDatasetSummaryService.js";
 import { respondWithInternalError } from "../utils/respondWithInternalError.js";
 import { removeUserAccount } from "../services/userAccountDeletion.js";
+import {
+  ADMIN_USER_FIELDS,
+  ADMIN_USER_SORTS,
+  buildAdminUserFilter,
+  loadAdminUserInsights,
+} from "../services/adminUserInsights.js";
 
 const MAX_REGEX_FILTER_LENGTH = 80;
 const MAX_PAGE = 500;
-const ADMIN_ROLES = ["user", "admin"];
 const JOB_STATUSES = ["active", "expired", "hidden"];
 const JOB_PURGE_CONFIRMATION = "PURGE ALL JOBS";
 const MANAGED_ACCESS_ROLES = Object.values(ACCESS_ROLES);
 const SCRAPER_STATUS_SEED_WINDOW_MS = 5 * 60 * 1000;
-const ADMIN_USER_PRIVATE_FIELD_EXCLUSIONS = [
-  "-password",
-  "-resetPasswordTokenHash",
-  "-resetPasswordExpiresAt",
-  "-passwordChangedAt",
-  "-sessionVersion",
-  "-__v",
-].join(" ");
 const REMEDIATED_LEGACY_FAILURE_SIGNATURES = new Map([
   ["accelyasolutionsindialimited", [/HTTP 400 .*accelya\.wd103\.myworkdayjobs\.com/i]],
   ["eoxvantage", [/fetchText is not a function/i]],
@@ -380,43 +377,36 @@ export const getUserGrowthTimeSeries = async (req, res) => {
   }
 };
 
+// Whole-account metrics are independent of the directory's current filters/page.
+export const getUserInsights = async (req, res) => {
+  try {
+    const data = await loadAdminUserInsights(req.query.days);
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return respondWithAdminInternalError(res, err);
+  }
+};
+
 // Returns a paginated, searchable list of user accounts.
 export const getUsersTable = async (req, res) => {
   try {
-    const { page, limit, search, role, verified } = req.query;
+    const { page, limit, sort } = req.query;
 
     const DEFAULT_PAGE = 1;
     const DEFAULT_LIMIT = 10;
     const MAX_LIMIT = 50;
 
-    let pageNum = Math.min(MAX_PAGE, Math.max(1, parseInt(page) || DEFAULT_PAGE));
-    let limitNum = Math.min(MAX_LIMIT, Math.max(1, parseInt(limit) || DEFAULT_LIMIT));
-    const skip = (pageNum - 1) * limitNum;
-
-    const query = {};
-
-    if (role && ADMIN_ROLES.includes(role)) {
-      query.role = role;
-    }
-    if (verified) {
-      query.isVerified = verified === "true";
-    }
-    if (search) {
-      const searchRegex = buildSafeRegex(search);
-      if (searchRegex) {
-        query.$or = [
-          { email: searchRegex },
-          { "profile.name": searchRegex },
-        ];
-      }
-    }
-
+    const limitNum = Math.min(MAX_LIMIT, Math.max(1, parseInt(limit) || DEFAULT_LIMIT));
+    const query = buildAdminUserFilter(req.query);
     const total = await User.countDocuments(query);
+    const pages = Math.max(1, Math.min(MAX_PAGE, Math.ceil(total / limitNum)));
+    const pageNum = Math.min(pages, Math.max(1, parseInt(page) || DEFAULT_PAGE));
+    const skip = (pageNum - 1) * limitNum;
     const users = await User.find(query)
-      .sort({ createdAt: -1 })
+      .sort(ADMIN_USER_SORTS[sort] || ADMIN_USER_SORTS.newest)
       .skip(skip)
       .limit(limitNum)
-      .select(ADMIN_USER_PRIVATE_FIELD_EXCLUSIONS)
+      .select(ADMIN_USER_FIELDS)
       .lean()
       .exec();
 
@@ -427,6 +417,8 @@ export const getUsersTable = async (req, res) => {
       const sub = subscriptions.find((s) => s.user.toString() === user._id.toString());
       return {
         ...user,
+        role: user.role ?? 'user',
+        resumeFeaturesAllowed: Object.hasOwn(user, 'resumeFeaturesAllowed') && user.resumeFeaturesAllowed !== false,
         id: user._id,
         subscription: sub ? { isActive: sub.isActive, frequency: sub.frequency } : null,
       };
@@ -437,7 +429,7 @@ export const getUsersTable = async (req, res) => {
       count: data.length,
       total,
       page: pageNum,
-      pages: Math.ceil(total / limitNum),
+      pages,
       data,
     });
   } catch (err) {
@@ -453,7 +445,7 @@ export const getUserById = async (req, res) => {
     }
 
     const user = await User.findById(req.params.id)
-      .select(ADMIN_USER_PRIVATE_FIELD_EXCLUSIONS)
+      .select(ADMIN_USER_FIELDS)
       .lean()
       .exec();
     if (!user) {
@@ -472,6 +464,8 @@ export const getUserById = async (req, res) => {
       success: true,
       data: {
         ...user,
+        role: user.role ?? 'user',
+        resumeFeaturesAllowed: Object.hasOwn(user, 'resumeFeaturesAllowed') && user.resumeFeaturesAllowed !== false,
         id: user._id,
         subscription: subscription ? { isActive: subscription.isActive, frequency: subscription.frequency } : null,
         clicks,
@@ -1033,7 +1027,7 @@ export const deleteUser = async (req, res) => {
 
     // Reject new requests throughout cleanup, including retries after a failure.
     const revoked = await User.updateOne(
-      { _id: user._id, role: "user" },
+      { _id: user._id, role: { $in: ['user', null] } },
       { $set: { deactivated: true }, $inc: { sessionVersion: 1 } },
     );
     if (revoked.matchedCount !== 1) {

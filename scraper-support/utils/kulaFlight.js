@@ -13,7 +13,7 @@ export class KulaFlightContractError extends Error {
 
 const fail = message => { throw new KulaFlightContractError(message) }
 
-const readFlightRecords = html => {
+const readFlightRecords = (html, { allowEmptyAsyncStreams = false } = {}) => {
   const chunks = []
   for (const match of String(html ?? '').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
     const script = match[1].trim()
@@ -33,11 +33,13 @@ const readFlightRecords = html => {
   const bytes = Buffer.from(chunks.join(''), 'utf8')
   if (bytes.length > MAX_FLIGHT_BYTES) fail('data exceeds the bounded parser size')
   const records = new Map()
+  const asyncStreams = new Map()
   const decode = value => {
     try { return new TextDecoder('utf8', { fatal: true }).decode(value) }
     catch { fail('text record has an invalid UTF8 boundary') }
   }
   const add = (id, record) => {
+    if (asyncStreams.has(id)) fail(`async stream ${id} contains a value or reuses a record identity`)
     const existing = records.get(id)
     if (existing && (existing.kind !== record.kind || existing.raw !== record.raw)) fail(`conflicting record ${id}`)
     records.set(id, record)
@@ -66,6 +68,23 @@ const readFlightRecords = html => {
     const newline = bytes.indexOf(10, offset)
     const end = newline < 0 ? bytes.length : newline
     const raw = decode(bytes.subarray(offset, end))
+    // React Flight X/C rows open and close an async iterable. Some non-Kula
+    // pages include completed empty iterables beside the recruitment models.
+    // Opt in to that exact control sequence; stream values are never job facts.
+    // https://github.com/facebook/react/blob/main/packages/react-client/src/ReactFlightClient.js
+    if (allowEmptyAsyncStreams && (raw === 'X' || raw.startsWith('C'))) {
+      if (!id) fail('async stream identity is missing')
+      if (raw === 'X') {
+        if (records.has(id) || asyncStreams.has(id)) fail(`async stream ${id} reuses a record identity`)
+        asyncStreams.set(id, 'open')
+      } else {
+        if (raw !== 'C' || asyncStreams.get(id) !== 'open') fail(`async stream ${id} has an invalid close`)
+        asyncStreams.set(id, 'closed')
+        records.set(id, { kind: 'empty-async-stream', value: undefined, raw: 'X\nC' })
+      }
+      offset = end + 1
+      continue
+    }
     // Unnumbered rows are resource hints, never job description targets.
     if (id) {
       let value
@@ -76,6 +95,7 @@ const readFlightRecords = html => {
     }
     offset = end + 1
   }
+  if ([...asyncStreams.values()].some(state => state !== 'closed')) fail('async stream is incomplete')
   return records
 }
 

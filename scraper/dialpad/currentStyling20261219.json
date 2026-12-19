@@ -1,0 +1,249 @@
+{
+  "id": "current-20261219",
+  "reviewedAt": "2026-12-19T00:31:03.468Z",
+  "scope": "Exact current corporate stylesheet declarations and original bytes. All original authority ancestry, native membership, full criteria, country and closing checks remain required.",
+  "stylingBySurface": {
+    "careers": {
+      "inlineStyles": [
+        {
+          "attributes": {
+            "id": "button-extended-underline-styles"
+          },
+          "sha256": "dfded3d38744177a645349b8a3b59a680e301b400e8878c692d0e00d2da36602"
+        }
+      ],
+      "stylesheets": [
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/bc077190056b2fd2.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/bc077190056b2fd2.css",
+          "sha256": "6906f4f9b227dd3db4faf1149425c4cde9e69936f7e047544e782d4b33518755"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/335608d67bdde784.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/335608d67bdde784.css",
+          "sha256": "07771cf213974b91ed89758b93ca23b246fc8bcb55003fa8fbaee24b4e52eef5"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/46e1ec0c4f1be4df.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/46e1ec0c4f1be4df.css",
+          "sha256": "425f7f11148b07809508656ff5d0fbbdf9e64f3ce233c35ed43e4af7e09e7da0"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/5e926fe9ea91e2f9.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/5e926fe9ea91e2f9.css",
+          "sha256": "522998ba3020005cff69b22c0bb627aaf45916692d7b71cdd7a5112c35c4cb17"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/1d230bca8927ddbe.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/1d230bca8927ddbe.css",
+          "sha256": "8fe8a8a6455d69613ed670dd056577d6d34f28c605e16b2f962508261e3af86e"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/5c4826c56b72a529.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/5c4826c56b72a529.css",
+          "sha256": "89e7b8e26c51ec4c7f256ced3ba231556f320179b5e0bc64fa596986998a83cd"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/9bc1ffd3896e0178.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/9bc1ffd3896e0178.css",
+          "sha256": "a947cb8eda715b96e577e6bdccdaede76378d004868b28cf2f82f2033a82a037"
+        },
+        {
+          "attributes": {
+            "href": "/_next/static/css/981cb09f8014508c.css",
+            "rel": "stylesheet",
+            "as": "style",
+            "data-precedence": "dynamic"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/981cb09f8014508c.css",
+          "sha256": "61457ce3b693bab940465dd224cbb840e0446723a818db726c2c407e42990914"
+        }
+      ]
+    },
+    "openings": {
+      "inlineStyles": [
+        {
+          "attributes": {
+            "id": "button-extended-underline-styles"
+          },
+          "sha256": "dfded3d38744177a645349b8a3b59a680e301b400e8878c692d0e00d2da36602"
+        }
+      ],
+      "stylesheets": [
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/bc077190056b2fd2.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/bc077190056b2fd2.css",
+          "sha256": "6906f4f9b227dd3db4faf1149425c4cde9e69936f7e047544e782d4b33518755"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/335608d67bdde784.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/335608d67bdde784.css",
+          "sha256": "07771cf213974b91ed89758b93ca23b246fc8bcb55003fa8fbaee24b4e52eef5"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/46e1ec0c4f1be4df.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/46e1ec0c4f1be4df.css",
+          "sha256": "425f7f11148b07809508656ff5d0fbbdf9e64f3ce233c35ed43e4af7e09e7da0"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/5e926fe9ea91e2f9.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/5e926fe9ea91e2f9.css",
+          "sha256": "522998ba3020005cff69b22c0bb627aaf45916692d7b71cdd7a5112c35c4cb17"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/1d230bca8927ddbe.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/1d230bca8927ddbe.css",
+          "sha256": "8fe8a8a6455d69613ed670dd056577d6d34f28c605e16b2f962508261e3af86e"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/5c4826c56b72a529.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/5c4826c56b72a529.css",
+          "sha256": "89e7b8e26c51ec4c7f256ced3ba231556f320179b5e0bc64fa596986998a83cd"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/9bc1ffd3896e0178.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/9bc1ffd3896e0178.css",
+          "sha256": "a947cb8eda715b96e577e6bdccdaede76378d004868b28cf2f82f2033a82a037"
+        }
+      ]
+    },
+    "role": {
+      "inlineStyles": [
+        {
+          "attributes": {
+            "id": "button-extended-underline-styles"
+          },
+          "sha256": "dfded3d38744177a645349b8a3b59a680e301b400e8878c692d0e00d2da36602"
+        }
+      ],
+      "stylesheets": [
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/bc077190056b2fd2.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/bc077190056b2fd2.css",
+          "sha256": "6906f4f9b227dd3db4faf1149425c4cde9e69936f7e047544e782d4b33518755"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/335608d67bdde784.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/335608d67bdde784.css",
+          "sha256": "07771cf213974b91ed89758b93ca23b246fc8bcb55003fa8fbaee24b4e52eef5"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/46e1ec0c4f1be4df.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/46e1ec0c4f1be4df.css",
+          "sha256": "425f7f11148b07809508656ff5d0fbbdf9e64f3ce233c35ed43e4af7e09e7da0"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/5e926fe9ea91e2f9.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/5e926fe9ea91e2f9.css",
+          "sha256": "522998ba3020005cff69b22c0bb627aaf45916692d7b71cdd7a5112c35c4cb17"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/1d230bca8927ddbe.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/1d230bca8927ddbe.css",
+          "sha256": "8fe8a8a6455d69613ed670dd056577d6d34f28c605e16b2f962508261e3af86e"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/5c4826c56b72a529.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/5c4826c56b72a529.css",
+          "sha256": "89e7b8e26c51ec4c7f256ced3ba231556f320179b5e0bc64fa596986998a83cd"
+        },
+        {
+          "attributes": {
+            "rel": "stylesheet",
+            "href": "/_next/static/css/9bc1ffd3896e0178.css",
+            "data-precedence": "next"
+          },
+          "url": "https://www.dialpad.com/_next/static/css/9bc1ffd3896e0178.css",
+          "sha256": "a947cb8eda715b96e577e6bdccdaede76378d004868b28cf2f82f2033a82a037"
+        }
+      ]
+    }
+  },
+  "review": {
+    "authorityLinks": 21,
+    "authorityAncestorMismatches": 0,
+    "completeInventoryClaim": false,
+    "fullCSSDiff": "dialpad-css-review.json",
+    "details": "The complete global utility diff removes unused presentation/navigation classes and changes grouping of typography/hover transforms; added container sizing/scale rules target classes absent from every authority path. Inline original button styles and seven other stylesheet bodies remain unchanged. Every original authority ancestor still matches the retained review."
+  }
+}

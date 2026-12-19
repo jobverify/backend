@@ -9,6 +9,7 @@ import {
 } from "../utils/authSecurity.js";
 import { PREFERRED_JOB_TYPES } from "../constants/preferredJobTypes.js";
 import { ACCESS_ROLES, PLAN_IDS } from "../constants/accessPlans.js";
+import { parseAdminJoinedDate } from '../services/adminUserInsights.js';
 import {
   DATE_POSTED_NA_VALUE,
   DATE_POSTED_OPTIONS,
@@ -32,6 +33,7 @@ const MAX_PROFILE_ITEMS = 20;
 const MAX_PAGE = 2000;
 const MAX_JOB_LIMIT = 1000;
 const MAX_ADMIN_LIMIT = 50;
+const MAX_ADMIN_PAGE = 500;
 const MAX_EXPERIENCE_FILTER_YEAR = 15;
 const EXPERIENCE_UNSPECIFIED_VALUE = "unspecified";
 const VALID_JOB_SORTS = ["all", "latest", "oldest", "popularity", "recommended"];
@@ -463,6 +465,8 @@ export const mongoIdParamValidation = (name, label) => [
 ];
 
 export const userProfileValidation = [
+  body('channelFollowAcknowledged').optional().custom(value => typeof value === 'boolean')
+    .withMessage('Channel follow acknowledgement must be a boolean.'),
   body('gettingStartedStatus').optional().isString().bail()
     .isIn(['pending', 'in_progress', 'skipped', 'completed'])
     .withMessage('Getting started status is invalid.'),
@@ -538,11 +542,29 @@ export const suggestionSubmissionValidation = [
     }),
 ];
 
+const adminScalarQueryValidation = () => query().custom((values) =>
+  Object.entries(values).every(([key, value]) => typeof value === 'string'
+    && !['.', '[', ']'].some(character => key.includes(character))))
+  .withMessage('Filters must be single text values.');
+
+const adminDaysQueryValidation = () => query('days').optional().isString().bail().isIn(['7', '30', '90'])
+  .withMessage('Days must be 7, 30, or 90.');
+
+const adminDateQueryValidation = field => query(field).optional().isString().bail()
+  .isISO8601({ strict: true, strictSeparator: true }).withMessage('Joined date must be a valid ISO date.').bail()
+  .custom(value => /^\d{4}-\d{2}-\d{2}(?:T.*(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)
+    && Number.isFinite(new Date(value).getTime()))
+  .withMessage('Joined date must use YYYY-MM-DD or a timestamp with a timezone.');
+
+export const adminUserInsightsQueryValidation = [adminScalarQueryValidation(), adminDaysQueryValidation()];
+
 export const adminUsersQueryValidation = [
+  adminScalarQueryValidation(),
+  adminDaysQueryValidation(),
   query("page")
     .optional()
-    .isInt({ min: 1, max: MAX_PAGE })
-    .withMessage(`Page must be between 1 and ${MAX_PAGE}.`),
+    .isInt({ min: 1, max: MAX_ADMIN_PAGE })
+    .withMessage(`Page must be between 1 and ${MAX_ADMIN_PAGE}.`),
   query("limit")
     .optional()
     .isInt({ min: 1, max: MAX_ADMIN_LIMIT })
@@ -551,7 +573,23 @@ export const adminUsersQueryValidation = [
     .withMessage(`Search must be ${MAX_QUERY_LENGTH} characters or fewer.`),
   query("role").optional().isIn(["user", "admin"])
     .withMessage("Role filter is invalid."),
-  query("verified").optional().isBoolean().withMessage("Verified must be true or false."),
+  query("verified").optional().isIn(['true', 'false']).withMessage("Verified must be true or false."),
+  query('status').optional().isIn(['active', 'deactivated']).withMessage('Status filter is invalid.'),
+  query('onboarding').optional().isIn(['complete', 'incomplete']).withMessage('Onboarding filter is invalid.'),
+  query('activity').optional().isIn(['recent', 'dormant', 'never']).withMessage('Activity filter is invalid.'),
+  query('plan').optional().isIn(['free', 'premium', 'expiring', 'expired', 'monthly', 'semester', 'yearly'])
+    .withMessage('Plan filter is invalid.'),
+  query('resume').optional().isIn(['true', 'false']).withMessage('Resume must be true or false.'),
+  query('telegram').optional().isIn(['linked', 'unlinked', 'restricted']).withMessage('Telegram filter is invalid.'),
+  query('branch').optional().isString().bail().customSanitizer(trimIfString).isLength({ min: 1, max: MAX_TEXT_LENGTH })
+    .withMessage(`Branch must be between 1 and ${MAX_TEXT_LENGTH} characters.`),
+  query('passingYear').optional().isInt().bail().custom(value => Number.isSafeInteger(Number(value)))
+    .withMessage('Graduation year must be an integer.'),
+  adminDateQueryValidation('joinedFrom'),
+  adminDateQueryValidation('joinedTo').bail().custom((value, { req }) => !req.query.joinedFrom
+    || parseAdminJoinedDate(value, true) >= parseAdminJoinedDate(req.query.joinedFrom))
+    .withMessage('Joined end date must be on or after the start date.'),
+  query('sort').optional().isIn(['newest', 'oldest', 'last_login', 'name']).withMessage('Sort is invalid.'),
 ];
 
 export const adminSuggestionsQueryValidation = [

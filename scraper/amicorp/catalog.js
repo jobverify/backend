@@ -8,6 +8,7 @@ export const AMICORP_CATALOG = {
   companyName: 'Amicorp',
   officialBrandName: 'Amicorp',
   adapter: 'script',
+  authoritativeCurrentPublication: true,
   companyCareerPage: 'https://amicorp.com/ami-news/careers/',
   homepageUrl: 'https://amicorp.com/',
   careersPageUrl: 'https://amicorp.com/ami-news/careers/',
@@ -16,15 +17,15 @@ export const AMICORP_CATALOG = {
     'https://forms.zohopublic.eu/zohopeople40/form/CareerPageForm/formperma/eclRamd2dWW4rbcIcyYbA0ooIb_3CA2MBYGp_56EYyY',
   atsPlatform: 'official-company-careers',
   countryFilter: 'India',
-  paginationStrategy: 'single-first-party-careers-page-plus-first-party-page-sitemap-validation',
+  paginationStrategy: 'single-first-party-careers-page+declared-public-CMS-card-reconciliation+closing-details-and-final-inventory',
   extractionStrategy:
-    'verified-first-party-careers-page+first-party-detail-pages+shared-zoho-public-apply-form+india-location-filter',
+    'verified-first-party-careers-page+declared-published-CMS-record+full-native-detail-pages+explicit-india-workplaces+closing',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'amicorp.com',
-  verifiedOn: '2026-09-03',
+  verifiedOn: null,
   verifiedSurfaceSummary:
-    'Verified on September 3, 2026 that https://amicorp.com/ami-news/careers/ is the live first-party Amicorp careers hub with the title "Careers - Amicorp" and same-domain role cards, that https://amicorp.com/page-sitemap1.xml advertises first-party careers detail URLs including https://amicorp.com/ami-news/careers/senior-local-fund-operations-amif-jd1551/, and that those first-party detail pages expose the shared Zoho public application form URL for applying. Current India listings include Senior Local Fund Operations (AMIF) and Central Fund Accountant roles; detail pages publish their current posting metadata as og:updated_time. Reverified on October 8, 2026 that the rewritten sitemap paths return 404 while the same first-party page sitemap remains available at https://amicorp.com/?sitemap=page&sitemap_n=1, advertising all 36 current careers cards including 12 India listings.',
+    'The Amicorp homepage declares https://amicorp.com/ami-news/careers/. Its current role links use /careers/ and are cross-checked against the public WordPress page record explicitly declared in the careers HTML; the old page sitemap no longer contains those role URLs. Runtime binds published CMS identity and every visible native card, then checks explicit India workplaces, complete same-role descriptions and native dates on opening and closing details before final membership. Public role pages declare the shared Zoho public application form, which is not submitted. Native title/date conflicts, unknown countries, inconsistent duplicate cards and samples retain a coverage hold. Historical /ami-news/careers/ detail controls keep their original sitemap path and rejection behavior. Verification is per collection, without a static vacancy count or whole-company absence claim.',
   modulePath: path.join(currentDir, 'script.js'),
 }
 

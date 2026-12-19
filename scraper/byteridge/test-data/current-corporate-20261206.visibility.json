@@ -1,0 +1,650 @@
+{
+  "capturedAt": "2026-12-05T19:05:54.826Z",
+  "browser": "local Chromium",
+  "javaScriptEnabled": false,
+  "allNetworkAborted": true,
+  "results": [
+    {
+      "width": 1440,
+      "label": "prior",
+      "chain": [
+        {
+          "tag": "IFRAME",
+          "id": "dynamic-iframe",
+          "className": "",
+          "display": "inline",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 850
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-widget-container",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-5111652 careers-iframe elementor-widget elementor-widget-html",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "e-con-inner",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 1125.234375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-cdbda78 svg-icon-section e-flex e-con-boxed e-con e-parent",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 1125.234375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor elementor-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7823.546875
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "page-content",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7823.546875
+        },
+        {
+          "tag": "MAIN",
+          "id": "content",
+          "className": "site-main post-486 page type-page status-publish hentry",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7823.546875
+        },
+        {
+          "tag": "BODY",
+          "id": "",
+          "className": "wp-singular page-template-default page page-id-486 wp-custom-logo wp-embed-responsive wp-theme-hello-elementor wp-child-theme-Byteridge hello-elementor-default elementor-default elementor-kit-8683 elementor-page elementor-page-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 8389.671875
+        },
+        {
+          "tag": "HTML",
+          "id": "",
+          "className": "",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 8389.671875
+        }
+      ],
+      "abortedNetwork": 26
+    },
+    {
+      "width": 1440,
+      "label": "current",
+      "chain": [
+        {
+          "tag": "IFRAME",
+          "id": "dynamic-iframe",
+          "className": "",
+          "display": "inline",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 850
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-widget-container",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-5111652 careers-iframe elementor-widget elementor-widget-html",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "e-con-inner",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 1125.234375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-cdbda78 svg-icon-section e-flex e-con-boxed e-con e-parent",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 1125.234375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor elementor-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7823.546875
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "page-content",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7823.546875
+        },
+        {
+          "tag": "MAIN",
+          "id": "content",
+          "className": "site-main post-486 page type-page status-publish hentry",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7823.546875
+        },
+        {
+          "tag": "BODY",
+          "id": "",
+          "className": "wp-singular page-template-default page page-id-486 wp-custom-logo wp-embed-responsive wp-theme-hello-elementor wp-child-theme-Byteridge hello-elementor-default elementor-default elementor-kit-8683 elementor-page elementor-page-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 8389.671875
+        },
+        {
+          "tag": "HTML",
+          "id": "",
+          "className": "",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 8389.671875
+        }
+      ],
+      "abortedNetwork": 46
+    },
+    {
+      "width": 1440,
+      "label": "hidden-control",
+      "chain": [
+        {
+          "tag": "IFRAME",
+          "id": "dynamic-iframe",
+          "className": "",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 0,
+          "height": 0
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-widget-container",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 0
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-5111652 careers-iframe elementor-widget elementor-widget-html",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 0
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "e-con-inner",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1241.1875,
+          "height": 271.234375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-cdbda78 svg-icon-section e-flex e-con-boxed e-con e-parent",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 271.234375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor elementor-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 6969.546875
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "page-content",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 6969.546875
+        },
+        {
+          "tag": "MAIN",
+          "id": "content",
+          "className": "site-main post-486 page type-page status-publish hentry",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 6969.546875
+        },
+        {
+          "tag": "BODY",
+          "id": "",
+          "className": "wp-singular page-template-default page page-id-486 wp-custom-logo wp-embed-responsive wp-theme-hello-elementor wp-child-theme-Byteridge hello-elementor-default elementor-default elementor-kit-8683 elementor-page elementor-page-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7535.671875
+        },
+        {
+          "tag": "HTML",
+          "id": "",
+          "className": "",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 1440,
+          "height": 7535.671875
+        }
+      ],
+      "abortedNetwork": 66
+    },
+    {
+      "width": 390,
+      "label": "prior",
+      "chain": [
+        {
+          "tag": "IFRAME",
+          "id": "dynamic-iframe",
+          "className": "",
+          "display": "inline",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 850
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-widget-container",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-5111652 careers-iframe elementor-widget elementor-widget-html",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "e-con-inner",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 1005.59375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-cdbda78 svg-icon-section e-flex e-con-boxed e-con e-parent",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 1005.59375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor elementor-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7733.8125
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "page-content",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7733.8125
+        },
+        {
+          "tag": "MAIN",
+          "id": "content",
+          "className": "site-main post-486 page type-page status-publish hentry",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7733.8125
+        },
+        {
+          "tag": "BODY",
+          "id": "",
+          "className": "wp-singular page-template-default page page-id-486 wp-custom-logo wp-embed-responsive wp-theme-hello-elementor wp-child-theme-Byteridge hello-elementor-default elementor-default elementor-kit-8683 elementor-page elementor-page-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 8557.96875
+        },
+        {
+          "tag": "HTML",
+          "id": "",
+          "className": "",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 8557.96875
+        }
+      ],
+      "abortedNetwork": 26
+    },
+    {
+      "width": 390,
+      "label": "current",
+      "chain": [
+        {
+          "tag": "IFRAME",
+          "id": "dynamic-iframe",
+          "className": "",
+          "display": "inline",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 850
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-widget-container",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-5111652 careers-iframe elementor-widget elementor-widget-html",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 854
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "e-con-inner",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 1005.59375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-cdbda78 svg-icon-section e-flex e-con-boxed e-con e-parent",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 1005.59375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor elementor-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7733.8125
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "page-content",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7733.8125
+        },
+        {
+          "tag": "MAIN",
+          "id": "content",
+          "className": "site-main post-486 page type-page status-publish hentry",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7733.8125
+        },
+        {
+          "tag": "BODY",
+          "id": "",
+          "className": "wp-singular page-template-default page page-id-486 wp-custom-logo wp-embed-responsive wp-theme-hello-elementor wp-child-theme-Byteridge hello-elementor-default elementor-default elementor-kit-8683 elementor-page elementor-page-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 8557.96875
+        },
+        {
+          "tag": "HTML",
+          "id": "",
+          "className": "",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 8557.96875
+        }
+      ],
+      "abortedNetwork": 46
+    },
+    {
+      "width": 390,
+      "label": "hidden-control",
+      "chain": [
+        {
+          "tag": "IFRAME",
+          "id": "dynamic-iframe",
+          "className": "",
+          "display": "none",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 0,
+          "height": 0
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-widget-container",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 0
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-5111652 careers-iframe elementor-widget elementor-widget-html",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 0
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "e-con-inner",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 354,
+          "height": 151.59375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor-element elementor-element-cdbda78 svg-icon-section e-flex e-con-boxed e-con e-parent",
+          "display": "flex",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 151.59375
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "elementor elementor-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 6879.8125
+        },
+        {
+          "tag": "DIV",
+          "id": "",
+          "className": "page-content",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 6879.8125
+        },
+        {
+          "tag": "MAIN",
+          "id": "content",
+          "className": "site-main post-486 page type-page status-publish hentry",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 6879.8125
+        },
+        {
+          "tag": "BODY",
+          "id": "",
+          "className": "wp-singular page-template-default page page-id-486 wp-custom-logo wp-embed-responsive wp-theme-hello-elementor wp-child-theme-Byteridge hello-elementor-default elementor-default elementor-kit-8683 elementor-page elementor-page-486",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7703.96875
+        },
+        {
+          "tag": "HTML",
+          "id": "",
+          "className": "",
+          "display": "block",
+          "visibility": "visible",
+          "opacity": "1",
+          "width": 390,
+          "height": 7703.96875
+        }
+      ],
+      "abortedNetwork": 66
+    }
+  ]
+}

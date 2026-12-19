@@ -82,8 +82,21 @@ test('genuine reordered complete Kumaran inventories retain every field and adva
  assert.notDeepEqual(listing[0],listing[1])
  const order=model=>({...model,data:[...model.data].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)})
  assert.deepEqual(order(listing[0]),order(listing[1]))
- const result=await orderBoundary();assert.equal(result.error,result.stop);assert.equal(result.reads.length,73)
+ const result=await orderBoundary();assert.equal(result.error,result.stop);assert.equal(result.reads.length,71)
 })
+
+const completeCurrent=fixture('configured-current-20261206.json.gz')
+async function completeOrderReplay(change){
+ const visits=new Map();let error
+ try{await run({requestIntervalMs:0,fetchImpl:async(url,init)=>{
+  const at=visits.get(url)??0;visits.set(url,at+1)
+  const p=completeCurrent.responses.filter(p=>p.requestedUrl===url)[at];assert.ok(p,'Only genuine complete current originals')
+  let body=p.body
+  if(url===listingURL){const model=JSON.parse(body);change(model,at);body=JSON.stringify(model)}
+  return Object.defineProperty(new Response(body,{status:p.status,headers:p.headers}),'url',{value:p.url})
+ }})}catch(failure){error=failure}
+ return{error}
+}
 
 for(const[name,change]of[
  ['full role criteria',model=>{model.data[0].Job_Description+='<p>Additional mandatory closing criteria.</p>'}],
@@ -94,12 +107,12 @@ for(const[name,change]of[
  ['duplicate native ID',model=>{model.data[0].id=model.data[1].id}],
  ['invalid native ID',model=>{model.data[0].id='not-a-valid-native-id'}],
 ])test('Kumaran inventory order handling still rejects changed '+name,async()=>{
- const result=await orderBoundary((model,at)=>{if(at===1)change(model)})
- assert.notEqual(result.error,result.stop);assert.match(result.error.message,/closing native listing|Zoho native inventory:/)
+ const result=await completeOrderReplay((model,at)=>{if(at===1)change(model)})
+ assert.ok(result.error);assert.match(result.error.message,/closing native listing|Zoho native inventory:/)
 })
 
 test('Kumaran inventory order handling cannot sort nested metadata arrays',async()=>{
  // Explicit parser controls, not observations of publisher-supplied fields.
- const result=await orderBoundary((model,at)=>{model.info.controlledArray=at===0?['first','second']:['second','first']})
- assert.notEqual(result.error,result.stop);assert.match(result.error.message,/whole closing native listing model changed/)
+ const result=await completeOrderReplay((model,at)=>{model.info.controlledArray=at===0?['first','second']:['second','first']})
+ assert.ok(result.error);assert.match(result.error.message,/whole closing native listing model changed/)
 })

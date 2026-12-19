@@ -1,5 +1,6 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { runCurrentCourse5i } from './currentCityInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -111,7 +112,11 @@ export const hasCareerPageSignal = (html) => {
 }
 
 export const createCourse5iScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    if (typeof options.fetchText !== 'function' || typeof options.fetchImpl === 'function') {
+      return runCurrentCourse5i(options)
+    }
+    const { fetchText = defaultFetchText } = options
     let html
     try {
       html = await fetchText(CAREER_PAGE_URL)

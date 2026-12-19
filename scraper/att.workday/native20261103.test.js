@@ -11,15 +11,15 @@ const replay=change=>({fetch:async url=>{
  const body=change?change(url,row.body):row.body
  return{status:row.status,url:row.finalUrl,text:async()=>body}
 }})
-test('the full current declared AT&T India board is complete while global scope and malformed expiry remain unknown',async()=>{
+test('the full configured AT&T India board is complete while exact expiry remains unavailable',async()=>{
  const jobs=await run(replay()),evidence=readInventoryEvidence(jobs)
  assert.equal(jobs.length,13);assert.equal(evidence.listingComplete,true)
  assert.equal(evidence.status,'complete-inventory');assert.equal(evidence.reportedTotal,13)
  assert.equal(extractionDetailHealth(jobs).complete,true)
- assert.ok(jobs.every(job=>job.sourceDeclaredBoardScopeComplete===true&&job.sourceScopeComplete===false))
+ assert.ok(jobs.every(job=>job.sourceDeclaredBoardScopeComplete===true&&job.sourceScopeComplete===true))
  assert.ok(jobs.every(job=>job.closingDate===null&&job.sourceLifecycleComplete===false&&job.nativeValidThrough))
-  assert.ok(jobs.every(job=>job.lifecycleCleanupAllowed===false))
- assert.match(evidence.reason,/declared.*India.*closing/)
+ assert.ok(jobs.every(job=>job.lifecycleCleanupAllowed===true))
+ assert.match(evidence.reason,/declared.*India.*final/)
 })
 test('one unavailable native full detail still vetoes complete India inventory and retains its candidate count',async()=>{
  let changed=false

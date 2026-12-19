@@ -4,6 +4,9 @@ const requireProof=(ok,message)=>{if(!ok)throw new Error('iValue native contract
 const norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const INDIA=new Set(['Mumbai','Delhi','Chennai','Bangalore','Hyderabad','Pune','New Delhi','Kolkata','Ahmedabad','Kochi','Telangana','Kerala','Coimbatore','Jaipur','Bhopal','Nashik','Lucknow'])
 const FOREIGN=Object.freeze({UAE:'AE',Dubai:'AE',Singapore:'SG',Bangladesh:'BD',Cambodia:'KH',Srilanka:'LK',Nepal:'NP',Kenya:'KE',Vietnam:'VN',Philippines:'PH',Thailand:'TH',Malaysia:'MY'})
+// This observed region spans multiple countries. Retain it as unresolved;
+// it cannot qualify an India role or a complete India inventory.
+const UNQUALIFIED_REGIONS=new Set(['South Asia'])
 const guid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function nativeEnvelope(payload){
  requireProof(payload&&typeof payload==='object'&&!Array.isArray(payload),'Native response malformed')
@@ -31,11 +34,11 @@ export function resolveNativeLocations(job,categories){
  const seen=new Set(),locations=job.locations.map(id=>{
   requireProof(typeof id==='string'&&/^\d+$/.test(id)&&!seen.has(id),'Malformed or duplicate native location ID');seen.add(id)
   const item=values[id];requireProof(item?.cat_id===category&&typeof item.name==='string','Unknown native location category')
-  const name=norm(item.name);requireProof(INDIA.has(name)||Object.hasOwn(FOREIGN,name),'Unreviewed native location; country cannot be guessed')
-  return{id,name,countryCode:INDIA.has(name)?'IN':FOREIGN[name]}
+  const name=norm(item.name);requireProof(INDIA.has(name)||Object.hasOwn(FOREIGN,name)||UNQUALIFIED_REGIONS.has(name),'Unreviewed native location; country cannot be guessed')
+  return{id,name,countryCode:INDIA.has(name)?'IN':FOREIGN[name]??null}
  })
  for(const key of ['country','country_code','countryCode'])if(job[key]!=null)requireProof(typeof job[key]==='string'&&locations.every(l=>[l.countryCode,l.countryCode==='IN'?'India':null].includes(job[key])),'Native country conflicts with location category')
- return{locations,indiaLocations:locations.filter(l=>l.countryCode==='IN')}
+ return{locations,indiaLocations:locations.filter(l=>l.countryCode==='IN'),unresolvedLocations:locations.filter(l=>l.countryCode===null)}
 }
 export function nativeDate(value,{now,publication=false}={}){
  if(value==null||value==='')return null

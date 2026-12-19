@@ -1,0 +1,568 @@
+{
+  "source": "lgbalakrishnanandbrosltd",
+  "reviewedAt": "2026-12-06T05:00:08.926Z",
+  "fixtureProvenance": "December 5 original inventory bodies plus December 6 declared detail program; mixed regression evidence, not a single live collection",
+  "detailProgramme": {
+    "url": "https://connectgate.lgbportal.co.in/careers/static_files/career_files/scripts/pages/job-apply.js?v1.2",
+    "attrs": {
+      "src": "/careers/static_files/career_files/scripts/pages/job-apply.js?v1.2"
+    },
+    "bytes": 4588,
+    "sha256": "ce91ddaf29c89548bf6a4d4dbeb3f444dc6f81dbd389c52ac7e395896f119100"
+  },
+  "bodySkeletonSHA256": [
+    "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+  ],
+  "criteriaFormats": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "col-12 px-md-5"
+      }
+    },
+    {
+      "tag": "h5",
+      "attrs": {
+        "class": "mt-1"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "fs14"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "row"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "col-md-6"
+      }
+    },
+    {
+      "tag": "ul",
+      "attrs": {
+        "class": "custom-list custom-list0"
+      }
+    },
+    {
+      "tag": "li",
+      "attrs": {}
+    },
+    {
+      "tag": "h6",
+      "attrs": {
+        "class": "p-0 my-1"
+      }
+    },
+    {
+      "tag": "ul",
+      "attrs": {
+        "class": "custom-list1"
+      }
+    },
+    {
+      "tag": "span",
+      "attrs": {
+        "class": "fw-bold"
+      }
+    },
+    {
+      "tag": "ul",
+      "attrs": {
+        "class": "custom-list2"
+      }
+    },
+    {
+      "tag": "h5",
+      "attrs": {}
+    },
+    {
+      "tag": "ul",
+      "attrs": {}
+    }
+  ],
+  "details": [
+    {
+      "id": "A1726",
+      "title": "Coordinator - Quality Assurance - Plant Function",
+      "location": "VALLAM VADAGAL, ORAGADAM, KANCHEEPURAM-602105",
+      "criteriaCharacters": 5397,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A1494",
+      "title": "Assistant - Quality Inspection - Quality Assurance - Plant Function",
+      "location": "VALLAM VADAGAL, ORAGADAM, KANCHEEPURAM-602105",
+      "criteriaCharacters": 4171,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A0110",
+      "title": "Incharge - Production - Heat Treatment",
+      "location": "PILLAIAPPAMPALAYAM VILLAGE, ANNUR (TK), COIMBATORE-641653",
+      "criteriaCharacters": 3150,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A1906",
+      "title": "Associate - Production - Chain division",
+      "location": "VALLAM VADAGAL, ORAGADAM, KANCHEEPURAM-602105",
+      "criteriaCharacters": 3311,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A1309",
+      "title": "Supervisor - QAD -Customer Quality Handling",
+      "location": "VILLAGE SEJWAYA, POST GHATABILLOD, DHAR-454773",
+      "criteriaCharacters": 3326,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A0887",
+      "title": "Assistant - MD -Projects",
+      "location": "CENTER OF EXCELLENCE , GANAPATHY, COIMBATORE - 641006",
+      "criteriaCharacters": 2923,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A0383",
+      "title": "Inspector - Coordinate Measuring Machine (CMM)",
+      "location": "PILLAIAPPAMPALAYAM VILLAGE, ANNUR (TK), COIMBATORE-641653",
+      "criteriaCharacters": 2931,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A1929",
+      "title": "Operator - Silent Chain Assembly",
+      "location": "KATTAMPATTI (PO), COIMBATORE-641107",
+      "criteriaCharacters": 2676,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A1356",
+      "title": "Incharge - Quality - Plant function",
+      "location": "PILLAIAPPAMPALAYAM VILLAGE, ANNUR (TK), COIMBATORE-641653",
+      "criteriaCharacters": 3982,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    },
+    {
+      "id": "A1777",
+      "title": "Associate - Maintenance - Plant function",
+      "location": "INDUSTRIAL AREA MIDC, TARSI VILLAGE, NAGPUR-441108",
+      "criteriaCharacters": 3714,
+      "headings": [
+        "Requirments :",
+        "Description :",
+        "Responsibilities :",
+        "Technical Skills :",
+        "Soft Skills :"
+      ],
+      "bodySkeletonSHA256": "5da72f4ac82f6dfe5990f37a99ccbefc2a170450947b3edcc30f3d6cc8d504b3"
+    }
+  ],
+  "detailActiveHead": {
+    "titles": [
+      "LGB Careers | Job Apply"
+    ],
+    "metas": [
+      {
+        "charset": "utf-8"
+      },
+      {
+        "name": "viewport",
+        "content": "width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui"
+      },
+      {
+        "http-equiv": "X-UA-Compatible",
+        "content": "IE=edge"
+      },
+      {
+        "name": "description",
+        "content": "Explore career opportunities at L.G. Balakrishnan & Bros. Ltd. Find current job openings, LGB job vacancies, and career opportunities in Coimbatore. Apply for suitable positions and grow your career with LGB."
+      },
+      {
+        "name": "keywords",
+        "content": "LGB careers, LGB jobs, LGB careers Coimbatore, LGB jobs Coimbatore, LGB recruitment, LGB job vacancies, LGB career opportunities, L.G. Balakrishnan & Bros jobs, LGB careers portal, jobs in Coimbatore"
+      },
+      {
+        "name": "author",
+        "content": "RAJESHKANNAN"
+      },
+      {
+        "name": "robots",
+        "content": "index, follow, max-image-preview\\:large, max-snippet:-1, max-video-preview:-1"
+      },
+      {
+        "name": "googlebot",
+        "content": "index, follow, max-image-preview\\:large, max-snippet:-1, max-video-preview:-1"
+      },
+      {
+        "name": "bingbot",
+        "content": "index, follow"
+      },
+      {
+        "name": "application-name",
+        "content": "LGB Careers"
+      },
+      {
+        "name": "apple-mobile-web-app-title",
+        "content": "LGB Careers"
+      }
+    ]
+  },
+  "detailScriptDeclarations": [
+    {
+      "attrs": {
+        "async": "",
+        "src": "https://www.googletagmanager.com/gtag/js?id=G-P64X30DGFR"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/components/google_analytics.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/bootstrap/js/bootstrap.bundle.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/butterup/butterup.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/jquery-3.7.1.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/scripts.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/sweetalert/sweetalert2.all.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/components/upload-resume.js?10"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/jquery-3.7.1.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/pages/job-apply.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "listingActiveHead": {
+    "titles": [
+      "LGB Careers"
+    ],
+    "metas": [
+      {
+        "charset": "utf-8"
+      },
+      {
+        "name": "viewport",
+        "content": "width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui"
+      },
+      {
+        "http-equiv": "X-UA-Compatible",
+        "content": "IE=edge"
+      },
+      {
+        "name": "description",
+        "content": "Explore career opportunities at L.G. Balakrishnan & Bros. Ltd. Find current job openings, LGB job vacancies, and career opportunities in Coimbatore. Apply for suitable positions and grow your career with LGB."
+      },
+      {
+        "name": "keywords",
+        "content": "LGB careers, LGB jobs, LGB careers Coimbatore, LGB jobs Coimbatore, LGB recruitment, LGB job vacancies, LGB career opportunities, L.G. Balakrishnan & Bros jobs, LGB careers portal, jobs in Coimbatore"
+      },
+      {
+        "name": "author",
+        "content": "RAJESHKANNAN"
+      },
+      {
+        "name": "robots",
+        "content": "index, follow, max-image-preview\\:large, max-snippet:-1, max-video-preview:-1"
+      },
+      {
+        "name": "googlebot",
+        "content": "index, follow, max-image-preview\\:large, max-snippet:-1, max-video-preview:-1"
+      },
+      {
+        "name": "bingbot",
+        "content": "index, follow"
+      },
+      {
+        "name": "application-name",
+        "content": "LGB Careers"
+      },
+      {
+        "name": "apple-mobile-web-app-title",
+        "content": "LGB Careers"
+      }
+    ]
+  },
+  "listingSkeletonSHA256": "6ef9a514a22aec5d0642ac83b826ae320f2556a08197d15b7c5661486d8399af",
+  "listingScriptDeclarations": [
+    {
+      "attrs": {
+        "async": "",
+        "src": "https://www.googletagmanager.com/gtag/js?id=G-P64X30DGFR"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/components/google_analytics.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/bootstrap/js/bootstrap.bundle.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/butterup/butterup.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/jquery-3.7.1.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/scripts.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/sweetalert/sweetalert2.all.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/components/upload-resume.js?10"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/plugins/jquery-3.7.1.min.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/components/tags.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "attrs": {
+        "src": "/careers/static_files/career_files/scripts/pages/job-search.js?v1.2"
+      },
+      "raw": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "filterDefaults": [
+    {
+      "tag": "input",
+      "attrs": {
+        "type": "hidden",
+        "id": "fsName",
+        "value": "/careers"
+      }
+    },
+    {
+      "tag": "input",
+      "attrs": {
+        "type": "hidden",
+        "id": "tagsInput",
+        "value": ""
+      }
+    },
+    {
+      "tag": "input",
+      "attrs": {
+        "type": "hidden",
+        "id": "boolean",
+        "value": "0"
+      }
+    }
+  ],
+  "countryEvidence": [
+    {
+      "publishedLocation": "VALLAM VADAGAL, ORAGADAM, KANCHEEPURAM-602105",
+      "country": "India",
+      "referencedPlace": "Kancheepuram",
+      "state": "Tamil Nadu",
+      "authorityURL": "https://kancheepuram.nic.in/",
+      "kind": "geographic-inference-from-job-workplace",
+      "nativeCountry": null
+    },
+    {
+      "publishedLocation": "PILLAIAPPAMPALAYAM VILLAGE, ANNUR (TK), COIMBATORE-641653",
+      "country": "India",
+      "referencedPlace": "Coimbatore",
+      "state": "Tamil Nadu",
+      "authorityURL": "https://coimbatore.nic.in/",
+      "kind": "geographic-inference-from-job-workplace",
+      "nativeCountry": null
+    },
+    {
+      "publishedLocation": "VILLAGE SEJWAYA, POST GHATABILLOD, DHAR-454773",
+      "country": "India",
+      "referencedPlace": "Dhar",
+      "state": "Madhya Pradesh",
+      "authorityURL": "https://dhar.nic.in/en/",
+      "kind": "geographic-inference-from-job-workplace",
+      "nativeCountry": null
+    },
+    {
+      "publishedLocation": "CENTER OF EXCELLENCE , GANAPATHY, COIMBATORE - 641006",
+      "country": "India",
+      "referencedPlace": "Coimbatore",
+      "state": "Tamil Nadu",
+      "authorityURL": "https://coimbatore.nic.in/",
+      "kind": "geographic-inference-from-job-workplace",
+      "nativeCountry": null
+    },
+    {
+      "publishedLocation": "KATTAMPATTI (PO), COIMBATORE-641107",
+      "country": "India",
+      "referencedPlace": "Coimbatore",
+      "state": "Tamil Nadu",
+      "authorityURL": "https://coimbatore.nic.in/",
+      "kind": "geographic-inference-from-job-workplace",
+      "nativeCountry": null
+    },
+    {
+      "publishedLocation": "INDUSTRIAL AREA MIDC, TARSI VILLAGE, NAGPUR-441108",
+      "country": "India",
+      "referencedPlace": "Nagpur",
+      "state": "Maharashtra",
+      "authorityURL": "https://nagpur.gov.in/profile/",
+      "kind": "geographic-inference-from-job-workplace",
+      "nativeCountry": null
+    }
+  ]
+}

@@ -14,18 +14,18 @@ function replay(edit=(p,s)=>s){const reads=[],counts=new Map();return{reads,opti
 const encode=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
 function editBoardRows(html,edit){return html.replace(/<input\b[^>]*>/gi,tag=>{if(!/\bid=["']jobs["']/.test(tag))return tag;const n=readNativeDocument(tag).nodes(n=>n.tag==='input')[0],rows=JSON.parse(n.attrs.value);edit(rows);return tag.replace(/\bvalue=(["'])([\s\S]*?)\1/,(_m,q)=>'value='+q+encode(JSON.stringify(rows))+q)})}
 function editDetailRows(html,edit){return html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi,(_all,open,source,close)=>{if(!source.includes('var jobs ='))return open+source+close;const ast=parse(source,{ecmaVersion:'latest'}),d=ast.body.flatMap(s=>s.type==='VariableDeclaration'?s.declarations:[]).find(d=>d.id?.name==='jobs');assert.equal(d.init.callee?.property?.name,'parse');const rows=JSON.parse(d.init.arguments[0].value);edit(rows);return open+source.slice(0,d.init.start)+'JSON.parse('+JSON.stringify(JSON.stringify(rows))+')'+source.slice(d.init.end)+close})}
-test('GENWORX current first-party module/Zoho native originals retain full records and applications with bounded partial scope',async()=>{
+test('GENWORX retained first-party module/Zoho native originals qualify the complete configured public inventory',async()=>{
  const {reads,options}=replay(),jobs=await run(options)
- assert.equal(reads.length,16);assert.equal(readInventoryEvidence(jobs).pagesFetched,16)
- assert.equal(readSourceObservationEvidence(jobs,'genworx').observedRecordCount,2)
- assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,'802719000002492042');assert.equal(jobs[0].country,'India')
+ assert.equal(reads.length,17);assert.equal(readInventoryEvidence(jobs).pagesFetched,17)
+ assert.equal(jobs.nativeCollectionEvidence.observedListingCount,2)
+ assert.equal(jobs.length,2);assert.equal(jobs[0].jobId,'802719000002492042');assert.equal(jobs[0].country,'India')
  assert.match(jobs[0].jobDescription,/Five to eight years in B2B marketing/)
  assert.equal(jobs[0].nativeApplicationModel.webforms[0].sections.length,8)
  assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.details.length,2)
- assert.equal(jobs.nativeCollectionEvidence.failures[0].id,'802719000000585025')
+ assert.deepEqual(jobs.nativeCollectionEvidence.failures,[])
  assert.equal(jobs.nativeCollectionEvidence.closingFullNativeInventoryMatch,true)
- assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
- assert.ok(jobs.every(j=>j.sourceScopeComplete===false&&j.lifecycleCleanupAllowed===false))
+ assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
+ assert.ok(jobs.every(j=>j.sourceScopeComplete&&j.lifecycleCleanupAllowed&&j.sourceDetailComplete))
 })
 test('GENWORX rejects new executable/foreign employer handoff and full closing application or passive record drift',async()=>{
  for(const mode of['program','handoff','application','passive']){const{options}=replay((p,s,count)=>{
@@ -41,9 +41,9 @@ test('GENWORX whole native count and explicit filled negative remain typed data 
   const extra={...structuredClone(rows[0]),id:'802719999999999999',Posting_Title:'Synthetic closed native role',Job_Opening_Name:'Synthetic closed native role',Publish:false,Is_Locked:true,Country:null}
   rows.push(extra)
  }):s)
- const jobs=await run(options);assert.equal(jobs.length,1);assert.equal(readSourceObservationEvidence(jobs,'genworx').observedRecordCount,3)
+ const jobs=await run(options);assert.equal(jobs.length,2);assert.equal(jobs.nativeCollectionEvidence.observedListingCount,3)
  assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.rows.length,3);assert.equal(jobs.nativeCollectionEvidence.exclusions.length,1)
- assert.equal(jobs.nativeCollectionEvidence.exclusions[0].nativeRecord.Country,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(jobs.nativeCollectionEvidence.exclusions[0].nativeRecord.Country,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 test('GENWORX preserves opaque caller cancellation across stalled cleanup and stops one observed AWS challenge',async()=>{
  const pre=new AbortController();pre.abort(null);let reads=0
@@ -67,7 +67,7 @@ test('GENWORX explicit unknown country and criteria word boundary changes stay h
   if(p.requestedURL==='https://genworx.zohorecruit.com/jobs/Careers')return editBoardRows(s,rows=>{if(mode==='country')rows[0].Country=null;else rows[0].Job_Description=rows[0].Job_Description.replace('not cost','notcost').replace('Five to eight','Fivetoeight')})
   if(mode==='country'&&p.requestedURL.includes('/802719000002492042/')&&!p.requestedURL.includes('/apply/'))return editDetailRows(s,rows=>{rows[0].Country=null})
   return s
- });const jobs=await run(options);assert.equal(jobs.length,0,mode);assert.equal(readSourceObservationEvidence(jobs,'genworx').observedRecordCount,2);assert.equal(sourceLifecycleCleanupForbidden(jobs),true);assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.rows.length,2)}
+ });const jobs=await run(options);assert.equal(jobs.length,1,mode);assert.equal(jobs[0].jobId,'802719000000585025');assert.equal(readSourceObservationEvidence(jobs,'genworx').observedRecordCount,2);assert.equal(sourceLifecycleCleanupForbidden(jobs),true);assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.rows.length,2)}
 })
 
 test('GENWORX nontext and unqualified rich criteria stay observations even when extracted plain text agrees',async()=>{
@@ -82,7 +82,8 @@ test('GENWORX nontext and unqualified rich criteria stay observations even when 
   })
   const jobs=await run(options)
   assert.equal(changed,true)
-  assert.equal(jobs.length,0,addition)
+  assert.equal(jobs.length,1,addition)
+  assert.equal(jobs[0].jobId,'802719000000585025')
   assert.equal(readSourceObservationEvidence(jobs,'genworx').observedRecordCount,2)
   assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
   assert.ok(jobs.nativeCollectionEvidence.nativeOpeningInventory.details.find(d=>d.row.id==='802719000002492042').row.Job_Description.endsWith(addition))

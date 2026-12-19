@@ -1,0 +1,121 @@
+{
+  "source": "intellectdesignarena",
+  "company": "Intellect Design Arena",
+  "documents": [
+    {
+      "url": "https://www.intellectdesign.com/",
+      "kind": "html",
+      "status": 301,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "location": "https://intellectdesign.com/"
+    },
+    {
+      "url": "https://intellectdesign.com/",
+      "kind": "html",
+      "status": 200,
+      "bytes": 1159294,
+      "sha256": "7c1ae5c99625bef92221dfb8f1e6e2141a16f55b1b06dc029c70c11d6dda470a"
+    },
+    {
+      "url": "https://www.intellectdesign.com/careers/",
+      "kind": "html",
+      "status": 301,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "location": "https://intellectdesign.com/careers/"
+    },
+    {
+      "url": "https://intellectdesign.com/careers/",
+      "kind": "html",
+      "status": 200,
+      "bytes": 658453,
+      "sha256": "6eb8c7e3980005fbacbdde5390390ada182be55435c136c967018cad44fb9d78"
+    },
+    {
+      "url": "https://cloud.myadrenalin.com/CandidateMAX/",
+      "kind": "html",
+      "status": 200,
+      "bytes": 4399,
+      "sha256": "ff18054431d4d6fd73cdafac65c36a0094a7bb99534d4ae6e944d198e74180e6"
+    },
+    {
+      "url": "https://cloud.myadrenalin.com/CandidateMAX/assets/js/bootstrap.bundle.min.js",
+      "kind": "javascript",
+      "status": 200,
+      "bytes": 78748,
+      "sha256": "79d443b15f542c8a8acca8e937f2a3c90ecba78bd49fdbac6c9b878c7f1293e9"
+    },
+    {
+      "url": "https://cloud.myadrenalin.com/CandidateMAX/runtime.39a1bbb3baadbb74.js",
+      "kind": "javascript",
+      "status": 200,
+      "bytes": 1759,
+      "sha256": "fc42059158b7309170361c6c196843f6ff7e41524f7d7597eb33b695a07198c3"
+    },
+    {
+      "url": "https://cloud.myadrenalin.com/CandidateMAX/polyfills.82125dd29fcb0cdd.js",
+      "kind": "javascript",
+      "status": 200,
+      "bytes": 37092,
+      "sha256": "f25fb5fd2f6a38b5d77b75d58371bf8350676d085c96c744fed193d66c2ef80a"
+    },
+    {
+      "url": "https://cloud.myadrenalin.com/CandidateMAX/scripts.b0c90c78c299351c.js",
+      "kind": "javascript",
+      "status": 200,
+      "bytes": 6030,
+      "sha256": "36c41444088cfea5d6d556cccf67b9d12b08bab58e3e5cb69588c6db22628ea0"
+    },
+    {
+      "url": "https://cloud.myadrenalin.com/CandidateMAX/main.06031a6d1cbdbea9.js",
+      "kind": "javascript",
+      "status": 200,
+      "bytes": 2555609,
+      "sha256": "1ec1bd5c540beeb677315e0285b13c511b8e5701b08f70cac530aea3d730d9a1"
+    },
+    {
+      "url": "https://cloud.myadrenalin.com/CandidateMAX/assets/company/INTELLECT/config.json",
+      "kind": "json",
+      "status": 200,
+      "bytes": 375,
+      "sha256": "0e2d9f231f9849354342c8a160595fcdca4b9da74bec03d74c4d97944d59baa6"
+    }
+  ],
+  "listing": {
+    "url": "https://cloud.myadrenalin.com/CandidateMAX/CPVacancyDetails/GetVacancyInformationWithoutToken",
+    "method": "POST",
+    "redirect": "manual",
+    "credentials": "omit",
+    "headers": {
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "body": "{\"CompanyID\":\"INTELLECT\",\"Flag\":\"OP\"}",
+    "observedEnvelope": {
+      "IsValid": true,
+      "ErrorMessage": null,
+      "ValidationMessages": [],
+      "Warning": [],
+      "Data": [
+        {
+          "VacancyInformation": [],
+          "AppliedStatus": [
+            {
+              "APPLY_STATUS": "1",
+              "JOB_CODE": null
+            }
+          ]
+        }
+      ],
+      "FormAccess": null,
+      "UIModelList": null
+    }
+  },
+  "holds": [
+    "native-public-vacancy-response-does-not-establish-complete-company-or-India-scope",
+    "native-role-criteria-country-publication-and-employer-qualification-unreviewed",
+    "whole-browser-programme-dependency-closure-unqualified"
+  ],
+  "careerContextSHA256": "c010c7c5725762e3703bfceb9e6bc29a3a9add4c7333fc634e8d165218615835"
+}

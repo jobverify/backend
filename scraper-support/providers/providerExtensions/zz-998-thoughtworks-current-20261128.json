@@ -13,15 +13,15 @@
     "templateOptions": null,
     "config": null,
     "zeroResultPolicy": "evidence-required",
-    "sourceScopeComplete": false,
-    "lifecycleCleanupAllowed": false,
+    "sourceScopeComplete": null,
+    "lifecycleCleanupAllowed": null,
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
     "verifiedOn": null,
     "backfillMode": "live-parser",
     "scraperTimeoutMs": 180000,
-    "paginationStrategy": "declared-current-native-array-and-correlated-India-SSR-closing",
-    "extractionStrategy": "current-active-carrier+whole-declared-producer+explicit-native-country+same-role-SSR-date-criteria+closing",
-    "verifiedSurfaceSummary": "The current official Thoughtworks jobs page declares its own careersv2 GET producer and UUID role route. Explicit native India roles require correlated current SSR title, country, assigned primary location, publication date and raw authored criteria. All native observations are retained. Browser rendering, legal employer, application controls, company-wide inventory and cleanup remain unqualified; no successful company zero is inferred."
+    "paginationStrategy": "complete-corporate-and-native-Ashby-inventory-with-final-closing-reads",
+    "extractionStrategy": "declared-whole-programs+explicit-postal-countries+complete-corporate-criteria+same-role-native-application+closing",
+    "verifiedSurfaceSummary": "The current collector reconciles the official careersv2 inventory with the employer-declared Thoughtworks Ashby board, all explicit postal countries and assigned locations, and complete India criteria and applications. Whole corporate/embed programs and inventory are checked again after detail reads. Runtime evidence controls source cleanup. Conflicting work-mode labels remain unknown. Company-wide inventory and an empty-board contract are not inferred."
   }
 ]

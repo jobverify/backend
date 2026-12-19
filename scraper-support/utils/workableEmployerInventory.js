@@ -81,6 +81,7 @@ const createEmployerBoundWorkableSnapshot = (config, defaults = {}) => ({
     const allowedUrls = [config.careersUrl, ...(config.canonicalCareersUrls || [])]
     if (page?.status !== 200 || !finalUrl || !allowedUrls.includes(finalUrl.href)
       || typeof page.html !== 'string' || !page.html.trim()) fail('current first-party careers page unavailable or redirected', { status: page?.status })
+    const employerHosts = new Set([companyHost(config.careersUrl), companyHost(finalUrl.href)])
     const document = readNativeDocument(page.html)
     const activeDocument = readActiveNativeDocument(page.html)
     const executable = node => node.tag === 'script' && node.attrs.src
@@ -104,12 +105,13 @@ const createEmployerBoundWorkableSnapshot = (config, defaults = {}) => ({
       try { url = new URL(candidate.href, finalUrl) } catch { continue }
       const ownBoard = candidate.kind !== 'script' && cleanUrl(url.href)?.hostname === 'apply.workable.com'
         && url.pathname.replace(/\/+$/, '') === `/${config.tenant}`
-        && [...url.searchParams].every(([key, value]) => key === 'lng' && /^[a-z]{2}$/.test(value)) && !url.hash
+        && [...url.searchParams].every(([key, value]) => key === 'lng' && /^[a-z]{2}$/.test(value))
+        && (!url.hash || (config.allowJobsAnchor === true && url.hash === '#jobs'))
       if (ownBoard) { if (visible.has(`${candidate.kind}:${candidate.href}`)) bound = true; continue }
       const role = candidate.kind === 'anchor' && cleanUrl(url.href)?.hostname === 'apply.workable.com'
         && url.pathname.match(new RegExp(`^/${config.tenant}/j/([A-Z0-9]{6,32})(?:/apply)?/?$`))
       if (role) { advertisedIds.add(role[1]); continue }
-      if (['http:', 'https:'].includes(url.protocol) && companyHost(url.href) !== companyHost(config.careersUrl)
+      if (['http:', 'https:'].includes(url.protocol) && !employerHosts.has(companyHost(url.href))
         && (recruitingHost.test(url.hostname) || /\b(?:careers?|jobs?|openings?|apply|hiring)\b/i.test(`${url.pathname} ${candidate.label}`))) {
         reasons.add('additional-employer-recruiting-scope-unresolved')
       }
@@ -182,17 +184,79 @@ const visibleSections = detail => ['description', 'requirements', 'benefits'].ev
   return visible.replace(/\s/g, '') === content.replace(/\s/g, '')
 })
 
+const recruitmentBudgetSettings = (config, settings) => {
+  const limits = {maxRequests: settings.maxRequests ?? 48, maxPages: settings.maxPages ?? 8,
+    maxDetails: settings.maxDetails ?? 20, sourceTimeoutMs: settings.sourceTimeoutMs ?? 90000}
+  for (const [name, maximum] of [['maxRequests', 128], ['maxPages', 24], ['maxDetails', 80], ['sourceTimeoutMs', 180000]]) {
+    if (!Number.isSafeInteger(limits[name]) || limits[name] < 1 || limits[name] > maximum) {
+      throw new RangeError('Invalid recruitment limit: ' + name)
+    }
+  }
+  const callerSignal = settings.signal
+  callerSignal?.throwIfAborted()
+  const expiresAt = performance.now() + limits.sourceTimeoutMs
+  const deadline = AbortSignal.timeout(limits.sourceTimeoutMs)
+  const signal = AbortSignal.any([...(callerSignal ? [callerSignal] : []), deadline])
+  let requestCount = 0
+  const detailUrls = new Set()
+  const exhausted = budget => { throw Object.assign(new Error(`[${config.source}] Workable employer inventory: ${budget} budget reached`), {
+    name: 'WorkableEmployerBudgetError', failureKind: 'coverage_gap', softFailure: true,
+    upstreamOutage: false, abortRetries: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    budget, requestCount, distinctDetailCount: detailUrls.size,
+  }) }
+  const check = () => {
+    // Preserve opaque caller reasons, including when the source deadline also expired.
+    callerSignal?.throwIfAborted()
+    if (deadline.aborted || performance.now() >= expiresAt) exhausted('sourceTimeoutMs')
+  }
+  const bounded = loader => async (url, init = {}) => {
+    check()
+    if (requestCount >= limits.maxRequests) exhausted('maxRequests')
+    const detail = String(url).startsWith(`https://apply.workable.com/api/v2/accounts/${config.tenant}/jobs/`)
+    if (detail && !detailUrls.has(String(url)) && detailUrls.size >= limits.maxDetails) exhausted('maxDetails')
+    requestCount++
+    if (detail) detailUrls.add(String(url))
+    try {
+      // Keep ownership until the actual transport and its body have settled.
+      const result = await loader(url, {...init, signal})
+      check()
+      return result
+    } catch (error) { check(); throw error }
+  }
+  return {check, settings: {...settings, maxPages: limits.maxPages, signal,
+    fetchPage: bounded(settings.fetchPage || fetchPage), fetchJson: bounded(settings.fetchJson || fetchJson)}}
+}
+
 // Closing reconciliation is opt-in. Each snapshot still uses the same strict
 // native cursor/detail engine; existing consumers retain their request contract.
 export const createEmployerBoundWorkableScraper = (config, defaults = {}) => {
+  if (config.enforceRecruitmentCallerBudgets === true) {
+    const reader = createEmployerBoundWorkableScraper({...config, enforceRecruitmentCallerBudgets: false})
+    return {async run(options = {}) {
+      const bounded = recruitmentBudgetSettings(config, {...defaults, ...options})
+      try {
+        const jobs = await reader.run(bounded.settings)
+        bounded.check()
+        return jobs
+      } catch (error) { bounded.check(); throw error }
+    }}
+  }
   if (config.reconcileClosingInventory !== true) return createEmployerBoundWorkableSnapshot(config, defaults)
   return {
     async run(options = {}) {
       const settings = { ...defaults, ...options }, loadJson = settings.fetchJson || fetchJson, maxJobs = settings.maxJobs ?? 0
+      const retainEvidence = config.retainNativeCollectionEvidence === true
+      const compareNativeState = retainEvidence ? stable : nativeState
+      const loadPage = settings.fetchPage || fetchPage
       if (!Number.isSafeInteger(maxJobs) || maxJobs < 0) throw Error('Workable employer inventory: invalid output limit')
       const snapshot = async () => {
-        const state = { records: new Map(), details: new Map(), account: null }
+        const state = { records: new Map(), details: new Map(), account: null, officialPages: [] }
         const jobs = await createEmployerBoundWorkableSnapshot(config).run({ ...settings, maxJobs: 0,
+          ...(retainEvidence ? { fetchPage: async (url, init) => {
+            const page = await loadPage(url, init)
+            state.officialPages.push(structuredClone(page))
+            return page
+          } } : {}),
           fetchJson: async (url, init) => {
             const payload = await loadJson(url, init)
             if (url === `https://apply.workable.com/api/v1/accounts/${config.tenant}`) state.account = structuredClone(payload)
@@ -209,13 +273,13 @@ export const createEmployerBoundWorkableScraper = (config, defaults = {}) => {
       const initial = await snapshot(), closing = await snapshot(), reasons = new Set()
       if (!initial.evidence.listingComplete) reasons.add(initial.evidence.reason)
       if (!closing.evidence.listingComplete) reasons.add(closing.evidence.reason)
-      if (initial.records.size !== closing.records.size || [...initial.records].some(([id, row]) => nativeState(row) !== nativeState(closing.records.get(id)))) {
+      if (initial.records.size !== closing.records.size || [...initial.records].some(([id, row]) => compareNativeState(row) !== compareNativeState(closing.records.get(id)))) {
         reasons.add('closing-native-role-inventory-changed')
       }
       const healthy = closing.jobs.filter(job => {
         const id = job.jobId
-        if (!initial.records.has(id) || nativeState(initial.records.get(id)) !== nativeState(closing.records.get(id))
-          || !initial.details.has(id) || nativeState(initial.details.get(id)) !== nativeState(closing.details.get(id))) {
+        if (!initial.records.has(id) || compareNativeState(initial.records.get(id)) !== compareNativeState(closing.records.get(id))
+          || !initial.details.has(id) || compareNativeState(initial.details.get(id)) !== compareNativeState(closing.details.get(id))) {
           reasons.add(`closing-native-role-details-changed:${id}`); return false
         }
         if (!visibleSections(initial.details.get(id)) || !visibleSections(closing.details.get(id))) {
@@ -236,11 +300,24 @@ export const createEmployerBoundWorkableScraper = (config, defaults = {}) => {
       const complete = reasons.size === 0
       for (const job of selected) Object.assign(job, { sourceListingComplete: complete,
         ...(!complete ? { sourceScopeComplete: false, lifecycleCleanupAllowed: false } : {}) })
-      return attachInventoryEvidence(selected, { ...closing.evidence, listingComplete: complete,
+      const result = attachInventoryEvidence(selected, { ...closing.evidence, listingComplete: complete,
         status: complete ? closing.evidence.status : 'discovery-only', indiaFacetCount: complete ? selected.length : null,
         pagesFetched: initial.evidence.pagesFetched + closing.evidence.pagesFetched,
         reason: complete ? 'current-employer-account-full-native-cursors-details-and-closing-snapshot-reconciled'
           : `workable-closing-incomplete:${[...reasons].join(';')}` })
+      if (retainEvidence) {
+        const fullSnapshot = snapshot => ({account: snapshot.account, officialPages: snapshot.officialPages,
+          records: [...snapshot.records.values()], details: [...snapshot.details.values()]})
+        Object.defineProperty(result, 'nativeCollectionEvidence', {configurable: true, value: {
+          source: config.source, scope: 'current-official-careers-and-declared-workable-public-account',
+          configuredPublicInventoryComplete: complete, sourceScopeComplete: complete, lifecycleCleanupAllowed: complete,
+          nativeModelComparison: 'complete-own-native-models',
+          observedNativeRecordCount: closing.records.size, observedNativeVacancyCount: closing.records.size,
+          companyGlobalTotal: null, companyIndiaTotal: null,
+          opening: fullSnapshot(initial), closing: fullSnapshot(closing), reasons: [...reasons],
+        }})
+      }
+      return result
     },
   }
 }

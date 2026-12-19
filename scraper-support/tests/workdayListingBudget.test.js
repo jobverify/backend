@@ -359,8 +359,9 @@ test('Workday counts duplicate raw CXS locations while deduplicating stored loca
   assert.deepEqual(jobs[0].locations, ['Hyderabad - DTI Waverock SEZ'])
 })
 
-test('Workday retries required CXS scope rate limits using Retry-After before optional enrichment', async (t) => {
+test('Workday stops required CXS scope verification on HTTP 429 before optional enrichment', async (t) => {
   let scopeRequests = 0
+  let htmlRequests = 0
   t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
     if (init.method === 'POST') return json({ total: 1, jobPostings: [posting(1, '2 Locations')] })
     if (String(url).includes('/wday/cxs/')) {
@@ -368,13 +369,15 @@ test('Workday retries required CXS scope rate limits using Retry-After before op
       if (scopeRequests === 1) return json({ errorCode: 'HTTP_429' }, 429, { 'retry-after': '0' })
       return json({ jobPostingInfo: { location: 'London, United Kingdom', additionalLocations: ['Gurgaon, India'] } })
     }
+    htmlRequests += 1
     return new Response('<html>Workday</html>')
   })
-  const startedAt = Date.now()
-  const jobs = await runWorkdayScraper({ ...options, detailEnrichmentBudgetMs: 0 })
-  assert.equal(jobs.length, 1)
-  assert.equal(scopeRequests, 2)
-  assert.ok(Date.now() - startedAt < 1000)
+  await assert.rejects(runWorkdayScraper({ ...options, detailEnrichmentBudgetMs: 0 }), {
+    httpStatus: 429, failureKind: 'blocked_or_access_denied', abortRetries: true,
+    lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+  })
+  assert.equal(scopeRequests, 1)
+  assert.equal(htmlRequests, 1, 'Only the initial bootstrap HTML may be fetched')
 })
 
 test('Workday propagates source cancellation during required CXS scope verification', async (t) => {

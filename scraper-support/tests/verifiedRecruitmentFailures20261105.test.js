@@ -60,7 +60,7 @@ test('successful HTML without qualified inventory remains a semantic coverage ga
 
 test('incompatible primary transport failure classes retain an explicit ambiguous coverage gap', async () => {
   const error = await failedAttempt(async url => ({ status: url.endsWith('/careers/') ? 403 : 503, url, html: 'Unavailable' }),
-    { officialHomepageUrl: 'https://example-diagnostics.test/' })
+    { officialHomepageUrl: 'https://other-diagnostics.test/' })
   assert.equal(error.failureKind, 'coverage_gap')
   assert.equal(error.upstreamOutage, false)
   assert.equal(error.status, undefined)

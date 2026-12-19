@@ -1,0 +1,47 @@
+{
+  "reviewedAt": "2026-12-07T23:26:38.485Z",
+  "homeSHA256": "fa522c944ce251ecef91a0312a43cc47112a1c015363ec356aecb3efbd152cf4",
+  "clientSHA256": "30ac528375a9f7003c32e5c737e94a9c2fc146f2425ff18b7cd2e98f88aa2c71",
+  "stylesheets": [
+    {
+      "url": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap",
+      "bytes": 3991,
+      "sha256": "3eb8b98fd7b1b306a17a62ca114ca768f2efd2f744507f72755e4a03854d1d81"
+    },
+    {
+      "url": "https://www.logic-fruit.com/assets/index-Beph4yMq.css",
+      "bytes": 502832,
+      "sha256": "25ed8f19f04b7f6a53f2b6c03348707e442b30b0bbe0b69f91d032877b87b15e"
+    }
+  ],
+  "rendererFunctions": {
+    "am": {
+      "bytes": 19641,
+      "sha256": "ab52048d7ecabca089d18153a83f4093fe83e97f81a2318148c846ccf44940d2"
+    },
+    "om": {
+      "bytes": 7088,
+      "sha256": "4f24dd9918532c8f9ad22f1e1f86659640e235f0d78c33fc9350911a5a750695"
+    },
+    "im": {
+      "bytes": 1884,
+      "sha256": "fe1d9d7987934dbfaba7c47fc1539a00b8af4b5d009fca7d2654e43cef5e9299"
+    },
+    "rm": {
+      "bytes": 457,
+      "sha256": "1013c76a39a60879faabdeffde443822d1ab938478e3d16f1d371947035fa6d0"
+    },
+    "Ji": {
+      "bytes": 23,
+      "sha256": "955ef2c7eb9b731a6d6b5dd923ae525f338a6a08f34982884cca8317edc0d08c"
+    }
+  },
+  "observedShellHTTPStatuses": null,
+  "geographyReferences": [
+    "https://gurugram.gov.in/about-district/",
+    "https://bengaluruurban.nic.in/en/history/"
+  ],
+  "mainURL": "https://www.logic-fruit.com/assets/index-CfBqCJ9S.js",
+  "reviewQualification": "Finite complete root/client deployment. Full lexical-reference comparison retains the new partner asset, partner entry, partner-image path and alliance text; careers listing/detail/form resolved-binding ASTs unchanged. Country, employer scope, application backend and cleanup qualification remain unchanged.",
+  "currentRegisteredVacancyInventoryVerified": false
+}

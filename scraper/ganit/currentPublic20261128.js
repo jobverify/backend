@@ -1,3 +1,4 @@
+import {readDeclaredGanitZoho,ganitZohoURLAllowed} from './currentZoho20261218.js'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {isDeepStrictEqual} from 'node:util'
@@ -72,10 +73,11 @@ export function validateCurrentPublicSnapshot(snapshot){
 }
 
 export async function readCurrentPublicCareers(options={}){
- const reader=createCurrentNativeReader(options,{source:'ganit',admitted:[[profile.careerURL,'html'],[profile.homepageURL,'html'],...programURLs.map(url=>[url,'javascript'])]})
+ const deadline=performance.now()+(options.sourceTimeoutMs??180000)
+ const reader=createCurrentNativeReader(options,{source:'ganit',learnedURL:ganitZohoURLAllowed,admitted:[[profile.careerURL,'html'],[profile.homepageURL,'html'],...programURLs.map(url=>[url,'javascript'])]})
  try{
   const first=await reader.read(profile.careerURL)
-  if(!exact(first.body,profile.careerSHA256,profile.careerBytes))return {legacyHTML:first.body}
+  if(!exact(first.body,profile.careerSHA256,profile.careerBytes))return await readDeclaredGanitZoho(options,{first,reader,deadline})
   const snapshot=async career=>{
    fail(exact(career,profile.careerSHA256,profile.careerBytes),'current opening or closing frame profile changed')
    const homepage=await reader.read(profile.homepageURL)

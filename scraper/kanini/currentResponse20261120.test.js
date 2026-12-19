@@ -23,7 +23,7 @@ test('KANINI current own 302 document without a redirect target reaches native a
     if (url === listing) { statuses.push(packet.status); assert.equal(packet.headers.location, undefined) }
     return Object.defineProperty(new Response(text(packet), { status: packet.status, headers: packet.headers }), 'url', { value: packet.url })
   } })
-  assert.deepEqual(statuses, [302, 302])
+  assert.deepEqual(statuses, [302, 302, 302])
   assert.equal(jobs.length, 11)
   assert.equal(jobs.nativeCollectionEvidence.closingFullNativeInventoryMatch, true)
   assert.equal(sourceLifecycleCleanupForbidden(jobs), true)

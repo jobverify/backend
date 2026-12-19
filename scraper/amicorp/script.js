@@ -1,10 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {setTimeout as delay} from 'node:timers/promises'
 
 import { AMICORP_CATALOG } from './catalog.js'
 import {readAmicorpDetail} from './nativeContract.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
+import {collectCurrentAmicorp} from './currentCollection20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -20,7 +22,7 @@ export const PAGE_SITEMAP_URL = AMICORP_CATALOG.pageSitemapUrl
 export const TRUSTED_APPLY_FORM_URL = AMICORP_CATALOG.trustedApplyFormUrl
 
 const TRUSTED_HOSTS = new Set(['amicorp.com', 'www.amicorp.com'])
-const CAREERS_PATH_PREFIX = '/ami-news/careers/'
+const CAREERS_PATH_PREFIXES = ['/ami-news/careers/','/careers/']
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
@@ -68,7 +70,8 @@ const isTrustedCareerDetailUrl = (value) => {
     const url = new URL(value)
     return TRUSTED_HOSTS.has(url.hostname)
       && url.protocol === 'https:'
-      && url.pathname.startsWith(CAREERS_PATH_PREFIX)
+      && !url.username && !url.password && !url.port && !url.search && !url.hash
+      && CAREERS_PATH_PREFIXES.some(prefix=>url.pathname.startsWith(prefix))
       && normalizeUrlKey(url.toString()) !== normalizeUrlKey(CAREERS_URL)
   } catch {
     return false
@@ -79,6 +82,7 @@ const defaultFetchText = async (url, {signal} = {}) => {
   signal?.throwIfAborted()
   const response = await fetch(url, {
     signal,
+    method: 'GET', credentials: 'omit', redirect: 'manual',
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -86,17 +90,24 @@ const defaultFetchText = async (url, {signal} = {}) => {
   })
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+    try{await response.body?.cancel()}catch{}
+    throw Object.assign(new Error(`HTTP ${response.status} for ${url}`),{status:response.status,publicReadFailure:true,abortRetries:[401,403,429,451].includes(response.status)})
   }
 
   signal?.throwIfAborted()
-  if(response.url && response.url !== url) throw new Error('Amicorp native response redirected away from the requested surface')
-  const html=await response.text()
+  if(response.url && response.url !== url){try{await response.body?.cancel()}catch{}throw new Error('Amicorp native response redirected away from the requested surface')}
+  const reader=response.body?.getReader(),chunks=[];let bytes=0,finished=false
+  let html
+  try{
+    if(!reader)throw Error('Amicorp native response body stream missing')
+    for(;;){signal?.throwIfAborted();const part=await reader.read();if(part.done){finished=true;break}bytes+=part.value.byteLength;if(bytes>4000000)throw Error('Amicorp native response body limit exceeded');chunks.push(Buffer.from(part.value))}
+    html=Buffer.concat(chunks,bytes).toString('utf8')
+  }finally{if(reader){if(!finished)try{await reader.cancel()}catch{}reader.releaseLock()}}
   signal?.throwIfAborted()
   return html
 }
 
-export const extractCareerListings = (html) => {
+export const extractCareerListings = (html, {preserveDuplicates=false} = {}) => {
   const doc=readVisibleNativeDocument(String(html??''),{strict:true})
   const within=(node,predicate)=>node.inert?[]:[...(predicate(node)?[node]:[]),...node.children.filter(child=>typeof child!=='string').flatMap(child=>within(child,predicate))]
   const seen = new Set()
@@ -115,7 +126,7 @@ export const extractCareerListings = (html) => {
     }
 
     const key = normalizeUrlKey(sourceUrl)
-    if (seen.has(key)) continue
+    if (seen.has(key)&&!preserveDuplicates) continue
     seen.add(key)
 
     listings.push({ title, subtitle, sourceUrl })
@@ -254,16 +265,22 @@ export const createAmicorpScraper = ({
       const finish=(fn,value)=>{signal.removeEventListener('abort',abort);fn(value)},abort=()=>finish(reject,signal.reason)
       signal.addEventListener('abort',abort,{once:true});Promise.resolve(promise).then(value=>finish(resolve,value),error=>finish(reject,error));if(signal.aborted)abort()
     })
-    let pagesFetched=0
+    let pagesFetched=0,lastReadAt=0
     const read=async url=>{
       signal?.throwIfAborted()
-      try{const html=await wait(fetchText(url,{signal}));signal.throwIfAborted();pagesFetched++;return html}
+      try{
+        if(fetchText===defaultFetchText){const remaining=1000-(Date.now()-lastReadAt);if(remaining>0)await delay(remaining,undefined,{signal});lastReadAt=Date.now()}
+        const html=await wait(fetchText(url,{signal}));signal.throwIfAborted();pagesFetched++;return html
+      }
       catch(error){signal?.throwIfAborted();throw error}
     }
     const careersHtml = await read(CAREERS_URL)
     if (!hasOfficialCareersSurface(careersHtml)) {
       throw new Error('Response is not the verified official Amicorp careers page')
     }
+
+    if(extractCareerListings(careersHtml).some(row=>new URL(row.sourceUrl).pathname.startsWith('/careers/')))
+      return collectCurrentAmicorp({initialHtml:careersHtml,read,signal,maxJobs,now,onAudit,wait},{extractCareerListings,extractJobDetail})
 
     const pageSitemapXml = await read(PAGE_SITEMAP_URL)
     if (!hasOfficialPageSitemapSurface(pageSitemapXml)) {

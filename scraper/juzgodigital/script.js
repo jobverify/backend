@@ -7,8 +7,8 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = 'juzgodigital'
 export const COMPANY = 'Juzgodigital Private Limited'
 export const HOMEPAGE_URL = 'https://www.juzgodigital.com/'
-export const VERIFIED_ON = '2026-08-07'
-export const VERIFIED_SURFACE_SUMMARY = 'Verified on Friday, August 7, 2026 that https://www.juzgodigital.com/ remained JuzGoDigital Private Limited\'s first-party homepage and that its common same-domain careers routes such as https://www.juzgodigital.com/careers still returned a 403 AccessDenied response without exposing a trustworthy public jobs surface.'
+export const VERIFIED_ON = '2026-12-07'
+export const VERIFIED_SURFACE_SUMMARY = 'Verified on December 7, 2026 that the current first-party JuzGoDigital homepage declares https://www.juzgodigital.com/team/. That team page publishes a general HR CV-compose handoff, with no qualified vacancy inventory, per-role country, criteria or application. The current declared route is followed at both boundaries; historical team.html and blocked careers routes are not requested unless actually declared. Vacancy and company totals remain unknown, and lifecycle cleanup is forbidden.'
 export const CAREERS_ROUTE_URLS = [
   'https://www.juzgodigital.com/careers',
   'https://www.juzgodigital.com/careers/',

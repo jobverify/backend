@@ -1,0 +1,24 @@
+[
+  {
+    "source": "datafold",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../../scraper/datafold/script.js",
+    "parser": "custom-script",
+    "companyName": "Datafold",
+    "companyCareerPage": "https://www.datafold.com/careers/",
+    "companyDomain": "datafold.com",
+    "sourceScopeComplete": null,
+    "lifecycleCleanupAllowed": null,
+    "runtimeSourceScopeVerification": true,
+    "authoritativeCurrentPublication": true,
+    "currentProgrammeZeroProfile": null,
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedGlobalJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "zeroResultPolicy": "evidence-required",
+    "scraperTimeoutMs": 180000,
+    "verifiedSurfaceSummary": "Complete configured public Datafold inventory is qualified at runtime by the current careers producer, paired native board/feed/full roles, actual declared read-only board and compensation queries, and final producer/inventory reconciliation. Every work/applicant country and full criterion must support the India exclusion. No company-wide hiring or browser/application-submission claim is made."
+  }
+]

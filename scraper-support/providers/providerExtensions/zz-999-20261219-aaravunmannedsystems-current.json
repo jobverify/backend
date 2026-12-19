@@ -1,0 +1,6 @@
+{
+ "source":"aaravunmannedsystems","catalogOverride":true,"atsPlatform":"first-party-quikchex-partial","officialBrandName":"Aereo","verifiedOn":null,"verifiedAt":null,"verifiedPublicJobCount":null,"verifiedIndiaJobCount":null,"verifiedInventoryStatus":"coverage-gap","sourceScopeComplete":false,"sourceListingComplete":false,"lifecycleCleanupAllowed":false,
+ "paginationStrategy":"current-canonical-About-handoff+bounded-native-first-page-and-qualified-details+closing-reconciliation",
+ "extractionStrategy":"current-publisher-and-native-Aereo-former-Aarav-identity;explicit-full-criteria-India-only;pagination-held",
+ "verifiedSurfaceSummary":"The original About URL declares an exact301 to the current Aereo About page, which actively links the same first-party hiring board. Native criteria explicitly identify Aereo as formerly Aarav Unmanned Systems. Current first-page rows and full India-qualified details reconcile across opening and closing reads; city-only rows remain unknown country. Original dates, full HTML and held records are preserved. The declared Load More inventory, rendered applications, company totals and lifecycle cleanup remain unqualified; no company India zero is inferred."
+}

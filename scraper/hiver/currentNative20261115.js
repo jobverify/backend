@@ -99,16 +99,17 @@ export function currentHiverRichText(html){
  const walk=node=>{let group=[];const flush=()=>{const value=norm(group.join(' '));if(value)blocks.push(value);group=[]};for(const child of node.children){if(typeof child!=='string'&&all(child).some(n=>blockTags.has(n.tag))){flush();walk(child)}else group.push(typeof child==='string'?decodeNativeEntities(child):document.text(child))}flush()};walk(root)
  return{text,authority:blocks.filter(authorityBlock)}
 }
-function normalizedImage(value,headers){
+function normalizedImage(value,headers,profile){
  let u;try{u=new URL(value)}catch{throw problem('unqualified passive native image URL')}
  const expected=['response-content-disposition','response-content-type','X-Amz-Algorithm','X-Amz-Credential','X-Amz-Date','X-Amz-Expires','X-Amz-SignedHeaders','X-Amz-Signature']
  need(u.protocol==='https:'&&u.hostname==='pinpoint-production.s3.eu-west-2.amazonaws.com'&&u.pathname==='/pd2uomwny6htdxkrsq18ntuki8ck'&&!u.port&&!u.hash&&!u.username&&!u.password&&same([...u.searchParams.keys()],expected),'passive native image object, scope or query changed')
  const date=u.searchParams.get('X-Amz-Date'),signature=u.searchParams.get('X-Amz-Signature'),credential=u.searchParams.get('X-Amz-Credential'),match=/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(date??'')
- need(match&&/^[a-f0-9]{64}$/.test(signature??'')&&credential==='AKIAZ72V7A3MWSAEYREG/'+date.slice(0,8)+'/eu-west-2/s3/aws4_request','passive native image anonymous signing model changed')
+ const signingKey=profile.passiveImageSigningKey??'AKIAZ72V7A3MWSAEYREG'
+ need(match&&/^[a-f0-9]{64}$/.test(signature??'')&&credential===signingKey+'/'+date.slice(0,8)+'/eu-west-2/s3/aws4_request','passive native image anonymous signing model changed')
  const time=new Date(Date.UTC(...match.slice(1).map(Number).map((v,i)=>i===1?v-1:v)))
  need(time.toISOString().replace(/[-:]|\.000/g,'')===date&&Number.isFinite(Date.parse(headers.date))&&Date.parse(headers.date)-time.getTime()>=0&&Date.parse(headers.date)-time.getTime()<=300000,'invalid passive image UTC calendar/fresh response binding')
  need(u.searchParams.get('response-content-disposition')==='inline; filename="open_graph.png"; filename*=UTF-8\'\'open_graph.png'&&u.searchParams.get('response-content-type')==='image/png'&&u.searchParams.get('X-Amz-Algorithm')==='AWS4-HMAC-SHA256'&&u.searchParams.get('X-Amz-Expires')==='300'&&u.searchParams.get('X-Amz-SignedHeaders')==='host','passive native image fixed response/signing fields changed')
- return value.replace('X-Amz-Credential='+encodeURIComponent(credential),'X-Amz-Credential='+encodeURIComponent('AKIAZ72V7A3MWSAEYREG/CURRENT_IMAGE_DAY/eu-west-2/s3/aws4_request')).replace('X-Amz-Date='+date,'X-Amz-Date=CURRENT_IMAGE_UTC').replace('X-Amz-Signature='+signature,'X-Amz-Signature=CURRENT_IMAGE_SIGNATURE')
+ return value.replace('X-Amz-Credential='+encodeURIComponent(credential),'X-Amz-Credential='+encodeURIComponent(signingKey+'/CURRENT_IMAGE_DAY/eu-west-2/s3/aws4_request')).replace('X-Amz-Date='+date,'X-Amz-Date=CURRENT_IMAGE_UTC').replace('X-Amz-Signature='+signature,'X-Amz-Signature=CURRENT_IMAGE_SIGNATURE')
 }
 const corporateCondition=block=>closure.test(block)||employmentAuthority.test(block)
  ||applicationTimingAuthority.test(block)&&/\b(?:applications?|apply|applies|applying)\b/iu.test(block)||applyingTimeBlock(block.toLowerCase().match(/\p{L}+/gu)??[])
@@ -162,7 +163,7 @@ export function currentHiverDocument(packet,profile){
   need(parameter.attrs.content==='authenticity_token'&&/^[A-Za-z0-9+/]{86}==$/.test(csrf.attrs.content??'')&&Buffer.from(csrf.attrs.content,'base64').length===64&&Buffer.from(csrf.attrs.content,'base64').toString('base64')===csrf.attrs.content&&count(html,csrf.attrs.content)===1,'native anonymous CSRF carrier/model changed')
   context=context.replace(csrf.attrs.content,'CURRENT_NATIVE_CSRF')
   const images=nodes.filter(n=>n.tag==='meta'&&(n.attrs.property==='og:image'||n.attrs.name==='twitter:image'));need(images.length===2&&images[0].attrs.content===images[1].attrs.content,'native passive image carriers disagree')
-  const image=images[0].attrs.content,stableImage=normalizedImage(image,packet.headers),rawImage=image.replaceAll('&','&amp;')
+  const image=images[0].attrs.content,stableImage=normalizedImage(image,packet.headers,profile),rawImage=image.replaceAll('&','&amp;')
   need(count(html,rawImage)===2,'unbound passive image URL occurrence');context=context.replaceAll(rawImage,stableImage.replaceAll('&','&amp;'))
   const seen=new Set()
   for(const script of nodes.filter(n=>n.tag==='script'&&n.attrs.class==='js-react-on-rails-component')){
@@ -234,7 +235,11 @@ function qualifyRole(row,detail,profile,clock){
 export async function runCurrentHiver(options={}){
  options.signal?.throwIfAborted();need(!(options.fetchPage||options.fetchText||options.fetchJson),'original byte/HTTP metadata transport required')
  let profile=JSON.parse(fs.readFileSync(new URL('./currentProfile20261115.json',import.meta.url),'utf8'))
- const currentProfileURL=new URL('./currentProfile20261121.json',import.meta.url),deployments=[profile,...(fs.existsSync(currentProfileURL)?[JSON.parse(fs.readFileSync(currentProfileURL,'utf8'))]:[])]
+ const deployments=[profile]
+ for(const name of ['currentProfile20261121.json','currentProfile20261207.json','currentProfile20261218.json']){
+  const profileURL=new URL('./'+name,import.meta.url)
+  if(fs.existsSync(profileURL))deployments.push(JSON.parse(fs.readFileSync(profileURL,'utf8')))
+ }
  const currentCorporate=JSON.parse(fs.readFileSync(new URL('./currentCorporate20261116.json',import.meta.url),'utf8')),timeout=options.sourceTimeoutMs??90000,interval=options.requestIntervalMs??500,maxJobs=options.maxJobs??null
  const corporateHeaderContexts=[...(profile.corporate.headerContextVariants??[profile.headers[HIVER_CORPORATE]]),...(currentCorporate.corporate.headerContextVariants??[currentCorporate.headers])];profile={...profile,corporate:currentCorporate.corporate}
  need(Number.isSafeInteger(timeout)&&timeout>0&&timeout<=90000&&Number.isSafeInteger(interval)&&interval>=0&&interval<=60000&&(interval>=500||options.fetchImpl)&&((maxJobs===null)||(Number.isSafeInteger(maxJobs)&&maxJobs>0&&maxJobs<=100)),'invalid source deadline/pacing/caller limit')

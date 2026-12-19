@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import {runCurrentIntellectyx,beginCurrentDeadline} from './currentNative20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -88,7 +89,9 @@ export const pageExposesPublicJobListings = (html) => {
 }
 
 export const createIntellectyxScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) { const entry=beginCurrentDeadline()
+    if (useCurrent(options)) return runCurrentIntellectyx(options,entry)
+    const { fetchPage = defaultFetchPage } = options
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (!homepage.ok || !hasOfficialHomepageSignal(homepage.text)) {
       throw new Error('The official Intellectyx homepage no longer matches the verified public surface')
@@ -112,6 +115,10 @@ export const createIntellectyxScraper = () => ({
 })
 
 export const run = async (options = {}) => createIntellectyxScraper().run(options)
+
+function useCurrent(options){
+ try{return typeof options.fetchPage!=='function'||options.fetchImpl}catch(error){options.signal?.throwIfAborted();throw error}
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

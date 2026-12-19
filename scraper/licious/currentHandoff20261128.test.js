@@ -122,7 +122,16 @@ test('foreign native role countries remain raw observations with explicit countr
 test('the genuine clean registered46response capture retains all34raw native models and operational blocked-zero holds',async()=>{
  const actual=fixture.finalRegistered,packets=actual.packets;let offset=0
  assert.equal(packets.length,46);assert.equal(actual.outcome.captureBytes,928868);assert.equal(actual.outcome.captureFinalization.drained,true);assert.equal(actual.outcome.captureFinalization.pendingAtFreeze,0)
- for(const[file,hash]of Object.entries(actual.outcome.sourceCodeHashes))assert.equal(sha(readFileSync(new URL('./'+file,import.meta.url))),hash)
+ // Bind the retained Nov28 capture to its exact historical source bytes.
+ // The installed reader also supports later reviewed deployments; its current
+ // whole-file hash is not an identity claim about this historical capture.
+ const sourceBindings=JSON.parse(gunzipSync(readFileSync(new URL('./test-data-20261128/source-bindings-before-20261208.json.gz',import.meta.url))))
+ assert.equal(sourceBindings.capturedBeforeThisRepair,true)
+ assert.deepEqual(sourceBindings.sourceCodeHashes,actual.outcome.sourceCodeHashes)
+ for(const[file,hash]of Object.entries(actual.outcome.sourceCodeHashes)){
+  const original=sourceBindings.sources[file];assert.ok(original)
+  assert.equal(original.sha256,hash);assert.equal(sha(Buffer.from(original.bodyBase64,'base64')),hash)
+ }
  for(const row of packets){assert.equal(sha(row.body),row.sha256);assert.equal(row.status,200)}
  const jobs=await run({fetchPage:async(url,init)=>{
   const row=packets[offset++];assert.ok(row);assert.equal(url,row.requestedUrl);assert.equal(init.method,row.method);assert.equal(init.body??null,row.requestBody)

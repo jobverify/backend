@@ -49,10 +49,12 @@ export async function runIkeaNative({fetchPage,signal:caller,now=()=>new Date().
   const requests=Array.from({length:profile.pages},(_,i)=>requestFor(profile,i+1));for(const r of requests)allowed.add(r.url)
   const collect=()=>batch(requests,async r=>parseAt(r.url,p=>readIkeaSelectedPage(p,profile,requests.indexOf(r)+1),{headers:r.headers}))
   stage='native-selected-listing';const pages=await collect(),rows=pages.flatMap(p=>p.rows);need(rows.length===profile.total&&new Set(rows.map(r=>r.id)).size===rows.length,'incomplete/duplicate selected native inventory');audit.opening={pages,rows,total:profile.total}
-  for(const row of rows)allowed.add(row.url)
-  stage='native-full-role';audit.openingDetails=await batch(rows,row=>parseAt(row.url,page=>readIkeaRole(page,row)))
-  stage='native-role-client';const roleClient='https://tbcdn.talentbrew.com/js/client/job-details.js';clients[roleClient]=await program(roleClient)
-  stage='native-full-role-closing';audit.closingDetails=await batch(rows,row=>parseAt(row.url,page=>readIkeaRole(page,row)));need(audit.openingDetails.every((role,i)=>sameNative(roleProof(role),roleProof(audit.closingDetails[i]))),'changed entire native role/criteria/schema/worksite/held proof at closing')
+  const detailRows=rows.filter(row=>!row.qualificationIssues?.length),heldListingRoles=rows.filter(row=>row.qualificationIssues?.length)
+  if(heldListingRoles.length){Object.assign(audit,{recordKind:'vacancy-rows',observedRecordCount:rows.length,observedVacancyCount:rows.length,nativeSelectedCountryCount:profile.total});audit.heldListingRoles=heldListingRoles.map(row=>({id:row.id,reasons:row.qualificationIssues,nativeListingRow:row}));for(const row of audit.heldListingRoles)audit.failures.push({stage:'native-listing-role-hold',id:row.id,reasons:row.reasons})}
+  for(const row of detailRows)allowed.add(row.url)
+  stage='native-full-role';audit.openingDetails=await batch(detailRows,row=>parseAt(row.url,page=>readIkeaRole(page,row)))
+  stage='native-role-client';const roleClient='https://tbcdn.talentbrew.com/js/client/job-details.js';if(detailRows.length)clients[roleClient]=await program(roleClient)
+  stage='native-full-role-closing';audit.closingDetails=await batch(detailRows,row=>parseAt(row.url,page=>readIkeaRole(page,row)));need(audit.openingDetails.every((role,i)=>sameNative(roleProof(role),roleProof(audit.closingDetails[i]))),'changed entire native role/criteria/schema/worksite/held proof at closing')
   stage='native-listing-closing';const closingPages=await collect();need(pages.every((p,i)=>sameNative(p.rows,closingPages[i].rows)&&sameNative(p.model,closingPages[i].model)&&p.filters===closingPages[i].filters),'changed selected native listing/model/country facet at closing');audit.closing={pages:closingPages,rows:closingPages.flatMap(p=>p.rows),total:profile.total}
   stage='employer-authority-closing';audit.employerClosing=await parseAt(CAREERS,readIkeaAuthority);audit.homeClosing=await parseAt(HOME,readIkeaHome)
   stage='native-publisher-closing';const closingInitial=await get(KEYWORD),closingURLs=declaredSearchClients(closingInitial);need(sameNative(clientURLs,closingURLs),'publisher declaration changed at closing');const closingClients={};for(const url of Object.keys(clients))closingClients[url]=await program(url)

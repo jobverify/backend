@@ -27,14 +27,14 @@ test('November 18 Leena publisher binds the current complete factory with the sa
   assert.equal(proof.browserEquivalenceClaimed,false)
 })
 
-test('November 18 Leena default native path reconciles all selected public details and retains partial source scope',async()=>{
+test('November 18 Leena default native path reconciles all selected details and the configured public feed',async()=>{
   const jobs=await run(replay())
   const assessment=assessSoftFailureAcquisition({source:'leenaai',companyName:'Leena AI'},jobs)
   assert.equal(jobs.length,6)
   assert.equal(assessment.eligibleJobs,3)
   assert.equal(assessment.runnerOutcome.success,true)
-  assert.equal(jobs.nativeCollectionEvidence.observedRecordCount,13)
-  assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+  assert.equal(jobs.nativeCollectionEvidence.configuredPublicRecordCount,13)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 
 test('November 18 Leena publisher admission cannot override native account identity',async()=>{

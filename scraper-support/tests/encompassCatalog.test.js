@@ -55,22 +55,22 @@ test('Encompass local catalog captures the verified first-party careers handoff 
   assert.equal(provider.companyDomain, 'encompasscorporation.com')
   assert.equal(provider.atsPlatform, 'pinpointhq')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'pinpoint-postings-json')
+  assert.equal(provider.paginationStrategy, 'current-unfiltered-pinpoint-opening-closing-feed')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-careers-page+verified-pinpoint-board+verified-pinpoint-postings-json+india-filter',
+    'active-employer-handoff+active-pinpoint-component+complete-unfiltered-feed+verified-empty',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-15')
+  assert.equal(provider.verifiedOn, '2026-12-06')
   assert.equal(ENCOMPASS_CATALOG.dryRunFile, 'encompass/jobs.json')
   assert.equal(provider.modulePath, encompassModulePath)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.encompasscorporation\.com\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.encompasscorporation\.com\/careers\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/encompass\.pinpointhq\.com\/#js-careers-jobs-block/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/encompass\.pinpointhq\.com\/postings\.json/i)
-  assert.match(provider.verifiedSurfaceSummary, /Senior Platform Engineer/i)
-  assert.match(provider.verifiedSurfaceSummary, /Glasgow/i)
+  assert.match(provider.verifiedSurfaceSummary, /complete global inventory 0/i)
+  assert.match(provider.verifiedSurfaceSummary, /opening and closing/i)
   assert.match(provider.verifiedSurfaceSummary, /no current India listings/i)
 
   assert.equal(encompass.PROVIDER_METADATA.source, provider.source)

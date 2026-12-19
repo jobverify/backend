@@ -1,0 +1,25 @@
+[
+  {
+    "source": "finbox",
+    "adapter": "script",
+    "modulePath": "../finbox/script.js",
+    "companyName": "FinBox",
+    "companyDomain": "finbox.in",
+    "companyCareerPage": "https://www.finbox.in/careers",
+    "officialJobsBoardUrl": "https://jobs.reczee.com/finbox/job-embed",
+    "jobDetailUrlTemplate": "https://jobs.reczee.com/finbox/{slug}/apply",
+    "atsPlatform": "reczee",
+    "parser": "custom-script",
+    "paginationStrategy": "bounded-native-observations+full-individual-schema-detail+closing",
+    "extractionStrategy": "visible-official-iframe+reviewed-original-native-client+employer648+explicit-worksites+full-criteria+closing",
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "runtimeValidation": null,
+    "identityEvidence": null,
+    "sourceCompanyWideScopeComplete": false,
+    "zeroResultPolicy": "evidence-required",
+    "verifiedSurfaceSummary": "Current FinBox careers visibly delegates its Reczee finbox embed. Runtime verifies original active client carriers and reviewed hashes, native FinBox company648 and reciprocal official website, full original public role schema/API criteria, every explicit India/IN worksite, original dates, and closing records. Observations remain partial without company-wide scope or cleanup permission.",
+    "catalogOverride": true
+  }
+]

@@ -1,4 +1,5 @@
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentChipperCash } from './currentNative20261206.js'
 
 export const SOURCE = 'chippercashindia'
 export const COMPANY = 'Chipper Cash India'
@@ -373,4 +374,6 @@ export const createChipperCashIndiaScraper = ({
   },
 })
 
-export const run = async (options = {}) => createChipperCashIndiaScraper().run(options)
+export const run = async (options = {}) => options.fetchText
+  ? createChipperCashIndiaScraper().run(options)
+  : runCurrentChipperCash(options)

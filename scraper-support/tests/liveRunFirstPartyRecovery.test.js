@@ -51,18 +51,18 @@ test('Capital Numbers does not relabel a foreign role as India', () => {
   assert.notEqual(jobs[0].country, 'India')
 })
 
-test('Systech accepts valid nonempty public jobs without inventing India location', async () => {
-  const jobs = await systech.run({ fetchText: async () => systechHtml, fetchJson: async () => [systechJob] })
-  assert.equal(jobs.length, 1)
-  assert.equal(jobs[0].title, 'Platform Administrator (Alteryx)')
-  assert.equal(jobs[0].country, null)
-  assert.equal(jobs[0].location, null)
-  assert.equal(isIndiaJob(jobs[0]), false)
-  assert.equal(new URL(jobs[0].applyUrl).searchParams.get('jobId'), 'c2afe061-06a6-f111-b8de-70a8a59bac0b')
+test('Systech returns the explicit India detail while retaining unknown native country records in its audit',async()=>{
+ const {currentSystechReplay}=await import('../../scraper/systechsolutions/currentContractTestSupport.js')
+ const jobs=await systech.run(currentSystechReplay())
+ assert.equal(jobs.length,1);assert.equal(jobs[0].country,'India');assert.equal(isIndiaJob(jobs[0]),true)
+ assert.equal(jobs.nativeCollectionEvidence.records.filter(row=>row.country===null).length,3)
+ assert.equal(jobs.nativeCollectionEvidence.lifecycleCleanupAllowed,false)
 })
 
-test('Systech rejects a partially malformed jobs payload', async () => {
-  await assert.rejects(systech.run({ fetchText: async () => systechHtml, fetchJson: async () => [systechJob, { unknown: true }] }), /incomplete/i)
+test('Systech rejects malformed current native identities and obsolete unbound API snippets',async()=>{
+ const {currentSystechReplay}=await import('../../scraper/systechsolutions/currentContractTestSupport.js')
+ await assert.rejects(systech.run({...currentSystechReplay(),fetchJson:async()=>[systechJob,{unknown:true}]}),/identity/i)
+ await assert.rejects(systech.run({fetchText:async()=>systechHtml,requestIntervalMs:0}),/openings|identity|client/i)
 })
 
 test('3Pillar accepts only an explicit native zero as a verified empty inventory', async () => {
@@ -87,12 +87,11 @@ test('3Pillar rejects malformed native inventories and propagates denied listing
     error => error.failureKind === 'blocked_or_access_denied')
 })
 
-test('Script adapter preserves explicitly unknown country before the India filter', async () => {
-  const source = buildScrapers().find(item => item.name === 'systechsolutions')
-  const jobs = await source.run({ fetchText: async () => systechHtml, fetchJson: async () => [systechJob] })
-  assert.equal(jobs.length, 1)
-  assert.equal(jobs[0].country, null)
-  assert.equal(isIndiaJob(jobs[0]), false)
+test('Systech script adapter preserves partial coverage after returning the complete India role',async()=>{
+ const {currentSystechReplay}=await import('../../scraper/systechsolutions/currentContractTestSupport.js')
+ const source=buildScrapers().find(item=>item.name==='systechsolutions'),jobs=await source.run(currentSystechReplay())
+ assert.equal(jobs.length,1);assert.equal(jobs[0].country,'India');assert.equal(isIndiaJob(jobs[0]),true)
+ assert.equal(readInventoryEvidence(jobs).status,'coverage-gap');assert.equal(jobs[0].lifecycleCleanupAllowed,false)
 })
 
 test('3Pillar caller limits cannot mark a truncated native listing complete', async () => {

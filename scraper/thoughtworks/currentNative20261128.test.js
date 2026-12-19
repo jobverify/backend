@@ -3,7 +3,8 @@ import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
+import {getScraperCatalog} from '../../scraper-support/providers/index.js'
+import {collectCorporateThoughtworks} from './script.js'
 import {assessSoftFailureAcquisition} from '../../scripts/softFailureAssessment20261113.mjs'
 
 const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-20261128.json.gz',import.meta.url))))
@@ -30,7 +31,7 @@ async function execute(source,options={}){
   const page=await source.fetchPage(String(url),init),response=new Response(page.body,{status:page.status,headers:page.headers})
   Object.defineProperty(response,'url',{value:page.url});return response
  }
- try{return await createCatalogScraper(provider()).run({fetchPage:source.fetchPage,...options})}
+ try{return await collectCorporateThoughtworks({fetchPage:source.fetchPage,...options})}
  finally{globalThis.fetch=original}
 }
 
@@ -45,9 +46,9 @@ test('seven genuine originals bind the new31-row first-party producer and the cu
  assert.ok(client.includes('e.substring(0,e.lastIndexOf("/")+1).concat(t)'))
 })
 
-test('registered Thoughtworks selects its own current script while retaining explicit company/cleanup holds',()=>{
+test('registered Thoughtworks selects its own current script with runtime source/cleanup qualification',()=>{
  const current=provider();assert.equal(current.adapter,'script');assert.ok(current.modulePath.replaceAll('\\','/').endsWith('/thoughtworks/script.js'))
- assert.equal(current.sourceScopeComplete,false);assert.equal(current.lifecycleCleanupAllowed,false)
+ assert.equal(current.sourceScopeComplete,null);assert.equal(current.lifecycleCleanupAllowed,null)
  assert.equal(current.verifiedPublicJobCount,null);assert.equal(current.verifiedIndiaJobCount,null)
 })
 
@@ -242,7 +243,7 @@ test('the ordinary default reader rejects an excessive whole program before a na
 })
 
 test('opaque null cancellation during a default body read releases its owned reader',async()=>{
- const {run}=await import('./script.js'),originalFetch=globalThis.fetch,control=new AbortController()
+ const run=collectCorporateThoughtworks,originalFetch=globalThis.fetch,control=new AbortController()
  let reads=0,cancelled=0,released=0
  const reader={read:async()=>{reads++;control.abort(null);return{done:false,value:new TextEncoder().encode('<html>')}} ,cancel:async()=>{cancelled++},releaseLock:()=>{released++}}
  try{

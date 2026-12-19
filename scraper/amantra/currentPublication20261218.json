@@ -1,0 +1,253 @@
+{
+  "reviewedAt": "2026-12-18",
+  "home": "https://www.amantra.ai/",
+  "careers": "https://www.amantra.ai/careers",
+  "asset": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/",
+  "main": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/script_main.Crk5I31j.mjs",
+  "index": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/searchIndex-WXNR9Kn6JeyI.json",
+  "programs": [
+    {
+      "url": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/script_main.Crk5I31j.mjs",
+      "bytes": 17649,
+      "sha256": "a1cb313958a8d3cf2bfaf978d2d4d2ca46ef151a42cc679d80553c53ddb0eee9"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/-tQfP-H3OxTOeQz4TPzjoFKsyj8obkVbDgGnS_xVrCc.DhnutRpw.mjs",
+      "bytes": 79919,
+      "sha256": "b03cd788dac1d31760c18758577216b7669bc9e46428e2082dfcbb3137014659"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/xrat480jWnx0W5Beb9qrkrVIYyWb-4Xf230Np1nlHpc.BfTKz5uI.mjs",
+      "bytes": 55532,
+      "sha256": "5941f455f38bf070a5ec6d3762e784ad47f22381293777a3145d62722e3a1bec"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/gRFs7aQnBv_FIAUbrUj_t_CQoDk6Pr_-ZBRHE3SZP9Y.CoVT_4UQ.mjs",
+      "bytes": 270,
+      "sha256": "9bd4d4454382453764faa8efc2c1b1152ebed2b15425ee8258e5ee5057e4d083"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/3EtcynoNKL9LG87d306aX8/HpGLtCum5.Cr-o_gpv.mjs",
+      "bytes": 35910,
+      "sha256": "0fb5aa0d7b41ebfc46f87eb2cf6cc4c9415ab71e1b64dc9a39715de50d34aa0e"
+    }
+  ],
+  "fingerprints": {
+    "careers": [
+      "4b1782a75a49139cb865deac45674fa35b4b04f0ce0750a49e45f83d4d3c6883"
+    ],
+    "detail": [
+      "19b4ebab484f59ad9d72cfe8d1d4d9087cfa75a7986cc5e7e75ff34497c39f3b"
+    ],
+    "home": [
+      "7b9916dcf155e087727eace3e0f47fdac88c5c85e211e294ced4581e49e0788c"
+    ]
+  },
+  "cards": [
+    {
+      "url": "https://www.amantra.ai/careers/senior-ai-ml-developer-lead-ai-ml-developer",
+      "id": "Yem5gttXN"
+    },
+    {
+      "url": "https://www.amantra.ai/careers/ai-ml-developer",
+      "id": "OeUWVWlOL"
+    },
+    {
+      "url": "https://www.amantra.ai/careers/business-development-executive-(bde)",
+      "id": "Jxm32jxEZ"
+    },
+    {
+      "url": "https://www.amantra.ai/careers/qa-manual",
+      "id": "FbIC0xJQe"
+    },
+    {
+      "url": "https://www.amantra.ai/careers/business-development-manager-(bdm)",
+      "id": "H5NaLAbj6"
+    }
+  ],
+  "criteriaAttributes": {
+    "div": {
+      "class": [
+        "framer-9awqak",
+        "framer-wzdg89",
+        "framer-mygboc",
+        "framer-1v3hk7",
+        "framer-lli6ll"
+      ],
+      "data-framer-name": [
+        "About us",
+        "Responsibilities",
+        "Requirements",
+        "Preferred Qualifications",
+        "How to Apply"
+      ],
+      "data-framer-component-type": [
+        "RichTextContainer"
+      ],
+      "style": [
+        "transform:none"
+      ]
+    },
+    "p": {
+      "class": [
+        "framer-text framer-styles-preset-7hsen5"
+      ],
+      "data-styles-preset": [
+        "PCW9UAIp8"
+      ],
+      "dir": [
+        "auto"
+      ],
+      "style": [
+        "--framer-text-alignment:left"
+      ]
+    },
+    "span": {
+      "class": [
+        "framer-text"
+      ]
+    },
+    "ul": {
+      "dir": [
+        "auto"
+      ],
+      "class": [
+        "framer-text"
+      ]
+    },
+    "li": {
+      "data-preset-tag": [
+        "p"
+      ],
+      "class": [
+        "framer-text framer-styles-preset-7hsen5"
+      ]
+    },
+    "a": {
+      "class": [
+        "framer-text framer-styles-preset-1urqfxu"
+      ]
+    },
+    "strong": {
+      "class": [
+        "framer-text"
+      ]
+    }
+  },
+  "review": "Finite current employer-declared Framer route/list/detail and enum programs. Five advertised card slugs bind to literal collection IDs; detail selects fourteen own fields by slug and renders five complete criteria sections. Public search index also contains an unadvertised HR page; wider inventory remains held.",
+  "criteriaLayoutAttributes": {
+    "div": {
+      "class": [
+        "framer-x1j1pe",
+        "framer-ef390n",
+        "framer-q37abs",
+        "framer-9awqak",
+        "framer-1noh1ro",
+        "framer-oqz4l3",
+        "framer-wzdg89",
+        "framer-x1qc4k",
+        "framer-vv7l9z",
+        "framer-mygboc",
+        "framer-1kyjfm9",
+        "framer-a2jqtq",
+        "framer-1v3hk7",
+        "framer-1fq0gzl",
+        "framer-z740fb",
+        "framer-lli6ll",
+        "framer-wmq2vc"
+      ],
+      "data-framer-name": [
+        "Rich text",
+        "01",
+        "Heading",
+        "About us",
+        "02",
+        "Responsibilities",
+        "03",
+        "Requirements",
+        "04",
+        "Preferred Qualifications",
+        "05",
+        "How to Apply"
+      ],
+      "data-framer-component-type": [
+        "RichTextContainer"
+      ],
+      "style": [
+        "transform:none"
+      ]
+    },
+    "h3": {
+      "dir": [
+        "auto"
+      ],
+      "style": [
+        "--font-selector:R0Y7R2Vpc3QtNTAw;--framer-font-family:\"Geist\";--framer-font-open-type-features:'blwf' on, 'cv09' on, 'cv03' on, 'cv04' on, 'cv11' on;--framer-font-size:26px;--framer-font-style:normal;--framer-font-variation-axes:normal;--framer-font-weight:500;--framer-letter-spacing:0em;--framer-line-height:1.25em;--framer-text-color:var(--token-wjzeZtPu0)"
+      ],
+      "class": [
+        "framer-text"
+      ]
+    },
+    "span": {
+      "style": [
+        "--font-selector:R0Y7R2Vpc3QtNTAw;--framer-font-family:\"Geist\";--framer-font-size:26px;--framer-font-style:normal;--framer-font-variation-axes:normal;--framer-font-weight:500;--framer-text-color:var(--token-wjzeZtPu0)",
+        "--font-selector:R0Y7R2Vpc3QtNTAw;--framer-font-family:\"Geist\";--framer-font-size:15px;--framer-font-style:normal;--framer-font-variation-axes:normal;--framer-font-weight:500;--framer-text-color:#ffffff"
+      ],
+      "class": [
+        "framer-text"
+      ]
+    },
+    "p": {
+      "class": [
+        "framer-text framer-styles-preset-7hsen5",
+        "framer-text"
+      ],
+      "data-styles-preset": [
+        "PCW9UAIp8"
+      ],
+      "dir": [
+        "auto"
+      ],
+      "style": [
+        "--framer-text-alignment:left",
+        "--font-selector:R0Y7R2Vpc3QtNTAw;--framer-font-family:\"Geist\";--framer-font-size:15px;--framer-font-style:normal;--framer-font-variation-axes:normal;--framer-font-weight:500;--framer-text-color:#ffffff"
+      ]
+    },
+    "ul": {
+      "dir": [
+        "auto"
+      ],
+      "class": [
+        "framer-text"
+      ]
+    },
+    "li": {
+      "data-preset-tag": [
+        "p"
+      ],
+      "class": [
+        "framer-text framer-styles-preset-7hsen5"
+      ]
+    },
+    "a": {
+      "class": [
+        "framer-text framer-styles-preset-1urqfxu",
+        "framer-17d4ki3 framer-60jy2a"
+      ],
+      "data-framer-name": [
+        "Apply by email"
+      ],
+      "href": [
+        "mailto:careers@amantra.ai"
+      ],
+      "target": [
+        "_blank"
+      ]
+    },
+    "strong": {
+      "class": [
+        "framer-text"
+      ]
+    }
+  }
+}

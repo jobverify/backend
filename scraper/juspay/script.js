@@ -2,6 +2,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { qualifyCurrentJuspayEmpty } from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -107,8 +108,9 @@ export const extractSearchResults = (html) => extractJobBlocks(html)
   })
   .filter(Boolean)
 
-const defaultFetchText = async (url) => {
+const defaultFetchText = async (url, {signal} = {}) => {
   const response = await fetch(url, {
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -127,8 +129,9 @@ export const createJuspayScraper = ({
 } = {}) => ({
   async run(options = {}) {
     const fetchText = options.fetchText || defaultFetchText
-    const html = await fetchText(buildSearchUrl())
+    const html = await fetchText(buildSearchUrl(), {signal:options.signal})
     const jobs = extractSearchResults(html)
+    if (!jobs.length) return qualifyCurrentJuspayEmpty({...options, html, fetchText})
     const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
 
     return selectedJobs.map((job) => ({

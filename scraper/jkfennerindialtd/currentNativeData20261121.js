@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import profile from './test-data/current-data-profile-20261121.json' with {type:'json'}
+import historicalProfile from './test-data/current-data-profile-20261121.json' with {type:'json'}
+import currentProfile from './test-data/current-data-profile-20261208.json' with {type:'json'}
 
 const SOURCE='jkfennerindialtd',COMPANY='J.K.Fenner India Ltd'
 const sha=value=>createHash('sha256').update(value).digest('hex')
@@ -26,10 +27,10 @@ const bounded=(operation,signal)=>{
  })
 }
 
-// Only the selected public carrier's read signature/expiry are transport data.
-// Every other model value, including application declarations, remains bound.
-// Opening and closing originals retain the complete, unmodified signed URLs.
-const normalizeModel=(envelope,now)=>{
+// Only selected criteria read leases and the current build's reviewed QR image
+// read leases are transport data. Both carriers require their whole byte hashes.
+// All other fields/application declarations and original signed URLs stay bound.
+const normalizeModel=(envelope,now,qrImage=null)=>{
  const copy=structuredClone(envelope),file=copy.data?.jobProperties?.jdpdf
  need(object(file)&&file.isUploaded===true&&typeof file.fileUrl==='string','native criteria carrier declaration missing')
  need(/^[a-f0-9]{32}\.(?:pdf|docx)$/.test(file.uploadedFileName),'native criteria carrier filename changed')
@@ -42,6 +43,17 @@ const normalizeModel=(envelope,now)=>{
  need(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(expiry)&&Number.isFinite(expires)&&expires>now&&expires<=now+3600000&&/^[A-Za-z0-9+/]{43}=$/.test(signature),'native criteria carrier expired or signature/expiry contract changed; no refresh attempted')
  url.searchParams.set('se','@SIGNED_READ_EXPIRY');url.searchParams.set('sig','@SIGNED_READ_SIGNATURE');url.searchParams.sort()
  file.fileUrl=url.href
+ if(qrImage!==null){
+  need(object(qrImage)&&typeof qrImage.urlWithoutReadQuery==='string'&&/^[a-f0-9]{64}$/.test(qrImage.sha256)&&Number.isSafeInteger(qrImage.bytes)&&qrImage.bytes>0&&qrImage.bytes<=2*1024*1024,'reviewed QR image declaration missing')
+  let image
+  try{image=new URL(copy.data.qrCodeImage)}catch{throw fail('native QR image URL changed')}
+  need(image.protocol==='https:'&&image.hostname==='zinghrprodblob.blob.core.windows.net'&&!image.username&&!image.password&&!image.hash&&image.port===''&&/^\/jkfenner\/Documents\/Recruitment\/RequisitionQrCode\/[a-f0-9]{32}\.png$/.test(image.pathname)&&image.origin+image.pathname===qrImage.urlWithoutReadQuery,'native QR image authority/path changed')
+  need(canonical([...image.searchParams.keys()].sort())===canonical(['se','sig','sp','sr','sv'])&&image.searchParams.get('sp')==='r'&&image.searchParams.get('sr')==='c'&&image.searchParams.get('sv')==='2018-03-28','native QR image read permission/schema changed')
+  const expiry=image.searchParams.get('se'),expires=Date.parse(expiry)
+  need(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(expiry)&&Number.isFinite(expires)&&expires>now&&expires<=now+3600000&&/^[A-Za-z0-9+/]{43}=$/.test(image.searchParams.get('sig')),'native QR image expired or signature/expiry contract changed; no refresh attempted')
+  image.searchParams.set('se','@SIGNED_READ_EXPIRY');image.searchParams.set('sig','@SIGNED_READ_SIGNATURE');image.searchParams.sort()
+  copy.data.qrCodeImage=image.href
+ }
  return copy
 }
 
@@ -57,16 +69,16 @@ export async function runCurrentNativeData(options={}){
  const observedAt=new Date(observedValue).toISOString(),observedMS=Date.parse(observedValue),started=performance.now()
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(fail('collection deadline exceeded')),budget)
  const signal=AbortSignal.any([options.signal,controller.signal].filter(Boolean)),receipts=[]
- let requests=0,totalBytes=0,opening=null
+ let requests=0,totalBytes=0,opening=null,profile=historicalProfile,selectedProfile=null
  const fetchImpl=options.fetchImpl??globalThis.fetch
  const read=async(url,kind,phase,init={})=>{
   signal.throwIfAborted();need(requests<maxRequests,'request budget exhausted before next public read');requests++
   const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(10000)])
-  const request={method:'GET',...init,redirect:'manual',credentials:'omit',signal:requestSignal,headers:{Accept:'*/*',...init.headers}}
+  const request={method:'GET',...init,redirect:'manual',credentials:'omit',signal:requestSignal,headers:{Accept:'*/*','Accept-Encoding':'identity',...init.headers}}
   const response=await bounded(()=>fetchImpl(url,request),requestSignal)
   need(response&&response.status===200&&response.url===url&&response.redirected!==true,'public HTTP/URL hold; stopped without retry or redirect')
   const media=response.headers?.get?.('content-type')??response.headers?.['content-type']
-  const types={html:/^text\/html(?:;|$)/i,json:/^application\/json(?:;|$)/i,script:/^(?:text|application)\/(?:javascript|x-javascript|ecmascript|plain|octet-stream)(?:;|$)/i,pdf:/^application\/pdf(?:;|$)/i,docx:/^application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document(?:;|$)/i}
+  const types={html:/^text\/html(?:;|$)/i,json:/^application\/json(?:;|$)/i,script:/^(?:text|application)\/(?:javascript|x-javascript|ecmascript|plain|octet-stream)(?:;|$)/i,pdf:/^application\/pdf(?:;|$)/i,docx:/^application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document(?:;|$)/i,png:/^(?:image|application)\/png(?:;|$)/i}
   need(typeof media==='string'&&types[kind]?.test(media),'public response media metadata changed')
   let bytes
   if(response.body?.getReader){
@@ -85,8 +97,9 @@ export async function runCurrentNativeData(options={}){
   const bytes=await read(row.url,kind,phase);need(sha(bytes)===row.sha256,'whole '+label+' authority/programme changed');return bytes
  }
  const authority=async phase=>{
-  const home=await read(profile.homeURL,'html',phase)
-  need(sha(home)===profile.homeSHA256,'whole current corporate homepage authority changed')
+  const home=await read(historicalProfile.homeURL,'html',phase),reviewed=[historicalProfile,currentProfile].find(candidate=>sha(home)===candidate.homeSHA256)
+  need(reviewed&&(!selectedProfile||reviewed===selectedProfile),'whole current corporate homepage authority changed')
+  selectedProfile??=reviewed;profile=reviewed
   const careers=await readPinned({url:profile.careersURL,sha256:profile.careersSHA256},'html',phase,'current corporate careers')
   for(const row of profile.corporateAssets){need(careers.toString('utf8').includes(new URL(row.url).pathname),'corporate selected programme declaration missing');await readPinned(row,'script',phase,'corporate selected')}
   const frame=await readPinned({url:profile.frameURL,sha256:profile.frameSHA256},'html',phase,'native public frame')
@@ -125,18 +138,25 @@ export async function runCurrentNativeData(options={}){
     try{envelope=JSON.parse(bytes.toString('utf8'))}catch{throw fail('native full detail JSON unavailable')}
     need(object(envelope)&&envelope.code===1&&object(envelope.data),'native full detail model unavailable')
     need(envelope.data.requisitionId===row.requisitionId&&envelope.data.jobProperties?.jobReferenceTitle===row.jobProperties.jobReferenceTitle,'native full detail/list identity mismatch')
-    normalized=normalizeModel(envelope,observedMS+performance.now()-started)
+    const qrImage=profile.readQRCodeCarriers?profile.models.find(candidate=>candidate.requisitionId===row.requisitionId)?.qrImage:null
+    if(profile.readQRCodeCarriers)need(object(qrImage),'current reviewed QR image declaration missing')
+    normalized=normalizeModel(envelope,observedMS+performance.now()-started,qrImage)
     reviewed=profile.models.find(candidate=>candidate.requisitionId===row.requisitionId&&candidate.listingSHA256===sha(canonical(row))&&candidate.modelSHA256===sha(canonical(normalized)))
     need(reviewed,'full native criteria/country/employer/publication/application model outside reviewed finite contract')
    }catch(error){if(!ownedErrors.has(error))throw error;reason=error.message}
-   let carrier=null
+   let carrier=null,qrCarrier=null
    if(!reason){
     const file=envelope.data.jobProperties.jdpdf,kind=file.uploadedFileName.endsWith('.pdf')?'pdf':'docx'
     const content=await read(file.fileUrl,kind,phase)
     carrier={url:file.fileUrl,sha256:sha(content),bodyBase64:content.toString('base64'),bytes:content.length}
     if(carrier.sha256!==reviewed.carrierSHA256)reason='full original criteria carrier outside reviewed finite contract'
+    if(!reason&&profile.readQRCodeCarriers){
+     const content=await read(envelope.data.qrCodeImage,'png',phase)
+     qrCarrier={url:envelope.data.qrCodeImage,sha256:sha(content),bodyBase64:content.toString('base64'),bytes:content.length}
+     if(qrCarrier.sha256!==reviewed.qrImage.sha256||qrCarrier.bytes!==reviewed.qrImage.bytes)reason='full original QR image outside reviewed finite contract'
+    }
    }
-   records.push({row,envelope:envelope??null,rawDetailBase64:bytes.toString('base64'),normalized:normalized??envelope??bytes.toString('utf8'),reviewed,reason,carrier})
+   records.push({row,envelope:envelope??null,rawDetailBase64:bytes.toString('base64'),normalized:normalized??envelope??bytes.toString('utf8'),reviewed,reason,carrier,qrCarrier})
   }
   return{declaration,...board,records}
  }
@@ -147,10 +167,10 @@ export async function runCurrentNativeData(options={}){
   need(opening.records.length===closing.records.length,'whole native model closing count changed')
   for(let index=0;index<opening.records.length;index++){
    const first=opening.records[index],last=closing.records[index]
-   need(canonical(first.normalized)===canonical(last.normalized)&&first.carrier?.sha256===last.carrier?.sha256&&first.reason===last.reason,'whole native criteria/publication/application model closing reconciliation changed')
+   need(canonical(first.normalized)===canonical(last.normalized)&&first.carrier?.sha256===last.carrier?.sha256&&first.qrCarrier?.sha256===last.qrCarrier?.sha256&&first.reason===last.reason,'whole native criteria/publication/application model closing reconciliation changed')
   }
   signal.throwIfAborted()
-  const heldRecords=opening.records.filter(record=>record.reason).map(record=>({requisitionId:record.row.requisitionId,reason:record.reason,nativeListingRecord:structuredClone(record.row),nativeRawDetail:structuredClone(record.envelope),rawDetailBase64:record.rawDetailBase64,originalCriteriaCarrier:record.carrier}))
+  const heldRecords=opening.records.filter(record=>record.reason).map(record=>({requisitionId:record.row.requisitionId,reason:record.reason,nativeListingRecord:structuredClone(record.row),nativeRawDetail:structuredClone(record.envelope),rawDetailBase64:record.rawDetailBase64,originalCriteriaCarrier:record.carrier,...(profile.readQRCodeCarriers?{originalQRCodeCarrier:record.qrCarrier}:{})}))
   const nativePayload=opening.records.flatMap((record,index)=>{
    if(record.reason)return[]
    const raw=record.envelope.data,reviewed=record.reviewed,file=raw.jobProperties.jdpdf
@@ -161,13 +181,14 @@ export async function runCurrentNativeData(options={}){
     employmentType:raw.jobProperties.employeeType.description,department:raw.jobProperties.industry.description,experienceRequired:null,minimumQualification:raw.certificationAndEduction.mandatory.join(', '),preferredQualification:null,requiredSkills:[...raw.skill.mandatory],
     jobDescription:description,sourceDescription:description,nativePositionDetails:structuredClone(raw.positionDetails),nativeOriginalCriteriaCarrierText:reviewed.carrierText,nativeOriginalCriteriaCarrierSHA256:record.carrier.sha256,nativeOriginalCriteriaCarrierBase64:record.carrier.bodyBase64,nativeOriginalCriteriaCarrierFileName:file.fileName,
     nativeRawModel:structuredClone(raw),nativeClosingRawModel:structuredClone(closing.records[index].envelope.data),nativeRawEnvelope:structuredClone(record.envelope),nativeClosingRawEnvelope:structuredClone(closing.records[index].envelope),nativeListingRecord:structuredClone(record.row),
+    ...(record.qrCarrier?{nativeOriginalQRCodeCarrier:structuredClone(record.qrCarrier),sourceQRCodeTargetQualified:false}:{}),
     postingDate:null,closingDate:null,nativePublicationSchedule:structuredClone(raw.postChannelConfiguration),sourcePublicationInstantUnresolved:true,sourcePublicationTimeZoneUnresolved:true,sourceNativeCriteriaConflict:reviewed.nativeCriteriaConflict,
     nativeApplicationDeclarations:{shortURL:raw.shortURL,longURL:raw.longURL},activeApplyVerified:false,applicationVisited:false,applicationFormSubmitted:false,applicationVerified:false,
     criteriaComplete:true,sourceDetailComplete:false,sourceNativeDataOnly:true,sourceRenderedDetailComplete:false,renderedUIQualified:false,sourceClientQualified:false,sourceCSSQualified:false,sourceTransportContractQualified:true,nativeAccountDeclarationBound:true,nativeRoleClosingReconciled:true,
     sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,scrapedAt:observedAt}]
   })
   const observations={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:opening.count,observedVacancyCount:opening.count,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null}
-  const evidence={...observations,scope:'finite-native-data-only',openingNativeRows:opening.count,closingNativeRows:closing.count,fullNativeModelsObserved:opening.records.length,fullRawCriteriaRecords:nativePayload.length,unknownWorkCountryRecords:nativePayload.length,nativePayload,heldRecords,openingNativeModels:opening.records.map(record=>structuredClone(record.envelope)),closingNativeModels:closing.records.map(record=>structuredClone(record.envelope)),openingNativePages:opening.pages,closingNativePages:closing.pages,configuredRawBoardComplete:heldRecords.length===0,closingReconciled:true,completeInventory:false,lifecycleCleanupAllowed:false,renderedUIQualified:false,applicationVerified:false,publisherProgramsExecuted:false,applicationInteractions:0,physicalRequests:null,receipts,requestAttempts:requests,originalDecodedBytes:totalBytes,verifiedAt:observedAt,readCarrierComparison:'Only exact published read-signature/expiry leaves are normalized; all original model URLs and original complete carrier bytes are retained. Every other field and complete carrier hash is reconciled.'}
+  const evidence={...observations,scope:'finite-native-data-only',openingNativeRows:opening.count,closingNativeRows:closing.count,fullNativeModelsObserved:opening.records.length,fullRawCriteriaRecords:nativePayload.length,unknownWorkCountryRecords:nativePayload.length,nativePayload,heldRecords,openingNativeModels:opening.records.map(record=>structuredClone(record.envelope)),closingNativeModels:closing.records.map(record=>structuredClone(record.envelope)),openingNativePages:opening.pages,closingNativePages:closing.pages,configuredRawBoardComplete:heldRecords.length===0,closingReconciled:true,completeInventory:false,lifecycleCleanupAllowed:false,renderedUIQualified:false,applicationVerified:false,publisherProgramsExecuted:false,applicationInteractions:0,physicalRequests:null,receipts,requestAttempts:requests,originalDecodedBytes:totalBytes,verifiedAt:observedAt,readCarrierComparison:profile.readQRCodeCarriers?'Only exact published JD and reviewed QR image read-signature/expiry query leaves are normalized; complete original URLs, raw models and complete carrier bytes remain retained, and all other fields and whole carrier hashes are reconciled.':'Only exact published read-signature/expiry leaves are normalized; all original model URLs and original complete carrier bytes are retained. Every other field and complete carrier hash is reconciled.'}
   for(const callback of[options.onNativeEvidence,options.onAudit])if(typeof callback==='function')await bounded(()=>callback(structuredClone(evidence)),signal)
   if(typeof options.onRecords==='function')await bounded(()=>options.onRecords(structuredClone(nativePayload)),signal)
   signal.throwIfAborted()

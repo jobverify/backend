@@ -5,6 +5,9 @@ import {all,need,one} from './currentFacts20261120.js'
 import {ancestors,carrier} from './currentConstraints20261121.js'
 import {scriptKind} from './currentScriptKind20261120.js'
 import {reviewedTemplateContract as reviewed} from './currentTemplateContract20261127.js'
+import {currentAssetCohort} from './currentAssetCohort20261206.js'
+import {currentDeployment20261219} from './currentDeployment20261219.js'
+import {browserContextNodes} from './currentExecutionContext20261219.js'
 
 const functions=new Set(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'])
 const children=node=>Object.entries(node??{}).filter(([name])=>!['start','end','raw','loc','range'].includes(name)).flatMap(([,value])=>(Array.isArray(value)?value:[value]).filter(value=>value&&typeof value==='object'&&typeof value.type==='string'))
@@ -202,12 +205,15 @@ export function qualifyCurrentTemplateConsumer(page,at,listingURL,proxyURL,{prog
  // record rewrites, unknown callbacks, hidden CSS and script declaration drift.
  need(sha(canonical(p.tree))===reviewed.clientAstSha256,'current template programme needs a new semantic review')
  const programmeShapes=programs.map(q=>({ast:sha(canonical(q.tree)),attrs:ordered(q.script.originalNode.attrs)}))
- need(isDeepStrictEqual(programmeShapes,reviewed.programs),'current template active inline browser dependency cohort differs')
- const styles=all(page.d.root,n=>n.tag==='style').map(n=>({attrs:ordered(n.attrs),sha256:sha(n.raw??'')}))
- need(isDeepStrictEqual(styles,reviewed.inlineStyles),'current template CSS visibility declarations differ')
- const externals=all(page.d.root,n=>n.tag==='script'&&n.attrs.src&&!n.inactive&&!n.inert).map(n=>ordered(n.attrs))
- const stylesheets=all(page.d.root,n=>n.tag==='link'&&String(n.attrs.rel??'').toLowerCase()==='stylesheet').map(n=>ordered(n.attrs))
- need(isDeepStrictEqual(externals,reviewed.externalScripts)&&isDeepStrictEqual(stylesheets,reviewed.stylesheets),'current template adopted asset declarations differ')
+ let cohorts=[reviewed,{...reviewed,...currentAssetCohort},currentDeployment20261219].filter(cohort=>isDeepStrictEqual(programmeShapes,cohort.programs))
+ need(cohorts.length>0,'current template active inline browser dependency cohort differs')
+ const browserNodes=browserContextNodes(page.d.root)
+ const styles=browserNodes.filter(n=>n.tag==='style').map(n=>({attrs:ordered(n.attrs),sha256:sha(n.raw??'')}))
+ cohorts=cohorts.filter(cohort=>isDeepStrictEqual(styles,cohort.inlineStyles))
+ need(cohorts.length>0,'current template CSS visibility declarations differ')
+ const externals=browserNodes.filter(n=>n.tag==='script'&&n.attrs.src).map(n=>ordered(n.attrs))
+ const stylesheets=browserNodes.filter(n=>n.tag==='link'&&String(n.attrs.rel??'').toLowerCase()==='stylesheet').map(n=>ordered(n.attrs))
+ need(cohorts.some(cohort=>isDeepStrictEqual(externals,cohort.externalScripts)&&isDeepStrictEqual(stylesheets,cohort.stylesheets)),'current template adopted asset declarations differ')
  need(sha(JSON.stringify(shape(root)))===reviewed.sectionSha256,'current template component structure or visibility binding differs')
  need(isDeepStrictEqual(ancestors(page.d.root,root).map(n=>({tag:n.tag,attrs:ordered(n.attrs)})),reviewed.ancestorAttributes),'current template inherited publication/visibility attributes differ')
  for(const name of['fetch','document','Response','Promise','Set','Array','String','Boolean','Math','Object','URLSearchParams','Node','Element','window','globalThis','self'])need(!p.root.values.has(name),'current template browser primitive has a global replacement')

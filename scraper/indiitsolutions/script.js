@@ -10,7 +10,9 @@ export const PROVIDER_METADATA = INDI_IT_SOLUTIONS_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY_NAME = PROVIDER_METADATA.companyName
 export const OFFICIAL_BRAND_NAME = PROVIDER_METADATA.officialBrandName
-export const OFFICIAL_CAREERS_URL = PROVIDER_METADATA.officialCareersPageUrl
+// Historical parsing helpers retain their original route; current acquisition
+// is owned by runCurrentIndiIt and never follows this legacy guessed URL.
+export const OFFICIAL_CAREERS_URL = PROVIDER_METADATA.legacyRecruitmentVerification.officialCareersPageUrl
 export const SHARED_APPLY_URL = new URL('#Career', OFFICIAL_CAREERS_URL).toString()
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary

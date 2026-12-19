@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchPageWithRetry } from '../../scraper-support/utils/fetchPageWithRetry.js'
 import { TRADE_JINI_CATALOG } from './catalog.js'
+import { runCurrentTradeJini } from './currentNative20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -105,7 +106,9 @@ export const hasPublicJobRecordsSignal = (html = '') => {
 }
 
 export const createTradeJiniScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    if (!Object.hasOwn(options, 'fetchText')) return runCurrentTradeJini(options)
+    const { fetchText = defaultFetchText } = options
     const careersHtml = await fetchText(CAREERS_URL)
 
     if (!hasOfficialCareersSignal(careersHtml) || extractOpenPositionsUrl(careersHtml) !== OPEN_POSITIONS_URL) {

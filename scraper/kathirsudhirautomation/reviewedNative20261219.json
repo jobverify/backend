@@ -1,0 +1,551 @@
+{
+  "source": "kathirsudhirautomation",
+  "documents": [
+    {
+      "url": "https://www.kathirsudhirautomation.com/",
+      "titles": [
+        "Kathir Sudhir Automation Solution_ Home",
+        "Kathir Sudhir Automation — Unified Header",
+        "Our Business Areas | Kathir Sudhir Automation",
+        "Our Services – Kathir Sudhir Automation",
+        "Kathir Sudhir Automation — Footer"
+      ],
+      "canonicals": [
+        {
+          "rel": "canonical",
+          "href": "https://www.kathirsudhirautomation.com"
+        }
+      ],
+      "scriptDeclarations": [
+        {
+          "id": "jquery-core-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-includes/js/jquery/jquery.min.js"
+        },
+        {
+          "id": "google_gtagjs-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.googletagmanager.com/gtag/js?id=GT-5DCTW69"
+        },
+        {
+          "id": "wp-hooks-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-includes/js/dist/hooks.min.js"
+        },
+        {
+          "id": "wp-i18n-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-includes/js/dist/i18n.min.js"
+        },
+        {
+          "data-optimized": "1",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-content/litespeed/js/0b5300823a9b3a7247f1ffbca64a5ae4.js?ver=2f92c"
+        }
+      ]
+    },
+    {
+      "url": "https://www.kathirsudhirautomation.com/career",
+      "titles": [
+        "Career opportunities in Electronics Core Company in Chennai",
+        "Kathir Sudhir Automation — Unified Header",
+        "Open Positions — Kathir Sudhir Automation",
+        "Our Services – Kathir Sudhir Automation",
+        "Kathir Sudhir Automation — Footer"
+      ],
+      "canonicals": [
+        {
+          "rel": "canonical",
+          "href": "https://www.kathirsudhirautomation.com/career"
+        }
+      ],
+      "scriptDeclarations": [
+        {
+          "id": "jquery-core-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-includes/js/jquery/jquery.min.js"
+        },
+        {
+          "id": "google_gtagjs-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.googletagmanager.com/gtag/js?id=GT-5DCTW69"
+        },
+        {
+          "id": "wp-hooks-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-includes/js/dist/hooks.min.js"
+        },
+        {
+          "id": "wp-i18n-js",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-includes/js/dist/i18n.min.js"
+        },
+        {
+          "data-optimized": "1",
+          "type": "litespeed/javascript",
+          "data-src": "https://www.kathirsudhirautomation.com/wp-content/litespeed/js/c480d7d6db75ebd609425dceba5a944d.js?ver=4239c"
+        }
+      ]
+    }
+  ],
+  "programme": {
+    "attrs": {
+      "type": "litespeed/javascript"
+    },
+    "bytes": 9135,
+    "sha256": "85497d83804d66d96d08fb9d0d84fce5c012815b177d6dbc2444d76c20a41f06",
+    "ancestry": [
+      {
+        "tag": "root",
+        "attrs": {}
+      },
+      {
+        "tag": "html",
+        "attrs": {
+          "dir": "ltr",
+          "lang": "en-US",
+          "prefix": "og: https://ogp.me/ns#"
+        }
+      },
+      {
+        "tag": "body",
+        "attrs": {
+          "itemtype": "https://schema.org/WebPage",
+          "itemscope": "itemscope",
+          "class": "wp-singular page-template-default page page-id-1792 wp-custom-logo wp-embed-responsive wp-theme-astra ast-desktop ast-page-builder-template ast-no-sidebar astra-4.14.5 ast-header-custom-item-inside group-blog ast-single-post ast-replace-site-logo-transparent ast-inherit-site-logo-transparent ast-normal-title-enabled elementor-default elementor-kit-1399 elementor-page elementor-page-1792"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "hfeed site",
+          "id": "page"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "id": "content",
+          "class": "site-content"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "ast-container"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "id": "primary",
+          "class": "content-area primary"
+        }
+      },
+      {
+        "tag": "main",
+        "attrs": {
+          "id": "main",
+          "class": "site-main"
+        }
+      },
+      {
+        "tag": "article",
+        "attrs": {
+          "class": "post-1792 page type-page status-publish ast-article-single",
+          "id": "post-1792",
+          "itemtype": "https://schema.org/CreativeWork",
+          "itemscope": "itemscope"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "entry-content clear",
+          "itemprop": "text"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "data-elementor-type": "wp-page",
+          "data-elementor-id": "1792",
+          "class": "elementor elementor-1792",
+          "data-elementor-post-type": "page"
+        }
+      },
+      {
+        "tag": "section",
+        "attrs": {
+          "class": "elementor-section elementor-top-section elementor-element elementor-element-1e17520 elementor-section-full_width elementor-section-height-default elementor-section-height-default",
+          "data-id": "1e17520",
+          "data-element_type": "section",
+          "data-e-type": "section"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-container elementor-column-gap-default"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-04abf48",
+          "data-id": "04abf48",
+          "data-element_type": "column",
+          "data-e-type": "column"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-widget-wrap elementor-element-populated"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-element elementor-element-1ef9a3b elementor-widget elementor-widget-html",
+          "data-id": "1ef9a3b",
+          "data-element_type": "widget",
+          "data-e-type": "widget",
+          "data-widget_type": "html.default"
+        }
+      },
+      {
+        "tag": "html",
+        "attrs": {
+          "lang": "en"
+        }
+      },
+      {
+        "tag": "body",
+        "attrs": {}
+      },
+      {
+        "tag": "script",
+        "attrs": {
+          "type": "litespeed/javascript"
+        }
+      }
+    ],
+    "literalRows": [
+      {
+        "title": "Sales & Business Development Executive",
+        "dept": "Sales & Business Development",
+        "exp": "0–3 yrs / Freshers",
+        "qual": "Any Degree / BE ECE, EEE, E&I / B.Sc. Electronics",
+        "salary": "₹18,000 CTC + performance",
+        "fullQual": "Any Degree preferred, BE ECE/EEE/E&I / B.Sc. Electronics.",
+        "responsibilities": [
+          "Identify new customers and business opportunities",
+          "Coordinate requirement clarification with customers and project team",
+          "Share quotations and follow up for purchase orders",
+          "Coordinate delivery with logistics team and customers",
+          "Develop business from existing customers and collect feedback",
+          "Support digital marketing, cross-functional teams, and suggest organizational improvements"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      },
+      {
+        "title": "Marketing & Sales Executive",
+        "dept": "Sales & Marketing",
+        "exp": "0–3 yrs / Freshers",
+        "qual": "Any Degree / MBA, BBA, MSc, BSc, M.Com, B.Com, MCA, BCA, BE, BTech, Diploma",
+        "salary": "₹18,000 CTC + performance",
+        "fullQual": "Any Degree preferred, MBA/BBA/MSc/BSc/M.Com/B.Com/MCA/BCA/BE/BTECH/Diploma.",
+        "responsibilities": [
+          "Identify new customers and business opportunities",
+          "Coordinate requirement clarification with customers and project team",
+          "Share quotations and follow up for purchase orders",
+          "Coordinate delivery with logistics team and customers",
+          "Develop business from existing customers and collect feedback",
+          "Support digital marketing, cross-functional teams, and suggest organizational improvements"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      },
+      {
+        "title": "Graduate Engineer Trainee (GET)",
+        "dept": "Production • Service • Projects • Stores • Purchase • Logistics",
+        "exp": "0–3 yrs / Freshers",
+        "qual": "Any Degree / BE ECE, EEE, E&I / B.Sc. Electronics",
+        "salary": "₹18,000 CTC + performance",
+        "fullQual": "Any Degree preferred, BE ECE/EEE/E&I / B.Sc. Electronics.",
+        "responsibilities": [
+          "Rotate across production, service, projects, stores, purchase and logistics functions",
+          "Support process improvements and quality checks",
+          "Assist engineering teams with hands-on tasks and documentation"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      },
+      {
+        "title": "Customer Support Executive",
+        "dept": "Customer Support",
+        "exp": "0–1 yrs / Freshers",
+        "qual": "Any Bachelor Degree Preferred",
+        "salary": "₹17,000 CTC + performance",
+        "fullQual": "Any Bachelor Degree preferred.",
+        "responsibilities": [
+          "Handle customer interactions for quotation, invoice, payment, materials and service items",
+          "Manage customer enquiries and calls",
+          "Support QA and digital review processes"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      },
+      {
+        "title": "SCM Engineer",
+        "dept": "Stores & Supply Chain",
+        "exp": "0–2 yrs / Freshers",
+        "qual": "Any Bachelor Degree Preferred",
+        "salary": "₹18,000 CTC + performance",
+        "fullQual": "Any Bachelor Degree preferred.",
+        "responsibilities": [
+          "Handle stores, purchase and logistics functions",
+          "Optimize inventory levels and lead times",
+          "Develop and implement supply plans using SCM tools"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      },
+      {
+        "title": "Biomedical Sales & Service Engineer",
+        "dept": "Biomedical Sales & Service",
+        "exp": "0–2 yrs / Freshers",
+        "qual": "BE Biomedical Engineering",
+        "salary": "₹18,000 CTC + performance",
+        "fullQual": "B.E. Biomedical Engineering.",
+        "responsibilities": [
+          "Promote and sell biomedical equipment to hospitals, clinics and laboratories",
+          "Install, maintain and repair medical equipment",
+          "Provide technical support and explain equipment usage to customers",
+          "Follow up with customers, achieve sales targets, and maintain service reports"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      },
+      {
+        "title": "Digital Marketing Executive",
+        "dept": "Digital Marketing",
+        "exp": "0–2 yrs / Freshers",
+        "qual": "Any Degree / B.Sc., M.Sc. Computer Science, BCA, MCA",
+        "salary": "₹18,000 CTC + performance",
+        "fullQual": "Any Degree preferred (B.Sc./M.Sc. Computer Science, BCA/MCA).",
+        "responsibilities": [
+          "Plan and execute digital marketing campaigns to grow the business",
+          "Manage social media, website, SEO and online advertisements",
+          "Generate quality leads through digital platforms",
+          "Create engaging content and improve online brand visibility",
+          "Track campaign performance and achieve marketing targets"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      },
+      {
+        "title": "Export Sales Executive",
+        "dept": "International Sales & Export",
+        "exp": "0–3 yrs / Freshers",
+        "qual": "BBA / MBA (International Business, Marketing or Foreign Trade)",
+        "salary": "₹18,000 CTC + performance",
+        "fullQual": "BBA/MBA (International Business/Marketing/Foreign Trade).",
+        "responsibilities": [
+          "Identify and develop new international customers and B2B export markets",
+          "Analyze global technical requirements for automation products",
+          "Create comprehensive export quotes and proposals, and follow up",
+          "Develop existing international client relationships and secure repeat business"
+        ],
+        "benefits": [
+          "Salary revised every six months based on performance (additional performance-based rewards)",
+          "₹20,000/year educational support for a child or family member"
+        ],
+        "apply": "https://docs.google.com/forms/d/e/1FAIpQLSdYI3l27XLVXdhVuKXHhhQq-ztYM2rszdBr5geuDO8A6kB1sg/viewform"
+      }
+    ],
+    "internshipHTML": "\n  <div class=\"job-main intern-main\">\n    <div class=\"job-info\">\n      <h3>For Internship</h3>\n    </div>\n    <div class=\"job-actions\">\n      <a href=\"https://docs.google.com/forms/d/e/1FAIpQLSfkGgiHxAGj9Qy_TWurPvvLYwG8yojjWthSufJqbdIvqQlp6w/viewform\" target=\"_blank\" rel=\"noopener\" class=\"btn btn-primary\">Apply for Internship</a>\n    </div>\n  </div>\n"
+  },
+  "jobList": {
+    "attrs": {
+      "class": "job-list",
+      "id": "jobList"
+    },
+    "ancestry": [
+      {
+        "tag": "root",
+        "attrs": {}
+      },
+      {
+        "tag": "html",
+        "attrs": {
+          "dir": "ltr",
+          "lang": "en-US",
+          "prefix": "og: https://ogp.me/ns#"
+        }
+      },
+      {
+        "tag": "body",
+        "attrs": {
+          "itemtype": "https://schema.org/WebPage",
+          "itemscope": "itemscope",
+          "class": "wp-singular page-template-default page page-id-1792 wp-custom-logo wp-embed-responsive wp-theme-astra ast-desktop ast-page-builder-template ast-no-sidebar astra-4.14.5 ast-header-custom-item-inside group-blog ast-single-post ast-replace-site-logo-transparent ast-inherit-site-logo-transparent ast-normal-title-enabled elementor-default elementor-kit-1399 elementor-page elementor-page-1792"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "hfeed site",
+          "id": "page"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "id": "content",
+          "class": "site-content"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "ast-container"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "id": "primary",
+          "class": "content-area primary"
+        }
+      },
+      {
+        "tag": "main",
+        "attrs": {
+          "id": "main",
+          "class": "site-main"
+        }
+      },
+      {
+        "tag": "article",
+        "attrs": {
+          "class": "post-1792 page type-page status-publish ast-article-single",
+          "id": "post-1792",
+          "itemtype": "https://schema.org/CreativeWork",
+          "itemscope": "itemscope"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "entry-content clear",
+          "itemprop": "text"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "data-elementor-type": "wp-page",
+          "data-elementor-id": "1792",
+          "class": "elementor elementor-1792",
+          "data-elementor-post-type": "page"
+        }
+      },
+      {
+        "tag": "section",
+        "attrs": {
+          "class": "elementor-section elementor-top-section elementor-element elementor-element-1e17520 elementor-section-full_width elementor-section-height-default elementor-section-height-default",
+          "data-id": "1e17520",
+          "data-element_type": "section",
+          "data-e-type": "section"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-container elementor-column-gap-default"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-04abf48",
+          "data-id": "04abf48",
+          "data-element_type": "column",
+          "data-e-type": "column"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-widget-wrap elementor-element-populated"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "elementor-element elementor-element-1ef9a3b elementor-widget elementor-widget-html",
+          "data-id": "1ef9a3b",
+          "data-element_type": "widget",
+          "data-e-type": "widget",
+          "data-widget_type": "html.default"
+        }
+      },
+      {
+        "tag": "html",
+        "attrs": {
+          "lang": "en"
+        }
+      },
+      {
+        "tag": "body",
+        "attrs": {}
+      },
+      {
+        "tag": "section",
+        "attrs": {
+          "class": "openings",
+          "id": "openings"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "wrap"
+        }
+      },
+      {
+        "tag": "div",
+        "attrs": {
+          "class": "job-list",
+          "id": "jobList"
+        }
+      }
+    ],
+    "raw": "<div class=\"job-list\" id=\"jobList\"></div>"
+  },
+  "scope": "Literal deferred-programme role data and generic internship signal only. Browser activation, workplace country, application binding and complete company vacancy inventory remain unqualified."
+}

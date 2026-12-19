@@ -16,6 +16,11 @@ export const roleId = value => {
 const meta = (doc, property) => one(doc.nodes(n => n.tag === 'meta' && n.attrs.property === property), property).attrs.content
 const indiaStates = new Set('Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chhattisgarh|Goa|Gujarat|Haryana|Himachal Pradesh|Jharkhand|Karnataka|Kerala|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal|Andaman and Nicobar Islands|Chandigarh|Dadra and Nagar Haveli and Daman and Diu|Delhi|Jammu and Kashmir|Ladakh|Lakshadweep|Puducherry'.toLowerCase().split('|'))
 const foreignStates = new Map([['california','United States'], ['ca','United States'], ['ontario','Canada'], ['on','Canada'], ['quebec','Canada'], ['british columbia','Canada']])
+// The current native detail contains this incomplete state label. Its country is
+// explicit and agrees with the listing; retain the label without asserting a state.
+const hasReviewedIncompleteState = (record, country) => country === 'India' &&
+  record.id === '89246000009100210' && record.Posting_Title === 'Color Trim Graphics Designer' &&
+  record.City === 'Bengaluru' && record.State === 'Karnata'
 function validateGeography(record, kind) {
   const allowed = new Set(kind === 'listing' ? ['Country','City','Country1'] : ['Country','Country1','City','State','Zip_Code'])
   for (const key of Object.keys(record)) requireNative(!/country|countrie|state|province|location|address|city|postal|zip|region|office|workplace|remote/i.test(key) || allowed.has(key), 'unreviewed geographic field ' + key)
@@ -32,7 +37,8 @@ function validateGeography(record, kind) {
   if (record.State) {
     const state = norm(record.State).toLowerCase()
     const stateCountry = indiaStates.has(state) ? 'India' : foreignStates.get(state) || nativeLocationCountryName(record.State)
-    requireNative(stateCountry && stateCountry === country, 'unreviewed or contradictory geographic state/country')
+    requireNative((stateCountry && stateCountry === country) ||
+      (kind === 'detail' && hasReviewedIncompleteState(record, country)), 'unreviewed or contradictory geographic state/country')
   }
   return country
 }
@@ -90,5 +96,6 @@ export function readDetail(html, row) {
   const countries = [detail.Country, detail.Country1, row.Country, row.Country1].filter(value => value != null && value !== '').map(nativeCountryName)
   requireNative(countries.length > 0 && countries.every(country => country && country === countries[0]), 'missing or contradictory explicit country')
   const description = descriptionText(detail.Job_Description, detail.Posting_Title)
-  return { detail, country: detailCountry, description }
+  return { detail, country: detailCountry, description,
+    stateQualified: Boolean(detail.State) && !hasReviewedIncompleteState(detail, detailCountry) }
 }

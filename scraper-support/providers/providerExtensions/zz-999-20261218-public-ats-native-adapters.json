@@ -1,0 +1,54 @@
+[
+  {
+    "source": "esw",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../esw/script.js",
+    "atsPlatform": "greenhouse-native-public-api",
+    "runtimeInventoryVerification": null,
+    "sourceScopeComplete": null,
+    "zeroResultPolicy": "evidence-required",
+    "parser": "esw-current-corporate-native-full-content-20261027",
+    "paginationStrategy": "all-current-native-pages-before-caps;opening-and-closing-board-api-office-and-corporate-inventories",
+    "extractionStrategy": "current-corporate-all-advertised-locales-and-hiring-channels;full-public-content;exact-post-internal-requisition-identities;explicit-worksite-countries"
+  },
+  {
+    "source": "extrahop",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../extrahop/script.js",
+    "atsPlatform": "greenhouse-native-public-api",
+    "runtimeInventoryVerification": null,
+    "sourceScopeComplete": null,
+    "zeroResultPolicy": "evidence-required",
+    "parser": "extrahop-current-corporate-native-full-content-20261218",
+    "paginationStrategy": "all-current-native-pages-before-caps;opening-and-closing-board-api-office-and-corporate-inventories",
+    "extractionStrategy": "current-corporate-hiring-channels;full-public-content;exact-post-internal-requisition-identities;role-assigned-native-country-and-office-graph"
+  },
+  {
+    "source": "ebury",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../ebury/script.js",
+    "atsPlatform": "greenhouse",
+    "runtimeInventoryVerification": null,
+    "sourceScopeComplete": null,
+    "zeroResultPolicy": "evidence-required",
+    "parser": "ebury-current-employer-client-and-native-full-detail-20261218",
+    "paginationStrategy": "all-current-corporate-and-native-pages;every-live-or-stale-advertised-detail;opening-closing-identities",
+    "extractionStrategy": "current-own-role-and-declared-EU-client-query-binding;native-full-criteria-and-role-country-hierarchy;original-record-preservation"
+  },
+  {
+    "source": "dutchie",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../dutchie/script.js",
+    "atsPlatform": "greenhouse-native-public-api",
+    "runtimeInventoryVerification": null,
+    "sourceScopeComplete": null,
+    "zeroResultPolicy": "evidence-required",
+    "parser": "dutchie-current-active-employer-client-and-native-country-inventory-20261218",
+    "paginationStrategy": "complete-native-board-api-office-and-current-employer-opening-closing-reconciliation",
+    "extractionStrategy": "exact-reviewed-active-employer-publication-declaration;full-native-criteria;role-owned-national-office-geography"
+  }
+]

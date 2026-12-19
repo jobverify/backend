@@ -8,9 +8,9 @@
   "companyDomain": "cashfree.com",
   "atsPlatform": "kula-public-careers",
   "countryFilter": "India",
-  "paginationStrategy": "all-public-api-pages+rendered-board+closing-full-native-models",
-  "extractionStrategy": "current-official-iframe+account1291+same-ID-full-public-criteria+typed-worksite-country",
+  "paginationStrategy": "all-public-api-pages+rendered-board+corporate-only-publication-reconciliation+final-closing-census",
+  "extractionStrategy": "official-corporate-kula-union+account1291+same-ID-full-criteria+explicit-country+reviewed-unlisted-application-state",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
-  "verifiedSurfaceSummary": "Current corporate careers page embeds the public Cashfree Kula board. Runtime validates account1291 and employer identity, all anonymous public API pages/counts against rendered account models and observed public role URLs, full original criteria, explicit worksite countries and original dates. Closing corporate/board/API full models reconcile; missing countries, criteria conflicts and caps remain partial. No private application session is needed. Scope covers this declared first-party board; company-wide channels remain unknown."
+  "verifiedSurfaceSummary": "The configured Cashfree corporate/Kula public inventory is reconciled at runtime: complete API pages and rendered account1291 models agree on employer, public role URLs, full criteria, publication flags and explicit native worksite countries. Corporate-only links require stable own-route HTTP404 proof or a public unlisted state whose exact declared renderer disables application UI; unlisted does not mean explicitly closed. The mislabeled Explore Open Positions destination is verified as the business sales form. Final corporate, rendered-board and API census follows all selected linked-role closing reads. Any declared additional inventory, country/criteria conflict, changed publication state, denial, pagination gap or result cap remains incomplete. Company-wide totals are not asserted."
 }

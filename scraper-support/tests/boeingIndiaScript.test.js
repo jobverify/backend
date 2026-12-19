@@ -138,7 +138,7 @@ test('Boeing India helpers stay pinned to the Thursday, August 13, 2026 careers 
   assert.equal(boeingIndia.COMPANY_NAME, 'Boeing India')
   assert.equal(boeingIndia.OFFICIAL_BRAND_NAME, 'Boeing')
   assert.equal(boeingIndia.ATS_PLATFORM, 'talentbrew-radancy')
-  assert.equal(boeingIndia.VERIFIED_ON, '2026-08-13')
+  assert.equal(boeingIndia.VERIFIED_ON, null)
   assert.equal(boeingIndia.HOMEPAGE_URL, 'https://www.boeing.com/careers/')
   assert.equal(boeingIndia.CAREERS_LANDING_URL, 'https://jobs.boeing.com/')
   assert.equal(

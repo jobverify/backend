@@ -1,0 +1,37 @@
+{
+  "preparedAt": "2026-12-07T20:56:25.703Z",
+  "kind": "derived-portable-test-markup-not-complete-publisher-responses",
+  "basis": "The existing discovery suite referenced two missing fixtures. These carriers retain public markup from the two exact current successful HTTPS responses, with scripts/styles and hidden input state omitted. No program or form is executed.",
+  "originalCaptureSHA256": "ede11f194e088e6e1b42beb0e7ac82f877071d8f8af95113912271d950ae78f7",
+  "fixtures": [
+    {
+      "file": "C:\\Users\\mohv\\release\\backend\\scraper\\aculife\\fixtures\\current-home.html",
+      "sha256": "63aabd00ab66e3ca3777d71442e151e4c3381d84cbfd35f96b84f234a064cd4a",
+      "originalURL": "https://aculife.co.in/resource/home.aspx",
+      "originalBodySHA256": "8b9dba4b3532c10d7aefb7a94470eab1fa975d0ae3955410a1804326ae7fd5b2",
+      "originalBytes": 81604,
+      "derivedBytes": 30075,
+      "removed": {
+        "scripts": 26,
+        "styles": 6,
+        "hiddenInputs": 20
+      }
+    },
+    {
+      "file": "C:\\Users\\mohv\\release\\backend\\scraper\\aculife\\fixtures\\current-career-form.html",
+      "sha256": "f6984e0af91883fec563df2e2ef18c2d19519f36226d6789cc5d6ab80bd86a86",
+      "originalURL": "https://aculife.co.in/resource/career.aspx",
+      "originalBodySHA256": "0d9a202a10f15de8f3671730410db98943427d2ac3f2fd59f946877e78888a3d",
+      "originalBytes": 73029,
+      "derivedBytes": 28794,
+      "removed": {
+        "scripts": 27,
+        "styles": 9,
+        "hiddenInputs": 16
+      }
+    }
+  ],
+  "publisherRequests": 0,
+  "publisherProgramsExecuted": false,
+  "localModelsUsed": false
+}

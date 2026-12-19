@@ -107,7 +107,12 @@ export async function run(options={}){
  const audit=()=>({source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:opening?.native?.observedVacancyCount??0,observedVacancyCount:opening?.native?.observedVacancyCount??0,nativeScopedReportedTotal:opening?.native?.reportedNativeTotal??null,companyGlobalTotal:null,companyIndiaTotal:null,companyIndiaZeroProven:false,sourceScopeComplete:false,companyGlobalScopeQualified:false,lifecycleCleanupAllowed:false,wholeNativeRoleModelsClosingReconciled:reconciled,wholeRawPublisherOpeningClosingEqual:!!closing&&isDeepStrictEqual(opening,closing),fullNativeAuthoredCriteriaRetained:true,nativePayload:opening?.native?structuredClone(opening.native.wholeNativePayload):undefined,nativePayloadOriginalResponseSHA256:opening?.nativeResponse?.sha256??null,nativeOpening:opening,nativeClosing:closing,originalResponses:reader.stats().receipts,nativeRequests:reader.stats().requests,ownRolePagesAcquired:false,ownRoleSchemaAcquired:false,applicationScreeningAcquired:false,legalRegistryIdentityVerified:false,applicationReads:0,applicationSubmissions:0,holds:['additional-employer-hiring-channels-and-whole-company-inventory-unknown']})
  // Keep the presentation parser public; runtime qualification also binds every
  // corporate authority byte under the existing reviewed comparison slots.
- const capture=async target=>{const corporate=await reader.read(CAREERS_URL);target.corporateResponse=corporate;target.corporate=readCorporate(corporate.body);target.corporateAuthority=corporateProgramme(corporate.body);const api=await reader.read(API);target.nativeResponse=api;target.native=readNativeAPI(api.body)}
+ const capture=async target=>{const corporate=await reader.read(CAREERS_URL);target.corporateResponse=corporate;target.corporate=readCorporate(corporate.body);target.corporateAuthority=corporateProgramme(corporate.body);const api=await reader.read(API);target.nativeResponse=api;target.native=readNativeAPI(api.body)
+  // This new whole deployment was reviewed for its complete published foreign
+  // programme. No current India own-role UI/attachments/screening were acquired;
+  // retain the full native observation without borrowing historical positives.
+  if(target.corporateAuthority.currentPositiveReaderQualified===false)need(!target.native.models.some(model=>model.country==='India'),'Current deployment India roles require independently qualified own-role criteria')
+ }
  try{
   opening={};await capture(opening);closing={};await capture(closing)
   need(opening.corporateAuthority.canonicalSHA256===closing.corporateAuthority.canonicalSHA256&&isDeepStrictEqual(semantic(opening.corporate),semantic(closing.corporate))&&isDeepStrictEqual(opening.native,closing.native),'Full native employer/role/criteria/country/application/closing models changed');reconciled=true
@@ -116,6 +121,6 @@ export async function run(options={}){
   attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:opening.native.observedVacancyCount,observedVacancyCount:opening.native.observedVacancyCount,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
   attachInventoryEvidence(jobs,{status:'coverage-gap',surface:API,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:4,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:'paired-full-current-native-API-cohort;whole-company-inventory-unknown;no-company-zero-or-cleanup'})
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:evidence,configurable:true});Object.defineProperty(jobs,'recruitmentObservations',{value:evidence,configurable:true});reader.check();options.signal?.throwIfAborted();return jobs
- }catch(error){options.signal?.throwIfAborted();try{if(error&&typeof error==='object')Object.defineProperty(error,'recruitmentObservations',{value:audit(),configurable:true})}catch{};options.signal?.throwIfAborted();throw error}
+ }catch(error){options.signal?.throwIfAborted();try{if(error&&typeof error==='object')Object.defineProperty(error,'recruitmentObservations',{value:audit(),configurable:true})}catch{/* Audit attachment must not replace the original failure. */};options.signal?.throwIfAborted();throw error}
  finally{reader.close();options.signal?.throwIfAborted()}
 }

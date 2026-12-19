@@ -275,6 +275,17 @@
       "clientReview": "All eight complete previously reviewed read/transform methods and each complete lexical webpack factory are structurally identical after resolved local binding renaming. Unresolved globals, member/property names, literals, operations and dependency module IDs remain exact. Existing company/group/detail GETs and the declared read-only alljobs POST are preserved. No schema, tenant, employer, country, full criteria, application, closing or shell authority is expanded.",
       "evidence": "scraper/datapatterns/test-data/current-client-20261129.json.gz",
       "methodEvidence": "output/scraper-repairs-20261129/datapatterns-current-client/read-contract-comparison.json.gz"
+    },
+    {
+      "reviewedAt": "2026-12-07",
+      "clientUrl": "https://datapatterns.darwinbox.in/ms/candidatev2/main.5415e727b50901be.js",
+      "clientSha256": "75e10b5756dd96b1f779d404c8b071664fc6e3453b38ea7389db73565463a17e",
+      "apiContract": "candidate-v2-post-alljobs-v1",
+      "rendererSha256": "0b8f0c170d8e77ad96a38b379825cdb70ceff4f6623432800603e601cf782c26",
+      "rendererReview": "Prior renderer pin deliberately retained. The current whole shell and additional executable, form, verification and hiring contexts remain unqualified. The configured historical role URL currently serves the same shell as a current corporate role link; it is used only to inspect the declared client, never as evidence of an active vacancy.",
+      "clientReview": "All eight complete public read/transform methods are contained in five complete lexical webpack factories identical after scope-resolved local binding renaming. Their unresolved globals, member/property names, literals, operations and dependency module IDs remain exact. The complete endpoint factory differs only by adding getTrubluScripts: candidate/gettrubluscripts; this candidate script endpoint is not requested. Existing company/group/detail GETs and the declared read-only alljobs POST remain unchanged. Corporate-content, shell, schema, tenant, employer, country, full criteria, application, closing and cleanup holds remain intact.",
+      "evidence": "scraper/datapatterns/test-data/current-client-20261207.json.gz",
+      "methodEvidence": "output/scraper-repair-20261206/soft/evidence/datapatterns-current-20261207/client-read-contract-comparison.json"
     }
   ]
 }

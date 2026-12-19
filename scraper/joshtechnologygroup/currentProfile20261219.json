@@ -1,0 +1,1531 @@
+{
+  "source": "joshtechnologygroup",
+  "version": "2026-12-19",
+  "observedOriginals": 29,
+  "programmeExecution": false,
+  "companyCountryInference": false,
+  "fullBrowserClosureQualified": false,
+  "corporateHomepage": "https://www.joshtechnologygroup.com/",
+  "corporateCareers": "https://www.joshtechnologygroup.com/careers/",
+  "physicalCareers": "https://joshtechnologygroup.com/careers",
+  "documents": [
+    {
+      "url": "https://www.joshtechnologygroup.com/",
+      "status": 308,
+      "kind": "html",
+      "bytes": 146,
+      "sha256": "d8b9b5d07b5dccfe11f7aa080a0e57511f86c41ef0eac56282932082e763bbf8",
+      "location": "https://joshtechnologygroup.com/"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/",
+      "status": 200,
+      "kind": "html",
+      "bytes": 567303,
+      "sha256": "10226625d9720a1595cb8948ba46091ab4c499397b43f88fa22287f237d1571f",
+      "titles": [
+        "Josh Technology Group"
+      ],
+      "canonical": [
+        "https://www.joshtechnologygroup.com"
+      ],
+      "headMeta": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "width=device-width, initial-scale=1"
+        },
+        {
+          "name": "theme-color",
+          "content": "#003341"
+        },
+        {
+          "name": "next-size-adjust",
+          "content": ""
+        },
+        {
+          "name": "description",
+          "content": "We use our deep technical expertise to turn complex challenges into products and reduce time to market across healthcare, transport, automotive…"
+        },
+        {
+          "property": "og:title",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:description",
+          "content": "We use our deep technical expertise to turn complex challenges into products and reduce time to market across healthcare, transport, automotive…"
+        },
+        {
+          "property": "og:url",
+          "content": "https://www.joshtechnologygroup.com"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Josh Technology Group"
+        },
+        {
+          "name": "twitter:description",
+          "content": "We use our deep technical expertise to turn complex challenges into products and reduce time to market across healthcare, transport, automotive…"
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "name": "twitter:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "name": "twitter:image:width",
+          "content": "1200"
+        },
+        {
+          "name": "twitter:image:height",
+          "content": "630"
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h1",
+          "text": "Josh Technology Group"
+        },
+        {
+          "tag": "h2",
+          "text": "Creating and Transforming Companies"
+        },
+        {
+          "tag": "h3",
+          "text": "Solutions"
+        },
+        {
+          "tag": "h3",
+          "text": "Modern Web Frameworks"
+        },
+        {
+          "tag": "h3",
+          "text": "Big Data + Analytics"
+        },
+        {
+          "tag": "h3",
+          "text": "Cloud + DevOps"
+        },
+        {
+          "tag": "h3",
+          "text": "Artificial Intelligence + Machine Learning"
+        },
+        {
+          "tag": "h3",
+          "text": "SaaS"
+        },
+        {
+          "tag": "h3",
+          "text": "Mobile Apps"
+        },
+        {
+          "tag": "h3",
+          "text": "Technical Assessment"
+        },
+        {
+          "tag": "h3",
+          "text": "Quality Engineering"
+        },
+        {
+          "tag": "h2",
+          "text": "Our Digital Solutions are rapidly Transforming Industries"
+        },
+        {
+          "tag": "h3",
+          "text": "Industries"
+        },
+        {
+          "tag": "h3",
+          "text": "Healthcare"
+        },
+        {
+          "tag": "h3",
+          "text": "Transport + Travel"
+        },
+        {
+          "tag": "h3",
+          "text": "Automotive"
+        },
+        {
+          "tag": "h3",
+          "text": "E-Commerce"
+        },
+        {
+          "tag": "h3",
+          "text": "Software Engineering"
+        },
+        {
+          "tag": "h3",
+          "text": "Video-Audio Solutions"
+        },
+        {
+          "tag": "h3",
+          "text": "Digital Marketing & Advertising"
+        },
+        {
+          "tag": "h3",
+          "text": "Customer Relationship Management"
+        },
+        {
+          "tag": "h2",
+          "text": "Our Culture, Our People are our Biggest Assets"
+        },
+        {
+          "tag": "h3",
+          "text": "CSR"
+        },
+        {
+          "tag": "h3",
+          "text": "Sports"
+        },
+        {
+          "tag": "h3",
+          "text": "Diwali"
+        },
+        {
+          "tag": "h3",
+          "text": "Christmas Celebrations"
+        },
+        {
+          "tag": "h3",
+          "text": "JTG 10 Year Anniversary"
+        },
+        {
+          "tag": "h3",
+          "text": "Snacks and Beverages"
+        },
+        {
+          "tag": "h3",
+          "text": "Themed House Parties"
+        },
+        {
+          "tag": "h3",
+          "text": "Team Engagement Program"
+        },
+        {
+          "tag": "h3",
+          "text": "Hackathon"
+        },
+        {
+          "tag": "h3",
+          "text": "JTG Offsite 2019"
+        },
+        {
+          "tag": "h2",
+          "text": "Let the numbers do the talking!"
+        },
+        {
+          "tag": "h2",
+          "text": "Let the numbers do the talking!"
+        },
+        {
+          "tag": "h2",
+          "text": "Have a question? We’d love to Answer!"
+        }
+      ],
+      "declaredScripts": [
+        {
+          "src": "/_next/static/immutable/chunks/35dfrbfzr63tg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yze2hfg5h13p.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/2jrxrtl-zr6ml.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/turbopack-3xd-7z66s-4wg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/3409mvdbkd6p6.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/21lp6qshl2zf3.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/0dbojbiuaovpl.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+          "nomodule": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yen-rt8rta3z.js",
+          "id": "_R_",
+          "async": ""
+        }
+      ],
+      "stylesheets": [
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/3b9bbuu48tceq.css",
+          "data-precedence": "next"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/2d_rvt02v_n8e.css",
+          "data-precedence": "next"
+        }
+      ],
+      "forms": [],
+      "plainText": "Skip to content What Solutions Industries Labs Who Our Values Timeline Leadership Team Social Careers Josh Technology Group Creating and Transforming Companies Having launched and empowered 100+ companies, we understand the processes, the passion, the dedication and hard work it takes to create and support a growing product. Our team not only specialises in developing new applications, but also in upgrading existing applications and replacing antiquated technology to keep companies ahead of the curve. Solutions Modern Web Frameworks Modern Web Frameworks Big Data + Analytics Big Data + Analytics Cloud + DevOps Cloud + DevOps Artificial Intelligence + Machine Learning Artificial Intelligence + Machine Learning SaaS SaaS Mobile Apps Mobile Apps Technical Assessment Technical Assessment Quality Engineering Quality Engineering Our Digital Solutions are rapidly Transforming Industries Industries Healthcare Transport + Travel Automotive E-Commerce Software Engineering Video-Audio Solutions Digital Marketing & Advertising Customer Relationship Management Our Culture, Our People are our Biggest Assets Meet our dream team CSR A day spent with children affected by HIV/AIDS at Desire Society. Sports An organization of sports enthusiasts Diwali A culturally rich organisation / Celebrating the festival of lights. Christmas Celebrations Celebrating Christmas the JTG way JTG 10 Year Anniversary Celebrating a Decade of Success Snacks and Beverages On the House & round the clock Themed House Parties Team Engagement Program An action-packed day in Best Western Resort Hackathon JTG’s bi-annual high-octane coding competition JTG Offsite 2019 An adventurous trip to Jim Corbett Park Let the numbers do the talking! $340M+ Capital Invested in our Clients Products and Solutions created by our domain experts over a span of a decade have received venture capitalist funding of more than $340 million. 91+ Product Solutions Deployed to Market We have successfully created, transformed and launched more than 91 products spread across various industries and are working on many more exciting new ones. 210+ Team Members Our team of 210+ experts and experienced professionals continue to make a difference in the sphere of global businesses through the use of cutting-edge technology. Let the numbers do the talking! Products and Solutions created by our domain experts over a span of a decade have received venture capitalist funding of more than $340 million. $340M+ Capital Invested in our Clients 91+ Product Solutions Deployed to Market 210+ Team Members Have a question? We’d love to Answer! Let’s get started! connect@joshtechnologygroup.com Find us on Google Maps What Solutions Industries Labs Who About Us Team Resource Centre Blogs Culture Get in Touch Contact Careers © Copyright 2009 – 2026 Josh Technology Group ( JTG E-Business Software Private Limited ). All Rights Reserved. Privacy Policy Terms of Use"
+    },
+    {
+      "url": "https://www.joshtechnologygroup.com/careers/",
+      "status": 308,
+      "kind": "html",
+      "bytes": 154,
+      "sha256": "510e5bac50caf53723b70b22585200b4f1fe83affcd75d734c998f2cb469c98c",
+      "location": "https://joshtechnologygroup.com/careers/"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers/",
+      "status": 308,
+      "kind": "html",
+      "bytes": 122,
+      "sha256": "e2aa7eb8acb11af468fb3fd0d6802ec0331061bcdb2443995f1e222f14f6f815",
+      "location": "/careers"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers",
+      "status": 200,
+      "kind": "html",
+      "bytes": 145372,
+      "sha256": "b4ccd8895cca87a110158aab05e22a5ae4604e2bb296b010e5561d9c42f6193c",
+      "titles": [
+        "Careers | Josh Technology Group"
+      ],
+      "canonical": [
+        "https://www.joshtechnologygroup.com/careers"
+      ],
+      "headMeta": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "width=device-width, initial-scale=1"
+        },
+        {
+          "name": "theme-color",
+          "content": "#003341"
+        },
+        {
+          "name": "next-size-adjust",
+          "content": ""
+        },
+        {
+          "name": "description",
+          "content": "Join Josh Technology Group: a culture of growth, mentorship and learning. See why people love working here and browse our current openings."
+        },
+        {
+          "property": "og:title",
+          "content": "Careers"
+        },
+        {
+          "property": "og:description",
+          "content": "Join Josh Technology Group: a culture of growth, mentorship and learning. See why people love working here and browse our current openings."
+        },
+        {
+          "property": "og:url",
+          "content": "https://www.joshtechnologygroup.com/careers"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Careers"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Join Josh Technology Group: a culture of growth, mentorship and learning. See why people love working here and browse our current openings."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "name": "twitter:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "name": "twitter:image:width",
+          "content": "1200"
+        },
+        {
+          "name": "twitter:image:height",
+          "content": "630"
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h1",
+          "text": "Hey! We’ve been looking for you!"
+        },
+        {
+          "tag": "h2",
+          "text": "Why Us?"
+        },
+        {
+          "tag": "h2",
+          "text": "Our Values"
+        },
+        {
+          "tag": "h3",
+          "text": "Passion to Succeed"
+        },
+        {
+          "tag": "h3",
+          "text": "Do It Right"
+        },
+        {
+          "tag": "h3",
+          "text": "Be the Best"
+        },
+        {
+          "tag": "h3",
+          "text": "Be Human"
+        },
+        {
+          "tag": "h2",
+          "text": "JTG University"
+        },
+        {
+          "tag": "h2",
+          "text": "Current Openings"
+        },
+        {
+          "tag": "h3",
+          "text": "JTGxPOD Hirings"
+        },
+        {
+          "tag": "h3",
+          "text": "Technical Delivery"
+        },
+        {
+          "tag": "h2",
+          "text": "Have a question? We’d love to Answer!"
+        }
+      ],
+      "declaredScripts": [
+        {
+          "src": "/_next/static/immutable/chunks/35dfrbfzr63tg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yze2hfg5h13p.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/2jrxrtl-zr6ml.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/turbopack-3xd-7z66s-4wg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/3409mvdbkd6p6.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/21lp6qshl2zf3.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+          "nomodule": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yen-rt8rta3z.js",
+          "id": "_R_",
+          "async": ""
+        }
+      ],
+      "stylesheets": [
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/3b9bbuu48tceq.css",
+          "data-precedence": "next"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/2d_rvt02v_n8e.css",
+          "data-precedence": "next"
+        }
+      ],
+      "forms": [],
+      "plainText": "Skip to content What Solutions Industries Labs Who Our Values Timeline Leadership Team Social Careers Hey! We’ve been looking for you! We are continuously reshaping the technology landscape by creating products that revolutionise businesses and drive growth. We create new opportunities, solve challenging problems and deliver high-quality software solutions. We believe in growing together, and scaling new heights! The dynamic, vibrant, and super-energetic vibe at Josh is sure to be infectious! To keep making a difference, we’re going to need passionate and driven individuals. Join us to create more than just products - create a legacy of learning, innovation, and achievements. Current Openings Why Us? Culture of growth, mentorship, and learning. Opportunity to ideate, create and innovate. Live it up with tons of parties, sporting events, hackathons, offsites, activities and much more! Collaboration with the Global Best in an open friendly environment that forges strong bonds. Flexible Timings, Flexible Salary Options, Medical Insurance, Recreation Zone, Rewarding Referral Policy, and lot more! Our Values Current Openings Passion to Succeed Our passion is not just limited to creating products. Seeing the bigger picture and changing the global landscape is the goal. Our mantra is to create high value and drive long term success. Do It Right We believe in going the extra mile when it comes to getting things right. Keeping our minds open, we leverage common sense, hands-on experience and domain expertise to do it well and to do it right. Be the Best Committed to Innovation, Improvement, and Empowerment. We constantly strive to be the best at what we do with an eye on shaping the future of technology. Be Human Our culture is based on inclusion, empathy, mutual respect and professional integrity. In today’s competitive landscape full of talented people, being kind can go a long way in building long term relationships. JTG University Training programme especially organised for you. JTG University is a two month bootcamp for new recruits, inspired by the award-winning study by Harvard Business School Professors, Thomas J. DeLong and Michael Paley. Designed to transform fresh young minds into seasoned industry-ready technical leaders, the program focuses on training recruits to leverage advanced technology to develop solutions, handle critical situations and deliver success, with quality being a vital benchmark. The unique training program peppers work with weekly parties, events and activities aplenty to ensure that the fun quotient is always sky high. By creating an environment conducive to learning, innovating, prioritizing and working smarter this program is more than just an initiation into the real corporate world, JTG University teaches its participants the power of teamwork, strong bonds, and drives home the truth that giving up just isn’t an option. Current Openings We are looking to grow our team of experts who are passionate about what they do and share our core values. If you’re looking for a dynamic tech company with a vibrant work culture, invaluable mentoring, and an impressive portfolio of projects, we have some great opportunities for you! JTGxPOD Hirings Inside Sales Strategist @PODxJTG Technical Delivery Senior Software Quality Analyst Have a question? We’d love to Answer! Let’s get started! connect@joshtechnologygroup.com Find us on Google Maps What Solutions Industries Labs Who About Us Team Resource Centre Blogs Culture Get in Touch Contact Careers © Copyright 2009 – 2026 Josh Technology Group ( JTG E-Business Software Private Limited ). All Rights Reserved. Privacy Policy Terms of Use"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg",
+      "status": 200,
+      "kind": "html",
+      "bytes": 66619,
+      "sha256": "8b939f9d6a20476fbaab28e8951093ef3cda3d319ad1c8d260ef9f255b4f668b",
+      "titles": [
+        "Inside Sales Strategist @PODxJTG | Careers | Josh Technology Group"
+      ],
+      "canonical": [
+        "https://www.joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg"
+      ],
+      "headMeta": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "width=device-width, initial-scale=1"
+        },
+        {
+          "name": "theme-color",
+          "content": "#003341"
+        },
+        {
+          "name": "next-size-adjust",
+          "content": ""
+        },
+        {
+          "name": "description",
+          "content": "Apply for Inside Sales Strategist @PODxJTG at Josh Technology Group, Gurgaon/Gurugram - Work from office. 0-5 Years of B2B/Inside Sales Experience."
+        },
+        {
+          "property": "og:title",
+          "content": "Inside Sales Strategist @PODxJTG | Careers"
+        },
+        {
+          "property": "og:description",
+          "content": "Apply for Inside Sales Strategist @PODxJTG at Josh Technology Group, Gurgaon/Gurugram - Work from office. 0-5 Years of B2B/Inside Sales Experience."
+        },
+        {
+          "property": "og:url",
+          "content": "https://www.joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Inside Sales Strategist @PODxJTG | Careers"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Apply for Inside Sales Strategist @PODxJTG at Josh Technology Group, Gurgaon/Gurugram - Work from office. 0-5 Years of B2B/Inside Sales Experience."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "name": "twitter:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "name": "twitter:image:width",
+          "content": "1200"
+        },
+        {
+          "name": "twitter:image:height",
+          "content": "630"
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h1",
+          "text": "Inside Sales Strategist @PODxJTG"
+        },
+        {
+          "tag": "h2",
+          "text": "Core Responsibilities"
+        },
+        {
+          "tag": "h2",
+          "text": "What are we looking for in you?"
+        },
+        {
+          "tag": "h2",
+          "text": "Have a question? We’d love to Answer!"
+        }
+      ],
+      "declaredScripts": [
+        {
+          "src": "/_next/static/immutable/chunks/35dfrbfzr63tg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yze2hfg5h13p.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/2jrxrtl-zr6ml.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/turbopack-3xd-7z66s-4wg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/3409mvdbkd6p6.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/21lp6qshl2zf3.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/3_81k8o17497m.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+          "nomodule": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yen-rt8rta3z.js",
+          "id": "_R_",
+          "async": ""
+        }
+      ],
+      "stylesheets": [
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/3b9bbuu48tceq.css",
+          "data-precedence": "next"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/2d_rvt02v_n8e.css",
+          "data-precedence": "next"
+        }
+      ],
+      "forms": [],
+      "plainText": "Skip to content What Solutions Industries Labs Who Our Values Timeline Leadership Team Social Careers Current Openings Inside Sales Strategist @PODxJTG Apply Now Opens our hiring portal in a new tab Experience : 0-5 Years of B2B/Inside Sales Experience Work Location : Gurgaon/Gurugram - Work from office Qualifications : Bachelor's/Master’s degree in any relevant field Core Responsibilities Conducting in-depth market research to identify new sales opportunities, generate qualified leads, and classify target accounts. Executing strategic, region-wise cold-calling campaigns mapped directly to different software modules. Leveraging multi-channel outreach by combining direct calling with personalized LinkedIn communication and tailored email proposals. Pitching POD’s value proposition, scheduling product demos, and securing high-value appointments for the Business Development team. Driving account growth and revenue expansion by identifying upselling opportunities and collaborating with Account Managers. Owning daily pipeline hygiene and data workflows inside Zoho CRM to ensure all interactions are meticulously tracked. Tracking competitor movements and trends to keep outbound sales strategies highly competitive. Coordinating post-sales client onboarding, product training sessions, and corporate account upselling. Collaborating closely with the Business Development Team and Sales Head. What are we looking for in you? Self & Goal Driven, Quick Thinker, Action-Oriented, and Diligent Good Communication skills and excellent command of the English language. High Interpersonal skills and pleasing personality. Eye for detail and good cognitive skills. An extrovert with high conscientiousness. Understanding of the Sales Cycle and deriving required analytics based on sales experience. Should be willing to travel as per requirement, within or outside the territory. Integrity and professionalism in work. Apply Now Have a question? We’d love to Answer! Let’s get started! connect@joshtechnologygroup.com Find us on Google Maps What Solutions Industries Labs Who About Us Team Resource Centre Blogs Culture Get in Touch Contact Careers © Copyright 2009 – 2026 Josh Technology Group ( JTG E-Business Software Private Limited ). All Rights Reserved. Privacy Policy Terms of Use"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers/senior-software-quality-analyst",
+      "status": 200,
+      "kind": "html",
+      "bytes": 68130,
+      "sha256": "44da8a15918e97690aa021f493c66d89a7ae346e5b157df658359a7a5bbdb93d",
+      "titles": [
+        "Senior Software Quality Analyst | Careers | Josh Technology Group"
+      ],
+      "canonical": [
+        "https://www.joshtechnologygroup.com/careers/senior-software-quality-analyst"
+      ],
+      "headMeta": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "width=device-width, initial-scale=1"
+        },
+        {
+          "name": "theme-color",
+          "content": "#003341"
+        },
+        {
+          "name": "next-size-adjust",
+          "content": ""
+        },
+        {
+          "name": "description",
+          "content": "Apply for Senior Software Quality Analyst at Josh Technology Group, Gurugram/Gurgaon – Work from office. 2+ Years of experience as a Software Quality…"
+        },
+        {
+          "property": "og:title",
+          "content": "Senior Software Quality Analyst | Careers"
+        },
+        {
+          "property": "og:description",
+          "content": "Apply for Senior Software Quality Analyst at Josh Technology Group, Gurugram/Gurgaon – Work from office. 2+ Years of experience as a Software Quality…"
+        },
+        {
+          "property": "og:url",
+          "content": "https://www.joshtechnologygroup.com/careers/senior-software-quality-analyst"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Senior Software Quality Analyst | Careers"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Apply for Senior Software Quality Analyst at Josh Technology Group, Gurugram/Gurgaon – Work from office. 2+ Years of experience as a Software Quality…"
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://www.joshtechnologygroup.com/og-image.png"
+        },
+        {
+          "name": "twitter:image:alt",
+          "content": "Josh Technology Group"
+        },
+        {
+          "name": "twitter:image:width",
+          "content": "1200"
+        },
+        {
+          "name": "twitter:image:height",
+          "content": "630"
+        }
+      ],
+      "headings": [
+        {
+          "tag": "h1",
+          "text": "Senior Software Quality Analyst"
+        },
+        {
+          "tag": "h2",
+          "text": "Core Responsibilities"
+        },
+        {
+          "tag": "h2",
+          "text": "What are we looking for in you?"
+        },
+        {
+          "tag": "h2",
+          "text": "Have a question? We’d love to Answer!"
+        }
+      ],
+      "declaredScripts": [
+        {
+          "src": "/_next/static/immutable/chunks/35dfrbfzr63tg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yze2hfg5h13p.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/2jrxrtl-zr6ml.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/turbopack-3xd-7z66s-4wg.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/3409mvdbkd6p6.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/21lp6qshl2zf3.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/3_81k8o17497m.js",
+          "async": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+          "nomodule": ""
+        },
+        {
+          "src": "/_next/static/immutable/chunks/1yen-rt8rta3z.js",
+          "id": "_R_",
+          "async": ""
+        }
+      ],
+      "stylesheets": [
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/3b9bbuu48tceq.css",
+          "data-precedence": "next"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "/_next/static/immutable/chunks/2d_rvt02v_n8e.css",
+          "data-precedence": "next"
+        }
+      ],
+      "forms": [],
+      "plainText": "Skip to content What Solutions Industries Labs Who Our Values Timeline Leadership Team Social Careers Current Openings Senior Software Quality Analyst Apply Now Opens our hiring portal in a new tab Experience : 2+ Years of experience as a Software Quality Analyst Work Location : Gurugram/Gurgaon – Work from office Qualifications : B.E/B.Tech in CS/IT/ECE or M.C.A from a reputed college Core Responsibilities Strong understanding of STLC and SDLC. Analyze requirements (user stories, use cases) to design effective and detailed test cases. Create and execute manual test cases for functional, integration, regression, and exploratory testing. Manage all testing activities (Functional, Regression etc.) and ensure their deliveries are aligned with project timelines. Identify, document, and track defects using bug-tracking tools like JIRA, Bugzilla, or equivalent. Work closely with developers to reproduce and resolve defects. Assist in creating test plans and identifying testing scope, objectives, and deliverables for each sprint/release. Participate in risk analysis and suggest areas requiring more extensive testing. Collaborate with product managers, developers, and other stakeholders to ensure a clear understanding of requirements. Provide QA support during development and release cycles. Prepare and present test execution reports, defect summaries, and other QA metrics to stakeholders. Identify gaps in the current QA processes and suggest improvements. Learn and adapt to new testing tools or techniques as needed. Work directly with the clients and own the resolution of contentious issues. What are we looking for in you? Attention to detail. Knowledge of testing within an Agile/Kanban development environment. Strong knowledge of software QA methodologies, processes, and tools. Experience testing across multiple platforms (web, mobile, and desktop applications). Proficient in API testing using tools like Postman or Swagger. Experience in Non-Functional Testing like compatibility, compliance, and usability testing. Good understanding of databases with the ability to write and execute SQL queries for validation. Strong analytical and problem-solving skills. Excellent verbal and written communication skills. Ability to work in a team-oriented environment. Demonstrate expertise & rapidly incorporate new technologies wherever required. Apply Now Have a question? We’d love to Answer! Let’s get started! connect@joshtechnologygroup.com Find us on Google Maps What Solutions Industries Labs Who About Us Team Resource Centre Blogs Culture Get in Touch Contact Careers © Copyright 2009 – 2026 Josh Technology Group ( JTG E-Business Software Private Limited ). All Rights Reserved. Privacy Policy Terms of Use"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/35dfrbfzr63tg.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 26945,
+      "sha256": "a7aea1d714c71f2af3aab9455749d20cc5fc8a379bc35bc8843a43decc0d7ed6"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/1yze2hfg5h13p.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 235845,
+      "sha256": "f1a94df2ddbb95a39048069fcec7ff213f905b370835971d430c5cc9d8083e01"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/2jrxrtl-zr6ml.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 164802,
+      "sha256": "15cf5a957b1c232a0637a6997c077f4ceaafe92d4c446e87555111a0350e8773"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/turbopack-3xd-7z66s-4wg.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 9974,
+      "sha256": "439be7f075d69bbf510ceca09cbc0856956be6f1268f40948a2566148e13de07"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/3409mvdbkd6p6.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 25325,
+      "sha256": "1dc622df5d0b977baee39ec97509a8822d2f2e3e48b31b092e09f1327500939f"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/21lp6qshl2zf3.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 42291,
+      "sha256": "5ff898ce7906a72e9597fc8fb9055b975e11819938d869254cfa6d37b3b8d2ad"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/0dbojbiuaovpl.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 14599,
+      "sha256": "8f33f1ae7b5db4a1f3ba9ac95275baf8c73fcc274bba69fd98f1b13f219b0a4c"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/1yen-rt8rta3z.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 13638,
+      "sha256": "ac062b44448520562602b4a41cae113737a8db9d89aa172cccc155c07649270c"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/3b9bbuu48tceq.css",
+      "status": 200,
+      "kind": "stylesheet",
+      "bytes": 2063,
+      "sha256": "44522c0690a165c3af66dcf318fa56551efa3d71f258a2062700ea28530d5452"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/2d_rvt02v_n8e.css",
+      "status": 200,
+      "kind": "stylesheet",
+      "bytes": 102991,
+      "sha256": "1380d1aebf1e738360413e3be9896a38f62608a9752b853a5c3ba4966fa5b136"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/3_81k8o17497m.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 10647,
+      "sha256": "29f3ed458819f5f95de275222e84150bc72ed5d38a73045740f807bb77f21dd9"
+    },
+    {
+      "url": "https://jtg.pod.ai/candidate-registrations/inside-sales-strategist-lateral-2026/37bcee124e/",
+      "status": 200,
+      "kind": "html",
+      "bytes": 8701,
+      "sha256": "0d1b84127d93db0da1eae81e23825817d52e95909cc9ec5bb72623570d6137ae",
+      "titles": [
+        "Home | Pod"
+      ],
+      "canonical": [],
+      "headMeta": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "viewport-fit=cover,width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+        },
+        {
+          "name": "description",
+          "content": "POD brings together the Students of an Educational / Professional Institute on a common platform for them to be\n            able to participate & benefit in all careers related activities being organised by their respective Colleges / Institutes. "
+        },
+        {
+          "name": "keywords",
+          "content": "Pod,Placement,Jobs,Internships,College,Students,Careers,Campus,Companies,Trainings"
+        },
+        {
+          "property": "og:title",
+          "content": "Pod"
+        },
+        {
+          "property": "og:description",
+          "content": "POD brings together the Students of an Educational / Professional Institute on a common platform for them to be\n            able to participate & benefit in all careers related activities being organised by their respective Colleges / Institutes."
+        },
+        {
+          "property": "og:image",
+          "content": "https://angular.pod-cdn.com/images/pod-og-img.png"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1794"
+        },
+        {
+          "property": "og:image:height",
+          "content": "1124"
+        },
+        {
+          "property": "og:url",
+          "content": "{{$root.CX_CONSTANTS.MARCOMM_BASE_URL}}{{CX_CONSTANTS.externalURL.pod}}"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Pod"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "msapplication-TileColor",
+          "content": "#ffffff"
+        },
+        {
+          "name": "msapplication-TileImage",
+          "content": "./images/favicons/mstile-150x150.png"
+        }
+      ],
+      "headings": [],
+      "declaredScripts": [
+        {
+          "src": "https://www.gstatic.com/firebasejs/5.5.0/firebase-app.js"
+        },
+        {
+          "src": "https://www.gstatic.com/firebasejs/5.5.0/firebase-messaging.js"
+        },
+        {
+          "src": "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js",
+          "integrity": "sha384-utBUCeG4SYaCm4m7GQZYr8Hy8Fpy3V4KGjBZaf4WTKOcwhCYpt/0PfeEe3HNlwx8",
+          "crossorigin": "anonymous"
+        },
+        {
+          "src": "https://cdn.jsdelivr.net/npm/hi-base32@0.5.1/build/base32.min.js",
+          "integrity": "sha384-N9xPze/N+JIGmsNYtN2Pzdp8kkeT5dfTCZ/8xykF5NYyqb+yJXMJ4dXWRAbpKOGI",
+          "crossorigin": "anonymous"
+        },
+        {
+          "src": "https://angular.pod-cdn.com/scripts/vendor.4c7f518d.js"
+        },
+        {
+          "src": "https://angular.pod-cdn.com/scripts/scripts.fc3b3a96.js"
+        },
+        {
+          "src": "https://angular.pod-cdn.com/scripts/moduleScripts.4f853775.js"
+        }
+      ],
+      "stylesheets": [
+        {
+          "href": "https://fonts.googleapis.com/icon?family=Material+Icons",
+          "rel": "stylesheet"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "https://angular.pod-cdn.com/styles/vendor.e85431f5.css"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "https://angular.pod-cdn.com/styles/main.4bb6c7d6.css"
+        }
+      ],
+      "forms": [],
+      "plainText": "The current browser being used by you does not have all the features required for {{ appName }}. Download one of the following browsers or if already installed, use that browser to open this link for a better and enhanced user experience. Google Chrome Mac Safari It seems you are not using the latest browser. It may not have all the features required for {{ appName }}. Download the latest version of the recommended browser from the link below or if already installed, use that browser to open this link for a better and enhanced user experience. Click here to Download Your device or browser doesn't support the Pod application. We recommend switching to another device or one of the latest browsers. You can also download the {{ appName }} mobile application using the following links. The current browser being used by you does not have all the features required for {{ appName }}. Download one of the following browsers or if already installed, use that browser to open this link for a better and enhanced user experience. Google Chrome Mac Safari It seems you are not using the latest browser. It may not have all the features required for {{ appName }}. Download the latest version of the recommended browser from the link below or if already installed, use that browser to open this link for a better and enhanced user experience. Click here to Download phone email Get In Touch"
+    },
+    {
+      "url": "https://jtg.pod.ai/candidate-registrations/senior-software-quality-analyst-lateral-hiring/136a0095af/",
+      "status": 200,
+      "kind": "html",
+      "bytes": 8701,
+      "sha256": "0d1b84127d93db0da1eae81e23825817d52e95909cc9ec5bb72623570d6137ae",
+      "titles": [
+        "Home | Pod"
+      ],
+      "canonical": [],
+      "headMeta": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "viewport-fit=cover,width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+        },
+        {
+          "name": "description",
+          "content": "POD brings together the Students of an Educational / Professional Institute on a common platform for them to be\n            able to participate & benefit in all careers related activities being organised by their respective Colleges / Institutes. "
+        },
+        {
+          "name": "keywords",
+          "content": "Pod,Placement,Jobs,Internships,College,Students,Careers,Campus,Companies,Trainings"
+        },
+        {
+          "property": "og:title",
+          "content": "Pod"
+        },
+        {
+          "property": "og:description",
+          "content": "POD brings together the Students of an Educational / Professional Institute on a common platform for them to be\n            able to participate & benefit in all careers related activities being organised by their respective Colleges / Institutes."
+        },
+        {
+          "property": "og:image",
+          "content": "https://angular.pod-cdn.com/images/pod-og-img.png"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1794"
+        },
+        {
+          "property": "og:image:height",
+          "content": "1124"
+        },
+        {
+          "property": "og:url",
+          "content": "{{$root.CX_CONSTANTS.MARCOMM_BASE_URL}}{{CX_CONSTANTS.externalURL.pod}}"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Pod"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "msapplication-TileColor",
+          "content": "#ffffff"
+        },
+        {
+          "name": "msapplication-TileImage",
+          "content": "./images/favicons/mstile-150x150.png"
+        }
+      ],
+      "headings": [],
+      "declaredScripts": [
+        {
+          "src": "https://www.gstatic.com/firebasejs/5.5.0/firebase-app.js"
+        },
+        {
+          "src": "https://www.gstatic.com/firebasejs/5.5.0/firebase-messaging.js"
+        },
+        {
+          "src": "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js",
+          "integrity": "sha384-utBUCeG4SYaCm4m7GQZYr8Hy8Fpy3V4KGjBZaf4WTKOcwhCYpt/0PfeEe3HNlwx8",
+          "crossorigin": "anonymous"
+        },
+        {
+          "src": "https://cdn.jsdelivr.net/npm/hi-base32@0.5.1/build/base32.min.js",
+          "integrity": "sha384-N9xPze/N+JIGmsNYtN2Pzdp8kkeT5dfTCZ/8xykF5NYyqb+yJXMJ4dXWRAbpKOGI",
+          "crossorigin": "anonymous"
+        },
+        {
+          "src": "https://angular.pod-cdn.com/scripts/vendor.4c7f518d.js"
+        },
+        {
+          "src": "https://angular.pod-cdn.com/scripts/scripts.fc3b3a96.js"
+        },
+        {
+          "src": "https://angular.pod-cdn.com/scripts/moduleScripts.4f853775.js"
+        }
+      ],
+      "stylesheets": [
+        {
+          "href": "https://fonts.googleapis.com/icon?family=Material+Icons",
+          "rel": "stylesheet"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "https://angular.pod-cdn.com/styles/vendor.e85431f5.css"
+        },
+        {
+          "rel": "stylesheet",
+          "href": "https://angular.pod-cdn.com/styles/main.4bb6c7d6.css"
+        }
+      ],
+      "forms": [],
+      "plainText": "The current browser being used by you does not have all the features required for {{ appName }}. Download one of the following browsers or if already installed, use that browser to open this link for a better and enhanced user experience. Google Chrome Mac Safari It seems you are not using the latest browser. It may not have all the features required for {{ appName }}. Download the latest version of the recommended browser from the link below or if already installed, use that browser to open this link for a better and enhanced user experience. Click here to Download Your device or browser doesn't support the Pod application. We recommend switching to another device or one of the latest browsers. You can also download the {{ appName }} mobile application using the following links. The current browser being used by you does not have all the features required for {{ appName }}. Download one of the following browsers or if already installed, use that browser to open this link for a better and enhanced user experience. Google Chrome Mac Safari It seems you are not using the latest browser. It may not have all the features required for {{ appName }}. Download the latest version of the recommended browser from the link below or if already installed, use that browser to open this link for a better and enhanced user experience. Click here to Download phone email Get In Touch"
+    },
+    {
+      "url": "https://angular.pod-cdn.com/scripts/vendor.4c7f518d.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 2524909,
+      "sha256": "2898e197eb53f66238f4d1c40d25b4f86941233a66210a375edc70ab98a4e932"
+    },
+    {
+      "url": "https://angular.pod-cdn.com/scripts/scripts.fc3b3a96.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 4547713,
+      "sha256": "d20cfd7a730ea7a64170956e9e1cab42d350bac4df3e63b0bf111c7a62968ba5"
+    },
+    {
+      "url": "https://angular.pod-cdn.com/scripts/moduleScripts.4f853775.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 1873331,
+      "sha256": "cd22a1f34249eabb1672dd8e59f726e9e3ff41033178eaec59f6e9ee9e274d11"
+    },
+    {
+      "url": "https://angular.pod-cdn.com/styles/vendor.e85431f5.css",
+      "status": 200,
+      "kind": "stylesheet",
+      "bytes": 331979,
+      "sha256": "e261fc02173363fe4e5de82b8b3e3d112be8a7cffc8a361a7dff60aadf216f1d"
+    },
+    {
+      "url": "https://angular.pod-cdn.com/styles/main.4bb6c7d6.css",
+      "status": 200,
+      "kind": "stylesheet",
+      "bytes": 1272779,
+      "sha256": "bac91fc1be7c6b8eecba8740d556a8a49256237ee43d83dc8f64964dc1e57a6e"
+    },
+    {
+      "url": "https://angular.pod-cdn.com/modules/studentRegistration/lateralRegistration/candidateLanding/candidate-landing.html?v0.9.6.b6f4c9b",
+      "status": 200,
+      "kind": "html",
+      "bytes": 22294,
+      "sha256": "29569e06e0436639cf66fd328b58bcc61d4bb77d607caffcc4d0292ba4644861",
+      "titles": [],
+      "canonical": [],
+      "headMeta": [],
+      "headings": [
+        {
+          "tag": "h2",
+          "text": "{{ eventDetail.company_name }}"
+        },
+        {
+          "tag": "h4",
+          "text": "{{title}}{{$last ? '' : ', '}}"
+        }
+      ],
+      "declaredScripts": [],
+      "stylesheets": [],
+      "forms": [],
+      "plainText": "{{ eventDetail.company_name }} {{title}}{{$last ? '' : ', '}} Apply Registration Closed Verification code is not valid. Registrations will start on {{ eventDetail.registration_information.registrations_open_datetime }} . Registrations open till {{ eventDetail.registration_information.registrations_closed_datetime }} . No Positions available. {{ position.job.title }} ({{ $root.CX_CONSTANTS.JOB_TYPE[position.job.type] }}) Location location_on Remote Working Location location_on Hybrid {{ getLocationDisplayValue(location) }} Joining Date date_range {{ position.job.expected_joining_date_display_value}} Job Description Required Skills {{skill.name}} Good to have Skills {{skill.name}} Area/Domain {{ position.domain }} Employment Type {{ position.type_display }} Experience {{ position.job.experience_required }} Expected Work Hours / Days / Timings - Details {{ position.job.expected_work_timings }} CTC {{ position.job.ctc }} Fixed (Gross) {{ position.job.gross_pay }} {{position.job.package_duration > 1 ? \"(for \" + position.job.package_duration + \" years)\" : \"(per annum)\"}} CTC {{ position.job.ctc }} {{ position.job.ctc }} - {{position.job.ctc_max}} Fixed (Gross) {{ position.job.gross_pay }} - {{position.job.gross_pay_max}} {{ position.job.package_duration != 1 ? \"(for \" + position.job.package_duration + \" years)\" : \"(per annum)\" }} Stipend (INR Per Month) {{ position.job.stipend }} - {{position.job.stipend_max}} Internship Duration schedule {{ position.job.duration }} Months Compensation {{ position.job.compensation }} Compensation Type {{ COMPENSATION_TYPE[position.job.compensation_type] }} {{$root.bonusHeading}} {{bonus.name}} - {{ bonus.amount}} - {{bonus.max_amount}} {{ $last ? '' : ', '}} Bond Details {{ position.job.bond }} Other Details {{ position.job.other_details }} Probation Period Details {{ position.job.probation_period_detail }} {{ position.internship.title }} Location location_on Remote Working Location location_on {{ getLocationDisplayValue(location) }} Joining Date date_range {{ position.internship.expected_joining_date_display_value }} Duration schedule {{ position.internship.duration }} Months Job Description Required Skills {{skill.name}} Good to have Skills {{skill.name}} Area/Domain {{ position.domain }} Employment Type {{ position.type_display }} Experience {{ position.internship.experience_required }} Expected Work Hours / Days / Timings - Details {{ position.internship.expected_work_timings }} Stipend (INR Per Month) {{ position.internship.stipend }} {{ position.internship.stipend }} - {{position.internship.stipend_max }} {{$root.bonusHeading}} {{bonus.name}} - {{ bonus.amount}} - {{bonus.max_amount}} {{ $last ? '' : ', '}} Bond Details {{ position.internship.bond }} Other Details {{ position.internship.other_details }} Probation Period Details {{ position.internship.probation_period_detail }} No Schedule available. {{ schedule.agenda }} schedule Date and time for the event will be Announced Later. {{ schedule.date|formattedTime }}, {{ schedule.date|formattedDate }} {{schedule.is_tentative_date ? '(Tentative Date)': ''}} location_on {{ schedule.other_location_name.name }} Details {{ schedule.details }} Drive Type {{ EVENT_TYPE[eventDetail.event_type]}} Eligible Batch {{ eventDetail.batch}} Joining Date date_range {{ eventDetail.expected_joining_date_display_value}} Eligibility Criteria {{ eventDetail.eligibility_criteria}} Selection Process Details {{ eventDetail.selection_process}} Other Details {{ eventDetail.other_details}} {{ attachment.name }} schedule {{ attachment.uploaded_at|formattedTime }} | save {{attachment.size | formattedSize}} | Download"
+    },
+    {
+      "url": "https://api.pod.ai/v4/api/company/lateral-registrations/landing-page-details/37bcee124e/",
+      "status": 200,
+      "kind": "json",
+      "bytes": 12954,
+      "sha256": "4019a9e6ebcacd648e1407f89b65c58a72dcf1862cc07716840f1167685efd9c"
+    },
+    {
+      "url": "https://api.pod.ai/v4/api/company/lateral-registrations/landing-page-details/136a0095af/",
+      "status": 200,
+      "kind": "json",
+      "bytes": 5192,
+      "sha256": "4cd130dd87af322dfc89088270dc61dc3ed977f938abc8a100026e2651d6a8ff"
+    }
+  ],
+  "roles": [
+    {
+      "corporateURL": "https://joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg",
+      "authoredCanonical": "https://www.joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg",
+      "corporateTitle": "Inside Sales Strategist @PODxJTG",
+      "applyURL": "https://jtg.pod.ai/candidate-registrations/inside-sales-strategist-lateral-2026/37bcee124e/",
+      "nativeURL": "https://api.pod.ai/v4/api/company/lateral-registrations/landing-page-details/37bcee124e/",
+      "expectedNativeModel": {
+        "positions": [
+          {
+            "domain": null,
+            "job": {
+              "id": "U963sm",
+              "title": "Inside Sales Strategist",
+              "description": "<p class=\"ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">At </span><a href=\"https://www.pod.ai/\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(103, 78, 167);\"><strong>POD</strong></a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> - </span><a href=\"https://www.joshtechnologygroup.com/\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(103, 78, 167);\"><strong>Josh Technology Group</strong></a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">, We are seeking talented and experienced </span><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Inside Sales </strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">professionals to join our team. You will be responsible for conducting research and identifying sales opportunities, generating leads, target identification and classification. You will reach out to new clients and fixing appointments for the business development team and manage the sales pipeline.</span></p><p class=\"ql-align-justify\"><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Required Experience:&nbsp;</strong></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">0-5&nbsp; Years</strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> of B2B/Inside Sales Experience</span></p><p class=\"ql-align-justify\"><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Work Location:</strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">&nbsp;</span></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Gurgaon/Gurugram</strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> - Work from the office (2 Saturdays in a month are working)</span></p><p class=\"ql-align-justify\"><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Qualifications:&nbsp;</strong></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Bachelor's/Master’s</strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> degree in any relevant field</span></p><p><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Who are we?</strong></p><p class=\"ql-align-justify\"><a href=\"http://pod.ai\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\"><strong>POD.ai</strong></a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> is a Unified Intelligent Learning Ecosystem that uses advanced AI to streamline the entire student journey—from admissions to placements. Established in 2017 as a sister concern of Josh Technology Group.</span></p><p class=\"ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">We serve elite institutions like the IITs and IIMs, having already empowered 1 million+ students and processed 4.5 million+ deep-tech assessments. We are on a mission to eliminate the chaos of campus management and recruitment by blending high-impact technology with scalable, elegant design.</span></p><p><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">Core Responsibilities:</strong></p><ul><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Conducting research and identifying sales opportunities, generating leads, target identification, and classification.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Reaching out to new clients and fixing appointments for the business development team.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Planning, managing, and coordinating with the Business Development team.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Giving insights based on the learning and formulating a plan accordingly to aggregate the sales with respect to potential customers.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Data reporting to management and gathering market intelligence.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Make telephone calls to existing and prospective clients.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Expedite the resolution of client’s problems and complaints.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Coordinate sales efforts with the Business Development Team and Sales Head.</span></li></ul><p class=\"ql-align-justify\"><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">What are we looking for in you?</strong></p><ul><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Self &amp; Goal Driven, Quick Thinker, Action-Oriented, and Diligent&nbsp;</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">&nbsp;Good Communication skills and excellent command of the English language.&nbsp;</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">&nbsp;High Interpersonal skills and pleasing personality.&nbsp;</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Eye for detail and good cognitive skills.&nbsp;</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">An extrovert with high conscientiousness.&nbsp;</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Understanding of the Sales Cycle and deriving required analytics based on sales experience.&nbsp;</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Should be willing to travel as per requirement, within or outside the territory.&nbsp;</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Integrity and professionalism in work.&nbsp;</span></li></ul><p class=\"ql-align-justify\"><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">A stellar performer who:</strong></p><ul><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Has the desire to make it BIG.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Is Self &amp; Goal Driven, Quick Thinker, Action-Oriented, and Diligent.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Has good Interpersonal skills and a Go-Getter personality.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Has an eye for detail and good cognitive skills.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Maintains Integrity and Professionalism in work.</span></li></ul><p class=\"ql-align-justify\"><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">How will you grow here?</strong></p><ul><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Opportunity to build good relationships with the Training and Placement department of colleges.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Work &amp; interact directly with senior directors in an open and flat hierarchical structure.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Freedom &amp; a plethora of opportunities to introduce new things in the organization.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Opportunity to Get Mentored by the Best.</span></li></ul><p class=\"ql-align-justify\"><br></p><p class=\"ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(103, 78, 167);\">POD</strong><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\"> thanks you with</strong></p><ul><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Events, activities, and outings </span><span style=\"background-color: transparent; color: rgb(103, 78, 167);\">(We really party hard!).</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">A stimulating and energetic work environment that encourages creativity.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent; color: rgb(103, 78, 167);\">Hackathons, Gaming Evenings, Poker Nights</span><span style=\"background-color: transparent;\">, and much more!</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Flexible Timings, Flexible Holiday Calendar.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Competitive salary (best in the industry).</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Beverages and snacks throughout the day, </span><span style=\"background-color: transparent; color: rgb(103, 78, 167);\">on the house</span><span style=\"background-color: transparent;\">!</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent; color: rgb(103, 78, 167);\">Recreation center</span><span style=\"background-color: transparent;\"> to let off some steam.</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent;\">Office lunch option (fresh and savory Ghar ka khana).</span></li><li class=\"ql-align-justify\"><span style=\"background-color: transparent; color: rgb(103, 78, 167);\">Medical Insurance</span><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> (stay healthy, stay happy)</span></li></ul>",
+              "other_details": "",
+              "bond": "no",
+              "joining_date": null,
+              "required_skills": [],
+              "optional_skills": [],
+              "is_remote_working": false,
+              "experience_required_min": 0,
+              "experience_required_max": 60,
+              "is_hybrid_working": false,
+              "bonuses": [],
+              "locations": [
+                {
+                  "id": "xM5w6R",
+                  "country": {
+                    "id": "GHDUVC",
+                    "name": "India"
+                  },
+                  "state": {
+                    "id": "ZAGeVC",
+                    "name": "Haryana"
+                  },
+                  "city": {
+                    "id": "nOKhjC",
+                    "name": "Gurugram"
+                  }
+                }
+              ],
+              "ctc": 400000,
+              "ctc_max": 700000,
+              "ctc_option": 1,
+              "gross_pay": 400000,
+              "gross_pay_max": 700000,
+              "job_type": null,
+              "probation_period_detail": "Probation period is of 3 months.",
+              "compensation": "",
+              "compensation_type": "",
+              "type": 1,
+              "expected_work_timings": null,
+              "experience_required": "Up to 5 years",
+              "bond_amount": 0,
+              "bond_duration": 0,
+              "probation_period": 3,
+              "package_duration": 1,
+              "expected_joining_date_display_value": "",
+              "stipend": null,
+              "stipend_max": null,
+              "duration": 0
+            },
+            "internship": null,
+            "type_display": "Full-Time"
+          }
+        ],
+        "attachments": [],
+        "schedules": [],
+        "company_name": "Josh Technology Group",
+        "company_logo_url": "https://calyx-production-media.s3.amazonaws.com/thumbnails/college_logos/05ff2874-40ce-11e9-ba3e-0242ac110002.png.0x60_q85_pad_image_size_ratio_const-dashboard_and_mail.png",
+        "title": "Inside Sales Strategist [Lateral] 2026",
+        "eligibility_criteria": "Total Backpapers :-\n- Candidate should not have any total back papers.\nActive Backpapers :-\n- Candidate should not have any active back papers.\n",
+        "selection_process": null,
+        "other_details": null,
+        "registration_information": {
+          "token": "yJjq3e",
+          "registrations_closed_datetime": null,
+          "registrations_open_datetime": "2026-06-18T14:14:21.916336",
+          "registration_link": "https://jtg.pod.ai/candidate-registrations/inside-sales-strategist-lateral-2026/37bcee124e/",
+          "is_registrations_open": true,
+          "is_registrations_enabled": true,
+          "resume_upload_choice": 1,
+          "list_of_application_fields": [],
+          "is_verification_code_required": false,
+          "is_registrations_in_future": false
+        },
+        "batch": null,
+        "event_type": "on-going",
+        "custom_fields_template": null,
+        "custom_fields_es_map": null,
+        "required_fields": [],
+        "show_demo_features": false,
+        "expected_joining_date_display_value": "",
+        "config": {
+          "theme": {
+            "primary": "#5D21D1",
+            "tertiary": "#FFF1E1",
+            "secondary": "#FF4869"
+          },
+          "new_ui": true
+        },
+        "can_upload_attachment": false,
+        "attachment_upload_question": "",
+        "is_digilocker_verification_enabled": null,
+        "token": "3NxbD2",
+        "video_attachments_enabled": false,
+        "video_upload_question": "",
+        "allowed_video_attachment_extensions": [
+          ".mp4",
+          ".mov",
+          ".flv",
+          ".avi",
+          ".mkv",
+          ".wmv",
+          ".3gpp",
+          ".3gp2",
+          ".3g2",
+          ".m2ts",
+          ".asf",
+          ".m4v",
+          ".webm"
+        ],
+        "allowed_max_size_for_video_attachment": 104857600,
+        "is_kyc_enabled": false,
+        "is_id_card_capture_enabled": false,
+        "enable_basic_details_registration_only": false,
+        "colleges": []
+      },
+      "nativeJobID": "U963sm"
+    },
+    {
+      "corporateURL": "https://joshtechnologygroup.com/careers/senior-software-quality-analyst",
+      "authoredCanonical": "https://www.joshtechnologygroup.com/careers/senior-software-quality-analyst",
+      "corporateTitle": "Senior Software Quality Analyst",
+      "applyURL": "https://jtg.pod.ai/candidate-registrations/senior-software-quality-analyst-lateral-hiring/136a0095af/",
+      "nativeURL": "https://api.pod.ai/v4/api/company/lateral-registrations/landing-page-details/136a0095af/",
+      "expectedNativeModel": {
+        "positions": [
+          {
+            "domain": null,
+            "job": {
+              "id": "-VqtE2",
+              "title": "Senior Software Quality Analyst - 1/1+",
+              "description": "<p><strong>Roles &amp; Resposibilities</strong>:</p><p><br></p><p>-Strong understanding of STLC and SDLC.</p><p>-Analyze requirements (user stories, use cases) to design effective and detailed test cases.</p><p>-Create and execute manual test cases for functional, integration, regression, and exploratory testing.</p><p>-Manage all testing activities (Functional, Regression etc.) and ensure their deliveries are aligned with project timelines.</p><p>-Identify, document, and track defects using bug-tracking tools like JIRA, Bugzilla, or equivalent.</p><p>-Work closely with developers to reproduce and resolve defects.</p><p>-Assist in creating test plans and identifying testing scope, objectives, and deliverables for each sprint/release.</p><p>-Participate in risk analysis and suggest areas requiring more extensive testing.</p><p>-Collaborate with product managers, developers, and other stakeholders to ensure a clear understanding of requirements.</p><p>-Provide QA support during development and release cycles.</p><p>-Prepare and present test execution reports, defect summaries, and other QA metrics to stakeholders.</p><p>-Identify gaps in the current QA processes and suggest improvements.</p><p>-Learn and adapt to new testing tools or techniques as needed.</p><p>-Work directly with the clients and own the resolution of contentious issues.</p><p><br></p><p><strong>Required Skill-Set:</strong></p><p><br></p><p>-Attention to detail.</p><p>-Knowledge of testing within an Agile/Kanban development environment.</p><p>-Strong knowledge of software QA methodologies, processes, and tools.</p><p>-Experience testing across multiple platforms (web, mobile, and desktop applications).</p><p>-Proficient in API testing using tools like Postman or Swagger.</p><p>-Experience in Non-Functional Testing like compatibiity, compliance and usabiity testing.</p><p>-Good understanding of databases with the ability to write and execute SQL queries for validation.</p><p>-Strong analytical and problem-solving skills.</p><p>-Excellent verbal and written communication skills.</p><p>-Ability to work in a team-oriented environment.</p><p>-Demonstrate expertise &amp; rapidly incorporate new technologies wherever required.</p><p><br></p>",
+              "other_details": "",
+              "bond": "no",
+              "joining_date": null,
+              "required_skills": [],
+              "optional_skills": [],
+              "is_remote_working": false,
+              "experience_required_min": 24,
+              "experience_required_max": 60,
+              "is_hybrid_working": false,
+              "bonuses": [],
+              "locations": [
+                {
+                  "id": "CvbPCE",
+                  "country": {
+                    "id": "GHDUVC",
+                    "name": "India"
+                  },
+                  "state": {
+                    "id": "ZAGeVC",
+                    "name": "Haryana"
+                  },
+                  "city": {
+                    "id": "nOKhjC",
+                    "name": "Gurugram"
+                  }
+                }
+              ],
+              "ctc": 500000,
+              "ctc_max": 850000,
+              "ctc_option": 1,
+              "gross_pay": 500000,
+              "gross_pay_max": 850000,
+              "job_type": null,
+              "probation_period_detail": "Probation period is of 3 months.",
+              "compensation": "",
+              "compensation_type": "",
+              "type": 1,
+              "expected_work_timings": null,
+              "experience_required": "2 years to 5 years",
+              "bond_amount": 0,
+              "bond_duration": 0,
+              "probation_period": 3,
+              "package_duration": 1,
+              "expected_joining_date_display_value": "",
+              "stipend": null,
+              "stipend_max": null,
+              "duration": 0
+            },
+            "internship": null,
+            "type_display": "Full-Time"
+          }
+        ],
+        "attachments": [],
+        "schedules": [],
+        "company_name": "Josh Technology Group",
+        "company_logo_url": "https://calyx-production-media.s3.amazonaws.com/thumbnails/college_logos/05ff2874-40ce-11e9-ba3e-0242ac110002.png.0x60_q85_pad_image_size_ratio_const-dashboard_and_mail.png",
+        "title": "Senior Software Quality Analyst - Lateral Hiring",
+        "eligibility_criteria": "Eligible Courses :-\n- M.C.A. in Computer Applications\n- B.E./B.Tech. in Computer Science & Engineering\n- B.E./B.Tech. in Electronics & Communication Engineering\n- B.Tech. in Information Technology\nTotal Backpapers :-\n- Candidate should not have any total back papers.\nActive Backpapers :-\n- Candidate should not have any active back papers.\n",
+        "selection_process": null,
+        "other_details": null,
+        "registration_information": {
+          "token": "izlNeH",
+          "registrations_closed_datetime": null,
+          "registrations_open_datetime": "2025-01-09T14:00:53.249661",
+          "registration_link": "https://jtg.pod.ai/candidate-registrations/senior-software-quality-analyst-lateral-hiring/136a0095af/",
+          "is_registrations_open": true,
+          "is_registrations_enabled": true,
+          "resume_upload_choice": 1,
+          "list_of_application_fields": [],
+          "is_verification_code_required": false,
+          "is_registrations_in_future": false
+        },
+        "batch": null,
+        "event_type": "on-going",
+        "custom_fields_template": null,
+        "custom_fields_es_map": null,
+        "required_fields": [],
+        "show_demo_features": false,
+        "expected_joining_date_display_value": "",
+        "config": {
+          "theme": {
+            "primary": "#5D21D1",
+            "tertiary": "#FFF1E1",
+            "secondary": "#FF4869"
+          },
+          "new_ui": true
+        },
+        "can_upload_attachment": false,
+        "attachment_upload_question": "",
+        "is_digilocker_verification_enabled": null,
+        "token": "yuqfDQ",
+        "video_attachments_enabled": false,
+        "video_upload_question": "",
+        "allowed_video_attachment_extensions": [
+          ".mp4",
+          ".mov",
+          ".flv",
+          ".avi",
+          ".mkv",
+          ".wmv",
+          ".3gpp",
+          ".3gp2",
+          ".3g2",
+          ".m2ts",
+          ".asf",
+          ".m4v",
+          ".webm"
+        ],
+        "allowed_max_size_for_video_attachment": 104857600,
+        "is_kyc_enabled": false,
+        "is_id_card_capture_enabled": false,
+        "enable_basic_details_registration_only": false,
+        "colleges": []
+      },
+      "nativeJobID": "-VqtE2"
+    }
+  ],
+  "permanentHolds": [
+    "complete-company-inventory-and-pagination-unqualified",
+    "whole-browser-programme-and-rendered-application-behavior-unqualified",
+    "registration-opening-dates-are-not-job-posting-dates"
+  ],
+  "nativeReadDerivation": {
+    "route": "/candidate-registrations/:slug/:secret_key/",
+    "controller": "CandidateLandingCtrl",
+    "service": "candidateLandingService.getCandidateLandingPageDetails",
+    "method": "GET",
+    "base": "https://api.pod.ai/",
+    "version": "v4/",
+    "endpoint": "api/company/lateral-registrations/landing-page-details/:secret_key/",
+    "credentialPolicy": "omit",
+    "actionsNeverInvoked": [
+      "submitApplication",
+      "register",
+      "verify-email",
+      "candidate-check-status",
+      "resume-upload",
+      "verification-code"
+    ]
+  }
+}

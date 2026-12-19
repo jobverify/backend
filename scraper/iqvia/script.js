@@ -183,7 +183,7 @@ export const extractJobDetail = (html, listing = {}) => {
   return detail
 }
 
-const defaultFetchText = async (url, { signal, disposalSignal } = {}) => {
+const defaultFetchText = async (url, { signal, disposalSignal, onDenied } = {}) => {
   signal?.throwIfAborted()
   const response = await fetch(url, {
     headers: {
@@ -193,17 +193,23 @@ const defaultFetchText = async (url, { signal, disposalSignal } = {}) => {
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
   })
   if (!response.ok) {
-    await disposeResponseBody(response, { signal: disposalSignal, bestEffort: true })
-    throw Object.assign(new Error(`HTTP ${response.status} for ${url}`), {
-      status: response.status, ...([401, 403, 429].includes(response.status) ? { abortRetries: true } : {}),
+    const denied = [401, 403, 429].includes(response.status)
+    const error = Object.assign(new Error(`HTTP ${response.status} for ${url}`), {
+      status: response.status, ...(denied ? { abortRetries: true, softFailure: true,
+        failureKind: 'blocked_or_access_denied', sourceScopeComplete: false, lifecycleCleanupAllowed: false } : {}),
     })
+    // Stop queued reads on the headers, before asynchronous body disposal.
+    if (denied) onDenied?.(error)
+    await disposeResponseBody(response, { signal: disposalSignal, bestEffort: true })
+    throw error
   }
   const html = await response.text()
   signal?.throwIfAborted()
   if (/<title[^>]*>\s*(?:Just a moment|Attention Required|Access Denied|Forbidden|Robot Check|Security Verification|Verify you are human)/i.test(html)
     || /(?:cf-chl-|datadome\.co\/captcha|px-captcha|id=["']challenge-form)/i.test(html)
     || (/\/cdn-cgi\/challenge-platform/i.test(html) && !hasCurrentIqviaEnvelope(html, url))) {
-    throw Object.assign(new Error('IQVIA public careers access challenge; inventory remains unknown'), { abortRetries: true, failureKind: 'blocked_or_access_denied', softFailure: true })
+    const error = Object.assign(new Error('IQVIA public careers access challenge; inventory remains unknown'), { abortRetries: true, failureKind: 'blocked_or_access_denied', softFailure: true })
+    onDenied?.(error);throw error
   }
   return html
 }
@@ -250,14 +256,31 @@ export const createIqviaScraper = ({ fetchText = defaultFetchText } = {}) => ({
     if (!Number.isSafeInteger(sourceDeadlineMs) || sourceDeadlineMs < 1) throw coverageError('IQVIA source deadline must be a positive finite duration')
     const deadline = new AbortController()
     const signal = callerSignal ? AbortSignal.any([callerSignal, deadline.signal]) : deadline.signal
+    const sourceExpiresAt = performance.now() + Math.min(sourceDeadlineMs, SOURCE_DEADLINE_MS)
     const timer = setTimeout(() => deadline.abort(Object.assign(coverageError('IQVIA source deadline exhausted'), { name: 'TimeoutError' })), Math.min(sourceDeadlineMs, SOURCE_DEADLINE_MS))
     timer.unref?.()
     let requests = 0, pagesFetched = 0
+    const rememberPublicAccessStop = error => {
+      if (read.publicAccessStop) return
+      read.publicAccessStop = error
+      read.publicAccessStopBeforeSourceExpiry = performance.now() < sourceExpiresAt
+    }
     const read = async url => {
+      callerSignal?.throwIfAborted()
       signal.throwIfAborted()
+      if (read.publicAccessStop) throw read.publicAccessStop
       if (requests >= MAX_PUBLIC_READS) throw coverageError('IQVIA native public-read-budget exhausted; inventory incomplete')
       requests++
-      const html = await getHtml(url, getHtml === defaultFetchText ? { signal, disposalSignal: callerSignal } : { signal })
+      let html
+      try {
+        html = await getHtml(url, getHtml === defaultFetchText ? { signal, disposalSignal: callerSignal,
+          onDenied: rememberPublicAccessStop } : { signal })
+      } catch (error) {
+        callerSignal?.throwIfAborted()
+        if ([401,403,429].includes(error?.status) || error?.failureKind === 'blocked_or_access_denied') rememberPublicAccessStop(error)
+        throw error
+      }
+      callerSignal?.throwIfAborted()
       signal.throwIfAborted()
       pagesFetched++
       return html
@@ -291,7 +314,7 @@ export const createIqviaScraper = ({ fetchText = defaultFetchText } = {}) => ({
     }
     try {
       const firstHtml = await read(JOBS_URL), current = readCurrentIqviaListing(firstHtml)
-      if (current) return await runCurrentIqvia({ opening: current, read, normalize: toNormalizedJob, signal })
+      if (current) return await runCurrentIqvia({ opening: current, read, normalize: toNormalizedJob, signal, callerSignal: callerSignal ?? null })
       const opening = await enumerate(firstHtml), retained = []
       for (const listing of opening.rows) {
         signal.throwIfAborted()
@@ -316,7 +339,7 @@ export const createIqviaScraper = ({ fetchText = defaultFetchText } = {}) => ({
     return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: JOBS_URL, firstParty: true,
       listingComplete: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
       verifiedAt: new Date().toISOString(), reason: 'bounded-current-native-listing-and-full-own-details-reconciled;whole-company-recruitment-and-worksite-country-scope-unverified' })
-    } finally { clearTimeout(timer) }
+    } catch (error) { callerSignal?.throwIfAborted();throw error } finally { clearTimeout(timer) }
   },
 })
 

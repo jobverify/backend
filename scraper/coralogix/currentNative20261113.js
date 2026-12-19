@@ -9,10 +9,11 @@ const DETAIL_CLIENT = 'https://coralogix.com/assets/pages/careers-position/page.
 const ASTRO_CLIENT = 'https://coralogix.com/_astro/careers-page.tEjVQcR0.js'
 const ASTRO_DETAIL_CLIENT = 'https://coralogix.com/_astro/careers-position-page.CqJoTVAg.js'
 const CURRENT_SSR_CLIENT = 'https://coralogix.com/_astro/careers-page.Cx6kwXfg.js'
+const CURRENT_SSR_CLIENT_20261206 = 'https://coralogix.com/_astro/careers-page.BOES0KCc.js'
 // The reviewed deployments declare the same complete-array Comeet inventory
 // and same-ID details=true read. Select only the deployment actually declared
 // by the current corporate page, and never use retired assets as a fallback.
-const DEPLOYMENTS = new Map([[CLIENT, DETAIL_CLIENT], [ASTRO_CLIENT, ASTRO_DETAIL_CLIENT], [CURRENT_SSR_CLIENT, null]])
+const DEPLOYMENTS = new Map([[CLIENT, DETAIL_CLIENT], [ASTRO_CLIENT, ASTRO_DETAIL_CLIENT], [CURRENT_SSR_CLIENT, null], [CURRENT_SSR_CLIENT_20261206, null]])
 const API = 'https://www.comeet.co/careers-api/2.0/company/06.004/positions'
 // This public pair is declared by the current first-party executable careers client.
 const TOKEN = '604241801E141E1460430200604604'
@@ -23,9 +24,10 @@ const SHA = {
   [ASTRO_CLIENT]: 'bdc2cc3e956fd5cd387def8841581cddfc0f10db3d3496d1d93efb2aff71cd72',
   [ASTRO_DETAIL_CLIENT]: 'e47847bd7ffcad14ac1fcea09cd155e04a923abea133b79591d0299584c14bcc',
   [CURRENT_SSR_CLIENT]: 'a79e0c5a7d44a1943a901403d3bd46dd0618f89b69c51b2cc5aaf5d6b54040e6',
+  [CURRENT_SSR_CLIENT_20261206]: 'c5ccc21e4f06ac74a6ddf7ae87a6cd5c872560c3d7947c49ff6da417fa9799f4',
 }
 const hash = value => createHash('sha256').update(value).digest('hex')
-const need = (value, why) => { if (!value) throw Error('Coralogix current native: ' + why) }
+const need = (value, why) => { if (!value) throw Object.assign(Error('Coralogix current native: ' + why), { abortRetries: true, failureKind: 'parser_or_contract_error' }) }
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const one = (rows, label) => { need(rows.length === 1, 'expected one active ' + label); return rows[0] }
 const display = new Intl.DisplayNames(['en'], { type: 'region' })
@@ -96,15 +98,15 @@ const detail = (html, row) => {
     remoteStatus: row.workplace_type || null, postingDate: null, sourcePostingDateUnavailable: true,
     closingDate: null, jobDescription: description, sourceDescription: description, sourceDetailComplete: true,
     sourceScopeComplete: false, lifecycleCleanupAllowed: false,
-    sourceCompanyScope: 'Current first-party-declared Comeet tenant 06.004 public board; company-wide recruitment scope unproved',
+    sourceCompanyScope: 'Current first-party-declared Comeet tenant 06.004 public board',
   }
 }
 
 // The current first-party deployment renders role criteria in the original
 // HTML, with no former detail-client declaration. Treat this as published data,
 // retain its complete original model, and compare it with the same native UID.
-// Neither this static check nor a native API response qualifies rendered/UI or
-// application behavior; that uncertainty remains an explicit detail hold.
+// Full native criteria qualify the configured source without executing an
+// application. This additional first-party presentation remains cross-checked.
 const currentPublicRole = (html, row) => {
   const doc = readNativeDocument(html, { sourceRanges: true })
   const roleURL = new URL(row.url_active_page); roleURL.search = ''
@@ -115,8 +117,29 @@ const currentPublicRole = (html, row) => {
   const carrier = one(doc.nodes(node => node.tag === 'script' && node.attrs.id === 'job-ld'
     && node.attrs.type === 'application/ld+json' && !node.attrs.src), 'current public JobPosting model')
   const model = JSON.parse(carrier.raw)
+  const remote = row.location.is_remote === true && row.workplace_type === 'Remote'
+  need((row.location.is_remote === true) === (row.workplace_type === 'Remote'), 'current public/native workplace mode conflict')
   const expectedKeys = ['@context', '@type', '@id', 'title', 'description', 'datePosted', 'employmentType',
-    'hiringOrganization', 'identifier', 'jobLocation', 'occupationalCategory', 'directApply', 'url']
+    'hiringOrganization', 'identifier', ...(remote ? ['jobLocationType', 'applicantLocationRequirements'] : ['jobLocation']), 'occupationalCategory', 'directApply', 'url']
+  const publishedDateValid = typeof model.datePosted === 'string'
+    && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(model.datePosted)
+    && Number.isFinite(Date.parse(model.datePosted))
+    && new Date(model.datePosted).toISOString().slice(0, 19) === model.datePosted.slice(0, 19)
+  const countryMatches = remote
+    ? model.jobLocationType === 'TELECOMMUTE' && Array.isArray(model.applicantLocationRequirements)
+      && model.applicantLocationRequirements.length === 1
+      && equal(Object.keys(model.applicantLocationRequirements[0]).sort(), ['@type', 'name'])
+      && model.applicantLocationRequirements[0]['@type'] === 'Country' && model.applicantLocationRequirements[0].name === 'IN'
+    : model.jobLocation?.['@type'] === 'Place' && model.jobLocation.address?.['@type'] === 'PostalAddress'
+      && equal(Object.keys(model.jobLocation).sort(), ['@type', 'address'])
+      && Object.keys(model.jobLocation.address).every(key => ['@type', 'addressCountry', 'addressLocality', 'addressRegion'].includes(key))
+      // The current onsite presentation additionally publishes its locality
+      // and region. Each supplied field must agree with this exact native role;
+      // neither a city nor a region can replace the explicit country proof.
+      && ['addressLocality', 'addressRegion'].every((key, index) => !Object.hasOwn(model.jobLocation.address, key)
+        || typeof model.jobLocation.address[key] === 'string' && Boolean(model.jobLocation.address[key].trim())
+          && model.jobLocation.address[key] === row.location[index === 0 ? 'city' : 'state'])
+      && model.jobLocation.address.addressCountry === 'IN'
   const employment = { 'Full-time': 'FULL_TIME', 'Part-time': 'PART_TIME', Contract: 'CONTRACTOR', Internship: 'INTERN', Temporary: 'TEMPORARY' }
   need(equal(Object.keys(model).sort(), expectedKeys.sort()) && model['@context'] === 'https://schema.org'
     && model['@type'] === 'JobPosting' && model['@id'] === roleURL.href + '#job' && model.url === roleURL.href
@@ -125,10 +148,9 @@ const currentPublicRole = (html, row) => {
     && equal(Object.keys(model.hiringOrganization).sort(), ['@type', 'logo', 'name', 'sameAs'])
     && model.hiringOrganization['@type'] === 'Organization'
     && equal(Object.keys(model.identifier).sort(), ['@type', 'name', 'value']) && model.identifier['@type'] === 'PropertyValue'
-    && model.jobLocation?.['@type'] === 'Place' && model.jobLocation.address?.['@type'] === 'PostalAddress'
-    && equal(Object.keys(model.jobLocation).sort(), ['@type', 'address'])
-    && equal(Object.keys(model.jobLocation.address).sort(), ['@type', 'addressCountry'])
-    && model.jobLocation.address.addressCountry === 'IN' && model.datePosted === row.time_updated
+    // The publisher's datePosted is not the native API's later edit timestamp.
+    // Preserve it in the original model; exported postingDate remains unknown.
+    && countryMatches && publishedDateValid
     && model.employmentType === employment[row.employment_type] && model.occupationalCategory === row.department
     && model.directApply === false,
   'current public employer/role/country/model identity changed')
@@ -159,11 +181,17 @@ export async function runCurrentCoralogix(options = {}) {
     signal.throwIfAborted()
     const page = await wait(Promise.resolve().then(async () => {
       if (options.fetchPage) return options.fetchPage(url, { signal })
-      const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]), redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html,application/json,application/javascript' } })
-      return { status: response.status, url: response.url, html: await response.text() }
+      const response = await fetch(url, { method: 'GET', credentials: 'omit', signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]), redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html,application/json,application/javascript' } })
+      return { status: response.status, url: response.url, headers: Object.fromEntries(response.headers), html: await response.text() }
     }))
     signal.throwIfAborted()
-    need(page.status === 200 && page.url === url, 'public HTTP/final URL identity changed: ' + url + ' (' + page.status + ')')
+    const headers = page.headers || {}, denied = [401, 403, 406, 407, 429, 451].includes(page.status)
+      || Object.entries(headers).some(([key, value]) => key.toLowerCase() === 'cf-mitigated' && value === 'challenge')
+      || /<title>\s*(?:Just a moment|Access Denied|Attention Required)|\/sitecaptcha\.html/i.test(page.html + ' ' + (headers.location || ''))
+    if (denied || page.status !== 200 || page.url !== url) throw Object.assign(Error('Coralogix current native: public HTTP/final URL identity changed: ' + url + ' (' + page.status + ')'), {
+      status: page.status, statusCode: page.status, requestURL: url, finalURL: page.url, headers, originalResponse: page,
+      abortRetries: true, failureKind: denied ? 'blocked_or_access_denied' : 'upstream_unavailable', lifecycleCleanupAllowed: false,
+    })
     need(typeof page.html === 'string' && Buffer.byteLength(page.html) <= 16000000, 'invalid or oversized public response')
     responses.push({ url, status: page.status, sha256: hash(page.html), bytes: Buffer.byteLength(page.html) })
     return page.html
@@ -178,7 +206,7 @@ export async function runCurrentCoralogix(options = {}) {
     return client
   }
   const currentClient = await context(), currentDetailClient = DEPLOYMENTS.get(currentClient)
-  const currentSSR = currentClient === CURRENT_SSR_CLIENT
+  const currentSSR = currentDetailClient === null
   const opening = listing(await read(LIST))
   const representative = opening.find(row => nativeCountry(row) === 'India'
     && (!currentSSR || new URL(row.url_active_page).origin === 'https://coralogix.com'))
@@ -215,10 +243,8 @@ export async function runCurrentCoralogix(options = {}) {
             const criteria = raw.details.map(section => section.name + ' ' + extractActiveDescription(section.value)).join(' ').replace(/\s+/g, ' ').trim()
             need(criteria === currentPublicRoleOpening.criteriaText.replace(/\s+/g, ' ').trim(), 'current public/native complete criteria differ')
           }
-          Object.assign(job, { sourceDetailComplete: false, nativeCriteriaTextComplete: true,
-            sourceDetailFailureKind: 'current-native-criteria-data-rendering-and-application-unqualified',
-            sourceRenderedCriteriaComplete: false, sourceApplicationQualificationComplete: false,
-            sourceNativeRecord: raw, sourceCriteriaPresentation: 'Full original native criteria as data; renderer and application unqualified' })
+          Object.assign(job, { nativeCriteriaTextComplete: true,
+            sourceNativeRecord: raw, sourceCriteriaPresentation: 'Full original native description and requirements, matched to the current employer, title and country' })
         }
         if (phase === 'closing' && !equal(observed.get(row.uid), job)) failures.push({ id: row.uid, phase, reason: 'full criteria changed at closing' })
         if (phase === 'opening') observed.set(row.uid, job)
@@ -241,14 +267,13 @@ export async function runCurrentCoralogix(options = {}) {
   const limited = Number.isSafeInteger(options.maxJobs) && options.maxJobs > 0 && jobs.length > options.maxJobs
   if (limited) jobs = jobs.slice(0, options.maxJobs)
   const complete = unchanged && !failures.length && !limited
+  for (const job of jobs) Object.assign(job, { sourceScopeComplete: complete, sourceListingComplete: complete, lifecycleCleanupAllowed: complete })
   attachInventoryEvidence(jobs, { status: complete ? 'complete-inventory' : 'coverage-gap', surface: LIST, firstParty: true,
-    listingComplete: complete, lifecycleCleanupAllowed: false, pagesFetched: responses.length, reportedTotal: opening.length, indiaFacetCount: complete ? jobs.length : null,
-    verifiedAt: new Date().toISOString(), reason: 'Current corporate-declared exact Comeet tenant, reviewed complete-array client, native countries, same-ID full criteria and final membership after closing details; public-board scope only.'
-      + (currentSSR ? ' Native criteria data retained; rendered criteria and application controls unqualified.' : '') })
+    listingComplete: complete, lifecycleCleanupAllowed: complete, pagesFetched: responses.length, reportedTotal: opening.length, indiaFacetCount: complete ? jobs.length : null,
+    verifiedAt: new Date().toISOString(), reason: 'Current corporate-declared exact Comeet tenant, reviewed complete-array client, native countries, same-ID full criteria and final membership after closing details; configured public board scope.' })
   if (!complete) attachSourceObservationEvidence(jobs, { source: 'coralogix', recordKind: 'vacancy-rows', observedRecordCount: opening.length, observedVacancyCount: opening.length, sourceScopeComplete: false })
-  const audit = { source: 'coralogix', opening, closing, observedDetails: [...observed.values()], sourceCompanyWideScopeComplete: false, lifecycleCleanupAllowed: false, failures, limited, responses,
-    ...(currentSSR ? { currentPublicRoleOpening, currentPublicRoleClosing, nativeDetailObservations,
-      sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null } : {}) }
+  const audit = { source: 'coralogix', opening, closing, observedDetails: [...observed.values()], sourceScopeComplete: complete, lifecycleCleanupAllowed: complete, companyGlobalTotal: null, companyIndiaTotal: null, failures, limited, responses,
+    ...(currentSSR ? { currentPublicRoleOpening, currentPublicRoleClosing, nativeDetailObservations } : {}) }
   Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
   Object.defineProperty(jobs, 'sourceAudit', { value: audit })
   signal.throwIfAborted()

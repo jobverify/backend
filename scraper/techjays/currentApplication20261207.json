@@ -1,0 +1,188 @@
+{
+  "profile": "techjays-public-applications-20261207",
+  "corporateProfile": "techjays-reviewed-publication-20261206",
+  "qualification": "Read-only finite original application documents, six complete declared dependencies, complete native controls, full description reveal and the literal FormData submit handler. No publisher JavaScript execution, application submission, company-wide inventory or country inference from phone defaults.",
+  "evidence": [
+    {
+      "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\evidence\\techjays-applications-20261207\\applications-2026-12-07T04-01-19-269Z.json.gz",
+      "sha256": "4b068fc042afbdbfd6edfbd03bfd9665772d57f01c010893440bd1f76db89a16",
+      "responses": 7,
+      "terminal": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\evidence\\techjays-applications-20261207\\assets-2026-12-07T04-04-13-051Z.json.gz",
+      "sha256": "a436222bdf3cff87d5c71fe9012a2d56eae89ec17a8e5814941b738e1c887547",
+      "responses": 6,
+      "terminal": true,
+      "error": null
+    }
+  ],
+  "documents": [
+    {
+      "id": 22,
+      "title": "Partnerships Manager – Sales & Alliances",
+      "publicToken": "rYqprW73sK24SvaLhoOKcA",
+      "url": "https://hireflow.techjays.com/apply/rYqprW73sK24SvaLhoOKcA",
+      "sha256": "287d5a65728564903701053073c068b4d75a0dfabf8c783f95ceb41aae2b9c48",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": ""
+    },
+    {
+      "id": 24,
+      "title": "Account Manager",
+      "publicToken": "EnC7PgnDibLw7bsR7NEH3Q",
+      "url": "https://hireflow.techjays.com/apply/EnC7PgnDibLw7bsR7NEH3Q",
+      "sha256": "c20cbe2f312a6e127a5b184cba111fb60214a788254cdc5d15ebd41b3404c320",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": ""
+    },
+    {
+      "id": 31,
+      "title": "Director of Engineering - AI",
+      "publicToken": "-_XqzlxISa-lBr5iUvOFOg",
+      "url": "https://hireflow.techjays.com/apply/-_XqzlxISa-lBr5iUvOFOg",
+      "sha256": "199a4ce4d9ed923f5f8afec71b5c8506adf7c6de971a63b7c769483f10a44f6f",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": ""
+    },
+    {
+      "id": 32,
+      "title": "Business Development Lead",
+      "publicToken": "gnAtDyKNr3H8a21GCjm4ig",
+      "url": "https://hireflow.techjays.com/apply/gnAtDyKNr3H8a21GCjm4ig",
+      "sha256": "984803b27f1c15c73725ed2597b44d5dc4cbc086a0b5f8217f97396c64a233e2",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": ""
+    },
+    {
+      "id": 33,
+      "title": "AI Engineer",
+      "publicToken": "x26h7YnNaVRAb0sboNWM2w",
+      "url": "https://hireflow.techjays.com/apply/x26h7YnNaVRAb0sboNWM2w",
+      "sha256": "84512150a073f6e684dd62db6b5127140f9832ab246d08be9a3a7e47fc493fdc",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": ""
+    },
+    {
+      "id": 34,
+      "title": "Devops Engineer",
+      "publicToken": "HKQ9KKL38EJfH9p3p2gkWA",
+      "url": "https://hireflow.techjays.com/apply/HKQ9KKL38EJfH9p3p2gkWA",
+      "sha256": "14db936ef2152098ee3787543edc9ebd158e83c6d31c79cea6469ab8b19395f3",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": ""
+    }
+  ],
+  "assets": [
+    {
+      "url": "https://hireflow.techjays.com/static/dashboard.css?v=20261028-dialog-scroll2",
+      "sha256": "07039745779a6f27b17449732e31cf5f022d12df8b8e5105424992ced0f802d1",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": "",
+      "type": "style"
+    },
+    {
+      "url": "https://hireflow.techjays.com/static/dashboard-v2.css?v=20261101-nav-band",
+      "sha256": "afb75a119b210270d26a029deadd1f1983d1036ecb25e466b6a526baf5f77ca2",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": "",
+      "type": "style"
+    },
+    {
+      "url": "https://hireflow.techjays.com/static/table-filters.js?v=20260922-filter-search",
+      "sha256": "a5d2a9a3d248dca7149e6d983b363414952adef6b4629e61780df65e0f757107",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": "",
+      "type": "script"
+    },
+    {
+      "url": "https://hireflow.techjays.com/static/dashboard.js?v=20261113-no-stuck-refresh",
+      "sha256": "621d81dbc3880a70af02c46f07f03ca2f774c49aeb2ab8eed0f7144f266b5e60",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": "",
+      "type": "script"
+    },
+    {
+      "url": "https://hireflow.techjays.com/static/apply.js?v=20260922-form-submit-motion",
+      "sha256": "1c70dac6be3b6b4d6ea795b9064087321ce97c2f47ba3aece785858b735d99b5",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:",
+      "cspReportOnly": "",
+      "type": "script"
+    },
+    {
+      "url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap",
+      "sha256": "7ec8bc07171abd87b7807b4c43f51efbb2019623bcafc7c145d1190f396c4d84",
+      "csp": "",
+      "cspReportOnly": "",
+      "type": "style"
+    }
+  ],
+  "fields": [
+    {
+      "id": "apply-name",
+      "tag": "input",
+      "type": "text",
+      "name": "name",
+      "required": true,
+      "label": "Full name"
+    },
+    {
+      "id": "apply-email",
+      "tag": "input",
+      "type": "email",
+      "name": "email",
+      "required": true,
+      "label": "Email address"
+    },
+    {
+      "id": "apply-phone-country",
+      "tag": "select",
+      "type": null,
+      "name": null,
+      "required": false,
+      "label": "Country code"
+    },
+    {
+      "id": "apply-phone",
+      "tag": "input",
+      "type": "tel",
+      "name": null,
+      "required": true,
+      "label": "Phone number"
+    },
+    {
+      "id": "apply-phone-combined",
+      "tag": "input",
+      "type": "hidden",
+      "name": "phone",
+      "required": false,
+      "label": null
+    },
+    {
+      "id": "apply-location",
+      "tag": "input",
+      "type": "text",
+      "name": "location",
+      "required": true,
+      "label": "Current location"
+    },
+    {
+      "id": "apply-resume",
+      "tag": "input",
+      "type": "file",
+      "name": "resume",
+      "required": true,
+      "label": "Resume"
+    }
+  ],
+  "acceptedResumeExtensions": [
+    ".pdf",
+    ".doc",
+    ".docx"
+  ],
+  "publishedResumeLimit": "5MB",
+  "submissionMethod": "POST",
+  "submissionPathPrefix": "/api/public/apply/",
+  "submissionRequestsPermitted": false
+}

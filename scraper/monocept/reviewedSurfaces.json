@@ -110,14 +110,25 @@
     "https://monocept.turbohire.co/5.5c1c2f858e01a890c5f9.chunk.js": "8da26474990fd591b5f8efd0db37ec5ed67386fa661d9b875a219a48b5dde426",
     "https://monocept.turbohire.co/6.2686de4e81bd3acfb734.chunk.js": "cca1b0e586117f641e544efa4328c1e223b383414fa6ebe5736227400e6f119f",
     "https://monocept.turbohire.co/7.f836db2b80a16205191b.chunk.js": "c4a0dfbc77582739876b4c443f3519416dc4384765a7a34e2ff7a929ca7d819e",
-    "https://monocept.turbohire.co/62.3fd6bfd14aa084f2c716.chunk.js": "6f5c8cb8a915dae11aa1b0e09c00a0b8d5f047b80c305baa86e1bbb6a6211dd8"
+    "https://monocept.turbohire.co/62.3fd6bfd14aa084f2c716.chunk.js": "6f5c8cb8a915dae11aa1b0e09c00a0b8d5f047b80c305baa86e1bbb6a6211dd8",
+    "https://monocept.turbohire.co/runtime-main.a5ddf9841a8ea0a1e1ea.js": "8311d1ece9f6164230479c63d54329405d654f132c7042638bff78ebf69949a2",
+    "https://monocept.turbohire.co/18.17957bcb7ea37a2bea50.chunk.js": "5205900c87f881c62d1312662af212dfa02bf7246f7df34f23b1487c4311529c",
+    "https://monocept.turbohire.co/30.fc6035bdd37d6d06c3c3.chunk.js": "e860e4a2c21dba416e7ed506ea37dbc1701771250012c45eead808c6ca60fcd5",
+    "https://monocept.turbohire.co/main.e17cc3cefa750c25ca13.chunk.js": "02fb2eb7255b05515eae70e89a9a3d903b569b15897610272ef32f35c9fafc5a",
+    "https://monocept.turbohire.co/17.4a561071ce7e033488ff.chunk.js": "16678fc79ac53b6e3745afbd338f426d3635c1c2e49a9f5250f4ef40d7b901ab",
+    "https://monocept.turbohire.co/14.b331378fe4c025a9f0f9.chunk.js": "932cae6c7909ab800fb14ec86cf0289ae280dc9c38f91c7081c6499bc4ae4cd9",
+    "https://monocept.turbohire.co/25.d9816dfc989db986c0ce.chunk.js": "635561a87cbbc248e0e81626d697da953d8ae5de2f191624a3c2caaa65a1b026",
+    "https://monocept.turbohire.co/38.39986f92f0e546a2f159.chunk.js": "1d31a43309642691f50eae5d03ab02afff70c13b83dd16e512c35e1f45c7c4d2",
+    "https://monocept.turbohire.co/40.434373a7c2768ed2bc15.chunk.js": "08ad7a5669d2a12bcffa9974b72b26b1593bb750a4bbc7e80708560c8ccc5af8",
+    "https://monocept.turbohire.co/63.16d939e0b28304129564.chunk.js": "553ddbb56589b15d7b5242b6544a0f0f1e7578cf0bec891f0930fed2e30d2786"
   },
   "cssSHA256": {
     "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.6a01eb9f1a479fcac0481c05.d9e7abae8.opt.min.css": "818041ebe4ea8077c36512005327b0a4f4e0b78ed0102adc1ad993ac462fb22b",
     "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.shared.986c02e95.min.css": "28e64b56d5456cb53130f52c539cfbaeaa31dff1c0af16797baad1765b5d2b6a",
     "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.6a01eb9f1a479fcac0481c05.682938860.opt.min.css": "11b6198b76b25c4342360e69ee729e22f145700b33babd584eb54d55c6a33ad2",
     "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.shared.04749834d.min.css": "0aeeb1c936f27a724b8ae1de1543931bec2ce345551cdc53eafb80b2b8220e4c",
-    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.6a01eb9f1a479fcac0481c05.fce9d8a1a.opt.min.css": "167d2ba063d9391178abce4df6d5e9ccef5c7c6071781ac7a5a3ca59dee11697"
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.6a01eb9f1a479fcac0481c05.fce9d8a1a.opt.min.css": "167d2ba063d9391178abce4df6d5e9ccef5c7c6071781ac7a5a3ca59dee11697",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.shared.44c2a7700.min.css": "f4fafe2d0f392f97c6a29bdb97e941c4af226f6537f48c81321b1178b1c36e87"
   },
   "corporateStyleVersions": [
     {
@@ -159,6 +170,19 @@
         "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.6a01eb9f1a479fcac0481c05.fce9d8a1a.opt.min.css",
         "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.shared.04749834d.min.css"
       ]
+    },
+    {
+      "inlineStyleSHA256": [
+        "1c18e1ed650efd17ebfdd300c9f06955fb829f24595d023c8eb67523e249ee0c",
+        "44a0106f2665a336620352adba113f19e239d6b2062c49f4c20e62804cf0c5e0",
+        "cf74a8431814cc9fe05cb17c6f31669bb80d2c1546d5607a74a6e8fae3ed87d5"
+      ],
+      "stylesheets": [
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.6a01eb9f1a479fcac0481c05.fce9d8a1a.opt.min.css",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/css/monocept.webflow.shared.44c2a7700.min.css"
+      ],
+      "reviewedAt": "2026-12-06",
+      "reviewNotes": "Captured same employer delegation and unchanged inline styles. Shared Webflow CSS only adds pointer-events:none to an already opacity-zero inactive lightbox; complete CSS bytes remain pinned. No browser/client or company-wide inventory qualification is added."
     }
   ],
   "nativeClientVersions": [
@@ -362,6 +386,134 @@
         "https://monocept.turbohire.co/62.3fd6bfd14aa084f2c716.chunk.js"
       ],
       "companyScopeUnqualified": true
+    },
+    {
+      "reviewedAt": "2026-12-07",
+      "sourceCapture": "scraper/monocept/test-inputs/current-programs-20261207.json.gz",
+      "reviewSummary": "Current board/dashboard declare one coherent ten-program public listing/detail graph. Seven anonymous public service methods match November 18. The corporate-advertised public inventory can qualify only after both full description snapshots, all native/corporate closing program measurements, and an independent final census. Only the separately reviewed exact role-owned PDF is eligible for text-only extraction. Company-wide inventory and lifecycle cleanup remain unqualified.",
+      "publicMethodSHA256": {
+        "getUnauthenticatedAccessToken": "d50db8d34d43d41eca8fc2f1403cec1661391d41d6dde960d7d1baec9be7f857",
+        "constructor": "78de35921c7af630f8dc9747604a81aae55a59093f3da08cb3d443707d6590b7",
+        "getUnAuthenticatedAccessToken": "75b78c537edf926ce6a024e37ccd9b587641b2c1698b5fb3dac6619c513142d0",
+        "getOrgDetailsFromAccountName": "2eabbd126aef739fe1af6db62fc05020588d5ce94cb0dec69ae60b7ee5393345",
+        "getPublicOrgInfo": "88a43f4ea0562dfca564e02d2d62a4be3ebfa20780fc796ab1eafa0aeab46702",
+        "getPublicJobRefsForOrgFiltered": "267cee1b3efaff2cfe9608daa28b0aab45de03ea4a5d6f38537675b253e9fd2d",
+        "getJobInfo": "7447d65681bd9761abc3ecf959449333f5dfb77116d643a0bf715612db9d0fcb"
+      },
+      "scriptURLs": [
+        "https://monocept.turbohire.co/runtime-main.a5ddf9841a8ea0a1e1ea.js",
+        "https://monocept.turbohire.co/18.17957bcb7ea37a2bea50.chunk.js",
+        "https://monocept.turbohire.co/30.fc6035bdd37d6d06c3c3.chunk.js",
+        "https://monocept.turbohire.co/main.e17cc3cefa750c25ca13.chunk.js"
+      ],
+      "clientURLs": [
+        "https://monocept.turbohire.co/runtime-main.a5ddf9841a8ea0a1e1ea.js",
+        "https://monocept.turbohire.co/18.17957bcb7ea37a2bea50.chunk.js",
+        "https://monocept.turbohire.co/30.fc6035bdd37d6d06c3c3.chunk.js",
+        "https://monocept.turbohire.co/main.e17cc3cefa750c25ca13.chunk.js",
+        "https://monocept.turbohire.co/17.4a561071ce7e033488ff.chunk.js",
+        "https://monocept.turbohire.co/14.b331378fe4c025a9f0f9.chunk.js",
+        "https://monocept.turbohire.co/25.d9816dfc989db986c0ce.chunk.js",
+        "https://monocept.turbohire.co/38.39986f92f0e546a2f159.chunk.js",
+        "https://monocept.turbohire.co/40.434373a7c2768ed2bc15.chunk.js",
+        "https://monocept.turbohire.co/63.16d939e0b28304129564.chunk.js"
+      ],
+      "companyScopeUnqualified": true,
+      "configuredInventoryClosingRequired": true,
+      "reviewedDocumentDescriptions": true
     }
-  ]
+  ],
+  "corporateClientSHA256": {
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.4a59b553.e79d351a89055b2c.js": "dea95756fd5aad8eacf38a1638e43cb560a0086a2fe8a6039845079ee8c7e41e",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.db80639074bc0296.js": "0e1e5e2caf9990969a70b433524e579a793b5dd41ee9af05866b30760afe2c63",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.58f76f2901951073.js": "9e21768e457bf6912c256e1051dfb523d136ffa9d2cc473cf1f68f748a6448cd",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.85e7a563db924808.js": "4566b8fd7581e5b452292ec5de04bfb7c9581bbed70e957b7451b32615a82db9",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.5959ac50b3c857f1.js": "188fda5fe1c48401a0e1a9da355668fe960781435153380a08604dfe73f399da",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.65add74e46fe5245.js": "b7e97fd075138494c3b1dd2d042317b5f32dbd68d6a444bb195b90a11aff64f1",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.b5e97e1d827dc6f5.js": "f33ab53eb479d3c3589d8603c76e078e25d82d4bd6f6b092bb10c78bb0095ceb",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.e8e7e6855b442808.js": "3aba51bd181a572879d668d7d1d70350f41996f9e0223d9dce7f336a7ad3b84a",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.784a87c496b0fd87.js": "658678fd663aedffa303316879d51abc0c48b898c23d58ab89a314d7566065ef",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.2f8fd4260fe41f39.js": "a22a3f980cc09fecf2b8e4f25889a2c9bd08af360ca37df1d469a33692d05bc7",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.13e502f5aa1edae9.js": "83900d97c73cfbbfc6dffbf4a5b3022d92faf07cef8bddb3a5a99c76bfd19c22",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.61d0cf372c33aec0.js": "2837995fa343e17d8ec3f769dd49146291ac87585cc11afda72446551cd4db8b",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.c42549641b7d4501.js": "607722432d4ddeba975fd45aad48dd4ac68c28c8b8511f25b64f3a5c1e86fc06",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.496d56dd8c063ec0.js": "61f96d33eb412c13b56791c76ead48cfee4777b780be49e0c13d10ac2774dd3b",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.8b2c377ac948c600.js": "9a4df88246bec5a51940f847fa0d7e27e8477b8062ccf0c497cfb4593d914822",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.b91629092293ff84.js": "30f8b1970bf55f44925b94e2d65ec48b65d1fc5484493fc9b19d94ebb68d0c57",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.36b8fb49256177c8.js": "8b7d0de9f3df9103d70ed000c17b348240623ac4e4053d56fa0d5cfd8d74d79d",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.35f987408297e18f.js": "6de10e0275dc6d6d863bf43862a6b321712c04af5c2821ba0091821a036f817f",
+    "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.da65750e208bbbea.js": "8b05cc56488e3eeb3b7a3762b03659d7c955bcc08851c9ab87da99bbee6d0c36"
+  },
+  "corporateClientVersions": [
+    {
+      "reviewedAt": "2026-12-07",
+      "sourceCapture": "scraper/monocept/test-inputs/current-completion-20261207.json.gz",
+      "scripts": [
+        "https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.4a59b553.e79d351a89055b2c.js",
+        "https://d3e54v103j8qbb.cloudfront.net/js/jquery-3.5.1.min.dc5e7f18c8.js",
+        "https://www.google.com/recaptcha/api.js",
+        "https://www.monocept.com/haqt6iy0yx2eNjk2YTJlMzVlN2UzNjUxYmMxMjIwZmM1/gOULrzwRa2OQ9OvVgqwWzM9Qr2c"
+      ],
+      "clientURLs": [
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.4a59b553.e79d351a89055b2c.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.db80639074bc0296.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.58f76f2901951073.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.85e7a563db924808.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.5959ac50b3c857f1.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.65add74e46fe5245.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.b5e97e1d827dc6f5.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.e8e7e6855b442808.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.784a87c496b0fd87.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.2f8fd4260fe41f39.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.13e502f5aa1edae9.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.61d0cf372c33aec0.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.c42549641b7d4501.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.496d56dd8c063ec0.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.8b2c377ac948c600.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.b91629092293ff84.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.36b8fb49256177c8.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.35f987408297e18f.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.achunk.da65750e208bbbea.js"
+      ],
+      "reviewSummary": "The current Webflow bootstrap declares eighteen dependency chunks, including the complete site interaction configuration. Original entities were statically parsed and reviewed, never executed. The site configuration contains only the Webflow interaction initializer; there is no independent hiring feed or careers destination in these programs. Generic editor and Lottie loaders remain outside recruitment collection. Unchanged third-party declarations, employer identity, inline programs, CSS, visible native delegation and frame checks remain required.",
+      "declaredScripts": [
+        "https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js",
+        "https://cdn.prod.website-files.com/696a2e35e7e3651bc1220fc5/js/webflow.4a59b553.e79d351a89055b2c.js",
+        "https://d3e54v103j8qbb.cloudfront.net/js/jquery-3.5.1.min.dc5e7f18c8.js?site=696a2e35e7e3651bc1220fc5",
+        "https://www.google.com/recaptcha/api.js",
+        "https://www.monocept.com/haqt6iy0yx2eNjk2YTJlMzVlN2UzNjUxYmMxMjIwZmM1/gOULrzwRa2OQ9OvVgqwWzM9Qr2c"
+      ]
+    }
+  ],
+  "descriptionDocuments": {
+    "https://hiringsolutions.blob.core.windows.net/resumebank/623c5b06-410f-4ed3-b06b-b5579c01a152/JobDescription/KeyAccountsManager-NewClientAcquisition.pdf": {
+      "jobId": "623c5b06-410f-4ed3-b06b-b5579c01a152",
+      "bodySHA256": "d961953bc229a55e51f14b71c575432aea8cbc483a9511a7b3ba9bff8e5d019f",
+      "bodyBytes": 870821,
+      "textSHA256": "964c96ccd55238ebebbee8fd17622ee4e180664ecac036ce2649ceea39078ca7",
+      "pages": 2,
+      "roleLocation": "Mumbai / Delhi NCR",
+      "countries": [
+        "India"
+      ],
+      "nativeAddresses": [
+        "Gurgaon, Haryana, India"
+      ],
+      "geographyReferences": [
+        {
+          "url": "https://mumbaicity.gov.in/en/about-district/",
+          "reviewedAt": "2026-12-07",
+          "fact": "Mumbai is in Maharashtra, India."
+        },
+        {
+          "url": "https://ncrpb.nic.in/ncrconstituent.html",
+          "supportingURL": "https://ncrpb.nic.in/rationale.html",
+          "reviewedAt": "2026-12-07",
+          "fact": "The National Capital Region is in India and includes Gurugram, Haryana; Gurgaon is the former name represented by the original native address."
+        }
+      ],
+      "reviewSummary": "Both original pages were rendered and visually inspected. Full selectable text includes additional responsibilities, qualifications, skills and benefits. The exact role section supplies Mumbai / Delhi NCR; the New York company-office paragraph is not a role workplace. Gurgaon in the native DTO belongs to the Delhi NCR region. Text-only pinned pdfjs extraction is required; there is no OCR/model fallback."
+    }
+  }
 }

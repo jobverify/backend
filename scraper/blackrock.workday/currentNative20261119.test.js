@@ -12,6 +12,18 @@ const listings=()=>parseCurrentIndex(body(fixture.indexURL))
 const india=()=>listings().find(r=>r.sourceUrl.includes('/gurgaon/'))
 const mutate=(html,change)=>html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/,(_,a,s,b)=>{const m=JSON.parse(s);change(m);return a+JSON.stringify(m)+b})
 const response=(url,html=body(url),status=200)=>{const r=new Response(html,{status,headers:pages.get(url).headers});Object.defineProperty(r,'url',{value:url});return r}
+const current=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-20261206.json.gz',import.meta.url))))
+const currentBody=url=>Buffer.from(current.responses.find(p=>p.url===url).rawBodyBase64,'base64').toString()
+const currentReplay=(change=()=>{})=>{
+ const queues=new Map(),calls=new Map()
+ for(const p of current.responses){if(!queues.has(p.url))queues.set(p.url,[]);queues.get(p.url).push(p)}
+ return{now:current.capturedAt,requestIntervalMs:0,fetchImpl:async url=>{
+  const packet=queues.get(url)?.shift();assert.ok(packet,'Missing current original receipt '+url)
+  const n=(calls.get(url)??0)+1;calls.set(url,n)
+  const p={...packet,body:Buffer.from(packet.rawBodyBase64,'base64').toString()};change(p,n)
+  return Object.defineProperty(new Response(p.body,{status:p.status,headers:p.headers}),'url',{value:p.finalUrl})
+ }}
+}
 test('BlackRock native first page retains ten own identities and three typed India vacancies',()=>{
  const rows=listings();assert.equal(rows.length,10)
  const facts=rows.map(r=>parseCurrentRole(body(r.sourceUrl),r,fixture.observedAt))
@@ -27,14 +39,15 @@ test('BlackRock basic current identities survive missing descriptions only as ex
  const row=india(),fact=parseCurrentRole(mutate(body(row.sourceUrl),m=>{m.description=''}),row,fixture.observedAt)
  assert.equal(fact.country,'India');assert.equal(fact.sourceDetailComplete,false);assert.equal(fact.sourceDescription,null)
 })
-test('BlackRock original GET replay succeeds under current publication policy with company cleanup held',async()=>{
- const jobs=await runCurrentNative({now:fixture.observedAt,requestIntervalMs:0,fetchImpl:async url=>response(url)})
- assert.equal(jobs.length,3);assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
- assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal,null)
+test('BlackRock current declared India GET replay covers all39 roles and qualifies the reconciled public inventory',async()=>{
+ const jobs=await runCurrentNative(currentReplay())
+ assert.equal(jobs.length,39);assert.equal(readInventoryEvidence(jobs).listingComplete,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
+ assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal,39)
  assert.equal(assessSoftFailureAcquisition({source:'blackrock',companyName:'BlackRock',adapter:'script',countryFilter:'India'},jobs).runnerOutcome.success,true)
 })
 test('BlackRock changed closing role and closing HTTP503 cannot report a stable publication',async()=>{
- for(const status of [200,503]){const calls=new Map();await assert.rejects(runCurrentNative({now:fixture.observedAt,requestIntervalMs:0,fetchImpl:async url=>{const n=(calls.get(url)??0)+1;calls.set(url,n);return url===india().sourceUrl&&n===2?response(url,body(url).replaceAll('About this Role','Changed criteria'),status):response(url)}}))}
+ const role=current.audit.listings[0].sourceUrl
+ for(const status of [200,503])await assert.rejects(runCurrentNative(currentReplay((p,n)=>{if(p.url===role&&n===2){p.status=status;p.body=mutate(p.body,m=>{m.description+='<p>Changed closing criteria</p>'})}})),/closing|503/i)
 })
 test('BlackRock preserves opaque caller cancellation before and during original headers',async()=>{
  const c=new AbortController(),reason={source:'blackrock'};c.abort(reason)
@@ -50,7 +63,8 @@ test('BlackRock authored custom start/end facets retain date ambiguity without r
 test('BlackRock clearly past custom end facets hold the affected native role',async()=>{
  const row=india(),expired=body(row.sourceUrl).replaceAll('Posting_End_Date-31-12-2026','Posting_End_Date-01-01-2020')
  assert.throws(()=>parseCurrentRole(expired,row,fixture.observedAt))
- const jobs=await runCurrentNative({now:fixture.observedAt,requestIntervalMs:0,fetchImpl:async url=>response(url,url===row.sourceUrl?expired:body(url))})
- assert.equal(jobs.length,2);assert.ok(jobs.every(j=>j.requisitionId!=='R267053'))
+ const currentRow=current.audit.listings.find(r=>/Posting_End_Date-\d{2}-\d{2}-\d{4}/.test(currentBody(r.sourceUrl)));assert.ok(currentRow)
+ const jobs=await runCurrentNative(currentReplay(p=>{if(p.url===currentRow.sourceUrl)p.body=p.body.replaceAll(/Posting_End_Date-\d{2}-\d{2}-\d{4}/g,'Posting_End_Date-01-01-2020')}))
+ assert.equal(jobs.length,38);assert.ok(jobs.every(j=>j.sourceUrl!==currentRow.sourceUrl));assert.equal(readInventoryEvidence(jobs).listingComplete,false)
  assert.equal(jobs.nativeCollectionEvidence.heldNativeRows.length,1)
 })

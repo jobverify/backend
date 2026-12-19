@@ -4,6 +4,7 @@ import {normalizeInvocation} from './currentInvocations20261121.js'
 import {need,one,all} from './currentFacts20261120.js'
 import {carrier} from './currentConstraints20261121.js'
 import {qualifyCurrentTemplateConsumer} from './currentTemplateConsumer20261127.js'
+import {browserContextNodes} from './currentExecutionContext20261219.js'
 
 const functions=new Set(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'])
 const children=node=>Object.entries(node??{}).filter(([name])=>!['start','end','raw','loc','range'].includes(name)).flatMap(([,value])=>(Array.isArray(value)?value:[value]).filter(value=>value&&typeof value==='object'&&typeof value.type==='string'))
@@ -19,7 +20,7 @@ const unknown=Symbol('unqualified'),emptyArray=Symbol('empty-array'),textValue=S
 // qualifies the successful default construction path and preserves the separate
 // inactive input/click handlers as original source, without activating them.
 export function qualifyCurrentConsumer(page,at,listingURL,proxyURL){
- const scripts=all(page.d.root,node=>node.tag==='script'&&!node.attrs.src&&scriptKind(node)&&!node.inactive&&!node.inert)
+ const scripts=browserContextNodes(page.d.root).filter(node=>node.tag==='script'&&!node.attrs.src&&scriptKind(node))
  const programs=nativePrograms(scripts.map(node=>({...node,originalNode:node,attrs:scriptKind(node)==='module'?{...node.attrs,type:'module'}:node.attrs})))
  const candidates=programs.filter(p=>p.nodes.some(node=>node.type==='Literal'&&node.value===proxyURL))
  const p=one(candidates,'actual own inline public-proxy programme');carrier(page,p.script.originalNode,at,{allowed:[listingURL]})

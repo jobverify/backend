@@ -1,5 +1,6 @@
 ﻿import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentAereo } from './currentAuthority20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -309,7 +310,9 @@ const defaultFetchPage = async (url) => {
 export const createAaravUnmannedSystemsScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    if (!options.fetchPage) return runCurrentAereo({ now, ...options })
+    const { fetchPage = defaultFetchPage } = options
     const aboutPage = await fetchPage(ABOUT_URL)
     if (aboutPage.status !== 200 || !hasOfficialAboutSignal(aboutPage.html)) {
       throw new Error('Aarav Unmanned Systems verified about page no longer matches the trusted Aereo rebrand surface')
@@ -334,7 +337,7 @@ export const createAaravUnmannedSystemsScraper = ({
   },
 })
 
-export const run = async (options = {}) => createAaravUnmannedSystemsScraper(options).run()
+export const run = async (options = {}) => createAaravUnmannedSystemsScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

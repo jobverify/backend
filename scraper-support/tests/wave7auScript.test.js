@@ -414,25 +414,17 @@ test('Amtex Systems run verifies the live detail-link shell and filters out the 
   assert.deepEqual(jobs, [])
 })
 
-test('Nucsoft run returns normalized openings from the verified first-party careers cards', async () => {
-  const nucsoft = await loadModule('../../scraper/nucsoft/script.js')
-
-  assert.equal(nucsoft.hasOfficialCareersSignal(nucsoftCareersHtml), true)
-  assert.equal(nucsoft.extractVisibleJobCards(nucsoftCareersHtml).length, 2)
-
-  const jobs = await nucsoft.createNucsoftScraper({
-    now: () => FIXED_SCRAPED_AT,
-  }).run({
-    fetchText: async (url) => {
-      assert.equal(url, nucsoft.CAREERS_URL)
-      return nucsoftCareersHtml
-    },
-  })
-
-  assert.equal(jobs.length, 2)
-  assert.equal(jobs[0].title, 'DBA/SQL Developer')
-  assert.equal(jobs[0].location, 'India')
-  assert.equal(jobs[0].applyUrl, 'https://nucsoft.com/openings?job=DBA%2FSQL%20Developer')
-  assert.equal(jobs[1].title, 'Flutter Developer')
-  assert.equal(jobs[1].location, 'India')
+test('Nucsoft reads all current cards and holds unspecified countries after full native hydration',async()=>{
+ const nucsoft=await loadModule('../../scraper/nucsoft/script.js')
+ const {readFileSync}=await import('node:fs'),{gunzipSync}=await import('node:zlib')
+ const current=JSON.parse(gunzipSync(readFileSync(new URL('../../scraper/nucsoft/fixtures/current-contract-20261206.json.gz',import.meta.url))))
+ assert.equal(nucsoft.hasOfficialCareersSignal(nucsoftCareersHtml),false)
+ assert.equal(nucsoft.extractVisibleJobCards(current.careers).length,6)
+ await assert.rejects(nucsoft.createNucsoftScraper({now:()=>FIXED_SCRAPED_AT}).run({requestIntervalMs:0,fetchText:async url=>{
+  assert.ok([nucsoft.CAREERS_URL,nucsoft.OPENINGS_URL].includes(url));return url===nucsoft.CAREERS_URL?current.careers:current.openings
+ }}),error=>{
+  assert.equal(error.code,'CURRENT_NATIVE_SCOPE_UNRESOLVED');assert.equal(error.nativeCollectionEvidence.records.length,6)
+  assert.ok(error.nativeCollectionEvidence.records.every(row=>row.country===null&&row.location===null))
+  assert.equal(error.nativeCollectionEvidence.incompleteDescriptionCount,1);return true
+ })
 })

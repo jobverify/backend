@@ -12,16 +12,17 @@ export const FACTSPAN_CATALOG = {
   companyCareerPage: 'https://www.factspan.com/current-opening-jobs/',
   parentCareersPageUrl: 'https://www.factspan.com/careers/',
   companyDomain: 'factspan.com',
-  atsPlatform: 'first-party-current-openings-page-without-public-openings-list',
+  atsPlatform: 'first-party-declared-oorwin-public-careers',
   countryFilter: 'India',
-  paginationStrategy: 'single-first-party-current-openings-sentinel',
-  extractionStrategy: 'current-openings-page-detection+no-public-openings-list+fail-closed-sentinel',
+  paginationStrategy: 'declared-unfiltered-15-row-public-pages+closing-census',
+  extractionStrategy: 'active-corporate-frame+pinned-public-client-contract+native-employer-country-and-full-details',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
-  verifiedPublicJobCount: 0,
+  verifiedOn: '2026-12-06',
+  verifiedPublicJobCount: 8,
+  verifiedIndiaJobCount: 8,
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://www.factspan.com/current-opening-jobs/ was Factspan\'s current-openings destination linked from the first-party careers page, that it exposed the "Current Openings" heading and contact@factspan.com, and that the public page shell does not publish a trustworthy machine-readable openings list or attributable public job cards. This exact-name local provider therefore fails closed until Factspan exposes a real first-party inventory.',
+    'Current corporate careers pages declare the Factspan Oorwin frame. Its reviewed public controller exposes an unfiltered, paginated inventory for FACTSPAN ANALYTICS PRIVATE LIMITED. The captured inventory contains eight explicit India roles, each with full native description and matching posting date; the closing census matches. Missing expiry is left unknown. Changed scope, employer, country, criteria, controller, or pagination evidence remains a hold.',
   modulePath: path.resolve(currentDir, 'script.js'),
 }
 

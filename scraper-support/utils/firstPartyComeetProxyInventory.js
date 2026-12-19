@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { disposeResponseReader } from '../shared/responseBodyDisposal.js'
+import { disposeResponseBody, disposeResponseReader } from '../shared/responseBodyDisposal.js'
 import { readNativeDocument, decodeNativeEntities } from './activeNativeHtml.js'
 import { readVisibleNativeDocument } from './visibleNativeHtml.js'
 import { attachInventoryEvidence } from './inventoryEvidence.js'
@@ -33,6 +33,11 @@ function qualifiedDocument(html, config, documentURL) {
   try { baseURL = new URL(bases.length ? bases[0].attrs.href : documentURL, documentURL) }
   catch { need(false, 'unqualified corporate/primary document base URL') }
   need(baseURL.origin === config.origin && !baseURL.username && !baseURL.password, 'unqualified corporate/primary document base URL')
+  if (config.qualifyExecutableDeclarations !== undefined) {
+    const qualified = config.qualifyExecutableDeclarations(html, documentURL)
+    if (qualified && typeof qualified.then === 'function') Promise.resolve(qualified).catch(() => {})
+    need(qualified === true, 'current source executable declarations/programme changed')
+  }
   return { document, nodes, baseURL }
 }
 function primaryDocument(html, config, documentURL) {
@@ -125,7 +130,7 @@ const foreignCityStates = [
   ['AU', 'sydney', 'new south wales|nsw'], ['SG', 'singapore', 'singapore'], ['JP', 'tokyo', 'tokyo|13'],
   ['CA', 'toronto', 'ontario|on'], ['CA', 'vancouver', 'british columbia|bc'],
 ]
-function geography(value, label) {
+function geography(value, label, config) {
   keys(value, ['name', 'country', 'city', 'state', 'postal_code', 'street_name', 'arrival_instructions', 'street_number', 'timezone', 'location_uid', 'is_remote'], 'native location')
   for (const key of ['name', 'country', 'city', 'state', 'postal_code', 'street_name', 'arrival_instructions', 'timezone', 'location_uid']) {
     need(value[key] == null || typeof value[key] === 'string', 'native location field malformed')
@@ -135,7 +140,13 @@ function geography(value, label) {
   if (value.country == null || value.country === '') return null
   const code = value.country
   need(countryCode(code), 'native country code is invalid or unqualified')
-  need(norm(value.name) === norm(regions.of(code)), 'native country/location geography contradicts the explicit country')
+  const labelQualified = config.qualifyLocationLabel === undefined
+    ? norm(value.name) === norm(regions.of(code))
+    : config.qualifyLocationLabel(Object.freeze({ ...value }), code)
+  // This synchronous qualification contract never awaits external work.
+  // Own a rejected Promise without treating it as affirmative authority.
+  if (labelQualified && typeof labelQualified.then === 'function') Promise.resolve(labelQualified).catch(() => {})
+  need(labelQualified === true, 'native country/location geography contradicts the explicit country')
   const city = norm(value.city), rawState = norm(value.state), subdivision = /^([a-z]{2})-(.+)$/.exec(rawState)
   let state = rawState
   if (subdivision && countryCode(subdivision[1].toUpperCase())) {
@@ -182,7 +193,7 @@ function detail(value, post, config) {
   need(url.origin === 'https://www.comeet.com' && !url.username && !url.password && !url.search && !url.hash
     && parts.length === 5 && parts[0] === 'jobs' && parts[1] === config.nativeSlug && parts[2] === config.nativeCompanyUid
     && /^[a-z\d-]+$/i.test(parts[3]) && parts[4] === post.uid, 'native position UID/company/account URL identity mismatch')
-  const country = geography(value.location, post.location), contentLengths = substantiveSections(value.details, config.companyName)
+  const country = geography(value.location, post.location, config), contentLengths = substantiveSections(value.details, config.companyName)
   return { uid: post.uid, country, listing: post, fields: value, contentLengths }
 }
 
@@ -197,56 +208,94 @@ export const createFirstPartyComeetProxyScraper = sourceConfig => ({
     need(clientURL.origin === config.origin && clientURL.pathname.startsWith('/build/assets/') && clientURL.pathname.endsWith('.js')
       && !clientURL.username && !clientURL.password && !clientURL.search && !clientURL.hash, 'qualified primary client URL required')
     need(Number.isSafeInteger(maxJobs) && maxJobs >= 0 && Number.isSafeInteger(maxNativeRecords) && maxNativeRecords >= 1 && maxNativeRecords <= 1000, 'invalid native output/inventory bounds')
-    const checkedAt = typeof now === 'function' ? now() : now
+    const sourceTimeoutMs = config.sourceTimeoutMs === undefined ? 180000 : config.sourceTimeoutMs
+    need(Number.isSafeInteger(sourceTimeoutMs) && sourceTimeoutMs >= 180000 && sourceTimeoutMs <= 360000,
+      'invalid native source deadline: expected a safe integer from180000 through360000 milliseconds')
+    need(config.qualifyLocationLabel === undefined || typeof config.qualifyLocationLabel === 'function',
+      'invalid native source location label qualifier')
+    need(config.qualifyExecutableDeclarations === undefined || typeof config.qualifyExecutableDeclarations === 'function',
+      'invalid native source executable declaration qualifier')
+    const deadline = performance.now() + sourceTimeoutMs, expired = new AbortController()
+    const signal = AbortSignal.any([...(callerSignal ? [callerSignal] : []), AbortSignal.timeout(sourceTimeoutMs), expired.signal])
+    function check(activeSignal = signal) {
+      callerSignal?.throwIfAborted()
+      if (performance.now() >= deadline && !expired.signal.aborted) expired.abort(new DOMException('First-party Comeet proxy: native source deadline exceeded', 'TimeoutError'))
+      signal.throwIfAborted(); activeSignal.throwIfAborted()
+    }
+    function checked(start) {
+      check()
+      try { const value = start(); check(); return value } catch (error) { check(); throw error }
+    }
+    async function owned(start, activeSignal, lateValue) {
+      let pending, listener
+      try { check(activeSignal); pending = Promise.resolve(start()) } catch (error) { check(activeSignal); throw error }
+      const guarded = pending.then(value => {
+        try { check(activeSignal) } catch (error) { lateValue?.(value); throw error }
+        return value
+      }, error => { check(activeSignal); throw error })
+      guarded.catch(() => {})
+      const interrupted = new Promise((_, reject) => {
+        listener = () => { try { check(activeSignal) } catch (error) { reject(error) } }
+        activeSignal.addEventListener('abort', listener, { once: true }); if (activeSignal.aborted) listener()
+      })
+      try { const value = await Promise.race([guarded, interrupted]); check(activeSignal); return value }
+      catch (error) { check(activeSignal); throw error }
+      finally { activeSignal.removeEventListener('abort', listener) }
+    }
+    const checkedAt = checked(() => typeof now === 'function' ? now() : now)
     need(typeof checkedAt === 'string' && Number.isFinite(Date.parse(checkedAt)), 'invalid source check time')
-    const signal = AbortSignal.any([...(callerSignal ? [callerSignal] : []), AbortSignal.timeout(180000)])
     const api = config.origin + '/api/v1/comeet/'
     let requests = 0, totalBytes = 0
     async function get(url, kind = 'html') {
-      signal.throwIfAborted(); need(++requests <= 5000, 'native request bound exceeded')
-      const response = await fetch(url, { method: 'GET', redirect: 'error', credentials: 'omit',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]), headers: {
+      check(); need(++requests <= 5000, 'native request bound exceeded')
+      const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(20000)])
+      const response = await owned(() => fetch(url, { method: 'GET', redirect: 'error', credentials: 'omit',
+        signal: requestSignal, headers: {
           Accept: kind === 'json' ? 'application/json' : kind === 'js' ? 'application/javascript,text/javascript' : 'text/html',
           'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)',
-        } })
-      need(response.status === 200, 'HTTP unavailable: ' + response.status)
-      need(response.url === url, 'native HTTP redirect identity changed')
-      const mime = response.headers.get('content-type') || ''
-      need((kind === 'json' ? /^application\/json\b/i : kind === 'js' ? /^(?:application|text)\/(?:javascript|x-javascript)\b/i : /^text\/html\b/i).test(mime), 'native response MIME contract changed')
-      const reader = response.body?.getReader(), chunks = []; let bytes = 0
-      need(reader, 'native response body missing')
+        } }), requestSignal, late => { disposeResponseBody(late, { bestEffort: true }).catch(() => {}) })
+      let reader
+      try {
+        try { need(response.status === 200, 'HTTP unavailable: ' + response.status) }
+        catch (error) { error.status = response.status; throw error }
+        need(response.url === url, 'native HTTP redirect identity changed')
+        const mime = response.headers.get('content-type') || ''
+        need((kind === 'json' ? /^application\/json\b/i : kind === 'js' ? /^(?:application|text)\/(?:javascript|x-javascript)\b/i : /^text\/html\b/i).test(mime), 'native response MIME contract changed')
+        reader = response.body?.getReader(); need(reader, 'native response body missing')
+      } catch (error) { await disposeResponseBody(response, { bestEffort: true }).catch(() => {}); callerSignal?.throwIfAborted(); throw error }
+      const chunks = []; let bytes = 0
       try {
         for (;;) {
-          signal.throwIfAborted()
-          const { value, done } = await reader.read(); if (done) break
+          check(requestSignal)
+          const { value, done } = await owned(() => reader.read(), requestSignal); if (done) break
           bytes += value.byteLength; totalBytes += value.byteLength
           need(bytes <= 3 * 1024 * 1024 && totalBytes <= 32 * 1024 * 1024, 'native response byte bound exceeded')
           chunks.push(value)
         }
-      } catch (error) { await disposeResponseReader(reader, { signal, bestEffort: true }); throw error }
-      finally { reader.releaseLock() }
-      signal.throwIfAborted(); need(bytes > 0, 'native response body empty')
+      } catch (error) { await disposeResponseReader(reader, { bestEffort: true }).catch(() => {}); callerSignal?.throwIfAborted(); throw error }
+      finally { try { reader.releaseLock() } catch { /* Pending noncooperative reads remain cancellation-owned. */ } }
+      check(requestSignal); need(bytes > 0, 'native response body empty')
       const body = Buffer.concat(chunks)
       if (kind === 'js') return body
       if (kind !== 'json') return body.toString('utf8')
-      try { return JSON.parse(body.toString('utf8')) } catch { need(false, 'native JSON response cannot be parsed') }
+      return checked(() => { try { return JSON.parse(body.toString('utf8')) } catch { need(false, 'native JSON response cannot be parsed') } })
     }
     async function snapshot() {
-      corporate(await get(config.careersURL), config)
-      listingPage(await get(config.listingURL), config)
+      const home = await get(config.careersURL); checked(() => corporate(home, config))
+      const page = await get(config.listingURL); checked(() => listingPage(page, config))
       const client = await get(config.primaryClientURL, 'js')
       need(createHash('sha256').update(client).digest('hex') === config.primaryClientSHA256, 'current primary client/data consumer contract changed')
       const groups = await get(api + 'positions', 'json'), facets = {}
       for (const kind of ['departments', 'locations', 'types']) facets[kind] = await get(api + kind, 'json')
-      const inventory = listing(groups, facets, maxNativeRecords), records = [], officeCountries = new Map()
+      const inventory = checked(() => listing(groups, facets, maxNativeRecords)), records = [], officeCountries = new Map()
       for (const post of inventory.rows) {
-        const record = detail(await get(api + 'positions/' + post.uid, 'json'), post, config)
+        const value = await get(api + 'positions/' + post.uid, 'json'), record = checked(() => detail(value, post, config))
         const office = record.fields.location.location_uid
         if (office && record.country) {
           need(!officeCountries.has(office) || officeCountries.get(office) === record.country, 'native location UID has conflicting country geography')
           officeCountries.set(office, record.country)
         }
-        rolePage(await get(config.listingURL + '/' + post.uid), config, post.uid)
+        const html = await get(config.listingURL + '/' + post.uid); checked(() => rolePage(html, config, post.uid))
         records.push(record)
       }
       return { departments: inventory.departments, facets: inventory.facets, records }
@@ -267,7 +316,7 @@ export const createFirstPartyComeetProxyScraper = sourceConfig => ({
         sourcePostingStatusEvidence: 'current-public-primary-grouped-list-member+matching-primary-detail-API-UID+matching-current-public-role-component',
         applicationAccessVerified: false, applicationSubmitted: false, scrapedAt: checkedAt }
     })
-    signal.throwIfAborted()
+    check()
     Object.defineProperty(jobs, PROOF, { value: { source: config.source,
       binding: { officialURL: config.careersURL, currentListingURL: config.listingURL, nativeCompanyUid: config.nativeCompanyUid,
         nativeSlug: config.nativeSlug, currentPrimaryClientURL: config.primaryClientURL, currentPrimaryClientSHA256: config.primaryClientSHA256 },
@@ -276,8 +325,9 @@ export const createFirstPartyComeetProxyScraper = sourceConfig => ({
         unresolvedCountryPostings: initial.records.filter(record => !record.country).map(record => record.uid),
         selectedIndiaPostings: india.length, originalPublicationAndRevisionProvided: false, explicitNativeStatusFieldsProvided: false,
         snapshots: 2 } } })
-    return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: config.listingURL, firstParty: true, listingComplete: false,
+    const result = attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: config.listingURL, firstParty: true, listingComplete: false,
       pagesFetched: 2, reportedTotal: null, indiaFacetCount: null, verifiedAt: checkedAt,
       reason: 'current-corporate-linked-primary-client-grouped-inventory-facets-all-API-details-public-role-components-and-closing-reconciled;original-publication-revision-and-native-status-fields-not-exposed;whole-company-scope-unverified' })
+    check(); return result
   },
 })

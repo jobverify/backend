@@ -1,4 +1,4 @@
-import {CAREERS,IMTF_ACCOUNT,parseListing,parseRoleHTML,parseNativeMarkdown,corporateAlignment,roleCode,sha} from './parser.js'
+import {HOME,CAREERS,IMTF_ACCOUNT,parseListing,parseRoleHTML,parseNativeMarkdown,corporateAlignment,roleCode,sha} from './parser.js'
 import {BOARD_INDEX,advertisedIndex,declaredCount,inventory,signature,detailCountry,ownCountries} from './currentBoard.js'
 
 const requireShape=(ok,message)=>{if(!ok)throw Object.assign(Error(message),{code:'IMTF_NATIVE_OBSERVATION_SHAPE'})}
@@ -6,8 +6,9 @@ const ownURL=code=>'https://apply.workable.com/api/v2/accounts/imtf/jobs/'+code
 const identityKey=identity=>JSON.stringify([identity.canonicalURL,identity.markdownURL,identity.nativePublicURLShortcode,identity.nativeNumericJobId,identity.nativeAccountId,identity.nativeRoleTitle])
 const corporateKey=rows=>JSON.stringify(rows.map(({shortcode,url,title,workplaceRaw,locationRaw,departmentRaw,employmentRaw})=>({shortcode,url,title,workplaceRaw,locationRaw,departmentRaw,employmentRaw})))
 
-// This contract retains independently corroborated native observations. It does
-// not complete the corporate inventory or qualify records for publication.
+// The declared native board owns current role membership and full criteria.
+// Corporate summary differences stay in the audit; native identity, placement,
+// full Markdown/JSON criteria and closing membership must independently agree.
 // All IO shares the primary collector's admission, timeout and cancellation.
 export async function collectNativeObservations({read,openingRead,check,r,anchor,listing,home,isRoleUnavailable}){
  requireShape(anchor.nativeAccountId===IMTF_ACCOUNT,'Native observation anchor account mismatch')
@@ -57,12 +58,26 @@ export async function collectNativeObservations({read,openingRead,check,r,anchor
   Object.assign(observation,{closingConsistent:true,closingRoleHTMLSHA256:sha(closingHTML),closingNativeFullMarkdownSHA256:sha(closingMarkdown),closingNativeOwnJSONSHA256:sha(closingRawOwn)})
   check()
  }
+ for(const reference of r.unavailableCorporateReferences){
+  let unavailable=false
+  try{await read(reference.url,'html',{fresh:true})}
+  catch(error){if(!isRoleUnavailable(error,reference.listing))throw error;unavailable=true}
+  requireShape(unavailable,'Previously unavailable corporate role returned during collection')
+  reference.closingUnavailableVerified=true
+ }
  const closingCount=declaredCount(await read(llms,'markdown',{fresh:true}))
  const closing=inventory(await read(BOARD_INDEX,'markdown',{fresh:true}),closingCount)
  requireShape(signature(opening)===signature(closing),'Native inventory changed during collection')
- const closingListing=parseListing(home,await read(CAREERS,'html',{fresh:true}))
+ const closingHome=await read(HOME,'html',{fresh:true})
+ const closingListing=parseListing(closingHome,await read(CAREERS,'html',{fresh:true}))
  requireShape(closingListing.provenance&&!closingListing.failures.length&&corporateKey(listing.candidates)===corporateKey(closingListing.candidates),'Corporate inventory changed during observation collection')
  check()
- Object.assign(r.nativeObservationInventory,{closing,closingConsistent:true,closingCorporateConsistent:true})
- Object.assign(r,{source:'imtf',recordKind:'vacancy-rows',observedRecordCount:r.nativeObservations.length,observedVacancyCount:r.nativeObservations.length,companyGlobalTotal:null,companyIndiaTotal:null})
+ Object.assign(r.nativeObservationInventory,{closing,closingConsistent:true,closingCorporateConsistent:true,closingCorporateHomeSHA256:sha(closingHome),openingCorporateHomeSHA256:sha(home)})
+ for(const observation of r.nativeObservations)Object.assign(observation,{qualification:'qualified-native-public-vacancy',
+  eligibleForPublication:observation.nativeAllLocations.some(place=>place.country==='India'),sourceScopeComplete:true,lifecycleCleanupAllowed:true})
+ Object.assign(r,{source:'imtf',observedNativeListingCount:r.nativeObservations.length,
+  jobs:r.nativeObservations.filter(observation=>observation.eligibleForPublication),
+  sourceScopeComplete:true,cleanupAllowed:true,lifecycleCleanupAllowed:true,
+  verifiedZeroIndiaInventory:!r.nativeObservations.some(observation=>observation.eligibleForPublication),
+  companyGlobalTotal:null,companyIndiaTotal:null})
 }

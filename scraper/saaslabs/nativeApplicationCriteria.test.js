@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
+import {readCurrentSaaSLabs} from './currentNative.js'
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const hash=b=>createHash('sha256').update(b).digest('hex')
@@ -20,7 +20,7 @@ const change=(body,from,to)=>{let count=0;const output=body.replace(/(<script\b[
 const replay=async({edit,failURL,signal,onAudit,onlyListing=false,closingPass=false,fetchOverride}={})=>{
  const prior=globalThis.fetch,network=Error('Real network prohibited in source criteria fixtures');globalThis.fetch=async()=>{throw network}
  let audit;const calls=[]
- try{const provider=getScraperCatalog().find(p=>p.source==='saaslabs'),jobs=await createCatalogScraper(provider).run({signal,fetchText:fetchOverride|| (async(url,init)=>{calls.push(url);if(signal)assert.equal(init.signal,signal);if(url===BOARD)return decode(listing);if(onlyListing||url===failURL)throw Error('Authentic native detail unavailable: '+url);const r=(closingPass?closing:opening).get(url);assert.ok(r,'No observed native URL '+url);const h=decode(r);return edit?edit(url,h):h}),onAudit:onAudit|| (a=>{audit=a})});return{jobs,audit,calls,evidence:readInventoryEvidence(jobs)}}finally{globalThis.fetch=prior}
+ try{const jobs=await readCurrentSaaSLabs({signal,fetchText:fetchOverride|| (async(url,init)=>{calls.push(url);if(signal)assert.equal(init.signal,signal);if(url===BOARD)return decode(listing);if(onlyListing||url===failURL)throw Error('Authentic native detail unavailable: '+url);const r=(closingPass?closing:opening).get(url);assert.ok(r,'No observed native URL '+url);const h=decode(r);return edit?edit(url,h):h}),onAudit:onAudit|| (a=>{audit=a})});return{jobs,audit,calls,evidence:readInventoryEvidence(jobs)}}finally{globalThis.fetch=prior}
 }
 
 test('registered actual75-response corpus fetches only17 genuine bound URLs and retains all69 mandatory custom fields',async()=>{

@@ -21,7 +21,7 @@ const one=(values,label)=>{if(values.length!==1)fail('Missing/ambiguous '+label)
 // prevent an absence claim: inert/lazy markup may activate another inventory.
 function unreviewedHiringSurfaces(document,label,accounted){
   const failures=[],budget={bytes:0,documents:0}
-  const hiring=/(?:^|[.\/ _-])(?:jobs?|careers?|recruit(?:ment|ing|er)?|vacancies|openings?|positions)(?:[.\/ _?\-]|$)/i
+  const hiring=/(?:^|[./ _-])(?:jobs?|careers?|recruit(?:ment|ing|er)?|vacancies|openings?|positions)(?:[./ _?-]|$)/i
   const hiringPath=/(?:^|\/)(?:jobs?|careers?|recruit(?:ment|ing|er)?|vacancies|openings?|positions?)(?:\/|$)/i
   const ats=/(?:^|\.)(?:workable\.com|lever\.co|greenhouse\.io|ashbyhq\.com|smartrecruiters\.com|recruitee\.com|teamtailor\.com|bamboohr\.com)$/i
   const target=(value,hint)=>{
@@ -94,7 +94,7 @@ const workplaceKey=value=>{const key=typeof value==='string'?normalized(value):n
 // Recognize explicit country labels only; never infer a country from cities or
 // regions. Unrecognized final listing tokens can remain absent/ambiguous.
 const countryKey=value=>value.trim().replace(/\s+/g,' ').toLowerCase()
-const countryNames=new Map(),displayNames=new Intl.DisplayNames(['en'],{type:'region'})
+const countryNames=new Map()
 for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){const code=String.fromCharCode(a,b),name=countryName(code);if(name)countryNames.set(countryKey(name),name)}
 // The captured same-country spellings name one Swiss city; keep both raw labels.
 const sameCity=(listed,native,country)=>listed===native||country==='Switzerland'&&((listed==='Zurich'&&native==='Z\u00fcrich')||(listed==='Z\u00fcrich'&&native==='Zurich'))
@@ -145,10 +145,10 @@ export function parseNativeMarkdown(markdown,identity){
 }
 export function corporateAlignment(fact,candidate,identity){
  if(candidate.shortcode!==identity.nativePublicURLShortcode||roleCode(candidate.url)!==candidate.shortcode)fail('Corporate/native shortcode identity mismatch')
- if(workplaceKey(fact.workplaceRaw)!==workplaceKey(candidate.workplaceRaw))fail('Markdown/listing workplace or department mismatch')
- const listingCountry=countryNames.get(countryKey(candidate.locationRaw.split(',').at(-1)))
- if(!sameListingCity(candidate.locationRaw,fact.nativeCityRaw,fact.country,listingCountry)||listingCountry&&listingCountry!==fact.country)fail('Conflicting listing/detail placement')
  const gaps=[]
+ if(workplaceKey(fact.workplaceRaw)!==workplaceKey(candidate.workplaceRaw))gaps.push({field:'workplace',status:'unresolved',listingRaw:candidate.workplaceRaw,nativeRaw:fact.workplaceRaw})
+ const listingCountry=countryNames.get(countryKey(candidate.locationRaw.split(',').at(-1)))
+ if(!sameListingCity(candidate.locationRaw,fact.nativeCityRaw,fact.country,listingCountry)||listingCountry&&listingCountry!==fact.country)gaps.push({field:'placement',status:'unresolved',listingRaw:candidate.locationRaw,nativeRaw:fact.nativeLocationRaw})
  if(!sameTitle(candidate.title,fact.title,identity))gaps.push({field:'title',status:'unresolved',listingRaw:candidate.title,nativeRaw:fact.title})
  if(normalized(fact.employmentRaw)!==normalized(candidate.employmentRaw))gaps.push({field:'employment',status:'unresolved',listingRaw:candidate.employmentRaw,nativeRaw:fact.employmentRaw})
  if(fact.departmentRaw!==candidate.departmentRaw)gaps.push({field:'department',status:'unresolved',listingRaw:candidate.departmentRaw,nativeRaw:fact.departmentRaw})
@@ -159,6 +159,8 @@ export function parseMarkdown(markdown,candidate,identity){
  const header=typeof markdown==='string'&&/^# ([^\n]+)\n\n> IMTF · ([^\n]+) · ([^\n]+) · Posted (\d{4}-\d{2}-\d{2})\n\n/.exec(markdown)
  if(!header||!sameTitle(candidate.title,header[1],identity)||normalized(header[3])!==normalized(candidate.employmentRaw))fail('Markdown title/employment/header mismatch')
  const fact=parseNativeMarkdown(markdown,identity)
- corporateAlignment(fact,candidate,identity)
+ const gaps=corporateAlignment(fact,candidate,identity)
+ if(gaps.some(gap=>gap.field==='workplace'))fail('Markdown/listing workplace or department mismatch')
+ if(gaps.some(gap=>gap.field==='placement'))fail('Conflicting listing/detail placement')
  return {...fact,listing:candidate,sourceURL:candidate.url,listingDepartmentRaw:candidate.departmentRaw,departmentAlignmentGap:retainedDepartmentGap(fact.departmentRaw,candidate,identity,fact.title)}
 }

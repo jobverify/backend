@@ -1,8 +1,8 @@
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {runCurrentNative} from './currentNative20261120.js'
+import {runCurrentCws} from './currentCws20261206.js'
 export const SOURCE='dxc',COMPANY='DXC Technology',CAREERS_URL='https://careers.dxc.com/',DISPOSITION='runtime-verified-recruitment'
-export const createDxcScraper=()=>({run:runCurrentNative})
+export const createDxcScraper=()=>({run:runCurrentCws})
 export const run=options=>createDxcScraper().run(options)
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const {saveToDB,saveToFile}=await import('../../scraper-support/utils/saveToDB.js'),jobs=await run()

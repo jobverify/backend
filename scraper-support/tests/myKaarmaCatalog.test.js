@@ -44,23 +44,24 @@ test('MyKaarma local catalog captures the verified first-party careers page and 
   assert.equal(provider.ripplingBoardSlug, 'mykaarma')
   assert.equal(provider.atsPlatform, 'rippling')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-rippling-embed-page')
+  assert.equal(provider.paginationStrategy, 'rippling-native-pages-opening-and-final-census')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+rippling-embed-next-data+india-location-filter',
+    'verified-first-party-handoff+rippling-native-country-census+own-role-application-and-closing-details',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'mykaarma.com')
-  assert.equal(provider.verifiedOn, '2026-07-16')
+  assert.equal(provider.verifiedOn, '2026-12-06')
+  assert.equal(provider.verifiedJobCount, 9)
   assert.match(provider.dryRunFile, /mykaarma[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Thursday, July 16, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 6, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/mykaarma\.com\/careers\//i)
   assert.match(
     provider.verifiedSurfaceSummary,
     /https:\/\/ats\.rippling\.com\/embed\/mykaarma\/jobs\?s=https%3A%2F%2Fmykaarma\.com%2Fcareers%2F/i,
   )
-  assert.match(provider.verifiedSurfaceSummary, /Finance and Accounting Executive/i)
+  assert.match(provider.verifiedSurfaceSummary, /18 unique vacancies/i)
   assert.match(provider.verifiedSurfaceSummary, /NOIDA, India/i)
   assert.equal(provider.modulePath, myKaarmaModulePath)
 

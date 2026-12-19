@@ -16,13 +16,13 @@ export const SYMPHONY_CATALOG = {
   companyDomain: 'symphonylimited.com',
   atsPlatform: 'official-careers-page-no-current-openings',
   countryFilter: 'India',
-  paginationStrategy: 'single-verified-careers-page-no-openings-sentinel',
-  extractionStrategy: 'verified-careers-page+no-openings-banner+fail-closed-sentinel',
+  paginationStrategy: 'current-openings-page-and-declared-Hindi-alternate+closing-pages',
+  extractionStrategy: 'active-complete-public-empty-content+reviewed-declared-controllers+matching-closing-pages',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-05',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on Wednesday, August 5, 2026 that https://symphonylimited.com/careers/current-openings/ is still the live first-party Symphony Limited careers page and that it explicitly says "There are no current openings. Please check this space later." There is no trustworthy public jobs list for the exact-name Symphony row on the verified page, so this provider fails closed and returns no jobs until Symphony publishes a stable public openings surface.',
+    'Current English and declared Hindi public openings pages explicitly state there are no vacancies. Their complete active main content has no role cards, vacancy filters or loader. The runtime reviews each declared custom controller version, rejects new recruitment handoffs or contradictory roles, and verifies matching closing pages before reporting complete empty public inventory.',
 }
 
 export default SYMPHONY_CATALOG

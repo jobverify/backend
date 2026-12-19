@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import test from 'node:test'
-import { createKodNestScraper, run } from './script.js'
+import { createKodNestScraper, createLegacyKodNestScraper, run } from './script.js'
 
 const fixture = JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-employer-route-20261129.json.gz', import.meta.url))))
 const HOME = 'https://www.kodnest.com/', FINAL = 'https://kodnest.com/', CAREER = 'https://kodnest.com/career'
@@ -96,14 +96,14 @@ test('the current exact client yields a complete unqualified retirement audit an
     fixture.completeReviewedRetiredRouteModel.selected.map(item => [item.start, item.end, sha(item.source)]))
 })
 
-test('the default reader retains known status and effective URLs for the same native graph', async () => {
+test('the explicit legacy factory retains known status and effective URLs for the historical native graph', async () => {
   const calls = []
   const error = await withFetch(async (url, options) => {
     calls.push(url)
     assert.equal(options.method, 'GET')
     assert.ok(options.signal)
     return response(url === HOME ? FINAL : url, body(url === HOME ? FINAL : url))
-  }, () => failure(run()))
+  }, () => failure(createLegacyKodNestScraper().run()))
   const audit = unavailable(error)
   assert.deepEqual(calls, [HOME, MAIN, CAREER])
   assert.equal(audit.metadataFreeControl, false)

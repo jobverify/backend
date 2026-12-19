@@ -10,23 +10,23 @@ export const QUADEYE_CATALOG = {
   adapter: 'script',
   modulePath: path.join(currentDir, 'script.js'),
   homepageUrl: 'https://www.quadeye.com/',
-  companyCareerPage: 'https://www.quadeye.com/careers/',
-  careersPortalUrl: 'https://quadeye.zohorecruit.in/jobs/Careers/',
+  companyCareerPage: 'https://www.quadeye.com/jobs',
+  careersPortalUrl: 'https://www.quadeye.com/jobs',
   careersApiUrl:
-    'https://quadeye.zohorecruit.in/recruit/v2/public/Job_Openings?pagename=Careers&source=CareerSite',
-  careersDetailHost: 'career.quadeye.com',
+    'https://www.quadeye.com/api/zoho-recruit/job-openings',
+  careersDetailHost: 'www.quadeye.com',
   companyDomain: 'quadeye.com',
-  atsPlatform: 'zohorecruit',
+  atsPlatform: 'first-party-public-api',
   countryFilter: 'India',
-  paginationStrategy: 'official-careers-page-plus-portal-api-inventory-equality',
+  paginationStrategy: 'all-public-api-rows+own-details+final-complete-inventory',
   extractionStrategy:
-    'verified-first-party-careers-page+public-zoho-api+job-location-scope',
+    'publisher-local-identity+full-own-criteria+native-workplaces-and-country-bound-offices',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   dryRunFile: 'quadeye/jobs.json',
-  verifiedOn: '2026-10-03',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on October 3, 2026 that the official careers route redirects to the Jobs | quadeye page at https://www.quadeye.com/jobs, whose canonical metadata now points to quadeye.cyralix.com//jobs. The branded Zoho portal and public API expose matching inventories of 26 roles, including 19 India roles with Gurugram locations. The scraper validates portal/API inventory equality and a live application detail on career.quadeye.com.',
+    'Verified 2026-12-06 with 80 retained public GET responses: all 20 current Quadeye jobs API rows were reconciled with their own full role pages/API criteria, current country-bound employer offices, and a final complete inventory after detail collection. 18 roles offer an India workplace and 2 have only foreign workplaces. Publisher-local IDs remain distinct from requisition IDs; absent native publication/expiry dates stay null. Generated schema dates and fallback country IN are not used as authority. Runtime access, identity, country conflict, criteria and closing-drift checks remain active; applications are not executed.',
 }
 
 export default QUADEYE_CATALOG

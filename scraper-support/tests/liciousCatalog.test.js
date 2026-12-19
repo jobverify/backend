@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
@@ -40,11 +41,31 @@ test('Licious local catalog describes its current MyNextHire migration', async (
   assert.equal(provider.atsPlatform, 'mynexthire')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.zeroResultPolicy, 'evidence-required')
-  assert.equal(provider.verifiedOn, '2026-10-26')
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.requiresRuntimeVerification, true)
+  for (const field of ['runtimeVerified', 'sourceScopeComplete', 'sourceListingComplete', 'lifecycleCleanupAllowed']) assert.equal(provider[field], false)
   assert.equal(provider.modulePath, liciousModulePath)
   assert.match(provider.verifiedSurfaceSummary, /1163/)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Licious'), false)
   assert.equal(licious.PROVIDER_METADATA, LICIOUS_CATALOG)
+})
+
+test('Licious preserves historical verification separately and aligns its own registry metadata', async () => {
+  const { LICIOUS_CATALOG: current, LEGACY_LICIOUS_CATALOG: legacy } = await loadCatalogModule()
+  assert.equal(legacy.verifiedOn, '2026-10-26')
+  assert.match(legacy.verifiedSurfaceSummary, /October 26, 2026/)
+  const fields = ['atsPlatform', 'paginationStrategy', 'extractionStrategy', 'verifiedOn', 'verifiedSurfaceSummary']
+  assert.deepEqual(current.legacyRecruitmentVerification, Object.fromEntries(fields.map(key => [key, legacy[key]])))
+  const rows = JSON.parse(readFileSync(new URL('../providers/customProviders.json', import.meta.url), 'utf8').replace(/^\uFEFF/, ''))
+  const own = rows.filter(row => row.source === 'licious')
+  assert.equal(own.length, 1)
+  assert.equal(own[0].legacyRecruitmentVerification.verifiedOn, '2026-11-13')
+  assert.equal(own[0].legacyRecruitmentVerification.atsPlatform, 'mynexthire')
+  assert.equal(own[0].legacyRecruitmentVerification.paginationStrategy, 'full-unfiltered-native-array-all-details-publication-events-and-closing-reconciliation')
+  for (const field of [...fields, 'verifiedPublicJobCount', 'verifiedIndiaJobCount',
+    'requiresRuntimeVerification', 'runtimeVerified', 'sourceScopeComplete', 'sourceListingComplete', 'lifecycleCleanupAllowed']) assert.deepEqual(own[0][field], current[field])
 })
 
 test('Licious backlog row matches directly from the local catalog without alias churn', async () => {

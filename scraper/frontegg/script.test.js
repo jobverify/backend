@@ -17,15 +17,13 @@ const careersHtml = `
   </html>
 `
 
-test('Frontegg accepts the verified zero-openings careers state and returns []', async () => {
-  assert.equal(hasOfficialCareersPageSignal(careersHtml), true)
+test('a bare Frontegg empty phrase without the current listing contract remains unverified', async () => {
+  assert.equal(hasOfficialCareersPageSignal(careersHtml), false)
 
-  const jobs = await createFronteggScraper().run({
+  await assert.rejects(createFronteggScraper().run({
     fetchText: async (url) => {
       if (url === CAREERS_URL) return careersHtml
       throw new Error(`Unexpected URL: ${url}`)
     },
-  })
-
-  assert.deepEqual(jobs, [])
+  }))
 })

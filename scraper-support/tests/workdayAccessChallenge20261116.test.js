@@ -38,7 +38,7 @@ for (const [name, bootstrapUrl, target, status] of [
   assert.equal(requests, 1, 'an access challenge must not trigger more requests or an API fallback')
 })
 
-test('Workday exhausted ordinary 429 retries retain their HTTP diagnostics and blocked classification', async t => {
+test('Workday stops an ordinary 429 after one response and retains its HTTP diagnostics', async t => {
   let requests = 0
   t.mock.method(globalThis, 'fetch', async url => {
     requests++
@@ -53,7 +53,7 @@ test('Workday exhausted ordinary 429 retries retain their HTTP diagnostics and b
     assert.equal(error.retryDelayMs, 0)
     return true
   })
-  assert.equal(requests, 3, 'a transient rate limit retains its bounded recovery attempts')
+  assert.equal(requests, 1, 'a denied origin must not receive another request')
 })
 
 test('Workday uses the observed HTTP status when an error envelope contradicts the response', async t => {

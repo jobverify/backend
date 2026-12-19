@@ -26,7 +26,7 @@ test('Contlo current help-navigation deployment preserves its full India role an
   assert.match(jobs[0].jobDescription, /1 to 3 years/)
   assert.equal(jobs[0].nativeApplicationRestrictions.resumeRequired, true)
   assert.equal(jobs.nativeCollectionEvidence.closingFullNativeModelsMatch, true)
-  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), false)
 })
 
 test('Contlo current corporate admission rejects an unseen executable and mixed corporate deployment', async () => {

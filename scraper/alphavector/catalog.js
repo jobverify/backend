@@ -1,23 +1,26 @@
 ﻿export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Friday, August 7, 2026 that live HTTP probes from this environment to https://alphavector.co/, its robots.txt and sitemap, and the common first-party careers routes all timed out before a trustworthy careers surface could be reached. Those same first-party routes had already been verified earlier as a parked redirect shell pointing only toward /lander rather than a live careers site or ATS handoff, and no alternate official jobs surface was discoverable on the verified date. The scraper therefore keeps returning an authoritative empty result when every verified first-party route is unreachable.'
+  'The current Outdoors91 terms identify Alphavector (India) Pvt. Ltd as website owner/operator and the corporate navigation declares /career. The current pinned stylesheet and accordion controller distinguish three published full roles from one CSS-hidden role. Two Ahmedabad roles have inferred India country from their explicit office statements and the current employer Gujarat postal address; the Mumbai role remains held without equivalent country corroboration. Native posting and closing dates are absent. The source retains incomplete India scope and forbids lifecycle cleanup.'
 
 export const ALPHAVECTOR_CATALOG = {
   source: 'alphavector',
   companyName: 'Alphavector',
   adapter: 'script',
   modulePath: '../../scraper/alphavector/script.js',
-  companyCareerPage: 'https://alphavector.co/',
-  companyDomain: 'alphavector.co',
-  robotsTxtUrl: 'https://alphavector.co/robots.txt',
-  sitemapUrl: 'https://alphavector.co/sitemap.xml',
-  atsPlatform: 'official-company-site-no-public-careers',
+  companyCareerPage: 'https://www.outdoors91.com/career',
+  companyDomain: 'outdoors91.com',
+  employerOwnershipUrl: 'https://www.outdoors91.com/terms',
+  atsPlatform: 'official-company-careers',
+  authoritativeCurrentPublication: true,
   countryFilter: 'India',
-  paginationStrategy: 'verified-parked-homepage-plus-sitemap-plus-common-careers-route-redirect-validation',
+  paginationStrategy: 'current-unpaginated-public-accordion-and-closing-inventory-reconciliation',
   extractionStrategy:
-    'verified-parked-homepage+verified-robots-and-sitemap-with-single-lander-url+verified-common-careers-routes-share-parked-redirect-or-all-routes-unreachable-return-empty',
+    'current-employer-ownership+declared-careers+full-role-criteria+pinned-controller-and-CSS-visibility+office-country-provenance+explicit-qualification-holds',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-07',
+  verifiedOn: '2026-12-06',
+  verifiedPublicJobCount: 3,
+  verifiedIndiaJobCount: null,
+  verifiedQualifiedIndiaJobCount: 2,
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

@@ -25,3 +25,15 @@ test('old refusal/help text cannot classify a pending submission as safe to retr
   const before = 'Application form. If the connection drops, please try again.';
   assert.equal(policy.submissionOutcome(before, before).status, 'unconfirmed');
 });
+
+test('vacancy identity collapses Greenhouse aliases while preserving regional and employer boundaries', () => {
+  assert.equal(typeof policy.autoApplyTargetKey, 'function');
+  const key = policy.autoApplyTargetKey('https://boards.greenhouse.io/example/jobs/123/');
+  assert.equal(key, policy.autoApplyTargetKey('https://job-boards.greenhouse.io/example/jobs/123?source=jobverify'));
+  assert.notEqual(key, policy.autoApplyTargetKey('https://job-boards.eu.greenhouse.io/example/jobs/123'));
+  assert.notEqual(key, policy.autoApplyTargetKey('https://job-boards.greenhouse.io/other/jobs/123'));
+  const lever = 'https://jobs.lever.co/example/ABCDEF12-1234-1234-1234-123456789ABC';
+  assert.equal(policy.autoApplyTargetKey(lever), policy.autoApplyTargetKey(`${lever.toLowerCase()}/apply/`));
+  assert.notEqual(policy.autoApplyTargetKey(lever), policy.autoApplyTargetKey(lever.replace('jobs.lever.co', 'jobs.eu.lever.co')));
+  assert.equal(policy.autoApplyTargetKey('https://careers.example.test/123'), null);
+});

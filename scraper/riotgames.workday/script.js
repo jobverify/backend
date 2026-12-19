@@ -1,14 +1,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runRemainingRecruitmentBatchSource } from '../../scraper-support/utils/remainingRecruitmentBatch20261103.js'
+import {CURRENT_CAREERS_URL,runCurrentRiotPublicInventory} from './currentPublicInventory.js'
 
 export const SOURCE = "riotgames"
 export const COMPANY = "Riot Games"
-export const CAREERS_URL = "https://www.riotgames.com/"
+export const CAREERS_URL = CURRENT_CAREERS_URL
 export const DISPOSITION = 'runtime-verified-recruitment'
 export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Current extraction is implemented; complete and empty company inventories remain unverified.'
-export const run = options => runRemainingRecruitmentBatchSource(SOURCE, options)
+export const VERIFIED_SURFACE_SUMMARY = 'Current public careers model, visible rows and total must reconcile across opening and closing reads; all native countries must be explicit.'
+export const run = options => runCurrentRiotPublicInventory(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

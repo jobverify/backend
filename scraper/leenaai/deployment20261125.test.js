@@ -44,17 +44,17 @@ test('current Leena publisher deployment retains the unchanged career factory ac
   assert.equal(opening.browserEquivalenceClaimed, false)
 })
 
-test('current Leena acquisition reconciles six India details and retains five qualified roles with the unresolved criteria original', async () => {
+test('current Leena acquisition reconciles six India details including the reviewed empty search link and retains every native original', async () => {
   const io = replay(), jobs = await run(io.options)
-  assert.equal(jobs.length, 5)
+  assert.equal(jobs.length, 6)
   assert.equal(io.calls.length, 20)
-  assert.equal(jobs.nativeCollectionEvidence.observedRecordCount, 13)
+  assert.equal(jobs.nativeCollectionEvidence.configuredPublicRecordCount, 13)
   assert.equal(jobs.nativeCollectionEvidence.selectedTypedIndiaCount, 6)
-  assert.equal(jobs.nativeCollectionEvidence.heldCount, 1)
+  assert.equal(jobs.nativeCollectionEvidence.heldCount, 0)
   assert.equal(jobs.nativeCollectionEvidence.companyGlobalTotal, null)
   assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal, null)
-  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
-  assert.equal(readInventoryEvidence(jobs).listingComplete, false)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), false)
+  assert.equal(readInventoryEvidence(jobs).listingComplete, true)
   for (const job of jobs) {
     const detail = JSON.parse(body(fixture.responses.find(row => row.requestedUrl.endsWith('/jobs/' + job.jobId))))
     assert.deepEqual(job.sourceNativeModel, detail)
@@ -65,9 +65,9 @@ test('current Leena acquisition reconciles six India details and retains five qu
     assert.equal(job.country, 'India')
     assert.equal(job.company, 'Leena AI')
   }
-  const unresolved = jobs.nativeCollectionEvidence.held.find(row => row.shortcode === '34C41A27A6')
-  assert.match(unresolved.heldReason, /requirements unreviewed authored carrier/)
-  const paid = unresolved.model
+  const qualified = jobs.find(row => row.jobId === '34C41A27A6')
+  assert.match(qualified.jobDescription, /9:00 PM- 6:00 AM \(IST\)/)
+  const paid = qualified.sourceNativeModel
   assert.deepEqual(paid, JSON.parse(body(fixture.responses.find(row => row.requestedUrl.endsWith('/jobs/34C41A27A6')))))
   assert.equal(paid.salary_from, 1200000)
   assert.equal(paid.salary_to, 1900000)
@@ -102,9 +102,9 @@ test('current Leena deployment holds a native country conflict instead of relabe
     return JSON.stringify(detail)
   })
   const jobs = await run(io.options)
-  assert.equal(jobs.length, 4)
+  assert.equal(jobs.length, 5)
   assert.equal(jobs.some(job => job.jobId === '68D93DAEF4'), false)
-  assert.equal(jobs.nativeCollectionEvidence.heldCount, 2)
+  assert.equal(jobs.nativeCollectionEvidence.heldCount, 1)
   assert.match(jobs.nativeCollectionEvidence.held.find(row => row.shortcode === '68D93DAEF4').heldReason, /country contradiction/)
   assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })

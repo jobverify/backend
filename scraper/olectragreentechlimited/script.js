@@ -1,7 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -234,16 +239,18 @@ export const extractPublicJobs = (html) => {
 export const CURRENT_CAREERS_URL = 'https://www.olectra.com/career'
 
 const readNextData = html => {
-  const raw = String(html).match(/<script\s+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1]
-  if (!raw) throw new Error('Olectra current careers/detail Next data is missing')
-  try { return JSON.parse(raw) } catch { throw new Error('Olectra current careers/detail Next data is malformed') }
+  const scripts = readNativeDocument(html).nodes(node => node.tag === 'script' && node.attrs.id === '__NEXT_DATA__')
+  if (scripts.length !== 1 || scripts[0].attrs.type !== 'application/json' || scripts[0].attrs.src) throw new Error('Olectra current careers/detail Next data is missing or ambiguous')
+  try { return JSON.parse(scripts[0].raw) } catch { throw new Error('Olectra current careers/detail Next data is malformed') }
 }
 
 const hasOlectraCanonical = (html, path) => {
-  const canonical = String(html).match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1]
+  const links = readNativeDocument(html).nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  if (links.length !== 1) return false
   try {
-    const url = new URL(canonical)
+    const url = new URL(links[0].attrs.href)
     return url.protocol === 'https:' && /^(www\.)?olectra\.com$/i.test(url.hostname) && url.pathname === path
+      && !url.username && !url.password && !url.port && !url.search && !url.hash
   } catch { return false }
 }
 
@@ -261,6 +268,9 @@ const parseCurrentIndiaLocation = (value) => {
   const location = normalizeWhitespace(value)
   if (location === 'Hyderabad') return { location, city: 'Hyderabad', country: 'India' }
   if (location === 'Seetharampur, Telangana') return { location, city: 'Seetharampur', country: 'India' }
+  // This is the role's own explicit worksite in the Indian state, rather
+  // than an employer address or a general manufacturing/market reference.
+  if (location === 'Seetharampur Plant, Telangana') return { location, city: null, state: 'Telangana', country: 'India' }
   throw new Error('Olectra current opening location/geography is unverified: ' + location)
 }
 
@@ -269,7 +279,8 @@ export const extractCurrentOpeningSummaries = (html) => {
   const data = readNextData(page)
   const props = data.props?.pageProps
   const positions = props?.careerPage?.sections?.filter(section => section.__component === 'career.open-positions') || []
-  const visible = stripTags(page)
+  const document = readVisibleNativeDocument(page, { strict: true })
+  const visible = document.text(document.nodes(node => node.tag === 'root')[0])
   if (!/<title[^>]*>\s*Career \| Olectra-Greentech\s*<\/title>/i.test(page)
     || !hasOlectraCanonical(page, '/career')
     || data.page !== '/career'
@@ -279,7 +290,7 @@ export const extractCurrentOpeningSummaries = (html) => {
     || !Array.isArray(props.openings)) {
     throw new Error('Olectra current public career listing changed materially')
   }
-  const visibleLinks = [...page.matchAll(/href=["'](\/openings\/[a-z0-9-]+)["']/g)].map(match => match[1])
+  const visibleLinks = document.nodes(node => node.tag === 'a' && /^\/openings\/[a-z0-9-]+$/.test(node.attrs.href || '')).map(node => node.attrs.href)
   if (visibleLinks.length !== props.openings.length || new Set(visibleLinks).size !== props.openings.length) {
     throw new Error('Olectra current public career listing count does not match its visible links')
   }
@@ -289,60 +300,101 @@ export const extractCurrentOpeningSummaries = (html) => {
   }
   const ids = new Set()
   return props.openings.map(opening => {
-    if (!Number.isInteger(opening.id) || !opening.documentId || ids.has(opening.documentId)
+    const fields = ['id', 'documentId', 'title', 'slug', 'expectedSalary', 'experience', 'qualification', 'location']
+    if (!opening || Object.keys(opening).some(key => !fields.includes(key))) throw new Error('Olectra current opening has an unsupported native field/schema')
+    if (!Number.isSafeInteger(opening.id) || opening.id < 1 || typeof opening.documentId !== 'string' || !opening.documentId || ids.has(opening.documentId)
       || !/^[a-z0-9-]+$/.test(opening.slug || '')
       || !normalizeWhitespace(opening.title) || !normalizeWhitespace(opening.qualification)
       || !normalizeWhitespace(opening.experience)
       || !visibleLinks.includes('/openings/' + opening.slug)
-      || !stripTags(page).includes(normalizeWhitespace(opening.title))) {
+      || !visible.includes(normalizeWhitespace(opening.title))) {
       throw new Error('Olectra current public opening summary is incomplete or mismatched')
     }
     ids.add(opening.documentId)
-    return { ...opening, ...parseCurrentIndiaLocation(opening.location) }
+    return { ...opening, ...parseCurrentIndiaLocation(opening.location), nativeSourceSummary: structuredClone(opening) }
   })
 }
 
-const runCurrentCareers = async (fetchText, now) => {
-  const summaries = extractCurrentOpeningSummaries(await fetchText(CURRENT_CAREERS_URL))
-  const jobs = []
+const runCurrentCareers = async (fetchText, now, homepageHtml) => {
+  const listingHtml = await fetchText(CURRENT_CAREERS_URL)
+  const summaries = extractCurrentOpeningSummaries(listingHtml)
+  const jobs = [], details = []
+  const model = html => ({ html, nextData: readNextData(html) })
+  const openingModel = { homepage: model(homepageHtml), listing: model(listingHtml), details }
   for (const summary of summaries) {
     const sourceUrl = 'https://www.olectra.com/openings/' + summary.slug
     const html = await fetchText(sourceUrl)
     const data = readNextData(html)
     const props = data.props?.pageProps
     const detail = props?.opening
-    const visible = stripTags(html)
+    const document = readVisibleNativeDocument(html, { strict: true })
+    const visible = document.text(document.nodes(node => node.tag === 'root')[0])
     const description = stripTags(props?.descriptionHtml)
+    const fields = ['id', 'documentId', 'title', 'slug', 'expectedSalary', 'experience', 'qualification', 'location',
+      'jobReferenceId', 'jobStatus', 'applicationStartDate', 'applicationEndDate', 'description', 'createdAt', 'updatedAt', 'publishedAt']
     if (data.page !== '/openings/[slug]' || !hasOlectraCanonical(html, '/openings/' + summary.slug)
-      || !detail || ['id', 'documentId', 'slug', 'title', 'location', 'experience', 'qualification'].some(key => detail[key] !== summary[key])
+      || !detail || Object.keys(detail).some(key => !fields.includes(key))
+      || ['id', 'documentId', 'slug', 'title', 'location', 'experience', 'qualification', 'expectedSalary'].some(key => detail[key] !== summary.nativeSourceSummary[key])
     ) {
       throw new Error('Olectra current opening detail identity is incomplete or mismatched: ' + sourceUrl)
     }
+    details.push({ url: sourceUrl, ...model(html) })
     // The careers page can retain links after an opening is explicitly closed.
     // A matched closed detail excludes that role without losing other openings.
     if (detail.jobStatus === 'Closed') continue
+    const descriptions = document.nodes(node => node.tag === 'div' && document.hasClass(node, 'rich-text-body'))
+    const descendants = node => node.children.filter(child => typeof child !== 'string').flatMap(child => [child, ...descendants(child)])
+    const forms = document.nodes(node => node.tag === 'form' && document.hasClass(node, 'enq-card')
+      && descendants(node).some(child => child.tag === 'input' && child.attrs.id === 'op-apply-name'))
+    const formNodes = forms.length === 1 ? descendants(forms[0]) : []
+    const field = (id, type) => formNodes.filter(node => node.tag === 'input' && node.attrs.id === id && node.attrs.type === type).length === 1
+    if (description.length < 100 || descriptions.length !== 1 || normalizeWhitespace(document.text(descriptions[0])) !== description) {
+      throw new Error('Olectra current rendered description does not match the full native criteria: ' + sourceUrl)
+    }
     if (detail.jobStatus !== 'Open' || !visible.includes(normalizeWhitespace(detail.title))
       || !visible.includes(normalizeWhitespace(detail.location)) || !visible.includes('Submit Application')
-      || !/<form\s+class=["']enq-card["']/i.test(html)
-      || !/id=["']op-apply-name["']/i.test(html)
-      || !/id=["']op-apply-email["']/i.test(html)
-      || !/id=["']op-apply-resume["']\s+type=["']file["']/i.test(html)
-      || description.length < 100) {
+      || !field('op-apply-name', 'text') || !field('op-apply-email', 'email') || !field('op-apply-resume', 'file')) {
       throw new Error('Olectra current opening detail/status or application form is incomplete or mismatched: ' + sourceUrl)
     }
     const jobId = SOURCE + '-' + summary.documentId
     jobs.push({
       title: normalizeWhitespace(detail.title), company: COMPANY, department: null,
-      ...parseCurrentIndiaLocation(detail.location), jobId, requisitionId: detail.jobReferenceId || summary.documentId,
+      ...parseCurrentIndiaLocation(detail.location), jobId, requisitionId: detail.jobReferenceId || null,
       sourceUrl, applyUrl: sourceUrl, employmentType: null, workplaceType: null,
       experienceRequired: normalizeWhitespace(detail.experience), minimumQualification: normalizeWhitespace(detail.qualification),
       preferredQualification: null, requiredSkills: [], postingDate: null,
       closingDate: detail.applicationEndDate?.slice(0, 10) || null, jobDescription: description,
+      nativeSourceSummary: structuredClone(summary.nativeSourceSummary), nativeSourceRecord: structuredClone(detail),
+      sourceRawLocation: detail.location, countryDerivation: 'reviewed-role-worksite-geography',
+      sourceRawDescription: props.descriptionHtml, sourceDescription: description,
+      sourcePublishedAt: detail.publishedAt ?? null, sourceCreatedAt: detail.createdAt ?? null, sourceUpdatedAt: detail.updatedAt ?? null,
+      sourcePostingDateUnresolved: true, firstEverPublication: null,
+      sourceDetailComplete: true, sourceClosingQualified: true, sourceListingComplete: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
       source: SOURCE, link: sourceUrl, scrapedAt: now(), companyCareerPage: CURRENT_CAREERS_URL,
       companyDomain: COMPANY_DOMAIN, atsPlatform: 'official-company-careers',
     })
   }
-  return jobs
+  const closingDetails = []
+  for (const entry of details) closingDetails.push({ url: entry.url, ...model(await fetchText(entry.url)) })
+  const closingListingHtml = await fetchText(CURRENT_CAREERS_URL)
+  extractCurrentOpeningSummaries(closingListingHtml)
+  const closingHomepageHtml = await fetchText(HOMEPAGE_URL)
+  if (!hasCurrentHomepageSignal(closingHomepageHtml)) throw new Error('Olectra closing homepage identity changed')
+  const closingModel = { homepage: model(closingHomepageHtml), listing: model(closingListingHtml), details: closingDetails }
+  if (!isDeepStrictEqual(openingModel, closingModel)) throw new Error('Olectra closing full native listing, criteria or publisher context changed')
+  const recordKind = jobs.length === summaries.length ? 'vacancy-rows' : 'mixed'
+  attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind, observedRecordCount: summaries.length,
+    observedVacancyCount: jobs.length, sourceScopeComplete: false })
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+    source: SOURCE, recordKind, inventoryScope: 'configured-public-SSR-openings', openingModel, closingModel,
+    closingFullNativeModelsMatch: true, configuredPublicInventoryComplete: true, observedRecordCount: summaries.length,
+    observedVacancyCount: jobs.length, closedDocumentIds: details.filter(entry => entry.nextData.props.pageProps.opening.jobStatus === 'Closed').map(entry => entry.nextData.props.pageProps.opening.documentId),
+    companyGlobalTotal: null, companyIndiaTotal: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+  } })
+  return attachInventoryEvidence(jobs, { status: jobs.length ? 'complete-inventory' : 'verified-empty', surface: CURRENT_CAREERS_URL,
+    firstParty: true, listingComplete: true, lifecycleCleanupAllowed: false, pagesFetched: 4 + details.length * 2,
+    reportedTotal: jobs.length, indiaFacetCount: jobs.length, verifiedAt: now(),
+    reason: 'complete-configured-public-rendered-openings-with-full-native-criteria-and-closing-models;company-wide-scope-unknown' })
 }
 
 export const createOlectraGreentechLimitedScraper = ({
@@ -351,7 +403,7 @@ export const createOlectraGreentechLimitedScraper = ({
   async run({ fetchText = defaultFetchText, now: overrideNow } = {}) {
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (hasCurrentHomepageSignal(homepageHtml)) {
-      return runCurrentCareers(fetchText, overrideNow || now)
+      return runCurrentCareers(fetchText, overrideNow || now, homepageHtml)
     }
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error(HOMEPAGE_ERROR)

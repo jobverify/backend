@@ -1,0 +1,76 @@
+{
+  "fixture": "scraper/kreetitechnologies/test-data-20261219/registered-current-originals.json.gz",
+  "sha256": "1508d7e2c851450b3353d677aebd2806ad2ce0e31365aa591ae064621c01ade8",
+  "bytes": 1375115,
+  "source": "kreetitechnologies",
+  "synthetic": false,
+  "sourceClocks": 43,
+  "sourceClockMappings": [],
+  "excludedPaths": [],
+  "requests": 20,
+  "openingClosingIndependent": true,
+  "programsExecuted": false,
+  "protectedCarriersUninterpreted": true,
+  "comparisons": [
+    {
+      "url": "https://www.kreeti.com/",
+      "opening": "902f7450cd3fd40cc4f20b934149d900835f45d56dcd5ae71b1e6f21f94a1af9",
+      "closing": "902f7450cd3fd40cc4f20b934149d900835f45d56dcd5ae71b1e6f21f94a1af9",
+      "rawBodiesEqual": true
+    },
+    {
+      "url": "https://careers.kreeti.com/",
+      "opening": "30a51ffc7122891490e631ebbf358b119c12b4ed86f090cd239a969ff157f0c5",
+      "closing": "c31ffe2baf1dc5528dd8370d30922a8039fff9d21301b00eef45912079a288d5",
+      "rawBodiesEqual": false
+    },
+    {
+      "url": "https://careers.kreeti.com/candidates",
+      "opening": "977f93ac8f9cfbd1e3d7f171a080cc5d6dfeea11713cfc94bb7d3345392cd0c3",
+      "closing": "0da6d27b412eb08315ad1952f312f8dfcc755fbce9d184cbb54e56f384e081b3",
+      "rawBodiesEqual": false
+    },
+    {
+      "url": "https://careers.kreeti.com/students",
+      "opening": "2399a47313eab40a480f0cbe0cf82071e5d054b077611cdd69ed6fa2d8756fda",
+      "closing": "5b7194a955963b9211512667a18438266ede327e57bef60ec50d1d94d6ce6c49",
+      "rawBodiesEqual": false
+    },
+    {
+      "url": "https://www.kreeti.com/assets/js/scroll.js",
+      "opening": "97d12827d6099191dc96dd8b0a887ee6c805f99037e8ac8dca9d1a2af16e61de",
+      "closing": "97d12827d6099191dc96dd8b0a887ee6c805f99037e8ac8dca9d1a2af16e61de",
+      "rawBodiesEqual": true
+    },
+    {
+      "url": "https://www.kreeti.com/assets/js/main.js",
+      "opening": "2da769b8091ef52503308de0ecf41865b48f4b124b3adf58ca4f225e8d2704cc",
+      "closing": "2da769b8091ef52503308de0ecf41865b48f4b124b3adf58ca4f225e8d2704cc",
+      "rawBodiesEqual": true
+    },
+    {
+      "url": "https://www.kreeti.com/assets/css/main.css",
+      "opening": "6a7d9769cdb3fab98de8ab249c97fb9b6e5061477230f29b712be8c5241eeeca",
+      "closing": "6a7d9769cdb3fab98de8ab249c97fb9b6e5061477230f29b712be8c5241eeeca",
+      "rawBodiesEqual": true
+    },
+    {
+      "url": "https://assets.kreeti.com/assets/new_style-4f16618285ef460033908b1082716f19d5a8ad213abf20cffe1c17acd4803508.js",
+      "opening": "4f16618285ef460033908b1082716f19d5a8ad213abf20cffe1c17acd4803508",
+      "closing": "4f16618285ef460033908b1082716f19d5a8ad213abf20cffe1c17acd4803508",
+      "rawBodiesEqual": true
+    },
+    {
+      "url": "https://assets.kreeti.com/assets/new_style-09f06ccdf71f5a3893f5a7719bcf1ef95c7356625b36bd0557a36f5ce5a47dac.css",
+      "opening": "09f06ccdf71f5a3893f5a7719bcf1ef95c7356625b36bd0557a36f5ce5a47dac",
+      "closing": "09f06ccdf71f5a3893f5a7719bcf1ef95c7356625b36bd0557a36f5ce5a47dac",
+      "rawBodiesEqual": true
+    },
+    {
+      "url": "https://app-dist.kawach.ai/cookie_consent/v1.0.2.js",
+      "opening": "c0e62b95feb3609bc76cf6d253f6fbb9f17c3220188dd420439a4c470bceac68",
+      "closing": "c0e62b95feb3609bc76cf6d253f6fbb9f17c3220188dd420439a4c470bceac68",
+      "rawBodiesEqual": true
+    }
+  ]
+}

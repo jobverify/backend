@@ -1,5 +1,9 @@
 {
   "$renderers": {
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.hK2NdPGp5z8.O/am=gAAAAMAAQA/d=1/rs=AGEqA5koHqTvzj8auxtUVwW0Okt7CIpIcw/m=view": "bb894a4dd50c80bc4a14bd861ab29bb9541a6c3bf2702a38e71e7f632aaa16e3",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.hK2NdPGp5z8.O/am=gAAAAMAAQA/d=1/rs=AGEqA5koHqTvzj8auxtUVwW0Okt7CIpIcw/m=N0NZx": "2736551a615581f9e54a4e61526fb2cabb124c15e41aef4b41363e374248723d",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.nN5wmyGM9EI.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nRMdhNj845pq0avkGe6Nz-woXELw/m=view": "3c2c39ad9dac795362c612cf28fa9076ef973b232c932aed0bf652f368cf44eb",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.nN5wmyGM9EI.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nRMdhNj845pq0avkGe6Nz-woXELw/m=N0NZx": "f408bebadd18907bddb21e0fcacfcb5be0a037774814b4961afb3c73fd39f4c4",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.pibzlCfUmys.O/am=AAAAAAwAAQ/d=1/rs=AGEqA5k-wDLOplAQdHSgUii8vWaSzXSGkA/m=view": "d92e452d3be098578f563388409fd2312ae7970bec6f1c27af23a83e5439754b",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.pibzlCfUmys.O/am=AAAAAAwAAQ/d=1/rs=AGEqA5k-wDLOplAQdHSgUii8vWaSzXSGkA/m=N0NZx": "78dbb368108406a2f1e71b5e1e7950d1c3ae56373e712589376ee0accf96e2c7",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.7K42jXwKoL8.O/am=AAAAYAAI/d=1/rs=AGEqA5l1O939Wm7Yi7tplrOF29wrpok45A/m=view": "4a93ea8e983a635da9746946a4a7f51d53f68836a20618010733b4646cf1538e",
@@ -10,7 +14,9 @@
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.WzVzPWGCWls.O/am=AAAAgAEg/d=1/rs=AGEqA5m1RLlx5JxFWsIUeNQXrmwlnQ4z_Q/m=view": "c65dc5efb493799bb7d0b96badd446f03cd3944df6add46a34381b8b142d8148",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.WzVzPWGCWls.O/am=AAAAgAEg/d=1/rs=AGEqA5m1RLlx5JxFWsIUeNQXrmwlnQ4z_Q/m=N0NZx": "49379030ae6ad5f722aa3f6d09d17491e0f394b56ce7e8664cd3642849bb7c51",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.qUNOjjvBM6s.O/am=AAAAAAOA/d=1/rs=AGEqA5njuFkulvnzd-bV8MyweAbeE0pJgA/m=view": "042b033b7b702c6d3c97d403ada315310be9bb92837a5f97c40ba4982b17bc01",
-    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.qUNOjjvBM6s.O/am=AAAAAAOA/d=1/rs=AGEqA5njuFkulvnzd-bV8MyweAbeE0pJgA/m=N0NZx": "eea5288944119485a6006f98d3356229832c1ca1bb3f4b2b16415b6f0d0e863a"
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.qUNOjjvBM6s.O/am=AAAAAAOA/d=1/rs=AGEqA5njuFkulvnzd-bV8MyweAbeE0pJgA/m=N0NZx": "eea5288944119485a6006f98d3356229832c1ca1bb3f4b2b16415b6f0d0e863a",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.wgYPbm4e5xI.O/am=QAICABgACA/d=1/rs=AGEqA5nMUzAb6s_tBBvUy5M01q4WIlM4Ow/m=view": "a4594bf7b6543e8fc3ba1f7304423e3d466b9dd086fb8ba26b330b46c17c0e3e",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.wgYPbm4e5xI.O/am=QAICABgACA/d=1/rs=AGEqA5nMUzAb6s_tBBvUy5M01q4WIlM4Ow/m=N0NZx": "49323aeccb7dffd167c40d9f2ba7e974f1674ea593bc7ed44a5305d7d025c14b"
   },
   "$detailHashes": {
     "https://kidvento.keka.com/careers/jobdetails/167753": "1148b99fd8b07de8a7038dac51650ea023db308fd1bf5e0fe0e15d98fbd331ba",
@@ -995,6 +1001,44 @@
   "$publisher": {
     "alternatives": [
       {
+        "reviewedAt": "2026-12-19",
+        "review": "The complete observed KT base and controller programs differ from the paired current vw originals only in five default_vw -> default_vw_kt namespace references per whole file. Bridge and complete controller/RPC flow are identical. Admit only this exact independent cohort, with native countries, criteria and inventory holds unchanged.",
+        "bridge": "https://www.gstatic.com/atari/embeds/6b9fb607fbf83b07a41b6ce6ec116f1a/intermediate-frame-minified.html",
+        "bridgeSha256": "d3430e23c915b101acb3a5f791370f16addb08ca9a59e2b569eade46a958b96c",
+        "baseJs": "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.hK2NdPGp5z8.O/am=gAAAAMAAQA/d=1/rs=AGEqA5koHqTvzj8auxtUVwW0Okt7CIpIcw/m=view",
+        "baseJsSha256": "bb894a4dd50c80bc4a14bd861ab29bb9541a6c3bf2702a38e71e7f632aaa16e3",
+        "controller": "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.hK2NdPGp5z8.O/am=gAAAAMAAQA/d=1/rs=AGEqA5koHqTvzj8auxtUVwW0Okt7CIpIcw/m=N0NZx",
+        "controllerSha256": "2736551a615581f9e54a4e61526fb2cabb124c15e41aef4b41363e374248723d",
+        "gapiCallbackSha256": "d8bf19ab2a6f0a82c1c8b45550af6f9a1189d3c687a9958ac38f5ba52d1f541a",
+        "controllerIdentity": "_.QCa",
+        "controllerFactory": "_.ja",
+        "controllerRegister": "_.nk",
+        "controllerClass": "_.J2",
+        "controllerInherit": "_.J",
+        "baseClass": "_.jD",
+        "urlConvert": "_.Gp",
+        "viewMethod": "this.S"
+      },
+      {
+        "reviewedAt": "2026-12-19",
+        "review": "Exact whole current Google Sites cohort. AST proof binds its registered N0NZx controller to its own data-url, the unique updateInnerFrame RPC, and the bridge inner iframe.src assignment. No publisher code is executed; employer, native countries, complete criteria and source scope remain independently checked.",
+        "bridge": "https://www.gstatic.com/atari/embeds/6b9fb607fbf83b07a41b6ce6ec116f1a/intermediate-frame-minified.html",
+        "bridgeSha256": "d3430e23c915b101acb3a5f791370f16addb08ca9a59e2b569eade46a958b96c",
+        "baseJs": "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.nN5wmyGM9EI.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nRMdhNj845pq0avkGe6Nz-woXELw/m=view",
+        "baseJsSha256": "3c2c39ad9dac795362c612cf28fa9076ef973b232c932aed0bf652f368cf44eb",
+        "controller": "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.nN5wmyGM9EI.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nRMdhNj845pq0avkGe6Nz-woXELw/m=N0NZx",
+        "controllerSha256": "f408bebadd18907bddb21e0fcacfcb5be0a037774814b4961afb3c73fd39f4c4",
+        "gapiCallbackSha256": "d8bf19ab2a6f0a82c1c8b45550af6f9a1189d3c687a9958ac38f5ba52d1f541a",
+        "controllerIdentity": "_.QCa",
+        "controllerFactory": "_.ja",
+        "controllerRegister": "_.nk",
+        "controllerClass": "_.J2",
+        "controllerInherit": "_.J",
+        "baseClass": "_.jD",
+        "urlConvert": "_.Gp",
+        "viewMethod": "this.S"
+      },
+      {
         "bridge": "https://www.gstatic.com/atari/embeds/7688ba9b59f5a8d43ece826f5920d868/intermediate-frame-minified.html",
         "bridgeSha256": "38dfe8ac6baeb0749ef3c836aebc6cbc657fb9c0971010eb37c65cf0381ff42e",
         "baseJs": "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.pibzlCfUmys.O/am=AAAAAAwAAQ/d=1/rs=AGEqA5k-wDLOplAQdHSgUii8vWaSzXSGkA/m=view",
@@ -1055,6 +1099,23 @@
         "baseClass": "_.VC",
         "urlConvert": "_.Zn",
         "viewMethod": "this.V"
+      },
+      {
+        "bridge": "https://www.gstatic.com/atari/embeds/435351def478e5244cf3d88b05058796/intermediate-frame-minified.html",
+        "bridgeSha256": "f3034c40119af065411f06884aa0c46d331ad0927245557ad751087c7ce1d28a",
+        "baseJs": "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.wgYPbm4e5xI.O/am=QAICABgACA/d=1/rs=AGEqA5nMUzAb6s_tBBvUy5M01q4WIlM4Ow/m=view",
+        "baseJsSha256": "a4594bf7b6543e8fc3ba1f7304423e3d466b9dd086fb8ba26b330b46c17c0e3e",
+        "controller": "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.wgYPbm4e5xI.O/am=QAICABgACA/d=1/rs=AGEqA5nMUzAb6s_tBBvUy5M01q4WIlM4Ow/m=N0NZx",
+        "controllerSha256": "49323aeccb7dffd167c40d9f2ba7e974f1674ea593bc7ed44a5305d7d025c14b",
+        "gapiCallbackSha256": "d8bf19ab2a6f0a82c1c8b45550af6f9a1189d3c687a9958ac38f5ba52d1f541a",
+        "controllerIdentity": "_.eDa",
+        "controllerFactory": "_.ja",
+        "controllerRegister": "_.gk",
+        "controllerClass": "_.A2",
+        "controllerInherit": "_.I",
+        "baseClass": "_.tD",
+        "urlConvert": "_.wp",
+        "viewMethod": "this.S"
       }
     ],
     "bridge": "https://www.gstatic.com/atari/embeds/9581c1cb067d2cf0b0db63dc0d8422ac/intermediate-frame-minified.html",

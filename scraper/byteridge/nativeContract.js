@@ -185,6 +185,7 @@ function inspectNativePage(html, expected, criteriaDataOnly) {
   const version = reviewedSurfaces.nativeClientVersions?.find(value => canonical(value.scriptURLs) === canonical(clientURLs))
   return { posting, countries: [...new Set(countries)], clientURLs,
     publicClientURLs: criteriaDataOnly?currentCriteriaPublicClients:version?.clientURLs || [], companyScopeUnqualified: criteriaDataOnly||version?.companyScopeUnqualified === true,
+    ...(!criteriaDataOnly&&version?.configuredInventoryClosingRequired===true?{configuredInventoryClosingRequired:true}:{}),
     currentNativeCriteriaData:criteriaDataOnly,
     roleLinks,visibleClosure:explicitClosure(visibleText) }
 }
@@ -267,24 +268,49 @@ const typedCountryContract = dto => check(!Object.keys(dto).some(k => k !== 'Loc
 const explicitRoleCountry = value => nativeCountryName(value) || nativeLocationCountryName(value)
 const explicitIndiaRemoteLabel = value => /^(?:India\s*\(Remote\)|Remote\s*[,(-]?\s*India\s*\)?)$/i.test(value)
   || value === 'Remote (India). Occasional client-site travel may be required.'
+const roleLocationLabels = html => {
+  const doc=document(html),blocks=new Set(['root','div','p','li','ul','ol','h1','h2','h3','h4','h5','h6','section','article','blockquote','table','tr','td','th','dl','dt','dd','pre'])
+  const fieldText=node=>{
+    if(typeof node==='string')return node.replace(/\s+/g,' ')
+    if(node.inert||['script','style','template'].includes(node.tag))return ''
+    if(['br','hr'].includes(node.tag))return '\n'
+    const content=node.children.map(fieldText).join(' ')
+    return blocks.has(node.tag)?'\n'+content+'\n':content
+  }
+  const text=doc.nodes(node=>node.tag==='root').map(fieldText).join('\n')
+    .replace(/(\bLocation[\t ]*:[\t ]*)\n[\t \n]*([^\n]+)/gi,(_whole,heading,value)=>heading+value)
+  // Block boundaries end the workplace field, even when the following heading
+  // changes. Every separate or inline repeated location remains observable.
+  return [...text.matchAll(/\bLocation[\t ]*:[\t ]*([^\n]*?)(?=\bLocation[\t ]*:|\b(?:Department|Role Overview|Role|Experience|Employment Type)[\t ]*:|\n|$)/gi)].map(match=>norm(match[1]))
+}
+const officeLocationBase = label => label.replace(/\s*\(Work From Office\s*[-–]\s*Mandatory\)\s*$/i,'').trim()
+const nativeCityLabelCountry = (label,addresses) => {
+  const key=value=>norm(value).toLowerCase().replace(/^bangalore$/,'bengaluru')
+  if(!/^[a-z][a-z ]*$/i.test(label))return null
+  const matches=addresses.filter(address=>key(address.split(',')[0])===key(label)).map(explicitRoleCountry)
+  const countries=[...new Set(matches)]
+  return countries.length===1&&countries[0]?countries[0]:null
+}
 const roleCountry = (dto, html, native) => {
   const schemaCountries=native.countries
   check(!Object.keys(dto).some(k => k !== 'Location' && /country|joblocation|address|locations/i.test(k)), 'unreviewed typed role country field')
   check(typeof dto.Location === 'string', 'missing native locations')
   const locations = JSON.parse(dto.Location)
   check(Array.isArray(locations) && locations.length > 0 && locations.length <= 64, 'invalid native locations')
-  // The current Remote (India) role projects Location as [{}]. Its complete
-  // public role body and singleton typed JobPosting independently name India;
-  // neither an employer address nor an inferred city supplies the country.
-  // The caller already reconciled role ID/title, full body and lifecycle.
+  const labels=roleLocationLabels(html)
+  // Empty native location objects stay empty in retained evidence. These two
+  // bounded public workplace forms additionally require this role's own
+  // singleton typed India address, rather than an employer headquarters.
   if(locations.length===1&&locations[0]&&typeof locations[0]==='object'&&!Array.isArray(locations[0])&&Object.keys(locations[0]).length===0){
-    const labels=[...plain(html).matchAll(/\bLocation\s*:\s*([\s\S]*?)(?=\bLocation\s*:|\b(?:Department|Role Overview|Role|Experience|Employment Type)\s*:|$)/gi)].map(match=>norm(match[1]))
-    check(labels.length===1&&labels[0]==='Remote (India)','empty native location lacks explicit same-role Remote (India)')
+    const remote=labels.length===1&&labels[0]==='Remote (India)'
+    const office=labels.length===1&&labels[0]==='Hyderabad'&&/\bwork from our Hyderabad office\b/i.test(plain(html))
+    check(remote||office,'empty native location lacks explicit same-role Remote (India) or reviewed Hyderabad office')
     const places=[native.posting.jobLocation].flat(),place=places[0],address=place?.address
     check(places.length===1&&place?.['@type']==='Place'&&Object.keys(place).every(key=>['@type','address'].includes(key))
       &&address?.['@type']==='PostalAddress'&&Object.keys(address).every(key=>['@type','addressCountry'].includes(key))
       &&address.addressCountry==='India'&&canonical(native.countries)===canonical(['India']),'empty native location has conflicting or ambiguous typed schema country/address')
-    return{addresses:[],indiaAddresses:[],countries:['India'],remote:true,location:'Remote, India',method:'same-role-visible-remote-india-and-typed-schema',roleLocationLabel:labels[0]}
+    return{addresses:[],indiaAddresses:[],countries:['India'],remote,location:remote?'Remote, India':'Hyderabad',
+      method:remote?'same-role-visible-remote-india-and-typed-schema':'same-role-visible-office-and-typed-schema',roleLocationLabel:labels[0]}
   }
   const addresses = locations.map(value => {
     check(value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(k => ['Address','PlaceId'].includes(k)) && typeof value.Address === 'string' && value.Address.trim() && (value.PlaceId == null || typeof value.PlaceId === 'string'), 'unreviewed typed native location')
@@ -297,12 +323,13 @@ const roleCountry = (dto, html, native) => {
     check(country, 'unknown explicit native address country')
     countries.push(country)
   }
-  const text = plain(html)
-  const labels = [...text.matchAll(/\bLocation\s*:\s*([\s\S]*?)(?=\bLocation\s*:|\b(?:Department|Role Overview|Role|Experience|Employment Type)\s*:|$)/gi)].map(m => norm(m[1]))
   const indiaRemote = labels.some(explicitIndiaRemoteLabel)
+  const reconciledCityLabels=[]
   for(const label of labels) {
-    const explicitCountry=explicitIndiaRemoteLabel(label)?'India':explicitRoleCountry(label)
+    const base=officeLocationBase(label),written=explicitIndiaRemoteLabel(label)?'India':explicitRoleCountry(base)
+    const explicitCountry=written||nativeCityLabelCountry(base,addresses)
     check(explicitCountry,'unknown explicit role Location country')
+    if(!written)reconciledCityLabels.push(label)
     countries.push(explicitCountry)
   }
   if (remote) check(indiaRemote, 'remote role lacks explicit role-owned work country')
@@ -312,7 +339,8 @@ const roleCountry = (dto, html, native) => {
   const schemaAddresses=[native.posting.jobLocation].flat().map(l=>l.address.addressLocality)
   check(schemaAddresses.every(a=>typeof a==='string'&&addresses.some(b=>norm(a)===norm(b))),'native schema/detail locality conflict')
   const indiaAddresses=addresses.filter(address=>explicitRoleCountry(address)==='India')
-  return {addresses,indiaAddresses,countries:unique,remote,location:remote ? 'Remote, India' : (unique.includes('India')?indiaAddresses:addresses).join(' / ')}
+  return {addresses,indiaAddresses,countries:unique,remote,location:remote ? 'Remote, India' : (unique.includes('India')?indiaAddresses:addresses).join(' / '),
+    ...(reconciledCityLabels.length?{method:'same-role-city-label-and-explicit-native-address',roleLocationLabel:reconciledCityLabels.join(' / ')}:{})}
 }
 const CRITERIA_LABELS={qualifications:'Qualifications',educationRequirements:'Education requirements',experienceRequirements:'Experience requirements',responsibilities:'Responsibilities',eligibilityToWorkRequirement:'Eligibility to work',physicalRequirement:'Physical requirements',sensoryRequirement:'Sensory requirements',securityClearanceRequirement:'Security clearance requirements',competencyRequired:'Required competencies',jobBenefits:'Job benefits'}
 const escapeHTML=value=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')

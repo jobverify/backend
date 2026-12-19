@@ -100,6 +100,8 @@ function originalNativeData(page){
   'e16197c12bc84c66765678777bf38c58a0b96d34cb6e3887438e884f9c68305c':'652e311ad823df25a17b6a85077d3def127f58a632f18534467dc09d449536a3',
   'c6c414f66fbee18eeaa351996703f27d8d2f1697dd54c876aa147d8ece52c4c0':'031b9feaf148e867b0165b061eee8703a496270d09f8b3da790109a597f60219',
   '13e1fbb510ca8944fd0e0f76cbb5a0035216f62334581aa131b1bff931a918f6':'6f1b1f754327733b029688356c905d3bfa71bc644893712f0684f8a429fd0bcd',
+   'ed67e2dca96fa2f37508de1b644b98b83e56181c6a5e4824619c30271fb87df3':'9465f3285878b4113dd5661d7f7006f4553676a2d18e909f39fd019f6fac3e1a',
+   '15e8937421d1ca613bfcbc65f584af31dddc4230102692ec6c16a82b0e9deba0':'85cd03891d8b00cb5a1fd2abff822d886301918ca9a47b18aadaa1cb04a6dc90',
  }[declarationSHA]
  need(mapSHA,'Native program declaration authority changed')
  // Count every inline script, including an unexpected MIME type or escaped
@@ -109,7 +111,14 @@ function originalNativeData(page){
  // employer and criteria. The static CDN map and declarations changed with
  // the Zoho deployment. Keep that finite pair together; unseen assets or a
  // changed program remain unreviewed. The original profile remains readable.
- const programHashes=INLINE_PROGRAM_SHA256.map((hash,index)=>index===2?mapSHA:hash)
+  // Dec08 retains the full carrier AST and three other fixed inline programs.
+  // Its first program adds only the literal cookie-consent enabled setting;
+  // the exact complete consent program and asset map stay paired to the two
+  // current script declarations. This reads data, without executing programs
+  // or claiming the rendered application has been activated or qualified.
+  const programHashes=INLINE_PROGRAM_SHA256.map((hash,index)=>index===2?mapSHA:
+   index===0&&['ed67e2dca96fa2f37508de1b644b98b83e56181c6a5e4824619c30271fb87df3','15e8937421d1ca613bfcbc65f584af31dddc4230102692ec6c16a82b0e9deba0'].includes(declarationSHA)
+    ?'3c7c594c662c6b3a1d5d9288ebdbde6fb223c4aebaa438d2536179de89497253':hash)
  // Nov16's complete literal CDN map is paired to these same declarations;
  // original carrier syntax, employer and complete criteria remain qualified
  // independently below. An unseen CDN map still requires review.
@@ -121,6 +130,10 @@ function originalNativeData(page){
  // Nov25 adds only its exact declaration/CDN-map pair. The four fixed inline
  // programs and complete criteria-carrier AST retain the same reviewed bytes
  // and structure; vendor build-path literals grant no activation authority.
+ // Dec18's genuine paired role responses change three external declarations,
+ // the complete literal asset map and four CDN build-path literals. The other
+ // four fixed programs and the masked criteria-carrier AST remain unchanged.
+ // This exact additional pair still reads source data without app activation.
  need(scripts.length===6&&programHashes.every((hash,index)=>index===2?reviewedMapSHA.includes(sha(scripts[index].raw??'')):sha(scripts[index].raw??'')===hash),'Unreviewed native inline program authority')
  const script=scripts[5]
  need(!script.inert&&page.head.children.includes(script),'Native data carrier is not active in the owned head')

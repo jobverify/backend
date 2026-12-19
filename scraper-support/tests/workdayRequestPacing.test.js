@@ -30,7 +30,7 @@ test('Workday spaces requests across tenants on the same shard while other shard
   assert.equal(starts.get('second'), 250, 'same-shard requests must retain the configured pacing')
 })
 
-test('Workday shares a server cooldown with the next tenant on that shard', async (t) => {
+test('Workday stops the denied origin and shares its server cooldown with the next tenant on that shard', async (t) => {
   let rateLimitedAt
   let peerStartedAt
   let firstAttempts = 0
@@ -45,18 +45,19 @@ test('Workday shares a server cooldown with the next tenant on that shard', asyn
     return empty()
   })
 
-  const limited = page('limited', 'wd903')
+  const limited = assert.rejects(page('limited', 'wd903'), error => error.httpStatus === 429 && error.abortRetries === true)
   await new Promise((resolve) => setTimeout(resolve, 20))
   await Promise.all([limited, page('peer', 'wd903')])
+  assert.equal(firstAttempts, 1)
   assert.ok(peerStartedAt - rateLimitedAt >= 390, 'peers must respect Retry-After from another tenant')
 })
 
-test('Workday cancels a rate-limit wait promptly instead of leaving background retries alive', async (t) => {
+test('Workday cancels a service-unavailable wait promptly instead of leaving background retries alive', async (t) => {
   const controller = new AbortController()
   const reason = new Error('source cancelled')
   t.mock.method(globalThis, 'fetch', async () => {
     setTimeout(() => controller.abort(reason), 5)
-    return Response.json({ errorCode: 'HTTP_429', httpStatus: 429 }, { status: 429, headers: { 'retry-after': '0.2' } })
+    return Response.json({ errorCode: 'HTTP_503', httpStatus: 503 }, { status: 503, headers: { 'retry-after': '0.2' } })
   })
   const startedAt = Date.now()
   await assert.rejects(page('cancelled', 'wd904', { signal: controller.signal }), (error) => error === reason)

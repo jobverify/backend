@@ -13,6 +13,8 @@ const requireProfile=(ok,reason)=>{if(!ok)throw Object.assign(Error('Leena AI na
 // The November 27 deployment changes the app/build, navigation and stylesheet
 // while declaring the same separately whole-hash/AST-verified career factory.
 // Both genuinely observed beacon variants have the same exact document frame.
+// The December 6 capture changes only the app/build, one styled-components
+// registration and the marketing banner. Its career factory is unchanged.
 export function currentPublisherSHA(html){
   const frames=new Map([
     [193311,'afb0bf607995ca7473339f16cc335ef7f6c39106f7079486b6fce73602b1efe0'],
@@ -20,6 +22,7 @@ export function currentPublisherSHA(html){
     [191259,'4923cd40cdd3725d94edae24337c4db17f634271818886f0de80d095752191b7'],
     [191347,'d3f3c065e7b1df4b3134a29c96894b0b57cdf9937acabcde325f0e65769d4c80'],
     [191708,'d3f3c065e7b1df4b3134a29c96894b0b57cdf9937acabcde325f0e65769d4c80'],
+    [191657,'5f1441736b54759d2642726ddcc96c675f10bc1d71d41fc0e0c9b41efddbb684'],
   ])
   requireProfile(typeof html==='string'&&frames.has(Buffer.byteLength(html)),'profile changed')
   const beacons=[...html.matchAll(/<script type="module" src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/[^]*?<\/script>/g)]

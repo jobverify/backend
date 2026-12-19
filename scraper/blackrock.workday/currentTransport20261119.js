@@ -32,7 +32,7 @@ export const createNativeReader=(source,initial,options={})=>{
    need(decodedBytes<=64*1024*1024&&response.url===url,'native aggregate budget or original URL changed')
    need(response.status===200,'original HTTP '+response.status)
    const type=response.headers['content-type']??''
-   need(mime==='html'?/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(type):mime==='css'?/^text\/css(?:;|$)/i.test(type):/^(?:application|text)\/javascript(?:;|$)/i.test(type),'native MIME changed')
+   need(mime==='html'?/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(type):mime==='css'?/^text\/css(?:;|$)/i.test(type):mime==='json'?/^application\/json(?:;|$)/i.test(type):/^(?:application|text)\/(?:x-)?javascript(?:;|$)/i.test(type),'native MIME changed')
    const body=new TextDecoder('utf8',{fatal:true}).decode(bytes);check();return {body,receipt}
   }catch(error){if(caller?.aborted)throw caller.reason;throw error}
  },stats:()=>({requests:receipts.length,decodedBytes,receipts:structuredClone(receipts),sourceTimeoutMs,requestTimeoutMs,nativeRequestIntervalMs:interval,maxRequests:180,maxAggregateBytes:64*1024*1024,maxParallelRoleReads:3}),

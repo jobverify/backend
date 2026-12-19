@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import NINELEAPS_TECHNOLOGY_SOLUTIONS_CATALOG from './catalog.js'
+import { collectCurrentNineleaps } from './currentCards20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -64,6 +65,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   },
   label: SOURCE,
   timeoutMs: 15000,
+  attempts: 1,
 })
 
 export const hasOfficialCareersSignal = (html = '') => {
@@ -127,6 +129,7 @@ export const createNineleapsTechnologySolutionsScraper = ({ now = () => new Date
     }
 
     const jobsHtml = await fetchText(JOBS_PAGE_URL)
+    if (jobsHtml.includes('jobs-wrapper')) return collectCurrentNineleaps(jobsHtml, {fetchText, now})
     if (!hasOfficialJobsSignal(jobsHtml)) {
       throw new Error('The verified Nineleaps Technology Solutions jobs surface changed materially')
     }
@@ -167,7 +170,7 @@ export const createNineleapsTechnologySolutionsScraper = ({ now = () => new Date
   },
 })
 
-export const run = async (options = {}) => createNineleapsTechnologySolutionsScraper().run(options)
+export const run = async (options = {}) => createNineleapsTechnologySolutionsScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

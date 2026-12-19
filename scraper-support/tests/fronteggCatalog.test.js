@@ -22,7 +22,7 @@ const loadFronteggModule = async () => {
   }
 }
 
-test('Frontegg local catalog captures the verified first-party careers page and current-opening detail route', async () => {
+test('Frontegg local catalog captures the current complete public empty contract without a historical country assignment', async () => {
   const { FRONTEGG_CATALOG } = await loadCatalogModule()
   const frontegg = await loadFronteggModule()
 
@@ -34,31 +34,28 @@ test('Frontegg local catalog captures the verified first-party careers page and 
   assert.equal(FRONTEGG_CATALOG.companyCareerPage, 'https://frontegg.com/careers')
   assert.equal(
     FRONTEGG_CATALOG.verifiedJobDetailUrl,
-    'https://frontegg.com/careers/co/israel/DE.45E/senior-backend-developer/all',
+    null,
   )
   assert.equal(FRONTEGG_CATALOG.companyDomain, 'frontegg.com')
   assert.equal(FRONTEGG_CATALOG.atsPlatform, 'official-company-site')
-  assert.equal(FRONTEGG_CATALOG.countryFilter, 'Israel')
+  assert.equal(FRONTEGG_CATALOG.countryFilter, 'India')
   assert.equal(
     FRONTEGG_CATALOG.paginationStrategy,
-    'first-party-careers-page-listing-links-plus-first-party-detail-pages',
+    'complete-unfiltered-public-openings-section-with-closing-read',
   )
   assert.equal(
     FRONTEGG_CATALOG.extractionStrategy,
-    'verified-careers-page+verified-current-opening-links+verified-detail-page-sections',
+    'current-authored-empty-state+declared-client-and-sdk-validation+stable-closing-reads',
   )
   assert.equal(FRONTEGG_CATALOG.parser, 'custom-script')
   assert.equal(FRONTEGG_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(FRONTEGG_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(FRONTEGG_CATALOG.verifiedOn, '2026-12-06')
   assert.equal(FRONTEGG_CATALOG.dryRunFile, 'frontegg/jobs.json')
   assert.match(FRONTEGG_CATALOG.verifiedSurfaceSummary, /https:\/\/frontegg\.com\//i)
   assert.match(FRONTEGG_CATALOG.verifiedSurfaceSummary, /https:\/\/frontegg\.com\/careers/i)
-  assert.match(
-    FRONTEGG_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/frontegg\.com\/careers\/co\/israel\/DE\.45E\/senior-backend-developer\/all/i,
-  )
   assert.match(FRONTEGG_CATALOG.verifiedSurfaceSummary, /Current openings/i)
-  assert.match(FRONTEGG_CATALOG.verifiedSurfaceSummary, /Senior Backend Developer/i)
+  assert.match(FRONTEGG_CATALOG.verifiedSurfaceSummary, /SDK/i)
+  assert.match(FRONTEGG_CATALOG.verifiedSurfaceSummary, /closing reads/i)
   assert.equal(FRONTEGG_CATALOG.modulePath, fronteggModulePath)
 
   assert.equal(frontegg.PROVIDER_METADATA.source, FRONTEGG_CATALOG.source)

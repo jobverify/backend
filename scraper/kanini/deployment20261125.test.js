@@ -10,13 +10,16 @@ const originalClient=gunzipSync(fs.readFileSync(new URL('./test-data/current-for
 const originalForm=gunzipSync(fs.readFileSync(new URL('./test-data/current-form-20261118.html.gz',import.meta.url))).toString()
 const text=p=>Buffer.from(p.bodyBase64,'base64').toString()
 const homepage='https://kanini.com/',listing='https://kanini.com/careers/open-positions/'
+const profile=JSON.parse(fs.readFileSync(new URL('./currentProfile20261117.json',import.meta.url),'utf8'))
 function replay(edit=(p,body)=>body){
  const seen=new Map(),reads=[]
  return{reads,options:{requestIntervalMs:0,fetchImpl:async(url,init)=>{
   assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit')
   const candidates=capture.packets.filter(p=>p.requestedUrl===url&&p.method===init.method&&(p.requestBody??'')===(init.body??''))
   const key=JSON.stringify([url,init.method,init.body]),count=seen.get(key)??0;seen.set(key,count+1)
-  const p=candidates[count];assert.ok(p,'Only captured native opening/closing reads and declared blank search');reads.push({url,method:init.method})
+  // Simulate the third census using the captured opening membership bodies.
+  const finalCensus=count===2&&(profile.corporate.some(row=>row.url===url)||url===profile.listingClient.endpoint)
+  const p=candidates[finalCensus?0:count];assert.ok(p,'Only captured native opening/closing reads and declared blank search');reads.push({url,method:init.method})
   return Object.defineProperties(new Response(edit(p,text(p),count),{status:p.status,headers:p.headers}),{url:{value:p.url},redirected:{value:p.redirected}})
  }}}
 }

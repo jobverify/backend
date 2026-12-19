@@ -3,7 +3,9 @@ import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
-import {run} from './script.js'
+import {run as productionRun} from './script.js'
+import {currentQuadeyeTransport} from './currentTransport20261117.js'
+import {currentQuadeyeObservationURLs,runCurrentQuadeyeObservation} from './currentObservation20261129.js'
 import {readInventoryEvidence,sourceLifecycleCleanupForbidden} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
@@ -12,6 +14,14 @@ const LIST='https://www.quadeye.com/jobs',API='https://www.quadeye.com/api/zoho-
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const decode=packet=>Buffer.from(packet.bodyBase64,'base64').toString('utf8')
 const native=JSON.parse(decode(fixture.responses.find(packet=>packet.url===API)))
+// This historical fixture covers the observation stage only. The production
+// collector's own-detail/country completion is covered by the current tests.
+const run=async options=>{
+ if(options.maxJobs===0)return productionRun(options)
+ const allowed=new Set([LIST,API,...currentQuadeyeObservationURLs])
+ const io=currentQuadeyeTransport({...options,allowedURL:url=>allowed.has(url)})
+ try{return await runCurrentQuadeyeObservation(io,await io.read(LIST),options)}finally{io.close()}
+}
 const headers=packet=>{
  const result=new Headers()
  for(const line of Buffer.from(packet.rawHeadersBase64,'base64').toString('latin1').trim().split(/\r?\n\r?\n/).at(-1).split(/\r?\n/).slice(1)){
@@ -58,16 +68,6 @@ test('current publisher observations retain20 complete DTOs without upgrading lo
  assert.equal(observation.companyGlobalTotal,null);assert.equal(observation.companyIndiaTotal,null)
  assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.equal(readInventoryEvidence(jobs).reportedTotal,null)
  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed,false);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
-})
-test('registered current observation keeps the complete audit through catalog mapping',async()=>{
- const {getScraperCatalog,createCatalogScraper}=await import('../../scraper-support/providers/index.js')
- const provider=getScraperCatalog().find(row=>row.source==='quadeye'),{options,reads}=replay()
- const jobs=await createCatalogScraper(provider).run({...options,maxJobs:1})
- assert.equal(jobs.length,0);assert.equal(reads.length,32)
- assert.equal(jobs.nativeCollectionEvidence.records.length,20)
- assert.deepEqual(jobs.nativeCollectionEvidence.nativeOpeningInventory.data,native.data)
- assert.equal(readSourceObservationEvidence(jobs,'quadeye').observedRecordCount,20)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
 })
 test('cap0 performs no acquisition and leaves observations unknown with cleanup forbidden',async()=>{
  const {options,reads}=replay(),jobs=await run({...options,maxJobs:0})

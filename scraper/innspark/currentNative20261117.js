@@ -3,17 +3,18 @@ import {isDeepStrictEqual} from 'node:util'
 import {readNativeDocument,activeHead} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import {createCurrentReader,need} from './currentRead20261117.js'
+import {createCurrentReader,need,beginCurrentDeadline} from './currentRead20261117.js'
 import {readNativeCmsChunk} from './currentBinary20261117.js'
-const HOME='https://innspark.in/',PUBLISHER='https://www.innspark.in/',CAREERS=PUBLISHER+'career',profile=JSON.parse(readFileSync(new URL('./reviewedCurrent20261117.json',import.meta.url)))
+const HOME='https://innspark.in/',PUBLISHER='https://www.innspark.in/',CAREERS=PUBLISHER+'career'
+const profiles=['./reviewedCurrent20261117.json','./reviewedCurrent20261208.json','./reviewedCurrent20261219.json'].map(file=>JSON.parse(readFileSync(new URL(file,import.meta.url))))
 const text=value=>String(value).replace(/\s+/g,' ').trim(),holds=['current-vacancy-employer-and-rendered-application-contract-unqualified','native-CMS-criteria-title-date-and-Link-fields-require-review','Framer-programme-dependency-closure-and-complete-company-scope-unqualified']
 const roleURL=url=>{const p=new URL(url);return p.origin===new URL(PUBLISHER).origin&&/^\/career\/jobs\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.pathname)&&!p.search&&!p.hash}
-function publisher(html,career){
+function publisher(html,career,intakeHref='./career#job'){
  const doc=readNativeDocument(html),expected=career?CAREERS:PUBLISHER
  need(isDeepStrictEqual(activeHead(html).titles,[career?'Careers at Innspark | Build the Future with Us':'Innspark | Deeptech for Modern Enterprises'])&&!doc.nodes(n=>n.tag==='base').length,'current publisher identity/base changed')
  need(doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'&&n.attrs.href===expected).length===1,'current own publisher canonical changed')
  if(!career)need(doc.nodes(n=>n.tag==='a'&&n.attrs.href==='./career'&&doc.text(n)==='Careers').length>0,'own declared careers route changed')
- else need(doc.nodes(n=>n.tag==='a'&&n.attrs.href==='./career#job').length>0,'own intake application declaration changed')
+ else need(doc.nodes(n=>n.tag==='a'&&n.attrs.href===intakeHref).length>0,'own intake application declaration changed')
  return doc
 }
 function intake(doc){
@@ -33,15 +34,18 @@ function detail(html,row,url){
  need(forms.length>0&&applicationDeclarations.length>0,'current detail application carrier unavailable')
  return {nativeId:f.id.value,nativeSlug:f.zwl5iu4RM.value,nativePublishedTitle:f.jJ2myMsNq.value,nativePublishedLocation:f.PXYVfHs7p.value,nativePublishedDescription:f.jIhhvY0m2.value,nativeListedOn:f.tSjhve7ND?.value??null,nativeLink:f.Yyex_Qyg5?.value??null,rawNativeRecord:row,hydration,sourceURL:url,nativeApplicationForms:forms,nativeApplicationDeclarations:applicationDeclarations,country:null,city:null,location:null,jobDescription:null,postingDate:null,sourceEmployerQualified:false,sourceDetailComplete:false,holds}
 }
-export async function runCurrentInnspark(options={}){
- const admitted=[[HOME,'html'],...profile.documents.map(p=>[p.url,p.kind]),...profile.nativeBinaryCarriers.map(p=>[p.url,'binary'])],io=createCurrentReader(options,admitted,{maxReads:100,redirects:{[HOME]:{status:308,target:PUBLISHER}},roleURL})
+export async function runCurrentInnspark(options={},entry=beginCurrentDeadline()){
+ const admitted=[[HOME,'html'],...profiles.flatMap(profile=>[...profile.documents.map(p=>[p.url,p.kind]),...profile.nativeBinaryCarriers.map(p=>[p.url,'binary'])])],io=createCurrentReader(options,admitted,{maxReads:100,redirects:{[HOME]:{status:308,target:PUBLISHER}},roleURL,entry});let completed=false
  try{
+  let selectedProfile
   const acquire=async()=>{
-   const redirect=await io.read(HOME);need(redirect.status===308&&redirect.location===PUBLISHER&&redirect.sha256===profile.redirects[0].sha256,'exact current308 publisher handoff changed')
+   const redirect=await io.read(HOME);need(redirect.status===308&&redirect.location===PUBLISHER&&redirect.sha256===profiles[0].redirects[0].sha256,'exact current308 publisher handoff changed')
+   const root=await io.read(PUBLISHER),profile=profiles.find(candidate=>candidate.documents[0].sha256===root.sha256)
+   need(profile&&(!selectedProfile||selectedProfile===profile),'current complete publisher/programme profile changed');selectedProfile??=profile
    const originals=[{url:HOME,status:redirect.status,location:redirect.location,body:redirect.text}];let intakeForm
    for(const [i,p]of profile.documents.entries()){
-    const page=await io.read(p.url);need(page.sha256===p.sha256,'current complete publisher/programme profile changed')
-    if(i<2){const doc=publisher(page.text,i===1);if(i===1)intakeForm=intake(doc)}
+    const page=i===0?root:await io.read(p.url);need(page.sha256===p.sha256,'current complete publisher/programme profile changed')
+    if(i<2){const doc=publisher(page.text,i===1,profile.intakeHref);if(i===1)intakeForm=intake(doc)}
     originals.push({url:p.url,body:page.text})
    }
    let nativeRows
@@ -53,6 +57,6 @@ export async function runCurrentInnspark(options={}){
   const opening=await acquire(),closing=await acquire();need(isDeepStrictEqual(opening,closing),'whole native publisher/programme/criteria/form/CMS closing changed');io.check()
   let jobs=attachInventoryEvidence([],{status:'discovery-only',surface:CAREERS,firstParty:true,listingComplete:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,lifecycleCleanupAllowed:false,verifiedAt:new Date().toISOString(),reason:'Current general intake and published CMS records are unqualified hiring observations; '+holds.join('; ')})
   jobs=attachSourceObservationEvidence(jobs,{source:'innspark',recordKind:'hiring-signals',observedRecordCount:opening.nativeCmsRecords.length+opening.intakeForms.length,observedVacancyCount:0,sourceScopeComplete:false})
-  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:'innspark',recordKind:'hiring-signals',observedRecordCount:opening.nativeCmsRecords.length+opening.intakeForms.length,observedVacancyCount:0,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,fullNativeClosingEqual:true,nativeCmsRecords:opening.nativeCmsRecords,intakeForms:opening.intakeForms,unqualifiedWholeProgrammeDependencyClosure:true,originalModels:{opening,closing},holds,acquisition:io.stats()},configurable:true});return jobs
- }finally{io.close()}
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:'innspark',recordKind:'hiring-signals',observedRecordCount:opening.nativeCmsRecords.length+opening.intakeForms.length,observedVacancyCount:0,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,fullNativeClosingEqual:true,nativeCmsRecords:opening.nativeCmsRecords,intakeForms:opening.intakeForms,unqualifiedWholeProgrammeDependencyClosure:true,originalModels:{opening,closing},holds,acquisition:io.stats()},configurable:true});io.check();completed=true;return jobs
+ }finally{io.close({checkCompletion:completed})}
 }

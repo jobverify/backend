@@ -245,15 +245,19 @@ for (const scenario of [
     t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
       if (init.method === 'POST') {
         assert.equal(JSON.parse(init.body).offset, 0)
-        return Response.json(board.listing)
+        return Object.defineProperty(Response.json(board.listing), 'url', { value: String(url) })
       }
       if (String(url).includes('/wday/cxs/') && String(url).includes('/job/')) {
         const path = new URL(url).pathname.match(/\/job\/.+$/)?.[0]
         assert.ok(board.details[path], 'Only a captured native role may be requested')
-        return Response.json(board.details[path])
+        return Object.defineProperty(Response.json(board.details[path]), 'url', { value: String(url) })
       }
       assert.ok(!String(url).includes('/job/'), 'Verified native role must not require HTML fallback')
-      return new Response('<html>Workday careers</html>')
+      // The corporate handoff is a controlled acquisition response, not a
+      // historical capture. Native role bytes remain the captured date input.
+      return Object.defineProperty(new Response('<html><body><a href="' + scenario.baseUrl
+        + '">Workday careers</a></body></html>', { headers: { 'content-type': 'text/html' } }),
+      'url', { value: String(url) })
     })
     const jobs = await runWorkdayScraper({
       company: scenario.company, source: scenario.company.toLowerCase(), baseUrl: scenario.baseUrl,

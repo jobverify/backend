@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import {readParadoxPreload, paradoxIndiaRows, createParadoxPublicScraper} from '../../scraper-support/shared/paradoxPublicInventory.js'
+import {compareGeVernovaInventory} from './partialCountComparison20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -63,7 +64,7 @@ const extractJobCards = (html) => {
 
 const extractArchivedIndiaJobs = (html) => extractJobCards(html)
   .map((card) => {
-    const linkMatch = card.match(/<a\b[^>]*href="([^"]*\/job\/[^\"]+)"[^>]*>([\s\S]*?)<\/a>/i)
+    const linkMatch = card.match(/<a\b[^>]*href="([^"]*\/job\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i)
     const locationMatch = card.match(/job\s+location\s*([\s\S]*?)(?:<\/[^>]+>|<time\b|\d{4}-\d{2}-\d{2})/i)
     const sourceUrl = toAbsoluteUrl(linkMatch?.[1])
     const title = normalizeWhitespace(linkMatch?.[2])
@@ -162,7 +163,9 @@ export const createGeVernovaScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createParadoxPublicScraper('gevernova').run(options)
+export const run = async (options = {}) => createParadoxPublicScraper('gevernova', {
+  partialInventoryComparison: compareGeVernovaInventory,
+}).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

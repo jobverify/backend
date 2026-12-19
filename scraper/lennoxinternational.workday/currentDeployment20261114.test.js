@@ -38,17 +38,17 @@ test('current native two-page declarations retain the original India facet and t
  assert.equal(first.nextURL,secondURL);assert.equal(second.nextURL,null)
  assert.equal(first.declaredPageCount,2);assert.equal(second.declaredPageCount,2)
 })
-test('registered Lennox International current two-page cohort retains all21 original India role criteria and cleanup holds',async()=>{
+test('registered Lennox International current two-page cohort retains all21 original India role criteria and complete public scope',async()=>{
  let audit;const io=replay(),jobs=await createCatalogScraper(provider).run({fetchImpl:io.fetchImpl,onAudit:value=>{audit=value}})
  assert.equal(jobs.length,21);assert.equal(new Set(jobs.map(job=>job.jobId)).size,21)
- assert.ok(jobs.every(job=>job.country==='India'&&job.company==='Lennox International'&&job.fullSourceDetailQualified===true&&job.sourceScopeComplete===false&&job.lifecycleCleanupAllowed===false))
+ assert.ok(jobs.every(job=>job.country==='India'&&job.company==='Lennox International'&&job.fullSourceDetailQualified===true&&job.sourceScopeComplete===true&&job.lifecycleCleanupAllowed===true))
  assert.ok(jobs.every(job=>job.jobDescription===job.sourceNativeSchema.description&&job.sourceNativeSchema.jobLocation.every(place=>place.address.addressCountry==='IN')))
  assert.equal(jobs.find(job=>job.jobId==='57924').postingDate,'2026-11-12T05:00:00.000Z')
  assert.equal(jobs.find(job=>job.jobId==='52021').postingDate,'2026-03-18T04:00:00.000Z')
  assert.equal(audit.observedNativeCount,21);assert.equal(audit.listing.listingPageCount,2)
  assert.equal(audit.closingInventoryMatches,true);assert.equal(audit.closingOwnModelsMatch,true)
  assert.equal(io.requests.length,58);assert.equal(io.counts.get(secondURL),2)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true);assert.equal(readInventoryEvidence(jobs).reportedTotal,null)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),false);assert.equal(readInventoryEvidence(jobs).reportedTotal,21)
  assert.equal(assessSoftFailureAcquisition(provider,jobs).runnerOutcome.success,true)
 })
 
@@ -120,10 +120,10 @@ test('closing full original criteria cannot change while retaining the same nati
  const io=replay((url,row,count)=>{if(url===firstRole&&count===2){assert.ok(row.body.split('high school diploma').length>=3,'Both original criteria carriers required');row.body=edited(row.body,row.body.replaceAll('high school diploma','accredited high school diploma'))}return row})
  await assert.rejects(createCatalogScraper(provider).run({fetchImpl:io.fetchImpl}),/closing own role/)
 })
-test('complete current pagination is refused before details when original64read budget cannot cover closing',async()=>{
- const original=card(saved(secondURL)),extra=[90001,90002,90003,90004].map(id=>original.replaceAll('52021',String(id))).join('')
+test('current pagination beyond the reviewed30role bound is refused before details',async()=>{
+ const original=card(saved(secondURL)),extra=Array.from({length:10},(_,index)=>90001+index).map(id=>original.replaceAll('52021',String(id))).join('')
  const io=replay((url,row)=>{if(url===secondURL)row.body=row.body.replace(original,original+extra);return row})
- await assert.rejects(createCatalogScraper(provider).run({fetchImpl:io.fetchImpl}),/read budget cannot cover/)
+ await assert.rejects(createCatalogScraper(provider).run({fetchImpl:io.fetchImpl}),/complete bounded native page count changed/)
  assert.equal(io.requests.length,8);assert.equal(io.requests.some(url=>url.includes('/jobs/57924/')),false)
 })
 test('current declared Javascript MIME remains authoritative',async()=>{

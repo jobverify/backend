@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import test from 'node:test'
 import { createPersistentScraper } from './script.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { getScraperCatalog } from '../../scraper-support/providers/index.js'
 
 const fixture = name => gunzipSync(readFileSync(new URL(`../../scraper-support/tests/fixtures/persistent/${name}`, import.meta.url))).toString()
 const json = name => JSON.parse(fixture(name))
@@ -65,7 +66,7 @@ test('default Persistent deadline keeps complete raw details and leaves unswept 
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-11-07T00:00:00Z') })
   let detailReads = 0
   const { scraper, requests } = replay({ beforeRead: url => {
-    if (url === DETAIL && ++detailReads === 2) t.mock.timers.tick(900000)
+    if (url === DETAIL && ++detailReads === 2) t.mock.timers.tick(1500000)
   } })
   const jobs = await scraper.run()
   assert.equal(jobs.length, 1, 'An expired source must not accept the second role or start closing reads')
@@ -75,13 +76,29 @@ test('default Persistent deadline keeps complete raw details and leaves unswept 
   assert.equal(jobs[0].sourceEnumerationComplete, false)
   assert.equal(jobs[0].lifecycleCleanupAllowed, false)
   assert.equal(jobs[0].sourceNativeInventory.collectionBudgetExhausted, true)
-  assert.equal(jobs[0].sourceNativeInventory.collectionBudgetMs, 900000)
+  assert.equal(jobs[0].sourceNativeInventory.collectionBudgetMs, 1500000)
+  const provider = getScraperCatalog().find(provider => provider.source === 'persistent')
+  assert.ok(provider.scraperTimeoutMs > jobs[0].sourceNativeInventory.collectionBudgetMs)
   assert.equal(jobs[0].sourceNativeInventory.detailBodiesFetched, 1)
   assert.equal(jobs[0].sourceNativeInventory.requisitionBodiesFetched, 1)
   assert.equal(jobs[0].sourceNativeInventory.closingEnumerationComplete, false)
   assert.equal(requests.filter(url => url === SEARCH).length, 1)
   assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
   assert.match(readInventoryEvidence(jobs).reason, /native-collection-budget-exhausted/)
+})
+
+test('Persistent default budget permits the paced current inventory beyond fifteen minutes before its registered outer deadline', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-06T00:00:00Z') })
+  let detailReads = 0
+  const { scraper, requests } = replay({ beforeRead: url => {
+    if (url === DETAIL && ++detailReads === 2) t.mock.timers.tick(1200000)
+  } })
+  const jobs = await scraper.run()
+  assert.equal(jobs.length, 2, 'The current paced read schedule must survive the former fifteen-minute internal cutoff')
+  assert.equal(jobs[0].sourceNativeInventory.collectionBudgetExhausted, false)
+  assert.equal(jobs[0].sourceNativeInventory.collectionBudgetMs, 1500000)
+  assert.equal(jobs[0].sourceNativeInventory.closingStable, true)
+  assert.equal(requests.filter(url => url === SEARCH).length, 2)
 })
 
 test('Persistent collection deadline races a supplied reader that never settles and aborts its signal', async () => {
@@ -120,7 +137,7 @@ test('Persistent caller cancellation keeps its exact reason when a custom detail
 })
 
 test('Persistent validates collection bounds before starting any public reads', async () => {
-  for (const collectionBudgetMs of [0, -1, 1.5, NaN, Infinity, 900001]) {
+  for (const collectionBudgetMs of [0, -1, 1.5, NaN, Infinity, 1500001]) {
     const { scraper, requests } = replay()
     const result = await boundedRun(scraper, { collectionBudgetMs })
     assert.ok(result instanceof TypeError, `Invalid budget ${collectionBudgetMs} must fail validation`)

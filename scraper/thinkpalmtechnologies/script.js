@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import { THINKPALM_TECHNOLOGIES_CATALOG } from './catalog.js'
+import { collectCurrentThinkPalm } from './currentCards20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -28,6 +29,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   },
   label: SOURCE,
   timeoutMs: 15000,
+  attempts: 1,
 })
 
 const normalizeWhitespace = (value) => String(value ?? '')
@@ -126,9 +128,10 @@ export const extractJobs = (html = '') => {
   return jobs
 }
 
-export const createThinkPalmTechnologiesScraper = ({ maxJobs = null } = {}) => ({
+export const createThinkPalmTechnologiesScraper = ({ maxJobs = null, now = () => new Date().toISOString() } = {}) => ({
   async run({ fetchText = defaultFetchText } = {}) {
     const careersHtml = await fetchText(CAREERS_URL)
+    if (careersHtml.includes('pills-all')) return collectCurrentThinkPalm(careersHtml, {fetchText, now, maxJobs})
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error(
         'The verified ThinkPalm Technologies careers surface no longer matches the trusted first-party page',
@@ -147,7 +150,7 @@ export const createThinkPalmTechnologiesScraper = ({ maxJobs = null } = {}) => (
   },
 })
 
-export const run = async (options = {}) => createThinkPalmTechnologiesScraper().run(options)
+export const run = async (options = {}) => createThinkPalmTechnologiesScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

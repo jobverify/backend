@@ -203,7 +203,8 @@ function qualifyCorporateDeclaration(proof,url,profile){
  }else need(links.some(node=>['https://jobs.atos.net','https://jobs.atos.net/'].includes(node.attrs.href)),'current visible careers native account delegation missing')
  const kind=url===profile.corporate?'corporate':'careers'
  const authority=projectAtosCorporateAuthority(proof,kind,corporateAuthorityContracts)
- need(corporateAuthorityContracts.authorityModelSHA256[kind].includes(authority.modelSHA256),'unqualified complete authored corporate hiring/country/employer/application/closure authority')
+ const authorityContexts=profile.corporateAuthorityModelSHA256??corporateAuthorityContracts.authorityModelSHA256
+ need(authorityContexts[kind].includes(authority.modelSHA256),'unqualified complete authored corporate hiring/country/employer/application/closure authority')
  return authority
 }
 
@@ -436,8 +437,11 @@ export function currentAtosFilledContext(proof,binding){
 }
 
 export async function runCurrentAtos(options={}){
- const profile=JSON.parse(fs.readFileSync(new URL('./currentProfile20261115.json',import.meta.url),'utf8'))
- need(profile.source==='atos'&&profile.company==='Atos','current source profile unavailable')
+ const originalProfile=JSON.parse(fs.readFileSync(new URL('./currentProfile20261115.json',import.meta.url),'utf8'))
+ const deployments=[originalProfile],currentProfileURL=new URL('./currentProfile20261207.json',import.meta.url)
+ if(fs.existsSync(currentProfileURL))deployments.push(JSON.parse(fs.readFileSync(currentProfileURL,'utf8')))
+ need(deployments.every(deployment=>deployment.source==='atos'&&deployment.company==='Atos'&&deployment.root===originalProfile.root),'current source profile unavailable')
+ let profile=originalProfile,rootProfileSelected=false
  const currentRoles=JSON.parse(fs.readFileSync(new URL('./currentRoleContracts20261121.json',import.meta.url),'utf8'))
  need(currentRoles.source==='atos'&&currentRoles.contract==='exact-current-selected-row-and-original-complete-role-publication'&&Array.isArray(currentRoles.roles),'current reviewed row contracts unavailable')
  options.signal?.throwIfAborted()
@@ -451,7 +455,7 @@ export async function runCurrentAtos(options={}){
  let reads=0,total=0
  const pace=origin=>{const previous=paceTails.get(origin)||Promise.resolve(),next=previous.then(async()=>{signal.throwIfAborted();const wait=interval-(performance.now()-(last.get(origin)??-Infinity));if(wait>0)await delay(wait,undefined,{signal});signal.throwIfAborted();last.set(origin,performance.now())});paceTails.set(origin,next.catch(()=>{}));return next}
  const read=async(url,request={method:'GET'},token,roleContract=null)=>{
-  const expected=roleContract?.responseContract??profile.responseContracts[url]
+  let expected=roleContract?.responseContract??profile.responseContracts[url]
   signal.throwIfAborted();need(allowed.has(url)&&expected&&++reads<=68,'unbound current publication or native request cap')
   need(request.method==='GET'&&Object.keys(request).length===1||url===profile.query.url&&same(request,{method:'POST',body:profile.query.body})&&UUID.test(token??''),'unqualified current public native method/body')
   await pace(new URL(url).origin);let size=0
@@ -463,6 +467,12 @@ export async function runCurrentAtos(options={}){
   const bytes=Buffer.from(p.bodyBase64,'base64')
   receipts.push({requestedURL:url,request:{...request,...(token?{anonymousDeclaredCSRF:token}:{})},...p,bytes:bytes.length,sha256:currentAtosSHA(bytes)})
   need(p.status===expected.status&&p.url===expected.finalURL,'current native HTTP status/final URL changed')
+  if(!rootProfileSelected&&url===originalProfile.root){
+   const matches=deployments.filter(deployment=>{const contract=deployment.responseContracts[url]
+    return p.status===contract.status&&p.url===contract.finalURL&&same(currentAtosHeaders(p.headers),contract.headerContext)})
+   need(matches.length===1,'native effective header/navigation/MIME/CSP context changed')
+   profile=matches[0];rootProfileSelected=true;expected=profile.responseContracts[url]
+  }
   need(same(currentAtosHeaders(p.headers),expected.headerContext),'native effective header/navigation/MIME/CSP context changed')
   let html;try{html=new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{throw failure('original native UTF8 bytes unavailable')}
   return{html,headers:p.headers,url:p.url,status:p.status}
@@ -472,7 +482,7 @@ export async function runCurrentAtos(options={}){
   if([profile.corporate,profile.careers].includes(url))proof.corporateAuthority=qualifyCorporateDeclaration(proof,url,profile)
   else if(url===profile.selectedURL){
    const contract=projectAtosNativeListing(proof,currentAtosRows(proof),profile.rows)
-   need(contract.contextSHA256==='f249effc1be989d3de00aa329ea8bfface9eaa76be0406dc0a3597fddac2a96c','whole native selected-listing executable/control/style context changed')
+   need(contract.contextSHA256===(profile.nativeSelectedListingContextSHA256??'f249effc1be989d3de00aa329ea8bfface9eaa76be0406dc0a3597fddac2a96c'),'whole native selected-listing executable/control/style context changed')
    proof.nativeListingContract=contract
   }
   else if(filledBinding&&!proof.nodes.some(node=>node.attrs.itemtype==='http://schema.org/JobPosting')){
@@ -512,7 +522,7 @@ export async function runCurrentAtos(options={}){
     // A changed publication is a coherent row/document/model contract. Match
     // the complete original row tuple before selecting its response and role
     // model; a familiar URL never borrows a different publication's metadata.
-    const matches=currentRoles.roles.filter(contract=>same(identity(contract.row),identity(row)))
+    const matches=(profile.currentRoleContracts??currentRoles.roles).filter(contract=>same(identity(contract.row),identity(row)))
     need(matches.length<=1,'ambiguous current reviewed row contract')
     const roleContract=matches[0]??null,expected=roleContract??profile.roles.find(role=>role.url===row.url),reviewed=roleContract?.row??profile.rows.find(role=>role.url===row.url)
     if(!expected||!reviewed||!same(identity(row),identity(reviewed))){
@@ -557,7 +567,7 @@ export async function runCurrentAtos(options={}){
   })
   const observedVacancyCount=opening.roles.filter(entry=>entry.role.nativeObservationKind==='native-JobPosting').length
   const unqualifiedNativeRowCount=opening.roles.filter(entry=>entry.role.nativeObservationKind==='selected-native-row-with-unqualified-role-contract').length
-  const evidence={source:'atos',observedAt,closingObservedAt:closedAt,recordKind:'mixed',observedRecordCount:opening.rows.length,observedVacancyCount,unqualifiedNativeRowCount,companyGlobalTotal:null,companyIndiaTotal:null,observationCountSemantics:`original native record shapes before country/eligibility/expiry/caller limits: ${observedVacancyCount} native JobPostings include eligibility/country holds; ${opening.rows.length-observedVacancyCount-unqualifiedNativeRowCount} explicit filled/no-JobPosting observations are nonvacancy; ${unqualifiedNativeRowCount} selected native rows have unqualified role contracts and remain held`,nativeRows:opening.rows,closingNativeRows:closing.rows,openingModels:opening.roles.map(e=>e.role),closingModels:closing.roles.map(e=>e.role),originalResponses:receipts,holds,nativeCountrySelectorRecord:opening.india,originalCountryFacetModel:opening.countryModel,nativeListingContract:opening.nativeListingContract,currentNativeSelectedListingTerminal:true,
+  const evidence={source:'atos',...(profile.reviewedDeploymentId?{reviewedDeploymentId:profile.reviewedDeploymentId,observedRootCorporateURL:profile.corporate}:{}),observedAt,closingObservedAt:closedAt,recordKind:'mixed',observedRecordCount:opening.rows.length,observedVacancyCount,unqualifiedNativeRowCount,companyGlobalTotal:null,companyIndiaTotal:null,observationCountSemantics:`original native record shapes before country/eligibility/expiry/caller limits: ${observedVacancyCount} native JobPostings include eligibility/country holds; ${opening.rows.length-observedVacancyCount-unqualifiedNativeRowCount} explicit filled/no-JobPosting observations are nonvacancy; ${unqualifiedNativeRowCount} selected native rows have unqualified role contracts and remain held`,nativeRows:opening.rows,closingNativeRows:closing.rows,openingModels:opening.roles.map(e=>e.role),closingModels:closing.roles.map(e=>e.role),originalResponses:receipts,holds,nativeCountrySelectorRecord:opening.india,originalCountryFacetModel:opening.countryModel,nativeListingContract:opening.nativeListingContract,currentNativeSelectedListingTerminal:true,
    openingCorporateAuthority:opening.corporateAuthority,closingCorporateAuthority:closing.corporateAuthority,corporateAuthorityClosingReconciled:true,
    independentNativeClosingReconciled:true,completeNativeCriteriaPreserved:true,metadataAuthorityOnly:true,externalProgramsExecuted:false,externalResourceBytesUsedAsRoleData:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,verifiedZero:false,renderedApplicationQualified:false,applicationSubmitted:false}
   attachSourceObservationEvidence(jobs,{source:'atos',recordKind:'mixed',observedRecordCount:opening.rows.length,observedVacancyCount,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})

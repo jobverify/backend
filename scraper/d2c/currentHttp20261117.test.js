@@ -17,9 +17,8 @@ test('foreign original identity and pending202 retain their distinct hard/soft H
 })
 test('request body deadline never becomes an empty entity; frozen caller owns stalled read cancellation',async()=>{
  for(const cancel of [false,true]){
-  const caller=new AbortController(),reason=Object.freeze({owner:'d2c'}),io=createCurrentReader({signal:caller.signal,requestIntervalMs:0,requestTimeoutMs:20,fetchImpl:async()=>({status:200,url:URL,headers:new Headers({'content-type':'text/html'}),body:{getReader:()=>({read:()=>new Promise(()=>{}),cancel:()=>new Promise(()=>{}),releaseLock(){}})}})},[[URL,'html']])
-  const timer=cancel?setTimeout(()=>caller.abort(reason),5):null
-  try{await assert.rejects(io.read(URL),error=>cancel?error===reason:error.name==='TimeoutError');assert.equal(io.stats().receipts[0].bodyComplete,false)}finally{clearTimeout(timer);io.close()}
+  const caller=new AbortController(),reason=Object.freeze({owner:'d2c'}),io=createCurrentReader({signal:caller.signal,requestIntervalMs:0,requestTimeoutMs:20,fetchImpl:async()=>({status:200,url:URL,headers:new Headers({'content-type':'text/html'}),body:{getReader:()=>({read:()=>{if(cancel)queueMicrotask(()=>caller.abort(reason));return new Promise(()=>{})},cancel:()=>new Promise(()=>{}),releaseLock(){}})}})},[[URL,'html']])
+  try{await assert.rejects(io.read(URL),error=>cancel?error===reason:error.name==='TimeoutError');assert.equal(io.stats().receipts[0].bodyComplete,false)}finally{io.close()}
  }
 })
 test('source pacing preserves local deadline and opaque caller ownership without another fetch',async()=>{

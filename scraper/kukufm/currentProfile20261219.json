@@ -1,0 +1,1099 @@
+{
+  "source": "kukufm",
+  "corporate": {
+    "url": "https://kukuapp.in/careers/open-roles/",
+    "sha256": "344c62f45a8e2fe4506554136f572c3f250266c95394b3e03665bd57198ad467",
+    "head": {
+      "titles": [
+        "Open Roles - Kuku FM | Kuku"
+      ],
+      "metas": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "width=device-width, initial-scale=1, maximum-scale=5"
+        },
+        {
+          "name": "next-size-adjust",
+          "content": ""
+        },
+        {
+          "name": "theme-color",
+          "content": "#0a0a0a"
+        },
+        {
+          "name": "description",
+          "content": "Explore career opportunities at Kuku FM."
+        },
+        {
+          "name": "keywords",
+          "content": "Kuku,vernacular entertainment,Indian languages,audiobooks,story podcasts,micro-dramas,devotional audio,Hindi audiobooks,regional content"
+        },
+        {
+          "name": "robots",
+          "content": "index, follow"
+        },
+        {
+          "name": "googlebot",
+          "content": "index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+        },
+        {
+          "property": "og:title",
+          "content": "Kuku — Entertainment Powered by Bharat, for Bharat"
+        },
+        {
+          "property": "og:description",
+          "content": "India's largest vernacular entertainment ecosystem — audiobooks, stories, micro-dramas, and more."
+        },
+        {
+          "property": "og:url",
+          "content": "https://kuku.app/"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Kuku"
+        },
+        {
+          "property": "og:locale",
+          "content": "en_IN"
+        },
+        {
+          "property": "og:image",
+          "content": "https://d1l07mcd18xic4.cloudfront.net/static/brandWebsite/meta/og-image.webp"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "property": "og:image:alt",
+          "content": "Kuku — Entertainment for Bharat"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:site",
+          "content": "@KukuFMOfficial"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Kuku — Entertainment Powered by Bharat, for Bharat"
+        },
+        {
+          "name": "twitter:description",
+          "content": "India's largest vernacular entertainment ecosystem — audiobooks, stories, micro-dramas, and more."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://d1l07mcd18xic4.cloudfront.net/static/brandWebsite/meta/og-image.webp"
+        }
+      ]
+    },
+    "frames": [
+      {
+        "href": "https://app.pyjamahr.com/careers?company=Kuku%20FM&company_uuid=8B92017E1E&isHeaderVisible=true&is_careers_page=true",
+        "label": "Kuku FM Open Roles"
+      }
+    ],
+    "iframeProgramme": {
+      "url": "https://kukuapp.in/_next/static/chunks/app/careers/open-roles/page-49dca8382c97950f.js",
+      "sha256": "70b830c66a8b5b6f2c2f1a44f7a1f58721b7e3d3aab4a892436d1bde38d05edd",
+      "wholeSource": "(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[251],{81562:(e,l,r)=>{Promise.resolve().then(r.bind(r,22706))},22706:(e,l,r)=>{\"use strict\";r.d(l,{IframeEmbed:()=>n});var t=r(54568),s=r(7620);function n(e){let{src:l,title:r}=e;return(0,s.useInsertionEffect)(()=>{let e=document.documentElement;return e.style.overflow=\"hidden\",()=>{e.style.overflow=\"\"}},[]),(0,t.jsx)(\"iframe\",{src:l,title:r,className:\"h-[calc(100vh-4rem)] md:h-[calc(100vh-5rem)] w-full border-0\",allowFullScreen:!0})}}},e=>{var l=l=>e(e.s=l);e.O(0,[587,855,358],()=>l(81562)),_N_E=e.O()}]);"
+    }
+  },
+  "native": {
+    "url": "https://app.pyjamahr.com/careers?company=Kuku%20FM&company_uuid=8B92017E1E&isHeaderVisible=true&is_careers_page=true",
+    "buildId": "6Y2Fux43z6KXmYWYTKHju",
+    "company": {
+      "id": 9713,
+      "name": "Kuku FM",
+      "url": "https://kukufm.com",
+      "slug": "kuku-fm",
+      "location": "Bangalore/Bengaluru",
+      "address": null,
+      "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+      "primary_brand_colour": "#ff7442",
+      "secondary_brand_colour": "#86c68f",
+      "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+      "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+      "uuid": "8B92017E1E",
+      "phone_number": "+919461457680",
+      "email": null,
+      "banner_image_path": "",
+      "size": "200-1000",
+      "country": "Premium-Converted-India",
+      "show_company_name_on_career_page": true,
+      "allow_resume_drop_when_no_jobs": false,
+      "publish_jobs_to_ziprecruiter": true,
+      "is_careers_page_department_drop_down_disabled": false
+    },
+    "model": {
+      "props": {
+        "pageProps": {
+          "isBot": false,
+          "companyDetails": {
+            "id": 9713,
+            "name": "Kuku FM",
+            "url": "https://kukufm.com",
+            "slug": "kuku-fm",
+            "location": "Bangalore/Bengaluru",
+            "address": null,
+            "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+            "primary_brand_colour": "#ff7442",
+            "secondary_brand_colour": "#86c68f",
+            "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+            "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+            "uuid": "8B92017E1E",
+            "phone_number": "+919461457680",
+            "email": null,
+            "banner_image_path": "",
+            "size": "200-1000",
+            "country": "Premium-Converted-India",
+            "show_company_name_on_career_page": true,
+            "allow_resume_drop_when_no_jobs": false,
+            "publish_jobs_to_ziprecruiter": true,
+            "is_careers_page_department_drop_down_disabled": false
+          }
+        },
+        "__N_SSP": true
+      },
+      "page": "/careers",
+      "query": {
+        "company": "Kuku FM",
+        "company_uuid": "8B92017E1E",
+        "isHeaderVisible": "true",
+        "is_careers_page": "true"
+      },
+      "buildId": "6Y2Fux43z6KXmYWYTKHju",
+      "isFallback": false,
+      "gssp": true,
+      "scriptLoader": []
+    },
+    "head": {
+      "titles": [
+        "Kuku FM"
+      ],
+      "metas": [
+        {
+          "name": "twitter:image",
+          "content": "/_next/static/image/public/images/Monogram.087f64116c5db5551cb980fdffe7a418.svg"
+        },
+        {
+          "name": "viewport",
+          "content": "width=device-width"
+        },
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "google-site-verification",
+          "content": "C-XvPNxM_B8HVn0s-Ho6Thx88f2mp0EGFDNyVUYOPeQ"
+        },
+        {
+          "itemprop": "name",
+          "content": "Kuku FM"
+        },
+        {
+          "name": "keywords",
+          "content": ""
+        },
+        {
+          "name": "job_title"
+        },
+        {
+          "name": "job_location"
+        },
+        {
+          "name": "robots",
+          "content": "noindex"
+        },
+        {
+          "property": "og:url",
+          "content": "https://app.pyjamahr.com/careers?company=Kuku+FM&company_uuid=8B92017E1E&isHeaderVisible=true&is_careers_page=true"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "property": "og:title",
+          "content": "Kuku FM"
+        },
+        {
+          "name": "description",
+          "property": "og:description",
+          "content": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Kuku FM"
+        },
+        {
+          "name": "twitter:description",
+          "content": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>"
+        },
+        {
+          "name": "twitter:image",
+          "property": "twitter:image",
+          "content": "https://app.pyjamahr.com/images/twitter.jpg"
+        },
+        {
+          "property": "og:image",
+          "itemprop": "image",
+          "content": "/images/LinkedInCareerPostPreview.jpg"
+        },
+        {
+          "property": "og:image:width",
+          "content": "1200"
+        },
+        {
+          "property": "og:image:height",
+          "content": "630"
+        },
+        {
+          "name": "next-head-count",
+          "content": "23"
+        }
+      ]
+    },
+    "scriptDeclarations": [
+      {
+        "defer": "",
+        "nomodule": "",
+        "src": "/_next/static/chunks/polyfills-a40ef1678bae11e696dba45124eadd70.js"
+      },
+      {
+        "src": "/_next/static/chunks/webpack-99f27b0f0c090a205206.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/framework-34c5a4b8137ffdbfac41.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/main-0108c4a9ec75d22b4307.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/pages/_app-4861af304561cd842909.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/2852872c-a2cc81c635427b29b88f.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/7909-48c429cdfd6355ebc7af.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/4298-071f4f211a666ba5514b.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/874-c81b8deb0bca984d7bc5.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/3695-b3290b9b685b1c7d4d4f.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/4375-8f0975287e0ade49b713.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/9355-38264352b89627826c19.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/7829-b16f78d8f7473e549787.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/1821-09adcfa9e004daa6ab32.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/8393-62691fc00b03035ba6ef.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/7947-31c0472fac8e40098501.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/8806-5c6fb43dd92b9becf779.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/7586-ab5ec61a9b067e3799fb.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/177-77ffe9f31296a66c10bf.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/1517-60c5491073f755edb215.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/650-416441e4e800a6f37c56.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/9915-9d5966156a343c1bc30b.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/3923-6fc6aceff1b128c0ee02.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/1963-9c3a5d4995019dc6421d.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/5885-3cfde69bcecf34372ed5.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/chunks/pages/careers-4a019dee6a6450374ee0.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/6Y2Fux43z6KXmYWYTKHju/_buildManifest.js",
+        "defer": ""
+      },
+      {
+        "src": "/_next/static/6Y2Fux43z6KXmYWYTKHju/_ssgManifest.js",
+        "defer": ""
+      }
+    ],
+    "programmes": [
+      {
+        "url": "https://app.pyjamahr.com/_next/static/chunks/pages/_app-4861af304561cd842909.js",
+        "sha256": "006fab476775b00b9c985885400c8afc4e3e0749c80644cfcbfa215479e529bd"
+      },
+      {
+        "url": "https://app.pyjamahr.com/_next/static/chunks/3923-6fc6aceff1b128c0ee02.js",
+        "sha256": "829fcc6818c8a28e26efbff1ec73b48a38ac9856ae63834f0d2db6bfe62da278"
+      },
+      {
+        "url": "https://app.pyjamahr.com/_next/static/chunks/pages/careers-4a019dee6a6450374ee0.js",
+        "sha256": "de8fe93d1bae9c3321c9d9d5669d49289c446af08b13fb9f503795ae1dfadd7b"
+      }
+    ],
+    "wholeReviewedModules": [
+      {
+        "id": 51485,
+        "programme": "0005",
+        "start": 2874,
+        "end": 61667,
+        "bytes": 58793,
+        "sha256": "d963fba5ff7cf7b355347ed94b9d839cc275a2d4fe6778e387acbbd49fd36b99",
+        "source": "function(e,t,n){\"use strict\";n.r(t),n.d(t,{__N_SSP:function(){return Zt},default:function(){return Lt}});var r=n(92809),i=n(83789),o=n(30266),s=n(809),a=n.n(s),c=n(86010),l=n(9008),d=n(11163),u=n(67294),h=n(51517),p=n(64298),m=n(28216),f=n(66584),v=n(91181),g=n(69316),y=n(62723),x=n(90948),b=n(15725),j=n(2658),_=n(77909),w=n(96486),k=n(89048),S=n(77823),M=n(77307),N=n(13165),O=n(71963),E=n(56649),C=n(77361),P=n(84742),I=n(79717),Z=n(85893),L=(0,x.ZP)(\"div\")((function(e){var t,n=e.theme;return(0,r.Z)({width:\"100%\",marginTop:\"5px\",marginBottom:\"21px\",color:I.eR.textPrimary,background:I.lB.successGreen,whiteSpace:\"pre-wrap\",overflowWrap:\"break-word\",padding:\"12px 12px 12px 0\",borderRadius:\"6px\"},null===n||void 0===n||null===(t=n.breakpoints)||void 0===t?void 0:t.down(\"md\"),{textAlign:\"center\"})})),A=(0,x.ZP)(\"div\")({fontSize:\"16px\",fontWeight:500,color:I.eR.textPrimary,lineHeight:\"24px\"}),R=(0,x.ZP)(\"div\")({fontSize:\"13px\",fontWeight:400,color:I.eR.chipColor,lineHeight:\"20px\"}),F=(0,x.ZP)(b.ZP)((function(e){var t,n=e.theme;return(0,r.Z)({maxWidth:700},null===n||void 0===n||null===(t=n.breakpoints)||void 0===t?void 0:t.down(\"md\"),{margin:\"0 auto\"})})),D=function(e){var t=e.header,n=e.subHeader;return(0,Z.jsx)(L,{children:(0,Z.jsxs)(F,{container:!0,children:[(0,Z.jsx)(b.ZP,{item:!0,xs:12,md:1,alignContent:\"center\",style:{textAlign:\"center\"},children:(0,Z.jsx)(E.kc,{})}),(0,Z.jsxs)(b.ZP,{item:!0,xs:12,md:11,children:[(0,Z.jsx)(A,{children:t}),(0,Z.jsx)(R,{children:n})]})]})})},T=n(22410),U=n(92522),H=n(17049),V=n(20710),B=n(46582),$=n(23499),W=n(36523),z=n(14716),J=n(66814),q=n(75024),Q=n(82457),Y=n(30701),G=n(77778),K=n(54510),X=n(14889);function ee(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var r=Object.getOwnPropertySymbols(e);t&&(r=r.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),n.push.apply(n,r)}return n}function te(e){for(var t=1;t<arguments.length;t++){var n=null!=arguments[t]?arguments[t]:{};t%2?ee(Object(n),!0).forEach((function(t){(0,r.Z)(e,t,n[t])})):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(n)):ee(Object(n)).forEach((function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(n,t))}))}return e}var ne=(0,x.ZP)(\"div\")((function(e){var t,n=e.theme,i=e.success;return(0,r.Z)({width:\"100%\",marginTop:\"5px\",marginBottom:\"40px\",color:I.eR.textPrimary,background:i?I.lB.successGreen:I.lB.ligthYellow,height:\"auto\",textAlign:\"center\",fontWeight:\"500\",fontSize:\"13px\",lineHeight:\"20px\",marginRight:\"10px\",whiteSpace:\"pre-wrap\",overflowWrap:\"break-word\",padding:\"13px 15px\"},null===n||void 0===n||null===(t=n.breakpoints)||void 0===t?void 0:t.down(\"md\"),{height:\"auto\"})})),re=(0,x.ZP)(\"span\")({fontSize:\"12px\",color:I.eR.chipColor,fontWeight:400,marginBottom:\"10px\",lineHeight:\"18px\"}),ie=(0,x.ZP)(\"span\")({color:I.eR.chipColor}),oe=\"Autofill completed! Review your information below before submitting\",se=(0,T.Z)({h3:{fontWeight:500,fontSize:\"16px\",color:I.eR.textPrimary}}),ae=function(e){var t,n=e.jobId,s=e.applicationSubmit,c=e.fieldsForJob,l=void 0===c?[]:c,h=e.filterFields,y=void 0===h?[]:h,x=e.fieldsResolved,I=void 0!==x&&x,L=e.isLoading,A=void 0!==L&&L,R=e.setJobFormFieldsState,F=e.companyUUID,T=e.primaryBrandColour,ee=e.locationOptions,ae=e.successfullyMarkedInterest,ce=void 0!==ae&&ae,le=e.isWhatsappCampaignEngaged,de=void 0!==le&&le,ue=(0,f.Z)().width<768,he=(0,u.useState)(!1),pe=he[0],me=he[1],fe=(0,u.useState)(null),ve=fe[0],ge=fe[1],ye=(0,u.useState)(null),xe=ye[0],be=ye[1],je=(0,u.useState)(null),_e=je[0],we=je[1],ke=(0,u.useState)(!1),Se=ke[0],Me=ke[1],Ne=(0,u.useState)(30),Oe=Ne[0],Ee=Ne[1],Ce=(0,u.useState)(!1),Pe=Ce[0],Ie=Ce[1],Ze=(0,u.useState)(!1),Le=Ze[0],Ae=Ze[1],Re=(0,u.useState)(\"\"),Fe=Re[0],De=Re[1],Te=(0,u.useState)(null),Ue=Te[0],He=Te[1],Ve=(0,u.useState)(null),Be=Ve[0],$e=Ve[1],We=(0,u.useState)(null),ze=We[0],Je=We[1],qe=(0,m.v9)((function(e){return e.careers})),Qe=qe.editCandidateDetails,Ye=qe.submitAttempt,Ge=qe.isFresher,Ke=qe.countryList,Xe=qe.cityList,et=qe.stateList,tt=qe.skillOptions,nt=qe.isEditApplicationForm,rt=qe.jobDetails,it=(0,m.I0)(),ot=null===rt||void 0===rt?void 0:rt.find((function(e){return e.id===n})),st=(0,p.Gc)(),at=st.setValue,ct=st.getValues,lt=st.reset,dt=st.formState,ut=st.triggerValidation,ht=st.errors,pt=st.handleSubmit,mt=st.setError,ft=dt.dirty,vt=(0,w.groupBy)((0,i.Z)(l),\"name\"),gt=!(0,w.isEmpty)(vt)&&(null===(t=vt.RESUME)||void 0===t?void 0:t[0].mandatory),yt=(0,u.useRef)(0),xt=(0,u.useState)(null),bt=xt[0],jt=xt[1],_t=(0,u.useState)(\"\"),wt=_t[0],kt=_t[1],St=(0,u.useState)(\"\"),Mt=St[0],Nt=St[1],Ot=(0,u.useState)(!1),Et=Ot[0],Ct=Ot[1],Pt=(0,u.useState)({}),It=Pt[0],Zt=Pt[1],Lt=(0,u.useState)(!1),At=Lt[0],Rt=Lt[1],Ft=(0,d.useRouter)(),Dt=(0,u.useRef)(!1),Tt=se(),Ut=(0,u.useMemo)((function(){return ue?\"Upload your resume\":\"Upload your resume or drag and drop it here\"}),[ue]);(0,k.Z)((function(){Ct(!0),it((0,W.wR)(!0))})),(0,S.Z)((function(){R({}),it((0,W.wR)(!1))})),(0,u.useEffect)((function(){it((0,W.m$)(!1)),it((0,W.e7)()),lt(),s&&(s.current=!1)}),[s,it,n,lt]),(0,u.useEffect)((function(){!nt||(0,w.isEmpty)(Qe)||(0,w.isEmpty)(vt)||yt.current||(me(\"Prefilling your job application\"),Qe.is_fresher&&it((0,W.Ye)(Qe.is_fresher)),at((0,C.bo)(Qe)),setTimeout((function(){return ut()}),1e3),yt.current+=1,Me(!1),me(!1))}),[Qe,vt,at,ct,nt,it,ut]),(0,k.Z)((function(){(0,N.ZP)(\"Job Application\",{},g.lX.PAGE)}));var Ht=(0,u.useCallback)((function(e){var t=z.a.filter((function(t){return t.country===e}));return t.length?(0,v.S_)((0,i.Z)(new Set(t[0].cities))):[]}),[]),Vt=(0,u.useCallback)((function(e){var t=J.a.filter((function(t){return t.name===e}));return t.length?(0,v.d2)((0,i.Z)(new Set(t[0].states))):[]}),[]),Bt=(0,u.useMemo)((function(){return pe||Se}),[pe,Se]),$t=(0,u.useMemo)((function(){return Oe<50?\"Uploading your resume...\":\"Autofilling your form.....\"}),[Oe]),Wt=st.watch(\"country\");(0,u.useEffect)((function(){null!==Wt&&void 0!==Wt&&Wt.value&&(it((0,W.Z3)(Ht(Wt.value))),it((0,W.Dp)(Vt(Wt.value))))}),[Wt,it,Ht,Vt]);var zt=(0,u.useCallback)((function(e){return!!(Dt.current||null!==s&&void 0!==s&&s.current)||(Zt(e[1]),Rt(!0),!1)}),[s,Dt]),Jt=function(){kt(\"\"),ge(null),be(null),Je(null)},qt=function(){var e=(0,o.Z)(a().mark((function e(t){var n,r,i,o,s,c,l,d;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(He(null),$e(null),Jt(),!(n=(0,B.ww)(t,v.W3))){e.next=7;break}return He(n),e.abrupt(\"return\");case 7:return Ie(!1),Ae(!1),Ee(50),Me(!0),setTimeout((function(){return Ee(80)}),300),ge(t),e.next=15,(0,B.uv)(t,U.cT,g._l.RESUME_UPLOAD);case 15:if(r=e.sent,i=r.path,o=r.message,i){e.next=25;break}return ge(null),Me(!1),me(!1),Ee(0),He(o),e.abrupt(\"return\");case 25:return be(t),kt(i),s=\"\".concat(\"https://assets.pyjamahr.com/backend/\").concat(i),e.prev=28,e.next=31,(0,U.ts)(s);case 31:c=e.sent,Ee(100),jt({task_id:c.taskId}),Me(!1),l=st.getValues().resumeInput||[t],d=(0,$.buildResumeAutofillData)({parsedData:c.data,resumeInputValue:l,resumePath:i,formatPhoneNumber:V.Wd,formatAdditionalPhoneNumber:V.DT}),(0,$.syncResumeUploadFormField)(st,l),it((0,W.BW)(d)),Ie(!0),De(oe),Ee(0),e.next=52;break;case 44:e.prev=44,e.t0=e.catch(28),we(null),Ie(!1),Me(!1),me(!1),Ee(0),Je(B.bu.notRead());case 52:case\"end\":return e.stop()}}),e,null,[[28,44]])})));return function(t){return e.apply(this,arguments)}}(),Qt=function(){var e=(0,o.Z)(a().mark((function e(t){var n,r,i,o;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if($e(null),He(null),Jt(),!(n=(0,B.ww)(t,v.W3))){e.next=7;break}return $e(n),e.abrupt(\"return\");case 7:return Me(!0),e.next=10,(0,B.uv)(t,U.cT,g._l.RESUME_UPLOAD);case 10:if(r=e.sent,i=r.path,o=r.message,Me(!1),i){e.next=17;break}return $e(o),e.abrupt(\"return\");case 17:be(t),kt(i),(0,$.syncResumeUploadFormField)(st,st.getValues().resumeInput2);case 20:case\"end\":return e.stop()}}),e)})));return function(t){return e.apply(this,arguments)}}(),Yt=function(){var e=(0,o.Z)(a().mark((function e(t){var n,r;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!t){e.next=14;break}return we(t),e.prev=2,n={files:t,storageFolder:g._l.RESUME_UPLOAD},e.next=6,(0,U.cT)(n);case 6:r=e.sent,Nt(r.data.files[0].path),Me(!1),e.next=14;break;case 11:e.prev=11,e.t0=e.catch(2),Ae(!0),Ie(!1),Me(!1),De(\"Error occurred while uploading resume! Please try again\");case 14:case\"end\":return e.stop()}}),e,null,[[2,11]])})));return function(t){return e.apply(this,arguments)}}(),Gt=(0,u.useMemo)((function(){var e=[\"Notice Period (days)\",\"Current CTC (Annual)\"],t=(0,K.h)(ot).filter((function(e){return y&&y.includes(null===e||void 0===e?void 0:e.field_name)})).map((function(t){var n,r,i=t.field_name.toUpperCase(),o=(0,w.isEmpty)(vt)?null:vt[i],s=o&&(null===(n=o[0])||void 0===n?void 0:n.mandatory),a=Object.prototype.hasOwnProperty.call(t.field,\"$$typeof\"),c=!1;return null!==(r=t.typography)&&void 0!==r&&r.label&&(c=Ge&&e.includes(t.typography.label)),te(te({},t),{},{isMandatory:s,hasField:a,isHidden:c,checkTypographyFields:e})})),n=t.find((function(e){return\"preferred_location\"===e.field_name}));return n&&!(0,w.isEmpty)(ee)&&(null===ee||void 0===ee?void 0:ee.length)>1?(n.field.props.options=ee,n.field.props.isRequired=n.isMandatory):n&&t.splice(t.indexOf(n),1),t}),[y,vt,Ge,ot,ee]);return(0,Z.jsxs)(Z.Fragment,{children:[(0,Z.jsx)(G.Z,{when:ft,callback:zt}),At?(0,Z.jsx)(q.Z,{isOpen:At,message:\"Are you sure you want to leave, all changes will be lost?\",primaryBtnText:\"Yes\",secondaryBtnText:\"No\",primaryBtnAction:function(){It&&(Dt.current=!0,Ft.push(It,void 0,{shallow:!0}),Rt(!1))},secondaryBtnAction:function(){return Rt(!1)}}):null,(0,Z.jsx)(\"div\",{className:\"careers-form-container pb-5\",children:A?(0,Z.jsx)(Q.Z,{size:50,containerCls:\"h-70vh\"}):(0,Z.jsx)(Z.Fragment,{children:!I||(0,w.isEmpty)(y)?(0,Z.jsx)(_.E.div,{layout:!0,className:\"h1 text-center\",children:\"No data available\"}):(0,Z.jsx)(Z.Fragment,{children:(0,Z.jsxs)(\"form\",{className:\"apply-job-form\",layout:!0,\"data-testid\":\"apply-job-form\",children:[ce?(0,Z.jsx)(b.ZP,{children:(0,Z.jsx)(D,{header:g.sC.HEADER,subHeader:g.sC.SUBHEADER})}):null,de?(0,Z.jsx)(b.ZP,{children:(0,Z.jsx)(D,{header:g.D4.HEADER,subHeader:g.D4.SUBHEADER})}):null,Et?(0,Z.jsxs)(b.ZP,{container:!0,spacing:0,className:Pe||Le?\"\":\"mb-4\",children:[(0,Z.jsx)(b.ZP,{item:!0,xs:12,children:(0,Z.jsxs)(\"div\",{className:\"kt-widget__user kt-widget__username pe-1 form-sub_header mt-3 mb-1\",children:[(0,Z.jsx)(E.iC,{}),\" \\xa0Autofill your application\"]})}),(0,Z.jsx)(b.ZP,{item:!0,xs:12,className:\"mb-2\",children:(0,Z.jsx)(re,{children:\"Upload your Resume or CV in seconds with the autofill option.\"})}),(0,Z.jsx)(b.ZP,{item:!0,xs:12,className:\"mb-2\",children:(0,Z.jsx)(\"div\",{className:\"d-flex flex-wrap align-items-center\",children:(0,Z.jsx)(\"div\",{className:\"flex-grow-1\",children:(0,Z.jsx)(O.Z,te(te({name:\"resumeInput\",companyUUID:\"your_company_UUID\",setIsUploading:W.Yd,handleDelete:function(){Ie(!1);var e=Object.keys(st.getValues()).reduce((function(e,t){return te(te({},e),{},(0,r.Z)({},t,\"\"))}),{});lt(te({},e)),yt.current-=1,it((0,W.BW)({})),Jt(),He(null)},reset:lt,setUploadedFileInput:be,setResponseText:De,helperText:\"Only \".concat(B.R4,\", \").concat(B.OC),dataTestId:\"resume-upload\",mainText:Ut,onUpload:qt,setIsFailure:Ae,uploadedFile:ve,setUploadedFile:ge,setProgressStatus:Ee},st),{},{resumeField:!0,attached:!!wt,message:Ue,note:ze}))})})})]}):null,(0,Z.jsxs)(b.ZP,{children:[Le&&(0,Z.jsx)(ne,{children:Fe}),Pe&&(0,Z.jsx)(ne,{success:!0,children:Fe})]}),(0,Z.jsx)(b.ZP,{container:!0,spacing:4,children:!(0,w.isEmpty)(vt)&&(null===Gt||void 0===Gt?void 0:Gt.filter((function(e){return y&&y.includes(e.field_name)})).map((function(e){var t,n;return(0,Z.jsx)(u.Fragment,{children:e.isHidden?null:\"photo\"!==e.field_name?(0,Z.jsxs)(b.ZP,{item:!0,sm:Object.prototype.hasOwnProperty.call(e.field,\"$$typeof\")&&\"ctc\"!==e.field_name&&\"phone\"!==e.field_name&&\"email\"!==e.field_name||\"preferred_location\"===e.field_name?12:6,xs:12,children:[!e.typography||Ge&&e.checkTypographyFields.includes(e.typography.label)?null:(0,Z.jsxs)(j.Z,{align:e.typography.align,variant:e.typography.variant,component:e.typography.component,color:\"inherit\",classes:{root:\"font-wrap \".concat(Tt[e.typography.component])},sx:{marginBottom:\"6px\"},children:[e.typography.label,e.isMandatory?(0,Z.jsx)(\"span\",{className:\"kt-font-danger\",children:\"*\"}):(0,Z.jsxs)(Z.Fragment,{children:[\" \",(0,Z.jsx)(ie,{children:\"(Optional)\"})]})]}),e.hasField?e.isMandatory?e.m_field:e.field:e.field.name===g.Or?(0,Z.jsx)(p.q3,te(te({},st),{},{children:(0,Z.jsx)(H.Uo,{name:g.Or,placeholder:e.field.placeholder,stripStateFromChip:!0,offerTypedText:!0,rules:(0,C.tk)(e.isMandatory)})})):(0,Z.jsx)(p.Qr,te(te(te({name:e.field.name,as:\"skills\"===e.field.name?(0,Z.jsx)(M.Z,{virtualization:!0,customSorting:!0}):e.field.component,placeholder:e.field.placeholder,validate:te(te({},e.field.validate),(0,C.tk)(e.isMandatory)),props:e.field.props,format:e.field.format,type:e.field.type&&e.field.type,normalize:e.field.normalize&&e.field.normalize,mandatory:e.isMandatory},st),e.field.props),{},{rules:(0,C.tk)(e.isMandatory,e.field.rules),defaultVal:e.field.defaultVal,options:\"country\"===e.field.name?Ke:\"city\"===e.field.name?Xe:\"state\"===e.field.name?et:\"skills\"===e.field.name?tt:null===(n=e.field.props)||void 0===n?void 0:n.options}))]}):(0,Z.jsxs)(b.ZP,{item:!0,sm:12,xs:12,children:[(0,Z.jsxs)(\"div\",{className:\"kt-widget__user kt-widget__username pe-1 form-sub_header my-2\",children:[\"Photo\",e.isMandatory?(0,Z.jsx)(\"span\",{className:\"kt-font-danger\",children:\"*\"}):\"\"]}),(0,Z.jsx)(O.Z,te({name:\"image_url\",mandatory:e.isMandatory,companyUUID:F,submitAttempt:Ye,onUpload:Yt,setUploadedFile:we,setResponseText:De,setIsFailure:Ae,uploadedFile:_e,handleDelete:function(){we(null),setTimeout((function(){at(\"image_url\",null)}),0)},helperText:\"Any image format, up to 2 MB (Only png, jpeg, jpg.)\",dataTestId:\"photo-upload\"},st))]})},\"\".concat(e.field_name,\"-\").concat(null===(t=e.typography)||void 0===t?void 0:t.label))})))}),(0,Z.jsx)(b.ZP,{container:!0,spacing:4,sx:{paddingTop:\"32px\"},children:(0,Z.jsxs)(b.ZP,{item:!0,sm:12,xs:12,md:6,children:[\"Resume \",gt?(0,Z.jsx)(\"span\",{className:\"kt-font-danger\",children:\"*\"}):null,(0,Z.jsx)(O.Z,te(te({name:\"resumeInput2\",setIsUploading:W.Yd,onUpload:Qt,helperText:xe?\"\":\"Browse (\".concat(B.R4,\", \").concat(B.OC,\")\"),errors:ht,handleDelete:function(){$e(null),Jt()},uploadedFile:xe,setUploadedFile:be,isBigText:!1,setResponseText:De,setIsFailure:Ae},st),{},{mandatory:gt,resumeField:!0,attached:!!wt,message:Be}))]})}),(0,Z.jsx)(b.ZP,{container:!0,spacing:4,\"data-testid\":\"screening-questions\",children:(0,Z.jsx)(X.Z,{jobId:n,editCandidateDetails:Qe,companyUUID:F})})]})})})}),Bt?(0,Z.jsx)(Y.Z,{text:$t,progressBar:!0,progressStatus:Oe}):null,(0,Z.jsx)(b.ZP,{container:!0,alignItems:\"center\",justifyContent:\"center\",children:(0,Z.jsxs)(b.ZP,{item:!0,container:!0,justifyContent:\"flex-end\",sx:{maxWidth:\"840px\",justifyContent:{xs:\"center\",sm:\"flex-end\"}},children:[(0,Z.jsx)(C.nK,{}),(0,Z.jsx)(P.Z,{primaryBrandColour:T,triggerValidation:ut,errors:ht,applicationSubmit:s,handleSubmit:pt,companyUUID:F,mlParsedData:bt,resumePath:wt,photoPath:Mt,buttontText:de?\"Submit & Proceed to Interview\":\"Submit Application\",isUploading:Se,resumeRequired:!!gt,setError:mt,getValues:ct,onResumeRefused:Jt})]})})]})},ce=n(49297),le=n(78248),de=n(99677),ue=n(84823),he=n(63898),pe=n(80318),me=n(58822);function fe(e){return Array.isArray?Array.isArray(e):\"[object Array]\"===_e(e)}function ve(e){return\"string\"===typeof e}function ge(e){return\"number\"===typeof e}function ye(e){return!0===e||!1===e||function(e){return xe(e)&&null!==e}(e)&&\"[object Boolean]\"==_e(e)}function xe(e){return\"object\"===typeof e}function be(e){return void 0!==e&&null!==e}function je(e){return!e.trim().length}function _e(e){return null==e?void 0===e?\"[object Undefined]\":\"[object Null]\":Object.prototype.toString.call(e)}const we=Object.prototype.hasOwnProperty;class ke{constructor(e){this._keys=[],this._keyMap={};let t=0;e.forEach((e=>{let n=Se(e);t+=n.weight,this._keys.push(n),this._keyMap[n.id]=n,t+=n.weight})),this._keys.forEach((e=>{e.weight/=t}))}get(e){return this._keyMap[e]}keys(){return this._keys}toJSON(){return JSON.stringify(this._keys)}}function Se(e){let t=null,n=null,r=null,i=1;if(ve(e)||fe(e))r=e,t=Me(e),n=Ne(e);else{if(!we.call(e,\"name\"))throw new Error((e=>`Missing ${e} property in key`)(\"name\"));const o=e.name;if(r=o,we.call(e,\"weight\")&&(i=e.weight,i<=0))throw new Error((e=>`Property 'weight' in key '${e}' must be a positive integer`)(o));t=Me(o),n=Ne(o)}return{path:t,id:n,weight:i,src:r}}function Me(e){return fe(e)?e:e.split(\".\")}function Ne(e){return fe(e)?e.join(\".\"):e}var Oe={isCaseSensitive:!1,includeScore:!1,keys:[],shouldSort:!0,sortFn:(e,t)=>e.score===t.score?e.idx<t.idx?-1:1:e.score<t.score?-1:1,includeMatches:!1,findAllMatches:!1,minMatchCharLength:1,location:0,threshold:.6,distance:100,...{useExtendedSearch:!1,getFn:function(e,t){let n=[],r=!1;const i=(e,t,o)=>{if(be(e))if(t[o]){const s=e[t[o]];if(!be(s))return;if(o===t.length-1&&(ve(s)||ge(s)||ye(s)))n.push(function(e){return null==e?\"\":function(e){if(\"string\"==typeof e)return e;let t=e+\"\";return\"0\"==t&&1/e==-1/0?\"-0\":t}(e)}(s));else if(fe(s)){r=!0;for(let e=0,n=s.length;e<n;e+=1)i(s[e],t,o+1)}else t.length&&i(s,t,o+1)}else n.push(e)};return i(e,ve(t)?t.split(\".\"):t,0),r?n:n[0]},ignoreLocation:!1,ignoreFieldNorm:!1,fieldNormWeight:1}};const Ee=/[^ ]+/g;class Ce{constructor({getFn:e=Oe.getFn,fieldNormWeight:t=Oe.fieldNormWeight}={}){this.norm=function(e=1,t=3){const n=new Map,r=Math.pow(10,t);return{get(t){const i=t.match(Ee).length;if(n.has(i))return n.get(i);const o=1/Math.pow(i,.5*e),s=parseFloat(Math.round(o*r)/r);return n.set(i,s),s},clear(){n.clear()}}}(t,3),this.getFn=e,this.isCreated=!1,this.setIndexRecords()}setSources(e=[]){this.docs=e}setIndexRecords(e=[]){this.records=e}setKeys(e=[]){this.keys=e,this._keysMap={},e.forEach(((e,t)=>{this._keysMap[e.id]=t}))}create(){!this.isCreated&&this.docs.length&&(this.isCreated=!0,ve(this.docs[0])?this.docs.forEach(((e,t)=>{this._addString(e,t)})):this.docs.forEach(((e,t)=>{this._addObject(e,t)})),this.norm.clear())}add(e){const t=this.size();ve(e)?this._addString(e,t):this._addObject(e,t)}removeAt(e){this.records.splice(e,1);for(let t=e,n=this.size();t<n;t+=1)this.records[t].i-=1}getValueForItemAtKeyId(e,t){return e[this._keysMap[t]]}size(){return this.records.length}_addString(e,t){if(!be(e)||je(e))return;let n={v:e,i:t,n:this.norm.get(e)};this.records.push(n)}_addObject(e,t){let n={i:t,$:{}};this.keys.forEach(((t,r)=>{let i=this.getFn(e,t.path);if(be(i))if(fe(i)){let e=[];const t=[{nestedArrIndex:-1,value:i}];for(;t.length;){const{nestedArrIndex:n,value:r}=t.pop();if(be(r))if(ve(r)&&!je(r)){let t={v:r,i:n,n:this.norm.get(r)};e.push(t)}else fe(r)&&r.forEach(((e,n)=>{t.push({nestedArrIndex:n,value:e})}))}n.$[r]=e}else if(!je(i)){let e={v:i,n:this.norm.get(i)};n.$[r]=e}})),this.records.push(n)}toJSON(){return{keys:this.keys,records:this.records}}}function Pe(e,t,{getFn:n=Oe.getFn,fieldNormWeight:r=Oe.fieldNormWeight}={}){const i=new Ce({getFn:n,fieldNormWeight:r});return i.setKeys(e.map(Se)),i.setSources(t),i.create(),i}function Ie(e,{errors:t=0,currentLocation:n=0,expectedLocation:r=0,distance:i=Oe.distance,ignoreLocation:o=Oe.ignoreLocation}={}){const s=t/e.length;if(o)return s;const a=Math.abs(r-n);return i?s+a/i:a?1:s}const Ze=32;function Le(e,t,n,{location:r=Oe.location,distance:i=Oe.distance,threshold:o=Oe.threshold,findAllMatches:s=Oe.findAllMatches,minMatchCharLength:a=Oe.minMatchCharLength,includeMatches:c=Oe.includeMatches,ignoreLocation:l=Oe.ignoreLocation}={}){if(t.length>Ze)throw new Error(`Pattern length exceeds max of ${Ze}.`);const d=t.length,u=e.length,h=Math.max(0,Math.min(r,u));let p=o,m=h;const f=a>1||c,v=f?Array(u):[];let g;for(;(g=e.indexOf(t,m))>-1;){let e=Ie(t,{currentLocation:g,expectedLocation:h,distance:i,ignoreLocation:l});if(p=Math.min(e,p),m=g+d,f){let e=0;for(;e<d;)v[g+e]=1,e+=1}}m=-1;let y=[],x=1,b=d+u;const j=1<<d-1;for(let w=0;w<d;w+=1){let r=0,o=b;for(;r<o;){Ie(t,{errors:w,currentLocation:h+o,expectedLocation:h,distance:i,ignoreLocation:l})<=p?r=o:b=o,o=Math.floor((b-r)/2+r)}b=o;let a=Math.max(1,h-o+1),c=s?u:Math.min(h+o,u)+d,g=Array(c+2);g[c+1]=(1<<w)-1;for(let s=c;s>=a;s-=1){let r=s-1,o=n[e.charAt(r)];if(f&&(v[r]=+!!o),g[s]=(g[s+1]<<1|1)&o,w&&(g[s]|=(y[s+1]|y[s])<<1|1|y[s+1]),g[s]&j&&(x=Ie(t,{errors:w,currentLocation:r,expectedLocation:h,distance:i,ignoreLocation:l}),x<=p)){if(p=x,m=r,m<=h)break;a=Math.max(1,2*h-m)}}if(Ie(t,{errors:w+1,currentLocation:h,expectedLocation:h,distance:i,ignoreLocation:l})>p)break;y=g}const _={isMatch:m>=0,score:Math.max(.001,x)};if(f){const e=function(e=[],t=Oe.minMatchCharLength){let n=[],r=-1,i=-1,o=0;for(let s=e.length;o<s;o+=1){let s=e[o];s&&-1===r?r=o:s||-1===r||(i=o-1,i-r+1>=t&&n.push([r,i]),r=-1)}return e[o-1]&&o-r>=t&&n.push([r,o-1]),n}(v,a);e.length?c&&(_.indices=e):_.isMatch=!1}return _}function Ae(e){let t={};for(let n=0,r=e.length;n<r;n+=1){const i=e.charAt(n);t[i]=(t[i]||0)|1<<r-n-1}return t}class Re{constructor(e,{location:t=Oe.location,threshold:n=Oe.threshold,distance:r=Oe.distance,includeMatches:i=Oe.includeMatches,findAllMatches:o=Oe.findAllMatches,minMatchCharLength:s=Oe.minMatchCharLength,isCaseSensitive:a=Oe.isCaseSensitive,ignoreLocation:c=Oe.ignoreLocation}={}){if(this.options={location:t,threshold:n,distance:r,includeMatches:i,findAllMatches:o,minMatchCharLength:s,isCaseSensitive:a,ignoreLocation:c},this.pattern=a?e:e.toLowerCase(),this.chunks=[],!this.pattern.length)return;const l=(e,t)=>{this.chunks.push({pattern:e,alphabet:Ae(e),startIndex:t})},d=this.pattern.length;if(d>Ze){let e=0;const t=d%Ze,n=d-t;for(;e<n;)l(this.pattern.substr(e,Ze),e),e+=Ze;if(t){const e=d-Ze;l(this.pattern.substr(e),e)}}else l(this.pattern,0)}searchIn(e){const{isCaseSensitive:t,includeMatches:n}=this.options;if(t||(e=e.toLowerCase()),this.pattern===e){let t={isMatch:!0,score:0};return n&&(t.indices=[[0,e.length-1]]),t}const{location:r,distance:i,threshold:o,findAllMatches:s,minMatchCharLength:a,ignoreLocation:c}=this.options;let l=[],d=0,u=!1;this.chunks.forEach((({pattern:t,alphabet:h,startIndex:p})=>{const{isMatch:m,score:f,indices:v}=Le(e,t,h,{location:r+p,distance:i,threshold:o,findAllMatches:s,minMatchCharLength:a,includeMatches:n,ignoreLocation:c});m&&(u=!0),d+=f,m&&v&&(l=[...l,...v])}));let h={isMatch:u,score:u?d/this.chunks.length:1};return u&&n&&(h.indices=l),h}}class Fe{constructor(e){this.pattern=e}static isMultiMatch(e){return De(e,this.multiRegex)}static isSingleMatch(e){return De(e,this.singleRegex)}search(){}}function De(e,t){const n=e.match(t);return n?n[1]:null}class Te extends Fe{constructor(e,{location:t=Oe.location,threshold:n=Oe.threshold,distance:r=Oe.distance,includeMatches:i=Oe.includeMatches,findAllMatches:o=Oe.findAllMatches,minMatchCharLength:s=Oe.minMatchCharLength,isCaseSensitive:a=Oe.isCaseSensitive,ignoreLocation:c=Oe.ignoreLocation}={}){super(e),this._bitapSearch=new Re(e,{location:t,threshold:n,distance:r,includeMatches:i,findAllMatches:o,minMatchCharLength:s,isCaseSensitive:a,ignoreLocation:c})}static get type(){return\"fuzzy\"}static get multiRegex(){return/^\"(.*)\"$/}static get singleRegex(){return/^(.*)$/}search(e){return this._bitapSearch.searchIn(e)}}class Ue extends Fe{constructor(e){super(e)}static get type(){return\"include\"}static get multiRegex(){return/^'\"(.*)\"$/}static get singleRegex(){return/^'(.*)$/}search(e){let t,n=0;const r=[],i=this.pattern.length;for(;(t=e.indexOf(this.pattern,n))>-1;)n=t+i,r.push([t,n-1]);const o=!!r.length;return{isMatch:o,score:o?0:1,indices:r}}}const He=[class extends Fe{constructor(e){super(e)}static get type(){return\"exact\"}static get multiRegex(){return/^=\"(.*)\"$/}static get singleRegex(){return/^=(.*)$/}search(e){const t=e===this.pattern;return{isMatch:t,score:t?0:1,indices:[0,this.pattern.length-1]}}},Ue,class extends Fe{constructor(e){super(e)}static get type(){return\"prefix-exact\"}static get multiRegex(){return/^\\^\"(.*)\"$/}static get singleRegex(){return/^\\^(.*)$/}search(e){const t=e.startsWith(this.pattern);return{isMatch:t,score:t?0:1,indices:[0,this.pattern.length-1]}}},class extends Fe{constructor(e){super(e)}static get type(){return\"inverse-prefix-exact\"}static get multiRegex(){return/^!\\^\"(.*)\"$/}static get singleRegex(){return/^!\\^(.*)$/}search(e){const t=!e.startsWith(this.pattern);return{isMatch:t,score:t?0:1,indices:[0,e.length-1]}}},class extends Fe{constructor(e){super(e)}static get type(){return\"inverse-suffix-exact\"}static get multiRegex(){return/^!\"(.*)\"\\$$/}static get singleRegex(){return/^!(.*)\\$$/}search(e){const t=!e.endsWith(this.pattern);return{isMatch:t,score:t?0:1,indices:[0,e.length-1]}}},class extends Fe{constructor(e){super(e)}static get type(){return\"suffix-exact\"}static get multiRegex(){return/^\"(.*)\"\\$$/}static get singleRegex(){return/^(.*)\\$$/}search(e){const t=e.endsWith(this.pattern);return{isMatch:t,score:t?0:1,indices:[e.length-this.pattern.length,e.length-1]}}},class extends Fe{constructor(e){super(e)}static get type(){return\"inverse-exact\"}static get multiRegex(){return/^!\"(.*)\"$/}static get singleRegex(){return/^!(.*)$/}search(e){const t=-1===e.indexOf(this.pattern);return{isMatch:t,score:t?0:1,indices:[0,e.length-1]}}},Te],Ve=He.length,Be=/ +(?=([^\\\"]*\\\"[^\\\"]*\\\")*[^\\\"]*$)/;const $e=new Set([Te.type,Ue.type]);class We{constructor(e,{isCaseSensitive:t=Oe.isCaseSensitive,includeMatches:n=Oe.includeMatches,minMatchCharLength:r=Oe.minMatchCharLength,ignoreLocation:i=Oe.ignoreLocation,findAllMatches:o=Oe.findAllMatches,location:s=Oe.location,threshold:a=Oe.threshold,distance:c=Oe.distance}={}){this.query=null,this.options={isCaseSensitive:t,includeMatches:n,minMatchCharLength:r,findAllMatches:o,ignoreLocation:i,location:s,threshold:a,distance:c},this.pattern=t?e:e.toLowerCase(),this.query=function(e,t={}){return e.split(\"|\").map((e=>{let n=e.trim().split(Be).filter((e=>e&&!!e.trim())),r=[];for(let i=0,o=n.length;i<o;i+=1){const e=n[i];let o=!1,s=-1;for(;!o&&++s<Ve;){const n=He[s];let i=n.isMultiMatch(e);i&&(r.push(new n(i,t)),o=!0)}if(!o)for(s=-1;++s<Ve;){const n=He[s];let i=n.isSingleMatch(e);if(i){r.push(new n(i,t));break}}}return r}))}(this.pattern,this.options)}static condition(e,t){return t.useExtendedSearch}searchIn(e){const t=this.query;if(!t)return{isMatch:!1,score:1};const{includeMatches:n,isCaseSensitive:r}=this.options;e=r?e:e.toLowerCase();let i=0,o=[],s=0;for(let a=0,c=t.length;a<c;a+=1){const r=t[a];o.length=0,i=0;for(let t=0,a=r.length;t<a;t+=1){const a=r[t],{isMatch:c,indices:l,score:d}=a.search(e);if(!c){s=0,i=0,o.length=0;break}if(i+=1,s+=d,n){const e=a.constructor.type;$e.has(e)?o=[...o,...l]:o.push(l)}}if(i){let e={isMatch:!0,score:s/i};return n&&(e.indices=o),e}}return{isMatch:!1,score:1}}}const ze=[];function Je(e,t){for(let n=0,r=ze.length;n<r;n+=1){let r=ze[n];if(r.condition(e,t))return new r(e,t)}return new Re(e,t)}const qe=\"$and\",Qe=\"$or\",Ye=\"$path\",Ge=\"$val\",Ke=e=>!(!e[qe]&&!e[Qe]),Xe=e=>({[qe]:Object.keys(e).map((t=>({[t]:e[t]})))});function et(e,t,{auto:n=!0}={}){const r=e=>{let i=Object.keys(e);const o=(e=>!!e[Ye])(e);if(!o&&i.length>1&&!Ke(e))return r(Xe(e));if((e=>!fe(e)&&xe(e)&&!Ke(e))(e)){const r=o?e[Ye]:i[0],s=o?e[Ge]:e[r];if(!ve(s))throw new Error((e=>`Invalid value for key ${e}`)(r));const a={keyId:Ne(r),pattern:s};return n&&(a.searcher=Je(s,t)),a}let s={children:[],operator:i[0]};return i.forEach((t=>{const n=e[t];fe(n)&&n.forEach((e=>{s.children.push(r(e))}))})),s};return Ke(e)||(e=Xe(e)),r(e)}function tt(e,t){const n=e.matches;t.matches=[],be(n)&&n.forEach((e=>{if(!be(e.indices)||!e.indices.length)return;const{indices:n,value:r}=e;let i={indices:n,value:r};e.key&&(i.key=e.key.src),e.idx>-1&&(i.refIndex=e.idx),t.matches.push(i)}))}function nt(e,t){t.score=e.score}class rt{constructor(e,t={},n){this.options={...Oe,...t},this.options.useExtendedSearch,this._keyStore=new ke(this.options.keys),this.setCollection(e,n)}setCollection(e,t){if(this._docs=e,t&&!(t instanceof Ce))throw new Error(\"Incorrect 'index' type\");this._myIndex=t||Pe(this.options.keys,this._docs,{getFn:this.options.getFn,fieldNormWeight:this.options.fieldNormWeight})}add(e){be(e)&&(this._docs.push(e),this._myIndex.add(e))}remove(e=(()=>!1)){const t=[];for(let n=0,r=this._docs.length;n<r;n+=1){const i=this._docs[n];e(i,n)&&(this.removeAt(n),n-=1,r-=1,t.push(i))}return t}removeAt(e){this._docs.splice(e,1),this._myIndex.removeAt(e)}getIndex(){return this._myIndex}search(e,{limit:t=-1}={}){const{includeMatches:n,includeScore:r,shouldSort:i,sortFn:o,ignoreFieldNorm:s}=this.options;let a=ve(e)?ve(this._docs[0])?this._searchStringList(e):this._searchObjectList(e):this._searchLogical(e);return function(e,{ignoreFieldNorm:t=Oe.ignoreFieldNorm}){e.forEach((e=>{let n=1;e.matches.forEach((({key:e,norm:r,score:i})=>{const o=e?e.weight:null;n*=Math.pow(0===i&&o?Number.EPSILON:i,(o||1)*(t?1:r))})),e.score=n}))}(a,{ignoreFieldNorm:s}),i&&a.sort(o),ge(t)&&t>-1&&(a=a.slice(0,t)),function(e,t,{includeMatches:n=Oe.includeMatches,includeScore:r=Oe.includeScore}={}){const i=[];return n&&i.push(tt),r&&i.push(nt),e.map((e=>{const{idx:n}=e,r={item:t[n],refIndex:n};return i.length&&i.forEach((t=>{t(e,r)})),r}))}(a,this._docs,{includeMatches:n,includeScore:r})}_searchStringList(e){const t=Je(e,this.options),{records:n}=this._myIndex,r=[];return n.forEach((({v:e,i:n,n:i})=>{if(!be(e))return;const{isMatch:o,score:s,indices:a}=t.searchIn(e);o&&r.push({item:e,idx:n,matches:[{score:s,value:e,norm:i,indices:a}]})})),r}_searchLogical(e){const t=et(e,this.options),n=(e,t,r)=>{if(!e.children){const{keyId:n,searcher:i}=e,o=this._findMatches({key:this._keyStore.get(n),value:this._myIndex.getValueForItemAtKeyId(t,n),searcher:i});return o&&o.length?[{idx:r,item:t,matches:o}]:[]}const i=[];for(let o=0,s=e.children.length;o<s;o+=1){const s=e.children[o],a=n(s,t,r);if(a.length)i.push(...a);else if(e.operator===qe)return[]}return i},r=this._myIndex.records,i={},o=[];return r.forEach((({$:e,i:r})=>{if(be(e)){let s=n(t,e,r);s.length&&(i[r]||(i[r]={idx:r,item:e,matches:[]},o.push(i[r])),s.forEach((({matches:e})=>{i[r].matches.push(...e)})))}})),o}_searchObjectList(e){const t=Je(e,this.options),{keys:n,records:r}=this._myIndex,i=[];return r.forEach((({$:e,i:r})=>{if(!be(e))return;let o=[];n.forEach(((n,r)=>{o.push(...this._findMatches({key:n,value:e[r],searcher:t}))})),o.length&&i.push({idx:r,item:e,matches:o})})),i}_findMatches({key:e,value:t,searcher:n}){if(!be(t))return[];let r=[];if(fe(t))t.forEach((({v:t,i:i,n:o})=>{if(!be(t))return;const{isMatch:s,score:a,indices:c}=n.searchIn(t);s&&r.push({score:a,key:e,value:t,idx:i,norm:o,indices:c})}));else{const{v:i,n:o}=t,{isMatch:s,score:a,indices:c}=n.searchIn(i);s&&r.push({score:a,key:e,value:i,norm:o,indices:c})}return r}}rt.version=\"6.5.3\",rt.createIndex=Pe,rt.parseIndex=function(e,{getFn:t=Oe.getFn,fieldNormWeight:n=Oe.fieldNormWeight}={}){const{keys:r,records:i}=e,o=new Ce({getFn:t,fieldNormWeight:n});return o.setKeys(r),o.setIndexRecords(i),o},rt.config=Oe,rt.parseQuery=et,function(...e){ze.push(...e)}(We);var it=n(24563),ot=n(8122),st=n(34054);var at=function(e){var t=e.jobs,n=e.setFilteredJobs,r=e.showHeader,s=e.showHRLine,l=e.companyName,h=e.companyUUID,f=e.isCareersPageDepartmentsDropDownDisabled,g=void 0!==f&&f,y=e.isLocationFilterVisible,x=void 0===y||y,b=(0,p.cI)(),j=b.control,_=b.errors,k=b.register,S=b.getValues,M=(0,u.useState)([]),N=M[0],O=M[1],E=(0,u.useState)([]),C=E[0],P=E[1],I=(0,u.useState)([]),L=I[0],A=I[1],R=(0,d.useRouter)().query,F=null===R||void 0===R?void 0:R.product,D=(0,m.v9)((function(e){return e.careers})),T=D.selectedLocations,U=D.selectedDepartments,H=D.searchQuery,V=D.selectedCompanyProducts,B=(0,m.I0)(),$=((0,u.useCallback)((0,w.debounce)((function(){setTimeout((function(){var e=S();!function(e,t,n){var r=e.filter((function(e){return!e.published_internally}));t.forEach((function(e){var t=(0,pe.Z)(e,2),n=t[0],o=t[1];if(o&&!(0,w.isEmpty)(o))if(\"location\"===n)r=r.filter((function(e){var t=e.location,n=e.other_locations,r=[t].concat((0,i.Z)(Array.isArray(n)?n:[]));return Array.isArray(o)?o.some((function(e){var t=e.value;return r.includes(t)})):r.includes(o.value||o)}));else{var s=new rt(r,{shouldSort:!0,minMatchCharLength:1,findAllMatches:!0,threshold:0,location:0,distance:100,keys:[n]});if(Array.isArray(o)){var a=o.map((function(e){var t=e.value;return(0,w.map)(s.search(t),\"item\")}));r=a.flat()}else{var c=[];\"string\"===typeof o?c=(0,w.map)(s.search(o),\"item\"):\"object\"===typeof o&&(c=(0,w.map)(s.search(o.value),\"item\")),r=(0,i.Z)(c)}}})),n(r)}(t,Object.entries(e),n)}),0)}),300),[S]),function(){var e=(0,o.Z)(a().mark((function e(){var t,n;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.next=2,(0,v.$W)(h);case 2:t=e.sent,n=t.map((function(e){return{label:e.title,value:e.id}})),O(n);case 5:case\"end\":return e.stop()}}),e)})));return function(){return e.apply(this,arguments)}}()),z=function(){var e=(0,o.Z)(a().mark((function e(){var t,n;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.next=2,(0,v.z4)(h);case 2:t=e.sent,n=t.map((function(e){return{label:e,value:e}})),P(n);case 5:case\"end\":return e.stop()}}),e)})));return function(){return e.apply(this,arguments)}}(),J=function(){var e=(0,o.Z)(a().mark((function e(){var t;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.next=2,(0,v.Vw)(h);case 2:t=e.sent,A(t);case 4:case\"end\":return e.stop()}}),e)})));return function(){return e.apply(this,arguments)}}(),q=function(e,t){var n=arguments.length>2&&void 0!==arguments[2]&&arguments[2],r=function(e,t,n){B(t.length?e(t):e(n))},o=function(e,t,n,r){return n?(0,i.Z)(new Set(t.map((function(e){return e.value})).filter((function(e){return r?\"number\"===typeof e&&!Number.isNaN(e):e})))):(0,i.Z)(new Set([].concat((0,i.Z)(e),(0,i.Z)(t.map((function(e){return e.value})).filter((function(e){return r?\"number\"===typeof e&&!Number.isNaN(e):e}))))))};switch(e){case\"query\":r(W.ql,t.length>1?t:\"\",\"\");break;case\"location\":r(W.K_,o(T,t,n,!1),[]);break;case\"department\":var s=o(U,t,n,!0).map((function(e){return parseInt(e,10)}));r(W.Jq,s,[]);break;case\"product\":r(W.DR,o(V,t,n,!1),[])}};(0,u.useEffect)((function(){$(),z(),J()}),[]),(0,u.useEffect)((function(){var e=R[st.w.DEPARTMENT];if(e&&N.length>0&&!U.length){var t=N.find((function(t){return t.value.toString()===e||t.label===e}));t&&q(\"department\",[t])}}),[N,U.length,R[st.w.DEPARTMENT],q]);var Q=(0,u.useRef)(null);(0,u.useEffect)((function(){Q.current&&Q.current.focus()}),[H]);var Y=function(e,t){if(\"clear\"===e[1].action)q(t,[]);else if(\"remove-value\"===e[1].action){var n=e[0].filter((function(t){return t.value!==e[1].removedValue.value}));q(t,n,!0)}else q(t,e[0],!1);return e},G=L.length&&!F,K=N.filter((function(e){return U.includes(e.value)})).filter(Boolean),X=C.filter((function(e){return T.includes(e.value)})).filter(Boolean),ee=L.filter((function(e){return V.includes(e.value)})).filter(Boolean);return(0,Z.jsxs)(\"form\",{className:\"cmb-8k-30 careers-content-space-wrapper\",children:[r?(0,Z.jsxs)(\"div\",{children:[s&&(0,Z.jsx)(\"hr\",{}),(0,Z.jsxs)(\"div\",{className:\"row justify-content-between align-items-center mb-4\",children:[(0,Z.jsxs)(\"h4\",{className:\"cmy-8k-30 col-md-6 col-12\",children:[\"Careers at \",l]}),(0,Z.jsx)(\"div\",{className:\"col-md-4 col-12\",children:(0,Z.jsx)(p.Qr,{name:\"title\",as:(0,Z.jsx)(ot.Z,{ref:Q}),maxHeight:300,control:j,errors:_,register:k,Adornment:me.Z,placeholder:\"Search\",defaultVal:H,greybackground:!0,onChange:function(e){var t=(0,pe.Z)(e,1)[0];return q(\"query\",t.target.value),t.target.value}})})]})]}):null,(0,Z.jsxs)(\"div\",{className:\"row\",children:[g?null:(0,Z.jsxs)(\"div\",{className:(0,c.Z)(\"col-12\",{\"col-md-6\":!G,\"col-md-4\":G}),children:[(0,Z.jsx)(\"label\",{className:\"kt-font-bold font-primary mb-1\",htmlFor:\"department_name\",children:\"Department\"}),(0,Z.jsx)(p.Qr,{name:\"department\",isCreatable:!1,isDisabled:!1,isMulti:!0,menuDisabled:!1,as:it.Z,maxHeight:300,options:N,control:j,errors:_,defaultValue:K,isLoading:!1,isVirtualised:!1,onChange:function(e){return Y(e,\"department\")},placeholder:\"Select department\"},null===K||void 0===K?void 0:K.length)]}),x?(0,Z.jsxs)(\"div\",{className:(0,c.Z)(\"col-12\",{\"col-md-6\":!G,\"col-md-4\":G}),children:[(0,Z.jsx)(\"label\",{className:\"kt-font-bold font-primary mb-1\",htmlFor:\"location\",children:\"Location\"}),(0,Z.jsx)(p.Qr,{name:\"location\",isCreatable:!1,isDisabled:!1,isMulti:!0,menuDisabled:!1,as:it.Z,maxHeight:300,options:C,control:j,errors:_,defaultValue:X,isLoading:!1,isVirtualised:!1,onChange:function(e){return Y(e,\"location\")},placeholder:\"Select location\"},null===X||void 0===X?void 0:X.length)]}):null,G?(0,Z.jsxs)(\"div\",{className:(0,c.Z)(\"col-12\",{\"col-md-6\":!G,\"col-md-4\":G}),children:[(0,Z.jsx)(\"label\",{className:\"kt-font-bold font-primary mb-1\",htmlFor:\"product\",children:\"Product\"}),(0,Z.jsx)(p.Qr,{name:\"product\",isCreatable:!1,isDisabled:!1,isMulti:!0,menuDisabled:!1,isClearable:!0,as:it.Z,maxHeight:300,options:L,control:j,errors:_,defaultValue:ee,isLoading:!1,isVirtualised:!1,onChange:function(e){return Y(e,\"product\")},placeholder:\"Select product\"},null===ee||void 0===ee?void 0:ee.length)]}):null]})]})},ct=n(29437),lt=n(86567),dt=n(81336),ut=n(93356),ht=n(68341),pt=n.n(ht),mt=n(71155);function ft(e){var t,n,r,i=e.job,o=e.companyUUID,s=e.isJobsLoaded,a=(0,m.I0)(),c=(0,m.v9)((function(e){return e.careers})).jobDetails,l=null===c||void 0===c?void 0:c.find((function(e){return e.id===(null===i||void 0===i?void 0:i.id)})),d=(0,u.useMemo)((function(){var e;return l?null===l||void 0===l||null===(e=l.seniority)||void 0===e?void 0:e.join(\", \"):\"\"}),[l]),h=(0,u.useMemo)((function(){var e;return l?null===l||void 0===l||null===(e=l.education)||void 0===e?void 0:e.join(\", \"):\"\"}),[l]),p=(0,v.nQ)(null===l||void 0===l?void 0:l.company_country),f=g.Rx;return(0,u.useEffect)((function(){(0,N.ZP)(\"Job Details\",{},g.lX.PAGE)}),[]),(0,u.useEffect)((function(){l||a((0,W.ue)(o,null===i||void 0===i?void 0:i.id))}),[a,l,o,i]),(0,w.isEmpty)(l)||(f=null!==l&&void 0!==l&&l.workplace_type?(0,v.ax)(l.workplace_type):null!==l&&void 0!==l&&l.remote?(0,v.ax)(g.EG.REMOTE):(0,v.ax)(g.EG.ON_SITE)),(0,w.isEmpty)(l)||(n=(0,C.pw)((0,C.v4)(null===l||void 0===l?void 0:l.min_salary,null===l||void 0===l?void 0:l.max_salary,null===l||void 0===l?void 0:l.salary_type),p),r=(0,C.pw)((0,C.v4)(null===l||void 0===l?void 0:l.max_salary,null===l||void 0===l?void 0:l.min_salary,null===l||void 0===l?void 0:l.salary_type),p)),s&&l?(0,Z.jsx)(_.E.div,{layout:!0,className:\"preview-body p-0\",\"data-testid\":\"careers-job-details\",children:(0,Z.jsx)(\"div\",{className:\"preview-body-container\",children:(0,Z.jsxs)(\"div\",{className:\"body-content\",children:[(0,Z.jsx)(\"div\",{className:\"content-left jd-description\",\"data-testid\":\"careers-job-description\",children:pt()((0,mt.sanitizeHtml)(null===l||void 0===l?void 0:l.description))}),(0,Z.jsxs)(\"div\",{className:\"content-right\",\"data-testid\":\"careers-job-details-right-section\",children:[(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-employment-type\",children:[(0,Z.jsx)(\"span\",{className:\"content-box-heading d-block mb-25\",children:\"Workplace Type\"}),(0,Z.jsx)(\"span\",{className:\"content-box-text d-block\",children:f})]}),(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-employment-type\",children:[(0,Z.jsx)(\"span\",{className:\"content-box-heading d-block mb-25\",children:\"Employment Type\"}),(0,Z.jsx)(\"span\",{className:\"content-box-text d-block\",children:(0,v.GV)(l.job_type)})]}),l.industry?(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-industry-type\",children:[(0,Z.jsx)(\"span\",{className:\"content-box-heading d-block mb-25\",children:\"Industry Type\"}),(0,Z.jsx)(\"span\",{className:\"content-box-text d-block\",children:null===l||void 0===l?void 0:l.industry})]}):null,(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-details-seniority\",children:[(0,Z.jsx)(\"span\",{className:\"content-box-heading d-block mb-25\",children:\"Experience Level\"}),(0,Z.jsx)(\"span\",{className:\"content-box-text d-block\",children:d})]}),l.is_salary_visible&&(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-details-ctc\",children:[(0,Z.jsxs)(\"span\",{className:\"content-box-heading d-block mb-25\",children:[(0,v.fm)(null===l||void 0===l?void 0:l.salary_type.toLowerCase()),\" Compensation\\xa0\"]}),(0,Z.jsx)(\"span\",{className:\"content-box-text word-break-word\",children:\"\".concat(null===l||void 0===l?void 0:l.currency,\" \").concat(n,\" - \").concat(r)})]}),(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-details-work-experience\",children:[(0,Z.jsx)(\"span\",{className:\"content-box-heading d-block mb-25\",children:\"Work Experience (years)\"}),(0,Z.jsxs)(\"span\",{className:\"content-box-text-without-capitalize d-block\",children:[null===l||void 0===l?void 0:l.min_experience,\" - \",null===l||void 0===l?void 0:l.max_experience,\" years\"]})]}),h?(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-details-education\",children:[(0,Z.jsx)(\"span\",{className:\"content-box-heading d-block mb-25\",children:\"Education\"}),(0,Z.jsx)(\"span\",{className:\"content-box-text d-block\",children:h})]}):null,null!==(t=l.skill)&&void 0!==t&&t.length?(0,Z.jsxs)(\"div\",{className:\"mb-50\",\"data-testid\":\"careers-job-details-skills\",children:[(0,Z.jsx)(\"span\",{className:\"content-box-heading d-block mb-25\",children:\"Skills\"}),(0,Z.jsx)(\"div\",{className:\"d-flex flex-wrap  mt-n-15\",children:l.skill.map((function(e){return(0,Z.jsx)(\"span\",{className:\"btn skills-button mt-15 me-10 text-capitalize\",children:null===e||void 0===e?void 0:e.toLowerCase()},e)}))})]}):null]})]})})}):(0,Z.jsx)(Q.Z,{size:50,containerCls:\"h-70vh\"})}var vt=n(49540),gt=n(20348),yt=n(99709);var xt=function(e){var t=e.jobs,n=e.primaryColor,r=e.companyID,i=e.companyName,o=(e.showHRLine,e.loadJobs),s=(e.companyUUID,e.isJobsLoading),a=(0,u.useState)([]),c=a[0],l=a[1];return(0,k.Z)((function(){var e=t.filter((function(e){return!1===(null===e||void 0===e?void 0:e.published_internally)}));l(e)})),(0,Z.jsx)(Z.Fragment,{children:c.length?(0,Z.jsx)(\"div\",{className:\"job-card-wrapper careers-content-space-wrapper\",children:(0,Z.jsx)(vt.s,{children:(0,Z.jsx)(gt.OO,{totalCount:c.length,components:{List:\"div\"},useWindowScroll:!0,endReached:function(){o(!1,null)},itemContent:function(e){return(0,Z.jsx)(yt.Z,{title:c[e].title,department:c[e].department,department_name:c[e].department_name,experience:\"\".concat(Math.round(c[e].min_experience),\" - \").concat(Math.round(c[e].max_experience),\" years\"),country:c[e].country,location:(0,ue.js)(c[e].location,c[e].other_locations),jobId:c[e].id,company:i,boxShadow:!0,primaryBrandColour:n,testid:c[e].title,companyID:r,workplaceType:c[e].workplace_type},c[e].id)}})})}):!s||null!==t&&void 0!==t&&t.length?0!==(null===t||void 0===t?void 0:t.length)||s?(0,Z.jsx)(\"div\",{className:\"h1 text-center text-muted\",children:\"Sorry, there are no jobs that meet your criteria\"}):(0,Z.jsx)(\"div\",{className:\"h4 text-center text-muted\",children:\"There are no jobs right now.\"}):(0,Z.jsx)(\"div\",{className:\"h4 text-center text-muted\",style:{minHeight:\"50vh\"},children:\"Loading jobs...\"})})},bt=n(13624);function jt(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var r=Object.getOwnPropertySymbols(e);t&&(r=r.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),n.push.apply(n,r)}return n}function _t(e){for(var t=1;t<arguments.length;t++){var n=null!=arguments[t]?arguments[t]:{};t%2?jt(Object(n),!0).forEach((function(t){(0,r.Z)(e,t,n[t])})):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(n)):jt(Object(n)).forEach((function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(n,t))}))}return e}var wt=\"api/application_fields/\";function kt(e,t){return St.apply(this,arguments)}function St(){return(St=(0,o.Z)(a().mark((function e(t,n){var r,i,o,s;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,e.next=3,ct.Z.get(\"api/job_application_field/?job=\".concat(n));case 3:return r=e.sent,i=r.data,o=[],s=[],e.next=9,i.forEach((function(e){return o.push(Object.assign(e,t.filter((function(t){return t.id===e.application_field}))[0]))}));case 9:return o.forEach((function(e){return s.push(e.name.toLowerCase())})),e.abrupt(\"return\",Promise.resolve({filterFields:s,fieldsForJob:o,fieldsResolved:!0}));case 13:throw e.prev=13,e.t0=e.catch(0),e.t0;case 16:case\"end\":return e.stop()}}),e,null,[[0,13]])})))).apply(this,arguments)}function Mt(e){return Nt.apply(this,arguments)}function Nt(){return(Nt=(0,o.Z)(a().mark((function e(t){var n,r,i,o;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,n={},r={},e.next=5,ct.Z.get(wt,!1);case 5:if(i=e.sent,o=i.data,n=o,!t){e.next=12;break}return e.next=11,kt(o,t);case 11:r=e.sent;case 12:return e.abrupt(\"return\",Promise.resolve({status:200,config:{url:wt},data:_t({applicationFields:n},r)}));case 15:throw e.prev=15,e.t0=e.catch(0),e.t0;case 18:case\"end\":return e.stop()}}),e,null,[[0,15]])})))).apply(this,arguments)}var Ot=n(57721),Et=n(25706);function Ct(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var r=Object.getOwnPropertySymbols(e);t&&(r=r.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),n.push.apply(n,r)}return n}function Pt(e){for(var t=1;t<arguments.length;t++){var n=null!=arguments[t]?arguments[t]:{};t%2?Ct(Object(n),!0).forEach((function(t){(0,r.Z)(e,t,n[t])})):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(n)):Ct(Object(n)).forEach((function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(n,t))}))}return e}var It=y.ZP.section.withConfig({displayName:\"careers__ContentSection\",componentId:\"sc-18dojk7-0\"})([\"margin-top:\",\";min-height:\",\";\"],(function(e){var t=e.headerHeight,n=e.isMobile,r=e.isJobsList;return n||r?\"0\":\"\".concat(t,\"px;\")}),(function(e){var t=e.headerHeight;return\"\".concat(t,\"px;\")})),Zt=!0;function Lt(e){var t,n,r,s,y,x,b,j,_=e.companyDetails,w=e.job,k=e.jobFormFields,S=e.error,M=e.isBot,N=null===(t=(0,m.v9)((function(e){return e.careers})))||void 0===t?void 0:t.showSuccessModal,O=(0,m.v9)((function(e){var t;return null===(t=e.careers)||void 0===t?void 0:t.selectedLocations})),E=(0,m.v9)((function(e){var t;return null===(t=e.careers)||void 0===t?void 0:t.selectedDepartments})),P=(0,m.v9)((function(e){var t;return null===(t=e.careers)||void 0===t?void 0:t.searchQuery})),L=(0,m.v9)((function(e){var t;return null===(t=e.careers)||void 0===t?void 0:t.jobs})),A=(0,m.v9)((function(e){var t;return null===(t=e.careers)||void 0===t?void 0:t.isJobsLoading})),R=(0,m.v9)((function(e){var t;return null===(t=e.careers)||void 0===t?void 0:t.selectedCompanyProducts})),F=(0,m.v9)((function(e){var t;return null===(t=e.careers)||void 0===t?void 0:t.jobDetails})),D=(0,u.useState)(0),T=D[0],U=D[1],H=(0,u.useState)([]),V=(H[0],H[1]),B=(0,u.useState)({}),$=B[0],z=B[1],J=(0,u.useState)(!1),q=J[0],Q=J[1],Y=(0,u.useState)(!1),G=Y[0],K=Y[1],X=(0,u.useState)(!1),ee=X[0],te=X[1],ne=(0,u.useState)(1),re=ne[0],ie=ne[1],oe=(0,u.useState)(1),se=(oe[0],oe[1]),pe=(0,u.useRef)(!1),me=(0,f.Z)().width,fe=(0,d.useRouter)().query,ve=(0,m.I0)(),ge=(0,p.cI)({mode:\"onChange\",reValidateMode:\"onChange\"}),ye=fe.is_careers_page||!1,xe=null===fe||void 0===fe?void 0:fe.product,be=\"JOB_LINK\"===(null===fe||void 0===fe?void 0:fe.source),je=((0,u.useMemo)((function(){return L?L.filter((function(e){return e.published_internally})).map((function(e){return e.id})):[]}),[L]),(0,u.useCallback)((0,o.Z)(a().mark((function e(){var t;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,te(!0),e.next=4,Mt(fe.job_id,!1);case 4:t=e.sent,z(t.data),te(!1),e.next=13;break;case 9:e.prev=9,e.t0=e.catch(0),(0,v.CF)(\"Could not fetch job form\"),te(!1);case 13:case\"end\":return e.stop()}}),e,null,[[0,9]])}))),[fe.job_id])),_e=(0,u.useCallback)((0,o.Z)(a().mark((function e(){return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,e.next=3,ct.Z.post(\"api/candidate/add-to-boosted-job/\",{job_id:fe.job_id,job_candidate_id:fe.job_candidate_id});case 3:e.sent,Q(!0),e.next=10;break;case 7:e.prev=7,e.t0=e.catch(0),(0,v.CF)(\"Could not mark interest in job\");case 10:case\"end\":return e.stop()}}),e,null,[[0,7]])}))),[fe.job_id,fe.job_candidate_id]),we=(0,u.useMemo)((function(){var e;return(null===w||void 0===w?void 0:w.id)==(null===fe||void 0===fe?void 0:fe.job_id)?w:fe.job_id&&Array.isArray(L)&&(null===(e=L.filter((function(e){return parseInt(e.id,10)===parseInt(fe.job_id,10)})))||void 0===e?void 0:e[0])}),[w,L,fe.job_id]),ke=\"false\"!==fe[st.w.IS_HEADER_VISIBLE],Se=\"false\"!==fe[st.w.IS_LOCATION_FILTER_VISIBLE],Me=(0,u.useCallback)((function(){return(0,Z.jsx)(ut.Z,{job:Number(null===w||void 0===w?void 0:w.id)===Number(null===fe||void 0===fe?void 0:fe.job_id)?w:null===L||void 0===L?void 0:L.filter((function(e){return parseInt(e.id,10)===parseInt(fe.job_id,10)}))[0],stage:Object.keys(fe),values:fe,company:null===_||void 0===_?void 0:_.name,companyID:null===_||void 0===_?void 0:_.id,setHeaderHeight:U,primaryBrandColour:(0,Ot.brandColour)(null===_||void 0===_?void 0:_.primary_brand_colour,I.lB.successPrimary),companyDescription:(null===_||void 0===_?void 0:_.description)||\"\",isMobile:(0,v.s2)(me),imageUrl:null===_||void 0===_?void 0:_.image_url,applicationSubmit:pe,isBot:M,isHeaderVisible:ke})}),[w,fe,L,null===_||void 0===_?void 0:_.primary_brand_colour,null===_||void 0===_?void 0:_.description,null===_||void 0===_?void 0:_.image_url,me,M,null===_||void 0===_?void 0:_.id]),Ne=(0,u.useMemo)((function(){if(we){var e=[null===we||void 0===we?void 0:we.location].concat((0,i.Z)(null===we||void 0===we?void 0:we.other_locations)).map((function(e){return{label:e,value:e}}));return(0,C.eV)(e,!0)}return[]}),[we]),Oe=fe.job_id,Ee=!we&&Oe,Ce=null===we||void 0===we?void 0:we.published_internally,Pe=!fe.job_id&&Array.isArray(L),Ie=fe.job_id&&!fe.apply_now,Ze=function(e){var t=!(arguments.length>1&&void 0!==arguments[1])||arguments[1];ve(t?(0,W.Qj)([].concat((0,i.Z)(L),(0,i.Z)(e))):(0,W.Qj)(e)),ie(re+1)};(0,u.useEffect)((function(){window.scrollTo(0,0)}),[fe]),(0,u.useEffect)((function(){var e=!Ee;fe.apply_now&&!M&&e&&je()}),[je,M,fe.apply_now,Ee]);var Le=fe.job_id&&fe.apply_now;(0,u.useEffect)((function(){Le&&fe.job_candidate_id&&\"JOB_BOOST\"===(null===fe||void 0===fe?void 0:fe.source)&&fe.is_interested&&!q&&_e(),Le&&\"WHATSAPP_BL\"===(null===fe||void 0===fe?void 0:fe.source)&&!G&&K(!0)}),[fe,q,G]);var Ae=Ce&&!be||Ee,Re=function(){var e=(0,o.Z)(a().mark((function e(){var t,n,r,i,o=arguments;return a().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return t=o.length>0&&void 0!==o[0]?o[0]:null,n=t||re,ve((0,W.Tq)(!0)),e.prev=3,e.next=6,(0,v.bG)((0,v.$E)(fe,n,ye,xe,E,O,R,P));case 6:if(i=e.sent,se(Math.ceil((null!==(r=null===i||void 0===i?void 0:i.count)&&void 0!==r?r:0)/g.kK)),!t){e.next=12;break}return ie(t),Ze(null===i||void 0===i?void 0:i.results,!1),e.abrupt(\"return\");case 12:return Ze(null===i||void 0===i?void 0:i.results,!0),e.abrupt(\"return\");case 16:e.prev=16,e.t0=e.catch(3),console.error(\"Error loading more jobs:\",e.t0);case 19:return e.prev=19,ve((0,W.Tq)(!1)),e.finish(19);case 22:case\"end\":return e.stop()}}),e,null,[[3,16,19,22]])})));return function(){return e.apply(this,arguments)}}();(0,u.useEffect)((function(){ve((0,W.Qj)([])),ie(1),Re(1)}),[E,O,P,R]),(0,u.useEffect)((function(){Re(null)}),[]),(0,u.useEffect)((function(){var e=fe[st.w.DEPARTMENT];e&&!E.length&&function(){var t=(0,o.Z)(a().mark((function t(){var n,r;return a().wrap((function(t){for(;;)switch(t.prev=t.next){case 0:return t.prev=0,t.next=3,(0,v.$W)(fe.company_uuid);case 3:n=t.sent,(r=n.find((function(t){return t.id.toString()===e||t.title===e})))&&ve((0,W.Jq)([parseInt(r.id,10)])),t.next=11;break;case 8:t.prev=8,t.t0=t.catch(0),console.error(\"Error checking department:\",t.t0);case 11:case\"end\":return t.stop()}}),t,null,[[0,8]])})));return function(){return t.apply(this,arguments)}}()()}),[fe[st.w.DEPARTMENT],E.length,fe.company_uuid,ve]);var Fe=Pe&&_,De=g.kY.includes(null===_||void 0===_?void 0:_.id.toString()),Te=\"false\"!==fe[st.w.IS_FOOTER_VISIBLE]&&!g.Db.includes(null===_||void 0===_?void 0:_.id.toString()),Ue=\"false\"!==fe[st.w.IS_COMPANY_INFO_VISIBLE],He=!g.AL.includes(null===_||void 0===_?void 0:_.id.toString()),Ve=Fe&&ke&&Ue&&_;if(Ae)return(0,Z.jsxs)(\"div\",{className:\"h1 text-center mt-5 p-5\",children:[\"This job is currently not accepting applications.\",(0,Z.jsx)(l.default,{children:(0,Z.jsx)(\"meta\",{name:\"robots\",content:\"noindex\"})})]});if(S)return(0,Z.jsxs)(\"div\",{className:\"h1 text-center mt-5 p-5\",children:[\"Oops! Something went wrong\",(0,Z.jsx)(l.default,{children:(0,Z.jsx)(\"meta\",{name:\"robots\",content:\"noindex\"})}),(0,Z.jsx)(\"div\",{className:\"h6 text-center mt-3\",children:S})]});var Be=fe.job_id?(0,ue.hU)(null===we||void 0===we?void 0:we.description):\"\",$e=!Ie&&!Le,We=!g.az.includes(null===_||void 0===_?void 0:_.id)&&$e,ze=!g.Qs.includes(null===_||void 0===_?void 0:_.id)&&$e,Je=(0,de.Z)(null===_||void 0===_?void 0:_.image_url),qe=\"\".concat(\"https://jobs.pyjamahr.com\",\"/\").concat(null===_||void 0===_?void 0:_.slug).concat(Pe?\"\":\"/\".concat(null===w||void 0===w?void 0:w.slug)).concat(fe.apply_now?\"/apply\":\"\"),Qe=Ie?null===F||void 0===F?void 0:F.find((function(e){return e.id===Number(null===fe||void 0===fe?void 0:fe.job_id)})):{},Ye=Ie&&!!Qe,Ge=fe.job_id?Be:null!==(n=null===_||void 0===_?void 0:_.description)&&void 0!==n?n:\"N/A\",Ke=fe.job_id?(0,v.aS)(Be,160):null!==(r=null===_||void 0===_?void 0:_.description)&&void 0!==r?r:\"N/A\";return(0,Z.jsx)(Z.Fragment,{children:(0,Z.jsxs)(\"div\",{className:\"layout\",children:[(0,Z.jsxs)(p.q3,Pt(Pt({},ge),{},{children:[(0,Z.jsxs)(l.default,{children:[(0,Z.jsx)(\"link\",{rel:\"canonical\",href:qe}),(0,Z.jsxs)(\"title\",{children:[fe.job_id&&\"\".concat(we.title,\" | \"),null!==(s=null===_||void 0===_?void 0:_.name)&&void 0!==s?s:\"Company\"]}),(0,Z.jsx)(\"link\",{rel:\"icon\",href:Je}),(0,Z.jsx)(\"link\",{rel:\"shortcut icon\",href:Je}),(0,Z.jsx)(\"meta\",{name:\"google-site-verification\",content:\"C-XvPNxM_B8HVn0s-Ho6Thx88f2mp0EGFDNyVUYOPeQ\"}),(0,Z.jsx)(\"meta\",{itemProp:\"name\",content:fe.job_id?we.title:null!==(y=null===_||void 0===_?void 0:_.name)&&void 0!==y?y:\"N/A\"}),(0,Z.jsx)(\"meta\",{name:\"description\",content:Ge}),(0,Z.jsx)(\"meta\",{name:\"keywords\",content:(0,v.rV)(we)}),(0,Z.jsx)(\"meta\",{name:\"job_title\",content:fe.job_id&&\"\".concat(we.title,\" | \")}),(0,Z.jsx)(\"meta\",{name:\"job_location\",content:fe.job_id&&\"\".concat(we.location,\" | \")}),(0,Z.jsx)(\"meta\",{name:\"robots\",content:\"noindex\"}),(0,Z.jsx)(\"meta\",{property:\"og:url\",content:(0,v.KV)(\"https://app.pyjamahr.com/careers\",(0,Et.rk)(fe))}),(0,Z.jsx)(\"meta\",{property:\"og:type\",content:\"website\"}),(0,Z.jsx)(\"meta\",{property:\"og:title\",content:(0,v.FW)(we,_)}),(0,Z.jsx)(\"meta\",{name:\"description\",property:\"og:description\",content:Ke}),(0,Z.jsx)(\"meta\",{name:\"twitter:card\",content:\"summary_large_image\"}),(0,Z.jsx)(\"meta\",{name:\"twitter:title\",content:fe.job_id?we.title:null!==(x=null===_||void 0===_?void 0:_.name)&&void 0!==x?x:\"Company\"}),(0,Z.jsx)(\"meta\",{name:\"twitter:description\",content:Ge}),(0,Z.jsx)(\"meta\",{name:\"twitter:image\",property:\"twitter:image\",content:\"https://app.pyjamahr.com/images/twitter.jpg\"}),Ye&&(0,Z.jsx)(\"script\",{type:\"application/ld+json\",dangerouslySetInnerHTML:{__html:(0,mt.toJsonLd)((0,he.Z)(Qe,_))}},\"jobJSON-\".concat(we.id))]}),(0,Z.jsx)(bt.Z,{}),(A||Ee||ee)&&!_?(0,Z.jsx)(Z.Fragment,{}):(0,Z.jsxs)(Z.Fragment,{children:[Ve?(0,Z.jsxs)(Z.Fragment,{children:[(0,Z.jsx)(lt.Z,{setHeaderHeight:U,company:null===_||void 0===_?void 0:_.name,imageUrl:null===_||void 0===_?void 0:_.image_url,companyUrl:null===_||void 0===_?void 0:_.url,showCompanyName:null===_||void 0===_?void 0:_.show_company_name_on_career_page}),(0,Z.jsx)(dt.Z,{headerHeight:T,img:null!==_&&void 0!==_&&_.banner_image_path?\"\".concat(v.ns).concat(null===_||void 0===_?void 0:_.banner_image_path):null,companyDescription:(null===_||void 0===_?void 0:_.description)||\"\",email:(null===_||void 0===_?void 0:_.email)||\"\",phoneNumber:(null===_||void 0===_?void 0:_.phone_number)||\"\",address:\"string\"===typeof(null===_||void 0===_||null===(b=_.address)||void 0===b?void 0:b.address_line_1)?null===_||void 0===_||null===(j=_.address)||void 0===j?void 0:j.address_line_1:\"\",url:(null===_||void 0===_?void 0:_.url)||\"\",isHeaderVisible:ke,isContactInfoVisible:He})]}):(0,v.s2)(me)?(0,Z.jsx)(h.Z,{pinStart:1/0,children:Me()}):(0,Z.jsxs)(Z.Fragment,{children:[ke&&(0,Z.jsx)(lt.Z,{setHeaderHeight:U,company:null===_||void 0===_?void 0:_.name,imageUrl:null===_||void 0===_?void 0:_.image_url,showCompanyName:null===_||void 0===_?void 0:_.show_company_name_on_career_page}),(null===fe||void 0===fe?void 0:fe.job_id)&&Me()]}),_&&(0,Z.jsx)(It,{className:(0,c.Z)(\"jobs-section\",{\"job-list px-0\":Pe}),isMobile:(0,v.s2)(me),headerHeight:T,isJobsList:Pe,children:(0,Z.jsxs)(\"div\",{className:\"w-100 cpb-8k-60 cmb-8k-20\",children:[Ie&&(0,Z.jsx)(ft,{job:we,companyUUID:null===_||void 0===_?void 0:_.uuid,isJobsLoaded:!!we}),Le&&(N?(0,Z.jsx)(le.Z,{heading:\"Thank you!\",message:G?\"Your application has been submitted successfully. You will recieve an invitaion for the AI interview shortly.\":\"Your application has been submitted successfully.\",isHRJob:null===Qe||void 0===Qe?void 0:Qe.is_hr_job,companyName:null===_||void 0===_?void 0:_.name}):(0,Z.jsx)(ae,Pt(Pt(Pt({},k),$),{},{jobId:we.id,setJobFormFieldsState:z,isLoading:!M&&ee,applicationSubmit:pe,companyUUID:null===_||void 0===_?void 0:_.uuid,locationOptions:Ne,primaryBrandColour:(0,Ot.brandColour)(null===_||void 0===_?void 0:_.primary_brand_colour,I.lB.brandPrimary),isWhatsappCampaignEngaged:G}))),ze?(0,Z.jsx)(at,{companyName:null===_||void 0===_?void 0:_.name,showHeader:We,showHRLine:Ue,jobs:L,companyUUID:null===_||void 0===_?void 0:_.uuid,setFilteredJobs:V,isCareersPageDepartmentsDropDownDisabled:null===_||void 0===_?void 0:_.is_careers_page_department_drop_down_disabled,isLocationFilterVisible:Se}):null,Fe&&(0,Z.jsx)(xt,{jobs:L,showHRLine:Ue,primaryColor:(0,Ot.brandColour)(null===_||void 0===_?void 0:_.primary_brand_colour,I.lB.successPrimary),companyID:null===_||void 0===_?void 0:_.id,companyName:null===_||void 0===_?void 0:_.name,loadJobs:Re,currentPage:re,isJobsLoading:A,companyUUID:null===_||void 0===_?void 0:_.uuid},null===L||void 0===L?void 0:L.length)]})})]})]})),De&&null!==_&&void 0!==_&&_.email?(0,Z.jsxs)(\"div\",{className:\"kt-font-regular mt-3 text-center\".concat(Te?\"\":\" mb-5\"),children:[\"For more information, contact: \\xa0\",(0,Z.jsx)(\"a\",{className:\"kt-link\",href:\"mailto:\".concat(null===_||void 0===_?void 0:_.email),target:\"_blank\",rel:\"noreferrer noopener\",children:null===_||void 0===_?void 0:_.email})]}):null,(0,Z.jsx)(ce.Z,{})]})})}}"
+      },
+      {
+        "id": 72469,
+        "programme": "0005",
+        "start": 63489,
+        "end": 63590,
+        "bytes": 101,
+        "sha256": "c8b528673e402a18522fce967e70ac4a9fb0776a768eec1d8f86ed9168414b1c",
+        "source": "function(e,t,n){(window.__NEXT_P=window.__NEXT_P||[]).push([\"/careers\",function(){return n(51485)}])}"
+      },
+      {
+        "id": 29437,
+        "programme": "0006",
+        "start": 457588,
+        "end": 458326,
+        "bytes": 738,
+        "sha256": "1a9cc73eb648c07098a3926667c424938b2fd6e9c4f8f70f4e1d886d03b6ed8d",
+        "source": "function(e,t,n){\"use strict\";var r=n(30266),i=n(809),o=n.n(i),a=n(9669),s=n.n(a),u=n(2751),c=s().create({baseURL:\"https://api.pyjamahr.com\",timeout:3e4,headers:{\"Content-Type\":\"application/json\"}});c.interceptors.request.use(function(){var e=(0,r.Z)(o().mark((function e(t){var n;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,e.next=3,(0,u.fm)();case 3:(n=e.sent)&&(t.headers=t.headers||{},t.headers[\"X-Client-Fingerprint\"]||(t.headers[\"X-Client-Fingerprint\"]=n),t.headers[\"X-Fingerprint-Version\"]=\"4\"),e.next=9;break;case 7:e.prev=7,e.t0=e.catch(0);case 9:return e.abrupt(\"return\",t);case 10:case\"end\":return e.stop()}}),e,null,[[0,7]])})));return function(t){return e.apply(this,arguments)}}()),t.Z=c}"
+      },
+      {
+        "id": 77361,
+        "programme": "0006",
+        "start": 586744,
+        "end": 598783,
+        "bytes": 12039,
+        "sha256": "5196218f1c41add7c99aadf87eb04c46187aface6388d6bb6f3b29edc0602592",
+        "source": "function(e,t,n){\"use strict\";n.d(t,{hG:function(){return L},nK:function(){return M},f$:function(){return le},HS:function(){return K},oe:function(){return ne},pw:function(){return B},tk:function(){return J},HE:function(){return oe},ob:function(){return Q},oJ:function(){return W},cq:function(){return se},tI:function(){return ee},v4:function(){return ae},vJ:function(){return V},C1:function(){return te},cJ:function(){return q},lT:function(){return z},mL:function(){return H},kq:function(){return Y},IH:function(){return F},Eq:function(){return X},bo:function(){return U},IP:function(){return $},nZ:function(){return G},to:function(){return ue},eV:function(){return ce}});var r=n(30266),i=n(92809),o=n(80318),a=n(809),s=n.n(a),u=n(39666),c=n(96486),l=n(30381),f=n.n(l),d=n(17563),p=n(62723),h=n(79717),m=n(92522),g=n(83789),v=n(67294),y=n(18127),_=n(85893);function b(e){var t=e.boxes,n=e.row,r=e.errors,i=e.name,o=e.onChange,a=e.value,s=e.classes,u=e.callback,l=e.isDisabled,f=e.defaultVal,d=(0,v.useState)([]),p=d[0],h=d[1];(0,y.Z)((function(){f&&h(f)})),(0,v.useEffect)((function(){Array.isArray(a)&&!(0,c.isEqual)(a,p)&&h(a)}),[p.length,a]);var m=(0,v.useMemo)((function(){return t.map((function(e){var t=p.includes(e.name);return(0,_.jsxs)(\"label\",{className:\"kt-checkbox d-flex align-items-center kt-checkbox--bold \".concat(t?\"kt-checkbox--brand\":\"\",\" m-0 my-2\"),children:[(0,_.jsx)(\"input\",{type:\"checkbox\",name:i,onChange:function(e){var t=(0,g.Z)(p);return e.target.checked?p.includes(e.target.value)||(t.push(e.target.value),h(t)):p.includes(e.target.value)&&(t=t.filter((function(t){return t!==e.target.value})),h(t)),null===u||void 0===u||u(e.target.checked),o(t)},checked:t,value:e.name,disabled:l,\"data-testid\":e.name}),e.label,(0,_.jsx)(\"span\",{})]},\"checkbox-\".concat(e.name))}))}),[t,u,p,l,i,o]);return(0,_.jsxs)(\"div\",{className:\"form-group \".concat(null===s||void 0===s?void 0:s.formGroup),children:[(0,_.jsx)(\"div\",{className:n?\"kt-checkbox-inline flex-wrap\":\"kt-checkbox-list flex-wrap\",children:m}),r[i]?(0,_.jsx)(\"div\",{style:{height:\"10px\"},children:(0,_.jsx)(\"span\",{className:\"error-feedback font-wrap\",children:r[i].message})}):null]})}b.defaultProps={mandatory:!0};var w=n(65881),E=n(8122),S=n(9144),x={src:\"/_next/static/image/public/images/fields/checkbox_icon.5a2c656742d0aba9b6720f74b16728ba.svg\",height:20,width:20},O={src:\"/_next/static/image/public/images/fields/link_icon.0cd85acfe3fa7edf20e77c4aff9102b2.svg\",height:20,width:20},k={src:\"/_next/static/image/public/images/fields/paperclip_icon.70d05fba06bd4a662c7adbe26b5fcf1b.svg\",height:20,width:20},R={src:\"/_next/static/image/public/images/fields/radio_icon.6c1bbc19e881248d1c4e4b623b7207ce.svg\",height:20,width:20},T={src:\"/_next/static/image/public/images/fields/textbox_icon.0d3f5f2edd1d9dcf551dd227e30c8c69.svg\",height:20,width:20},C={src:\"/_next/static/image/public/images/fields/text_icon.6cd85d09a81944815f543b68f153f299.svg\",height:20,width:20},A={src:\"/_next/static/image/public/images/fields/toggle_icon.c8127af12b676db71c3ac9e3781c4c4b.svg\",height:20,width:20},P={src:\"/_next/static/image/public/images/fields/numeric_screening_question_icon.177c9506d94a3565d5b602bf2275411b.svg\",height:20,width:20},I=n(91181),N=n(13165),D=n(69316);function j(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var r=Object.getOwnPropertySymbols(e);t&&(r=r.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),n.push.apply(n,r)}return n}function Z(e){for(var t=1;t<arguments.length;t++){var n=null!=arguments[t]?arguments[t]:{};t%2?j(Object(n),!0).forEach((function(t){(0,i.Z)(e,t,n[t])})):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(n)):j(Object(n)).forEach((function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(n,t))}))}return e}var M=(0,p.ZP)(\"hr\").withConfig({displayName:\"careerService__StyledHr\",componentId:\"sc-14rvwfv-0\"})((function(e){var t=e.margin;return{width:\"100%\",opacity:1,height:\"0.5px\",margin:\"0 auto\",marginTop:t||\"25px\",marginBottom:t||\"20px\",border:\"1px solid \".concat(h.lB.separator)}})),L=(0,p.ZP)(\"button\").withConfig({displayName:\"careerService__BrandButton\",componentId:\"sc-14rvwfv-1\"})({backgroundColor:\"transparent\",color:h.lB.atsBlue,border:\"1px solid \".concat(h.lB.atsBlue),fontSize:\"13px\",fontWeight:500,borderRadius:\"5px\",height:\"43px\",padding:\"0px 13px\",\"&:hover\":{backgroundColor:h.lB.blueLight},\"&:disabled\":{backgroundColor:\"transparent\",borderColor:h.lB.disabledBrandOutline,color:h.lB.disabledBrandOutline}}),B=function(e,t){return new Intl.NumberFormat(t?\"en-US\":\"en-IN\",{maximumFractionDigits:0}).format(e)},U=function(e){var t,n,r,i=e.name?e.name.split(\" \"):\"\",a=(0,o.Z)(i,2);return[{first_name:a[0]||\"\"},{last_name:a[1]||\"\"},{address:(null===(t=e.address)||void 0===t?void 0:t.address)||\"\"},{pin_code:(null===(n=e.address)||void 0===n?void 0:n.pin_code)||\"\"},{gender:e.gender},{marital_status:e.marital_status},{photo:[{path:(null===e||void 0===e?void 0:e.image_url)||\"\",name:null!==e&&void 0!==e&&e.image_url?(0,I.Tq)(e.image_url):\"\"}]},{skills:e.skills?(0,I.S_)(e.skills):[]},{notice_period:e.notice_period},{online_portfolio:null===(r=e.other_details)||void 0===r?void 0:r.other_links},{resumeInput:e.resumeInput?e.resumeInput:[]},{resume:[{path:e.resume_path||\"\",name:e.resume_path?(0,I.Tq)(e.resume_path):\"\"}]}]},F=function(e){return e.additional_phone_numbers.map((function(e,t){var n=[];return n.push((0,i.Z)({},\"Contact_Number_\".concat(t+1),e)),n}))},Y=function(e){return e.additional_emails.map((function(e,t){var n=[];return n.push((0,i.Z)({},\"Email_\".concat(t+1),e)),n}))},$=function(e){return e.education.map((function(e,t){var n=[];return e.title&&n.push((0,i.Z)({},\"education_\".concat(t),{label:e.title,value:e.title})),e.course&&n.push((0,i.Z)({},\"education_course_\".concat(t),{label:e.course,value:e.course})),e.specialisation&&n.push((0,i.Z)({},\"education_specialisation_\".concat(t),e.specialisation)),e.institute&&n.push((0,i.Z)({},\"education_institute_\".concat(t),e.institute)),e.start_year&&n.push((0,i.Z)({},\"education_start_date_\".concat(t),f()(e.start_year).format(\"MMM YYYY\"))),e.end_year&&n.push((0,i.Z)({},\"education_end_date_\".concat(t),f()(e.end_year).format(\"MMM YYYY\"))),n}))},G=function(e,t){var n=[];return[e.experience.map((function(e,r){var o=[];return e.title&&o.push((0,i.Z)({},\"work_company_\".concat(r),e.title)),e.designation&&(0,c.times)(2,(function(){t(\"work_company_designation_\".concat(r),e.designation)})),e.start_year&&o.push((0,i.Z)({},\"work_company_start_date_\".concat(r),f()(e.start_year).format(\"MMM YYYY\"))),e.current&&(o.push((0,i.Z)({},\"currently_working_\".concat(r),\"checked\")),n.push(r)),e.end_year&&o.push((0,i.Z)({},\"work_company_end_date_\".concat(r),f()(e.end_year).format(\"MMM YYYY\"))),o})),n]},z={SINGLE_TEXT:\"single_text\",URL:\"url\",MULTI_LINE_TEXT:\"multi_line_text\",MULTI_CHOICE:\"multi_choice\",YES_NO_OPTION:\"yes_no_option\",SINGLE_CHOICE:\"single_choice\",FILE_UPLOAD:\"file_upload\",NUMERIC:\"numeric\"},W=function(e,t){switch(e.name){case z.SINGLE_TEXT:return{Field:E.Z,validations:{},props:{type:\"text\"},placeholder:\"Type your answer here\",icon:C};case z.URL:return{Field:E.Z,validations:{validate:I.mQ,Adornment:O},props:{type:\"text\"},placeholder:\"Enter URL here\",icon:O};case z.MULTI_LINE_TEXT:return{Field:E.Z,placeholder:\"Type your answer here\",validations:{},props:{type:\"text\",rowsMax:10,multiline:!0,rows:3},icon:T};case z.MULTI_CHOICE:return{Field:b,placeholder:\"Select your choice\",validations:{validate:function(e){return!(!e||Array.isArray(e)&&0===e.length)||\"Please select at least one option\"}},props:{boxes:e.choices.map((function(e){return{name:e,label:e}})),row:!0,classes:{formGroup:\"mb-0\"}},icon:x};case z.YES_NO_OPTION:return{Field:S.Z,placeholder:\"Select your choice\",validations:{},isTypographyRequired:!0,props:{options:le,onChange:function(e){var t=(0,o.Z)(e,2);t[0];return t[1]}},icon:A};case z.SINGLE_CHOICE:return{Field:w.Z,placeholder:\"Select your choice\",validations:{},props:{options:{title:e.question,data:e.choices.map((function(e){return{value:e,label:e,labelPlacement:\"left\"}}))},row:!0,defaultValue:e.choices[0],classes:{radioFormGroup:\"mb-0\"},isTypographyRequired:!1},icon:R};case z.FILE_UPLOAD:return{Field:!0,icon:k};case z.NUMERIC:return{Field:E.Z,validations:{validate:function(n){return(0,I.Jx)(e,n,t)}},props:{type:\"number\"},placeholder:\"Enter a value\",icon:P};default:return{Field:!1}}},H=function(){var e=(0,r.Z)(s().mark((function e(t,n,r){var o,a,l,f,d,p,h,g,v,y,_;return s().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:o=Object.values(z),a=[],l={},e.t0=s().keys(t);case 4:if((e.t1=e.t0()).done){e.next=42;break}if(f=e.t1.value,!Object.prototype.hasOwnProperty.call(t,f)){e.next=40;break}if(d=t[f],p=f.split(\"-\"),!o.includes(p[0])){e.next=39;break}if(void 0===d){e.next=37;break}if(h=p[0]===z.FILE_UPLOAD,g={job_screening_question:p[1]},v=(0,c.find)(r,[\"uuid\",p[1]]),!h){e.next=35;break}if(!(Array.isArray(d)&&d[0]instanceof File)){e.next=32;break}return e.prev=16,y={files:d,storageFolder:D._l.RESUME_UPLOAD,deletablePaths:[]},e.next=20,(0,m.cT)(y);case 20:_=e.sent,g.answer={path:_.data.files[0].path,url:_.data.files[0].public_url,name:_.data.files[0].name},a.push(g),e.next=30;break;case 25:throw e.prev=25,e.t2=e.catch(16),u.Tb(e.t2),(0,N.ZP)(\"Careers : Questionaire file upload failed\",e.t2),new Error(\"\".concat(null===v||void 0===v?void 0:v.question,\": File upload failed\"));case 30:e.next=33;break;case 32:\"string\"===typeof d?(g.answer=d,a.push(g)):Array.isArray(d)&&(g.answer=d[0],a.push(g));case 33:e.next=37;break;case 35:g.answer=d,a.push(g);case 37:e.next=40;break;case 39:l=Z(Z({},l),{},(0,i.Z)({},f,d));case 40:e.next=4;break;case 42:return e.abrupt(\"return\",Promise.resolve({restFormAnswers:l,screeningAnswers:a}));case 43:case\"end\":return e.stop()}}),e,null,[[16,25]])})));return function(t,n,r){return e.apply(this,arguments)}}(),q=[\"doc\",\"docx\",\"pdf\"],V=[\"jpg\",\"jpeg\",\"jpe\",\"jif\",\"jfif\",\"jfi\",\"png\",\"webp\",\"svg\",\"svgz\"],K=[\"ade\",\"adp\",\"apk\",\"appx\",\"appxbundle\",\"bat\",\"cab\",\"chm\",\"cmd\",\"com\",\"cpl\",\"dll\",\"dmg\",\"ex\",\"ex_\",\"exe\",\"hta\",\"ins\",\"isp\",\"iso\",\"jar\",\"js\",\"jse\",\"lib\",\"lnk\",\"mde\",\"msc\",\"msi\",\"msix\",\"msixbundle\",\"msp\",\"mst\",\"nsh\",\"pif\",\"ps1\",\"scr\",\"sct\",\"shb\",\"sys\",\"vb\",\"vbe\",\"vbs\",\"vxd\",\"wsc\",\"wsf\",\"wsh\"],X=function(e){var t,n,r;return Array.isArray(null===(t=e.other_details)||void 0===t?void 0:t.other_links)&&(null===(n=e.other_details)||void 0===n||null===(r=n.other_links)||void 0===r?void 0:r.map((function(e,t){var n=[];return n.push((0,i.Z)({},\"online_portfolio_\".concat(t),e)),n})))},J=function(e){var t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{},n=Z({},t);return e&&(n.required=\"Required\"),n},Q=function(e){switch(e){case\"CONTRACT-BASED\":return\"CONTRACTOR\";case\"FULLTIME\":return\"FULL_TIME\";case\"PARTTIME\":return\"CONTRACTOR\";default:return e}},ee=function(e){if(e.source&&D.z6.includes(e.source))return e.source;switch(e.utm_source){case\"jobsora\":return\"jobsora\";case\"adzuna\":return\"adzuna\";case\"google_jobs_apply\":case\"google\":return\"google\";default:return\"DIRECT\"}},te=function(e){return e&&!(0,c.isEmpty)(e)||\"number\"===typeof e?void 0:\"Required\"},ne=function(e){if(e)return e.includes(\".\")?\"Invalid format. Ex: 2,45,000\":void 0},re=\"MONTHLY\",ie=\"HOURLY\",oe=function(e){return parseInt(null===e||void 0===e?void 0:e.replace(/,/g,\"\"),10)},ae=function(e,t,n){return void 0!==e&&n?n===re||n===ie?e:e<300&&t<300?Math.round(1e5*e):e:null},se=function(){var e=d.parse(window.location.search);return e.secondary_source?e.secondary_source:null},ue=function(e,t){var n=(null===e||void 0===e?void 0:e.split(\",\"))||[],r=(0,o.Z)(n,3),i=r[0],a=r[1];return r[2]?t?i:[i,a].filter(Boolean).join(\",\"):i},ce=function(e){var t=arguments.length>1&&void 0!==arguments[1]&&arguments[1];return(null===e||void 0===e?void 0:e.map((function(e){var n=e.label,r=e.value;return{label:ue(n,t),value:r}})))||[]},le=[{icon:(0,_.jsx)(\"i\",{className:\"las la-check\"}),text:\"Yes\",btnCls:\"\",disabled:!1},{icon:(0,_.jsx)(\"i\",{className:\"las la-times\"}),text:\"No\",btnCls:\"\",disabled:!1}]}"
+      },
+      {
+        "id": 36523,
+        "programme": "0006",
+        "start": 621683,
+        "end": 628980,
+        "bytes": 7297,
+        "sha256": "5a7fb204a5fe93a3226695d522aa21944bfa815106ddec5be11028ca25793775",
+        "source": "function(e,t,n){\"use strict\";n.d(t,{Co:function(){return y},Ti:function(){return _},pm:function(){return b},uc:function(){return w},p_:function(){return E},$1:function(){return S},Z$:function(){return x},sA:function(){return O},sl:function(){return k},xt:function(){return R},Sz:function(){return T},fe:function(){return C},Pl:function(){return A},xs:function(){return P},cq:function(){return I},dq:function(){return N},yi:function(){return D},pP:function(){return j},AO:function(){return Z},mS:function(){return M},t4:function(){return L},p6:function(){return B},Tq:function(){return U},Qj:function(){return F},Ye:function(){return Y},Yd:function(){return $},wR:function(){return G},eR:function(){return W},BW:function(){return H},m$:function(){return q},Z3:function(){return V},Dp:function(){return K},K_:function(){return J},DR:function(){return Q},Jq:function(){return ee},ql:function(){return te},Zg:function(){return ne},ue:function(){return re},HT:function(){return ie},e7:function(){return oe}});var r=n(30266),i=n(809),o=n.n(i),a=n(39666),s=n(96486),u=n(17563),c=n(92522),l=n(84823),f=n(69316),d=n(91181),p=n(77361),h=n(13165),m=n(17217),g=n(25706),v=n(29437),y=\"SET_ALL_JOBS\",_=\"SET_JOB_DETAILS\",b=\"SET_APPLY_JOB\",w=\"SET_FORM_STATUS\",E=\"SET_SUBMIT_ATTEMPT\",S=\"SET_EDIT_CANDIDATE_DETAILS\",x=\"SET_IS_FRESHER\",O=\"SET_CITY_LIST\",k=\"SET_STATE_LIST\",R=\"SET_COUNTRY_LIST\",T=\"SET_IS_SETTING_LOCATION\",C=\"SET_SUCCESS_MODAL\",A=\"SET_SKILL_OPTIONS\",P=\"SET_PRE_FILLING_DATA\",I=\"SET_IS_PREFILLING_DATA\",N=\"SET_IS_EDIT_APPLICATION_FORM\",D=\"SET_JOB_LOCATION\",j=\"SET_COMPANY_PRODUCT\",Z=\"SET_JOB_DEPARTMENT\",M=\"SET_SEARCH_QUERY\",L=\"SET_JOBS_LOADING\",B=\"SET_JOB\";function U(e){return{type:L,payload:e}}function F(e){return{type:y,payload:e}}function Y(e){return{type:x,payload:e}}function $(e){return{type:I,payload:e}}function G(e){return{type:N,payload:e}}function z(e){return{type:b,payload:e}}function W(e){return{type:w,payload:e}}function H(e){return{type:S,payload:e}}function q(e){return{type:E,payload:e}}function V(e){return{type:O,payload:e}}function K(e){return{type:k,payload:e}}function X(e){return{type:C,payload:e}}function J(e){return{type:D,payload:e}}function Q(e){return{type:j,payload:e}}function ee(e){return{type:Z,payload:e}}function te(e){return{type:M,payload:e}}var ne=function(e){return{type:B,payload:e}};function re(e,t){return function(n){v.Z.get(\"api/career/jobs/\".concat(t,\"/?company_uuid=\").concat(e,\"&is_careers_page=false\")).then((function(e){var t;n((t=e.data,{type:_,payload:t}))})).catch((function(e){return(0,m.$)(e)}))}}function ie(e,t,n,i,y,_,b,w){var E=arguments.length>8&&void 0!==arguments[8]&&arguments[8],S=arguments.length>9&&void 0!==arguments[9]?arguments[9]:null,x={},O=Object.keys(t);x.job=e;var k=[\"gender\",\"email\",\"phone_number\",\"designation\",\"notice_period\",\"marital_status\"],R=[\"preferred_location\",\"work_company_0\",\"education_0\",\"Contact_Number_0\",\"Email_0\",\"skills\",\"experience\",\"address\",\"city\",\"dob\",\"Expected_CTC_in_lakhs\",\"Current_CTC_in_lakhs\",\"first_name\",\"online_portfolio_0\",\"resume\",\"is_fresher\",\"willing_relocate\",\"total_work_experience_years\",\"total_work_experience_months\"];return function(){var e=(0,r.Z)(o().mark((function e(r){var y,T,C,A,P,I,N,D,j,Z,M,L,B,U,F,$;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(e.prev=0,C=function(e){var n;switch(!0){case\"skills\"===e:if(t.skills){var r=(0,l.NX)(t.skills);x.skills=r}else x.skills=[];break;case e.startsWith(\"work_\"):var i=(0,l.zs)(t),o=i.experience,a=i.total_experience;x.total_experience=a,x.experience=o;break;case e.startsWith(\"Expected_\"):t[e]?x.expected_ctc=(0,p.HE)(t.Expected_CTC_in_lakhs):x.expected_ctc=null;break;case e.startsWith(\"Current_\"):t[e]?x.current_ctc=(0,p.HE)(t.Current_CTC_in_lakhs):x.current_ctc=null;break;case e.startsWith(\"education\"):var u=(0,l.XO)(t);x.education=u;break;case\"dob\"===e:if(t.dob){var c=(0,l.p6)(t.dob);x.dob=c}else x.dob=null;break;case\"address\"===e:var d=(0,l.Tg)(t);(0,s.isEmpty)(d)?x.address={}:x.address=d;break;case\"city\"===e:null!==(n=t.city)&&void 0!==n&&n.value&&(x.location=(0,p.to)(t.city.value,!0));break;case\"willing_relocate\"===e:x.willing_relocate=void 0===t.willing_relocate||null===t.willing_relocate?null:t.willing_relocate===f.pU.YES;break;case\"first_name\"===e:x.name=\"\".concat(t.first_name,\" \").concat(t.last_name);break;case e.startsWith(\"online_portfolio_\"):var h=(0,l.z8)(t);x.other_details={other_links:h.additonalLinks};break;case\"is_fresher\"===e:t.is_fresher&&(x.total_experience=0,x.experience=[]),x.is_fresher=E;break;case e.startsWith(\"Contact_\"):var m=(0,l.d3)(t);x.phone_number=m.contactNumber,x.additional_phone_numbers=m.additionalContactDetails;break;case e.startsWith(\"Email_\"):var g=(0,l.go)(t);x.email=g.email,x.additional_emails=g.additionalEmailDetails;break;case e.startsWith(\"preferred_location\"):t.preferred_location&&t.preferred_location.value?x.preferred_location=t.preferred_location.value:x.preferred_location=null;break;case\"total_work_experience_years\"===e:x.total_experience=12*t.total_work_experience_years.value;break;case\"total_work_experience_months\"===e:x.total_experience+=t.total_work_experience_months.value}},R.forEach((function(e){-1!==O.indexOf(e)&&C(e)})),k.forEach((function(e){-1!==O.indexOf(e)&&(t[e]?x[e]=t[e]:x[e]=null)})),A=(0,p.tI)(u.parse(window.location.search)),x.source=null!==S&&void 0!==S?S:A,(P=(0,p.cq)())&&(x.secondary_source=P),x.job_screening_answers=n,!(void 0!==t.photo&&t.photo[0]instanceof File)){e.next=27;break}return r(W(!0)),I=t.photo[0],e.prev=12,N={files:I,storageFolder:f._l.PROFILE_IMG,deletablePaths:[]},e.next=16,(0,c.cT)(N);case 16:D=e.sent,x.image_path=D.data.files[0].path,e.next=25;break;case 20:throw e.prev=20,e.t0=e.catch(12),a.Tb(e.t0),(0,h.ZP)(\"Careers : Image upload failed\",e.t0),new Error(\"Unable to upload photo\");case 25:e.next=28;break;case 27:(0,s.isEmpty)(t.photo)||t.photo[0].path.includes(\"https://\")&&(x.image_url=t.photo[0].path);case 28:return r(W(!0)),x.is_candidate_resumed=!0,x.resume_path=b,_&&(x.resume_parsed_data=_&&_),w&&(x.image_path=w),(j=null!==(y=u.parse(window.location.search))&&void 0!==y&&y.job_candidate_id?null===(T=u.parse(window.location.search))||void 0===T?void 0:T.job_candidate_id:null)&&(x.job_candidate_id=j),(Z=(0,g.zS)(u.parse(window.location.search))||(0,g.VD)(window,u.parse))&&(x.application_token=Z),e.next=39,v.Z.post(\"/api/candidate/application-form/\",x);case 39:return M=e.sent,(0,h.ZP)(\"Apply job success\",u.parse(window.location.search)),r(z(Object.assign(M.data,{success:!0}))),r(X(!0)),r(W(!1)),r(q(!1)),r(Y(!1)),e.abrupt(\"return\",{ok:!0});case 49:return e.prev=49,e.t1=e.catch(0),i&&(i.current=!1),($=e.t1.message.includes(\"Unable to upload\"))?(0,d.CF)(e.t1.message,f.m$.DANGER):(0,m.$)(e.t1),(0,h.ZP)(\"Apply job failed\"),r(W(!1)),r(Y(!1)),r(q(!1)),e.abrupt(\"return\",{ok:!1,shown:$,status:null!==(L=null===(B=e.t1.response)||void 0===B?void 0:B.status)&&void 0!==L?L:null,data:null!==(U=null===(F=e.t1.response)||void 0===F?void 0:F.data)&&void 0!==U?U:null,payload:x});case 59:case\"end\":return e.stop()}}),e,null,[[0,49],[12,20]])})));return function(t){return e.apply(this,arguments)}}()}function oe(){return function(e){v.Z.get(\"api/preset/country/\").then((function(t){var n;e((n=(0,d.d2)(t.data),{type:R,payload:n}))})).catch((function(e){return(0,m.$)(e)}))}}}"
+      },
+      {
+        "id": 91181,
+        "programme": "0006",
+        "start": 652033,
+        "end": 661272,
+        "bytes": 9239,
+        "sha256": "8bab15687b00df55e46ff3db5b8c7f3610fc31549e567a3f78e06722465a7e2d",
+        "source": "function(e,t,n){\"use strict\";n.d(t,{Wf:function(){return P},W3:function(){return C},EI:function(){return A},MY:function(){return F},KV:function(){return re},fm:function(){return q},IT:function(){return M},y$:function(){return D},Vw:function(){return J},$W:function(){return K},bG:function(){return V},z4:function(){return X},GV:function(){return H},RZ:function(){return S},P3:function(){return j},Ch:function(){return ie},Tq:function(){return O},hz:function(){return L},$E:function(){return Q},rV:function(){return ne},FW:function(){return te},ax:function(){return $},nQ:function(){return z},jn:function(){return I},s2:function(){return ee},Zm:function(){return Y},mv:function(){return Z},d2:function(){return R},S_:function(){return k},Kh:function(){return N},Az:function(){return B},CF:function(){return x},ns:function(){return G},aS:function(){return oe},Jx:function(){return ae},mQ:function(){return T}});var r=n(83789),i=(n(809),n(96486)),o=(n(30381),n(70582)),a=n(25675),s=n(61911),u={src:\"/_next/static/image/public/images/warning.8a15223738df3a2dcbf713f132e4dda6.svg\",height:24,width:24},c=n(69316),l=n(79717),f={src:\"/_next/static/image/public/images/success.baf79739a57c09af96767db4f81c610e.svg\",height:24,width:24},d={src:\"/_next/static/image/public/images/error.0e968ddfeebabf2707e2d4b6ec568c52.svg\",height:24,width:24},p={src:\"/_next/static/image/public/images/close.2ef2a904a9c2e1d72ad131797f67cbcc.svg\",height:22,width:22},h=n(85893),m=function(e,t){e===c.m$.DANGER?o.ZP.custom((function(){return(0,h.jsxs)(v,{children:[(0,h.jsx)(a.default,{src:d,height:\"24px\",width:\"24px\",alt:\"Error\"}),(0,h.jsx)(g,{className:\"my-auto\",children:t}),(0,h.jsx)(a.default,{src:p,height:\"24px\",width:\"24px\",onClick:function(){return o.ZP.remove()},role:\"button\",alt:\"Close Button\"})]})})):e===c.m$.SUCCESS?o.ZP.custom((function(){return(0,h.jsxs)(y,{children:[(0,h.jsx)(a.default,{src:f,height:\"24px\",width:\"24px\",alt:\"Success\"}),(0,h.jsx)(g,{className:\"my-auto\",children:t}),(0,h.jsx)(a.default,{src:p,height:\"24px\",width:\"24px\",onClick:function(){return o.ZP.remove()},role:\"button\",alt:\"Close Button\"})]})})):o.ZP.custom((function(){return(0,h.jsxs)(_,{children:[(0,h.jsx)(a.default,{src:u,height:\"24px\",width:\"24px\",alt:\"Warning\"}),(0,h.jsx)(g,{className:\"my-auto\",children:t}),(0,h.jsx)(a.default,{src:p,height:\"24px\",width:\"24px\",onClick:function(){return o.ZP.remove()},role:\"button\",alt:\"Close Button\"})]})}))},g=(0,s.Z)(\"h1\")((function(){return{color:\"white\",fontSize:\"14px\",fontWeight:500,textAlign:\"center\",verticalAlign:\"center\",marginLeft:\"10px\",marginRight:\"50px\"}})),v=(0,s.Z)(\"span\")((function(){return{padding:\"14px\",display:\"flex\",backgroundColor:l.$s.error,alignItems:\"center\",borderRadius:\"5px\"}})),y=(0,s.Z)(\"span\")((function(){return{padding:\"14px\",display:\"flex\",backgroundColor:l.$s.success,alignItems:\"center\",borderRadius:\"5px\"}})),_=(0,s.Z)(\"span\")((function(){return{padding:\"14px\",display:\"flex\",backgroundColor:l.$s.warning,alignItems:\"center\",borderRadius:\"5px\"}})),b=(n(92534),n(13165),n(77361)),w=(n(84823),n(29437)),E=n(17217);n(34155);var S=function(e){return e.includes(\"=true\")&&(e=e.split(\"=\")[0]),e.startsWith(\"is\")&&(e=e.replace(\"is\",\"\")),(e=e.replace(/_/g,\" \")).charAt(0).toUpperCase()+e.slice(1)},x=function(e){var t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:c.m$.DANGER;e.includes(\"Blocked a frame with origin\")||m(t,e)},O=function(e){var t=decodeURI(e).split(\"/\").pop();return t=(t=t.replace(/([\\d]|\\+)+/g,\" \")).replace(/[ ]*\\./g,\".\"),S(t)},k=function(e){return Array.isArray(e)?null===e||void 0===e?void 0:e.map((function(e){return{label:e,value:e}})):[]},R=function(e){return Array.isArray(e)?e.map((function(e){return{label:e.name,value:e.name}})):[]},T=function(e){return e&&!/^http|https/.test(e)?\"Must be a http or https link\":void 0},C=5e6,A=5e6,P=2e6,I=function(e){try{var t,n,r;return t=(e=+\"0x\".concat(e.slice(1).replace(e.length<5&&/./g,\"$&$&\")))>>16,n=e>>8&255,r=255&e,!(Math.sqrt(t*t*.299+n*n*.587+r*r*.114)>160)}catch(d){return!1}};function N(){function e(){var e=this;return new Promise((function(t){var n=new FileReader;n.onload=function(){t(n.result)},n.readAsArrayBuffer(e)}))}File.prototype.arrayBuffer=File.prototype.arrayBuffer||e,Blob.prototype.arrayBuffer=Blob.prototype.arrayBuffer||e}new Intl.NumberFormat(\"en-IN\",{style:\"currency\",currency:\"INR\",maximumFractionDigits:0,minimumFractionDigits:0});var D=function(e,t,n){setTimeout((function(){(0,i.times)(e,n)}),t)};var j={title:\"Gender\",data:[{label:\"Male\",value:\"MALE\",labelPlacement:\"end\"},{label:\"Female\",value:\"FEMALE\",labelPlacement:\"end\"},{label:\"Prefer Not to say\",value:\"OTHER\",labelPlacement:\"end\"}]},Z={title:\"Marital Status\",data:[{label:\"Married\",value:\"MARRIED\",labelPlacement:\"end\"},{label:\"Single\",value:\"SINGLE\",labelPlacement:\"end\"},{label:\"Prefer Not to say\",value:\"OTHER\",labelPlacement:\"end\"}]},M=function(e){return{Authorization:\"Token \".concat(e)}},L=function(){return localStorage.getItem(c.hI)},B=function(e){var t=window.document.referrer,n=function(e){var t=null===e||void 0===e?void 0:e.referrer;return t||(localStorage.getItem(c.hI)||void 0)}(e);!t||null!==t&&void 0!==t&&t.includes(c.iC)||null!==n&&void 0!==n&&n.includes(c.iC)||t===n?n&&localStorage.setItem(c.hI,n):localStorage.setItem(c.hI,t)};var U=function(e,t){return t.some((function(t){return t.includes(e)}))},F=function(e,t){for(var n={},r=0,i=Object.keys(e);r<i.length;r++){var o=i[r],a=[c.B9,c.Ho];U(o,a)?n[o]=e[o]:n[\"\".concat(t).concat(o)]=e[o]}return n},Y=function(e){return{title:e.title,description:e.job_description,education:[],job_screening_questions:[],job_type:e.job_type.value,location:e.location,max_experience:e.max_experience,min_experience:e.min_experience,min_salary:(0,b.HE)(e.min_salary),max_salary:(0,b.HE)(e.max_salary),published:!0,published_on_linkedin:!0,published_internally:!0,published_on_adzuna:!0,published_on_google:!0,published_on_postjobfree:!0,published_on_monster:!0,published_on_timesascent:!0,published_on_jobsora:!0,published_on_dr_jobs:!0,published_on_indeed:!0,published_on_iim_jobs:!0,published_on_hirist:!0,seniority:e.seniority,skill:e.skills,other_locations:e.other_locations,salary_type:W(e.salary_type),is_salary_visible:!e.isSalaryHidden}},$=function(e){var t=c.n4.data.find((function(t){return t.value===e}));return t?t.label:null},G=\"https://assets.pyjamahr.com/backend/\",z=function(e){return!!e&&(null===e||void 0===e?void 0:e.toLowerCase())!==c.D5},W=function(e){return e.value};function H(e){return c.WI[e]||e}function q(e){return e.charAt(0).toUpperCase()+e.slice(1).toLowerCase()}var V=function(e){return w.Z.get(\"\".concat(e)).then((function(e){return e.data})).catch((function(e){(0,E.$)(e)}))},K=function(e){return w.Z.get(\"api/career/jobs/departments?company_uuid=\".concat(e)).then((function(e){return e.data})).catch((function(e){(0,E.$)(e)}))},X=function(e){return w.Z.get(\"api/career/jobs/locations?company_uuid=\".concat(e)).then((function(e){return e.data})).catch((function(e){(0,E.$)(e)}))},J=function(e){return w.Z.get(\"api/career/jobs/products?company_uuid=\".concat(e)).then((function(e){return e.data})).catch((function(e){(0,E.$)(e)}))},Q=function(e,t,n,i,o,a,s,u){var c=\"api/career/jobs/?company_uuid=\".concat(encodeURIComponent(e.company_uuid.trim()),\"&page=\").concat(t,\"&is_careers_page=\").concat(n);return(i||s.length)&&(c+=\"&company_product=\".concat([].concat((0,r.Z)(i||[]),(0,r.Z)(s||[])).join(\",\"))),o&&(c+=\"&department=\".concat(o.join(\",\"))),a&&(c+=\"&location=\".concat(a.map(b.to).join(\",\"))),u&&(c+=\"&query=\".concat(u)),c},ee=function(e){return e<768},te=function(e,t){var n;if(!e)return null!==(n=null===t||void 0===t?void 0:t.name)&&void 0!==n?n:\"Company\";var r=[];return null!==e&&void 0!==e&&e.title&&r.push(null===e||void 0===e?void 0:e.title),null!==e&&void 0!==e&&e.location&&r.push(null===e||void 0===e?void 0:e.location),null!==t&&void 0!==t&&t.name&&r.push(null===t||void 0===t?void 0:t.name),null!==e&&void 0!==e&&e.min_experience&&null!==e&&void 0!==e&&e.max_experience?r.push(\"\".concat(e.min_experience,\" to \").concat(e.max_experience,\" yrs of experience\")):null!==e&&void 0!==e&&e.min_experience&&r.push(\"Minimum \".concat(e.min_experience,\" yrs of experience\")),r.join(\" - \")},ne=function(e){return e&&null!==e&&void 0!==e&&e.skill?e.skill.join(\", \"):\"\"},re=function(e,t){var n=new URLSearchParams;return Object.keys(t).forEach((function(e){return n.append(e,t[e])})),\"\".concat(e,\"?\").concat(n.toString())},ie=function(e){var t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:null,n=t&&t===c.zd;return n?\"\".concat(\"https://interviews.scouto.com/\",\"?uuid=\").concat(e):\"\".concat(\"https://ai-interviews.pyjamahr.com/\",\"?uuid=\").concat(e)};function oe(e,t){return(null===e||void 0===e?void 0:e.length)<=t?e:\"\".concat(null===e||void 0===e?void 0:e.substring(0,t),\"...\")}var ae=function(e,t,n){if(!n&&(void 0===t||\"\"===t||null===t))return!0;if(n&&(void 0===t||\"\"===t||null===t))return\"This field is required\";if(void 0!==t&&\"\"!==t&&null!==t){var r=parseFloat(t);if(!/^\\d*\\.?\\d+$/.test(t.toString()))return\"Please enter a valid number\";if(r<0)return\"Please enter a positive number\";var i=e.minimum_range,o=e.maximum_range;if(null!==i&&null!==o&&(r<i||r>o))return\"Please enter a value between \".concat(i,\" and \").concat(o)}return!0}}"
+      },
+      {
+        "id": 34054,
+        "programme": "0006",
+        "start": 686173,
+        "end": 688106,
+        "bytes": 1933,
+        "sha256": "20b617964169380f1dd4cb724199ddfce68ce5b19aa8b8333f855c6e2d9c9df2",
+        "source": "function(e,t,n){\"use strict\";n.d(t,{w:function(){return r},_:function(){return i}});var r={JOB_CANDIDATE:\"job_candidate\",SENT:\"sent\",PAGE:\"page\",INBOX:\"inbox\",IS_STARRED:\"is_starred\",JOB_ID:\"job_id\",IS_READ:\"is_read\",SEARCH:\"search\",COMPANY:\"company\",UUID:\"company_uuid\",APPLY_NOW:\"apply_now\",UTM_SOURCE:\"utm_source\",IS_HEADER_VISIBLE:\"isHeaderVisible\",IS_LOCATION_FILTER_VISIBLE:\"isLocationFilterVisible\",IS_FOOTER_VISIBLE:\"isFooterVisible\",IS_COMPANY_INFO_VISIBLE:\"isCompanyInfoVisible\",SOURCE:\"source\",DEPARTMENT:\"department\"},i={PASSWORD_RESET:\"/password-reset/:uid/:token\",RECRUITER_CANCEL_INTERVIEW:\"/events_schedule/cancel_interview\",RECRUITER_RESCHEDULE_INTERVIEW:\"/events_schedule/reschedule_interview\",CANDIDATE_SCHEDULE:\"/events_schedule/:company_name/:custom_event_name\",CANDIDATE_RESCHEDULE:\"/events_schedule/:company_name/:custom_event_name/reschedule\",CANDIDATE_CANCEL:\"/events_schedule/:company_name/:custom_event_name/cancel\",SIGNUP_VERIFICATION:\"/verification\",WELCOME:\"/welcome\",ERROR_NOT_FOUND:\"/error/:error\",LOGOUT:\"/logout\",CAREER:\"/careers\",LINKED_IN:\"/linkedin\",CANDIDATE_VIDEO_INTERVIEW:\"/candidateInterview\",DASHBOARD:\"/dashboard\",JOBS_PAGE:\"/jobs\",JOBS_PIPELINE:\"/jobs/:id\",CREATE_JOB:\"/create_job\",EDIT_JOB:\"/edit_job/:id\",PROFILE_SETTINGS:\"/profile\",SCHEDULE_INTERVIEW:\"/scheduled_events\",PREVIEW_AS_CANDIDATE:\"/scheduled_events/candidate_preview\",INTERVIEWS_PAGE:\"/interviews\",RECRUITER_RESCHEDULE:\"/events/reschedule_interview\",RECRUITER_CANCEL:\"/events/cancel_interview\",MAILBOX_PAGE:\"/mailbox\",VIEW_MAIL:\"/mailbox/:id\",AGENDA_PAGE:\"/myDay\",RECRUITER_INTERVIEW_PAGE:\"/interview/:candidateId\",OFFER_LETTER_PAGE:\"/offer_letter\",AUTH_PAGE:\"/auth\",LOGIN_PAGE:\"/auth/login\",REGISTRATION:\"/auth/registration\",REQUEST_PASSWORD_RESET:\"/auth/password-reset\",SCHEDULE_EVENT:\"/interviewform\",EDIT_EVENT:\"/interviewform/:id\",SUPPORT_PAGE:\"/support\",SUPPORT_PAGE_AUTH:\"/support/:id\",BLOCKED_PAGE:\"/auth/blocked\"}}"
+      },
+      {
+        "id": 99709,
+        "programme": "0009",
+        "start": 70,
+        "end": 15063,
+        "bytes": 14993,
+        "sha256": "ee5a0e1414117e3b24386895911d1cc5cf6ae2eb4bfecde260e4e74c334b3ee8",
+        "source": "function(e,t,n){\"use strict\";n.d(t,{Z:function(){return re}});var o=n(92809),r=n(96486),i=n(41664),a=n(11163),c=n(67294),l=n(64298),s=n(66584),d=n(62723),p=n(51115),u=n(25281),m=n(45938),f=n(96617),h=n(77361),x=n(40874),g=n(61366),y=n(75749),b=n(28216),j=n(30266),w=n(10219),v=n(809),k=n.n(v),C=n(90948),I=n(41959),S=n(57133),_=n(868),E=n(18362),N=n(25675),R=n(91181),P=n(79717),O=n(85893),D=[\"className\"];function F(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var o=Object.getOwnPropertySymbols(e);t&&(o=o.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),n.push.apply(n,o)}return n}function z(e){for(var t=1;t<arguments.length;t++){var n=null!=arguments[t]?arguments[t]:{};t%2?F(Object(n),!0).forEach((function(t){(0,o.Z)(e,t,n[t])})):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(n)):F(Object(n)).forEach((function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(n,t))}))}return e}var Z=(0,C.ZP)(\"p\")((function(e){var t=e.fontSize,n=void 0===t?\"16px\":t,o=e.fontWeight,r=void 0===o?\"500\":o,i=e.lineHeight,a=void 0===i?\"22px\":i,c=e.color,l=void 0===c?P.eR.textPrimary:c,s=e.margin;return{fontSize:n,fontWeight:r,lineHeight:a,color:l,margin:void 0===s?\"2px 0px\":s,display:\"flex\",alignItems:\"center\"}})),B=(0,C.ZP)(\"div\")((function(e){var t=e.display,n=void 0===t?\"flex\":t,o=e.flexDirection,r=void 0===o?\"row\":o,i=e.justifyContent,a=void 0===i?\"start\":i,c=e.border,l=void 0===c?\"none\":c,s=e.alignItems;return{display:n,border:l,justifyContent:a,flexDirection:r,alignItems:void 0===s?\"\":s,padding:\"9px 25px\"}})),L=(0,C.ZP)(\"div\")((function(e){var t=e.theme;return(0,o.Z)({backgroundColor:P.lB.backgroundPrimary,width:\"547px\",borderRadius:\"5px\",border:\"1px solid lightgrey\"},t.breakpoints.down(400),{width:\"400px\"})})),H=(0,C.ZP)(\"div\")((function(){return{marginTop:\"20px\",paddingTop:\"20px\",borderTop:\"1px dashed lightgrey\"}})),U=(0,C.ZP)(\"ul\")((function(){return{listStyleType:\"none\",marginTop:\"5px\",paddingLeft:\"0px\"}})),A=(0,C.ZP)(I.Z)((function(e){return{color:e.color,margin:\"0px 5px 0px 0px\"}})),M=(0,C.ZP)((function(e){var t=e.className,n=(0,w.Z)(e,D);return(0,O.jsx)(_.ZP,z(z({},n),{},{classes:{popper:t}}))}))((function(e){var t=e.theme;return{\"& .MuiTooltip-tooltip\":{backgroundColor:t.palette.common.black,color:\"rgba(0, 0, 0, 0.87)\",boxShadow:t.shadows[1],fontSize:11,borderRadius:\"5px\",width:\"500px\"}}})),T=(0,C.ZP)(\"button\")((function(e){return{backgroundColor:e.backgroundColor,color:\"#FFF\",borderRadius:\"5px\",border:\"none\",fontSize:\"13px\",fontWeight:\"500\",lineHeight:\"19.5px\",display:\"flex\",justifyContent:\"space-between\",alignItems:\"center\",padding:\"7.5px 17.5px 7.5px 17.5px\"}})),W=(0,C.ZP)(\"p\")((function(){return{fontSize:\"12px\",fontWeight:\"500\",color:P.eR.subtitle,cursor:\"pointer\"}})),V=function(e){var t=e.company;return(0,O.jsxs)(\"div\",{style:{background:\"black\",fontSize:\"12px\",color:P.lB.backgroundPrimary,width:\"100%\"},children:[\"The referral opportunity is exclusive to \",t,\" employees\"]})},J=function(e){var t=e.content,n=e.src,o=e.alt,r=function(){var e=(0,j.Z)(k().mark((function e(){return k().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,e.next=3,navigator.clipboard.writeText(t);case 3:(0,R.CF)(\"\".concat(t,\" Copied\"),\"success\"),e.next=9;break;case 6:e.prev=6,e.t0=e.catch(0),console.error(\"Failed to copy text to clipboard\",e.t0);case 9:case\"end\":return e.stop()}}),e,null,[[0,6]])})));return function(){return e.apply(this,arguments)}}();return(0,O.jsx)(N.default,{height:15,width:15,alt:o,src:n,onClick:r,style:{cursor:\"pointer !important\"}})},$=function(e){var t=e.content,n=void 0===t?\"\":t,o=e.color,r=void 0===o?P.eR.textPrimary:o,i=e.emailColor,a=void 0===i?P.lB.atsBlue:i,c=e.index,l=e.company,s=e.email;return(0,O.jsx)(\"li\",{children:function(){if(n.includes(\"JOB ID\")){var e=n.split(\"JOB ID\");return(0,O.jsxs)(Z,{fontSize:\"12px\",fontWeight:\"400\",lineHeight:\"18px\",children:[(0,O.jsx)(A,{color:r}),e[0],(0,O.jsxs)(\"span\",{style:{color:a,margin:\"2px\"},children:[\" JOB ID \",e[1],\" \"]}),(0,O.jsx)(J,{src:\"/images/copyicon.png\",alt:\"Copy icon\",content:\"JOB ID\".concat(e[1]),style:{cursor:\"pointer\"}})]})}if(n.includes(s)){var t=n.split(s);return(0,O.jsxs)(Z,{fontSize:\"12px\",fontWeight:\"400\",lineHeight:\"18px\",children:[(0,O.jsx)(A,{color:r}),t[0],(0,O.jsxs)(\"span\",{style:{color:a,margin:\"2px\"},children:[\" \",s,\" \"]}),(0,O.jsx)(J,{src:\"/images/copyicon.png\",alt:\"Copy icon\",content:s})]})}return(0,O.jsx)(O.Fragment,{children:(0,O.jsxs)(Z,{fontSize:\"12px\",fontWeight:\"400\",lineHeight:\"18px\",children:[(0,O.jsx)(A,{color:r}),n,0===c?(0,O.jsx)(O.Fragment,{children:(0,O.jsx)(M,{title:(0,O.jsx)(V,{company:l}),placement:\"top\",children:(0,O.jsx)(E.Z,{color:\"#6C6A74\",fontSize:\"small\",style:{height:\"12px\",width:\"12px\",marginBottom:\"2px\",marginLeft:\"2px\"}})})}):(0,O.jsx)(O.Fragment,{})]})})}()})},q=function(e){var t,n,o,r,i,a,c=e.color,l=e.jobId,s=e.company,d=e.title,p=(0,b.v9)((function(e){return e.careers})),u=p.jobDetails,m=p.job,f=!u.length,h=f?m.referral_email:null===(t=u[0])||void 0===t?void 0:t.referral_email,x=f?m.email_provider:null===(n=u[0])||void 0===n?void 0:n.email_provider,g=f?m.email_domain:null===(o=u[0])||void 0===o?void 0:o.email_domain;return(0,O.jsxs)(L,{onClick:function(e){e.stopPropagation()},children:[(0,O.jsxs)(B,{flexDirection:\"column\",children:[(0,O.jsx)(Z,{fontSize:\"18px\",lineHeight:\"28px\",margin:\"15px 0px 0px 0px\",children:\"Build a stronger team - Refer a friend!\"}),(0,O.jsxs)(H,{children:[(0,O.jsx)(Z,{fontSize:\"13px\",lineHeight:\"20px\",children:\"Make referring easy by keeping in mind\"}),(0,O.jsx)(U,{children:(r=h,i=\"JOB ID \".concat(l),a=g,[\"  Use your work email (you@\".concat(a,\") to refer a friend\"),\"  Email subject line should include the \".concat(i),\" Send your referral details to \".concat(r)]).map((function(e,t){return(0,O.jsx)($,{content:e,color:c,index:t,email:h,company:s})}))})]})]}),(0,O.jsxs)(B,{justifyContent:\"space-between\",alignItems:\"center\",flexDirection:\"row\",border:\"0.1px solid lightgrey\",children:[(0,O.jsx)(W,{onClick:function(){window.open(\"https://helpcenter.pyjamahr.com/en/articles/11943095-creating-employee-referral-links-and-tracking-referrals-in-pyjamahr-the-complete-guide\")},children:\"Need Help?\"}),(0,O.jsxs)(T,{backgroundColor:c,onClick:function(){return function(){var e,t,n=\"Referring for Job ID \".concat(l,\" | \").concat(d),o=encodeURIComponent(n),r=(e=h,t=o,\"OUTLOOK\"===x?\"https://outlook.office365.com/mail/deeplink/compose?to=\".concat(e,\"&subject=\").concat(t):\"https://mail.google.com/mail/u/0/?fs=1&to=\".concat(e,\"&su=\").concat(t,\"&tf=cm\"));window.open(r,\"_blank\")}()},children:[\"Refer Using Email\",\" \",(0,O.jsx)(S.Z,{color:P.lB.backgroundPrimary,style:{marginLeft:\"2px\"}})]})]})]})},G=n(34054);function Y(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var o=Object.getOwnPropertySymbols(e);t&&(o=o.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),n.push.apply(n,o)}return n}function K(e){for(var t=1;t<arguments.length;t++){var n=null!=arguments[t]?arguments[t]:{};t%2?Y(Object(n),!0).forEach((function(t){(0,o.Z)(e,t,n[t])})):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(n)):Y(Object(n)).forEach((function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(n,t))}))}return e}var Q=(0,g.Z)({tooltip:{backgroundColor:P.lB.backgroundPrimary2,color:P.eR.subtitle,fontSize:\"13px\",padding:\"5px 10px\",borderRadius:\"5px\",textAlign:\"center\",height:\"auto\",width:\"auto\",display:\"flex\",flexDirection:\"column\",alignItems:\"flex-start\",boxShadow:\"0px 5px 30px 0px \".concat(P.lB.semiTransparentDarkGray)}})(x.Z),X=(0,d.ZP)(\"div\").withConfig({displayName:\"FullWidthCard__StyledChip\",componentId:\"sc-1iewlxg-0\"})([\"font-weight:500;width:max-content;border-radius:50px;padding-top:3px;padding-bottom:3px;padding-right:10px;padding-left:10px;font-size:12px;color:\",\";background-color:\",\";\"],P.eR.chipColor,P.lB.separator),ee=(0,d.ZP)(\"div\").withConfig({displayName:\"FullWidthCard__ReferFriendText\",componentId:\"sc-1iewlxg-1\"})([\"font-weight:500;font-size:15px;line-height:24px;\"]),te=(0,d.ZP)(\"div\").withConfig({displayName:\"FullWidthCard__StyledDiv\",componentId:\"sc-1iewlxg-2\"})([\"display:\",\";margin-left:\",\";margin-bottom:\",\";vertical-align:text-bottom;\"],(function(e){return e.isMobile?\"\":\"inline-block\"}),(function(e){return e.isMobile?\"\":\"10px\"}),(function(e){return e.isMobile?\"10px\":\"\"})),ne=(0,d.ZP)(m.Z).withConfig({displayName:\"FullWidthCard__MetaSuitcaseIcon\",componentId:\"sc-1iewlxg-3\"})([\"margin-top:2px;\"]),oe={color:P.lB.backgroundSelected,border:\"1px solid \".concat(P.lB.btnBorderLight),fontSize:\"15px\",borderRadius:\"5px\",fontWeight:\"500\",padding:\"11px 24px\",\"&:hover\":{backgroundColor:P.lB.tagFill,color:P.lB.backgroundSelected},\"@media (max-width: 768px)\":{marginRight:\"0px !important\"}},re=function(e){var t=e.department_name,n=(e.country,e.location),o=e.experience,d=e.jobId,m=e.company,x=e.companyID,g=e.title,j=e.boxShadow,w=e.primaryBrandColour,v=e.testid,k=e.applicationSubmit,C=e.isBot,I=(e.showEmployeeReferral,e.workplaceType),S=e.isNewJobDetailsPage,_=void 0!==S&&S,E=e.isApplyNow,N=void 0!==E&&E,D=((0,a.useRouter)(),(0,y.e)()),F=(0,c.useState)(!1),z=F[0],Z=F[1],B=(0,c.useState)(null),L=B[0],H=B[1],U=(0,c.useRef)(null),A=(0,c.useRef)(null),M=(0,b.v9)((function(e){return e.careers})).jobDetails,T=null===M||void 0===M?void 0:M.find((function(e){return e.id===d})),W=(0,b.v9)((function(e){var t=e.careers;return null===t||void 0===t?void 0:t.job})),V=_?W:T,J=(0,a.useRouter)().query,$=(0,s.Z)().width,Y=((0,l.Gc)()||{}).errors,re=J.job_id&&!J.apply_now||_,ie=!J.job_id&&!J.apply_now&&!_&&!N,ae=$<768,ce=n.completeLocationString,le=n.truncatedLocationString,se=n.isTruncated,de=\"Remote\"!==ce,pe=z?\"showinformationpopper\":void 0,ue=\"small\"===D;(0,c.useEffect)((function(){(0,r.isEmpty)(Y)||k&&(k.current=!1)}),[Y]),(0,c.useEffect)((function(){var e=function(e){var t=A.current&&A.current.contains(e.target),n=U.current&&U.current.contains(e.target);z&&(!t&&!n)&&Z(!1)};return document.addEventListener(\"mousedown\",e),function(){document.removeEventListener(\"mousedown\",e)}}),[z]);var me=function(e,t){e.stopPropagation(),H(e.currentTarget),Z(t)},fe=\"\".concat(G._.CAREER,\"?\").concat(G.w.COMPANY,\"=\").concat(m,\"&\").concat(G.w.JOB_ID,\"=\").concat(d,\"&\").concat(G.w.UUID,\"=\").concat(J[G.w.UUID],\"&\").concat(G.w.UTM_SOURCE,\"=\").concat((0,h.tI)(J),\"&\").concat(G.w.SOURCE,\"=\").concat((0,h.tI)(J),\"&\").concat(G.w.IS_HEADER_VISIBLE,\"=\").concat(J[G.w.IS_HEADER_VISIBLE]),he=null!==J&&void 0!==J&&J.company?\"\".concat(\"https://jobs.pyjamahr.com\",\"/\").concat(J.company):\"\",xe=N?\"\".concat(window.location.href.replace(\"/apply\",\"\")):\"\",ge=_?function(e){try{var t=new URL(e);return t.pathname=\"\".concat(t.pathname.replace(/\\/$/,\"\"),\"/apply/\"),t.toString()}catch(n){return console.error(\"Invalid URL:\",n.message),\"\".concat(window.location.origin).concat(window.location.pathname,\"/apply\")}}(window.location.href):re?\"\".concat(fe,\"&\").concat(G.w.APPLY_NOW,\"=\",!0):fe,ye=N?xe:_?he:J.apply_now?\"\".concat(G._.CAREER,\"?\").concat([\"\".concat(G.w.COMPANY,\"=\").concat(m),\"\".concat(G.w.JOB_ID,\"=\").concat(d),\"\".concat(G.w.UUID,\"=\").concat(J[G.w.UUID]),\"\".concat(G.w.UTM_SOURCE,\"=\").concat((0,h.tI)(J)),\"\".concat(G.w.SOURCE,\"=\").concat((0,h.tI)(J)),\"\".concat(G.w.IS_HEADER_VISIBLE,\"=\").concat(J[G.w.IS_HEADER_VISIBLE])].join(\"&\")):\"\".concat(G._.CAREER,\"?\").concat([\"\".concat(G.w.COMPANY,\"=\").concat(m),\"\".concat(G.w.UUID,\"=\").concat(J[G.w.UUID]),\"\".concat(G.w.UTM_SOURCE,\"=\").concat((0,h.tI)(J)),\"\".concat(G.w.SOURCE,\"=\").concat((0,h.tI)(J)),\"\".concat(G.w.IS_HEADER_VISIBLE,\"=\").concat(J[G.w.IS_HEADER_VISIBLE])].join(\"&\")),be={background:w,borderColor:w,color:(0,R.jn)(w)?P.lB.backgroundPrimary:P.lB.backgroundDark},je=re&&(null===V||void 0===V?void 0:V.is_employee_referral_flow_enabled),we=J.job_id||J.apply_now||re||N,ve=ie?\"View\":\"Apply\",ke=J.apply_now&&!re||N?\"See Job Details\":\"See all jobs\",Ce=\"card-actions-right col-sm-auto col-12 d-flex align-items-center \".concat(je?\"min-width-450\":\"\",\" \").concat(re?\"justify-content-between\":\"justify-content-end\");return(0,O.jsx)(O.Fragment,{children:(0,O.jsx)(\"div\",K(K({className:\"job-card-container d-flex \".concat(j?\"\":\"px-0\")},!j&&{style:{boxShadow:\"none\"}}),{},{\"data-testid\":\"jobs-card\",layout:!0,children:(0,O.jsxs)(\"div\",{className:\"row m-0 justify-content-between w-100 \".concat(j?\"\":\"offset-md-0 \"),\"data-testid\":v,children:[(0,O.jsxs)(\"div\",{className:\"col-auto d-flex flex-column align-items-start justify-content-around card-info-left\",children:[(0,O.jsxs)(\"div\",{className:\"job-title-container d-flex align-items-center mb-3\",children:[g.length>50?(0,O.jsx)(Q,{title:g,children:(0,O.jsx)(\"div\",{className:\"c-title font-primary h4 text-capitalize d-inline-block\",children:g})}):(0,O.jsx)(\"div\",{className:\"c-title font-primary h4 text-capitalize d-inline-block\",children:g}),(0,O.jsx)(te,{className:\"job-id-pill\",isMobile:ae,children:(0,O.jsxs)(X,{children:[\"Job ID: \",d]})})]}),(0,O.jsxs)(\"div\",{className:\"more-job-details d-flex font-muted flex-wrap\",children:[t&&(0,O.jsxs)(\"span\",{className:\"d-flex me-md-4 me-3 col-auto col-md-auto\",children:[\"\\xa0\",(0,O.jsx)(\"i\",{className:\"fas me-1 fa-code-branch\"}),(0,O.jsx)(\"p\",{className:\"m-0\",children:t})]}),de?(0,O.jsxs)(\"span\",{className:\"d-flex me-md-4 me-3 col-auto col-md-auto text-capitalize\",children:[\"\\xa0\",(0,O.jsx)(\"i\",{className:\"fas me-1 fa-map-marker-alt\"}),(0,R.ax)(I),(0,O.jsx)(\"span\",{className:\"separator\"}),\"\\xa0\",se?(0,O.jsx)(Q,{title:ce,children:(0,O.jsx)(\"p\",{className:\"m-0\",children:le})}):(0,O.jsx)(\"p\",{className:\"m-0\",children:ce})]}):null,(0,O.jsxs)(\"span\",{className:\"d-flex me-md-4 col-auto col-md-auto\",children:[\"\\xa0\",(0,O.jsx)(ne,{primaryColor:w,size:16,className:\"me-1\"}),(0,O.jsx)(\"p\",{className:\"m-0\",children:o})]})]})]}),(0,O.jsxs)(\"div\",{className:Ce,children:[!ue&&je&&(0,O.jsx)(O.Fragment,{children:(0,O.jsxs)(ee,{ref:A,onClick:function(e){return me(e,!z)},\"aria-describedby\":pe,style:{cursor:\"pointer\",borderColor:w,color:w},children:[\"Refer a friend\",z?(0,O.jsx)(u.Z,{}):(0,O.jsx)(p.Z,{}),(0,O.jsx)(f.Z,{style:{zIndex:1111},open:z,id:pe,placement:\"bottom-end\",transition:!0,anchorEl:L,children:function(e){e.TransitionProps;return(0,O.jsx)(\"div\",{ref:U,children:(0,O.jsx)(q,{color:w,jobId:d,company:m,companyID:x,title:g})})}})]})}),we?(0,O.jsx)(i.default,{href:ye,className:\"text-white\",shallow:!C,children:(0,O.jsx)(\"a\",{style:oe,children:ke})}):null,(ie||re)&&(0,O.jsx)(O.Fragment,{children:(0,O.jsx)(i.default,{href:ge,shallow:!C,children:(0,O.jsx)(\"a\",{className:\"btn\",style:be,children:ve})})})]}),ue&&je&&(0,O.jsx)(O.Fragment,{children:(0,O.jsxs)(ee,{onClick:function(e){return me(e,!z)},\"aria-describedby\":pe,style:{cursor:\"pointer\",borderColor:w,color:w},children:[\"Refer a friend\",z?(0,O.jsx)(u.Z,{}):(0,O.jsx)(p.Z,{}),(0,O.jsx)(f.Z,{style:{zIndex:1111},open:z,id:pe,placement:\"bottom-end\",transition:!0,anchorEl:L,children:(0,O.jsx)(q,{color:w,jobId:d,company:m,companyID:x,title:g})})]})})]})}))})}}"
+      }
+    ],
+    "sha256": "531d7f7e5d011d154f8378a8460661456c30bb4257da7ab4735822e93bffb796"
+  },
+  "roles": [
+    {
+      "id": 444406,
+      "apiURL": "https://api.pyjamahr.com/api/career/jobs/444406/?company_uuid=8B92017E1E&is_careers_page=false",
+      "viewURL": "https://app.pyjamahr.com/careers?company=Kuku%20FM&job_id=444406&company_uuid=8B92017E1E&utm_source=DIRECT&source=DIRECT&isHeaderVisible=true",
+      "nativeModel": {
+        "id": 444406,
+        "uuid": "BFE257B5B5",
+        "title": "Security Engineer",
+        "job_type": "FULLTIME",
+        "description": "<p>Security Engineer</p>\n<p></p>\n<p><br>Bengaluru, India | Full-time | 2+ years<br>Kuku is one of India's largest content platforms, and the apps and services behind it handle sign-ins, payments and paid content for millions of users. We're looking for a Security Engineer to keep all of it safe: someone who finds weaknesses, helps fix them, and builds the checks that keep them fixed. This is a hands-on individual contributor role, covering all of our apps and the cloud they run on. You'll work with the backend, mobile and infrastructure teams, and with the Identity &amp; Access team, who own authentication and sessions, while this role covers the wider security posture. The ideal candidate has done real security work in production, can read code as well as run a scanner, and explains risk in terms that engineers and leadership can act on.</p>\n<p><br>Key Responsibilities<br>Application &amp; Mobile Security<br>Review the design and code of our backend services (Python, Django) and our iOS and Android apps for security flaws, and work with the owning team to fix them.<br>Threat-model new features before they ship, especially sign-in, payments, downloads and content protection.<br>Add automated checks to CI: static analysis, dependency scanning, secret scanning and container image scanning, tuned so the results are worth reading.<br>Run penetration tests and take external assessment or bug report findings through to closure.<br>Look at how the mobile apps store data and tokens, how the APIs can be abused, and how paid content could be copied or tampered with.<br>Cloud &amp; Infrastructure Security<br>Secure our AWS accounts and workloads: IAM and least privilege, network exposure, encryption, secrets and key management, and audit logging.<br>Own vulnerability management: find, rank and chase vulnerabilities across servers, containers and third-party software until they are fixed.<br>Harden the CDN, WAF and rate limiting against bots, scraping and abuse.<br>Detection &amp; Incident Response<br>Build the logging, monitoring and alerting that shows a security problem early.<br>Lead the technical response when something goes wrong: triage, containment, root cause, and the follow-up that stops it happening again.</p>\n<p>Compliance, Privacy &amp; Governance<br>Provide accurate technical answers and evidence for security questionnaires, partner reviews and audits.<br>Support work toward standards such as ISO 27001 and SOC 2, and compliance with India's Digital Personal Data Protection Act.</p>\n<p>Required Technical Skills<br>2+ years in security engineering, application security or infrastructure security, with production experience and not only lab work.<br>Hands-on knowledge of common web and API attacks (OWASP Top 10 and API Security Top 10), and you know how to find them and fix them in code.<br>Working knowledge of Kubernetes security: RBAC, network policies, pod security standards, and securing workloads on a managed platform like EKS.<br>You can read and review Python and Django code or similar<br>Working knowledge of AWS security: IAM, VPC and security groups, KMS, CloudTrail and GuardDuty.<br>Experience with security tooling: SAST and DAST, dependency and secret scanning, vulnerability scanners, and Burp Suite or similar.<br>You can write scripts and small tools, in Python or similar, to automate checks.<br>You explain risk in plain terms and prioritise by real impact.</p>\n<p><br>Preferred Skills<br>Mobile security testing on iOS and Android, including reverse engineering with tools<br>Experience with content protection, bot and fraud defences for a consumer product.<br>Experience preparing for or supporting an ISO 27001 or SOC 2 audit.<br>A security certification such as OSCP, CISSP, CEH or AWS Security Specialty. Helpful, not required.<br>Prior work on a consumer product at real scale.<br>Preferred Tools &amp; Technologies<br>Cloud: AWS (IAM, KMS, CloudTrail, GuardDuty, WAF)<br>Application Security: Burp Suite, OWASP ZAP, Semgrep, Trivy, secret scanning<br>Mobile: MobSF, Frida<br>Automation: Python<br>Observability: CloudWatch, Sentry or similar<br>Version Control: Git</p>\n<p><br>Education<br>Bachelor's or Master's in Computer Science, Engineering, or a related field, or equivalent practical experience.</p>",
+        "max_salary": null,
+        "min_salary": null,
+        "max_experience": 10,
+        "skill": [
+          "dast",
+          "owasp",
+          "django",
+          "python",
+          "iam",
+          "aws",
+          "git",
+          "kms",
+          "sast",
+          "kubernetes",
+          "vpc"
+        ],
+        "education": [
+          "Graduate"
+        ],
+        "seniority": [
+          "mid-senior-level"
+        ],
+        "min_experience": 2,
+        "industry": null,
+        "country": "India",
+        "location": "Bengaluru, Karnataka, India",
+        "other_locations": [],
+        "department": 2425,
+        "department_name": "Tech",
+        "remote": false,
+        "created_at": "2026-12-18T19:24:17.309352+05:30",
+        "salary_type": "ANNUAL",
+        "is_salary_visible": false,
+        "published_internally": false,
+        "job_screening_questions": [],
+        "workplace_type": "ON_SITE",
+        "currency": "INR",
+        "company_country": "Premium-Converted-India",
+        "is_hr_job": false,
+        "referral_email": "refer@kukufmb3.pyjamahr.com",
+        "email_domain": "kukufm.com",
+        "email_provider": null,
+        "is_employee_referral_flow_enabled": false,
+        "company_career_page_url": null,
+        "is_seo_indexable": true,
+        "valid_through": "2027-02-16T19:24:17.309352+05:30"
+      },
+      "nonJobSSR": {
+        "props": {
+          "pageProps": {
+            "isBot": false,
+            "companyDetails": {
+              "id": 9713,
+              "name": "Kuku FM",
+              "url": "https://kukufm.com",
+              "slug": "kuku-fm",
+              "location": "Bangalore/Bengaluru",
+              "address": null,
+              "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+              "primary_brand_colour": "#ff7442",
+              "secondary_brand_colour": "#86c68f",
+              "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+              "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+              "uuid": "8B92017E1E",
+              "phone_number": "+919461457680",
+              "email": null,
+              "banner_image_path": "",
+              "size": "200-1000",
+              "country": "Premium-Converted-India",
+              "show_company_name_on_career_page": true,
+              "allow_resume_drop_when_no_jobs": false,
+              "publish_jobs_to_ziprecruiter": true,
+              "is_careers_page_department_drop_down_disabled": false
+            }
+          },
+          "__N_SSP": true
+        },
+        "page": "/careers",
+        "query": {
+          "company": "Kuku FM",
+          "job_id": "444406",
+          "company_uuid": "8B92017E1E",
+          "utm_source": "DIRECT",
+          "source": "DIRECT",
+          "isHeaderVisible": "true"
+        },
+        "buildId": "6Y2Fux43z6KXmYWYTKHju",
+        "isFallback": false,
+        "gssp": true,
+        "scriptLoader": []
+      },
+      "carrierAttrs": {
+        "id": "__NEXT_DATA__",
+        "type": "application/json"
+      },
+      "envelopeSHA256": "198680d71254016c6b1576f21d0873ec2b3d4ddb450fa8e69c313bea763b1f2f",
+      "criteriaReviewedAsDataOnly": true
+    },
+    {
+      "id": 444377,
+      "apiURL": "https://api.pyjamahr.com/api/career/jobs/444377/?company_uuid=8B92017E1E&is_careers_page=false",
+      "viewURL": "https://app.pyjamahr.com/careers?company=Kuku%20FM&job_id=444377&company_uuid=8B92017E1E&utm_source=DIRECT&source=DIRECT&isHeaderVisible=true",
+      "nativeModel": {
+        "id": 444377,
+        "uuid": "A79FFEFF05",
+        "title": "AI Video Editor (US Market)",
+        "job_type": "FULLTIME",
+        "description": "<p>About the Role</p>\n<p>We’re looking for an AI Video Editor who thinks like a storyteller and can turn ideas, videos, and scripts into compelling videos.<br>You’ll work on fast-paced, mobile-first micro-dramas across both live-action and AI-generated video, using editing and AI to shape everything from the visual language to the final storytelling experience.<br>We’re looking for someone who sees editing and AI as powerful creative mediums for visual storytelling. You should be enthusiastic about AI and AI video generation, curious about new tools and workflows, and capable of turning creative ideas into reality through the combination of AI, editing, and storytelling.</p>\n<p>Key Responsibilities<br>Edit live-action &amp; AI-generated micro-dramas for 9:16 mobile format<br>Build hooks, emotional peaks, twists, and cliffhangers<br>Maintain pacing, continuity (character, costume, lighting, eyeline), and visual rhythm<br>Fix AI-video issues: lip-sync errors, flickering, warping, facial inconsistencies<br>Handle AI post-production: cleanup, upscaling, interpolation, shot extension, compositing<br>Color-match and blend live-action with AI-generated footage<br>Create titles, captions, motion graphics, recaps, and end cards<br>Edit sound: dialogue balance, music, Foley, ambience<br>Collaborate with directors, writers, AI artists, and sound designers<br>Maintain organized files, proxies, and version control<br>QC and export per platform specs<br>Requirements<br>2–5 years editing experience (fiction, micro-dramas, web series, TV, or ads)<br>Strong portfolio showing cinematic storytelling and technical polish<br>Advanced Premiere Pro &amp; After Effects (compositing, masking, tracking)<br>Working proficiency in DaVinci Resolve (color, grading, finishing)<br>Understanding of retention principles: hooks, pacing, cliffhangers<br>Experience with AI-generated footage and error identification<br>Fluent Hindi, working proficiency in English<br>Preferred<br>Micro-drama / vertical drama / episodic fiction experience<br>High-volume production pipeline experience<br>Generative AI video/image/lip-sync tool proficiency</p>",
+        "max_salary": null,
+        "min_salary": null,
+        "max_experience": 4,
+        "skill": [
+          "ai",
+          "video",
+          "editing"
+        ],
+        "education": [],
+        "seniority": [
+          "mid-senior-level"
+        ],
+        "min_experience": 2,
+        "industry": null,
+        "country": "India",
+        "location": "Bangalore Urban, Karnataka, India",
+        "other_locations": [],
+        "department": null,
+        "department_name": null,
+        "remote": false,
+        "created_at": "2026-12-18T17:39:17.618489+05:30",
+        "salary_type": "ANNUAL",
+        "is_salary_visible": false,
+        "published_internally": false,
+        "job_screening_questions": [],
+        "workplace_type": "ON_SITE",
+        "currency": "INR",
+        "company_country": "Premium-Converted-India",
+        "is_hr_job": false,
+        "referral_email": "refer@kukufmb3.pyjamahr.com",
+        "email_domain": "kukufm.com",
+        "email_provider": null,
+        "is_employee_referral_flow_enabled": false,
+        "company_career_page_url": null,
+        "is_seo_indexable": true,
+        "valid_through": "2027-02-16T17:39:17.618489+05:30"
+      },
+      "nonJobSSR": {
+        "props": {
+          "pageProps": {
+            "isBot": false,
+            "companyDetails": {
+              "id": 9713,
+              "name": "Kuku FM",
+              "url": "https://kukufm.com",
+              "slug": "kuku-fm",
+              "location": "Bangalore/Bengaluru",
+              "address": null,
+              "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+              "primary_brand_colour": "#ff7442",
+              "secondary_brand_colour": "#86c68f",
+              "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+              "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+              "uuid": "8B92017E1E",
+              "phone_number": "+919461457680",
+              "email": null,
+              "banner_image_path": "",
+              "size": "200-1000",
+              "country": "Premium-Converted-India",
+              "show_company_name_on_career_page": true,
+              "allow_resume_drop_when_no_jobs": false,
+              "publish_jobs_to_ziprecruiter": true,
+              "is_careers_page_department_drop_down_disabled": false
+            }
+          },
+          "__N_SSP": true
+        },
+        "page": "/careers",
+        "query": {
+          "company": "Kuku FM",
+          "job_id": "444377",
+          "company_uuid": "8B92017E1E",
+          "utm_source": "DIRECT",
+          "source": "DIRECT",
+          "isHeaderVisible": "true"
+        },
+        "buildId": "6Y2Fux43z6KXmYWYTKHju",
+        "isFallback": false,
+        "gssp": true,
+        "scriptLoader": []
+      },
+      "carrierAttrs": {
+        "id": "__NEXT_DATA__",
+        "type": "application/json"
+      },
+      "envelopeSHA256": "a01436211bb73a6a268e6e6d40d4898814f85c97b7b8329fff6ac9d151d82ce7",
+      "criteriaReviewedAsDataOnly": true
+    },
+    {
+      "id": 443647,
+      "apiURL": "https://api.pyjamahr.com/api/career/jobs/443647/?company_uuid=8B92017E1E&is_careers_page=false",
+      "viewURL": "https://app.pyjamahr.com/careers?company=Kuku%20FM&job_id=443647&company_uuid=8B92017E1E&utm_source=DIRECT&source=DIRECT&isHeaderVisible=true",
+      "nativeModel": {
+        "id": 443647,
+        "uuid": "49305D3B15",
+        "title": "AI Show Architect & Director",
+        "job_type": "FULLTIME",
+        "description": "<p>About the Opportunity<br>- We are seeking creative, technology-driven, and highly skilled AI Show Architects &amp; Directors to conceptualise, develop, and execute engaging AI-generated shows.<br>- The role sits within the Content &amp; Creative Production department and requires translating creative scripts and concepts into compelling visual narratives using AI-powered tools and technologies.<br>- Ideal candidates will combine creative vision, technical expertise, storytelling abilities, and hands-on execution to produce high-quality AI-driven content.</p>\n<p>Role &amp; Responsibilities<br>- Create high-quality AI-generated videos using various AI video generation tools and platforms.<br>- Convert scripts, storyboards, and creative concepts into engaging visual content.<br>- Experiment with different AI models, tools, and techniques to achieve the desired visual output.<br>- Understand scripts, characters, narratives, and story arcs to develop compelling visual representations.<br>- Conceptualise scenes, shots, character appearances, backgrounds, and visual treatments.<br>- Ensure consistency in characters, environments, visual aesthetics, and storytelling across episodes.<br>- Develop effective and detailed prompts for AI image and video generation.<br>- Understand camera angles, lighting, composition, movements, expressions, and cinematic aesthetics.<br>- Continuously experiment with prompting techniques to improve the quality and accuracy of AI-generated outputs.<br>- Edit and assemble AI-generated video clips into cohesive visual narratives.<br>- Work on transitions, sound design, background music, voiceovers, pacing, and visual effects.<br>- Ensure professional-quality output that aligns with the creative vision and production requirements.<br>- Collaborate with writers, creative teams, and production teams to bring AI shows to life.<br>- Take ownership of assigned projects from conceptualisation to final delivery.<br>- Ensure timely execution while maintaining quality and creative standards.</p>\n<p>Skills &amp; Qualifications<br>Must-Have<br>- Strong hands-on experience or demonstrated proficiency in AI video generation.<br>- Excellent understanding of AI prompting and prompt engineering.<br>- Strong video editing skills and knowledge of post-production workflows.<br>- Good understanding of visual storytelling, cinematography, shot composition, and creative direction.<br>- Ability to interpret scripts and translate written narratives into engaging visual content.<br>- Understanding of character consistency, scene continuity, and visual aesthetics.<br>- A strong creative mindset with the ability to experiment with emerging AI technologies.<br>- A portfolio or showreel demonstrating AI-generated video projects is highly desirable.</p>\n<p>Preferred<br>- Hands-on experience with AI Video Generation tools: Runway, Kling AI, Google Veo, Pika, Luma AI, etc.<br>- Hands-on experience with AI Image Generation tools: Midjourney, Flux, Stable Diffusion, Leonardo AI, etc.<br>- Hands-on experience with Video Editing tools: Adobe Premiere Pro, After Effects, DaVinci Resolve, CapCut, etc.<br>- Experience with AI Audio &amp; Voice Tools: ElevenLabs and other AI-based voice generation and sound design tools.<br>- Experience with additional AI-powered creative tools will be an advantage.</p>\n<p>Benefits &amp; Culture Highlights<br>- Exceptional candidates with outstanding experience and skills may be considered for a higher package, subject to the overall evaluation process.<br>- Work Location: Mumbai.<br>- Work Mode: Work from Office.</p>",
+        "max_salary": null,
+        "min_salary": null,
+        "max_experience": 4,
+        "skill": [
+          "runway",
+          "adobe premiere pro",
+          "capcut",
+          "after effects",
+          "flux",
+          "luma ai",
+          "leonardo ai",
+          "stable diffusion",
+          "kling ai",
+          "midjourney",
+          "davinci resolve",
+          "elevenlabs",
+          "pika",
+          "google veo"
+        ],
+        "education": [
+          "Bachelor's Degree"
+        ],
+        "seniority": [
+          "associate"
+        ],
+        "min_experience": 1,
+        "industry": null,
+        "country": "India",
+        "location": "Mumbai, Maharashtra, India",
+        "other_locations": [],
+        "department": 84215,
+        "department_name": "Ai content production",
+        "remote": false,
+        "created_at": "2026-12-16T18:36:42.480438+05:30",
+        "salary_type": "ANNUAL",
+        "is_salary_visible": false,
+        "published_internally": false,
+        "job_screening_questions": [],
+        "workplace_type": "ON_SITE",
+        "currency": "INR",
+        "company_country": "Premium-Converted-India",
+        "is_hr_job": false,
+        "referral_email": "refer@kukufmb3.pyjamahr.com",
+        "email_domain": "kukufm.com",
+        "email_provider": null,
+        "is_employee_referral_flow_enabled": false,
+        "company_career_page_url": null,
+        "is_seo_indexable": true,
+        "valid_through": "2027-02-14T18:36:42.480438+05:30"
+      },
+      "nonJobSSR": {
+        "props": {
+          "pageProps": {
+            "isBot": false,
+            "companyDetails": {
+              "id": 9713,
+              "name": "Kuku FM",
+              "url": "https://kukufm.com",
+              "slug": "kuku-fm",
+              "location": "Bangalore/Bengaluru",
+              "address": null,
+              "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+              "primary_brand_colour": "#ff7442",
+              "secondary_brand_colour": "#86c68f",
+              "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+              "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+              "uuid": "8B92017E1E",
+              "phone_number": "+919461457680",
+              "email": null,
+              "banner_image_path": "",
+              "size": "200-1000",
+              "country": "Premium-Converted-India",
+              "show_company_name_on_career_page": true,
+              "allow_resume_drop_when_no_jobs": false,
+              "publish_jobs_to_ziprecruiter": true,
+              "is_careers_page_department_drop_down_disabled": false
+            }
+          },
+          "__N_SSP": true
+        },
+        "page": "/careers",
+        "query": {
+          "company": "Kuku FM",
+          "job_id": "443647",
+          "company_uuid": "8B92017E1E",
+          "utm_source": "DIRECT",
+          "source": "DIRECT",
+          "isHeaderVisible": "true"
+        },
+        "buildId": "6Y2Fux43z6KXmYWYTKHju",
+        "isFallback": false,
+        "gssp": true,
+        "scriptLoader": []
+      },
+      "carrierAttrs": {
+        "id": "__NEXT_DATA__",
+        "type": "application/json"
+      },
+      "envelopeSHA256": "5febd40e36bca03ba136d828916145fc32b281fef5ac5c6dd15e8afef41d6015",
+      "criteriaReviewedAsDataOnly": true
+    },
+    {
+      "id": 443645,
+      "apiURL": "https://api.pyjamahr.com/api/career/jobs/443645/?company_uuid=8B92017E1E&is_careers_page=false",
+      "viewURL": "https://app.pyjamahr.com/careers?company=Kuku%20FM&job_id=443645&company_uuid=8B92017E1E&utm_source=DIRECT&source=DIRECT&isHeaderVisible=true",
+      "nativeModel": {
+        "id": 443645,
+        "uuid": "245E986A1B",
+        "title": "AI Video Editor - Telugu",
+        "job_type": "CONTRACT-BASED",
+        "description": "<p>About the Role :</p>\n<p>We’re looking for an AI video editor who thinks like a storyteller and can turn ideas, videos, and scripts into compelling videos. You’ll work on fast-paced, mobile-first micro-dramas across both live-action and AI-generated video, using editing and AI to shape everything from the visual language to the final storytelling experience.<br>We’re looking for someone who sees editing and AI as powerful creative mediums for visual storytelling. You should be enthusiastic about AI and AI video generation, curious about new tools and workflows, and capable of turning creative ideas into reality through the combination of AI, editing, and storytelling.</p>\n<p>Mandatory Skills:</p>\n<p>- Strong expertise in Adobe Premiere Pro<br>- Deep understanding of AI tools and AI-based video workflows<br>- Experience with Higgsfield, Seedance 2.5, and various AI model types<br>- Strong AI prompt engineering skills<br>- Ability to generate cinematic, high-quality AI content<br>- Understanding of AI image/video generation pipelines<br>- Creative mindset with strong storytelling, pacing, and transition skills<br>- Ability to work quickly and deliver high-quality output</p>\n<p>Preferred Skills:</p>\n<p>- Experience in cinematic AI video generation (AI-UGC)<br>- Familiarity with ComfyUI, Flux, Runway, Kling, Veo, Midjourney, etc.<br>- Understanding of model fine-tuning and AI consistency workflows<br>- Basic colour grading and sound design skills</p>\n<p>Overall, we are looking for candidates who are creative, technically strong, and up-to-date with the latest AI trends in video creation and editing.</p>\n<p>Portfolio &amp; Evaluation</p>\n<p>Portfolio is mandatory, with emphasis on promo, trailer, or short-form storytelling work.</p>\n<p>Short editing assignment may be part of the hiring process.<br><br></p>\n<p>Why Join KUKU</p>\n<p>Work on story-led content at scale, not generic brand videos.<br>Exposure to microdrama and short-form formats, one of the fastest-growing content categories globally.<br>Opportunity to work on English-market and international-facing creatives.<br>Collaborative environment with strong creative and data-driven feedback loops.<br>Clear growth path within the creative and growth teams.</p>\n<p>About Us :</p>\n<p>Founded in 2018, Kuku is India’s leading storytelling platform, offering a vast digital library of microdramas, audio stories, and short courses. Kuku aims to be India’s largest cultural exporter of stories, culture, and history to the world with a firm belief in “Create In India, Create For The World”. We deliver immersive entertainment and education through our OTT platforms: Kuku TV, Kuku FM, Guru, and more. With a mission to provide high-quality, personalised stories across genres in entertainment, spanning multiple formats and languages, Kuku continues to push boundaries and redefine India’s entertainment industry.</p>\n<p>🌐 Website: www.kukufm.com</p>\n<p>📱 Android App: Google Play</p>\n<p>📱 iOS App: App Store</p>\n<p>🔗 LinkedIn: KUKU</p>\n<p></p>\n<p></p>",
+        "max_salary": null,
+        "min_salary": null,
+        "max_experience": 3,
+        "skill": [
+          "adobe premiere pro",
+          "ai video editing",
+          "ai ugc"
+        ],
+        "education": [],
+        "seniority": [
+          "entry-level"
+        ],
+        "min_experience": 1,
+        "industry": null,
+        "country": "India",
+        "location": "Bangalore Urban, Karnataka, India",
+        "other_locations": [],
+        "department": null,
+        "department_name": null,
+        "remote": false,
+        "created_at": "2026-12-16T18:30:35.135532+05:30",
+        "salary_type": "ANNUAL",
+        "is_salary_visible": false,
+        "published_internally": false,
+        "job_screening_questions": [],
+        "workplace_type": "ON_SITE",
+        "currency": "INR",
+        "company_country": "Premium-Converted-India",
+        "is_hr_job": false,
+        "referral_email": "refer@kukufmb3.pyjamahr.com",
+        "email_domain": "kukufm.com",
+        "email_provider": null,
+        "is_employee_referral_flow_enabled": false,
+        "company_career_page_url": null,
+        "is_seo_indexable": true,
+        "valid_through": "2027-02-14T18:30:35.135532+05:30"
+      },
+      "nonJobSSR": {
+        "props": {
+          "pageProps": {
+            "isBot": false,
+            "companyDetails": {
+              "id": 9713,
+              "name": "Kuku FM",
+              "url": "https://kukufm.com",
+              "slug": "kuku-fm",
+              "location": "Bangalore/Bengaluru",
+              "address": null,
+              "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+              "primary_brand_colour": "#ff7442",
+              "secondary_brand_colour": "#86c68f",
+              "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+              "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+              "uuid": "8B92017E1E",
+              "phone_number": "+919461457680",
+              "email": null,
+              "banner_image_path": "",
+              "size": "200-1000",
+              "country": "Premium-Converted-India",
+              "show_company_name_on_career_page": true,
+              "allow_resume_drop_when_no_jobs": false,
+              "publish_jobs_to_ziprecruiter": true,
+              "is_careers_page_department_drop_down_disabled": false
+            }
+          },
+          "__N_SSP": true
+        },
+        "page": "/careers",
+        "query": {
+          "company": "Kuku FM",
+          "job_id": "443645",
+          "company_uuid": "8B92017E1E",
+          "utm_source": "DIRECT",
+          "source": "DIRECT",
+          "isHeaderVisible": "true"
+        },
+        "buildId": "6Y2Fux43z6KXmYWYTKHju",
+        "isFallback": false,
+        "gssp": true,
+        "scriptLoader": []
+      },
+      "carrierAttrs": {
+        "id": "__NEXT_DATA__",
+        "type": "application/json"
+      },
+      "envelopeSHA256": "3f4f7f8fa2a8e27dca5f8f5b7e7944f024dfdeaa23a8dfc185779af527ffd96b",
+      "criteriaReviewedAsDataOnly": true
+    },
+    {
+      "id": 443643,
+      "apiURL": "https://api.pyjamahr.com/api/career/jobs/443643/?company_uuid=8B92017E1E&is_careers_page=false",
+      "viewURL": "https://app.pyjamahr.com/careers?company=Kuku%20FM&job_id=443643&company_uuid=8B92017E1E&utm_source=DIRECT&source=DIRECT&isHeaderVisible=true",
+      "nativeModel": {
+        "id": 443643,
+        "uuid": "2510629E9D",
+        "title": "AI Video Editor - Tamil",
+        "job_type": "CONTRACT-BASED",
+        "description": "<p>About the Role :</p>\n<p>We’re looking for an AI video editor who thinks like a storyteller and can turn ideas, videos, and scripts into compelling videos. You’ll work on fast-paced, mobile-first micro-dramas across both live-action and AI-generated video, using editing and AI to shape everything from the visual language to the final storytelling experience.<br>We’re looking for someone who sees editing and AI as powerful creative mediums for visual storytelling. You should be enthusiastic about AI and AI video generation, curious about new tools and workflows, and capable of turning creative ideas into reality through the combination of AI, editing, and storytelling.</p>\n<p>Mandatory Skills:</p>\n<p>- Strong expertise in Adobe Premiere Pro<br>- Deep understanding of AI tools and AI-based video workflows<br>- Experience with Higgsfield, Seedance 2.5, and various AI model types<br>- Strong AI prompt engineering skills<br>- Ability to generate cinematic, high-quality AI content<br>- Understanding of AI image/video generation pipelines<br>- Creative mindset with strong storytelling, pacing, and transition skills<br>- Ability to work quickly and deliver high-quality output</p>\n<p>Preferred Skills:</p>\n<p>- Experience in cinematic AI video generation (AI-UGC)<br>- Familiarity with ComfyUI, Flux, Runway, Kling, Veo, Midjourney, etc.<br>- Understanding of model fine-tuning and AI consistency workflows<br>- Basic colour grading and sound design skills</p>\n<p>Overall, we are looking for candidates who are creative, technically strong, and up-to-date with the latest AI trends in video creation and editing.</p>\n<p>Portfolio &amp; Evaluation</p>\n<p>Portfolio is mandatory, with emphasis on promo, trailer, or short-form storytelling work.</p>\n<p>Short editing assignment may be part of the hiring process.<br><br></p>\n<p>Why Join KUKU</p>\n<p>Work on story-led content at scale, not generic brand videos.<br>Exposure to microdrama and short-form formats, one of the fastest-growing content categories globally.<br>Opportunity to work on English-market and international-facing creatives.<br>Collaborative environment with strong creative and data-driven feedback loops.<br>Clear growth path within the creative and growth teams.</p>\n<p>About Us :</p>\n<p>Founded in 2018, Kuku is India’s leading storytelling platform, offering a vast digital library of microdramas, audio stories, and short courses. Kuku aims to be India’s largest cultural exporter of stories, culture, and history to the world with a firm belief in “Create In India, Create For The World”. We deliver immersive entertainment and education through our OTT platforms: Kuku TV, Kuku FM, Guru, and more. With a mission to provide high-quality, personalised stories across genres in entertainment, spanning multiple formats and languages, Kuku continues to push boundaries and redefine India’s entertainment industry.</p>\n<p>🌐 Website: www.kukufm.com</p>\n<p>📱 Android App: Google Play</p>\n<p>📱 iOS App: App Store</p>\n<p>🔗 LinkedIn: KUKU</p>",
+        "max_salary": null,
+        "min_salary": null,
+        "max_experience": 3,
+        "skill": [
+          "ai video editing",
+          "ai-ugc",
+          "adobe premiere pro"
+        ],
+        "education": [],
+        "seniority": [
+          "entry-level"
+        ],
+        "min_experience": 1,
+        "industry": null,
+        "country": "India",
+        "location": "Bangalore Urban, Karnataka, India",
+        "other_locations": [],
+        "department": null,
+        "department_name": null,
+        "remote": false,
+        "created_at": "2026-12-16T18:26:58.896695+05:30",
+        "salary_type": "ANNUAL",
+        "is_salary_visible": false,
+        "published_internally": false,
+        "job_screening_questions": [],
+        "workplace_type": "ON_SITE",
+        "currency": "INR",
+        "company_country": "Premium-Converted-India",
+        "is_hr_job": false,
+        "referral_email": "refer@kukufmb3.pyjamahr.com",
+        "email_domain": "kukufm.com",
+        "email_provider": null,
+        "is_employee_referral_flow_enabled": false,
+        "company_career_page_url": null,
+        "is_seo_indexable": true,
+        "valid_through": "2027-02-14T18:26:58.896695+05:30"
+      },
+      "nonJobSSR": {
+        "props": {
+          "pageProps": {
+            "isBot": false,
+            "companyDetails": {
+              "id": 9713,
+              "name": "Kuku FM",
+              "url": "https://kukufm.com",
+              "slug": "kuku-fm",
+              "location": "Bangalore/Bengaluru",
+              "address": null,
+              "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+              "primary_brand_colour": "#ff7442",
+              "secondary_brand_colour": "#86c68f",
+              "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+              "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+              "uuid": "8B92017E1E",
+              "phone_number": "+919461457680",
+              "email": null,
+              "banner_image_path": "",
+              "size": "200-1000",
+              "country": "Premium-Converted-India",
+              "show_company_name_on_career_page": true,
+              "allow_resume_drop_when_no_jobs": false,
+              "publish_jobs_to_ziprecruiter": true,
+              "is_careers_page_department_drop_down_disabled": false
+            }
+          },
+          "__N_SSP": true
+        },
+        "page": "/careers",
+        "query": {
+          "company": "Kuku FM",
+          "job_id": "443643",
+          "company_uuid": "8B92017E1E",
+          "utm_source": "DIRECT",
+          "source": "DIRECT",
+          "isHeaderVisible": "true"
+        },
+        "buildId": "6Y2Fux43z6KXmYWYTKHju",
+        "isFallback": false,
+        "gssp": true,
+        "scriptLoader": []
+      },
+      "carrierAttrs": {
+        "id": "__NEXT_DATA__",
+        "type": "application/json"
+      },
+      "envelopeSHA256": "3d7c190cf7957b783304d2df1f1a4a458775608982bed50cc49939a3900f2209",
+      "criteriaReviewedAsDataOnly": true
+    },
+    {
+      "id": 443196,
+      "apiURL": "https://api.pyjamahr.com/api/career/jobs/443196/?company_uuid=8B92017E1E&is_careers_page=false",
+      "viewURL": "https://app.pyjamahr.com/careers?company=Kuku%20FM&job_id=443196&company_uuid=8B92017E1E&utm_source=DIRECT&source=DIRECT&isHeaderVisible=true",
+      "nativeModel": {
+        "id": 443196,
+        "uuid": "2857BA3E9B",
+        "title": "AI Sound Engineer",
+        "job_type": "CONTRACT-BASED",
+        "description": "<p>About the Role<br><br>We are looking for an AI Sound Engineer to join our AI Production team. In this role, you will be responsible for&nbsp;creating high-quality AI-generated content using ElevenLabs and a range of advanced AI tools. Beyond voice&nbsp;generation, you will design and optimize end-to-end AI voice production workflows, in combination with regular sound&nbsp;design, audio mixing, and creative problem-solving to deliver polished, production-ready content that meets the&nbsp;highest quality standards.<br><br>Key Responsibilities<br><br>• Generate natural AI voiceovers and multilingual dubbing using ElevenLabs and similar platforms.<br>• Build efficient AI workflows by combining voice generation, translation, transcription, lip-sync, audio<br>enhancement, and editing tools.<br>• Edit, clean, mix, master, and enhance audio to broadcast quality.<br>• Design immersive soundscapes using music, ambience, and sound effects.<br>• Synchronize AI voices with video and ensure natural pacing and emotion.<br>• Collaborate with writers, editors, and creative teams throughout production.<br><br>Skills &amp; Qualifications<br><br>• Hands-on experience with ElevenLabs and AI voice generation.<br>• Strong sound design, audio editing, mixing, and mastering skills.<br>• Proficiency with DAWs such as Adobe Audition, Reaper, Pro Tools, or similar.<br>• Experience with AI tools for translation, lip-sync, transcription, and audio restoration.<br>• Excellent attention to detail and creative judgment.<br>• Ability to work in a fast-paced, deadline-driven environment.<br>Preferred<br>• Experience with Google AI Studio, Flow, HeyGen, Runway, Descript, or similar AI tools.<br>• Experience in advertising, digital media, YouTube, or social media content production.<br>• Portfolio demonstrating AI dubbing and sound design projects.</p>\n<p>About KUKU</p>\n<p>Founded in 2018, KUKU is India’s leading storytelling platform, offering a vast digital library of audio stories, short courses, and microdramas. KUKU aims to be India’s largest cultural exporter of stories, culture, and history to the world with a firm belief in “Create In India, Create For The World”.</p>\n<p>We deliver immersive entertainment and education through our OTT platforms: Kuku FM, Guru, Kuku TV, and more. With a mission to provide high-quality, personalized stories across genres in entertainment, spanning multiple formats and languages, KUKU continues to push boundaries and redefine India’s entertainment industry.</p>\n<p>🌐 Website: www.kukufm.com</p>\n<p>📱 Android App: Google Play</p>\n<p>📱 iOS App: App Store</p>\n<p>🔗 LinkedIn: KUKU</p>",
+        "max_salary": null,
+        "min_salary": null,
+        "max_experience": 5,
+        "skill": [
+          "ai voice generation",
+          "elevenlabs",
+          "sound design"
+        ],
+        "education": [],
+        "seniority": [
+          "associate"
+        ],
+        "min_experience": 2,
+        "industry": null,
+        "country": "India",
+        "location": "Bangalore Urban, Karnataka, India",
+        "other_locations": [],
+        "department": null,
+        "department_name": null,
+        "remote": false,
+        "created_at": "2026-12-15T17:53:16.104788+05:30",
+        "salary_type": "ANNUAL",
+        "is_salary_visible": false,
+        "published_internally": false,
+        "job_screening_questions": [],
+        "workplace_type": "ON_SITE",
+        "currency": "INR",
+        "company_country": "Premium-Converted-India",
+        "is_hr_job": false,
+        "referral_email": "refer@kukufmb3.pyjamahr.com",
+        "email_domain": "kukufm.com",
+        "email_provider": null,
+        "is_employee_referral_flow_enabled": false,
+        "company_career_page_url": null,
+        "is_seo_indexable": true,
+        "valid_through": "2027-02-13T17:53:16.104788+05:30"
+      },
+      "nonJobSSR": {
+        "props": {
+          "pageProps": {
+            "isBot": false,
+            "companyDetails": {
+              "id": 9713,
+              "name": "Kuku FM",
+              "url": "https://kukufm.com",
+              "slug": "kuku-fm",
+              "location": "Bangalore/Bengaluru",
+              "address": null,
+              "description": "<div><strong>About Kuku</strong></div><div>Kuku is India's leading mobile-first premium storytelling platform. Its flagship apps include Kuku TV for microdrama, Kuku FM for audiobooks and stories, and Guru for microlearning.</div><div><br></div><div>Kuku has grown to 400M+ installs across its apps, spanning 1,000+ cities in India. The platform hosts 20,000+ titles across 7+ languages and has empowered over 50,000 creators.</div><div><br></div><div style=\"text-align: justify;\">Founded in 2018 by three IITians and Forbes 30U30 honorees, Kuku is backed by marquee investors including MS Dhoni, Fundamentum, Krafton, Vertex Ventures, Granite Asia, IFC, and other leading global venture capital firms.</div>",
+              "primary_brand_colour": "#ff7442",
+              "secondary_brand_colour": "#86c68f",
+              "image_path": "files/company/img/kuku-black-color2x_AA24B14660.png",
+              "image_url": "https://assets.pyjamahr.com/backend/files/company/img/kuku-black-color2x_AA24B14660.png",
+              "uuid": "8B92017E1E",
+              "phone_number": "+919461457680",
+              "email": null,
+              "banner_image_path": "",
+              "size": "200-1000",
+              "country": "Premium-Converted-India",
+              "show_company_name_on_career_page": true,
+              "allow_resume_drop_when_no_jobs": false,
+              "publish_jobs_to_ziprecruiter": true,
+              "is_careers_page_department_drop_down_disabled": false
+            }
+          },
+          "__N_SSP": true
+        },
+        "page": "/careers",
+        "query": {
+          "company": "Kuku FM",
+          "job_id": "443196",
+          "company_uuid": "8B92017E1E",
+          "utm_source": "DIRECT",
+          "source": "DIRECT",
+          "isHeaderVisible": "true"
+        },
+        "buildId": "6Y2Fux43z6KXmYWYTKHju",
+        "isFallback": false,
+        "gssp": true,
+        "scriptLoader": []
+      },
+      "carrierAttrs": {
+        "id": "__NEXT_DATA__",
+        "type": "application/json"
+      },
+      "envelopeSHA256": "c25614c3e17f02147fcc5b34c32cd907cde4697f2f00fafd80b63dd0c7ba61ae",
+      "criteriaReviewedAsDataOnly": true
+    }
+  ],
+  "selectionLimit": 6,
+  "holds": [
+    "first6explicitIndia nativeData pairs only; all other advertised rows unhydrated",
+    "whole browser/CSS/application dependency and rendered criteria scope unqualified",
+    "formallegal/companywide inventory unqualified; nozero or lifecyclecleanup"
+  ]
+}

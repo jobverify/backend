@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto'
 import {runMyKaarmaNative} from './nativeReader20261107.js'
 import {qualifyProgram} from './nativeClientProfile20261107.js'
 import {listing} from './nativeContract20261107.js'
-import {readInventoryEvidence,sourceLifecycleCleanupForbidden} from '../../scraper-support/utils/inventoryEvidence.js'
+import {readInventoryEvidence,sourceLifecycleCleanupForbidden,isFreshCompleteInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {assessSoftFailureAcquisition} from '../../scripts/softFailureAssessment20261113.mjs'
 
 const folder=new URL('./test-data/deployment-20261117/',import.meta.url)
@@ -15,9 +15,10 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const ownURL='https://ats.rippling.com/embed/mykaarma/jobs?s=https%3A%2F%2Fmykaarma.com%2Fcareers%2F'
 const currentApp='https://ats.us1.rippling.com/_next/static/chunks/pages/_app-adc50512ab52b557.js'
 async function replay(mutate=packet=>packet){
- let index=0
+ let index=0;const visits=new Map()
  const jobs=await runMyKaarmaNative({now:()=>capture.startedAt,fetchImpl:async(url,init)=>{
-  const original=capture.responses[index++];assert.ok(original,'Only original current public reads')
+  const occurrence=visits.get(url)??0;visits.set(url,occurrence+1);index++
+  const original=capture.responses.filter(row=>row.requestedURL===url)[occurrence];assert.ok(original,'Only original current public reads')
   assert.equal(url,original.requestedURL);assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit')
   const raw=Buffer.from(original.bodyBase64,'base64');assert.equal(hash(raw),original.bodySHA256);assert.equal(raw.length,original.bodyBytes)
   const packet=mutate({...original,body:raw.toString('utf8')},index)
@@ -31,13 +32,15 @@ test('MyKaarma current original deployment retains seven full India role/applica
  const jobs=await replay(),proof=readInventoryEvidence(jobs)
  assert.equal(jobs.length,7);assert.equal(capture.responses.length,34)
  assert.ok(jobs.every(job=>job.country==='India'&&job.sourceDetailComplete&&job.nativeRoleClosingReconciled
-  &&job.nativeApplicationRecord.jobPost.uuid===job.jobId&&job.jobDescription.length>3000&&job.lifecycleCleanupAllowed===false))
+  &&job.nativeApplicationRecord.jobPost.uuid===job.jobId&&job.jobDescription.length>3000&&job.lifecycleCleanupAllowed===true))
  assert.equal(jobs.nativeCollectionEvidence.observedNativeLocationRows,22)
  assert.equal(jobs.nativeCollectionEvidence.observedNativeUniqueVacancies,16)
- assert.equal(proof.listingComplete,false);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(proof.listingComplete,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
  const assessment=assessSoftFailureAcquisition({source:'mykaarma',companyName:'MyKaarma'},jobs)
  assert.equal(assessment.runnerOutcome.rawRecords,16);assert.equal(assessment.indiaJobs,7);assert.equal(assessment.eligibleJobs,4)
  assert.equal(assessment.filterCounts.excludedTitle,3)
+ // Complete archived content still carries its original November clock.
+ assert.equal(isFreshCompleteInventoryEvidence(proof,{now:new Date('2026-12-06T00:00:00Z')}),false)
  assert.equal(assessment.runnerOutcome.partial,true);assert.equal(assessment.cleanupOptions.replaceExisting,false)
 })
 

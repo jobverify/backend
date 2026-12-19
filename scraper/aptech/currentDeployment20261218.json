@@ -1,0 +1,19 @@
+{
+  "reviewedOn": "2026-12-18",
+  "client": {
+    "url": "https://www.aptech-worldwide.com/static/js/main.8a3b36ea.js",
+    "sha256": "7f267168db69a42e6eee1e3cc3258ba7e54e7b6a683efd597600fddb63b12691",
+    "bytes": 6645022
+  },
+  "publicationCarriers": {
+    "https://www.aptech-worldwide.com/static/js/main.5ba03573.js": {
+      "https://www.aptech-worldwide.com/": "a510432d25577dd9a5b24319856876e2ff336cc2bb01fa2db384dfb7940acfb9",
+      "https://www.aptech-worldwide.com/careers-with-aptech/": "e22f60956cddeb0fc7c8388e4995426ffdca24b3eb30071ed19e732e44ba1d70"
+    },
+    "https://www.aptech-worldwide.com/static/js/main.8a3b36ea.js": {
+      "https://www.aptech-worldwide.com/": "3b35d8fcf3e9bb40df448cb1cb4fb98503531684f86e8363cc6b9ec8af67c977",
+      "https://www.aptech-worldwide.com/careers-with-aptech/": "173e654fafcd98fb7d832710a22f5cd7b7b77fb1a086f82b42ae973f90637ef5"
+    }
+  },
+  "review": "All seven byte differences reviewed. Careers functions and API declaration unchanged; changes are license/source-map filenames, marketing text and lazy Mux video-player chunk hash. Current declared careers criteria have no Mux media. Carrier fingerprints cover all base/link/script/style elements outside real HTML templates, including hidden and foreign-context elements."
+}

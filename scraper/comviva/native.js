@@ -8,6 +8,8 @@ import {nativeCriterion} from './criterionRendering.js'
 import {parseNativeJSON} from './nativeJSON.js'
 import {qualifyCorporatePublisher} from './publisherContext.js'
 import {qualifyCurrentNativeDelegation,readDeclaredNativeRoleView,matchingNativeViewContracts} from './currentNativeView.js'
+import {selectReviewedWidgetScope} from './reviewedWidgetRelease.js'
+import {readNativeWorkers as concurrent} from './nativeWorkers.js'
 
 const profile=JSON.parse(fs.readFileSync(new URL('./native.scope.json',import.meta.url)))
 export const careers='https://www.comviva.com/careers/explore-opportunity/'
@@ -68,28 +70,24 @@ function stableNative(row,detail=false){
  }
  return value
 }
-async function concurrent(rows,work){
- const result=new Array(rows.length);let cursor=0,failure
- await Promise.all(Array.from({length:Math.min(4,rows.length)},async()=>{while(cursor<rows.length&&!failure){const index=cursor++;try{result[index]=await work(rows[index],index)}catch(error){failure=error;throw error}}}))
- return result
-}
 async function surface(html,read,receipts){
  const publisherProof=publisher(html)
- const program=await read(widgetProgram);need(sha(program)===profile.assets[widgetProgram],'declared corporate widget program changed')
+ const program=await read(widgetProgram),selectedScope=selectReviewedWidgetScope(profile,sha(program))
+ need(selectedScope,'declared corporate widget program changed')
  const result=parseNativeJSON(await read(handoff,{headers:handoffHeaders}))
  need(result&&Object.keys(result).length===1&&typeof result.html==='string'&&sha(result.html)===profile.handoffHTMLSHA256,'current native published iframe handoff changed')
  const frames=activeIframeDeclarations(result.html)
  need(frames.length===1&&frames[0].href===widget+'&job_id=','current native iframe employer binding changed')
- const shell=await read(frames[0].href);need(sha(shell)===profile.assets[frames[0].href],'current native application shell changed')
+ const shell=await read(frames[0].href);need(sha(shell)===selectedScope.assets[frames[0].href],'current native application shell changed')
  const doc=readNativeDocument(shell)
  const declared=[...doc.nodes(node=>node.tag==='script'&&node.attrs.src).map(node=>new URL(node.attrs.src,widget).href),...doc.nodes(node=>node.tag==='link'&&node.attrs.rel==='stylesheet').map(node=>new URL(node.attrs.href,widget).href)]
- need(declared.length===14&&new Set(declared).size===14&&declared.every(url=>profile.assets[url]),'current declared renderer or stylesheet contract changed')
- await concurrent(declared,async url=>{const body=await read(url);need(sha(body)===profile.assets[url],'declared native renderer or stylesheet changed: '+url)})
- publisherProof.nativeDelegation=qualifyCurrentNativeDelegation(html,receipts,profile)
+ need(declared.length===14&&new Set(declared).size===14&&declared.every(url=>selectedScope.assets[url]),'current declared renderer or stylesheet contract changed')
+ await concurrent(declared,async url=>{const body=await read(url);need(sha(body)===selectedScope.assets[url],'declared native renderer or stylesheet changed: '+url)})
+ publisherProof.nativeDelegation=qualifyCurrentNativeDelegation(html,receipts,selectedScope)
  // Whole shell/program/style hashes above also bind the enabled EasyApply
  // modal, same-job dynamic_job_id, required controls and submit button. No
  // website JavaScript, modal action, captcha or application is executed.
- return{publisher:publisherProof,widgetURL:frames[0].href,widgetProgramSHA256:sha(program),shellSHA256:sha(shell),handoffHTMLSHA256:sha(result.html),declaredAssets:declared.map(url=>({url,sha256:profile.assets[url]}))}
+ return{publisher:publisherProof,widgetURL:frames[0].href,widgetProgramSHA256:sha(program),shellSHA256:sha(shell),handoffHTMLSHA256:sha(result.html),declaredAssets:declared.map(url=>({url,sha256:selectedScope.assets[url]}))}
 }
 async function inventory(read,maxPages){
  const rows=[],pages=[];let first
@@ -122,7 +120,7 @@ function overviewText(value){
  }catch{return{complete:false,text:''}}
 }
 async function applicationLookups(read){
- const [countries,states]=await Promise.all([countriesURL,statesURL].map(async url=>parseNativeJSON(await read(url,{headers:apiHeaders}))))
+ const [countries,states]=await concurrent([countriesURL,statesURL],async url=>parseNativeJSON(await read(url,{headers:apiHeaders})))
  const holds=[]
  const countryKeys='continent,currency,id,iso,iso_currency_code,name,phone_prefix',stateKeys='abbreviation,country,id,name,standard_timezone,standard_timezone_default'
  const countriesQualified=Array.isArray(countries)&&countries.length>0&&countries.length<=500&&new Set(countries.map(row=>row?.id)).size===countries.length
@@ -149,7 +147,10 @@ function inspect(row,detail,lookup,sharedListingRenderingComplete){
  if(detail.show_job_summary!==0)hold('unreviewed-native-job-summary-render-input')
  if(detail.job_code!==row.job_code||detail.public_job_title!==row.public_job_title||detail.company_url!=='www.comviva.com')hold('native-detail-employer-or-role-identity-mismatch')
  if(!detail.custom_fields||Array.isArray(detail.custom_fields)||Object.keys(detail.custom_fields).some(key=>!profile.customFieldKeys.includes(key)))hold('unreviewed-native-custom-field')
- for(const [field,expected]of Object.entries(profile.commonDetailHashes))if(sha(canonical(detail[field]))!==expected)hold('unreviewed-native-'+field)
+ for(const [field,expected]of Object.entries(profile.commonDetailHashes)){
+  const accepted=[expected,...(profile.commonDetailHashAlternatives?.[field]||[]).map(release=>release.sha256)]
+  if(!accepted.includes(sha(canonical(detail[field]))))hold('unreviewed-native-'+field)
+ }
  const criteria=nativeCriterion(detail.public_job_desc),experience=nativeCriterion(detail.experience),skills=nativeCriterion(detail.primary_skills)
  const overview=overviewText(detail.overview_final_data?.subject)
  if(!criteria.complete||criteria.text.length<120||!experience.complete||!skills.complete)hold('incomplete-full-original-visible-criteria')
@@ -198,8 +199,10 @@ export async function readCurrentNative({careersHTML,read,receipts,options,maxJo
  const roleViews=async(details,currentSurface,lookups,renderingComplete,openingViews=null)=>{
   const views=new Map()
   if(!currentSurface.publisher.nativeDelegation?.complete)return views
+  const selectedScope=selectReviewedWidgetScope(profile,currentSurface.widgetProgramSHA256)
+  need(selectedScope,'independent native view widget release changed')
   const candidates=india.filter((row,index)=>(!openingViews||openingViews.get(row.id)?.complete)&&inspect(row,details[index].value,lookups,renderingComplete).complete)
-  const observed=await concurrent(candidates,row=>readDeclaredNativeRoleView(row,{read,receipts,nativeScope:profile}))
+  const observed=await concurrent(candidates,row=>readDeclaredNativeRoleView(row,{read,receipts,nativeScope:selectedScope}))
   for(let index=0;index<candidates.length;index++)views.set(candidates[index].id,observed[index])
   return views
  }

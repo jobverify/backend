@@ -45,6 +45,26 @@ test('a failed old-policy record receives a fresh guarded attempt budget', async
   assert.equal(writes[1].values.$inc['descriptionRewrite.attempts'], 1);
 });
 
+test('v32 assembly rejections receive a fresh guarded attempt after the layout fix', async () => {
+  const job = candidate();
+  job.sourceDescription = 'General Requirement - English Language: fluent in reading. Other Skills - Expertise on Microsoft Outlook';
+  job.sourceContentHash = buildRewriteInput(job).inputHash;
+  job.descriptionRewrite = { status: 'failed', inputHash: job.sourceContentHash, attempts: 3,
+    policyVersion: 'job-description-prose-v32', reason: 'required_scope_changed', nextAttemptAt: null };
+  const writes = [];
+  const stats = await rewriteCandidates([job], { deadline: Date.now() + 10000,
+    client: { format: 'prose', generate: async input => ({ format: 'prose', finishReason: 'stop',
+      value: { inputHash: input.inputHash, parts: [{ source: input.sourceDescription, text: input.sourceDescription }] } }) },
+    update: async (filter, values) => { writes.push({ filter, values }); return { matchedCount: 1 }; } });
+  assert.equal(stats.queueRepairs, 1);
+  assert.equal(stats.published, 1);
+  assert.equal(writes[0].values.$set.descriptionRewrite.attempts, 0);
+  assert.notEqual(writes[0].values.$set.descriptionRewrite.policyVersion, 'job-description-prose-v32');
+  assert.equal(writes[1].values.$inc['descriptionRewrite.attempts'], 1);
+  assert.equal(writes[1].values.$set.description,
+    'General Requirement\n- English Language: fluent in reading. Other Skills\n- Expertise on Microsoft Outlook');
+});
+
 test('a v24 copied publication gets a guarded retry without changing its employer source', async () => {
   const job = candidate();
   job.description = job.sourceDescription;
@@ -73,6 +93,7 @@ test('already edited, current-policy and unclassified publications are not reque
     { status: 'published', policyVersion: REWRITE_MODEL.policyVersion, quality: { modelEditedBlocks: 0, protectedSourceBlocks: 2 } },
     { status: 'published', policyVersion: 'job-description-prose-v24' },
     { status: 'published', policyVersion: 'job-description-prose-v24', quality: { modelEditedBlocks: 0, protectedSourceBlocks: 0 } },
+    { status: 'published', policyVersion: 'job-description-prose-v32', quality: { modelEditedBlocks: 0, protectedSourceBlocks: 2 } },
   ]) {
     const stats = await rewriteCandidates([{ ...base, descriptionRewrite }], { deadline: Date.now() + 10000,
       client: { generate: async () => { assert.fail('unaffected publication must not invoke the model'); } },

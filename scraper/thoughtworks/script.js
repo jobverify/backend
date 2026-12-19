@@ -17,6 +17,15 @@ const PROGRAMS = new Map([
   ['https://www.thoughtworks.com/etc.clientlibs/thoughtworks/clientlibs/clientlib-site.min.ACSHASHcd7ae47b40bfdf01d0e39d27f6ad6c0d.js','adbd6323eff4b93893a1440c51e91b1f32eea3d72cae6d701b93df3b905ba336'],
   ['https://www.thoughtworks.com/etc.clientlibs/thoughtworks/clientlibs/clientlib-base.min.ACSHASH54deaba82fce1c05c0585d5487b6e40d.js','149f0e7768819cdf7cab6a1ed8d0f50653acf4d768a9118db0f59340a022f575'],
 ])
+// December 19 rebundles the same complete native jobs producer and GET service.
+// Keep complete deployment cohorts: mixing old/new programs is not qualified.
+const CURRENT_PROGRAMS = new Map([
+  ['https://www.thoughtworks.com/etc.clientlibs/thoughtworks/clientlibs/clientlib-dependencies.min.ACSHASH380fe9f0ed90dbc01ee6489953ee5e1b.js','45b4ef6696d5ac26183f41a47aa16f6ec80c9fe8bf628daf16ddd52fc0ffafb4'],
+  ['https://www.thoughtworks.com/etc.clientlibs/thoughtworks/clientlibs/clientlib-site.min.ACSHASH1105343ed1a28131300a87ac721cee35.js','3f484fd900ca621b0c8406685cbe4e2b3ef8d00bab13975b16bdaf9cbb7e0593'],
+  [...PROGRAMS].find(([url])=>url.includes('clientlib-base.min.')),
+])
+const PROGRAM_COHORTS = [PROGRAMS,CURRENT_PROGRAMS]
+const ALL_PROGRAMS = new Map([...PROGRAMS,...CURRENT_PROGRAMS])
 const MAX_BYTES = 4 * 1024 * 1024
 const norm = value => typeof value === 'string' ? value.replace(/\s+/g,' ').trim() : ''
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -35,10 +44,15 @@ const scriptDeclarations = (doc,base) => doc.nodes(executable).map(node=>{
 })
 const requiredPrograms = (doc,base) => {
   const scripts = scriptDeclarations(doc,base)
-  requireNative([...PROGRAMS.keys()].every(url=>scripts.filter(script=>script.url===url).length===1), 'current declared program set changed')
-  const nativeClients = scripts.filter(script=>/\/clientlib-(?:dependencies|site|base)\.min\./.test(script.url))
-  requireNative(nativeClients.length===3 && nativeClients.every(script=>PROGRAMS.has(script.url)), 'unreviewed current producer program declaration')
+  programsFor(scripts)
   return scripts
+}
+const programsFor = scripts => {
+  const clients=scripts.filter(script=>/\/clientlib-(?:dependencies|site|base)\.min\./.test(script.url))
+  const cohorts=PROGRAM_COHORTS.filter(cohort=>clients.length===3 && clients.every(script=>cohort.has(script.url))
+    && [...cohort.keys()].every(url=>clients.filter(script=>script.url===url).length===1))
+  requireNative(cohorts.length===1,'current declared program set changed')
+  return [...cohorts[0]]
 }
 const canonical = (doc,url) => {
   const node = one(doc.nodes(n=>n.tag==='link' && n.attrs.rel==='canonical'),'canonical identity')
@@ -124,15 +138,16 @@ const detailModel = (html,row,locations,checkedAt) => {
   requireNative(embedScript.attrs.src===EMBED_URL && inline.length===2
     && hash(inline[0])==='de34d1e872b38e85a2de8627f38ad6db7ffe733257c8827326385bf1608d38dd'
     && hash(inline[1])==='d18a576f71549b49979bc69f3519e20ae0d06ab1eecbd852adc5bac3d66fe844','unreviewed native application embed declaration')
-  // The fragment is a same-page navigation target, not a qualified application
-  // form. Never fetch the embed or execute any of this publisher code.
+  // The corporate stage proves the navigation target only. The current
+  // collector separately reads the declared embed and native application.
+  // Publisher programs are inspected as data and are never executed.
   const proof = {url,title,subtitle,entries,criteria,applicationAttrs:application.attrs,applicationCountryAttrs:applicationLocation.attrs,embedAttrs:embed.attrs,
     embedDeclaration:{url:embedScript.attrs.src,inline},programs:requiredPrograms(doc,url)}
   return {proof,title,metadata,criteria,date,html,url,primaryLocations:primary}
 }
 const defaultFetchPage = (url,init) => fetch(url,init)
 
-export const run = async ({fetchPage=defaultFetchPage,signal,now=()=>new Date().toISOString(),onRecords,onAudit}={}) => {
+export const collectCorporateThoughtworks = async ({fetchPage=defaultFetchPage,signal,now=()=>new Date().toISOString(),onRecords,onAudit}={}) => {
   signal?.throwIfAborted()
   const checkedAt = new Date(now()).getTime()
   requireNative(Number.isFinite(checkedAt),'invalid observation clock')
@@ -172,7 +187,8 @@ export const run = async ({fetchPage=defaultFetchPage,signal,now=()=>new Date().
     try { return JSON.parse(body) } catch { requireNative(false,'invalid native JSON') }
   }
   const homeHTML=await request(CAREERS_URL),home=corporate(homeHTML)
-  for (const [url,expected] of PROGRAMS) {
+  const producerPrograms=programsFor(home.programs)
+  for (const [url,expected] of producerPrograms) {
     const body=await request(url);signal?.throwIfAborted()
     requireNative(hash(body)===expected,'whole current producer program changed: '+url)
     if (url.includes('clientlib-site.min.')) requireNative(body.includes('fetch(e,{method:"GET",headers:{"Content-Type":"application/json"}})')
@@ -189,6 +205,7 @@ export const run = async ({fetchPage=defaultFetchPage,signal,now=()=>new Date().
       continue
     }
     const locations=assignedLocations(row,payload),model=detailModel(await request(CAREERS_URL+'/'+row.sourceSystemId),row,locations,checkedAt)
+    requireNative(stable(programsFor(model.proof.programs))===stable(producerPrograms),'role/corporate producer deployment differs')
     opened.set(row.sourceSystemId,model)
     Object.assign(observation,{detailHTML:model.html,criteriaHTML:model.criteria,nativeMetadata:model.metadata,primaryLocations:model.primaryLocations})
     jobs.push({source:SOURCE,company:COMPANY,nativeEmployerBrand:COMPANY,jobId:row.sourceSystemId,requisitionId:row.sourceSystemId,
@@ -218,7 +235,7 @@ export const run = async ({fetchPage=defaultFetchPage,signal,now=()=>new Date().
     sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,inventoryComplete:false,
     applicationAuthority:false,legalEmployerQualified:false,browserRenderingQualified:false,fullCriteriaQualified:false,
     observations,closingRecords:closing,openingPayload:payload,closingPayload,closingDetails,homeHTML,closingHomeHTML,
-    producerPrograms:[...PROGRAMS].map(([url,sha256])=>({url,sha256})),producerProgramsReadAgainAtClosing:false,reasons:[...reasons]}
+    producerPrograms:producerPrograms.map(([url,sha256])=>({url,sha256})),producerProgramsReadAgainAtClosing:false,reasons:[...reasons]}
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
   if (typeof onRecords==='function') await onRecords(structuredClone(observations))
   signal?.throwIfAborted()
@@ -226,6 +243,14 @@ export const run = async ({fetchPage=defaultFetchPage,signal,now=()=>new Date().
   signal?.throwIfAborted()
   return attachInventoryEvidence(jobs,{status:'discovery-only',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
     reportedTotal:null,indiaFacetCount:null,pagesFetched:requests,verifiedAt:now(),reason:'thoughtworks-current-native-partial:'+[...reasons].join(';')})
+}
+
+export const corporateContract = Object.freeze({corporate,nativeListing,assignedLocations,detailModel,
+  embedURL:EMBED_URL,programs:Object.freeze([...ALL_PROGRAMS].map(entry=>Object.freeze(entry)))})
+
+export const run = async options => {
+  const {collectCurrentThoughtworks}=await import('./currentCollection20261206.js')
+  return collectCurrentThoughtworks(options)
 }
 
 if (process.argv[1]===fileURLToPath(import.meta.url)) {

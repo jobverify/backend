@@ -50,25 +50,27 @@ for (const [id, label] of [[1115657, 'primary-city listing and full multi-office
   })
 }
 
-test('captured Persistent state-only US office label binds only the native empty-city office', async () => {
+test('captured Persistent state-only US office country excludes the foreign role without reading own criteria', async () => {
   const { jobs, requisitions } = await replay(1132482)
   assert.equal(jobs.length, 0)
-  assert.equal(requisitions, 1)
+  assert.equal(requisitions, 0)
   // This synthetic one-role foreign subset is never a company-empty claim.
   assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
 })
 
-for (const id of [1131939, 1127787]) test('actual stale Persistent display city remains rejected for ' + id, async () => {
+for (const id of [1131939, 1127787]) test('unused Persistent management city cannot prevent required own criteria for ' + id, async () => {
   const { jobs, requisitions } = await replay(id)
   assert.equal(jobs.length, 0)
-  assert.equal(requisitions, 0)
+  assert.equal(requisitions, 1)
   assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.match(readInventoryEvidence(jobs).reason, /Uncaptured native request/)
+  assert.doesNotMatch(readInventoryEvidence(jobs).reason, /displayed-native-geography-or-location-mismatch/)
 })
 
 for (const [name, mutate] of [
   ['different canonical detail location', (_, detail) => { detail.location = 'Mumbai, Maharashtra, India' }],
   ['unbound displayed fragment', (_, detail) => { detail.locationDisplayForManageJobs += ' / Unbound office'; detail.jobConfigurationData.Location = detail.locationDisplayForManageJobs }],
-  ['unbound listing fragment', listing => { listing.locationDisplayForManageJobs += ' / Unbound office' }],
+  ['unbound listing fragment', (listing, detail) => { listing.location += ' / Unbound office'; detail.location = listing.location }],
   ['foreign displayed country', (_, detail) => { detail.locationDisplayForManageJobs = 'Pune, United States'; detail.jobConfigurationData.Location = detail.locationDisplayForManageJobs }],
   ['foreign native office country', listing => { listing.jobLocationRecord[0].country = 'United States' }],
   ['missing native office country', listing => { delete listing.jobLocationRecord[0].country }],

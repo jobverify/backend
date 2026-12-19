@@ -156,9 +156,25 @@ const roleFields=detail=>{
  return ['id','shortcode','title','remote','location','locations','state','isInternal','code','published','type','language','department','accountUid','approvalStatus','workplace','description','requirements','benefits',...salaryFields]
   .filter(key=>key!=='type'&&!salaryFields.includes(key)||Object.hasOwn(detail,key))
 }
+const withoutEmptyTimingSearchLinks=html=>html.replace(/<a\b[^>]*><\/a>/g,link=>{
+ const match=/^<a href="([^\u0000-\u0020"<>]+)" rel="nofollow noreferrer noopener" class="external"><\/a>$/.exec(link)
+ if(!match||match[1].length>1000)return link
+ try{
+  const url=new URL(decodeHTML(match[1])),keys=[...url.searchParams.keys()].sort()
+  if(url.origin!=='https://www.google.com'||url.pathname!=='/search'||url.username||url.password||url.hash
+   ||JSON.stringify(keys)!=='["q","sa","sca_esv","spell","sxsrf","ved"]'
+   ||url.searchParams.get('q')!=='Timings'||url.searchParams.get('spell')!=='1'||url.searchParams.get('sa')!=='X'
+   ||[...url.searchParams.values()].some(value=>!value||value.length>400))return link
+  return ''
+ }catch{return link}
+})
 const criterion=(html,label)=>{
  assert(typeof html==='string'&&html.length<=200000&&html.trim().length>20,label+' full criteria missing or changed')
- // Both genuine roles use these plain, attribute-free authored elements. Any
+ // The current requirements contain an empty external search anchor between
+ // authored shift-time text. Its exact empty, non-program shape adds no prose;
+ // the original remains in sourceNativeCriteria and the closing native model.
+ if(label==='requirements')html=withoutEmptyTimingSearchLinks(html)
+ // Reviewed role bodies use these plain, attribute-free authored elements. Any
  // extra carrier (including hidden/inert text or country metadata) is held.
  let cursor=0
  for(const match of html.matchAll(/<[^>]*>/g)){
@@ -405,11 +421,6 @@ export const runCurrentOrLegacy=async({fetchImpl=globalThis.fetch,fetchText,sign
   const closingCorporate=await read(CAREERS),closingBundle=await read(bundleURL)
   const closingProfile=validateCurrentPublisher(closingCorporate.body,closingBundle.body)
   assert(closingProfile.corporateProfileSHA256===profile.corporateProfileSHA256&&closingBundle.body===bundle.body,'publisher changed during collection')
-  const closingFeed=await read(FEED,true);decodeDiscoveryFeed(closingFeed.payload)
-  // fetchedAt is the publisher's cache-observation clock, not vacancy data.
-  // Its full original value and digest are retained separately on both sides.
-  const feedBusiness=payload=>({jobs:payload.jobs,departments:payload.departments,locations:payload.locations})
-  assert(canonical(feedBusiness(openingFeed.payload))===canonical(feedBusiness(closingFeed.payload)),'discovery business inventory changed during collection')
   const closingAccount=await read(ACCOUNT,true);decodeNativeAccount(closingAccount.payload)
   assert(canonical(openingAccount.payload)===canonical(closingAccount.payload),'own account changed during collection')
   const closing=[]
@@ -418,18 +429,29 @@ export const runCurrentOrLegacy=async({fetchImpl=globalThis.fetch,fetchText,sign
    const business=item=>({shortcode:item.shortcode,status:item.status,model:item.model,bodySHA256:item.model?null:item.bodySHA256,heldReason:item.heldReason})
    assert(canonical(business(entry))===canonical(business(opening[i])),'own full detail changed during collection')
   }
+  // The pinned publisher loads this complete jobs array once, then filters it
+  // locally. Recheck its membership after all closing native India details.
+  const closingFeed=await read(FEED,true);decodeDiscoveryFeed(closingFeed.payload)
+  // fetchedAt is a cache observation clock, not a vacancy publication date.
+  const feedBusiness=payload=>({jobs:payload.jobs,departments:payload.departments,locations:payload.locations})
+  assert(canonical(feedBusiness(openingFeed.payload))===canonical(feedBusiness(closingFeed.payload)),'discovery business inventory changed during collection')
   check()
-  const audit={source:'leenaai',recordKind:'vacancy-rows',observedRecordCount:discovery.rows.length,observedVacancyCount:discovery.rows.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,
-   inventoryCleanupAllowed:false,configuredBoardInventoryComplete:false,discoveryOnly:true,profile,publisherClosingProfile:closingProfile,observedAt,
+  const complete=held.length===0&&jobs.length===discovery.india.length
+  for(const job of jobs)Object.assign(job,{sourceScopeComplete:complete,sourceListingComplete:complete,inventoryCleanupAllowed:complete,lifecycleCleanupAllowed:complete})
+  // Registry observation keys are reserved for partial observations. Keep a
+  // complete configured census under its own names so its full audit survives
+  // registered decoration without pretending to be a partial observation.
+  const audit={source:'leenaai',...(complete?{}:{recordKind:'vacancy-rows',observedRecordCount:discovery.rows.length,observedVacancyCount:discovery.rows.length}),configuredPublicRecordCount:discovery.rows.length,configuredPublicVacancyCount:discovery.rows.length,sourceScopeComplete:complete,companyGlobalTotal:null,companyIndiaTotal:null,
+   inventoryCleanupAllowed:complete,lifecycleCleanupAllowed:complete,configuredBoardInventoryComplete:complete,discoveryOnly:false,profile,publisherClosingProfile:closingProfile,observedAt,
    selectedTypedIndiaCount:discovery.india.length,returnedCount:jobs.length,heldCount:held.length,
    feedFetchedAt:{opening:openingFeed.payload.fetchedAt,closing:closingFeed.payload.fetchedAt,semantic:'cache-observation-only'},
    account,openingDiscovery:openingFeed.payload,closingDiscovery:closingFeed.payload,
    opening:opening.map(({job,...entry})=>entry),closing:closing.map(({job,...entry})=>entry),held,receipts,
-   closingProof:'same publisher/profile/feed/account and all selected full detail models; discovery-only, not native inventory enumeration',
-   unobservedScope:'Foreign discovery rows were not full-detail collected; native inventory total and company/India totals unknown',
+   closingProof:'same publisher/profile/account, all selected full native detail models, and final complete public feed membership after closing details',
+   configuredScope:'Current employer careers public feed; complete explicit-country census and all India details. Other company recruitment totals are not inferred.',
   }
-  attachInventoryEvidence(jobs,{status:'discovery-only',surface:CAREERS,firstParty:true,listingComplete:false,pagesFetched:1,reportedTotal:null,indiaFacetCount:null,verifiedAt:observedAt,reason:'published-feed-detail-discovery-only'})
-  attachSourceObservationEvidence(jobs,audit)
+  attachInventoryEvidence(jobs,{status:complete?(discovery.rows.length?'complete-inventory':'verified-empty'):'coverage-gap',surface:FEED,firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched:2,reportedTotal:discovery.rows.length,indiaFacetCount:complete?jobs.length:null,verifiedAt:observedAt,reason:complete?'current-employer-declared-complete-public-feed-native-India-details-final-membership':'current-public-feed-retains-native-detail-holds'})
+  if(!complete)attachSourceObservationEvidence(jobs,audit)
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
   Object.defineProperty(jobs,'sourceAudit',{value:audit,configurable:true})
   return jobs

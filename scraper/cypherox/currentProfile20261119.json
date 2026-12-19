@@ -56,7 +56,33 @@
     "bytes": 102532,
     "sha256": "fa64d68e6244e0ffaf037f0cf0ce4030887cdf996d46a9f7678999af256f4ec2"
   },
-  "browserEvidence": "Current separate ordinary Chrome page opened the WordPress Developer application control. It populated the exact role title and exposed the native form without submitting; no pageerrors. This verifies one current control, not future browser equivalence or company-wide coverage.",
+  "browserEvidence": "Historical November 19, 2026 receipt: a separate ordinary Chrome page opened the WordPress Developer application control. It populated the exact role title and exposed the native form without submitting; no pageerrors. This verifies that one historical control, not December 7 browser equivalence, future behavior or company-wide coverage.",
+  "additionalReviewedDeployments": [
+    {
+      "nativeClient": {
+        "url": "https://www.cypherox.com/assets/js/script.js?v=20261114",
+        "bytes": 114305,
+        "sha256": "26cc8337f5970ad121cc8e4c5376445c834409074aeaca16ffdb1c1c57b51588"
+      },
+      "stylesheets": [
+        {
+          "url": "https://www.cypherox.com/assets/css/swiper.min.css",
+          "bytes": 19800,
+          "sha256": "0c161dae3ec1c4a337b2531ea815565f6a2dc7bc787aaa074490ac483274371c"
+        },
+        {
+          "url": "https://www.cypherox.com/assets/css/swiper-bundle.min.css",
+          "bytes": 23875,
+          "sha256": "a3d50ad0acffeebdd7aa81c09bc88bf09e704d566e9d6a5a65ed0fa546934144"
+        },
+        {
+          "url": "https://www.cypherox.com/assets/css/styles.css?v=20261114",
+          "bytes": 477257,
+          "sha256": "ac45b91fe1a00cb5ba530137bd38c1a097d560648c01407c0d65ff9b9a2c283d"
+        }
+      ]
+    }
+  ],
   "eventHandlers": [],
   "inlineStyles": [],
   "stylesheetDeclarations": [

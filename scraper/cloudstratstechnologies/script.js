@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { readCurrentCloudstratsCards, collectCurrentCloudstrats } from './currentInventory.js'
 
 import { CLOUDSTRATS_TECHNOLOGIES_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
@@ -72,7 +73,7 @@ export const hasOfficialCareersSignal = (html = '') => {
     && normalized.includes('Cloud Engineer')
 }
 
-export const extractOpenRoles = (html = '') => Array.from(
+export const extractOpenRoles = (html = '') => html.includes('id="jobList"') ? readCurrentCloudstratsCards(html) : Array.from(
   String(html ?? '').matchAll(
     /<article>[\s\S]*?<a href="(https:\/\/cloudstrats\.ai\/job\/\d+\/)">\s*([^<]+?)\s*<\/a>[\s\S]*?<p>\s*Type:\s*([^<]+?)\s*<\/p>[\s\S]*?<p>\s*([^<]+?)\s*<\/p>[\s\S]*?<a href="https:\/\/cloudstrats\.ai\/job\/\d+\/">Browse<\/a>\s*<a href="(https:\/\/cloudstrats\.ai\/apply\/\d+\/)">Apply<\/a>[\s\S]*?<\/article>/gi,
   ),
@@ -116,6 +117,10 @@ export const createCloudstratsTechnologiesScraper = ({
 
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified Cloudstrats careers page no longer matches the trusted first-party surface')
+    }
+
+    if (careersHtml.includes('id="jobList"')) {
+      return collectCurrentCloudstrats(careersHtml, {fetchText, now})
     }
 
     const listings = extractOpenRoles(careersHtml)

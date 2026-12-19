@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { KISSFLOW_CATALOG } from './catalog.js'
+import { beginCurrentDeadline, dispatchCurrentKissflow } from './currentNative20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -216,7 +217,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   timeoutMs: 20000,
 })
 
-export const createKissflowScraper = ({
+const createLegacyKissflowScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run({
@@ -273,6 +274,13 @@ export const createKissflowScraper = ({
     }
 
     return jobs
+  },
+})
+
+export const createKissflowScraper = ({maxJobs}={}) => ({
+  run(options={}) {
+    const entry=beginCurrentDeadline()
+    return dispatchCurrentKissflow(options,entry,captured=>createLegacyKissflowScraper({maxJobs}).run(captured))
   },
 })
 

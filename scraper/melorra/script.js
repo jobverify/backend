@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import {createHash} from 'node:crypto'
 import {document} from '../../scraper-support/shared/rmkNativePairHtml.js'
 import {normalizeInventoryEvidence,attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import candidate from './catalog-candidate.json' with {type:'json'}
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -43,7 +44,12 @@ export const createMelorraScraper = (defaults = {}) => ({
         const response = await fetchImpl(url,{signal:controller.signal,redirect:'manual',headers:{Accept:'text/html','User-Agent':'Mozilla/5.0'}})
         if(controller.signal.aborted) void Promise.resolve(response.body?.cancel?.(controller.signal.reason)).catch(()=>{})
         controller.signal.throwIfAborted()
-        if(response.url !== url || response.status!==200) {void Promise.resolve(response.body?.cancel?.()).catch(()=>{});throw gap('Native final URL or HTTP status changed')}
+        if(response.status!==200 || isHttpAccessChallenge(response)) {
+          void Promise.resolve(response.body?.cancel?.()).catch(()=>{})
+          const error=buildHttpError(response,url)
+          throw Object.assign(gap(error.message,error),error)
+        }
+        if(response.url !== url) {void Promise.resolve(response.body?.cancel?.()).catch(()=>{});throw gap('Native final URL or HTTP status changed')}
         let body
         if(response.body?.getReader) {
           const reader = response.body.getReader(), chunks = []; let bytes = 0

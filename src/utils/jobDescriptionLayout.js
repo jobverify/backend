@@ -1,7 +1,7 @@
 // Recover whitespace boundaries only; never invent sections, duties, or facts.
 import { recoverDescriptionHeadings, descriptionInlineSpans as inlineSpans } from './jobDescriptionStructure.js';
 const labels = String.raw`(?:(?:job|role|position) (?:overview|description|summary)|overview|about (?:us|you|the (?:role|team|company)|this role)|(?:key|main|core|your) responsibilities|responsibilities|your role and responsibilities|what you(?:'|\u2019)ll (?:do|be doing)|what (?:we need to see|you bring|we offer)|(?:required|minimum|basic|preferred|technical) (?:qualifications(?: and skills)?|requirements|skills)|qualifications(?:\s*&\s*required skills)?|requirements|skills|experience(?: you will bring)?|education|eligibility|benefits|employment details|working arrangements?|work arrangement|application (?:details|steps)|good to have|nice to have|ways to stand out from the crowd)`;
-const inlineLabel = new RegExp('(^|[.!?][ \\t]+)(' + labels + ')[ \\t]*:[ \\t]*(?=\\S)', 'gi');
+const inlineLabel = new RegExp('(^|[.!?][ \\t]+)(' + labels + ')[ \\t]*:[ \\t]*(?=\\S)', 'gim');
 const wholeLabel = new RegExp('^' + labels + '[ \\t]*:?[ \\t]*$', 'i');
 const listLine = /^\s*(?:[-*+\u2022\u25cf\u25aa\u00b7]\s|\d+[.)]\s)/;
 // Protect inline Markdown spans instead of freezing an entire paragraph for a

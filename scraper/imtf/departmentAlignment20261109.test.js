@@ -102,16 +102,18 @@ test('archived collection retains six primary facts and four native observations
 })
 
 test('DERIVED valid-foreign gap-only cohort returns coverage-gap with null totals and retains native facts and unresolved labels',async()=>{
+ // Bound this partial-fact check to the four own publication reads. Complete
+ // collection additionally needs the declared native board and closing reads.
  const {candidate}=role('BA09DED552')
  const careers=listing.candidates.reduce((html,row)=>row===candidate?html:html.replace(row.rawHTML,''),body(CAREERS))
  const read=transport({[CAREERS]:careers})
- const result=await collect({transport:read})
+ const result=await collect({transport:read,maxRequests:4})
  assert.equal(result.facts.length,1)
  assert.equal(result.alignmentGaps.length,1)
  assert.equal(result.failures.length,0)
  assert.equal(result.admissionStopped,false)
  assert.equal(result.status,'partial')
- const jobs=await runNative({transport:read}),evidence=readInventoryEvidence(jobs),native=jobs[Symbol.for('jobverify.imtf-native-evidence')]
+ const jobs=await runNative({transport:read,maxRequests:4}),evidence=readInventoryEvidence(jobs),native=jobs[Symbol.for('jobverify.imtf-native-evidence')]
  assert.equal(jobs.length,0)
  assert.equal(evidence.status,'coverage-gap')
  assert.equal(evidence.reportedTotal,null)
@@ -131,7 +133,7 @@ test('registered valid-foreign gap-only result preserves the source-owned full n
  const {candidate}=role('BA09DED552')
  const careers=listing.candidates.reduce((html,row)=>row===candidate?html:html.replace(row.rawHTML,''),body(CAREERS))
  const provider=getScraperCatalog().find(row=>row.source==='imtf')
- const jobs=await createCatalogScraper(provider).run({transport:transport({[CAREERS]:careers})})
+ const jobs=await createCatalogScraper(provider).run({transport:transport({[CAREERS]:careers}),maxRequests:4})
  assert.equal(jobs.length,0)
  assert.equal(readInventoryEvidence(jobs).status,'coverage-gap')
  assert.equal(readInventoryEvidence(jobs).reportedTotal,null)
@@ -155,5 +157,5 @@ test('opaque cancellation after a reviewed department gap still stops source adm
 test('valid-native department gaps preserve an audit sink failure as the original thrown reason',async()=>{
  const {candidate}=role('BA09DED552'),reason=Error('Original audit sink failure')
  const careers=listing.candidates.reduce((html,row)=>row===candidate?html:html.replace(row.rawHTML,''),body(CAREERS))
- await assert.rejects(runNative({transport:transport({[CAREERS]:careers}),onAudit:()=>{throw reason}}),error=>error===reason)
+ await assert.rejects(runNative({transport:transport({[CAREERS]:careers}),maxRequests:4,onAudit:()=>{throw reason}}),error=>error===reason)
 })

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  "Verified September 13, 2026: the official careers page embeds a public jobs API with one role. Neither the role nor its detail supplies a country, so country remains unknown and this role is excluded from India publication."
+  'Current official careers client declares list, detail and role-template APIs. Four API roles plus two client-switchable US roles are observed; Inside Sales Executive - SEA explicitly says Remote (India-based) and has full job/role criteria. Three API work countries remain unknown and the Tableau role-template response is empty. One India role is recoverable while source completion and cleanup remain held.'
 
 export const SYSTECH_SOLUTIONS_CATALOG = {
   source: 'systechsolutions',
@@ -22,13 +22,15 @@ export const SYSTECH_SOLUTIONS_CATALOG = {
   companyDomain: 'systechusa.com',
   atsPlatform: "first-party-careers-page-embedded-jobs-api",
   countryFilter: 'India',
-  paginationStrategy: "single-first-party-careers-page-plus-embedded-jobs-api",
+  paginationStrategy: 'current-native-list-detail-role-apis-plus-declared-us-role-switch',
   extractionStrategy:
-    "verified-first-party-careers-page+complete-embedded-jobs-api+explicit-country-validation",
+    'current-client-bound-read-only-apis+full-detail-hydration+explicit-work-country+coverage-hold',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: "2026-09-13",
-  verifiedPublicJobCount: 1,
+  verifiedOn: '2026-12-06',
+  verifiedPublicJobCount: 6,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'systechsolutions/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),

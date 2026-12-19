@@ -4,6 +4,7 @@ import {readNativeDocument, extractActiveDescription, decodeNativeEntities} from
 import {nativeCountryName} from './nativeJobPosting.js'
 import {attachInventoryEvidence} from '../utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../utils/sourceObservationEvidence.js'
+import {performance} from 'node:perf_hooks'
 
 const need = (condition, message) => {
   if (!condition) throw Object.assign(new Error(`Paradox native inventory: ${message}`), {
@@ -187,25 +188,40 @@ const role = (html, row, profile) => {
   return {posting, description: visibleDescription, sourceURL, applyURL, posted, closing}
 }
 
-export const createParadoxPublicScraper = source => {
+export const createParadoxPublicScraper = (source, options = {}) => {
   const profile = profiles[source]
   need(profile, 'unreviewed source profile')
+  need(options && Object.getPrototypeOf(options) === Object.prototype
+    && Object.keys(options).every(key => key === 'partialInventoryComparison'), 'invalid comparison options')
+  const comparison = options.partialInventoryComparison
+  need(comparison === undefined || source === 'gevernova' && typeof comparison === 'function', 'invalid comparison source or function')
   return {async run({fetchText = fetchNativeText, signal: callerSignal, maxPages = 10, maxJobs = 250,
     sourceTimeoutMs = 120000, now = new Date()} = {}) {
+    const sourceStartedAt = comparison ? performance.now() : null
     callerSignal?.throwIfAborted()
     need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= 1000
       && Number.isSafeInteger(maxJobs) && maxJobs > 0 && maxJobs <= 10000, 'invalid collection bounds')
     need(Number.isSafeInteger(sourceTimeoutMs) && sourceTimeoutMs > 0 && sourceTimeoutMs <= 120000, 'invalid source deadline')
     const workAbort = new AbortController()
     const signal = AbortSignal.any([workAbort.signal, AbortSignal.timeout(sourceTimeoutMs), ...(callerSignal ? [callerSignal] : [])])
+    // Timers cannot fire during synchronous source-owned comparison/reader work.
+    // Keep the existing default path, but bound the opt-in path by elapsed time.
+    const checkBudget = () => {
+      callerSignal?.throwIfAborted(); signal.throwIfAborted()
+      if (comparison && performance.now() - sourceStartedAt >= sourceTimeoutMs) {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+      }
+    }
     let totalBytes = 0
     const checkedAt = new Date(typeof now === 'function' ? now() : now).toISOString()
     const read = async url => {
-      signal?.throwIfAborted()
+      if (comparison) checkBudget()
+      else signal?.throwIfAborted()
       let html
       try { html = await fetchText(url, {signal, callerSignal, cache: 'no-store'}) }
       catch (error) { callerSignal?.throwIfAborted(); signal.throwIfAborted(); throw error }
-      signal?.throwIfAborted()
+      if (comparison) checkBudget()
+      else signal?.throwIfAborted()
       need(typeof html === 'string', 'native reader did not return HTML')
       const bytes = Buffer.byteLength(html, 'utf8')
       totalBytes += bytes
@@ -216,6 +232,31 @@ export const createParadoxPublicScraper = source => {
       return html
     }
     const jobs = [], pages = [], ids = new Set(), requisitions = new Set(), selectedNativeRecords = [], heldNativeRecords = []
+    const countDriftEvents = []
+    const comparePartial = (opening, closing, context) => {
+      if (!comparison) return false
+      checkBudget()
+      // A source hook cannot admit changed selected cards or search directives.
+      const projection = search => ({...search, totalJob: null, facets: null,
+        ...(context.phase === 'pagination' ? {jobs: null, params: {...search.params, page_number: null}} : {})})
+      if (stable(projection(opening)) !== stable(projection(closing))) return false
+      const before = structuredClone(opening), after = structuredClone(closing)
+      checkBudget()
+      let result
+      try { result = comparison(before, after, Object.freeze({...context})) }
+      catch (error) { callerSignal?.throwIfAborted(); signal.throwIfAborted(); throw error }
+      if (result && typeof result.then === 'function') {
+        Promise.resolve(result).catch(() => {})
+        checkBudget()
+        need(false, 'comparison must be synchronous')
+      }
+      checkBudget()
+      need(result === null || result && Object.getPrototypeOf(result) === Object.prototype
+        && Object.keys(result).length === 1 && result.kind === 'native-total-and-facet-count-drift', 'invalid comparison result')
+      if (!result) return false
+      countDriftEvents.push({...context, openingTotal: opening.totalJob, closingTotal: closing.totalJob})
+      return true
+    }
     let total = null, observed = 0, complete = false, paginationStop = null
     const searchPage = (html, page) => {
       const state = readParadoxPreload(html), search = state?.jobSearch
@@ -243,9 +284,10 @@ export const createParadoxPublicScraper = source => {
       }
       const {state, search} = searchPage(html, page)
       if (total === null) total = search.totalJob
-      need(search.totalJob === total && observed + search.jobs.length <= total, 'native total changed during pagination')
+      need((search.totalJob === total || comparePartial(pages[0].opening, search, {phase: 'pagination', page, url}))
+        && observed + search.jobs.length <= search.totalJob, 'native total changed during pagination')
       need(search.jobs.length || observed === total, 'native pagination ended early')
-      pages.push({url, page, snapshot: listingSnapshot(search, profile)})
+      pages.push({url, page, snapshot: listingSnapshot(search, profile), ...(comparison ? {opening: structuredClone(search)} : {})})
       for (const row of search.jobs) {
         need(typeof row?.uniqueID === 'string' && row.uniqueID && !ids.has(row.uniqueID), 'duplicate or missing native posting identity')
         ids.add(row.uniqueID)
@@ -319,8 +361,11 @@ export const createParadoxPublicScraper = source => {
     }
     for (const page of pages) {
       const {search} = searchPage(await read(page.url), page.page)
-      need(listingSnapshot(search, profile) === page.snapshot, 'closing native listing changed')
+      need(listingSnapshot(search, profile) === page.snapshot
+        || comparePartial(page.opening, search, {phase: 'closing', page: page.page, url: page.url}), 'closing native listing changed')
+      if (comparison) page.closing = structuredClone(search)
     }
+    if (countDriftEvents.length) complete = false
     if (jobs.length) jobs[0].nativeInventoryContext = {selectedNativeRecords, heldNativeRecords,
       observedRecordCount: observed, selectedPaginationComplete: complete, companyScopeComplete: false,
       ...(paginationStop ? {paginationStop} : {})}
@@ -329,12 +374,14 @@ export const createParadoxPublicScraper = source => {
       verifiedAt: checkedAt, reason: `qualified-native-India-roles=${jobs.length};held-native-India-roles=${heldNativeRecords.length};selected-native-rows=${observed};selected-pagination-complete=${complete};whole-company-scope-unqualified;cleanup-forbidden${paginationStop ? ';pagination-stop=' + paginationStop.reason : ''}`})
     attachSourceObservationEvidence(jobs, {source, recordKind: 'vacancy-rows', observedRecordCount: observed,
       observedVacancyCount: observed, sourceScopeComplete: false})
-    if (paginationStop) Object.defineProperty(jobs, 'nativeCollectionEvidence', {value: {
+    if (paginationStop || comparison) Object.defineProperty(jobs, 'nativeCollectionEvidence', {value: {
       source, recordKind: 'vacancy-rows', selectedNativeRecords, heldNativeRecords,
       observedRecordCount: observed, observedVacancyCount: observed, selectedPaginationComplete: false,
-      paginationStop, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+      ...(paginationStop ? {paginationStop} : {}), sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+      ...(comparison ? {selectedListingPages: pages.map(({url, page, opening, closing}) => ({url, page, opening, closing})), countDriftEvents} : {}),
       lifecycleCleanupAllowed: false,
     }, configurable: true})
+    if (comparison) checkBudget()
     return jobs
   }}
 }

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import SYMPHONY_CATALOG from './catalog.js'
+import { runCurrentSymphony } from './currentNative20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -52,7 +53,9 @@ export const pageStillHasNoCurrentOpenings = (html = '') =>
     .includes('there are no current openings. please check this space later.')
 
 export const createSymphonyScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    if (typeof options.fetchText !== 'function' || typeof options.fetchImpl === 'function') return runCurrentSymphony(options)
+    const { fetchText = defaultFetchText } = options
     const careersHtml = await fetchText(CAREERS_PAGE_URL)
 
     if (!hasOfficialCareersSignal(careersHtml)) {

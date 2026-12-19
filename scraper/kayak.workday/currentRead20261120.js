@@ -4,6 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {boundedDeclaredPublicGet} from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
+import {buildHttpError} from '../../scraper-support/utils/fetch.js'
 
 const SOURCE='kayak',LIMITS={sourceTimeoutMs:180000,requestTimeoutMs:15000,maxRequests:16,maxEntityBytes:4*1024*1024,maxTotalBytes:20*1024*1024}
 const fail=message=>firstPartyFailure(SOURCE,message),need=(ok,message)=>{if(!ok)throw fail(message)}
@@ -11,6 +12,11 @@ const ignore=operation=>{try{Promise.resolve(operation()).catch(()=>{})}catch{/*
 const byteLength=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype),'byteLength').get
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const mimes={html:/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i,json:/^application\/json(?:;|$)/i,javascript:/^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:;|$)/i,application:/^(?:text\/html|text\/plain|application\/json|application\/xhtml\+xml)(?:;|$)/i}
+const siteCaptchaRedirect=(response,url)=>{
+ if(response.status!==302||new URL(url).origin!=='https://www.kayak.co.in')return false
+ const location=response.headers.get('location');if(!location)return false
+ try{const target=new URL(location,url);return target.origin==='https://www.kayak.co.in'&&!target.username&&!target.password&&target.pathname==='/sitecaptcha.html'}catch{return false}
+}
 
 export function createCurrentReader(options,allowedURL){
  options.signal?.throwIfAborted();need(!options.fetchText&&!options.fetchJson&&!options.fetchPage,'original Response transport required')
@@ -32,6 +38,14 @@ export function createCurrentReader(options,allowedURL){
      response=await(options.fetchImpl??fetch)(requested,{...init,credentials:'omit',cache:'no-store'});check();init.signal.throwIfAborted()
      need(response&&typeof response.headers?.get==='function'&&response.url===url&&response.redirected===false,'original native HTTP identity or redirect metadata changed')
      Object.assign(receipt,{status:response.status,url:response.url,redirected:response.redirected,headers:Object.fromEntries(response.headers)})
+     // This observed redirect is an access challenge, not a recruitment route.
+     // Keep its real 302/Location metadata and stop before reading or following it.
+     if(siteCaptchaRedirect(response,url)){
+      const error=buildHttpError(response,url)
+      error.message=SOURCE+' current read: HTTP '+response.status+' access challenge redirect to same-origin /sitecaptcha.html'
+      Object.assign(error,{redirectLocation:response.headers.get('location'),responseHeaders:{...receipt.headers},contentType:response.headers.get('content-type'),accessChallenge:true,abortRetries:true,softFailure:true,upstreamOutage:true,failureKind:'blocked_or_access_denied',lifecycleCleanupAllowed:false,sourceScopeComplete:false,sourceListingComplete:false})
+      throw error
+     }
      if(response.status===200||!allowedStatuses.includes(response.status))await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},url,{context:SOURCE+' current read',signal:init.signal,callerSignal:options.signal??null})
      need(allowedStatuses.includes(response.status),'current native HTTP status requires review')
      need(mimes[kind].test(response.headers.get('content-type')??''),'native MIME changed')

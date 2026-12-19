@@ -1,0 +1,34 @@
+{
+  "d2c": {
+    "registry": {
+      "atsPlatform": "official-domain-declared-marketing-publisher-with-unqualified-recruitment-inventory",
+      "paginationStrategy": "exact-current-root-301-and-publisher-opening-closing-reconciliation",
+      "extractionStrategy": "current-declared-publisher-handoff+whole-original-publisher-models+unknown-recruitment-inventory-hold",
+      "verifiedOn": "2026-07-14",
+      "verifiedSurfaceSummary": "Verified https://d2c.in/ on July 14, 2026. The first-party homepage is a Mirav Labs marketing site with no public careers or jobs signals, and common first-party careers routes such as /careers, /career, /jobs, /join-us, /work-with-us, and /openings returned first-party Apache 404 pages."
+    },
+    "localProvider": {
+      "atsPlatform": "official-domain-declared-marketing-publisher-with-unqualified-recruitment-inventory",
+      "paginationStrategy": "exact-current-root-301-and-publisher-opening-closing-reconciliation",
+      "extractionStrategy": "current-declared-publisher-handoff+whole-original-publisher-models+unknown-recruitment-inventory-hold",
+      "verifiedOn": "2026-07-14",
+      "verifiedSurfaceSummary": "Verified https://d2c.in/ on July 14, 2026. The first-party homepage is a Mirav Labs marketing site with no public careers or jobs signals, and common first-party careers routes such as /careers, /career, /jobs, /join-us, /work-with-us, and /openings returned first-party Apache 404 pages."
+    }
+  },
+  "drytis": {
+    "registry": {
+      "atsPlatform": "official-company-careers-with-unqualified-native-inventory",
+      "paginationStrategy": "current-declared-careers-and-whole-own-programme-opening-closing-reconciliation",
+      "extractionStrategy": "current-first-party-careers-and-own-programmes+literal-advertised-empty-newsletter+unknown-company-inventory-hold",
+      "verifiedOn": "2026-10-03",
+      "verifiedSurfaceSummary": "Current verified first-party careers page explicitly states no open roles."
+    }
+  },
+  "hanosoftwaresolutions": {
+    "registry": {
+      "atsPlatform": "configured-domain-current-parking-employer-unqualified",
+      "paginationStrategy": "literal-current-root-lander-programme-and-complete-carrier-opening-closing",
+      "extractionStrategy": "whole-current-parking-publisher+employer-and-recruitment-inventory-unqualified+company-scope-held"
+    }
+  }
+}

@@ -1,0 +1,548 @@
+{
+  "version": "datafold-written-context-20261219",
+  "normalization": "Per authored block/BR and Intl English sentence boundaries; NFC and layout whitespace only. Original complete role/feed/schema HTML/plaintext equality and finite carrier checks remain prerequisites.",
+  "futureUnknownClauses": "hold; no zero/cleanup proof",
+  "reviewedNeutralAddition": {
+    "text": "Our product supports customers globally.",
+    "provenance": "Explicit neutral-business positive control independently reviewed in independent-final-review-clause-probe.mjs; synthetic counterfactual, not an original publisher sentence."
+  },
+  "roles": [
+    {
+      "id": "5d341aa7-6bc2-4ba2-99d0-10eac34f0335",
+      "url": "https://jobs.ashbyhq.com/datafold/5d341aa7-6bc2-4ba2-99d0-10eac34f0335",
+      "employer": "Datafold",
+      "contexts": [
+        {
+          "geography": {
+            "primaryCountry": "United States",
+            "countries": [
+              "United States"
+            ],
+            "regions": [],
+            "primaryLocation": "USA",
+            "secondaryLocations": [],
+            "explicitlyExcludesIndia": true
+          },
+          "clauses": {
+            "descriptionHTML": [
+              "About the Role",
+              "Data Scientist - Migration Intelligence",
+              "Datafold, Inc. - Brooklyn, NY",
+              "May telecommute from the continental U.S.",
+              "What You’ll Do",
+              "Evaluate third-party tools, platforms, and emerging technologies relevant to data migration, data infrastructure, and AI-assisted workflows, including technical benchmarking and integration feasibility analysis, and build-versus-buy assessment.",
+              "Develop and apply quantitative models and analytical frameworks to assess migration risk, predict data quality issues, and validate data consistency across source and target database environments throughout migration project delivery.",
+              "Coordinate end-to-end delivery of customer data migration projects, including scoping, sequencing, milestone planning, risk identification, dependency management, and cross-functional execution across internal teams, customers, and external partners.",
+              "Design, build, and maintain internal data pipelines and supporting infrastructure that integrate diverse structured and unstructured data sources for analytics and reporting and operational use cases.",
+              "Develop repeatable analytical playbooks, migration frameworks, and data-driven operational accelerators based on hands-on project delivery experience.",
+              "Implement data quality monitoring, automated regression validation, and lineage analysis workflows using Python and SQL to support platform development and customer migration engagements.",
+              "Evaluate cloud and multi-cloud data environments for cost efficiency, reliability, and integration risk, producing analytical recommendations that inform architectural and sourcing decisions.",
+              "Implement data models, dashboards, and internal reporting structures that unify multiple sources of information into actionable insights for product, sales, and operational teams.",
+              "Support technology partnerships and external cooperation efforts by assessing integration opportunities and coordinating the technically sound implementation of partner solutions.",
+              "Act as an internal subject matter resource for data pipeline evaluation and migration methodologies, validating analytical workflows on internal data and translating operational findings into structured product feedback.",
+              "Requirements",
+              "Master's Degree in Data Science, Applied Mathematics, or a closely related quantitative field.",
+              "At least 2 years of previous experience in Data Science, Technology Evaluation, or Applied Analytical roles.",
+              "Experience must include performance assessment of AI/ML technologies.",
+              "Salary",
+              "$155,000.00/Year",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "descriptionPlain": [
+              "ABOUT THE ROLE",
+              "Data Scientist - Migration Intelligence",
+              "Datafold, Inc. - Brooklyn, NY",
+              "May telecommute from the continental U.S.",
+              "WHAT YOU’LL DO",
+              "- Evaluate third-party tools, platforms, and emerging technologies relevant to data migration, data infrastructure, and AI-assisted workflows, including technical benchmarking and integration feasibility analysis, and build-versus-buy assessment.",
+              "- Develop and apply quantitative models and analytical frameworks to assess migration risk, predict data quality issues, and validate data consistency across source and target database environments throughout migration project delivery.",
+              "- Coordinate end-to-end delivery of customer data migration projects, including scoping, sequencing, milestone planning, risk identification, dependency management, and cross-functional execution across internal teams, customers, and external partners.",
+              "- Design, build, and maintain internal data pipelines and supporting infrastructure that integrate diverse structured and unstructured data sources for analytics and reporting and operational use cases.",
+              "- Develop repeatable analytical playbooks, migration frameworks, and data-driven operational accelerators based on hands-on project delivery experience.",
+              "- Implement data quality monitoring, automated regression validation, and lineage analysis workflows using Python and SQL to support platform development and customer migration engagements.",
+              "- Evaluate cloud and multi-cloud data environments for cost efficiency, reliability, and integration risk, producing analytical recommendations that inform architectural and sourcing decisions.",
+              "- Implement data models, dashboards, and internal reporting structures that unify multiple sources of information into actionable insights for product, sales, and operational teams.",
+              "- Support technology partnerships and external cooperation efforts by assessing integration opportunities and coordinating the technically sound implementation of partner solutions.",
+              "- Act as an internal subject matter resource for data pipeline evaluation and migration methodologies, validating analytical workflows on internal data and translating operational findings into structured product feedback.",
+              "REQUIREMENTS",
+              "- Master's Degree in Data Science, Applied Mathematics, or a closely related quantitative field.",
+              "- At least 2 years of previous experience in Data Science, Technology Evaluation, or Applied Analytical roles.",
+              "Experience must include performance assessment of AI/ML technologies.",
+              "SALARY",
+              "$155,000.00/Year",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "title": [
+              "Data Scientist - Migration Intelligence"
+            ],
+            "departmentName": [
+              "Engineering"
+            ],
+            "departmentExternalName": [
+              "Engineering"
+            ],
+            "compensationPhilosophyHTML": [],
+            "compensationTierSummary": []
+          },
+          "provenance": [
+            {
+              "fixture": "scraper/datafold/fixtures/complete-native-facts-20261120.json.gz",
+              "fixtureSHA256": "e8998a10a7a73235b9eb6396a0b97b0d6f084e97d4fe172915abd926259947ee",
+              "roleResponseSHA256": "642a6079e1047b284ef7a40246ffa9e3528acd7861b4fd3352bb50d3c39cc89b",
+              "feedResponseSHA256": "0564824989687bbc037991d6436dfc23041efbec9d03591325b3dc82320f99f7",
+              "captureTime": "2026-11-20T19:31:42.565Z",
+              "originalNativeRoleId": "5d341aa7-6bc2-4ba2-99d0-10eac34f0335",
+              "completeCriteriaCompared": true
+            },
+            {
+              "fixture": "scraper/datafold/fixtures/current-complete-20261206.json.gz",
+              "fixtureSHA256": "ebdbca51916c326334d7678ef19f63c71594b45e79633e52a19cb479bf5cf044",
+              "roleResponseSHA256": "0ba1c45f194e43bc344bdb2c22f62984b2399c764178a06c287434840f2c0135",
+              "feedResponseSHA256": "0564824989687bbc037991d6436dfc23041efbec9d03591325b3dc82320f99f7",
+              "captureTime": "2026-12-06T11:28:45.406Z",
+              "originalNativeRoleId": "5d341aa7-6bc2-4ba2-99d0-10eac34f0335",
+              "completeCriteriaCompared": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "40ff3cd0-aac1-4215-b308-cc22bc6f9e07",
+      "url": "https://jobs.ashbyhq.com/datafold/40ff3cd0-aac1-4215-b308-cc22bc6f9e07",
+      "employer": "Datafold",
+      "contexts": [
+        {
+          "geography": {
+            "primaryCountry": "United States",
+            "countries": [
+              "United States"
+            ],
+            "regions": [],
+            "primaryLocation": "USA",
+            "secondaryLocations": [],
+            "explicitlyExcludesIndia": true
+          },
+          "clauses": {
+            "descriptionHTML": [
+              "About Datafold",
+              "Datafold is the data engineering automation platform.",
+              "A major part of our business is delivering large-scale data engineering projects — such as data platform migrations — with AI, at a fixed price and a guaranteed timeline.",
+              "We are not a typical software vendor or SI: we are a venture-backed company that reimagined automation from the ground up and delivers projects up to 6x faster https://www.datafold.com/case-study/chg-healthcare-mysql-to-snowflake-migration than alternatives, disrupting the IT Services industry.",
+              "We partner deeply with data platforms such as Databricks and Snowflake to source, co-sell, and deliver migrations at scale.",
+              "About the role",
+              "Datafold is hiring a senior Account Executive to own new business across the Eastern and Central US.",
+              "This is a high-ownership, partner-led role.",
+              "You'll sell a product where the outcome — a completed migration, on time, at a fixed price — is the contract.",
+              "That's a fundamentally different conversation from traditional software sales, and it requires someone who can earn trust at both the technical and executive levels simultaneously.",
+              "You will build and run your own pipeline through our data platform partnerships, own the full sales cycle from first call to signed contract, and work closely with our Forward Deployed Engineers to ensure a seamless handoff and customer experience.",
+              "Why now",
+              "Last quarter we closed more business than in the previous two years combined.",
+              "Demand from our partners is bigger than our sales team.",
+              "This is the second US seller role, alongside our West Coast AE.",
+              "What you'll do",
+              "Own the full sales cycle for new logos across the Eastern and Central US: discovery, technical qualification, proposal, negotiation, and close",
+              "Build and develop pipeline through our partner ecosystem (Databricks, Snowflake, GCP, dbt, Microsoft), including field co-sell, joint account planning, and partner-sourced introductions",
+              "Run compelling discovery and value conversations with both data engineering leaders and executive buyers (VP/CTO level)",
+              "Collaborate with Forward Deployed Data Engineers to scope migration projects, build SOWs, and set customer expectations on delivery",
+              "Represent Datafold at partner events, field meetups, and customer briefings across the US",
+              "Feed market and competitive intelligence back into product and GTM — you are close to customers and partners; your input shapes how we evolve",
+              "What we're looking for",
+              "7+ years in enterprise sales, with 3+ years selling professional services or outcome-based deals in data & analytics (migrations, modernization, data engineering)",
+              "A track record of closing $250K–$1M+ deals and hitting a personal quota of $3M+",
+              "Strong co-sell relationships with Databricks, Snowflake, or hyperscaler field teams",
+              "Technical enough to scope a migration with a data engineering lead, and polished enough to sit in front of a CIO",
+              "Self-starter with a builder mentality — we have a motion that works, and you'll help define how it scales in your region",
+              "Based in the Eastern or Central US",
+              "Compensation",
+              "$300K–$400K OTE, depending on experience.",
+              "Base $150K–$200K.",
+              "Uncapped commission and meaningful equity.",
+              "Benefits",
+              "Medical, dental and vision insurance; 401(k); flexible PTO; remote-first, with travel to partners and customers.",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "descriptionPlain": [
+              "About Datafold",
+              "Datafold is the data engineering automation platform.",
+              "A major part of our business is delivering large-scale data engineering projects — such as data platform migrations — with AI, at a fixed price and a guaranteed timeline.",
+              "We are not a typical software vendor or SI: we are a venture-backed company that reimagined automation from the ground up and delivers projects up to 6x faster https://www.datafold.com/case-study/chg-healthcare-mysql-to-snowflake-migration than alternatives, disrupting the IT Services industry.",
+              "We partner deeply with data platforms such as Databricks and Snowflake to source, co-sell, and deliver migrations at scale.",
+              "About the role",
+              "Datafold is hiring a senior Account Executive to own new business across the Eastern and Central US.",
+              "This is a high-ownership, partner-led role.",
+              "You'll sell a product where the outcome — a completed migration, on time, at a fixed price — is the contract.",
+              "That's a fundamentally different conversation from traditional software sales, and it requires someone who can earn trust at both the technical and executive levels simultaneously.",
+              "You will build and run your own pipeline through our data platform partnerships, own the full sales cycle from first call to signed contract, and work closely with our Forward Deployed Engineers to ensure a seamless handoff and customer experience.",
+              "Why now",
+              "Last quarter we closed more business than in the previous two years combined.",
+              "Demand from our partners is bigger than our sales team.",
+              "This is the second US seller role, alongside our West Coast AE.",
+              "What you'll do",
+              "- Own the full sales cycle for new logos across the Eastern and Central US: discovery, technical qualification, proposal, negotiation, and close",
+              "- Build and develop pipeline through our partner ecosystem (Databricks, Snowflake, GCP, dbt, Microsoft), including field co-sell, joint account planning, and partner-sourced introductions",
+              "- Run compelling discovery and value conversations with both data engineering leaders and executive buyers (VP/CTO level)",
+              "- Collaborate with Forward Deployed Data Engineers to scope migration projects, build SOWs, and set customer expectations on delivery",
+              "- Represent Datafold at partner events, field meetups, and customer briefings across the US",
+              "- Feed market and competitive intelligence back into product and GTM — you are close to customers and partners; your input shapes how we evolve",
+              "What we're looking for",
+              "- 7+ years in enterprise sales, with 3+ years selling professional services or outcome-based deals in data & analytics (migrations, modernization, data engineering)",
+              "- A track record of closing $250K–$1M+ deals and hitting a personal quota of $3M+",
+              "- Strong co-sell relationships with Databricks, Snowflake, or hyperscaler field teams",
+              "- Technical enough to scope a migration with a data engineering lead, and polished enough to sit in front of a CIO",
+              "- Self-starter with a builder mentality — we have a motion that works, and you'll help define how it scales in your region",
+              "- Based in the Eastern or Central US",
+              "Compensation",
+              "$300K–$400K OTE, depending on experience.",
+              "Base $150K–$200K.",
+              "Uncapped commission and meaningful equity.",
+              "Benefits",
+              "Medical, dental and vision insurance; 401(k); flexible PTO; remote-first, with travel to partners and customers.",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "title": [
+              "Senior Enterprise Account Executive – US East & Central"
+            ],
+            "departmentName": [
+              "Sales"
+            ],
+            "departmentExternalName": [
+              "Sales"
+            ],
+            "compensationPhilosophyHTML": [],
+            "compensationTierSummary": [
+              "$150K – $200K • Offers Equity • Offers Commission"
+            ],
+            "tierTitle:0": [],
+            "tierSummary:0": [
+              "Base (OTE $300K–$400K, uncapped commission) $150K – $200K • Offers Equity • Offers Commission"
+            ]
+          },
+          "provenance": [
+            {
+              "fixture": "scraper/datafold/fixtures/complete-native-facts-20261120.json.gz",
+              "fixtureSHA256": "e8998a10a7a73235b9eb6396a0b97b0d6f084e97d4fe172915abd926259947ee",
+              "roleResponseSHA256": "fd1631611580af680a8fdf1c04c722289dd3bcd15bbbc8546bbe4b198f959e0e",
+              "feedResponseSHA256": "0564824989687bbc037991d6436dfc23041efbec9d03591325b3dc82320f99f7",
+              "captureTime": "2026-11-20T19:31:42.565Z",
+              "originalNativeRoleId": "40ff3cd0-aac1-4215-b308-cc22bc6f9e07",
+              "completeCriteriaCompared": true
+            },
+            {
+              "fixture": "scraper/datafold/fixtures/current-complete-20261206.json.gz",
+              "fixtureSHA256": "ebdbca51916c326334d7678ef19f63c71594b45e79633e52a19cb479bf5cf044",
+              "roleResponseSHA256": "d08330ead98284de92256d72d4660c895c8c6a8751be38b5cdd5e03fbdb37712",
+              "feedResponseSHA256": "0564824989687bbc037991d6436dfc23041efbec9d03591325b3dc82320f99f7",
+              "captureTime": "2026-12-06T11:28:45.406Z",
+              "originalNativeRoleId": "40ff3cd0-aac1-4215-b308-cc22bc6f9e07",
+              "completeCriteriaCompared": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "32bf7832-3c77-436a-96df-fe75bee2369f",
+      "url": "https://jobs.ashbyhq.com/datafold/32bf7832-3c77-436a-96df-fe75bee2369f",
+      "employer": "Datafold",
+      "contexts": [
+        {
+          "geography": {
+            "primaryCountry": null,
+            "countries": [],
+            "regions": [
+              "European Union"
+            ],
+            "primaryLocation": "Europe",
+            "secondaryLocations": [],
+            "explicitlyExcludesIndia": true
+          },
+          "clauses": {
+            "descriptionHTML": [
+              "About Datafold",
+              "Datafold takes enterprises from legacy data to AI in production.",
+              "We built DatafoldOS, our delivery platform for enterprise data and AI, where AI agents work alongside our forward-deployed engineers to migrate legacy data estates, make data AI-ready and build enterprise AI applications on Databricks, Snowflake and the major clouds.",
+              "Our programs run 2 to 6x faster than the customer's own plan, at a fixed price with a date in the contract, and every result is proven.",
+              "Customers include Evri, AstraZeneca, Ingersoll Rand and CHG Healthcare.",
+              "We're a small, all-remote, venture-backed team, and engineers here own whole projects from the first customer call to delivery.",
+              "About the role",
+              "We're hiring a Forward Deployed Engineer to own our most important customer engagements, from the first ambiguous conversation to the outcome the customer signed up for.",
+              "Customers come to us with a business outcome in mind.",
+              "You work out what has to be built, then build it with our AI platform and our engineers.",
+              "You bring the judgment of a seasoned consultant and the credibility of an engineer, and you're eager to use AI to do the work of a full consulting team.",
+              "You'll report to our Head of Delivery and work closely with our engineering team, our partners, and our account teams.",
+              "This role can grow into a leadership position over time.",
+              "What you'll do",
+              "Own 2 to 4 concurrent customer engagements end to end: discovery, scoping, plan, delivery, acceptance, and handoff",
+              "Turn ambiguous business goals into clear requirements, a realistic plan, and results the customer can put to use",
+              "Be the face of Datafold to customer and partner stakeholders: run steering meetings, manage executives, negotiate scope, and raise risk before it compounds",
+              "Take on our most complex engagements: skeptical stakeholders, shifting scope, and multiple partners at the table",
+              "Build with AI every day: drive the work with DatafoldOS and AI agents alongside our engineers, and own the quality of what we deliver",
+              "Find the next problem worth solving inside the accounts you serve, and help shape it into new work",
+              "Partner with our account teams on pre-sales: run demos, scope prospective projects, and help close the work you'll deliver",
+              "Help our consulting and systems integrator partners deliver their own projects on DatafoldOS: get their teams up to speed and support them through delivery",
+              "Shape the delivery playbook as the team grows: mentor other engineers, codify what works, and help make DatafoldOS better with what you see in the field",
+              "What you bring",
+              "6+ years in technical consulting, professional services, or a client-facing engineering role, including leading client engagements, not just working on them",
+              "A track record of delivering complex data, analytics, or AI projects for demanding clients",
+              "Comfort with ambiguity: you can take a vague goal from an executive and turn it into a plan a team can execute",
+              "Executive presence: comfortable with a nervous VP of Data or a CIO, and equally comfortable in a technical design review",
+              "Real technical and data engineering depth, with experience on a modern data platform such as Snowflake or Databricks.",
+              "You have the judgment to tell whether a design, a data model, or an AI agent's output is right, and to push back when it isn't",
+              "Practical, heavy use of AI: you use LLMs and coding agents every day, you want to use them more, and you know how to automate the work while keeping quality high",
+              "Ownership: you find the problem, surface it, and fix it without being told",
+              "Professional maturity: calm under pressure, direct with bad news, and trusted by customers to make the call",
+              "Nice to have",
+              "Hands-on migration experience off legacy stacks such as Informatica, SSIS, SQL Server, Teradata, Oracle, or Alteryx",
+              "Time inside a Databricks or Snowflake professional services org, or a partner SI that delivers with them",
+              "Background at a data or AI consultancy",
+              "Location & Compensation",
+              "Remote, based in Europe.",
+              "Some travel for kickoffs and key milestones",
+              "Base Salary range of €100,000 to €140,000 plus meaningful equity",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "descriptionPlain": [
+              "ABOUT DATAFOLD",
+              "Datafold takes enterprises from legacy data to AI in production.",
+              "We built DatafoldOS, our delivery platform for enterprise data and AI, where AI agents work alongside our forward-deployed engineers to migrate legacy data estates, make data AI-ready and build enterprise AI applications on Databricks, Snowflake and the major clouds.",
+              "Our programs run 2 to 6x faster than the customer's own plan, at a fixed price with a date in the contract, and every result is proven.",
+              "Customers include Evri, AstraZeneca, Ingersoll Rand and CHG Healthcare.",
+              "We're a small, all-remote, venture-backed team, and engineers here own whole projects from the first customer call to delivery.",
+              "ABOUT THE ROLE",
+              "We're hiring a Forward Deployed Engineer to own our most important customer engagements, from the first ambiguous conversation to the outcome the customer signed up for.",
+              "Customers come to us with a business outcome in mind.",
+              "You work out what has to be built, then build it with our AI platform and our engineers.",
+              "You bring the judgment of a seasoned consultant and the credibility of an engineer, and you're eager to use AI to do the work of a full consulting team.",
+              "You'll report to our Head of Delivery and work closely with our engineering team, our partners, and our account teams.",
+              "This role can grow into a leadership position over time.",
+              "WHAT YOU'LL DO",
+              "- Own 2 to 4 concurrent customer engagements end to end: discovery, scoping, plan, delivery, acceptance, and handoff",
+              "- Turn ambiguous business goals into clear requirements, a realistic plan, and results the customer can put to use",
+              "- Be the face of Datafold to customer and partner stakeholders: run steering meetings, manage executives, negotiate scope, and raise risk before it compounds",
+              "- Take on our most complex engagements: skeptical stakeholders, shifting scope, and multiple partners at the table",
+              "- Build with AI every day: drive the work with DatafoldOS and AI agents alongside our engineers, and own the quality of what we deliver",
+              "- Find the next problem worth solving inside the accounts you serve, and help shape it into new work",
+              "- Partner with our account teams on pre-sales: run demos, scope prospective projects, and help close the work you'll deliver",
+              "- Help our consulting and systems integrator partners deliver their own projects on DatafoldOS: get their teams up to speed and support them through delivery",
+              "- Shape the delivery playbook as the team grows: mentor other engineers, codify what works, and help make DatafoldOS better with what you see in the field",
+              "WHAT YOU BRING",
+              "- 6+ years in technical consulting, professional services, or a client-facing engineering role, including leading client engagements, not just working on them",
+              "- A track record of delivering complex data, analytics, or AI projects for demanding clients",
+              "- Comfort with ambiguity: you can take a vague goal from an executive and turn it into a plan a team can execute",
+              "- Executive presence: comfortable with a nervous VP of Data or a CIO, and equally comfortable in a technical design review",
+              "- Real technical and data engineering depth, with experience on a modern data platform such as Snowflake or Databricks.",
+              "You have the judgment to tell whether a design, a data model, or an AI agent's output is right, and to push back when it isn't",
+              "- Practical, heavy use of AI: you use LLMs and coding agents every day, you want to use them more, and you know how to automate the work while keeping quality high",
+              "- Ownership: you find the problem, surface it, and fix it without being told",
+              "- Professional maturity: calm under pressure, direct with bad news, and trusted by customers to make the call",
+              "NICE TO HAVE",
+              "- Hands-on migration experience off legacy stacks such as Informatica, SSIS, SQL Server, Teradata, Oracle, or Alteryx",
+              "- Time inside a Databricks or Snowflake professional services org, or a partner SI that delivers with them",
+              "- Background at a data or AI consultancy",
+              "LOCATION & COMPENSATION",
+              "- Remote, based in Europe.",
+              "- Some travel for kickoffs and key milestones",
+              "- Base Salary range of €100,000 to €140,000 plus meaningful equity",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "title": [
+              "Forward Deployed Engineer - Europe"
+            ],
+            "departmentName": [
+              "Engineering"
+            ],
+            "departmentExternalName": [
+              "Engineering"
+            ],
+            "compensationPhilosophyHTML": [
+              "The compensation range provided is based on the San Francisco, CA market.",
+              "Actual salary will be based on job level, experience and location.",
+              "Pay ranges outside San Francisco will be adjusted based on employee geographic location.",
+              "The total compensation package also includes benefits based on location and equity-based compensation."
+            ],
+            "compensationTierSummary": [
+              "€100K – €140K • Offers Equity"
+            ],
+            "tierTitle:0": [],
+            "tierSummary:0": [
+              "€100K – €140K • Offers Equity"
+            ]
+          },
+          "provenance": [
+            {
+              "fixture": "scraper/datafold/fixtures/current-complete-20261219.json.gz",
+              "fixtureSHA256": "9970c0d2ea12cd0aecaa51b786ef6b0699eb69c9e3a4c74286a4856125409bb6",
+              "roleResponseSHA256": "85dd9b44ea92509b60c36b6c3ec994ac52d09f92abad9592cbc1d4e7e29b6cf0",
+              "feedResponseSHA256": "36cb35e668168c0f44323fddc865adfc7e7077c56e311b620882d073624e3893",
+              "captureTime": "2026-12-19T02:27:45.287Z",
+              "originalNativeRoleId": "32bf7832-3c77-436a-96df-fe75bee2369f",
+              "completeCriteriaCompared": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8abdbcd8-8602-4154-96ad-6f525aa2e05e",
+      "url": "https://jobs.ashbyhq.com/datafold/8abdbcd8-8602-4154-96ad-6f525aa2e05e",
+      "employer": "Datafold",
+      "contexts": [
+        {
+          "geography": {
+            "primaryCountry": "United States",
+            "countries": [
+              "Canada",
+              "United States"
+            ],
+            "regions": [],
+            "primaryLocation": "USA",
+            "secondaryLocations": [
+              "Canada"
+            ],
+            "explicitlyExcludesIndia": true
+          },
+          "clauses": {
+            "descriptionHTML": [
+              "About Datafold",
+              "Datafold takes enterprises from legacy data to AI in production.",
+              "We built DatafoldOS, our delivery platform for enterprise data and AI, where AI agents work alongside our forward-deployed engineers to migrate legacy data estates, make data AI-ready and build enterprise AI applications on Databricks, Snowflake and the major clouds.",
+              "Our programs run 2 to 6x faster than the customer's own plan, at a fixed price with a date in the contract, and every result is proven.",
+              "Customers include Evri, AstraZeneca, Ingersoll Rand and CHG Healthcare.",
+              "We're a small, all-remote, venture-backed team, and engineers here own whole projects from the first customer call to delivery.",
+              "About the role",
+              "We're hiring a Forward Deployed Engineer to own our most important customer engagements, from the first ambiguous conversation to the outcome the customer signed up for.",
+              "Customers come to us with a business outcome in mind.",
+              "You work out what has to be built, then build it with our AI platform and our engineers.",
+              "You bring the judgment of a seasoned consultant and the credibility of an engineer, and you're eager to use AI to do the work of a full consulting team.",
+              "You'll report to our Head of Delivery and work closely with our engineering team, our partners, and our account teams.",
+              "This role can grow into a leadership position over time.",
+              "What you'll do",
+              "Own 2 to 4 concurrent customer engagements end to end: discovery, scoping, plan, delivery, acceptance, and handoff",
+              "Turn ambiguous business goals into clear requirements, a realistic plan, and results the customer can put to use",
+              "Be the face of Datafold to customer and partner stakeholders: run steering meetings, manage executives, negotiate scope, and raise risk before it compounds",
+              "Take on our most complex engagements: skeptical stakeholders, shifting scope, and multiple partners at the table",
+              "Build with AI every day: drive the work with DatafoldOS and AI agents alongside our engineers, and own the quality of what we deliver",
+              "Find the next problem worth solving inside the accounts you serve, and help shape it into new work",
+              "Partner with our account teams on pre-sales: run demos, scope prospective projects, and help close the work you'll deliver",
+              "Help our consulting and systems integrator partners deliver their own projects on DatafoldOS: get their teams up to speed and support them through delivery",
+              "Shape the delivery playbook as the team grows: mentor other engineers, codify what works, and help make DatafoldOS better with what you see in the field",
+              "What you bring",
+              "6+ years in technical consulting, professional services, or a client-facing engineering role, including leading client engagements, not just working on them",
+              "A track record of delivering complex data, analytics, or AI projects for demanding clients",
+              "Comfort with ambiguity: you can take a vague goal from an executive and turn it into a plan a team can execute",
+              "Executive presence: comfortable with a nervous VP of Data or a CIO, and equally comfortable in a technical design review",
+              "Real technical and data engineering depth, with experience on a modern data platform such as Snowflake or Databricks.",
+              "You have the judgment to tell whether a design, a data model, or an AI agent's output is right, and to push back when it isn't",
+              "Practical, heavy use of AI: you use LLMs and coding agents every day, you want to use them more, and you know how to automate the work while keeping quality high",
+              "Ownership: you find the problem, surface it, and fix it without being told",
+              "Professional maturity: calm under pressure, direct with bad news, and trusted by customers to make the call",
+              "Nice to have",
+              "Hands-on migration experience off legacy stacks such as Informatica, SSIS, SQL Server, Teradata, Oracle, or Alteryx",
+              "Time inside a Databricks or Snowflake professional services org, or a partner SI that delivers with them",
+              "Background at a data or AI consultancy",
+              "Location & Compensation",
+              "Remote, based in the US or Canada.",
+              "Some travel for kickoffs and key milestones",
+              "Base Salary range of $200,000 to $250,000 plus meaningful equity",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "descriptionPlain": [
+              "ABOUT DATAFOLD",
+              "Datafold takes enterprises from legacy data to AI in production.",
+              "We built DatafoldOS, our delivery platform for enterprise data and AI, where AI agents work alongside our forward-deployed engineers to migrate legacy data estates, make data AI-ready and build enterprise AI applications on Databricks, Snowflake and the major clouds.",
+              "Our programs run 2 to 6x faster than the customer's own plan, at a fixed price with a date in the contract, and every result is proven.",
+              "Customers include Evri, AstraZeneca, Ingersoll Rand and CHG Healthcare.",
+              "We're a small, all-remote, venture-backed team, and engineers here own whole projects from the first customer call to delivery.",
+              "ABOUT THE ROLE",
+              "We're hiring a Forward Deployed Engineer to own our most important customer engagements, from the first ambiguous conversation to the outcome the customer signed up for.",
+              "Customers come to us with a business outcome in mind.",
+              "You work out what has to be built, then build it with our AI platform and our engineers.",
+              "You bring the judgment of a seasoned consultant and the credibility of an engineer, and you're eager to use AI to do the work of a full consulting team.",
+              "You'll report to our Head of Delivery and work closely with our engineering team, our partners, and our account teams.",
+              "This role can grow into a leadership position over time.",
+              "WHAT YOU'LL DO",
+              "- Own 2 to 4 concurrent customer engagements end to end: discovery, scoping, plan, delivery, acceptance, and handoff",
+              "- Turn ambiguous business goals into clear requirements, a realistic plan, and results the customer can put to use",
+              "- Be the face of Datafold to customer and partner stakeholders: run steering meetings, manage executives, negotiate scope, and raise risk before it compounds",
+              "- Take on our most complex engagements: skeptical stakeholders, shifting scope, and multiple partners at the table",
+              "- Build with AI every day: drive the work with DatafoldOS and AI agents alongside our engineers, and own the quality of what we deliver",
+              "- Find the next problem worth solving inside the accounts you serve, and help shape it into new work",
+              "- Partner with our account teams on pre-sales: run demos, scope prospective projects, and help close the work you'll deliver",
+              "- Help our consulting and systems integrator partners deliver their own projects on DatafoldOS: get their teams up to speed and support them through delivery",
+              "- Shape the delivery playbook as the team grows: mentor other engineers, codify what works, and help make DatafoldOS better with what you see in the field",
+              "WHAT YOU BRING",
+              "- 6+ years in technical consulting, professional services, or a client-facing engineering role, including leading client engagements, not just working on them",
+              "- A track record of delivering complex data, analytics, or AI projects for demanding clients",
+              "- Comfort with ambiguity: you can take a vague goal from an executive and turn it into a plan a team can execute",
+              "- Executive presence: comfortable with a nervous VP of Data or a CIO, and equally comfortable in a technical design review",
+              "- Real technical and data engineering depth, with experience on a modern data platform such as Snowflake or Databricks.",
+              "You have the judgment to tell whether a design, a data model, or an AI agent's output is right, and to push back when it isn't",
+              "- Practical, heavy use of AI: you use LLMs and coding agents every day, you want to use them more, and you know how to automate the work while keeping quality high",
+              "- Ownership: you find the problem, surface it, and fix it without being told",
+              "- Professional maturity: calm under pressure, direct with bad news, and trusted by customers to make the call",
+              "NICE TO HAVE",
+              "- Hands-on migration experience off legacy stacks such as Informatica, SSIS, SQL Server, Teradata, Oracle, or Alteryx",
+              "- Time inside a Databricks or Snowflake professional services org, or a partner SI that delivers with them",
+              "- Background at a data or AI consultancy",
+              "LOCATION & COMPENSATION",
+              "- Remote, based in the US or Canada.",
+              "- Some travel for kickoffs and key milestones",
+              "- Base Salary range of $200,000 to $250,000 plus meaningful equity",
+              "Datafold is an equal opportunity employer and does not discriminate against any employee or applicant for employment based on race, color, religion, sex, national origin, age, disability, genetic information, sexual orientation, gender identity, marital status, military status, or any other protected characteristic.",
+              "We are committed to providing equal employment opportunities to all individuals.",
+              "We strive to create an inclusive and diverse work environment where all employees are valued and unique perspectives are respected and celebrated."
+            ],
+            "title": [
+              "Forward Deployed Engineer - US & Canada"
+            ],
+            "departmentName": [
+              "Engineering"
+            ],
+            "departmentExternalName": [
+              "Engineering"
+            ],
+            "compensationPhilosophyHTML": [
+              "The compensation range provided is based on the San Francisco, CA market.",
+              "Actual salary will be based on job level, experience and location.",
+              "Pay ranges outside San Francisco will be adjusted based on employee geographic location.",
+              "The total compensation package also includes benefits based on location and equity-based compensation."
+            ],
+            "compensationTierSummary": [
+              "$200K – $250K • Offers Equity"
+            ],
+            "tierTitle:0": [],
+            "tierSummary:0": [
+              "$200K – $250K • Offers Equity"
+            ]
+          },
+          "provenance": [
+            {
+              "fixture": "scraper/datafold/fixtures/current-complete-20261219.json.gz",
+              "fixtureSHA256": "9970c0d2ea12cd0aecaa51b786ef6b0699eb69c9e3a4c74286a4856125409bb6",
+              "roleResponseSHA256": "b0e897263be260bfe740949e551f6c5bdd78699233c2a6dd55cfc008b34a3ae9",
+              "feedResponseSHA256": "36cb35e668168c0f44323fddc865adfc7e7077c56e311b620882d073624e3893",
+              "captureTime": "2026-12-19T02:27:45.287Z",
+              "originalNativeRoleId": "8abdbcd8-8602-4154-96ad-6f525aa2e05e",
+              "completeCriteriaCompared": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

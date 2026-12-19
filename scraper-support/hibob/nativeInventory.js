@@ -56,7 +56,7 @@ const inspect = (html, config, reasons, board = false, references = new Set()) =
   if (board) {
     const active = doc.nodes(n => n.tag === 'script' && n.attrs.src && !Object.hasOwn(n.attrs, 'nomodule')
       && /^(?:|(?:text|application)\/(?:javascript|ecmascript)|module)$/i.test(n.attrs.type || '')).map(n => n.attrs.src)
-    if (!clients.every(url => active.includes(url))) reasons.add('public-client-contract-changed')
+    if (!(config.reviewedClientScripts || clients).every(url => active.includes(url))) reasons.add('public-client-contract-changed')
   }
   return doc
 }
@@ -69,11 +69,15 @@ const date = (value, reasons, label) => {
 }
 const rowFields = new Set(['id', 'title', 'departmentId', 'department', 'employmentTypeId', 'employmentType', 'siteId', 'site', 'country', 'language',
   ...sections, 'sectionLabels', 'publishedAt', 'workspaceTypeId', 'workspaceType', 'payTransparencyMinSalary', 'payTransparencyMaxSalary',
+  'hideLocationInformation', 'postingLocations',
   'payTransparencySalaryCurrency', 'payTransparencySalaryPayPeriod', 'payTransparencySalaryAdditionalInfo', 'requisitionId', 'validThrough', 'closingDate', 'companyName', 'isActive', 'status'])
 const readFeed = (payload, config, reasons, now) => {
   valid(payload && Array.isArray(payload.jobAdDetails) && payload.filterGroups && typeof payload.filterGroups === 'object', 'public job feed schema changed')
+  const metadataUnreviewed = config.reviewedJobOpeningMetadataSHA256
+    ? !Array.isArray(payload.jobOpeningMetadata) || digest(stable(payload.jobOpeningMetadata)) !== config.reviewedJobOpeningMetadataSHA256
+    : payload.jobOpeningMetadata != null && (!Array.isArray(payload.jobOpeningMetadata) || payload.jobOpeningMetadata.length)
   if (Object.keys(payload).some(k => !['jobAdDetails', 'filterGroups', 'jobOpeningMetadata'].includes(k))
-    || payload.jobOpeningMetadata != null && (!Array.isArray(payload.jobOpeningMetadata) || payload.jobOpeningMetadata.length)) reasons.add('unverified-public-feed-scope-or-pagination')
+    || metadataUnreviewed) reasons.add('unverified-public-feed-scope-or-pagination')
   valid(payload.jobAdDetails.length <= 2000, 'public inventory budget exceeded')
   const fields = [['departments', 'departmentId', 'department'], ['sites', 'siteId', 'site'], ['jobTypes', 'employmentTypeId', 'employmentType'], ['workspaceTypes', 'workspaceTypeId', 'workspaceType']]
   const groups = new Map(fields.map(([group]) => {
@@ -82,7 +86,18 @@ const readFeed = (payload, config, reasons, now) => {
     for (const item of payload.filterGroups[group]) { valid(item && item.serverId != null && clean(item.value) && !map.has(String(item.serverId)), 'public filter identity ambiguous'); map.set(String(item.serverId), clean(item.value)) }
     return [group, map]
   }))
-  if (Object.keys(payload.filterGroups).some(k => !groups.has(k))) reasons.add('additional-public-filter-scope')
+  const postingFilters = { cities: 'city', regions: 'region', countries: 'country' }
+  for (const key of Object.keys(payload.filterGroups).filter(key => !groups.has(key))) {
+    const field = postingFilters[key], options = payload.filterGroups[key]
+    // Current native location filter options describe the complete returned
+    // posting locations, rather than a continuation/paging instruction.
+    const expected = field ? [...new Set(payload.jobAdDetails.flatMap(row => Array.isArray(row?.postingLocations)
+      ? row.postingLocations.map(location => location?.[field]).filter(value => typeof value === 'string' && value.trim()) : []))].sort() : []
+    if (!field || !Array.isArray(options) || options.length !== expected.length
+      || options.some(option => !option || Object.keys(option).some(name => !['serverId', 'value'].includes(name))
+        || option.serverId !== option.value || typeof option.value !== 'string')
+      || stable(options.map(option => option.value).sort()) !== stable(expected)) reasons.add('additional-or-inconsistent-public-filter-scope')
+  }
   const rows = new Map()
   for (const raw of payload.jobAdDetails) {
     valid(raw && typeof raw.id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(raw.id) && clean(raw.title), 'public posting identity missing')
@@ -94,6 +109,26 @@ const readFeed = (payload, config, reasons, now) => {
     const code = country(raw.country), siteCountry = country(raw.site)
     if (!code) problems.add('unresolved-native-country')
     if (siteCountry && siteCountry !== code) problems.add('native-site-country-conflict')
+    if (raw.hideLocationInformation != null && raw.hideLocationInformation !== false) problems.add('hidden-or-invalid-native-location')
+    if (raw.postingLocations != null) {
+      // The current client can publish independent posting locations. Reconcile
+      // the one exact assigned site we understand; additional alternatives must
+      // never disappear into a foreign-only/zero-India inventory claim.
+      const locations = raw.postingLocations
+      const allowed = new Set(['sourceType', 'locationId', 'name', 'country', 'region', 'city', 'displayFormat', 'displayValue', 'showCity', 'showRegion'])
+      if (!Array.isArray(locations) || locations.length !== 1) problems.add('unreconciled-native-posting-locations')
+      else {
+        const location = locations[0]
+        if (!location || typeof location !== 'object' || Array.isArray(location)
+          || Object.keys(location).some(key => !allowed.has(key))
+          || location.sourceType !== 'site' || !Number.isSafeInteger(location.locationId) || location.locationId <= 0
+          || String(location.locationId) !== String(raw.siteId) || clean(location.name) !== clean(raw.site)
+          || !code || country(location.country) !== code || location.displayFormat !== 'name'
+          || clean(location.displayValue) !== clean(raw.site)
+          || ['city', 'region'].some(key => location[key] != null && typeof location[key] !== 'string')
+          || ['showCity', 'showRegion'].some(key => typeof location[key] !== 'boolean')) problems.add('unreconciled-native-posting-locations')
+      }
+    }
     const nativeSections = Object.fromEntries(sections.map(k => [k, body(raw[k])]))
     if (!nativeSections.description || sections.some(k => raw[k] != null && clean(raw[k]) && !nativeSections[k])) problems.add('native-full-description-incomplete')
     const posted = date(raw.publishedAt, problems, 'publication-date'), deadline = date(raw.validThrough ?? raw.closingDate, problems, 'deadline')
@@ -127,6 +162,12 @@ const defaultFetchPage = async (url, init) => {
 }
 export const createHiBobNativeInventory = (config, defaults = {}) => {
   valid(new URL(config.board).hostname === config.source + '.careers.hibob.com' && new URL(config.board).pathname === '/' && !new URL(config.board).search, 'bound public tenant changed')
+  if (config.reviewedClientScripts !== undefined) {
+    const reviewed = config.reviewedClientScripts
+    valid(Array.isArray(reviewed) && reviewed.length === 3 && new Set(reviewed).size === 3
+      && ['runtime', 'polyfills', 'main'].every(kind => reviewed.some(value => typeof value === 'string'
+        && new RegExp('^https://front\\.hibob\\.com/master-[a-f0-9]{40}/careers/' + kind + '\\.[a-f0-9]{16}\\.js$').test(value))), 'invalid reviewed public client scripts')
+  }
   return { async run(options = {}) {
     const settings = { ...defaults, ...options }, signal = settings.signal, load = settings.fetchPage || defaultFetchPage, maxJobs = settings.maxJobs ?? 0
     valid(!settings.fetchText && !settings.fetchJson, 'current public transport requires fetchPage with response identity')

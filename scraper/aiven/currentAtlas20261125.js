@@ -10,6 +10,8 @@ import {disposeResponseBody,disposeResponseReader} from '../../scraper-support/s
 const LISTING='https://aiven.io/careers/job',CLIENT='https://careers.aiven.io/assets/index-BPQcEDLt.js'
 const CLIENT_SHA='57b1c88f4e1d86503a382817b99bab9749932e616fe6ec004554e00665072b67'
 const FRAME_SHA='9db55948cecc2a73ec9c99cddcf625016d0a5263829a5515b3063cd281cc4911'
+const CLIENT_COHORTS=new Map([[CLIENT,{sha256:CLIENT_SHA,bytes:429152,frameSHA256:FRAME_SHA}],
+ ['https://careers.aiven.io/assets/index-Cz9m_xCC.js',{sha256:'ef7d0a27d54fd3a856fc7d5e7205c167902a32b74339a9830108bc85fc807efd',bytes:428960,frameSHA256:'9bd9cb6abc3c2fbbef133faa51a2b8661a9a5917419a8fa4216e8ca3308d2461'}]])
 const sha=value=>createHash('sha256').update(value).digest('hex'),norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 const check=(ok,reason)=>{if(!ok)throw Object.assign(Error('Aiven current Atlas contract: '+reason),{failureKind:'parser_or_contract_error',abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false})}
 const one=(values,name)=>{check(values.length===1,'unique '+name);return values[0]}
@@ -70,7 +72,8 @@ export function readCurrentAtlasPage(url,html,row){
    &&(!Object.hasOwn(question,'description')||typeof question.description==='string'&&question.description.length>0&&question.description.length<=500),'complete native question/requirement values')
  }
  const programs=doc.nodes(node=>node.tag==='script'&&node.attrs.src)
- check(programs.length===1&&programs[0].attrs.type==='module'&&new URL(programs[0].attrs.src,url).href===CLIENT,'exact declared Atlas module')
+ const clientURL=programs.length===1?new URL(programs[0].attrs.src,url).href:null
+ check(programs.length===1&&programs[0].attrs.type==='module'&&CLIENT_COHORTS.has(clientURL),'exact declared Atlas module')
  const semantic=doc.nodes(node=>node.tag==='script'&&node.attrs.type==='application/ld+json').map(node=>({node,value:JSON.parse(node.raw)}))
  const organization=one(semantic.filter(item=>item.value['@type']==='Organization'),'native employer organization').value
  keys(organization,['@context','@type','name','legalName','url','description','contactPoint','address'],'native employer organization')
@@ -90,11 +93,13 @@ export function readCurrentAtlasPage(url,html,row){
   &&equal(posting.hiringOrganization,{'@type':'Organization',name:'Aiven',sameAs:'https://aiven.io'})
   &&posting.jobLocation['@type']==='Place'&&posting.datePosted===job.postedAt&&posting.directApply===true
   &&job.employmentType==='Permanent'&&posting.employmentType==='FULL_TIME','whole native posting identity/employer/publication/employment binding')
- // This migration's JSON-LD puts the country label in addressLocality and omits
- // addressCountry. It supplies no city proof. Country comes from the actual
- // typed native workplace and the independent employer listing label above.
- keys(posting.jobLocation?.address,['@type','addressLocality'],'current incomplete JSON-LD address')
- check(posting.jobLocation.address['@type']==='PostalAddress'&&posting.jobLocation.address.addressLocality===job.location,'matching native workplace label')
+ // The original cohort put its country label in addressLocality. The current
+ // reviewed cohort publishes the explicit IN country instead. Each remains
+ // tied to its own exact client and independently verified native workplace.
+ const countryField=clientURL===CLIENT?'addressLocality':'addressCountry'
+ keys(posting.jobLocation?.address,['@type',countryField],'current native JSON-LD address')
+ check(posting.jobLocation.address['@type']==='PostalAddress'
+  &&posting.jobLocation.address[countryField]===(clientURL===CLIENT?job.location:'IN'),'matching native workplace label')
  check(typeof posting.description==='string'&&posting.description.length<=150000,'complete rendered native criteria')
  const criteria=readNativeDocument(posting.description),criteriaRoot=one(criteria.nodes(node=>node.tag==='root'),'criteria root')
  check(passiveCriteria(criteriaRoot),'unqualified native rich criteria')
@@ -125,7 +130,7 @@ export function readCurrentAtlasPage(url,html,row){
  }
  let frame=html,prior=html.length
  for(const mask of masks.sort((a,b)=>b.start-a.start)){check(mask.end<=prior&&mask.start<mask.end,'disjoint native data/rendering masks');frame=frame.slice(0,mask.start)+'<'+mask.name+'>'+frame.slice(mask.end);prior=mask.start}
- return{job,posting,organization,frameSHA256:sha(frame),fullNativeHTML:html}
+ return{job,posting,organization,clientURL,frameSHA256:sha(frame),fullNativeHTML:html}
 }
 
 // Race every admitted asynchronous wait against its owning signal. The promise
@@ -145,7 +150,7 @@ export async function runCurrentAivenAtlas({fetchImpl=globalThis.fetch,signal,no
  check(Number.isSafeInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=180000&&Number.isSafeInteger(requestTimeoutMs)&&requestTimeoutMs>0&&requestTimeoutMs<=25000,'bounded native source/request deadlines')
  const owner=new AbortController(),sourceStarted=performance.now(),sourceExpired=()=>owner.abort(new DOMException('Aiven current source deadline exceeded','TimeoutError'))
  const timer=setTimeout(sourceExpired,timeoutMs)
- const sourceSignal=signal?AbortSignal.any([signal,owner.signal]):owner.signal,allowed=new Set([LISTING,CLIENT]),receipts=[],last=new Map();let total=0
+ const sourceSignal=signal?AbortSignal.any([signal,owner.signal]):owner.signal,allowed=new Set([LISTING,...CLIENT_COHORTS.keys()]),receipts=[],last=new Map();let total=0
  const sourceCheckpoint=()=>{signal?.throwIfAborted();if(performance.now()-sourceStarted>=timeoutMs&&!owner.signal.aborted)sourceExpired();sourceSignal.throwIfAborted()}
  const read=async(url,kind='html')=>{
   sourceCheckpoint();check(allowed.has(url)&&receipts.length<64,'bounded declared native request')
@@ -185,19 +190,20 @@ export async function runCurrentAivenAtlas({fetchImpl=globalThis.fetch,signal,no
    const listing=listingModel(await read(LISTING)),details=[]
    for(const row of listing.rows.filter(row=>row.location==='India')){
     allowed.add(row.url);const page=readCurrentAtlasPage(row.url,await read(row.url),row)
-    check(page.frameSHA256===FRAME_SHA,'whole native HTML frame changed')
-    const client=await read(CLIENT,'js');check(Buffer.byteLength(client)===429152&&sha(client)===CLIENT_SHA,'whole native client program changed')
+    const cohort=CLIENT_COHORTS.get(page.clientURL)
+    check(page.frameSHA256===cohort.frameSHA256,'whole native HTML frame changed')
+    const client=await read(page.clientURL,'js');check(Buffer.byteLength(client)===cohort.bytes&&sha(client)===cohort.sha256,'whole native client program changed')
     check(Date.parse(page.job.postedAt)<=new Date(now()).getTime(),'future native publication')
     details.push({row,...page})
    }
    return{listing,details}
   }
   const opening=await round(),closing=await round();check(equal(opening,closing),'complete closing listing/criteria/application models changed')
-  const all=opening.details.map(({row,job,posting,organization})=>({source:'aiven',company:'Aiven',title:job.title,jobId:String(job.publicId),requisitionId:String(job.publicId),
+  const all=opening.details.map(({row,job,posting,organization,clientURL})=>({source:'aiven',company:'Aiven',title:job.title,jobId:String(job.publicId),requisitionId:String(job.publicId),
    sourceUrl:row.url,link:row.url,applyUrl:row.url,location:job.location,city:null,state:null,country:'India',department:job.team,employmentType:job.employmentType,
    postingDate:job.postedAt,closingDate:null,jobDescription:posting.description,sourceDescription:job.description,sourceDescriptionFormat:job.format,
    sourceNativeModel:job,sourceNativeRenderedDescription:posting.description,sourceNativeApplicationQuestions:job.questions,sourceNativeEmployer:organization,
-   sourceNativeApplicationPolicy:{requiredIdentityFields:['firstName','lastName','email'],externalCandidatesOnly:true,dataNoticeConfirmationRequired:true,maximumFiles:2,maximumFileBytes:10485760,acceptedFileTypes:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],verifiedClientSHA256:CLIENT_SHA},
+   sourceNativeApplicationPolicy:{requiredIdentityFields:['firstName','lastName','email'],externalCandidatesOnly:true,dataNoticeConfirmationRequired:true,maximumFiles:2,maximumFileBytes:10485760,acceptedFileTypes:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],verifiedClientSHA256:CLIENT_COHORTS.get(clientURL).sha256},
    sourceDetailComplete:true,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,publicEligibility:null,applicationValidationQualified:false,applicationVisited:false,scrapedAt:now()}))
   const jobs=Number.isSafeInteger(maxJobs)&&maxJobs>0?all.slice(0,maxJobs):all
   attachInventoryEvidence(jobs,{status:'coverage-gap',surface:LISTING,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,reportedTotal:null,indiaFacetCount:null,pagesFetched:receipts.length,verifiedAt:now(),reason:'native-Atlas-explicit-India-full-models-retained;company-browser-and-application-scope-unverified'})

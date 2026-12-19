@@ -8,7 +8,7 @@ export const sha=s=>createHash('sha256').update(s).digest('hex'),tree=n=>typeof 
 export const check=(ok,why)=>{if(!ok)throw Object.assign(Error('Contlo current native contract: '+why),{failureKind:'parser_or_contract_error',abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false})}
 const one=(rows,name)=>{check(rows.length===1,'unique '+name);return rows[0]}
 export const schemaShape=value=>Array.isArray(value)?value.map(schemaShape):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,schemaShape(v)])):value===null?'null':typeof value
-function flightLiteral(source){
+export function flightLiteral(source){
  const ast=parse(source,{ecmaVersion:'latest'});if(ast.body.length!==1)return false;const call=ast.body[0]?.expression,arg=call?.arguments?.[0],callee=call?.callee
  return call?.type==='CallExpression'&&call.arguments.length===1&&callee?.type==='MemberExpression'&&!callee.computed&&callee.property.name==='push'&&callee.object?.type==='MemberExpression'&&!callee.object.computed&&callee.object.object?.name==='self'&&callee.object.property?.name==='__next_f'&&arg?.type==='ArrayExpression'&&arg.elements.length===2&&arg.elements[0]?.type==='Literal'&&arg.elements[0].value===1&&arg.elements[1]?.type==='Literal'&&typeof arg.elements[1].value==='string'
 }

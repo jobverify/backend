@@ -105,18 +105,49 @@ export function inspectCurrentHexRole(html,row,{observedAt=new Date().toISOStrin
  return{url:row.url,title:row.title,country:countries.length===1?countries[0]:null,countries,workplaces,nativeJobPosting:structuredClone(model),originalCriteriaHTML:model.description,description,nativeDates:{posted:[...dates.posted,...descriptionDates.posted,...bodyDates.posted],expiry:[...dates.expiry,...descriptionDates.expiry,...bodyDates.expiry]},nativeApplicationSelector:selector?{originalAttributes:structuredClone(selector.attrs),nativeSelectorID:selector.attrs['data-jid'],publicApplicationURL:null,activationVerified:false}:null,applicationsSubmitted:false,companyScopeComplete:false,legalEmployer:null}
 }
 function qualifyCards(inventory,proofs,at){for(const card of inventory.cards){const proof=one(proofs.filter(p=>p.url===card.url),'same-role native card proof');for(const node of[card.node,...card.paragraphs])carrier(inventory.p,node,at,proof.countries,[card.url])}}
+export function qualifyHexNativeRoleFields(record,ownRole,at,allowed){
+ checkRecord(record,at,ownRole.countries,allowed)
+}
+export function qualifyHexNativeFeedCriteria(record,ownRole,at){
+ const allowed=[ownRole.url,record.jobUrl,record.applyUrl],countries=ownRole.countries
+ checkRecord(record,at,countries,allowed,{skipPlaces:true})
+ need(typeof record.descriptionHtml==='string'&&typeof record.descriptionPlain==='string','native complete criteria fields unavailable')
+ const nativeDescription=extractActiveDescription(record.descriptionHtml)
+ need(nativeDescription?.length>=100&&nativeDescription.includes(ownRole.description),'native complete criteria do not retain the advertised role criteria')
+ const fragment=page(record.descriptionHtml,ownRole.url,{canonical:false,requireTitle:false})
+ criteria(fragment,at,countries,allowed)
+ constraints([],record.descriptionPlain.split(/\r?\n/).map(norm).filter(Boolean),context(at,countries))
+ return nativeDescription
+}
 const indexSummary=i=>({total:i.total,rows:i.cards.map(({url,title,location,originalAttributes})=>({url,title,location,originalAttributes})),originalCountAttributes:i.originalCountAttributes})
 export async function runCurrentHex(options={}){
  options.signal?.throwIfAborted();need(!options.fetchText&&!options.fetchPage&&!options.fetchJson,'original native Responses required');for(const field of['maxJobs','maxPages'])if(options[field]!=null)need(Number.isSafeInteger(options[field])&&options[field]>=0,'supported finite caller cap malformed')
- const at=pure(()=>new Date((typeof options.now==='function'?options.now():options.now)??new Date()).toISOString()),io=currentReader([CAREERS],['https://hex.tech'],options),observations=[];let complete=false,opening,closing
+ const at=pure(()=>new Date((typeof options.now==='function'?options.now():options.now)??new Date()).toISOString()),io=currentReader([CAREERS],['https://hex.tech'],options),observations=[],nativeRoleRequestAliases=[];let complete=false,opening,closing
+ async function readRole(row){
+  io.allow(row.url)
+  try{return await io.read(row.url)}catch(error){
+   io.check()
+   const receipt=io.receipts.at(-1),literal=row.url.replace(/%26/gi,'&')
+   // This publisher advertises an encoded ampersand while serving its literal
+   // spelling. Only an acquired, complete 404 can authorize this exact alias.
+   // The caller still qualifies the entire response against the advertised role.
+   if(error?.status!==404||receipt?.requestedUrl!==row.url||receipt.url!==row.url
+    ||receipt.status!==404||receipt.bodyComplete!==true||io.denied.has(new URL(row.url).origin)
+    ||literal===row.url||!isHexRoleURL(literal)||!sameRoleURL(literal,row.url))throw error
+   io.allow(literal)
+   const body=await io.read(literal)
+   nativeRoleRequestAliases.push({advertisedUrl:row.url,requestedUrl:literal,reason:'advertised-encoded-ampersand-returned-404'})
+   return body
+  }
+ }
  try{
   if(options.maxJobs!==0&&options.maxPages!==0){
    const openingBody=await io.read(CAREERS);opening=pure(()=>readCurrentHexInventory(openingBody.text,{observedAt:at}))
-   if(opening.total*2+2>220)throw Object.assign(Error('Hex configured listing exceeds finite complete paired-read budget'),{nativeUnavailable:true,abortRetries:true})
+   if(2+opening.cards.reduce((count,row)=>count+2*(/%26/i.test(row.url)?2:1),0)>220)throw Object.assign(Error('Hex configured listing exceeds finite complete paired-read budget'),{nativeUnavailable:true,abortRetries:true})
    const openingRoles=[],closingRoles=[]
-   for(const row of opening.cards){io.allow(row.url);const body=await io.read(row.url);openingRoles.push(pure(()=>inspectCurrentHexRole(body.text,row,{observedAt:at})))}
+   for(const row of opening.cards){const body=await readRole(row);openingRoles.push(pure(()=>inspectCurrentHexRole(body.text,row,{observedAt:at})))}
    pure(()=>qualifyCards(opening,openingRoles,at));observations.push({phase:'opening',inventory:indexSummary(opening),roles:openingRoles})
-   for(const row of opening.cards){const body=await io.read(row.url);closingRoles.push(pure(()=>inspectCurrentHexRole(body.text,row,{observedAt:at})))}
+   for(const row of opening.cards){const body=await readRole(row);closingRoles.push(pure(()=>inspectCurrentHexRole(body.text,row,{observedAt:at})))}
    const closingBody=await io.read(CAREERS);closing=pure(()=>readCurrentHexInventory(closingBody.text,{observedAt:at}));pure(()=>qualifyCards(closing,closingRoles,at))
    const membership=i=>i.cards.map(({url,title,location})=>({url,title,location})).sort((a,b)=>a.url.localeCompare(b.url))
    need(same(membership(opening),membership(closing)),'native complete closing advertised membership changed')
@@ -127,7 +158,7 @@ export async function runCurrentHex(options={}){
   return await finish()
  }catch(error){io.check();if(nativeUnavailable(error)||error?.nativeContradiction)throw error;return pure(()=>{throw error})}finally{io.close()}
  async function finish(){
-  const jobs=[],audit={source:SOURCE,observedAt:at,observations,originalResponses:structuredClone(io.receipts),configuredOwnListingComplete:complete,configuredOwnCurrentIndiaJobs:complete?0:null,companyIndiaTotal:null,companyGlobalTotal:null,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,legalEmployer:null,rendererOrUIActivationVerified:false,backendApplicationActivationVerified:false,applicationsSubmitted:false,nativeProgramsExecuted:false}
+  const jobs=[],audit={source:SOURCE,observedAt:at,observations,originalResponses:structuredClone(io.receipts),nativeRoleRequestAliases,configuredOwnListingComplete:complete,configuredOwnCurrentIndiaJobs:complete?0:null,companyIndiaTotal:null,companyGlobalTotal:null,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,legalEmployer:null,rendererOrUIActivationVerified:false,backendApplicationActivationVerified:false,applicationsSubmitted:false,nativeProgramsExecuted:false}
   attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:opening?.total??null,observedVacancyCount:opening?.total??null,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null});Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true});if(options.onAudit)await io.callback(options.onAudit,structuredClone(audit));io.check()
   return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:CAREERS,firstParty:complete,listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:io.receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:at,reason:complete?'paired-current-own-advertised-native-count-all-same-role-JobPostings-and-all-explicit-foreign-workplaces;configured-own-listing-India-projection-only;company-totals-application-activation-and-cleanup-held':'caller-zero-cap-without-native-inventory-proof'})
  }

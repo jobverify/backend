@@ -1,0 +1,773 @@
+{
+  "reviewedAt": "2026-12-19",
+  "provenance": "Genuine19December corporate document, all26 literally declared JS/CSS and unchanged Keka renderer,17 complete native records/details. Static complete observed-programme review records unacquired lazy imports and server actions; browser/dependency execution and company completeness stay explicitly unqualified. See reports/scraper-fixes-20261218/signzy/independent-static-results.json and accompanying runtime/CSS/Flight reviews.",
+  "corporateBodySHA256": "e59268b5dbd68c4dcb22c780c2a21e90cce922ad9904c4669d88e215cdb7c7ed",
+  "routeUrl": "https://www.signzy.com/_next/static/chunks/app/(frontend)/careers/page-d37bbc266e60b40a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+  "routeSha256": "babd3172f9617b5b782d49cdc95112102b2f2fcf8a4d9daa1825fb3829ed2fe7",
+  "bridgeUrl": "https://www.signzy.com/_next/static/chunks/2630-e086bcee3b2bfc1f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+  "bridgeSha256": "5f5ffc3e7c20c7299afa185d01dfc82a520a25377ee8ca6401583e299f2b2858",
+  "assets": [
+    "https://www.signzy.com/_next/static/css/7e3d94ead5cd7a7b.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/css/5c9033ab8b96474a.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/css/0c4f482e0d20779c.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/css/19f22c54d6830e8e.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/css/e24762243858d21f.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/66292bb8-2c4cf67ededb555e.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/4672-24f6eb2465c6f2fc.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/main-app-be65d4d64ed05d97.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/1775-691ddce92a253809.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/2349-d586ae0e704a2b3f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/2630-e086bcee3b2bfc1f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/7957-e4997596aa5be8fc.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/5254-7c386ba737c880eb.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/careers/page-d37bbc266e60b40a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/435-94bca03f1a8c801b.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/1115-7873161e86e169ee.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/1455-aa6ee14fbdca0af0.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/layout-ce121a577411a46a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/0b0944fb-90a0605b0ec9578f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/4644-71b85976b0707cb8.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/719-ec477b5c4e10cec5.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/page-832c0d0859dea45c.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/app/layout-0e5a59c4e9861c0a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/(blog-listing)/layout-7d431347c339bf9d.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/polyfills-42372ed130431b0a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://www.signzy.com/_next/static/chunks/webpack-43b38358979ffb68.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+    "https://signzy.keka.com/careers/api/embedjobs/js/54e30b3d-e138-4862-8055-8b2ce8c31009"
+  ],
+  "baselines": {
+    "https://www.signzy.com/careers": {
+      "activeTextSha256": "82695aa065bb0f7447d1144087f165fd96f662225f2097def2182f44a02f65e3",
+      "activeElementAttributesSha256": "a499b2be57c68f5998d518f68263ec8a155a7ab06dd7b4291e82ebe09034522f",
+      "links": [
+        "https://docs.signzy.com/",
+        "https://www.g2.com/products/signzy-signzy/reviews",
+        "https://www.linkedin.com/company/teamsignzy/",
+        "https://www.signzy.com/",
+        "https://www.signzy.com/about-us",
+        "https://www.signzy.com/ae/api-marketplace/uae-business-verification",
+        "https://www.signzy.com/ae/api-marketplace/uae-identity-verification",
+        "https://www.signzy.com/ae/api-marketplace/uae-trade-license",
+        "https://www.signzy.com/agentic-ckyc-platform",
+        "https://www.signzy.com/background-check/criminal-screening",
+        "https://www.signzy.com/background-check/email-verification",
+        "https://www.signzy.com/background-check/phone-verification",
+        "https://www.signzy.com/blogs",
+        "https://www.signzy.com/brazil-cnpj-fetch",
+        "https://www.signzy.com/business-verification/database-check",
+        "https://www.signzy.com/business-verification/document-ocr",
+        "https://www.signzy.com/business-verification/ubo-check",
+        "https://www.signzy.com/canada-business-verification",
+        "https://www.signzy.com/canada-gst-hst-verification",
+        "https://www.signzy.com/carrers",
+        "https://www.signzy.com/comparison/jumio-vs-signzy",
+        "https://www.signzy.com/comparison/middesk-vs-signzy",
+        "https://www.signzy.com/comparison/onfido-vs-signzy",
+        "https://www.signzy.com/comparison/others-vs-signzy",
+        "https://www.signzy.com/comparison/persona-vs-signzy",
+        "https://www.signzy.com/comparison/plaid-vs-signzy",
+        "https://www.signzy.com/comparison/socure-vs-signzy",
+        "https://www.signzy.com/comparison/sumsub-vs-signzy",
+        "https://www.signzy.com/comparison/trulioo-vs-signzy",
+        "https://www.signzy.com/comparison/veriff-vs-signzy",
+        "https://www.signzy.com/contact-us",
+        "https://www.signzy.com/credit-monitoring/bank-statement-analysis",
+        "https://www.signzy.com/credit-monitoring/risk-assessment",
+        "https://www.signzy.com/customer-stories",
+        "https://www.signzy.com/drivers-license-verification-api",
+        "https://www.signzy.com/ein-verification-api",
+        "https://www.signzy.com/events",
+        "https://www.signzy.com/face-trust-ai",
+        "https://www.signzy.com/fintech-apis/video-kyc",
+        "https://www.signzy.com/fraud-prevention/aml",
+        "https://www.signzy.com/fraud-prevention/aml-screening",
+        "https://www.signzy.com/fraud-prevention/bank-account-verification",
+        "https://www.signzy.com/fraud-prevention/data-breach",
+        "https://www.signzy.com/fraud-prevention/deepfake-fraud",
+        "https://www.signzy.com/general-glossary",
+        "https://www.signzy.com/grievance-redressal-policy",
+        "https://www.signzy.com/iban-check-api",
+        "https://www.signzy.com/identity-verification/biometric-check",
+        "https://www.signzy.com/identity-verification/database-check",
+        "https://www.signzy.com/identity-verification/document-ocr",
+        "https://www.signzy.com/india-api-marketplace",
+        "https://www.signzy.com/industries/banking",
+        "https://www.signzy.com/industries/credit-union",
+        "https://www.signzy.com/industries/financial-services",
+        "https://www.signzy.com/industries/gaming",
+        "https://www.signzy.com/industries/remittance",
+        "https://www.signzy.com/kenya-kyc-verification",
+        "https://www.signzy.com/kyb-secretary-of-state",
+        "https://www.signzy.com/media-releases",
+        "https://www.signzy.com/mena-api-marketplace",
+        "https://www.signzy.com/mexico-curp-verification",
+        "https://www.signzy.com/mexico-rfc-check",
+        "https://www.signzy.com/our-innovations/contract-360",
+        "https://www.signzy.com/our-innovations/mule-shield",
+        "https://www.signzy.com/our-innovations/no-code-platform",
+        "https://www.signzy.com/our-innovations/one-touch-kyb",
+        "https://www.signzy.com/our-innovations/one-touch-kyc",
+        "https://www.signzy.com/our-innovations/transaction-monitoring",
+        "https://www.signzy.com/partners",
+        "https://www.signzy.com/privacy-policy",
+        "https://www.signzy.com/regulation-glossary",
+        "https://www.signzy.com/responsible-disclosure",
+        "https://www.signzy.com/sitemap",
+        "https://www.signzy.com/ssn-check-api",
+        "https://www.signzy.com/terms-of-service",
+        "https://www.signzy.com/tin-verification-api",
+        "https://www.signzy.com/us-api-marketplace",
+        "https://www.signzy.com/use-cases/age-verification",
+        "https://www.signzy.com/use-cases/global-expansion",
+        "https://www.signzy.com/use-cases/governance-risk-compliance",
+        "https://www.signzy.com/use-cases/identity-verification",
+        "https://www.signzy.com/use-cases/know-your-business",
+        "https://www.signzy.com/use-cases/kyc-aml-screening",
+        "https://www.signzy.com/watch",
+        "https://www.signzy.com/white-papers",
+        "https://x.com/TeamSignzy",
+        "mailto:connect@signzy.com"
+      ],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "inline:javascript:43ef2d3ec8d5b620ec8c5fc2bfc14c3a9836620f75a0a14a0c025ab753cf6f68",
+        "inline:javascript:5d70c64c49c7ad0a3e01b1ac2e1f3e8f496a24bf77b9727dfa51a66bec78c784",
+        "inline:javascript:64ce2cdf5d5930f561499b27ca2532c5d879b555b6d7337e39f37f5c8c3ee2ac",
+        "inline:javascript:694201d5cc8799e048b1856b2743315e6309f71bcf780b169d9ba19cc7a2b41b",
+        "inline:javascript:8fdc189499464465ee82088b7c9c2fc877b079c40a725927df02741be7ac42e8",
+        "inline:javascript:a52b0aa24ad03bc3a46b9b7cc82739f0b87b42fc04dd8ba9586b97d3fd8aa08c",
+        "inline:javascript:c106ceae74ce050828a743d6b1590e911e1132c425ec10629e245cc9bfd8ba4a",
+        "inline:javascript:d0d20f1b0b9d5d50803fdde21e429d98ae388e2da031938674644ddb866615eb",
+        "inline:javascript:da4681bfa969c674797295cc9dbf4f774515b7de0614b595db75d4065a4ffa3e",
+        "src:https://www.signzy.com/_next/static/chunks/0b0944fb-90a0605b0ec9578f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/1115-7873161e86e169ee.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/1455-aa6ee14fbdca0af0.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/1775-691ddce92a253809.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/2349-d586ae0e704a2b3f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/2630-e086bcee3b2bfc1f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/435-94bca03f1a8c801b.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/4644-71b85976b0707cb8.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/4672-24f6eb2465c6f2fc.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/5254-7c386ba737c880eb.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/66292bb8-2c4cf67ededb555e.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/719-ec477b5c4e10cec5.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/7957-e4997596aa5be8fc.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/app/(frontend)/(blog-listing)/layout-7d431347c339bf9d.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/app/(frontend)/careers/page-d37bbc266e60b40a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/app/(frontend)/layout-ce121a577411a46a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/app/(frontend)/page-832c0d0859dea45c.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/app/layout-0e5a59c4e9861c0a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/main-app-be65d4d64ed05d97.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/polyfills-42372ed130431b0a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9",
+        "src:https://www.signzy.com/_next/static/chunks/webpack-43b38358979ffb68.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/148030": {
+      "activeTextSha256": "341acac3b3f19c800dcad06e99cb79064d9a54d3daab679e5b6217065b791ee4",
+      "activeElementAttributesSha256": "e67ea32418a50c4dec1a86dc6fc98104462e3d75cbc4f11a47a01477a42109c0",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/148029": {
+      "activeTextSha256": "e8d3563755214366228b87b39a5d9e72fce08e24188b575cea9d5e39a46b881e",
+      "activeElementAttributesSha256": "a25f4e16ca021a20d668584a0d37ee6b56c102c3f5a84d0dfd2ca355da5c5214",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/147173": {
+      "activeTextSha256": "f59f19da81571c08f5be559c73b2395c2ea4997dc81579dfda4f27dcab373368",
+      "activeElementAttributesSha256": "66bf33a7c106a88bed418a4dd39ac9b5baf422baddd7fa076ec543bd7f5bf198",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/146406": {
+      "activeTextSha256": "6d82e29c1b8ea02bda62deaece25d86cd4899117636c5c04cba067667c6cfbbe",
+      "activeElementAttributesSha256": "38878008953d20306278a4e4147879be40534f4c5b2622a24ab9dd37059517fd",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/144693": {
+      "activeTextSha256": "c9962c4b63fb977c6eaf51f4489a692f023bb37e0d8fb7e225462db035659b7b",
+      "activeElementAttributesSha256": "a97cc70ab060966569cec46c634b372629ee4091e0007596569019c050101bab",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/144348": {
+      "activeTextSha256": "47401cbcfd80c2c459871c4658bcc39dc192e36b41a85e569868b6df23160999",
+      "activeElementAttributesSha256": "9b47ae6f44be92a4c1ba1bc7d704e953f37b191ac4961d597b4c75b62662bd41",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/138783": {
+      "activeTextSha256": "5cebba9507dbb36345d61088a3342e8168ef2e5ce4cf78abff05125422ed8570",
+      "activeElementAttributesSha256": "81323da108c4062d43ca917aabe56cec994f76a3a2acaee65409a6e360529576",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/137935": {
+      "activeTextSha256": "c60e2709f27bea8da9758dc1929397f1afa6f93ac2c6cb76a49c8214246f438d",
+      "activeElementAttributesSha256": "9afa79e67136a4e91ea14dc23abb35e10d73131a2cc0366c7b87a74f06f2cbba",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/137219": {
+      "activeTextSha256": "7a1d45e40d750adddd20276aa08ee082372f9363d06c261ebcb377d50f99b487",
+      "activeElementAttributesSha256": "576dadabcb7e9c4ec86e9f8e2a2b960a05a14c03998239d8541858271afcdd8f",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/135771": {
+      "activeTextSha256": "c762e09c14b8fe5606d3e146f33b11cb546d5e1b49084448af936a853f639616",
+      "activeElementAttributesSha256": "4c27b4091643d7f03e03efa0766f468aacb709d0e584f9b80a659c84f65bf8e2",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/135178": {
+      "activeTextSha256": "616605829d9017322a42f4c563f5a37020dd507c1db50304a272b1dd4b6b8349",
+      "activeElementAttributesSha256": "e4d8d8a7a552351a3e4249ae472f5c4350a356a04295cd7c38e4d960b2a9343d",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/133484": {
+      "activeTextSha256": "2e234ca912c5b780c31633ea48fd697069e92693cc2a29cbfd5942859e90b9cb",
+      "activeElementAttributesSha256": "ef49e06586b114bbd666bbfe80530ea8993777545f057cbc79df98faace07458",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/75900": {
+      "activeTextSha256": "0c547dadb927126eb56fad2fe2d05c7ee483fa2f9ee78f6ed6458f544406c9f5",
+      "activeElementAttributesSha256": "73709f48ef7b05a1161c06335712a630df9509be3ce0b1f188f6dc4c90c61fb8",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/69770": {
+      "activeTextSha256": "9df34167922f17f49d5500d56c6cd72a5f399515088171d9e6eb8c38595966f4",
+      "activeElementAttributesSha256": "d75395873c3a933975a4055c76d7cf3ed7f5363546010c559207fe4e50edc2a8",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/150279": {
+      "activeTextSha256": "69ff6afc8338366b5345ba11656742a4c880a579f785e4bb9e1d70f81cd83544",
+      "activeElementAttributesSha256": "81c3e11d697550e0aa3614a5eafd73b609c77ff73e1db211d722dd39e4561a02",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/149936": {
+      "activeTextSha256": "79e70d0b4fafee901d3a430cdb6a878d4dff59d54d3558c6331c7803e0ca1d3c",
+      "activeElementAttributesSha256": "6e50fa751c65a163074f0a6762b54966909eca74e09984b25299cbd554c1dbdd",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/146387": {
+      "activeTextSha256": "6615bf11633e650af9bf43490a9b5ef952b3c7143ce91f5ee26dc5e2ab1feca0",
+      "activeElementAttributesSha256": "b09881bf180334582fb9fa2334bbf6b038274180f14dbb1598ba1a80e3edbde1",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/137827": {
+      "activeTextSha256": "d0bf0b57590701d394fdc85c858a13710f3c508a212eaca81af1af2e94e4d264",
+      "activeElementAttributesSha256": "6f645fb2b7885bc9a50ac5ac7739543c997c865e1bf828bb3f702480a177ee4c",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/132868": {
+      "activeTextSha256": "a99d468b076f357eb7e8d5033980a1d04475e0e19d9a693e128e4f488007caa4",
+      "activeElementAttributesSha256": "f73231ee3852cdb421cdec75442c15302b5424b146946eae6793ebae0735d265",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    },
+    "https://signzy.keka.com/careers/jobdetails/60978": {
+      "activeTextSha256": "383812c8ed57241aa141c30c75e706832c4cbed33c56ad322656c6a14c662299",
+      "activeElementAttributesSha256": "9cacf17cce14d00e2774e430297f45ba9c6d9213bebc73ba0044aca15f8167eb",
+      "links": [],
+      "forms": [],
+      "frames": [],
+      "scripts": [
+        "src:https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/datepicker.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.fileupload.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.ui.widget.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/jquery.validate.min.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/modernizr-2.6.2.js",
+        "src:https://cdn.keka.com/careers/v/2026/scripts/lib/select2.min.js"
+      ],
+      "interactions": [],
+      "styles": []
+    }
+  },
+  "rendererSHA256": {
+    "https://www.signzy.com/_next/static/css/7e3d94ead5cd7a7b.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "5c9dae59f73079ad4ba54c735eacff5a013dd19c54778e021ed14e9a77116e2a",
+    "https://www.signzy.com/_next/static/css/5c9033ab8b96474a.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "82e95cd9bd7701489528e1976c44daaffbcb21db6b40c32f92b53d5d684d6c44",
+    "https://www.signzy.com/_next/static/css/0c4f482e0d20779c.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "c19ff237411b462c849c5eaf3eb83962cbc18a9eb44938f5d1bf80b894708c7a",
+    "https://www.signzy.com/_next/static/css/19f22c54d6830e8e.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "3fb2629bb24c6c8c872d6a0519f81bcad72bb71dc7665e1b3e6ed9cef775de37",
+    "https://www.signzy.com/_next/static/css/e24762243858d21f.css?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "e41eacc9706fea00caff3fdcdda1550b93ad83655e7aa875dea44ebffd1ac377",
+    "https://www.signzy.com/_next/static/chunks/66292bb8-2c4cf67ededb555e.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "a61ed1711b8a332775199ee99749cda87c77787bf8d2e4e578efa61225b3f96c",
+    "https://www.signzy.com/_next/static/chunks/4672-24f6eb2465c6f2fc.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "06a1037f88b05fd39ca24115fae43930a73e4042fbe6a8b57ee35de992b24848",
+    "https://www.signzy.com/_next/static/chunks/main-app-be65d4d64ed05d97.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "3d5064f0ba4f0471ed9909626485f9556c4b1c1a8a62854f59f00e4ea7d5d240",
+    "https://www.signzy.com/_next/static/chunks/1775-691ddce92a253809.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "cb5cf6a215f82216d2574e72eec27c01a0f59fbbc2fa29c88c055715b791a542",
+    "https://www.signzy.com/_next/static/chunks/2349-d586ae0e704a2b3f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "b42265ee2b9714f4b822871a4d3868ae619402ec790b6a742209366b7c2f0fd4",
+    "https://www.signzy.com/_next/static/chunks/2630-e086bcee3b2bfc1f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "5f5ffc3e7c20c7299afa185d01dfc82a520a25377ee8ca6401583e299f2b2858",
+    "https://www.signzy.com/_next/static/chunks/7957-e4997596aa5be8fc.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "f480f4c0ec84cfd07534c582806e8ca52558af2f1108aa69370998cb80651af2",
+    "https://www.signzy.com/_next/static/chunks/5254-7c386ba737c880eb.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "da10862f14bad1c2e5662f553a0fbd361d7592295c00b5b26c61fc3f29aa368c",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/careers/page-d37bbc266e60b40a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "babd3172f9617b5b782d49cdc95112102b2f2fcf8a4d9daa1825fb3829ed2fe7",
+    "https://www.signzy.com/_next/static/chunks/435-94bca03f1a8c801b.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "6e4b23d522ff518812332ed9499c2fe8f36d6325b688b8446c876d35438c0ea3",
+    "https://www.signzy.com/_next/static/chunks/1115-7873161e86e169ee.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "91baed7c95f6ddd56893ead47ddb41c394f352e40526a927f3c2b63fb5b06105",
+    "https://www.signzy.com/_next/static/chunks/1455-aa6ee14fbdca0af0.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "01eb41c4f4ccdd44fa0e46c6759db917c0e6cc1f7f4bd8eed5722f50c49d6ab5",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/layout-ce121a577411a46a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "24f0c8ac2b6baf55e7a59fc3f76101083062ad7342531bc1f84506d94a07d029",
+    "https://www.signzy.com/_next/static/chunks/0b0944fb-90a0605b0ec9578f.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "bde041ad50f466a8b6a62513226a462d140c93b5f0615be672b1895ace4f10a9",
+    "https://www.signzy.com/_next/static/chunks/4644-71b85976b0707cb8.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "31450db15d09d55fdd40c7387b1fe8a636ca07a87b4c3c77e96d2691abd981db",
+    "https://www.signzy.com/_next/static/chunks/719-ec477b5c4e10cec5.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "9d4a0d62564335a4e725cf15d8807068b9d32c5a4716ce77f2dfc7975d61d1f9",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/page-832c0d0859dea45c.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "65ae3b3a52f71bc85596e14bfacee046ea458b15ee9c305d13492e1f6d0dd41e",
+    "https://www.signzy.com/_next/static/chunks/app/layout-0e5a59c4e9861c0a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "86b29702d429cc47e34ce8a86a818f1af6abe1537c14ea8d4fd0dbe19788d7e3",
+    "https://www.signzy.com/_next/static/chunks/app/(frontend)/(blog-listing)/layout-7d431347c339bf9d.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "292bb2c7222898804ee356d7c30feb4c7ee686f7dcc1a34403c9bbcb2853cd4f",
+    "https://www.signzy.com/_next/static/chunks/polyfills-42372ed130431b0a.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+    "https://www.signzy.com/_next/static/chunks/webpack-43b38358979ffb68.js?dpl=dpl_3m2Kx2SER9cE67MufFRoycUAiqn9": "5c172091c5615c1f4401dbe4c47dc0e50d19f2038663b0e09bbda547515f9437",
+    "https://signzy.keka.com/careers/api/embedjobs/js/54e30b3d-e138-4862-8055-8b2ce8c31009": "176878893ddcd1a0dabb3b84d1c8a98bde7c16c6ace1af2871db06c741fa022b"
+  },
+  "sourceScopeHold": "current-corporate-browser-dependency-execution-remains-unqualified",
+  "nativeReview": {
+    "descriptionLocationRules": [
+      {
+        "id": "148030",
+        "raw": "Location: Bengaluru",
+        "sourceNativeCountry": null,
+        "locations": [
+          {
+            "name": "Bangalore",
+            "city": "Bangalore",
+            "state": null,
+            "countryCode": "IN",
+            "countryName": "India"
+          }
+        ],
+        "geography": [
+          {
+            "city": "Bangalore",
+            "country": "India",
+            "authority": "District Bengaluru Urban, Government of Karnataka",
+            "sourceUrl": "https://bengaluruurban.nic.in/en/"
+          }
+        ],
+        "title": "Founder's Office - Branding",
+        "descriptionSha256": "4639075ec73e6cec87310ace8a8af0f0e917d4360b2e3874510d93e993af126e",
+        "kind": "reviewed-native-workplace-geography",
+        "location": {
+          "name": "Bangalore",
+          "city": "Bangalore",
+          "state": null,
+          "countryCode": "IN",
+          "countryName": "India"
+        }
+      },
+      {
+        "id": "148029",
+        "raw": "Location : Bengaluru, India",
+        "sourceNativeCountry": "India",
+        "locations": [
+          {
+            "name": "Bangalore",
+            "city": "Bangalore",
+            "state": null,
+            "countryCode": "IN",
+            "countryName": "India"
+          }
+        ],
+        "geography": [],
+        "title": "Senior Business Analyst",
+        "descriptionSha256": "a697f30ad429a66c3d0625c0f89cfdf3fd2005abf3c7428bff1a70958d4c6603",
+        "kind": "exact-role-visible-description-country-location-header",
+        "location": {
+          "name": "Bangalore",
+          "city": "Bangalore",
+          "state": null,
+          "countryCode": "IN",
+          "countryName": "India"
+        }
+      },
+      {
+        "id": "146406",
+        "raw": "Location: Bangalore & Chennai",
+        "sourceNativeCountry": null,
+        "locations": [
+          {
+            "name": "Bangalore",
+            "city": "Bangalore",
+            "state": null,
+            "countryCode": "IN",
+            "countryName": "India"
+          },
+          {
+            "name": "Chennai",
+            "city": "Chennai",
+            "state": null,
+            "countryCode": "IN",
+            "countryName": "India"
+          }
+        ],
+        "geography": [
+          {
+            "city": "Bangalore",
+            "country": "India",
+            "authority": "District Bengaluru Urban, Government of Karnataka",
+            "sourceUrl": "https://bengaluruurban.nic.in/en/"
+          },
+          {
+            "city": "Chennai",
+            "country": "India",
+            "authority": "Chennai District, Government of Tamil Nadu",
+            "sourceUrl": "https://chennai.nic.in/about-district/district-profile/"
+          }
+        ],
+        "title": "Sales Manager",
+        "descriptionSha256": "bc71d848614e3d3bf48b8a3eecc3026b374a6f0d1ccebf5838d609b419065e09",
+        "kind": "reviewed-native-workplace-geography",
+        "location": {
+          "name": "Bangalore",
+          "city": "Bangalore",
+          "state": null,
+          "countryCode": "IN",
+          "countryName": "India"
+        }
+      },
+      {
+        "id": "137219",
+        "raw": "Location: Gurgaon",
+        "sourceNativeCountry": null,
+        "locations": [
+          {
+            "name": "Gurgaon",
+            "city": "Gurgaon",
+            "state": null,
+            "countryCode": "IN",
+            "countryName": "India"
+          }
+        ],
+        "geography": [
+          {
+            "city": "Gurgaon",
+            "country": "India",
+            "authority": "District Gurugram, Government of Haryana",
+            "sourceUrl": "https://gurugram.gov.in/about-district/"
+          }
+        ],
+        "title": "Sr. Key Account Manager, North POD",
+        "descriptionSha256": "1ef82ddc2359eef6ec4f18ab4e631c50f36552ff4a4fe5b9056237dc7e29d0c4",
+        "kind": "reviewed-native-workplace-geography",
+        "location": {
+          "name": "Gurgaon",
+          "city": "Gurgaon",
+          "state": null,
+          "countryCode": "IN",
+          "countryName": "India"
+        }
+      },
+      {
+        "id": "146387",
+        "title": "Sales Development Representative",
+        "raw": "Location: Bangalore, India",
+        "sourceNativeCountry": "India",
+        "kind": "exact-role-visible-description-country-location-header",
+        "descriptionSha256": "11fab4124f20a876d8204bfada3705fd199f04fb683f9e4d1e2ef54795a09053",
+        "location": {
+          "name": "Bangalore",
+          "city": "Bangalore",
+          "state": null,
+          "countryCode": "IN",
+          "countryName": "India"
+        },
+        "locations": [
+          {
+            "name": "Bangalore",
+            "city": "Bangalore",
+            "state": null,
+            "countryCode": "IN",
+            "countryName": "India"
+          }
+        ],
+        "geography": []
+      }
+    ],
+    "reviewedRoleDescriptionSha256": {
+      "60978": "a7405665e36d371c1df9f06e9b07f76e1df36934aa298ab83c71dd2f9cf2c8cd",
+      "69770": "83b04290986d2623a45792dfc63859b46eb61247710b310770be0639525480d5",
+      "75900": "c94f3a638e00655f48a3b56c4059907f530b3cce95293ee27a6aefbca06e4d61",
+      "132868": "d37d1829c48c5e67c070b36e321fa229cfc8225e9af27c165bcecdafe6d36183",
+      "133484": "cec029952c224f5ddb06305a5e8ea1fc6e058e86ae9122f9dd17ab5de7657b41",
+      "135178": "2b821ff6d007ec344bcfab5cb6b109b5fd57dbb6c0843fc2e8cd313f4480a0bd",
+      "135771": "d665d5e39e6e0d87d09e6fa58f8d364999592b92d6cfa3fce150b1fb8770a27a",
+      "137219": "1ef82ddc2359eef6ec4f18ab4e631c50f36552ff4a4fe5b9056237dc7e29d0c4",
+      "137827": "a14d0bf10d655becb9f9ef7eba146d3d6238ee85ba648327e805259e1cdc33fb",
+      "137935": "451843d0c8eeeb1c3857c9ac8c9b73b9590306a5df92672b31378ff916740ba1",
+      "138783": "be55140ff63e03edfdd1eb2dd43961a0b86ea3cf8a6e427bf5d7fb1a88c25461",
+      "144348": "2f92d63f1df56bf0729160a82a22505f73296cc3eaea85e81f8f33eb668c8644",
+      "144693": "be31ec6c8489d62e63a663ed632eb377f689e3a1711d80171878ddc6a86ab9c2",
+      "146387": "11fab4124f20a876d8204bfada3705fd199f04fb683f9e4d1e2ef54795a09053",
+      "146406": "bc71d848614e3d3bf48b8a3eecc3026b374a6f0d1ccebf5838d609b419065e09",
+      "147173": "e71da2e29c3816fec1aa1d66add46bc4aafc7f94906fb26e9ee246711933d55f",
+      "148029": "a697f30ad429a66c3d0625c0f89cfdf3fd2005abf3c7428bff1a70958d4c6603",
+      "148030": "4639075ec73e6cec87310ace8a8af0f0e917d4360b2e3874510d93e993af126e",
+      "149936": "47742c73467b40b746a65efec9081bb3a9d51873fb5121ca61e262a6bb0c9185",
+      "150279": "06587d61583071ae4cea86d104eeffc655bcba0b9b91db8d0e2627bc996cba3b"
+    },
+    "rendererUrl": "https://signzy.keka.com/careers/api/embedjobs/js/54e30b3d-e138-4862-8055-8b2ce8c31009",
+    "rendererSHA256": "176878893ddcd1a0dabb3b84d1c8a98bde7c16c6ace1af2871db06c741fa022b",
+    "missingNativeWorkplaceIds": [
+      "149936",
+      "133484",
+      "60978"
+    ],
+    "allowMissingCountryObservation": true
+  },
+  "wholeAssetContextRequired": true
+}

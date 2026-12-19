@@ -19,13 +19,13 @@ const replay=(mutate=(url,body)=>body)=>({requestIntervalMs:0,fetchImpl:async(ur
   return Object.defineProperty(new Response(mutate(String(url),body),{status:p.status,headers:p.headers}),'url',{value:String(url)})
 }})
 
-test('Genworx current declared Zoho runtime retains native India role criteria and held observations',async()=>{
+test('Genworx retained declared Zoho runtime qualifies both complete native India roles',async()=>{
   const jobs=await run(replay())
-  assert.equal(jobs.length,1)
+  assert.equal(jobs.length,2)
   assert.equal(jobs[0].jobId,'802719000002492042')
   assert.equal(jobs[0].country,'India')
   assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.rows.length,2)
-  assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 
 test('Genworx new runtime profile never admits changed code or foreign program paths',async()=>{

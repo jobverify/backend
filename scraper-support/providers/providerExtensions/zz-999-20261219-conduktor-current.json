@@ -1,0 +1,6 @@
+{
+ "source":"conduktor","catalogOverride":true,"atsPlatform":"official-current-recruiting-state-partial","verifiedOn":null,"verifiedAt":null,"verifiedPublicJobCount":null,"verifiedIndiaJobCount":null,"verifiedInventoryStatus":"coverage-gap","sourceScopeComplete":false,"sourceListingComplete":false,"lifecycleCleanupAllowed":false,
+ "paginationStrategy":"current-authored-careers-and-open-roles-opening-closing-observations",
+ "extractionStrategy":"strict-visible-current-publisher-identity-and-empty-state;company-inventory-held",
+ "verifiedSurfaceSummary":"Current December careers heading and exact authored open-roles handoff reconcile in opening and closing reads. The visible no-open-roles declaration is preserved as a recruiting-state observation. Company India/global totals, other recruiting channels and lifecycle cleanup remain unqualified; this source does not infer a company zero."
+}

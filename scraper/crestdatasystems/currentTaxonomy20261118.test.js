@@ -10,7 +10,7 @@ const NOW='2026-11-18T19:30:00.000Z'
 const replay=async(mutate=()=>{})=>{
  const packets=structuredClone(captured);mutate(packets)
  const rows=JSON.parse(packets[5].body)
- const expected=[...packets.slice(0,8).map(packet=>packet.url),...rows.map(row=>row.link),...packets.slice(5,8).map(packet=>packet.url)]
+ const expected=[...packets.slice(0,8).map(packet=>packet.url),...rows.map(row=>row.link),...packets.slice(0,5).map(packet=>packet.url),...packets.slice(5,8).map(packet=>packet.url)]
  let index=0
  const jobs=await run({now:NOW,fetch:async(url,init)=>{
   // Closing feeds repeat the original captured envelopes as replay controls;
@@ -26,14 +26,14 @@ const replay=async(mutate=()=>{})=>{
 test('Crest exact USA and Remote taxonomy entries cannot erase its six validated India posts',async()=>{
  const jobs=await replay()
  assert.deepEqual(jobs.map(job=>job.jobId),['49517','42494','47155','45907','43841','42442'])
- assert.ok(jobs.every(job=>job.country==='India'&&job.sourceScopeComplete===false))
+ assert.ok(jobs.every(job=>job.country==='India'&&job.sourceScopeComplete===true&&job.sourceNativeCountry===null&&job.sourceCountryInferred===true))
  assert.equal(jobs.nativeCollectionEvidence.nativeRecords.length,8)
  assert.deepEqual(jobs.nativeCollectionEvidence.excludedForeignRecords.map(job=>[job.jobId,job.country,job.nativeLocation]),[
   ['54783','United States','California, USA'],['54777','United States','Central U.S. – Remote'],
  ])
- assert.equal(readInventoryEvidence(jobs).listingComplete,false)
- assert.equal(readInventoryEvidence(jobs).indiaFacetCount,null)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(readInventoryEvidence(jobs).listingComplete,true)
+ assert.equal(readInventoryEvidence(jobs).indiaFacetCount,6)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 
 test('Crest rejects changed country taxonomy identity rather than inheriting India',async()=>{
@@ -70,14 +70,16 @@ test('Crest reviewed foreign SEO titles do not authorize edited role or URL iden
  }),/title\/URL mismatch/)
 })
 
-test('Crest foreign-only observations never certify an authoritative India zero',async()=>{
+test('complete foreign-only configured inventory establishes an authoritative India zero',async()=>{
  const jobs=await replay(packets=>{
   const rows=JSON.parse(packets[5].body).slice(0,2)
   packets[5].body=JSON.stringify(rows);packets[5].headers['x-wp-total']='2'
  })
  assert.equal(jobs.length,0)
  assert.equal(jobs.nativeCollectionEvidence.nativeRecords.length,2)
- assert.equal(readInventoryEvidence(jobs).status,'coverage-gap')
- assert.equal(readInventoryEvidence(jobs).indiaFacetCount,null)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(readInventoryEvidence(jobs).status,'complete-inventory')
+ assert.equal(readInventoryEvidence(jobs).indiaFacetCount,0)
+ assert.equal(readInventoryEvidence(jobs).reportedTotal,2)
+ assert.equal(readInventoryEvidence(jobs).listingComplete,true)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })

@@ -1,0 +1,310 @@
+{
+  "inventory": {
+    "programmes": [
+      {
+        "attrs": {
+          "data-plausible-endpoint": "https://marketing-sites-web.sentry.dev/api/event/"
+        },
+        "inert": false,
+        "sha256": "f3caad4e2356d3d1667eb35a916064a0677ea5f92adf7b418f285b938e4d7709"
+      },
+      {
+        "attrs": {},
+        "inert": false,
+        "sha256": "5ad85a3b6049cf377acd2f5c980ab4de9d82b625d5e282dfd349a2dd60e81c8b"
+      },
+      {
+        "attrs": {
+          "type": "application/ld+json"
+        },
+        "inert": false,
+        "dataOnly": true
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/page.RsF_SI-d.js"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {},
+        "inert": false,
+        "sha256": "d4142f70af9b415f14fc9e77b7b48d61bc3e673f8d9237d5d286f98de1e97ead"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/DropdownMenu.astro_astro_type_script_index_0_lang.DP8xnAZE.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/GlobalNav.astro_astro_type_script_index_0_lang.qP-7NSWi.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/GlobalNav.astro_astro_type_script_index_1_lang.B7HklB0S.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/ParallaxFloater.astro_astro_type_script_index_0_lang.DftBuBWg.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": true,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "async": "",
+          "data-vimeo-sdk": "",
+          "src": "https://player.vimeo.com/api/player.js"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/vimeo-player.astro_astro_type_script_index_0_lang.BSmQ4DSl.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/ScrollCarouselControl.astro_astro_type_script_index_0_lang.BG9WFco5.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module"
+        },
+        "inert": false,
+        "sha256": "78abeb60faf3a87b61c5568d04a3a2e82febd78c5c81d33e716a796e5cc9ae3e"
+      },
+      {
+        "attrs": {
+          "type": "module"
+        },
+        "inert": false,
+        "sha256": "4b7a69521895e920f93f44f26b17e9a59e7d3928cdf07fc25b5f3ee82662d5c1"
+      },
+      {
+        "attrs": {
+          "type": "module"
+        },
+        "inert": false,
+        "sha256": "7ee1c96b37b31bd3d44f0355c60ff5307559123aa2757d33d3cd73893ac3d37b"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/careers-teams.astro_astro_type_script_index_0_lang.Bxhs6bkH.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "async": "",
+          "data-vimeo-sdk": "",
+          "src": "https://player.vimeo.com/api/player.js"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/vimeo-dialog.astro_astro_type_script_index_0_lang.rRcLdM8j.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module"
+        },
+        "inert": false,
+        "sha256": "376187cc2e469d4c9f02f6eb241f3c51755949c971922e0640f3f54e6d9f4f6e"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/Footer.astro_astro_type_script_index_0_lang.BToMo0Ff.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/SiteLayout.astro_astro_type_script_index_0_lang.CQqS_G01.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/DestinationWebMCP.astro_astro_type_script_index_0_lang.BHLAKWyM.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "surfaces": [
+      {
+        "tag": "iframe",
+        "attrs": {
+          "allow": "autoplay; fullscreen",
+          "allowfullscreen": "",
+          "aria-hidden": "true",
+          "data-vimeo-iframe": "",
+          "tabindex": "-1",
+          "title": "Sentry founders read reviews of working at Sentry",
+          "class": "absolute -inset-1 h-[calc(100%+0.5rem)] w-[calc(100%+0.5rem)] pointer-events-none",
+          "fetchpriority": "high",
+          "loading": "eager",
+          "src": "https://player.vimeo.com/video/1253961000?h=7677374980&api=1&autoplay=0&preload=auto&dnt=1&controls=0",
+          "data-astro-cid-jfit5wxa": ""
+        },
+        "inert": true,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "tag": "form",
+        "attrs": {
+          "aria-label": "Filter open roles",
+          "class": "flex flex-col gap-8 [&_.field__label]:font-normal! [&_.field__label]:text-(--c-white)!",
+          "data-teams-filters": ""
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "tag": "iframe",
+        "attrs": {
+          "allow": "autoplay; fullscreen",
+          "allowfullscreen": "",
+          "aria-hidden": "true",
+          "data-vimeo-iframe": "",
+          "tabindex": "-1",
+          "title": "Video player",
+          "class": "absolute -inset-1 h-[calc(100%+0.5rem)] w-[calc(100%+0.5rem)] pointer-events-none",
+          "loading": "lazy",
+          "data-astro-cid-jfit5wxa": ""
+        },
+        "inert": true,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "role": {
+    "programmes": [
+      {
+        "attrs": {
+          "data-plausible-endpoint": "https://marketing-sites-web.sentry.dev/api/event/"
+        },
+        "inert": false,
+        "sha256": "f3caad4e2356d3d1667eb35a916064a0677ea5f92adf7b418f285b938e4d7709"
+      },
+      {
+        "attrs": {},
+        "inert": false,
+        "sha256": "5ad85a3b6049cf377acd2f5c980ab4de9d82b625d5e282dfd349a2dd60e81c8b"
+      },
+      {
+        "attrs": {
+          "type": "application/ld+json"
+        },
+        "inert": false,
+        "dataOnly": true
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/page.RsF_SI-d.js"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {},
+        "inert": false,
+        "sha256": "d4142f70af9b415f14fc9e77b7b48d61bc3e673f8d9237d5d286f98de1e97ead"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/DropdownMenu.astro_astro_type_script_index_0_lang.DP8xnAZE.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/GlobalNav.astro_astro_type_script_index_0_lang.qP-7NSWi.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/GlobalNav.astro_astro_type_script_index_1_lang.B7HklB0S.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module"
+        },
+        "inert": false,
+        "sha256": "376187cc2e469d4c9f02f6eb241f3c51755949c971922e0640f3f54e6d9f4f6e"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/Footer.astro_astro_type_script_index_0_lang.BToMo0Ff.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/SiteLayout.astro_astro_type_script_index_0_lang.CQqS_G01.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "attrs": {
+          "type": "module",
+          "src": "/_astro/DestinationWebMCP.astro_astro_type_script_index_0_lang.BHLAKWyM.js?dpl=dpl_HRRiSbk3Ry9moCNWqe7pknWeKSvg"
+        },
+        "inert": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "surfaces": []
+  }
+}

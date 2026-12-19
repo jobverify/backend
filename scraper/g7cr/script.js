@@ -2,9 +2,10 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { isIndiaJob as isIndiaJobInScope } from '../../scraper-support/utils/indiaLocationFilter.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { fetchCurrentG7CrDeployment, isCurrentG7CrDeployment } from './currentDeployment20261206.js'
+import { runCurrentG7Cr } from './currentTransport20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -14,8 +15,6 @@ export const CAREERS_SITEMAP_URL = 'https://g7cr-site-dev-update-12-12-25.azurew
 export const COMPANY = 'G7 CR Technologies'
 export const SOURCE = 'g7cr'
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
 const DETAIL_URL_REGEX = /^https:\/\/g7cr-site-dev-update-12-12-25\.azurewebsites\.net\/job-details\/([a-z0-9-]+)\/$/i
 
 const normalizeWhitespace = (value) => {
@@ -92,16 +91,6 @@ export const hasOfficialCareersSignal = (html) => {
     && /https:\/\/g7cr-site-dev-update-12-12-25\.azurewebsites\.net\/job-listings\/?/i.test(page)
 }
 
-const defaultFetchText = (url) =>
-  fetchTextWithRetry(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    label: SOURCE,
-    timeoutMs: 15000,
-  })
-
 export const extractJobsFromSitemap = (xml) => {
   const jobs = []
   const seenJobIds = new Set()
@@ -157,6 +146,7 @@ const hasCanonical = (html, url) => [...String(html ?? '').matchAll(/<link\b[^>]
 
 const fetchMigratedJobs = async (fetchText, { now, maxJobs }) => {
   const homepage = await fetchText(CURRENT_ORIGIN + '/')
+  if (isCurrentG7CrDeployment(homepage)) return fetchCurrentG7CrDeployment(homepage, fetchText, { now, maxJobs })
   const hasCurrentBrandTitle = [...String(homepage).matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)]
     .some((match) => textFromHtml(match[1]) === 'Noventiq Global AI Solutions')
   const hasG7CrCompanyLink = [...String(homepage).matchAll(/<a\b[^>]*>/gi)]
@@ -226,9 +216,14 @@ export const createG7CrScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run({
-    fetchText = defaultFetchText,
+    fetchText,
     now = () => new Date().toISOString(),
+    ...options
   } = {}) {
+    // Production begins at the currently published employer homepage. Explicit
+    // text injection retains historical reader tests without probing a retired
+    // deployment first or treating an access denial as a migration signal.
+    if (!fetchText) return runCurrentG7Cr({ ...options, now, maxJobs })
     let careersHtml
     try {
       careersHtml = await fetchText(CAREERS_URL)

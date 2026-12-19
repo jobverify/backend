@@ -1,0 +1,159 @@
+{
+  "reviewedAt": "2026-12-18T18:58:06.638Z",
+  "source": "celebaltechnologies",
+  "careers": "https://celebaltech.com/careers",
+  "api": "https://celebal-connect-backend-prod-c2d0ghayhbgjhkc6.centralindia-01.azurewebsites.net/api/jobOpenings/",
+  "officeURL": "https://celebaltech.com/about-us/office-locations",
+  "listClient": {
+    "url": "https://celebaltech.com/_next/static/chunks/pages/careers-b6646ebadc89c887.js",
+    "sha256": "2069c26f266a936514fd5f888315ec82c00dfe4142fac0dd46b7988531a111a2"
+  },
+  "detailClient": {
+    "url": "https://celebaltech.com/_next/static/chunks/pages/careers/%5Bid%5D-da887f4a4b33cf7f.js",
+    "sha256": "afd45259e58af6248de5bec5cef1225c986985d5b72fde925fbc2a1484f5610f"
+  },
+  "pages": {
+    "list": {
+      "buildId": "ZXWigViVNCde8xJzwdvTG",
+      "data": {
+        "props": {
+          "pageProps": {}
+        },
+        "page": "/careers",
+        "query": {},
+        "buildId": "{buildId}",
+        "nextExport": true,
+        "autoExport": true,
+        "isFallback": false,
+        "scriptLoader": []
+      },
+      "scripts": [
+        {
+          "defer": "",
+          "nomodule": "",
+          "src": "/_next/static/chunks/polyfills-42372ed130431b0a.js"
+        },
+        {
+          "src": "/_next/static/chunks/webpack-d20c4b2773eb680a.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/framework-b9fd9bcc3ecde907.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/main-fe4530093b6e67db.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/_app-c6bddec37adf0d18.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/9027-3b5cfa293a731acd.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/9512-eadf6e1e03f57edd.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/1823-f52d96afa2e4c541.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/careers-b6646ebadc89c887.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/{buildId}/_buildManifest.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/{buildId}/_ssgManifest.js",
+          "defer": ""
+        },
+        {
+          "id": "__NEXT_DATA__",
+          "type": "application/json"
+        }
+      ]
+    },
+    "detail": {
+      "buildId": "ZXWigViVNCde8xJzwdvTG",
+      "data": {
+        "props": {
+          "pageProps": {}
+        },
+        "page": "/careers/[id]",
+        "query": {},
+        "buildId": "{buildId}",
+        "nextExport": true,
+        "autoExport": true,
+        "isFallback": false,
+        "scriptLoader": []
+      },
+      "scripts": [
+        {
+          "defer": "",
+          "nomodule": "",
+          "src": "/_next/static/chunks/polyfills-42372ed130431b0a.js"
+        },
+        {
+          "src": "/_next/static/chunks/webpack-d20c4b2773eb680a.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/framework-b9fd9bcc3ecde907.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/main-fe4530093b6e67db.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/_app-c6bddec37adf0d18.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/9027-3b5cfa293a731acd.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/9512-eadf6e1e03f57edd.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/1823-f52d96afa2e4c541.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/careers/%5Bid%5D-da887f4a4b33cf7f.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/{buildId}/_buildManifest.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/{buildId}/_ssgManifest.js",
+          "defer": ""
+        },
+        {
+          "id": "__NEXT_DATA__",
+          "type": "application/json"
+        }
+      ]
+    }
+  },
+  "review": {
+    "inventory": "The declared list client GETs getAllJobs without pagination parameters, retains only native status=live, and applies display pagination and filters locally.",
+    "details": "The declared detail client GETs getJob/<encoded route ID>. A failed request sets the detail state to null; bundled example roles do not supply current data.",
+    "criteria": "The native N/v/E renderers project description, responsibilities, qualifications, desiredSkills and goodToHave into text/markdown paragraphs and lists; skills are displayed separately. The optional overview field is retained in the native record and is not used by this renderer.",
+    "applications": "The role page opens its own application dialog. Only the role URL is returned; all application and recommendation POST routes are excluded from this collector.",
+    "scope": "Complete means the current configured employer-declared public API inventory, after all live detail and final inventory checks. It does not assert unpublished openings or other undisclosed systems.",
+    "countries": "India eligibility comes from explicit native India text or matching a role workplace against the current employer-published India office addresses. Mixed workplaces and the literal all-offices scope remain intact.",
+    "contractEvidence": "reports/scraper-fixes-20261218/native/wave3/celebal-client-read-review.json",
+    "deploymentChanges": "Country-phone form controls/validation and saved list view state changed; complete public inventory/detail reads and native criteria renderer ASTs match the prior reviewed cohort after explicit local binding renaming."
+  }
+}

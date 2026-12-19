@@ -1,12 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runRecruitmentBatchSource } from '../../scraper-support/utils/recruitmentBatch20261103.js'
+import { runCurrentClaasInventory } from './currentPublicInventory.js'
 
 export const SOURCE = "claas"
 export const COMPANY = "Claas"
 export const CAREERS_URL = "https://www.claas.com/en-in/about-claas/career-light"
 export const DISPOSITION = 'runtime-verified-recruitment'
-export const run = options => runRecruitmentBatchSource(SOURCE, options)
+export const run = options => runCurrentClaasInventory(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

@@ -74,5 +74,9 @@ test('index planning discovers submission queue indexes without mutating data', 
   const plans = new Map(result.results.map(item => [item.name, item.diff.toCreate]));
   for (const [name, key] of [
     ['AutoApplyAttempt', { status: 1, leaseUntil: 1, createdAt: 1 }],
+    ['AutoApplyAttempt', { user: 1, targetKey: 1 }],
+    ['AutoApplyBatch', { user: 1, requestKey: 1 }],
+    ['AutoApplyBatch', { user: 1, 'items.attemptId': 1 }],
   ]) assert.ok(plans.get(name)?.some(index => JSON.stringify(index) === JSON.stringify(key)), `${name} index missing from managed plan`);
+  for (const name of ['AutoApplyProfile', 'AutoApplyWorkerLease']) assert.ok(plans.has(name), `${name} missing from managed plan`);
 });

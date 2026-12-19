@@ -24,7 +24,7 @@ test('current MyKaarma reader reconciles both native pages twice and all seven c
  assert.equal(jobs.nativeCollectionEvidence.observedNativeLocationRows,22)
  assert.equal(jobs.nativeCollectionEvidence.observedNativeUniqueVacancies,16)
  assert.ok(jobs.every(job=>job.country==='India'&&job.sourceDetailComplete&&job.nativeRoleClosingReconciled&&job.nativeApplicationRecord.jobPost.uuid===job.jobId&&job.jobDescription.length>3000))
- assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.equal(readInventoryEvidence(jobs).listingComplete,true)
  assert.equal(readInventoryEvidence(jobs).pagesFetched,4)
  assert.equal(jobs.nativeCollectionEvidence.companyGlobalTotal,null)
 })

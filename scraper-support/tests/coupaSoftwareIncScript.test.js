@@ -74,82 +74,17 @@ test('Coupa keeps the verified legacy first-party jobs-page parser for India car
   ])
 })
 
-test('Coupa returns [] when the verified jobs page matches the live Cloudflare challenge shell', async () => {
+test('Coupa rejects an HTTP 200 challenge body without claiming empty inventory', async () => {
   const coupa = await loadModule()
-  const requestedPages = []
-
-  const jobs = await coupa.createCoupaSoftwareIncScraper().run({
-    detailEnrichmentBudgetMs: 0,
-    fetchText: async (url) => {
-      throw new Error(`HTTP 403 for ${url}`)
-    },
-    fetchPage: async (url) => {
-      requestedPages.push(url)
-      return {
-        status: 403,
-        url,
-        headers: {
-          server: 'cloudflare',
-          'cf-ray': 'a2abfb470a7b802f-MAA',
-          'cf-mitigated': 'challenge',
-        },
-        html: `
-          <!DOCTYPE html>
-          <html>
-            <head><title>Just a moment...</title></head>
-            <body>
-              <main class="main-content">
-                <h1>Enable JavaScript and cookies to continue</h1>
-              </main>
-            </body>
-          </html>
-        `,
-      }
-    },
-  })
-
-  assert.deepEqual(requestedPages, [coupa.JOBS_PAGE_URL])
-  assert.deepEqual(jobs, [])
+  let probes = 0
+  await assert.rejects(coupa.createCoupaSoftwareIncScraper().run({
+    fetchText: async () => '<title>Just a moment...</title><p>Enable JavaScript and cookies to continue</p>',
+    fetchPage: async () => { probes++; throw new Error('Unexpected fallback') },
+  }), error => error.status === 200 && error.failureKind === 'blocked_or_access_denied')
+  assert.equal(probes, 0)
 })
 
-test('Coupa returns [] when the fallback probe resolves to the same Cloudflare challenge shell with HTTP 200', async () => {
-  const coupa = await loadModule()
-  const requestedPages = []
-
-  const jobs = await coupa.createCoupaSoftwareIncScraper().run({
-    detailEnrichmentBudgetMs: 0,
-    fetchText: async (url) => {
-      throw new Error(`HTTP 403 for ${url}`)
-    },
-    fetchPage: async (url) => {
-      requestedPages.push(url)
-      return {
-        status: 200,
-        url,
-        headers: {
-          server: 'cloudflare',
-          'cf-ray': 'a2ac0138bee49de0-MAA',
-        },
-        html: `
-          <!DOCTYPE html>
-          <html>
-            <head><title>Just a moment...</title></head>
-            <body>
-              <main class="main-content">
-                <h1>Enable JavaScript and cookies to continue</h1>
-              </main>
-            </body>
-          </html>
-        `,
-      }
-    },
-  })
-
-  assert.deepEqual(requestedPages, [coupa.JOBS_PAGE_URL])
-  assert.deepEqual(jobs, [])
-})
-
-test('Coupa recovers when the fallback probe resolves to the verified official jobs page after an initial 403', async () => {
+test('Coupa recovers when the fallback probe resolves to the verified official jobs page after an initial 503', async () => {
   const coupa = await loadModule()
   const requestedPages = []
   const singlePageHtml = verifiedLegacyJobsHtml.replace('<a href="/en/jobs/?page=2">Next</a>', '')
@@ -160,7 +95,7 @@ test('Coupa recovers when the fallback probe resolves to the verified official j
     detailEnrichmentBudgetMs: 0,
     fetchText: async (url) => {
       if (url === coupa.JOBS_PAGE_URL) {
-        throw new Error(`HTTP 403 for ${url}`)
+        throw new Error(`HTTP 503 for ${url}`)
       }
 
       throw new Error(`Unexpected URL: ${url}`)
@@ -199,7 +134,7 @@ test('Coupa continues pagination when page 2 only becomes available through the 
       }
 
       if (url === 'https://careers.coupa.com/en/jobs/?page=2') {
-        throw new Error(`HTTP 403 for ${url}`)
+        throw new Error(`HTTP 503 for ${url}`)
       }
 
       throw new Error(`Unexpected URL: ${url}`)

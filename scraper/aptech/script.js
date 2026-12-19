@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { APTECH_CATALOG } from './catalog.js'
+import {fetchAptechPage,isCurrentAptechHome,collectCurrentAptech,waitAptech} from './currentCollection20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -88,21 +89,7 @@ const extractTitle = (html = '') => {
   return normalizeWhitespace(match?.[1]) || null
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
+const defaultFetchPage = fetchAptechPage
 
 const defaultFetchJson = async (url) => {
   const response = await fetch(url, {
@@ -227,8 +214,13 @@ const hasValidCareerRecordShape = (item) =>
 export const createAptechScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({ fetchPage = defaultFetchPage, fetchJson = defaultFetchJson } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
+  async run(options = {}) {
+    const {fetchPage = defaultFetchPage, fetchJson = defaultFetchJson} = options
+    const signal=AbortSignal.any([AbortSignal.timeout(150000),...(options.signal?[options.signal]:[])])
+    signal.throwIfAborted()
+    const homepage = await waitAptech(Promise.resolve().then(()=>fetchPage(HOMEPAGE_URL,{signal})),signal)
+    if(homepage.status===200&&homepage.url===HOMEPAGE_URL&&isCurrentAptechHome(homepage.html))
+      return collectCurrentAptech({homepage,signal,now:options.now??now,options})
     if (
       homepage.status !== 200
       || !sameUrl(homepage.url, HOMEPAGE_URL)

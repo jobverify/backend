@@ -411,6 +411,17 @@
       "evidence": "scraper/keyence/test-data/current-client-20261129.json.gz",
       "reviewEvidence": "output/scraper-repairs-20261129-continued/continued-native-boards/keyence/whole-programme-review.json",
       "readContractEvidence": "output/scraper-repairs-20261129-continued/continued-native-boards/keyence/read-contract-comparison.json.gz"
+    },
+    {
+      "reviewedAt": "2026-12-18",
+      "clientUrl": "https://keyence.darwinbox.in/ms/candidatev2/main.5415e727b50901be.js",
+      "clientSha256": "75e10b5756dd96b1f779d404c8b071664fc6e3453b38ea7389db73565463a17e",
+      "apiContract": "candidate-v2-post-alljobs-v1",
+      "rendererSha256": "2280857a4dc8b6cd2f901e6555bd22eee6dd8eb7063a62bdb5427b7d570b4ea7",
+      "rendererReview": "Prior source-specific renderer pin retained. The changed current whole shell, corporate content, role schemas, employer, country, application, closing and lifecycle scope remain independently checked and unqualified until proven.",
+      "clientReview": "Fresh exact employer-origin bytes match the complete Data Patterns client already reviewed on 2026-12-07 (SHA256 75e10b5756dd96b1f779d404c8b071664fc6e3453b38ea7389db73565463a17e). Its reviewed company/group/detail GET and read-only alljobs POST contracts are retained. Original AST comparison remains the review authority; no current shell or inventory scope is inferred.",
+      "evidence": "reports/scraper-fixes-20261218/native/current-clients.json.gz",
+      "methodEvidence": "output/scraper-repair-20261206/soft/evidence/datapatterns-current-20261207/client-read-contract-comparison.json"
     }
   ]
 }

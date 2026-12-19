@@ -1,0 +1,1522 @@
+{
+  "source": "hiver",
+  "reviewedAt": "2026-12-18T18:57:14.867Z",
+  "authority": "Exact reviewed 94033fec deployment from current corporate delegation, original complete HTTP packets and six independently hydrated typed India JobPosting models; full original criteria/hiring conditions and opening/closing reconciliation required. Metadata only: rendered application, company totals, zero and cleanup remain unqualified.",
+  "corporate": {
+    "cacheMode": "reviewed-native-no-batcache-20261116",
+    "variableSlots": [
+      {
+        "index": 0,
+        "selector": ".ekit_menu_responsive_mobile .elementskit-submenu-indicator,.ekit_menu_responsive_tablet .elementskit-submenu-indicator",
+        "url": "https://hiverhq.com/wp-content/uploads/2026/08/caret-down.svg",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_0",
+        "stablePair": {
+          "selector": ".ekit_menu_responsive_mobile .elementskit-submenu-indicator,.ekit_menu_responsive_tablet .elementskit-submenu-indicator",
+          "style": ".ekit_menu_responsive_mobile .elementskit-submenu-indicator::before,.ekit_menu_responsive_tablet .elementskit-submenu-indicator::before{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_0: url('https://hiverhq.com/wp-content/uploads/2026/08/caret-down.svg');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_0",
+          "url": "https://hiverhq.com/wp-content/uploads/2026/08/caret-down.svg"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 1,
+        "selector": ".elementor-84776 .elementor-element.elementor-element-d3ff79e:not(.elementor-motion-effects-element-type-background),.elementor-84776 .elementor-element.elementor-element-d3ff79e>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+        "url": "https://hiverhq.com/wp-content/uploads/2026/07/career-footer-bg@2x-scaled-1.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_1",
+        "stablePair": {
+          "selector": ".elementor-84776 .elementor-element.elementor-element-d3ff79e:not(.elementor-motion-effects-element-type-background),.elementor-84776 .elementor-element.elementor-element-d3ff79e>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+          "style": ".elementor-84776 .elementor-element.elementor-element-d3ff79e:not(.elementor-motion-effects-element-type-background),.elementor-84776 .elementor-element.elementor-element-d3ff79e>.elementor-motion-effects-container>.elementor-motion-effects-layer{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_1: url('https://hiverhq.com/wp-content/uploads/2026/07/career-footer-bg@2x-scaled-1.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_1",
+          "url": "https://hiverhq.com/wp-content/uploads/2026/07/career-footer-bg@2x-scaled-1.webp"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 2,
+        "selector": ".elementor-100024 .elementor-element.elementor-element-6c7905bc .ekit-menu-nav-link",
+        "url": "https://hiverhq.com/wp-content/uploads/2026/08/caret-down-2.svg",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_2",
+        "stablePair": {
+          "selector": ".elementor-100024 .elementor-element.elementor-element-6c7905bc .ekit-menu-nav-link",
+          "style": ".elementor-100024 .elementor-element.elementor-element-6c7905bc .ekit-menu-nav-link::after{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_2: url('https://hiverhq.com/wp-content/uploads/2026/08/caret-down-2.svg');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_2",
+          "url": "https://hiverhq.com/wp-content/uploads/2026/08/caret-down-2.svg"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 3,
+        "selector": ".darkmode .elementor-100024 .elementor-element.elementor-element-6c7905bc .ekit-menu-nav-link",
+        "url": "https://hiverhq.com/wp-content/uploads/2026/08/caret-down.svg",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_3",
+        "stablePair": {
+          "selector": ".darkmode .elementor-100024 .elementor-element.elementor-element-6c7905bc .ekit-menu-nav-link",
+          "style": ".darkmode .elementor-100024 .elementor-element.elementor-element-6c7905bc .ekit-menu-nav-link::after{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_3: url('https://hiverhq.com/wp-content/uploads/2026/08/caret-down.svg');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_3",
+          "url": "https://hiverhq.com/wp-content/uploads/2026/08/caret-down.svg"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 4,
+        "selector": ".elementor-94204 .elementor-element.elementor-element-1f852ae4:not(.elementor-motion-effects-element-type-background),.elementor-94204 .elementor-element.elementor-element-1f852ae4>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+        "url": "https://hiverhq.com/wp-content/uploads/2025/10/add-to-chrome@2x.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_4",
+        "stablePair": {
+          "selector": ".elementor-94204 .elementor-element.elementor-element-1f852ae4:not(.elementor-motion-effects-element-type-background),.elementor-94204 .elementor-element.elementor-element-1f852ae4>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+          "style": ".elementor-94204 .elementor-element.elementor-element-1f852ae4:not(.elementor-motion-effects-element-type-background),.elementor-94204 .elementor-element.elementor-element-1f852ae4>.elementor-motion-effects-container>.elementor-motion-effects-layer{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_4: url('https://hiverhq.com/wp-content/uploads/2025/10/add-to-chrome@2x.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_4",
+          "url": "https://hiverhq.com/wp-content/uploads/2025/10/add-to-chrome@2x.webp"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 5,
+        "selector": ".elementor-94204 .elementor-element.elementor-element-7b4ea35a:not(.elementor-motion-effects-element-type-background),.elementor-94204 .elementor-element.elementor-element-7b4ea35a>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+        "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-header-new@2x.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_5",
+        "stablePair": {
+          "selector": ".elementor-94204 .elementor-element.elementor-element-7b4ea35a:not(.elementor-motion-effects-element-type-background),.elementor-94204 .elementor-element.elementor-element-7b4ea35a>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+          "style": ".elementor-94204 .elementor-element.elementor-element-7b4ea35a:not(.elementor-motion-effects-element-type-background),.elementor-94204 .elementor-element.elementor-element-7b4ea35a>.elementor-motion-effects-container>.elementor-motion-effects-layer{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_5: url('https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-header-new@2x.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_5",
+          "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-header-new@2x.webp"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 6,
+        "selector": ".elementor-94191 .elementor-element.elementor-element-43e3458e:not(.elementor-motion-effects-element-type-background),.elementor-94191 .elementor-element.elementor-element-43e3458e>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+        "url": "https://hiverhq.com/wp-content/uploads/2025/10/fallback-bg@2x.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_6",
+        "stablePair": {
+          "selector": ".elementor-94191 .elementor-element.elementor-element-43e3458e:not(.elementor-motion-effects-element-type-background),.elementor-94191 .elementor-element.elementor-element-43e3458e>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+          "style": ".elementor-94191 .elementor-element.elementor-element-43e3458e:not(.elementor-motion-effects-element-type-background),.elementor-94191 .elementor-element.elementor-element-43e3458e>.elementor-motion-effects-container>.elementor-motion-effects-layer{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_6: url('https://hiverhq.com/wp-content/uploads/2025/10/fallback-bg@2x.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_6",
+          "url": "https://hiverhq.com/wp-content/uploads/2025/10/fallback-bg@2x.webp"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 7,
+        "selector": ".elementor-94181 .elementor-element.elementor-element-1df27f98:not(.elementor-motion-effects-element-type-background),.elementor-94181 .elementor-element.elementor-element-1df27f98>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+        "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-header-no-border@2x.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_7",
+        "stablePair": {
+          "selector": ".elementor-94181 .elementor-element.elementor-element-1df27f98:not(.elementor-motion-effects-element-type-background),.elementor-94181 .elementor-element.elementor-element-1df27f98>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+          "style": ".elementor-94181 .elementor-element.elementor-element-1df27f98:not(.elementor-motion-effects-element-type-background),.elementor-94181 .elementor-element.elementor-element-1df27f98>.elementor-motion-effects-container>.elementor-motion-effects-layer{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_7: url('https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-header-no-border@2x.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_7",
+          "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-header-no-border@2x.webp"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 8,
+        "selector": ".elementor-94181 .elementor-element.elementor-element-de1c6e7:not(.elementor-motion-effects-element-type-background),.elementor-94181 .elementor-element.elementor-element-de1c6e7>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+        "url": "https://hiverhq.com/wp-content/uploads/2026/08/signup_bg_new@2x.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_8",
+        "stablePair": {
+          "selector": ".elementor-94181 .elementor-element.elementor-element-de1c6e7:not(.elementor-motion-effects-element-type-background),.elementor-94181 .elementor-element.elementor-element-de1c6e7>.elementor-motion-effects-container>.elementor-motion-effects-layer",
+          "style": ".elementor-94181 .elementor-element.elementor-element-de1c6e7:not(.elementor-motion-effects-element-type-background),.elementor-94181 .elementor-element.elementor-element-de1c6e7>.elementor-motion-effects-container>.elementor-motion-effects-layer{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_8: url('https://hiverhq.com/wp-content/uploads/2026/08/signup_bg_new@2x.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_8",
+          "url": "https://hiverhq.com/wp-content/uploads/2026/08/signup_bg_new@2x.webp"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 9,
+        "selector": "#elementor-popup-modal-94181",
+        "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-bg@2x-scaled.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_9",
+        "stablePair": {
+          "selector": "#elementor-popup-modal-94181",
+          "style": "#elementor-popup-modal-94181{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_9: url('https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-bg@2x-scaled.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_9",
+          "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-bg@2x-scaled.webp"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 10,
+        "selector": "#elementor-popup-modal-94181",
+        "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-bg@2x.webp",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_10",
+        "stablePair": {
+          "selector": "#elementor-popup-modal-94181",
+          "style": "#elementor-popup-modal-94181{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_10: url('https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-bg@2x.webp');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_10",
+          "url": "https://hiverhq.com/wp-content/uploads/2025/10/signup-popup-bg@2x.webp"
+        },
+        "occurrences": 3,
+        "referenceCount": 0
+      },
+      {
+        "index": 11,
+        "selector": ".demo_form_wrapper .hs_form_demo_render.demo_form select",
+        "url": "https://images.hiverhq.com/images/svg/drop1.svg",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_11",
+        "stablePair": {
+          "selector": ".demo_form_wrapper .hs_form_demo_render.demo_form select",
+          "style": ".demo_form_wrapper .hs_form_demo_render.demo_form select{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_11: url('https://images.hiverhq.com/images/svg/drop1.svg');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_11",
+          "url": "https://images.hiverhq.com/images/svg/drop1.svg"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      },
+      {
+        "index": 12,
+        "selector": ".contact-us-form-inner select",
+        "url": "https://images.hiverhq.com/images/svg/drop1.svg",
+        "marker": "CURRENT_BOUND_WP_BACKGROUND_12",
+        "stablePair": {
+          "selector": ".contact-us-form-inner select",
+          "style": ".contact-us-form-inner select{--wpr-bg-CURRENT_BOUND_WP_BACKGROUND_12: url('https://images.hiverhq.com/images/svg/drop1.svg');}",
+          "hash": "CURRENT_BOUND_WP_BACKGROUND_12",
+          "url": "https://images.hiverhq.com/images/svg/drop1.svg"
+        },
+        "occurrences": 4,
+        "referenceCount": 1
+      }
+    ],
+    "cacheStyles": [],
+    "headerNameVariants": [
+      [
+        "access-control-allow-headers",
+        "access-control-allow-methods",
+        "access-control-allow-origin",
+        "alt-svc",
+        "connection",
+        "content-encoding",
+        "content-security-policy",
+        "content-type",
+        "date",
+        "host-header",
+        "link",
+        "permissions-policy",
+        "referrer-policy",
+        "server",
+        "server-timing",
+        "strict-transport-security",
+        "transfer-encoding",
+        "vary",
+        "x-ac",
+        "x-content-type-options",
+        "x-frame-options"
+      ],
+      [
+        "access-control-allow-headers",
+        "access-control-allow-methods",
+        "access-control-allow-origin",
+        "alt-svc",
+        "cache-control",
+        "connection",
+        "content-encoding",
+        "content-security-policy",
+        "content-type",
+        "date",
+        "host-header",
+        "last-modified",
+        "link",
+        "permissions-policy",
+        "referrer-policy",
+        "server",
+        "server-timing",
+        "strict-transport-security",
+        "transfer-encoding",
+        "vary",
+        "x-ac",
+        "x-content-type-options",
+        "x-frame-options",
+        "x-nananana"
+      ]
+    ],
+    "headerContextVariants": [
+      {
+        "content-type": "text/html; charset=UTF-8",
+        "content-disposition": null,
+        "content-security-policy": "frame-ancestors 'self' https://app.hiverhq.com https://mail.google.com https://*.hsforms.com chrome-extension://fcinnggknmdfkilogcndkgpojpfojeem https://*.hsforms.net https://*.hs-scripts.com https://*.hs-banner.com;",
+        "content-security-policy-report-only": null,
+        "refresh": null,
+        "link": "<https://hiverhq.com/wp-json/>; rel=\"https://api.w.org/\", <https://hiverhq.com/wp-json/wp/v2/pages/84776>; rel=\"alternate\"; title=\"JSON\"; type=\"application/json\", <https://hiverhq.com/?p=84776>; rel=shortlink",
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), fullscreen=(self \"https://hiver.storylane.io\")",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "cache-control": null,
+        "vary": "Accept-Encoding, Cookie",
+        "access-control-allow-origin": "https://hiverhq.com",
+        "access-control-allow-headers": "Content-Type",
+        "access-control-allow-methods": "POST, GET, OPTIONS",
+        "cross-origin-resource-policy": null,
+        "x-pinpoint-version": null,
+        "set-cookie": null
+      },
+      {
+        "content-type": "text/html; charset=UTF-8",
+        "content-disposition": null,
+        "content-security-policy": "frame-ancestors 'self' https://app.hiverhq.com https://mail.google.com https://*.hsforms.com chrome-extension://fcinnggknmdfkilogcndkgpojpfojeem https://*.hsforms.net https://*.hs-scripts.com https://*.hs-banner.com;",
+        "content-security-policy-report-only": null,
+        "refresh": null,
+        "link": "<https://hiverhq.com/wp-json/>; rel=\"https://api.w.org/\", <https://hiverhq.com/wp-json/wp/v2/pages/84776>; rel=\"alternate\"; title=\"JSON\"; type=\"application/json\", <https://hiverhq.com/?p=84776>; rel=shortlink",
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), fullscreen=(self \"https://hiver.storylane.io\")",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "cache-control": "max-age=CURRENT_BOUND_BATCACHE_REMAINING, must-revalidate",
+        "vary": "Accept-Encoding, Cookie",
+        "access-control-allow-origin": "https://hiverhq.com",
+        "access-control-allow-headers": "Content-Type",
+        "access-control-allow-methods": "POST, GET, OPTIONS",
+        "cross-origin-resource-policy": null,
+        "x-pinpoint-version": null,
+        "set-cookie": null
+      }
+    ]
+  },
+  "role": {
+    "postingID": "623018",
+    "jobID": "620623",
+    "requisitionID": "REQ-0119",
+    "url": "https://hiverhq.pinpointhq.com/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c",
+    "rowStable": {
+      "id": "623018",
+      "benefits": "CURRENT_COMPLETE_NATIVE_benefits",
+      "benefits_header": "Job Benefits",
+      "compensation": null,
+      "compensation_minimum": null,
+      "compensation_maximum": null,
+      "compensation_currency": null,
+      "compensation_frequency": null,
+      "compensation_visible": false,
+      "deadline_at": null,
+      "description": "CURRENT_COMPLETE_NATIVE_description",
+      "employment_type": "full_time",
+      "employment_type_text": "Full Time",
+      "key_responsibilities": "CURRENT_COMPLETE_NATIVE_key_responsibilities",
+      "key_responsibilities_header": "Key Responsibilities",
+      "reporting_to": "",
+      "skills_knowledge_expertise": "CURRENT_COMPLETE_NATIVE_skills_knowledge_expertise",
+      "skills_knowledge_expertise_header": "Key Requirements",
+      "title": "Employee Experience & Community Associate",
+      "url": "https://hiverhq.pinpointhq.com/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c",
+      "path": "/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c",
+      "workplace_type": "onsite",
+      "workplace_type_text": "Onsite",
+      "job": {
+        "id": "620623",
+        "requisition_id": "REQ-0119",
+        "department": {
+          "id": "72359",
+          "name": "HR"
+        },
+        "division": null,
+        "structure_custom_group_one": null
+      },
+      "location": {
+        "id": "86155",
+        "city": "Bengaluru",
+        "name": "Bangalore - India",
+        "postal_code": "560102",
+        "province": "Karnataka",
+        "street_address": "HSR Layout"
+      }
+    },
+    "jobPostingStable": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-11-19T15:10:26+00:00",
+      "description": "CURRENT_COMPLETE_NATIVE_SCHEMA_CRITERIA",
+      "employmentType": "FULL_TIME",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "Hiver",
+        "url": "https://hiverhq.com",
+        "sameAs": "https://hiverhq.com",
+        "logo": "https://app.pinpointhq.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ3J5NXdVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c9e9c55a4f74c00727a8c00fef169c0aaa31b044/hiver-logo-2026@2x.png"
+      },
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Pinpoint Job Posting ID",
+        "value": "cf15a6d0-9e29-4461-9681-5db94df7f20c"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "name": "Bangalore - India",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "HSR Layout",
+          "addressCountry": "IN",
+          "addressLocality": "Bengaluru",
+          "addressRegion": "Karnataka",
+          "postalCode": "560102"
+        }
+      },
+      "title": "Employee Experience & Community Associate",
+      "applicantLocationRequirements": {
+        "@type": "Country",
+        "name": "India"
+      }
+    },
+    "aboutHiver": "We specialise in delivering innovative solutions and exceptional services to meet the diverse needs of our clients. With a strong commitment to quality and customer satisfaction, we strive to exceed expectations and drive success in every project we undertake.",
+    "criteriaFields": [
+      "description",
+      "key_responsibilities",
+      "skills_knowledge_expertise"
+    ],
+    "emptyCriterionFields": {
+      "benefits": null
+    },
+    "stageCount": 4,
+    "minimumFullAuthoredTextLength": 3519
+  },
+  "roles": [
+    {
+      "postingID": "623018",
+      "jobID": "620623",
+      "requisitionID": "REQ-0119",
+      "url": "https://hiverhq.pinpointhq.com/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c",
+      "rowStable": {
+        "id": "623018",
+        "benefits": "CURRENT_COMPLETE_NATIVE_benefits",
+        "benefits_header": "Job Benefits",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "CURRENT_COMPLETE_NATIVE_description",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "CURRENT_COMPLETE_NATIVE_key_responsibilities",
+        "key_responsibilities_header": "Key Responsibilities",
+        "reporting_to": "",
+        "skills_knowledge_expertise": "CURRENT_COMPLETE_NATIVE_skills_knowledge_expertise",
+        "skills_knowledge_expertise_header": "Key Requirements",
+        "title": "Employee Experience & Community Associate",
+        "url": "https://hiverhq.pinpointhq.com/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c",
+        "path": "/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c",
+        "workplace_type": "onsite",
+        "workplace_type_text": "Onsite",
+        "job": {
+          "id": "620623",
+          "requisition_id": "REQ-0119",
+          "department": {
+            "id": "72359",
+            "name": "HR"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "86155",
+          "city": "Bengaluru",
+          "name": "Bangalore - India",
+          "postal_code": "560102",
+          "province": "Karnataka",
+          "street_address": "HSR Layout"
+        }
+      },
+      "jobPostingStable": {
+        "@context": "http://schema.org",
+        "@type": "JobPosting",
+        "datePosted": "2026-11-19T15:10:26+00:00",
+        "description": "CURRENT_COMPLETE_NATIVE_SCHEMA_CRITERIA",
+        "employmentType": "FULL_TIME",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Hiver",
+          "url": "https://hiverhq.com",
+          "sameAs": "https://hiverhq.com",
+          "logo": "https://app.pinpointhq.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ3J5NXdVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c9e9c55a4f74c00727a8c00fef169c0aaa31b044/hiver-logo-2026@2x.png"
+        },
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Pinpoint Job Posting ID",
+          "value": "cf15a6d0-9e29-4461-9681-5db94df7f20c"
+        },
+        "jobLocation": {
+          "@type": "Place",
+          "name": "Bangalore - India",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "HSR Layout",
+            "addressCountry": "IN",
+            "addressLocality": "Bengaluru",
+            "addressRegion": "Karnataka",
+            "postalCode": "560102"
+          }
+        },
+        "title": "Employee Experience & Community Associate",
+        "applicantLocationRequirements": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      "aboutHiver": "We specialise in delivering innovative solutions and exceptional services to meet the diverse needs of our clients. With a strong commitment to quality and customer satisfaction, we strive to exceed expectations and drive success in every project we undertake.",
+      "criteriaFields": [
+        "description",
+        "key_responsibilities",
+        "skills_knowledge_expertise"
+      ],
+      "emptyCriterionFields": {
+        "benefits": null
+      },
+      "stageCount": 4,
+      "minimumFullAuthoredTextLength": 3519
+    },
+    {
+      "postingID": "623066",
+      "jobID": "553841",
+      "requisitionID": "REQ-0076",
+      "url": "https://hiverhq.pinpointhq.com/en/postings/962e2e34-b530-4c54-a701-b66f7ab3bfb5",
+      "rowStable": {
+        "id": "623066",
+        "benefits": "CURRENT_COMPLETE_NATIVE_benefits",
+        "benefits_header": "Job Benefits",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "CURRENT_COMPLETE_NATIVE_description",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "CURRENT_COMPLETE_NATIVE_key_responsibilities",
+        "key_responsibilities_header": "Key Responsibilities",
+        "reporting_to": "Amit Agarwal",
+        "skills_knowledge_expertise": "CURRENT_COMPLETE_NATIVE_skills_knowledge_expertise",
+        "skills_knowledge_expertise_header": "Skills, Knowledge & Expertise",
+        "title": "SDE 3 - Backend",
+        "url": "https://hiverhq.pinpointhq.com/en/postings/962e2e34-b530-4c54-a701-b66f7ab3bfb5",
+        "path": "/en/postings/962e2e34-b530-4c54-a701-b66f7ab3bfb5",
+        "workplace_type": "hybrid",
+        "workplace_type_text": "Hybrid",
+        "job": {
+          "id": "553841",
+          "requisition_id": "REQ-0076",
+          "department": {
+            "id": "72356",
+            "name": "Engineering"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "86155",
+          "city": "Bengaluru",
+          "name": "Bangalore - India",
+          "postal_code": "560102",
+          "province": "Karnataka",
+          "street_address": "HSR Layout"
+        }
+      },
+      "jobPostingStable": {
+        "@context": "http://schema.org",
+        "@type": "JobPosting",
+        "datePosted": "2026-11-19T16:14:54+00:00",
+        "description": "CURRENT_COMPLETE_NATIVE_SCHEMA_CRITERIA",
+        "employmentType": "FULL_TIME",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Hiver",
+          "url": "https://hiverhq.com",
+          "sameAs": "https://hiverhq.com",
+          "logo": "https://app.pinpointhq.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ3J5NXdVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c9e9c55a4f74c00727a8c00fef169c0aaa31b044/hiver-logo-2026@2x.png"
+        },
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Pinpoint Job Posting ID",
+          "value": "962e2e34-b530-4c54-a701-b66f7ab3bfb5"
+        },
+        "jobLocation": {
+          "@type": "Place",
+          "name": "Bangalore - India",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "HSR Layout",
+            "addressCountry": "IN",
+            "addressLocality": "Bengaluru",
+            "addressRegion": "Karnataka",
+            "postalCode": "560102"
+          }
+        },
+        "title": "SDE 3 - Backend",
+        "applicantLocationRequirements": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      "aboutHiver": "We specialise in delivering innovative solutions and exceptional services to meet the diverse needs of our clients. With a strong commitment to quality and customer satisfaction, we strive to exceed expectations and drive success in every project we undertake.",
+      "criteriaFields": [
+        "description",
+        "key_responsibilities"
+      ],
+      "emptyCriterionFields": {
+        "skills_knowledge_expertise": null,
+        "benefits": null
+      },
+      "stageCount": 5,
+      "minimumFullAuthoredTextLength": 3042
+    },
+    {
+      "postingID": "628724",
+      "jobID": "577919",
+      "requisitionID": "REQ-0093",
+      "url": "https://hiverhq.pinpointhq.com/en/postings/be3cadc5-23bd-4957-a628-d7103cfd8ea1",
+      "rowStable": {
+        "id": "628724",
+        "benefits": "CURRENT_COMPLETE_NATIVE_benefits",
+        "benefits_header": "Job Benefits",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "CURRENT_COMPLETE_NATIVE_description",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "CURRENT_COMPLETE_NATIVE_key_responsibilities",
+        "key_responsibilities_header": "Key Responsibilities",
+        "reporting_to": "Amit Agarwal",
+        "skills_knowledge_expertise": "CURRENT_COMPLETE_NATIVE_skills_knowledge_expertise",
+        "skills_knowledge_expertise_header": "Skills, Knowledge & Expertise",
+        "title": "DevOps Lead",
+        "url": "https://hiverhq.pinpointhq.com/en/postings/be3cadc5-23bd-4957-a628-d7103cfd8ea1",
+        "path": "/en/postings/be3cadc5-23bd-4957-a628-d7103cfd8ea1",
+        "workplace_type": "hybrid",
+        "workplace_type_text": "Hybrid",
+        "job": {
+          "id": "577919",
+          "requisition_id": "REQ-0093",
+          "department": {
+            "id": "72356",
+            "name": "Engineering"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "86155",
+          "city": "Bengaluru",
+          "name": "Bangalore - India",
+          "postal_code": "560102",
+          "province": "Karnataka",
+          "street_address": "HSR Layout"
+        }
+      },
+      "jobPostingStable": {
+        "@context": "http://schema.org",
+        "@type": "JobPosting",
+        "datePosted": "2026-12-01T08:16:32+00:00",
+        "description": "CURRENT_COMPLETE_NATIVE_SCHEMA_CRITERIA",
+        "employmentType": "FULL_TIME",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Hiver",
+          "url": "https://hiverhq.com",
+          "sameAs": "https://hiverhq.com",
+          "logo": "https://app.pinpointhq.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ3J5NXdVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c9e9c55a4f74c00727a8c00fef169c0aaa31b044/hiver-logo-2026@2x.png"
+        },
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Pinpoint Job Posting ID",
+          "value": "be3cadc5-23bd-4957-a628-d7103cfd8ea1"
+        },
+        "jobLocation": {
+          "@type": "Place",
+          "name": "Bangalore - India",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "HSR Layout",
+            "addressCountry": "IN",
+            "addressLocality": "Bengaluru",
+            "addressRegion": "Karnataka",
+            "postalCode": "560102"
+          }
+        },
+        "title": "DevOps Lead",
+        "applicantLocationRequirements": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      "aboutHiver": "We specialise in delivering innovative solutions and exceptional services to meet the diverse needs of our clients. With a strong commitment to quality and customer satisfaction, we strive to exceed expectations and drive success in every project we undertake.",
+      "criteriaFields": [
+        "description",
+        "key_responsibilities"
+      ],
+      "emptyCriterionFields": {
+        "skills_knowledge_expertise": "",
+        "benefits": null
+      },
+      "stageCount": 4,
+      "minimumFullAuthoredTextLength": 3306
+    },
+    {
+      "postingID": "630478",
+      "jobID": "573847",
+      "requisitionID": "REQ-0089",
+      "url": "https://hiverhq.pinpointhq.com/en/postings/0c53027a-d7b1-433c-9988-34be3cdf8c72",
+      "rowStable": {
+        "id": "630478",
+        "benefits": "CURRENT_COMPLETE_NATIVE_benefits",
+        "benefits_header": "Benefits",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "CURRENT_COMPLETE_NATIVE_description",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "CURRENT_COMPLETE_NATIVE_key_responsibilities",
+        "key_responsibilities_header": "Key Responsibilities",
+        "reporting_to": "Amit Agarwal",
+        "skills_knowledge_expertise": "CURRENT_COMPLETE_NATIVE_skills_knowledge_expertise",
+        "skills_knowledge_expertise_header": "Skills, Knowledge and Expertise",
+        "title": "SDE 2 - Backend",
+        "url": "https://hiverhq.pinpointhq.com/en/postings/0c53027a-d7b1-433c-9988-34be3cdf8c72",
+        "path": "/en/postings/0c53027a-d7b1-433c-9988-34be3cdf8c72",
+        "workplace_type": "hybrid",
+        "workplace_type_text": "Hybrid",
+        "job": {
+          "id": "573847",
+          "requisition_id": "REQ-0089",
+          "department": {
+            "id": "72356",
+            "name": "Engineering"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "86155",
+          "city": "Bengaluru",
+          "name": "Bangalore - India",
+          "postal_code": "560102",
+          "province": "Karnataka",
+          "street_address": "HSR Layout"
+        }
+      },
+      "jobPostingStable": {
+        "@context": "http://schema.org",
+        "@type": "JobPosting",
+        "datePosted": "2026-12-03T05:19:35+00:00",
+        "description": "CURRENT_COMPLETE_NATIVE_SCHEMA_CRITERIA",
+        "employmentType": "FULL_TIME",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Hiver",
+          "url": "https://hiverhq.com",
+          "sameAs": "https://hiverhq.com",
+          "logo": "https://app.pinpointhq.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ3J5NXdVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c9e9c55a4f74c00727a8c00fef169c0aaa31b044/hiver-logo-2026@2x.png"
+        },
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Pinpoint Job Posting ID",
+          "value": "0c53027a-d7b1-433c-9988-34be3cdf8c72"
+        },
+        "jobLocation": {
+          "@type": "Place",
+          "name": "Bangalore - India",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "HSR Layout",
+            "addressCountry": "IN",
+            "addressLocality": "Bengaluru",
+            "addressRegion": "Karnataka",
+            "postalCode": "560102"
+          }
+        },
+        "title": "SDE 2 - Backend",
+        "applicantLocationRequirements": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      "aboutHiver": "We specialise in delivering innovative solutions and exceptional services to meet the diverse needs of our clients. With a strong commitment to quality and customer satisfaction, we strive to exceed expectations and drive success in every project we undertake.",
+      "criteriaFields": [
+        "description",
+        "key_responsibilities",
+        "skills_knowledge_expertise"
+      ],
+      "emptyCriterionFields": {
+        "benefits": ""
+      },
+      "stageCount": 4,
+      "minimumFullAuthoredTextLength": 3494
+    },
+    {
+      "postingID": "637178",
+      "jobID": "633926",
+      "requisitionID": "REQ-0127",
+      "url": "https://hiverhq.pinpointhq.com/en/postings/0f12625a-9114-4c5e-8f24-36cc9ad18969",
+      "rowStable": {
+        "id": "637178",
+        "benefits": "CURRENT_COMPLETE_NATIVE_benefits",
+        "benefits_header": "Job Benefits",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "CURRENT_COMPLETE_NATIVE_description",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "CURRENT_COMPLETE_NATIVE_key_responsibilities",
+        "key_responsibilities_header": "Key Responsibilities",
+        "reporting_to": null,
+        "skills_knowledge_expertise": "CURRENT_COMPLETE_NATIVE_skills_knowledge_expertise",
+        "skills_knowledge_expertise_header": "Key Requirements",
+        "title": "Principal Product Marketing Manager",
+        "url": "https://hiverhq.pinpointhq.com/en/postings/0f12625a-9114-4c5e-8f24-36cc9ad18969",
+        "path": "/en/postings/0f12625a-9114-4c5e-8f24-36cc9ad18969",
+        "workplace_type": "hybrid",
+        "workplace_type_text": "Hybrid",
+        "job": {
+          "id": "633926",
+          "requisition_id": "REQ-0127",
+          "department": {
+            "id": "72358",
+            "name": "Marketing"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "86155",
+          "city": "Bengaluru",
+          "name": "Bangalore - India",
+          "postal_code": "560102",
+          "province": "Karnataka",
+          "street_address": "HSR Layout"
+        }
+      },
+      "jobPostingStable": {
+        "@context": "http://schema.org",
+        "@type": "JobPosting",
+        "datePosted": "2026-12-15T12:02:49+00:00",
+        "description": "CURRENT_COMPLETE_NATIVE_SCHEMA_CRITERIA",
+        "employmentType": "FULL_TIME",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Hiver",
+          "url": "https://hiverhq.com",
+          "sameAs": "https://hiverhq.com",
+          "logo": "https://app.pinpointhq.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ3J5NXdVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c9e9c55a4f74c00727a8c00fef169c0aaa31b044/hiver-logo-2026@2x.png"
+        },
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Pinpoint Job Posting ID",
+          "value": "0f12625a-9114-4c5e-8f24-36cc9ad18969"
+        },
+        "jobLocation": {
+          "@type": "Place",
+          "name": "Bangalore - India",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "HSR Layout",
+            "addressCountry": "IN",
+            "addressLocality": "Bengaluru",
+            "addressRegion": "Karnataka",
+            "postalCode": "560102"
+          }
+        },
+        "title": "Principal Product Marketing Manager",
+        "applicantLocationRequirements": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      "aboutHiver": "We specialise in delivering innovative solutions and exceptional services to meet the diverse needs of our clients. With a strong commitment to quality and customer satisfaction, we strive to exceed expectations and drive success in every project we undertake.",
+      "criteriaFields": [
+        "description",
+        "key_responsibilities",
+        "skills_knowledge_expertise"
+      ],
+      "emptyCriterionFields": {
+        "benefits": null
+      },
+      "stageCount": 4,
+      "minimumFullAuthoredTextLength": 4508
+    },
+    {
+      "postingID": "642006",
+      "jobID": "638552",
+      "requisitionID": "REQ-0126",
+      "url": "https://hiverhq.pinpointhq.com/en/postings/eec3fe85-1b42-422c-88e0-d65b085d36d2",
+      "rowStable": {
+        "id": "642006",
+        "benefits": "CURRENT_COMPLETE_NATIVE_benefits",
+        "benefits_header": "Job Benefits",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "CURRENT_COMPLETE_NATIVE_description",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "CURRENT_COMPLETE_NATIVE_key_responsibilities",
+        "key_responsibilities_header": "Key Responsibilities",
+        "reporting_to": "Neelam Purohit",
+        "skills_knowledge_expertise": "CURRENT_COMPLETE_NATIVE_skills_knowledge_expertise",
+        "skills_knowledge_expertise_header": "Skills, Knowledge & Expertise",
+        "title": "Finance Ops Associate",
+        "url": "https://hiverhq.pinpointhq.com/en/postings/eec3fe85-1b42-422c-88e0-d65b085d36d2",
+        "path": "/en/postings/eec3fe85-1b42-422c-88e0-d65b085d36d2",
+        "workplace_type": "hybrid",
+        "workplace_type_text": "Hybrid",
+        "job": {
+          "id": "638552",
+          "requisition_id": "REQ-0126",
+          "department": {
+            "id": "72357",
+            "name": "Finance"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "86155",
+          "city": "Bengaluru",
+          "name": "Bangalore - India",
+          "postal_code": "560102",
+          "province": "Karnataka",
+          "street_address": "HSR Layout"
+        }
+      },
+      "jobPostingStable": {
+        "@context": "http://schema.org",
+        "@type": "JobPosting",
+        "datePosted": "2026-12-17T06:15:51+00:00",
+        "description": "CURRENT_COMPLETE_NATIVE_SCHEMA_CRITERIA",
+        "employmentType": "FULL_TIME",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Hiver",
+          "url": "https://hiverhq.com",
+          "sameAs": "https://hiverhq.com",
+          "logo": "https://app.pinpointhq.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBCQ3J5NXdVPSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--c9e9c55a4f74c00727a8c00fef169c0aaa31b044/hiver-logo-2026@2x.png"
+        },
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Pinpoint Job Posting ID",
+          "value": "eec3fe85-1b42-422c-88e0-d65b085d36d2"
+        },
+        "jobLocation": {
+          "@type": "Place",
+          "name": "Bangalore - India",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "HSR Layout",
+            "addressCountry": "IN",
+            "addressLocality": "Bengaluru",
+            "addressRegion": "Karnataka",
+            "postalCode": "560102"
+          }
+        },
+        "title": "Finance Ops Associate",
+        "applicantLocationRequirements": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      "aboutHiver": "We specialise in delivering innovative solutions and exceptional services to meet the diverse needs of our clients. With a strong commitment to quality and customer satisfaction, we strive to exceed expectations and drive success in every project we undertake.",
+      "criteriaFields": [
+        "description",
+        "key_responsibilities",
+        "skills_knowledge_expertise",
+        "benefits"
+      ],
+      "emptyCriterionFields": {},
+      "stageCount": 5,
+      "minimumFullAuthoredTextLength": 3335
+    }
+  ],
+  "headers": {
+    "https://hiverhq.com/careers": {
+      "content-type": "text/html; charset=UTF-8",
+      "content-disposition": null,
+      "content-security-policy": "frame-ancestors 'self' https://app.hiverhq.com https://mail.google.com https://*.hsforms.com chrome-extension://fcinnggknmdfkilogcndkgpojpfojeem https://*.hsforms.net https://*.hs-scripts.com https://*.hs-banner.com;",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": "<https://hiverhq.com/wp-json/>; rel=\"https://api.w.org/\", <https://hiverhq.com/wp-json/wp/v2/pages/84776>; rel=\"alternate\"; title=\"JSON\"; type=\"application/json\", <https://hiverhq.com/?p=84776>; rel=shortlink",
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": "camera=(), microphone=(), geolocation=(), fullscreen=(self \"https://hiver.storylane.io\")",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=CURRENT_BOUND_BATCACHE_REMAINING, must-revalidate",
+      "vary": "Accept-Encoding, Cookie",
+      "access-control-allow-origin": "https://hiverhq.com",
+      "access-control-allow-headers": "Content-Type",
+      "access-control-allow-methods": "POST, GET, OPTIONS",
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://hiverhq.pinpointhq.com/": {
+      "content-type": "text/html; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": null,
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/runtime-52ced43231700a37df76.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/71515-728eea3e40fa83b2352d.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/application-413bb8d52eb2cf886092.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/38488-c4fec5e2c29e2c268e59.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/37859-8890448456f4e4b67fda.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cloudinary-f3df7b540383d289cafa.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cookieconsent-6294f79c6fd9c935e1a9.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cdp-8aefda08a64b4a509d6e.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/gtm-data-layer-eb2c9b379b56da4a9fcf.js": {
+      "content-type": "text/javascript",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/css/application-a85c885b.css": {
+      "content-type": "text/css",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/css/cookieconsent-61546814.css": {
+      "content-type": "text/css",
+      "content-disposition": null,
+      "content-security-policy": null,
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": null,
+      "x-frame-options": null,
+      "permissions-policy": null,
+      "referrer-policy": null,
+      "cache-control": null,
+      "vary": "Accept-Encoding",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": null,
+      "set-cookie": null
+    },
+    "https://hiverhq.pinpointhq.com/postings.json": {
+      "content-type": "application/json; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": "Origin",
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    },
+    "https://hiverhq.pinpointhq.com/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c": {
+      "content-type": "text/html; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": null,
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    },
+    "https://hiverhq.pinpointhq.com/en/postings/962e2e34-b530-4c54-a701-b66f7ab3bfb5": {
+      "content-type": "text/html; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": null,
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    },
+    "https://hiverhq.pinpointhq.com/en/postings/be3cadc5-23bd-4957-a628-d7103cfd8ea1": {
+      "content-type": "text/html; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": null,
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    },
+    "https://hiverhq.pinpointhq.com/en/postings/0c53027a-d7b1-433c-9988-34be3cdf8c72": {
+      "content-type": "text/html; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": null,
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    },
+    "https://hiverhq.pinpointhq.com/en/postings/0f12625a-9114-4c5e-8f24-36cc9ad18969": {
+      "content-type": "text/html; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": null,
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    },
+    "https://hiverhq.pinpointhq.com/en/postings/eec3fe85-1b42-422c-88e0-d65b085d36d2": {
+      "content-type": "text/html; charset=utf-8",
+      "content-disposition": null,
+      "content-security-policy": "default-src 'self' https:; font-src 'self' https: data:; img-src 'self' https: data:; object-src 'none'; media-src 'self' https: blob:; script-src 'self' https: 'strict-dynamic' 'nonce-CURRENT_NATIVE_NONCE'; style-src 'self' https: 'unsafe-inline'; connect-src 'self' https: wss:; worker-src 'self' https: blob:; frame-ancestors 'self'; base-uri 'none'; report-uri https://csp-report.browser-intake-datadoghq.eu/api/v2/logs?dd-api-key=pub7dcbc8d08b4cd1dd6d37b5500bb63929&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=service%3Apinpoint_production%2Cenv%3Aproduction",
+      "content-security-policy-report-only": null,
+      "refresh": null,
+      "link": null,
+      "location": null,
+      "content-location": null,
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": null,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "max-age=0, private, must-revalidate",
+      "vary": null,
+      "access-control-allow-origin": null,
+      "access-control-allow-headers": null,
+      "access-control-allow-methods": null,
+      "cross-origin-resource-policy": null,
+      "x-pinpoint-version": "94033fec1d5b08dab2bf8e98cb51fd9c7a37059b-1797604367",
+      "set-cookie": "_pinpoint_session=CURRENT_ISSUED_ANONYMOUS_SESSION; domain=.pinpointhq.com; path=/; expires=HTTP_DATE_PLUS_SEVEN_DAYS; secure; HttpOnly; SameSite=None"
+    }
+  },
+  "contexts": {
+    "https://hiverhq.pinpointhq.com/en/postings/cf15a6d0-9e29-4461-9681-5db94df7f20c": "5b83dcf6fafd61c6583bbda3f992769be8ecc8ba17e15af057a1b7a17113bb6f",
+    "https://hiverhq.pinpointhq.com/en/postings/962e2e34-b530-4c54-a701-b66f7ab3bfb5": "c147e42d87dfde370890a48e8b7f775f03703052b134b677e5a4773828e060f2",
+    "https://hiverhq.pinpointhq.com/en/postings/be3cadc5-23bd-4957-a628-d7103cfd8ea1": "8ab4fd8a8f21f555153988aa9cecfdc88c4f8c242798bd1657fee3d0c4b8c47d",
+    "https://hiverhq.pinpointhq.com/en/postings/0c53027a-d7b1-433c-9988-34be3cdf8c72": "c7b897014527802212e1a8c134b18a090dc28334910de4d933de9509e0cba2a2",
+    "https://hiverhq.pinpointhq.com/en/postings/0f12625a-9114-4c5e-8f24-36cc9ad18969": "c6d19749b055e340301730b51875148d884347468682389a4590d07da12a0132",
+    "https://hiverhq.pinpointhq.com/en/postings/eec3fe85-1b42-422c-88e0-d65b085d36d2": "8e619dcbce123b331c4edd1728083dcb51d6161f1c6fa364b0090bf22dbfe4b5",
+    "https://hiverhq.pinpointhq.com/": "8faf69f6c318255b79a91504fe6d0a05fa511cfb9776737aae86cff1c212ab0e"
+  },
+  "assets": {
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/runtime-52ced43231700a37df76.js": {
+      "bytes": 25964,
+      "sha256": "ccf188130d32eaaf1d5e130cdb7d26dd9c271ea77ce47ae8cfc6a8dcb7709cc6"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/71515-728eea3e40fa83b2352d.js": {
+      "bytes": 3331835,
+      "sha256": "2874844f523c13035987496b5c4547c6a0b1fd2e1b85100f30ee1030048484f3"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/application-413bb8d52eb2cf886092.js": {
+      "bytes": 221263,
+      "sha256": "7736e1585d4affaa960278584d20c1aba47f2d3b9a38794943d2ef8d1323d36d"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/38488-c4fec5e2c29e2c268e59.js": {
+      "bytes": 13168,
+      "sha256": "cd74ec86d5094820247968b4fb6179af1e61b21b3f2f969bf90dfd017496ef4e"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/37859-8890448456f4e4b67fda.js": {
+      "bytes": 95906,
+      "sha256": "fc15ba197050c47d8fb89c2d52589206791a13f3761627c88a1d488e6383c477"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cloudinary-f3df7b540383d289cafa.js": {
+      "bytes": 411,
+      "sha256": "83fbf2bcf684c4f46ccbadb2c63de2fbb05d80e494a060ca4900cdc98c7ad469"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cookieconsent-6294f79c6fd9c935e1a9.js": {
+      "bytes": 24285,
+      "sha256": "b6556190fcce9d0cbaf5c64df2fc010d93264faf36ef06dae5c523e4b0c6eca7"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cdp-8aefda08a64b4a509d6e.js": {
+      "bytes": 1079,
+      "sha256": "2d93676854287f7b6e4e99070716c829df75636ba8e4c0df3e0d054934935eef"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/gtm-data-layer-eb2c9b379b56da4a9fcf.js": {
+      "bytes": 411,
+      "sha256": "346f4787c7360098182c744bc3d062742c07c878d82d5cbc917d2719d432e1a7"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/css/application-a85c885b.css": {
+      "bytes": 2105697,
+      "sha256": "ebcde6112ea10dafb843904216b8bef7057b7ef3ab8da1d024f35da2d26320d1"
+    },
+    "https://d2n5ied94mazop.cloudfront.net/packs/css/cookieconsent-61546814.css": {
+      "bytes": 37305,
+      "sha256": "bb576c0e4d684a64843a7c7482d991011b27e8441a9d07c247c171cdce8552ef"
+    }
+  },
+  "assetOrder": [
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/runtime-52ced43231700a37df76.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/71515-728eea3e40fa83b2352d.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/application-413bb8d52eb2cf886092.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/38488-c4fec5e2c29e2c268e59.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/37859-8890448456f4e4b67fda.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cloudinary-f3df7b540383d289cafa.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cookieconsent-6294f79c6fd9c935e1a9.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/cdp-8aefda08a64b4a509d6e.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/js/gtm-data-layer-eb2c9b379b56da4a9fcf.js",
+    "https://d2n5ied94mazop.cloudfront.net/packs/css/application-a85c885b.css",
+    "https://d2n5ied94mazop.cloudfront.net/packs/css/cookieconsent-61546814.css"
+  ],
+  "passiveUnexecutedResourcePolicy": "All original native document declarations, inline programs/styles, complete component models and authority context remain bound. All eleven directly declared native program/style originals plus four statically declared job/criteria chunks are bounded-read and pinned. The four job/criteria renderer chunks and cookie stylesheet equal retained prior originals. External programs are not executed. No rendered full-criteria/application or company-wide inventory proof is claimed.",
+  "scope": {
+    "companyScopeComplete": false,
+    "sourceListingComplete": false,
+    "lifecycleCleanupAllowed": false
+  },
+  "proof": {
+    "initialCapture": {
+      "file": "output/scraper-repair-20261206/soft/evidence/hiver-current-20261207/native-2026-12-07T10-42-21-390Z.json.gz",
+      "sha256": "de1cd0d5e81825368d7982b85cfcd4db5a5f3db1e6d6462050395a17550d9f07",
+      "requests": 2,
+      "attemptedFetches": 2,
+      "wireAttempts": 2,
+      "originalEntityBytes": 845158,
+      "sourceErrorMessage": "Hiver current native: native response headers do not identify one reviewed coherent deployment",
+      "diagnosticErrorMessage": null
+    },
+    "directPrograms": {
+      "file": "output/scraper-repair-20261206/soft/evidence/hiver-current-20261207/declared-programs-2026-12-07T10-46-21-242Z.json.gz",
+      "sha256": "21811e9c6ac08cb65e861af28db2555eb7cd254a5e9de7419287b58ea1d76de8",
+      "requests": 11,
+      "attemptedFetches": 11,
+      "originalEntityBytes": 5821667,
+      "sourceErrorMessage": null,
+      "diagnosticErrorMessage": null
+    },
+    "rendererPrograms": {
+      "file": "output/scraper-repair-20261206/soft/evidence/hiver-current-20261207/declared-programs-2026-12-07T10-53-27-587Z.json.gz",
+      "sha256": "aa82bdc11d302f97dc1c1f68578fa87a4e8e88cb2c8cf8110e642b4cfe89a1c0",
+      "requests": 4,
+      "attemptedFetches": 4,
+      "originalEntityBytes": 178694,
+      "sourceErrorMessage": null,
+      "diagnosticErrorMessage": null
+    },
+    "nativeDeclarations": {
+      "file": "output/scraper-repair-20261206/soft/evidence/hiver-current-20261207/declared-native-2026-12-07T10-54-26-740Z.json.gz",
+      "sha256": "d1ca5bdc7ad2fa623b8f470e9d2dd559d4f5e1bdb766fb6e0e64cc84c86b809e",
+      "requests": 9,
+      "attemptedFetches": 9,
+      "originalEntityBytes": 1282623,
+      "sourceErrorMessage": null,
+      "diagnosticErrorMessage": null
+    },
+    "bindingReview": "current-binding-and-component-review.json",
+    "roleReview": "current-native-role-review.json",
+    "physicalClosingEvidence": false
+  },
+  "passiveImageSigningKey": "AKIAZ72V7A3MRZ3VHYYM"
+}

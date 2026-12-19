@@ -4,6 +4,7 @@ import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml
 import { nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 import { projectAuthorVisibility, projectedIframeContexts, executableDocument } from './nativeVisibility.js'
 import { turboHireRecruitmentRecord } from '../../scraper-support/utils/turboHireNativeFacts.js'
+import { isQualifiedDescriptionDocument } from './descriptionDocument.js'
 
 export const CAREER_PAGE_URL = 'https://www.monocept.com/careers'
 export const BOARD_URL = 'https://monocept.turbohire.co/careerpage/0e8227c1-c352-4202-8e40-c0aa16b6ca69'
@@ -118,10 +119,12 @@ export function corporateContract(html,css='') {
  if(extraLinks.length)reasons.push('additional-unreviewed-hiring-path')
  const frames=frameContexts(doc,CAREER_PAGE_URL)
  if(canonical(frames)!==canonical(reviewedSurfaces.corporate.frames))reasons.push('additional-unreviewed-frame')
- const scripts=execution.nodes(n=>isExecutable(n)&&n.attrs.src).map(n=>pathOnly(n.attrs.src,CAREER_PAGE_URL)).sort()
- if(canonical(scripts)!==canonical(reviewedSurfaces.corporate.scripts))reasons.push('additional-unreviewed-corporate-client')
+ const declaredScripts=execution.nodes(n=>isExecutable(n)&&n.attrs.src).map(n=>new URL(n.attrs.src,CAREER_PAGE_URL).href).sort()
+ const scripts=declaredScripts.map(value=>pathOnly(value,CAREER_PAGE_URL)).sort()
+ const scriptVersion=(reviewedSurfaces.corporateClientVersions||[]).find(version=>canonical(declaredScripts)===canonical(version.declaredScripts??version.scripts))
+ if(!scriptVersion&&canonical(scripts)!==canonical(reviewedSurfaces.corporate.scripts))reasons.push('additional-unreviewed-corporate-client')
  if(canonical(inlineClients(execution))!==canonical(reviewedSurfaces.corporate.inlineExecutableSHA256))reasons.push('unreviewed-corporate-inline-client')
- return {reasons,frames,extraLinks,hiringLinks:hiringLinks(doc,CAREER_PAGE_URL),scripts,inlineClients:inlineClients(execution),styles:surfaceStyles(html,doc,CAREER_PAGE_URL)}
+ return {reasons,frames,extraLinks,hiringLinks:hiringLinks(doc,CAREER_PAGE_URL),scripts,inlineClients:inlineClients(execution),styles:surfaceStyles(html,doc,CAREER_PAGE_URL),...(scriptVersion?{publicClientURLs:scriptVersion.clientURLs}:{})}
 }
 export function clientContract(url,body){check(reviewedSurfaces.clientSHA256[url]===sha256(body),'unreviewed current native client bytes');return sha256(body)}
 export function nativeShellContract(html) {
@@ -140,10 +143,11 @@ export function nativeShellContract(html) {
   check(roots.length === 1 && elements.find(n => n.attrs.id === 'root') === roots[0], 'missing or shadowed active public application root')
   return {doc,execution,clientURLs:version.scriptURLs,publicClientURLs:version.clientURLs,
     companyScopeUnqualified:version.companyScopeUnqualified===true,
+    ...(version.configuredInventoryClosingRequired?{configuredInventoryClosingRequired:true,reviewedDocumentDescriptions:version.reviewedDocumentDescriptions===true}:{}),
     hiringLinks:hiringLinks(doc,NATIVE_ORIGIN),frames:frameContexts(doc,NATIVE_ORIGIN)}
 }
 export function nativePageContract(html, expected) {
-  const {doc,hiringLinks:roleLinks,frames,clientURLs}=nativeShellContract(html)
+  const {doc,hiringLinks:roleLinks,frames,clientURLs,reviewedDocumentDescriptions}=nativeShellContract(html)
   const postings = schema(doc, 'JobPosting')
   check(postings.length === 1, 'missing/ambiguous public JobPosting')
   const posting = postings[0]
@@ -159,7 +163,7 @@ export function nativePageContract(html, expected) {
     return nativeCountryName(a.addressCountry)
   })
   const visibleText=doc.nodes(n=>n.tag==='body').map(n=>doc.text(n)).join(' ')
-  return { posting, countries: [...new Set(countries)], clientURLs,roleLinks,frames,visibleClosure:explicitClosure(visibleText) }
+  return { posting, countries: [...new Set(countries)], clientURLs,roleLinks,frames,visibleClosure:explicitClosure(visibleText),...(reviewedDocumentDescriptions?{reviewedDocumentDescriptions:true}:{}) }
 }
 export function organizationContract(value) {
   check(value && typeof value === 'object' && !Array.isArray(value) && value.OrgID === ORG_ID, 'public organization identity changed')
@@ -298,13 +302,13 @@ const customFields = fields => {
     return {name,value:value.Value}
   })
 }
-export function roleContract(row, dto, native, now) {
+export function roleContract(row, dto, native, now, descriptionDocument=null) {
   typedCountryContract(row);typedCountryContract(dto)
   check(dto && typeof dto === 'object' && dto.JobId === row.JobId && norm(dto.JobTitle) === norm(row.JobTitle) && dto.JobCode === row.JobCode, 'native listing/detail identity mismatch')
   check(dto.JobStatus === 'Active' && dto.IsPublic === true && dto.IsDraft === false, 'role is not active, public and published')
   // The reviewed public renderer exposes these as additional full criteria.
   // Unread documents/videos cannot inherit completeness from the HTML carrier.
-  check([dto.JobDescriptionBlobUrl,dto.JobDescriptionVideoUrl].every(value=>value==null||value===''), 'unreviewed additional full-description carrier')
+  check((dto.JobDescriptionVideoUrl==null||dto.JobDescriptionVideoUrl==='')&&((dto.JobDescriptionBlobUrl==null||dto.JobDescriptionBlobUrl==='')&&!descriptionDocument||isQualifiedDescriptionDocument(descriptionDocument,dto,native)), 'unreviewed additional full-description carrier')
   check(!native.visibleClosure,'public native page visibly closed')
   check(native.frames.length===0,'unreviewed native role frame')
   const employer = publicOrgReference(dto.OrgDetails)
@@ -343,6 +347,10 @@ export function roleContract(row, dto, native, now) {
   check(!explicitClosure(plain(html)),'explicit role closure conflicts with active DTO')
   check(compact(body) === compact(native.posting.description), 'public schema/full role body mismatch')
   const country = roleCountry(dto, html, native)
+  if(descriptionDocument){
+    check(canonical(country.countries)===canonical(descriptionDocument.countries)&&canonical(country.addresses)===canonical(descriptionDocument.nativeAddresses),'description PDF/native role country or locality conflict')
+  }
+  const completeHTML=descriptionDocument?html+'\n<section><h3>Official role description PDF</h3><pre>'+escapedText(descriptionDocument.text)+'</pre></section>':html
   // Listing previews are deliberately clipped to 500 characters. They cannot
   // replace the complete public DTO or establish criteria completeness.
   check(Array.isArray(dto.Skills) && dto.Skills.every(s => typeof s === 'string' && s.trim()), 'invalid native skills')
@@ -358,17 +366,19 @@ export function roleContract(row, dto, native, now) {
   const requisitionId = dto.RequisitionId && !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(dto.RequisitionId) ? dto.RequisitionId : null
   const nativeListingState=Object.fromEntries(['JobId','JobCode','JobTitle','Department','PublishedDate','ExpiryDates','Location','Type','CTCInfo','ShowClientName','ClientName','Experience','Skills','JobDescV2'].map(k=>[k,row[k]]))
   const semantic = {jobId:dto.JobId,title:dto.JobTitle,jobCode:dto.JobCode,requisitionId,department:dto.Department,location:dto.Location,type:dto.Type,jobType:dto.JobTypeV2,experience:dto.Experience,skills:dto.Skills,numberOfVacancy:dto.NumberOfVacancy,custom,description,responsibilities,eligibility,rawDescriptionSections,publishedDates:dto.PublishedDates,general:general.raw,expiryDates:dto.ExpiryDates,boards:dto.PublishedJobBoards,jobStatus:dto.JobStatus,isPublic:dto.IsPublic,isDraft:dto.IsDraft,applicationEnquiryTemplateId:dto.ApplicationEnquiryTemplateId,applicationRoleId:dto.JobIdObfuscated,employer,posting:native.posting,nativeListingState,nativeRoleLinks:native.roleLinks}
+  if(descriptionDocument)semantic.descriptionDocument={url:descriptionDocument.url,bodySHA256:descriptionDocument.bodySHA256,text:descriptionDocument.text,roleLocation:descriptionDocument.roleLocation,countries:descriptionDocument.countries}
   return {semantic, country:country.countries.includes('India') ? 'India' : country.countries.join(' / '),
     roleLinks:native.roleLinks,job:{id:dto.JobId,jobId:dto.JobId,sourceJobId:dto.JobId,requisitionId,jobCode:dto.JobCode,source:'monocept',company:'Monocept',legalEmployer:LEGAL_EMPLOYER,nativeApplicationTemplateId:dto.ApplicationEnquiryTemplateId || null,
       nativeHiringOrganization:structuredClone(native.posting.hiringOrganization),
       nativeSourceRecord:{nativeListing:turboHireRecruitmentRecord(row),nativeDetail:{...turboHireRecruitmentRecord(dto),RequisitionId:dto.RequisitionId??null},nativeJobPosting:structuredClone(native.posting)},
       firstEverPostedAt:null,sourcePostedDateRaw:posted.raw,sourceDateProvenance:'native-TurboHire-PublishedDates.CAREERPAGE',
       title:dto.JobTitle,sourceUrl:jobURL(dto.JobId),applyUrl:jobURL(dto.JobId),link:jobURL(dto.JobId),applicationLinkSource:'official-current-first-party-handoff+native-public-client',publicRolePageFetched:true,applicationPublicContextValidated:true,applicationSubmitted:false,candidateActionsTaken:false,
-      country:country.countries.includes('India') ? 'India' : country.countries.join(' / '),location:country.location,city:null,remoteStatus:country.remote ? 'Remote' : null,
+      country:country.countries.includes('India') ? 'India' : country.countries.join(' / '),location:descriptionDocument?.roleLocation??country.location,city:null,remoteStatus:country.remote ? 'Remote' : null,
       department:dto.Department || null,employmentType:dto.JobTypeV2 || null,nativeJobType:dto.Type,nativeExperience:experience,experienceRequired,sourceExperienceRequired:experienceRequired,experienceRequiredProvenance:experienceRequired?'source':null,requiredSkills:dto.Skills,
-      jobDescription:html,sourceDescription:html,nativeDescriptionSections:{JobDescriptionV2:description,RolesAndResponsibilitiesV2:responsibilities,EligibilityV2:eligibility},nativeRawDescriptionSections:rawDescriptionSections,nativeStructuredCriteria:criteria.raw,nativeSchemaEmploymentType:native.posting.employmentType??null,nativeSchemaDescription:native.posting.description,
+      jobDescription:completeHTML,sourceDescription:completeHTML,nativeDescriptionSections:{JobDescriptionV2:description,RolesAndResponsibilitiesV2:responsibilities,EligibilityV2:eligibility},nativeRawDescriptionSections:rawDescriptionSections,nativeStructuredCriteria:criteria.raw,nativeSchemaEmploymentType:native.posting.employmentType??null,nativeSchemaDescription:native.posting.description,
+      ...(descriptionDocument?{nativeDescriptionDocument:descriptionDocument}:{}),
       postingDate:posted.raw,postedAt:posted.raw,nativePublicationDate:posted.raw,nativePublicationPrecision:posted.precision,nativePublicationSource:'publicjobs.PublishedDates.CAREERPAGE',nativePublicationGeneral:general.raw,nativePublishedDates:dto.PublishedDates,
       closingDate:expiry?.value??null,nativeExpiryRaw:expiry?.raw??null,nativeExpiryPrecision:expiry?.precision??null,sourceClosingDateIsExact:expiry?.exact??false,nativeExpirySource:expiry?'publicjobs.ExpiryDates.CAREERPAGE':null,firstEverPublication:null,
-      nativeLocationAddresses:country.addresses,nativeLocationSchema:native.posting.jobLocation,nativeCountryEvidence:{addresses:country.addresses,addressCountries:country.addressCountries,countries:country.countries,schemaCountries:native.countries,selectedIndiaAddresses:country.selectedIndiaAddresses,explicitRoleLocationForRemote:country.remote},nativeCustomFields:custom,
+      nativeLocationAddresses:country.addresses,nativeLocationSchema:native.posting.jobLocation,nativeCountryEvidence:{addresses:country.addresses,addressCountries:country.addressCountries,countries:country.countries,schemaCountries:native.countries,selectedIndiaAddresses:country.selectedIndiaAddresses,explicitRoleLocationForRemote:country.remote,...(descriptionDocument?{documentLocationLabel:descriptionDocument.roleLocation,documentCountries:descriptionDocument.countries,geographyReferences:descriptionDocument.geographyReferences}:{})},nativeCustomFields:custom,
       sourceDetailComplete:true,sourceDetailStatus:'complete',sourceAvailabilityVerified:true,sourceActive:true,scrapedAt:now}}
 }

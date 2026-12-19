@@ -1,0 +1,1318 @@
+{
+  "appSha256": "7d177947bd8b88ab71955b48e3ea863f934ae0fcbe2fa4534026e9c22f28af86",
+  "staticDataSha256": "934ce0c95e78d39e26386649d61e86f00f8b35966cc8667dac3ff452d05a1cb8",
+  "commonCmsPropsSha256": "854f5d80e19fb17a4e8081b6cf7f01a0727e7ad57335237a8035a3c494934d1f",
+  "otherPagePropsSha256": "e9866e5621ef23d6bc9901c08cac351847bd79375e607bf35b5e701372fefec1",
+  "programAndStyleFiles": [
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "mime": "application/javascript",
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/2253.4f03dc7b3b0db79c.js",
+      "mime": "application/javascript",
+      "sha256": "b217767c82621dad71f1fcca022fa4669d2f2b1a3e6c831b958aa658a83c2c2a"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/webpack-dd9e163927c45889.js",
+      "mime": "application/javascript",
+      "sha256": "3c6f327100ed2c05f6442587e0f77a4c4bfb68d0f2a7eb7399de49ad50c249d5"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/framework-0675a4b5b92df616.js",
+      "mime": "application/javascript",
+      "sha256": "0b4f168b91d8cb315dfd9a79a3cc063395ea27102a63854aa5c5e49b101369fe"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/main-c9b84127e25ca27f.js",
+      "mime": "application/javascript",
+      "sha256": "700d0a4b2ed6804a0c90623a82b8d3251f5420b550e6ba2f146a5dc3648c8bd3"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/2420-e4b4e77bb0a3b743.js",
+      "mime": "application/javascript",
+      "sha256": "3f0c3f99641ba86ce0c63ea2370ec13a1ed3a11cd3e90c2d7381294d20bae474"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/303-6f7960472297eb36.js",
+      "mime": "application/javascript",
+      "sha256": "2da09c3f119605c338a597818014d310d3bf5ce5b870f01e4e03f5327bc814d3"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/1145-06bc5629ecc885a0.js",
+      "mime": "application/javascript",
+      "sha256": "37a780aa319856621380eaac3610277e44a787126d6c4de359bbf78a7c0a2f84"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/6370-a104ba9c88d1793e.js",
+      "mime": "application/javascript",
+      "sha256": "696caf9998e4d70b0ad3f439d8e06f874e2a6d293cf898f58d07f9299d51dbf9"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/4933-250f3e351c39e2a9.js",
+      "mime": "application/javascript",
+      "sha256": "d1f9478b39415393ac6badb4f69a764ac649ee719e710f605cb93b55f7da4ce9"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/3016-e6171a3771611606.js",
+      "mime": "application/javascript",
+      "sha256": "aac575989552669d5eece2d13d61123ca60922e8da0a11cf63afa73e2d3d59e9"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/257-a262d9eccdca3eab.js",
+      "mime": "application/javascript",
+      "sha256": "3eed39ef7138b68b506ccaa112bc10418ddf38f1ac3c682f74992b902fdf0947"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/1058-d3d66ea4a156357b.js",
+      "mime": "application/javascript",
+      "sha256": "7282e9c4f14ed9c81f42dfb717c53dac7ed59ddd82d6fc621e4c827648823eb7"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/8903-e4ccedcb4d37d4c5.js",
+      "mime": "application/javascript",
+      "sha256": "b1f2f83d29ddab77ee530c8ec90b9fddac20e60abad70ea38744c91ac3e35af3"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/726-f0d89e6f701d3a79.js",
+      "mime": "application/javascript",
+      "sha256": "f73ba2e8421d392fa99f9220d3a11d20a916f4911c0145493c06921ce693f8c9"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/chunks/pages/vacancy/%5BjobId%5D-bc0e1acb2341181d.js",
+      "mime": "application/javascript",
+      "sha256": "2e27596a5403461bbeba94cf81a85c38a4359797f30889f6a4ec4b3ff1c30ca3"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/-jBNq8S_Z6SkczSbIajec/_buildManifest.js",
+      "mime": "application/javascript",
+      "sha256": "895d07b2728aa4d70d4d8b490308be0546fed15cc4baaffbf08b15588f6c4492"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/-jBNq8S_Z6SkczSbIajec/_ssgManifest.js",
+      "mime": "application/javascript",
+      "sha256": "b76572d68d57dcd4db7fcbd030f338030438e348e38ac3ecc29751e441215f41"
+    },
+    {
+      "url": "https://careers.epam.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js",
+      "mime": "application/javascript",
+      "sha256": "2595496fe48df6fcf9b1bc57c29a744c121eb4dd11566466bc13d2e52e6bbcc8"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/css/58d065be3c723d01.css",
+      "mime": "text/css",
+      "sha256": "3512d9f5c0cb2c7660c3e83e73714cdeda4f87dadf72f23f1647e9f7547d904d"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/css/89da23b5602cbd2d.css",
+      "mime": "text/css",
+      "sha256": "d59727b38ad066979ae763cdb40309792ef92eb2075a9a45e3f1b3b3c5e68ff2"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/css/92f4459dc337da9c.css",
+      "mime": "text/css",
+      "sha256": "473824f641b95ef4ba8149f7288d3b754a6ce852e8527f12c79b75a25bbc3656"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/css/fa16844af2f8f7c6.css",
+      "mime": "text/css",
+      "sha256": "74a5eabd1e1456f4c742c4864117d1df19e237039e8e95f72c363bac453a09ab"
+    },
+    {
+      "url": "https://careers.epam.com/_next/static/css/3020dcbf34e1d2a7.css",
+      "mime": "text/css",
+      "sha256": "7686d5c85c5e567582e5fe61d8b0d38e02830b1759718c1ab9b409c78d466b26"
+    }
+  ],
+  "scriptDeclarations": [
+    {
+      "defer": "",
+      "nomodule": "",
+      "src": "/_next/static/chunks/polyfills-42372ed130431b0a.js"
+    },
+    {
+      "defer": "",
+      "src": "/_next/static/chunks/2253.4f03dc7b3b0db79c.js"
+    },
+    {
+      "src": "/_next/static/chunks/webpack-dd9e163927c45889.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/framework-0675a4b5b92df616.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/main-c9b84127e25ca27f.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/pages/_app-e672c43d8bca91c3.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/2420-e4b4e77bb0a3b743.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/303-6f7960472297eb36.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/1145-06bc5629ecc885a0.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/6370-a104ba9c88d1793e.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/4933-250f3e351c39e2a9.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/3016-e6171a3771611606.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/257-a262d9eccdca3eab.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/1058-d3d66ea4a156357b.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/8903-e4ccedcb4d37d4c5.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/726-f0d89e6f701d3a79.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/chunks/pages/vacancy/%5BjobId%5D-bc0e1acb2341181d.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/-jBNq8S_Z6SkczSbIajec/_buildManifest.js",
+      "defer": ""
+    },
+    {
+      "src": "/_next/static/-jBNq8S_Z6SkczSbIajec/_ssgManifest.js",
+      "defer": ""
+    },
+    {
+      "data-cfasync": "false",
+      "src": "/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"
+    }
+  ],
+  "styleDeclarations": [
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "preload",
+        "href": "/_next/static/css/5cab97e71ce006eb.css",
+        "as": "style"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "preload",
+        "href": "/_next/static/css/f63fba50653f20de.css",
+        "as": "style"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "preload",
+        "href": "/_next/static/css/92f4459dc337da9c.css",
+        "as": "style"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "preload",
+        "href": "/_next/static/css/e55cddc0ee13f264.css",
+        "as": "style"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "preload",
+        "href": "/_next/static/css/e4cdf4005f7b04a4.css",
+        "as": "style"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "style",
+      "attrs": {},
+      "rawSha256": "13c34135660e8eb14670f750e68ef0a05e3bc831d4c109e1a1e9d54c2e1c2cad"
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/css/5cab97e71ce006eb.css",
+        "data-n-g": "",
+        "media": "print",
+        "onload": "this.media='all'"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/css/f63fba50653f20de.css",
+        "data-n-p": "",
+        "media": "print",
+        "onload": "this.media='all'"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/css/92f4459dc337da9c.css",
+        "data-n-p": "",
+        "media": "print",
+        "onload": "this.media='all'"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/css/e55cddc0ee13f264.css",
+        "data-n-p": "",
+        "media": "print",
+        "onload": "this.media='all'"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "link",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/css/e4cdf4005f7b04a4.css",
+        "data-n-p": "",
+        "media": "print",
+        "onload": "this.media='all'"
+      },
+      "rawSha256": null
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css b62m3t-container"
+      },
+      "rawSha256": "1417e210ddb206ea5bf41bdab2b62d641774608245cbe56e326391dc0982879c"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 7pg0cj-a11yText"
+      },
+      "rawSha256": "55ffae5102bfac1690560f260596eaf065233c3eb5b785b659a464637c0f4d2e"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 13cymwt-control"
+      },
+      "rawSha256": "65e828e13e9a6662dc1a54cd72fd0c1f203dc3c2616518c1247d9ca9e063a324"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css hlgwow"
+      },
+      "rawSha256": "8ed99d181309e547b1291389d3c65c2cd827397c7038ff1672840a3f2098bbbc"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 1jqq78o-placeholder"
+      },
+      "rawSha256": "8f4416a71c0ceb3150489549e7ec05f30cdb0f64ac18ef0ee1c6eaf853574371"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 1hac4vs-dummyInput"
+      },
+      "rawSha256": "dc7c97de5e7d78cd346654e2f2ba4a38573b3d547e6889f43469025aca1ad113"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 1wy0on6"
+      },
+      "rawSha256": "806e96eb05b9231fca8b6157c6c2ea8c00302b2c9d804abde1fc0b0ad407c620"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 1u9des2-indicatorSeparator"
+      },
+      "rawSha256": "82cd77540029eded27a238e318afccee37897fef79f5e61d6214aabd9518ebeb"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 1xc3v61-indicatorContainer"
+      },
+      "rawSha256": "cf450a3718fbca1d3e253d975fe05c84f7509d4a348d7434848cc1d8aaf010f1"
+    },
+    {
+      "tag": "style",
+      "attrs": {
+        "data-emotion": "css 8mmkcg"
+      },
+      "rawSha256": "79df76f516049b61d79385864bc7e7bf9b6e8f82a5fdf955912ae48430a01a03"
+    }
+  ],
+  "applyPath": [
+    {
+      "tag": "root",
+      "attrs": {}
+    },
+    {
+      "tag": "html",
+      "attrs": {
+        "lang": "en",
+        "data-critters-container": ""
+      }
+    },
+    {
+      "tag": "body",
+      "attrs": {}
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "id": "__next"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "data-testid": "sticky-container",
+        "id": "sticky-container",
+        "style": "position:relative"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "data-contenttype": "anywhere_pages_job_details_page",
+        "data-locale": "en-us",
+        "data-pageref": "blt79a347486a158156"
+      }
+    },
+    {
+      "tag": "main",
+      "attrs": {
+        "id": "main"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_container__6s0PH"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_mainContent__ADdAF",
+        "id": "cta_job_apply_linkedin_not_authorized"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetailsBanner_container__hB5fQ",
+        "data-testid": "job-details-banner-container"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetailsBanner_actionBlock__DxSQx"
+      }
+    },
+    {
+      "tag": "button",
+      "attrs": {
+        "class": "Button_button__m3Sde ApplyButton_button__HzSuv Button_primary__DEajn Button_medium__Y1p80 Button_short__NPa4m ApplyButton_short__cSXU8 Button_light__GXUCP JobDetails_applyButton__Knogf",
+        "data-testid": "buttonComponent",
+        "id": "cta_job_apply_unauthorized",
+        "tabindex": "0",
+        "type": "submit",
+        "data-event-type": "interaction",
+        "data-event-action": "click",
+        "data-event-location": "apply_bar",
+        "data-event-label": "apply_button",
+        "data-event-content": "apply",
+        "data-event-result": "NATIVE_ROLE_TITLE / NATIVE_ROLE_UID",
+        "name": "button_cta_job_apply_unauthorized"
+      }
+    }
+  ],
+  "criterionPath": [
+    {
+      "tag": "root",
+      "attrs": {}
+    },
+    {
+      "tag": "html",
+      "attrs": {
+        "lang": "en",
+        "data-critters-container": ""
+      }
+    },
+    {
+      "tag": "body",
+      "attrs": {}
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "id": "__next"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "data-testid": "sticky-container",
+        "id": "sticky-container",
+        "style": "position:relative"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "data-contenttype": "anywhere_pages_job_details_page",
+        "data-locale": "en-us",
+        "data-pageref": "blt79a347486a158156"
+      }
+    },
+    {
+      "tag": "main",
+      "attrs": {
+        "id": "main"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_container__6s0PH"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_mainContent__ADdAF",
+        "id": "cta_job_apply_linkedin_not_authorized"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_main__7UFr2"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_responsiveContainer___8Mvs"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "Description_container__VxWne",
+        "data-testid": "description-container"
+      }
+    }
+  ],
+  "criterionAttributes": {
+    "div": [
+      "class",
+      "data-testid",
+      "style",
+      "role",
+      "tabindex",
+      "data-event-result",
+      "data-event-content",
+      "aria-hidden"
+    ],
+    "p": [],
+    "strong": [],
+    "ul": [],
+    "li": []
+  },
+  "criterionClasses": [
+    "AccordionSection_container__DkAIb",
+    "AccordionSection_defaultCursor__K3fXL",
+    "AccordionSection_header__kp8GP",
+    "AccordionSection_info__N1sZA",
+    "AccordionSection_medium__cGYqU",
+    "AccordionSection_openedInfo__Cv2V0",
+    "AccordionSection_opened___mAD0",
+    "AccordionSection_title__L0ERa",
+    "AccordionSection_withDataAttributes__cBdvN",
+    "Description_accordionContainer__9fLdz",
+    "Description_categories__NnTtv",
+    "Description_container__VxWne",
+    "Description_descriptionContainer__Vopi0",
+    "Description_medium__vb35_",
+    "RichText_none__DsI64",
+    "RichText_richText__SeP4X",
+    "RichText_widthLimit__h2_mi",
+    "rah-static",
+    "rah-static--height-auto"
+  ],
+  "criterionNodePatterns": {
+    "div": [
+      {
+        "class": "Description_container__VxWne",
+        "data-testid": "description-container"
+      },
+      {
+        "class": "Description_descriptionContainer__Vopi0",
+        "data-testid": "description-content",
+        "style": "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:14"
+      },
+      {
+        "class": "RichText_richText__SeP4X RichText_none__DsI64",
+        "data-testid": "rich-text"
+      },
+      {
+        "class": "Description_categories__NnTtv",
+        "data-testid": "categories-container"
+      },
+      {
+        "class": "AccordionSection_container__DkAIb Description_accordionContainer__9fLdz AccordionSection_medium__cGYqU Description_medium__vb35_ AccordionSection_defaultCursor__K3fXL AccordionSection_opened___mAD0 AccordionSection_withDataAttributes__cBdvN",
+        "data-testid": "accordion-section-container",
+        "role": "group",
+        "tabindex": "0",
+        "data-event-result": "NATIVE_ROLE_TITLE / NATIVE_ROLE_UID",
+        "data-event-content": "close"
+      },
+      {
+        "class": "AccordionSection_header__kp8GP",
+        "tabindex": "-1"
+      },
+      {
+        "data-testid": "accordion-section-label-container",
+        "class": "AccordionSection_title__L0ERa"
+      },
+      {
+        "aria-hidden": "false",
+        "class": "rah-static rah-static--height-auto ",
+        "style": "height:auto;overflow:visible"
+      },
+      {},
+      {
+        "class": "AccordionSection_info__N1sZA AccordionSection_medium__cGYqU Description_medium__vb35_ AccordionSection_openedInfo__Cv2V0",
+        "data-testid": "accordion-section-children-container"
+      },
+      {
+        "class": "RichText_richText__SeP4X RichText_none__DsI64 RichText_widthLimit__h2_mi",
+        "data-testid": "rich-text"
+      }
+    ],
+    "p": [
+      {}
+    ],
+    "strong": [
+      {}
+    ],
+    "h2": [
+      {
+        "class": "Description_categoryHeading__XE9jc"
+      }
+    ],
+    "ul": [
+      {}
+    ],
+    "li": [
+      {}
+    ]
+  },
+  "inlinePrograms": [
+    {
+      "attrs": {},
+      "sha256": "c0177bcdde04a04e47f121d37f40a09d10ace62449ef12d7de0a7c80550e6612"
+    }
+  ],
+  "applyText": "apply",
+  "contextCmsUid": "blt79a347486a158156",
+  "contextPageRef": "blt79a347486a158156",
+  "reviewedAt": "2026-12-18",
+  "reviewNotes": "December18 current own role cohort only. Schema JobPosting producer k and core description block remain qualified against original SSR data; expanded candidate-matching application guidance, cookie consent mode, video/navigation content, and disabled related-job-listing links setting reviewed as changed publisher context. Authenticated matching/wizard, extra location-specific terms and full listing scope remain unverified and held. Exact entire asset bytes pinned; no execution/activation claim.",
+  "appURL": "https://careers.epam.com/_next/static/chunks/pages/_app-e672c43d8bca91c3.js",
+  "styleDeclarationVariants": [
+    [
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "style",
+        "attrs": {},
+        "rawSha256": "fb922104e9d263df51bce564856a95883976998a8107844ba9828e7ba6105812"
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "data-n-g": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css b62m3t-container"
+        },
+        "rawSha256": "1417e210ddb206ea5bf41bdab2b62d641774608245cbe56e326391dc0982879c"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 7pg0cj-a11yText"
+        },
+        "rawSha256": "55ffae5102bfac1690560f260596eaf065233c3eb5b785b659a464637c0f4d2e"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 13cymwt-control"
+        },
+        "rawSha256": "65e828e13e9a6662dc1a54cd72fd0c1f203dc3c2616518c1247d9ca9e063a324"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css hlgwow"
+        },
+        "rawSha256": "8ed99d181309e547b1291389d3c65c2cd827397c7038ff1672840a3f2098bbbc"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1dimb5e-singleValue"
+        },
+        "rawSha256": "962905639f32eee0d779b6d796dc3957859f7ce986d60f8643863cc4715a992a"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1hac4vs-dummyInput"
+        },
+        "rawSha256": "dc7c97de5e7d78cd346654e2f2ba4a38573b3d547e6889f43469025aca1ad113"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1wy0on6"
+        },
+        "rawSha256": "806e96eb05b9231fca8b6157c6c2ea8c00302b2c9d804abde1fc0b0ad407c620"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1u9des2-indicatorSeparator"
+        },
+        "rawSha256": "82cd77540029eded27a238e318afccee37897fef79f5e61d6214aabd9518ebeb"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1xc3v61-indicatorContainer"
+        },
+        "rawSha256": "cf450a3718fbca1d3e253d975fe05c84f7509d4a348d7434848cc1d8aaf010f1"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 8mmkcg"
+        },
+        "rawSha256": "79df76f516049b61d79385864bc7e7bf9b6e8f82a5fdf955912ae48430a01a03"
+      }
+    ],
+    [
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "style",
+        "attrs": {},
+        "rawSha256": "a35e914a58447531073dda5e2e42225369d24e7e4c4bb37c5b3cfc8facf8019d"
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "data-n-g": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      }
+    ],
+    [
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "style",
+        "attrs": {},
+        "rawSha256": "7b510e850ebd5b3140727c6810018eff5f8d5f9fe0aadf250a6abc4aae97fe38"
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "data-n-g": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css b62m3t-container"
+        },
+        "rawSha256": "1417e210ddb206ea5bf41bdab2b62d641774608245cbe56e326391dc0982879c"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 7pg0cj-a11yText"
+        },
+        "rawSha256": "55ffae5102bfac1690560f260596eaf065233c3eb5b785b659a464637c0f4d2e"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 13cymwt-control"
+        },
+        "rawSha256": "65e828e13e9a6662dc1a54cd72fd0c1f203dc3c2616518c1247d9ca9e063a324"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css hlgwow"
+        },
+        "rawSha256": "8ed99d181309e547b1291389d3c65c2cd827397c7038ff1672840a3f2098bbbc"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1dimb5e-singleValue"
+        },
+        "rawSha256": "962905639f32eee0d779b6d796dc3957859f7ce986d60f8643863cc4715a992a"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1hac4vs-dummyInput"
+        },
+        "rawSha256": "dc7c97de5e7d78cd346654e2f2ba4a38573b3d547e6889f43469025aca1ad113"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1wy0on6"
+        },
+        "rawSha256": "806e96eb05b9231fca8b6157c6c2ea8c00302b2c9d804abde1fc0b0ad407c620"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1u9des2-indicatorSeparator"
+        },
+        "rawSha256": "82cd77540029eded27a238e318afccee37897fef79f5e61d6214aabd9518ebeb"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 1xc3v61-indicatorContainer"
+        },
+        "rawSha256": "cf450a3718fbca1d3e253d975fe05c84f7509d4a348d7434848cc1d8aaf010f1"
+      },
+      {
+        "tag": "style",
+        "attrs": {
+          "data-emotion": "css 8mmkcg"
+        },
+        "rawSha256": "79df76f516049b61d79385864bc7e7bf9b6e8f82a5fdf955912ae48430a01a03"
+      }
+    ],
+    [
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "preload",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "as": "style"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "style",
+        "attrs": {},
+        "rawSha256": "1fdff85719c7c799aafb6e75c49b40c3ae67d2a8cdb7fed6918ec550e113aa0e"
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/58d065be3c723d01.css",
+          "data-n-g": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/89da23b5602cbd2d.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/92f4459dc337da9c.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/fa16844af2f8f7c6.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      },
+      {
+        "tag": "link",
+        "attrs": {
+          "rel": "stylesheet",
+          "href": "/_next/static/css/3020dcbf34e1d2a7.css",
+          "data-n-p": "",
+          "media": "print",
+          "onload": "this.media='all'"
+        },
+        "rawSha256": null
+      }
+    ]
+  ],
+  "headingPath": [
+    {
+      "tag": "root",
+      "attrs": {}
+    },
+    {
+      "tag": "html",
+      "attrs": {
+        "lang": "en",
+        "data-critters-container": ""
+      }
+    },
+    {
+      "tag": "body",
+      "attrs": {}
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "id": "__next"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "data-testid": "sticky-container",
+        "id": "sticky-container",
+        "style": "position:relative"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "data-contenttype": "anywhere_pages_job_details_page",
+        "data-locale": "en-us",
+        "data-pageref": "blt79a347486a158156"
+      }
+    },
+    {
+      "tag": "main",
+      "attrs": {
+        "id": "main"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_container__6s0PH"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetails_mainContent__ADdAF",
+        "id": "cta_job_apply_linkedin_not_authorized"
+      }
+    },
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "JobDetailsBanner_container__hB5fQ",
+        "data-testid": "job-details-banner-container"
+      }
+    },
+    {
+      "tag": "h1",
+      "attrs": {
+        "class": "JobDetailsBanner_title___vzt6",
+        "data-testid": "job-details-banner-title"
+      }
+    }
+  ],
+  "buildId": "-jBNq8S_Z6SkczSbIajec",
+  "discoveryRenderer": {
+    "url": "https://careers.epam.com/_next/static/chunks/pages/jobs/%5Bslug%5D-2dcfb321a027f49f.js",
+    "sha256": "8bd105007fb1d1bcdaa1648345dc8d5cdcb9a9bb0c0377420145afef17d28926"
+  },
+  "criteriaIncludesBenefits": true
+}

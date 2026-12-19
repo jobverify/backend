@@ -1,12 +1,14 @@
 import {createHash} from 'node:crypto'
 import {parse} from 'acorn'
-import {readFactSetCorporateShell} from './currentShell20261121.js'
+import {readFactSetCorporateShell,readFactSetHtmlContext} from './currentShell20261121.js'
+import {FACTSET_CURRENT_DEPLOYMENT} from './currentDeployment20261219.js'
 import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 
 export const FACTSET_CAREERS='https://www.factset.com/careers'
 export const FACTSET_NATIVE_EMPLOYER='30097 FactSet Systems India Private Limited'
 export const FACTSET_WORKDAY={origin:'https://factset.wd108.myworkdayjobs.com',tenant:'factset',site:'FactSetCareers'}
 const REVIEWED_RENDERERS={
+ [FACTSET_CURRENT_DEPLOYMENT.rendererURL]:FACTSET_CURRENT_DEPLOYMENT.rendererSHA256,
  'https://www.factset.com/assets/index-CJaIwYkV.js':'575b59fa2aaedc23f433c8664241c0535ab087daebb2e261225cb66b1ea4a479',
  'https://www.factset.com/assets/index--Pj3DBjZ.js':'19c18961e30aa70fb08e69f85177f6b9b8d05ee78e14034217dd963fdc27cb4f',
 }
@@ -78,7 +80,7 @@ const CMS_RICH_TEXT_FIELDS={HomepageHero:['headline','body'],FlexibleRichText:['
  StoryStackSection:['body'],FaqQuestionAnswerPair:['answer']}
 const cmsObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const exactKeys=(value,keys)=>cmsObject(value)&&Object.keys(value).sort().join(',')===keys
-function reviewedRichText(document,label){
+function reviewedRichText(document,label,current=false){
  const reason=label+' CMS RichText envelope changed'
  // The exact renderer replaces unknown nodes and drops their descendants;
  // unknown text marks can throw. Only these genuine active node/data shapes
@@ -87,13 +89,15 @@ function reviewedRichText(document,label){
  const visit=(node,root=false)=>{
   check(cmsObject(node)&&typeof node.nodeType==='string',reason)
   if(node.nodeType==='text'){
-   check(!root&&exactKeys(node,'marks,nodeType,value')&&typeof node.value==='string'&&Array.isArray(node.marks),reason)
+   const shape=exactKeys(node,'marks,nodeType,value')||current&&exactKeys(node,'data,marks,nodeType,value')&&exactKeys(node.data,'')
+   check(!root&&shape&&typeof node.value==='string'&&Array.isArray(node.marks),reason)
    for(const mark of node.marks)check(exactKeys(mark,'type')&&['bold','italic','underline'].includes(mark.type),reason)
    return
   }
   const kind=node.nodeType,hasData=root||kind==='hyperlink'||kind==='entry-hyperlink'
   check((root?kind==='document':blocks.has(kind)||kind==='hyperlink'||kind==='entry-hyperlink')
-   &&exactKeys(node,hasData?'content,data,nodeType':'content,nodeType')&&Array.isArray(node.content),reason)
+   &&(exactKeys(node,hasData?'content,data,nodeType':'content,nodeType')
+    ||current&&!hasData&&exactKeys(node,'content,data,nodeType')&&exactKeys(node.data,''))&&Array.isArray(node.content),reason)
   if(root)check(exactKeys(node.data,''),reason)
   else if(kind==='hyperlink')check(exactKeys(node.data,'uri')&&typeof node.data.uri==='string'&&node.data.uri.length>0,reason)
   else if(kind==='entry-hyperlink')check(exactKeys(node.data,'target')&&exactKeys(node.data.target,'fields')
@@ -102,7 +106,7 @@ function reviewedRichText(document,label){
  }
  visit(document,true)
 }
-function reviewedCmsModel(model,label,expected){
+function reviewedCmsModel(model,label,expected,current=false){
  const reason=label+' CMS component prop envelope changed'
  check(cmsObject(model),reason)
  const kind=expected==='Image'?'Image':model.__typename
@@ -121,19 +125,19 @@ function reviewedCmsModel(model,label,expected){
   for(const child of model[field]){
    if(childKind==='section'){
     check(cmsObject(child)&&CMS_SECTION_KINDS.has(child.__typename),reason)
-    reviewedCmsModel(child,label)
-   }else reviewedCmsModel(child,label,childKind)
+    reviewedCmsModel(child,label,undefined,current)
+   }else reviewedCmsModel(child,label,childKind,current)
   }
  }
- for(const field of CMS_IMAGE_FIELDS[kind]||[])if(Object.hasOwn(model,field))reviewedCmsModel(model[field],label,'Image')
- for(const field of CMS_RICH_TEXT_FIELDS[kind]||[])if(Object.hasOwn(model,field))reviewedRichText(model[field],label)
+ for(const field of CMS_IMAGE_FIELDS[kind]||[])if(Object.hasOwn(model,field))reviewedCmsModel(model[field],label,'Image',current)
+ for(const field of CMS_RICH_TEXT_FIELDS[kind]||[])if(Object.hasOwn(model,field))reviewedRichText(model[field],label,current)
 }
-const cms=(value,label)=>{
+const cms=(value,label,current=false)=>{
  check(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')==='content,locale,pageType,seo'
   &&value.pageType==='Website Page'&&value.locale==='en-US'&&value.content?.__typename==='PageGeneric'
   &&typeof value.content.name==='string'&&Array.isArray(value.content.sections)&&value.seo?.__typename==='Seo'
   &&value.seo.nofollow===false&&value.seo.noindex===false,label+' CMS schema changed')
- reviewedCmsModel(value.content,label,'PageGeneric')
+ reviewedCmsModel(value.content,label,'PageGeneric',current)
  return value
 }
 const richText=value=>{
@@ -144,7 +148,11 @@ const richText=value=>{
  visit(value);return texts.join(' ').replace(/\s+/g,' ').trim()
 }
 function workdayConfiguration(page){
- const document=readNativeDocument(page.html),models=[]
+ const document=readNativeDocument(page.html,{sourceRanges:true}),models=[]
+ const reason='native Workday board configuration changed'
+ const {rows,parents}=readFactSetHtmlContext(page.html,document,reason)
+ check(rows.every(({node})=>!Object.keys(node.attrs).some(key=>/^on/i.test(key)||key==='srcdoc')
+  &&!(node.tag==='meta'&&node.attrs['http-equiv']?.toLowerCase()==='refresh')),reason)
  check(!document.nodes(n=>n.tag==='base').length,'native Workday board configuration changed')
  for(const script of document.nodes(n=>n.tag==='script'&&!n.attrs.src&&!Object.hasOwn(n.attrs,'nomodule')
   &&(!n.attrs.type||n.attrs.type==='text/javascript'))){
@@ -154,6 +162,14 @@ function workdayConfiguration(page){
   const active=program.body.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
    &&member(node.expression.left,'window','workday')).map(node=>node.expression)
   check(assignments.length===active.length,'native Workday board configuration changed')
+  if(active.length){
+   const ancestors=[];for(let parent=parents.get(script);parent;parent=parents.get(parent))ancestors.unshift(parent)
+   check(script.sourceNamespace==='html'&&!script.inert&&!script.nativeTagUnqualified
+    &&JSON.stringify(ancestors.map(node=>node.tag))==='["root","html","head"]'
+    &&ancestors.every(node=>!node.inert&&!node.nativeTagUnqualified&&(node.tag==='root'||node.sourceNamespace==='html'))
+    &&Object.keys(script.attrs).every(key=>key==='type')
+    &&! /\/\s*>$/.test(page.html.slice(script.sourceStart,script.sourceOpenEnd))&&Number.isInteger(script.sourceCloseStart),reason)
+  }
   for(const node of active){
    check(node.operator==='=','native Workday board configuration changed')
    check(node.right?.type==='LogicalExpression'&&node.right.operator==='||'&&member(node.right.left,'window','workday')
@@ -191,8 +207,9 @@ export async function readFactSetPublisherDeclaration({page,readRenderer,readJso
  check(Object.hasOwn(REVIEWED_RENDERERS,rendererURL),'reviewed active renderer changed')
  const {metadata:publisherMetadata,...publisherShell}=readFactSetCorporateShell(page.html,rendererURL)
  const renderer=await readRenderer(rendererURL),prefix=reviewedPagePrefix(renderer,rendererURL)
+ const current=rendererURL===FACTSET_CURRENT_DEPLOYMENT.rendererURL
  const careersURL=new URL(prefix+new URL(page.url).pathname.slice(1),page.url).href
- const careers=cms(await readJson(careersURL),'careers'),sections=careers.content.sections
+ const careers=cms(await readJson(careersURL),'careers',current),sections=careers.content.sections
  check(careers.content.name==='Careers Homepage Page DIY'&&careers.seo.title===titles[0]&&sections.length===13
   &&sections[0]?.__typename==='HomepageHero'&&sections[10]?.__typename==='LeadGenCard','careers CMS schema changed')
  const ctas=[sections[0].cta,sections[10].cta],boardURL=ctas[0]?.href
@@ -208,7 +225,7 @@ export async function readFactSetPublisherDeclaration({page,readRenderer,readJso
   for(const child of Array.isArray(node?.content)?node.content:[])links(child)}
  links(column);check(legalLinks.length===1,'current legal navigation changed')
  const legalURL=new URL(prefix+new URL(legalLinks[0]).pathname.slice(1),page.url).href
- const legal=cms(await readJson(legalURL),'legal'),faq=legal.content.sections.filter(s=>s.__typename==='Faq')
+ const legal=cms(await readJson(legalURL),'legal',current),faq=legal.content.sections.filter(s=>s.__typename==='Faq')
  check(legal.content.name==='Legal Compose Page - Page: DIY'&&faq.length===1&&Array.isArray(faq[0].pairs),'current legal publisher identity changed')
  const privacy=faq[0].pairs.filter(p=>p.question==='Privacy Notice'),terms=faq[0].pairs.filter(p=>p.question==='Terms of Use')
  check(privacy.length===1&&terms.length===1,'current legal publisher identity changed')

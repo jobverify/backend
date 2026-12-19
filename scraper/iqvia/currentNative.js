@@ -7,8 +7,17 @@ const ORIGIN = 'https://jobs.iqvia.com'
 const JOBS = `${ORIGIN}/en/jobs`
 // Current active JobCard module 35576 renders /jobs/{instance_id} through its
 // locale-aware link. Fail closed when that declared program changes.
-const ROUTE_CLIENT = `${ORIGIN}/_next/static/chunks/6245-24d5a5525a17fb26.js`
-const ROUTE_SHA256 = '730a8dce4a2c46eac25360d8683cf74788fdb2f55823a9bff06228f5e02b5857'
+const ROUTE_CLIENTS = [
+  { url: `${ORIGIN}/_next/static/chunks/6245-24d5a5525a17fb26.js`, sha256: '730a8dce4a2c46eac25360d8683cf74788fdb2f55823a9bff06228f5e02b5857' },
+  { url: `${ORIGIN}/_next/static/chunks/498-b5eb14b8e234e7a3.js`, sha256: '32b19156560ec01b8e6aa882edc93ca8cbed853df678f1998ed12dfcbe92dd1a' },
+]
+// Module 38206 supplies the complete server model to JobsProvider; module
+// 95776 filters its typed countries. The page module sorts/slices that array
+// and increases the visible slice by twelve without fetching another page.
+const INVENTORY_CLIENTS = [
+  { url: `${ORIGIN}/_next/static/chunks/5530-5d67379f575ed736.js`, sha256: '83de7e6fed453214b960fffb71110719b5dc4e590ba2d07382bc77595d1c925d' },
+  { url: `${ORIGIN}/_next/static/chunks/app/%5Blocale%5D/jobs/page-adc8ac852eb43e34.js`, sha256: 'cd6f5bfc4a6d3c4b8bcf827a60ebebfc8343c22400e45857ffc458f37de0b47e' },
+]
 const hash = value => createHash('sha256').update(value).digest('hex')
 const fail = message => { throw Object.assign(new Error(`IQVIA current native ${message}`), {
   abortRetries: true, softFailure: true, failureKind: 'coverage_gap', lifecycleCleanupAllowed: false,
@@ -46,6 +55,45 @@ function assertPage(document, url) {
   requireNative(titles.length === 1 && /\bIQVIA\b/.test(titles[0].raw || ''), 'publisher title identity is unavailable')
 }
 
+function readInventoryCensus(document, records, model, clients, route) {
+  // Older reviewed route fixtures have no reviewed inventory programme.
+  if (route.url !== ROUTE_CLIENTS[1].url) return null
+  requireNative(INVENTORY_CLIENTS.every(client => clients.filter(url => url === client.url).length === 1), 'census client declarations changed')
+  const owners = []
+  const visit = value => {
+    if (!value || typeof value !== 'object') return
+    if (Array.isArray(value) && value[0] === '$' && value[3] === model) owners.push(value)
+    for (const child of Object.values(value)) visit(child)
+  }
+  for (const record of records.values()) if (record.value) visit(record.value)
+  const reference = owners.length === 1 && /^\$L([a-f\d]+)$/i.exec(owners[0][1])
+  let provider
+  try {
+    const raw = reference && records.get(reference[1])?.raw
+    if (raw?.startsWith('I[')) provider = JSON.parse(raw.slice(1))
+  } catch { /* A changed import cannot certify the supplied inventory. */ }
+  requireNative(provider?.[0] === 38206 && provider[2] === 'JobsProvider'
+    && Array.isArray(provider[1]) && provider[1].includes('static/chunks/5530-5d67379f575ed736.js'), 'census JobsProvider binding changed')
+  const sections = document.nodes(node => node.tag === 'section' && node.attrs.id === 'job-listing')
+  requireNative(sections.length === 1, 'census active listing section unavailable')
+  const nodes = []
+  const visitNode = node => {
+    if (typeof node === 'string' || node.inert) return
+    nodes.push(node); node.children.forEach(visitNode)
+  }
+  visitNode(sections[0])
+  const counts = nodes.filter(node => node.tag === 'p')
+    .map(node => /^Showing\s+1\s*-\s*([\d,]+)\s+of\s+([\d,]+)\s+jobs$/i.exec(document.text(node))).filter(Boolean)
+  const total = model.jobs.length, shown = Math.min(12, total)
+  const number = value => Number(value.replace(/,/g, ''))
+  requireNative(counts.length >= 1 && counts.every(count => number(count[1]) === shown && number(count[2]) === total), 'census visible total differs from supplied model')
+  const progress = nodes.filter(node => node.attrs.role === 'progressbar')
+  requireNative(progress.length === 1 && progress[0].attrs['aria-valuemin'] === '0'
+    && progress[0].attrs['aria-valuemax'] === String(total) && progress[0].attrs['aria-valuenow'] === String(shown), 'census progress total differs from supplied model')
+  return { reportedTotal: total, indiaInstances: model.jobs.filter(row => row.job_location.address.country === 'India').length,
+    providerModule: 38206, pagination: 'local-array-slice', clients: INVENTORY_CLIENTS.map(client => ({ ...client })) }
+}
+
 // Passive Cloudflare JavaScript detection occurs after a successful response.
 // This qualifies only an active current native model at its own canonical URL;
 // the caller still rejects visible challenges and subsequently validates data.
@@ -69,7 +117,9 @@ export function readCurrentIqviaListing(html) {
   requireNative(model.jobs.length <= 10000, 'listing model exceeds the bounded instance count')
   const clients = document.nodes(node => node.tag === 'script' && node.attrs.src)
     .map(node => new URL(node.attrs.src, ORIGIN).href)
-  requireNative(clients.includes(ROUTE_CLIENT), 'declared route client identity changed')
+  const routeClients = clients.flatMap(url => ROUTE_CLIENTS.filter(client => client.url === url))
+  requireNative(routeClients.length === 1, 'declared route client identity changed')
+  const route = routeClients[0]
   const seen = new Set()
   for (const row of model.jobs) {
     const match = typeof row?.instance_id === 'string' && /^(R\d+)-\d+$/.exec(row.instance_id)
@@ -77,7 +127,8 @@ export function readCurrentIqviaListing(html) {
     seen.add(row.instance_id)
     requireNative(plain(row.job_location?.address) && text(row.job_location.address.country), 'listing has an unresolved worksite country')
   }
-  return { rows: model.jobs, routeClient: ROUTE_CLIENT, modelSha256: hash(JSON.stringify(model.jobs)) }
+  return { rows: model.jobs, routeClient: route.url, routeClientSha256: route.sha256, modelSha256: hash(JSON.stringify(model.jobs)),
+    inventoryProof: readInventoryCensus(document, records, model, clients, route) }
 }
 
 function readDescription(records, value, seen = new Set()) {
@@ -134,8 +185,15 @@ function extractDetail(html, listing) {
     nativeJobPosting: structuredClone(schema) }
 }
 
-export async function runCurrentIqvia({ opening, read, normalize, signal }) {
-  const validateRoute = async model => requireNative(hash(await read(model.routeClient)) === ROUTE_SHA256, 'route client program changed')
+export async function runCurrentIqvia({ opening, read, normalize, signal, callerSignal = signal }) {
+  const validateRoute = async model => {
+    const route = ROUTE_CLIENTS.find(client => client.url === model.routeClient && client.sha256 === model.routeClientSha256)
+    requireNative(route && hash(await read(route.url)) === route.sha256, 'route client program changed')
+    for (const client of model.inventoryProof?.clients || []) {
+      requireNative(INVENTORY_CLIENTS.some(reviewed => same(reviewed, client))
+        && hash(await read(client.url)) === client.sha256, 'census client program changed')
+    }
+  }
   await validateRoute(opening)
   const india = opening.rows.filter(row => row.job_location.address.country === 'India')
   const retained = new Array(india.length)
@@ -147,7 +205,7 @@ export async function runCurrentIqvia({ opening, read, normalize, signal }) {
     await Promise.allSettled(Array.from({ length: Math.min(4, indices.length) }, async () => {
       let activeIndex
       try {
-        while (!failure && next < indices.length) {
+        while (!failure && !read.publicAccessStop && next < indices.length) {
           signal.throwIfAborted()
           const index = indices[next++], listing = india[index]
           activeIndex = index
@@ -166,31 +224,58 @@ export async function runCurrentIqvia({ opening, read, normalize, signal }) {
   }
   const openingDetails = await hydrate(false, india.map((_row, index) => index))
   const retainedIndices = india.flatMap((_row, index) => retained[index] ? [index] : [])
-  // A public detail denial cannot certify any unread role. Preserve only roles
-  // already fully observed before the stop, then freshly recheck those exact
-  // successful URLs. Denied URLs are never retried or replaced by another ATS.
-  if (openingDetails.failure && (!retainedIndices.length
-    || openingDetails.failures.some(item => item.status !== 403))) throw openingDetails.failure
+  // Stop this origin after denial, including closing reads of successful URLs.
+  // Already-started readers drain; observations remain unreconciled evidence.
+  if (openingDetails.failure) {
+    // Caller cancellation always wins. The combined source timer must not
+    // erase denial headers observed within budget while disposal was pending.
+    callerSignal?.throwIfAborted()
+    const observedDenial = read.publicAccessStopBeforeSourceExpiry ? read.publicAccessStop : null
+    if (!observedDenial) signal.throwIfAborted()
+    const failure = observedDenial || openingDetails.failure
+    try { Object.defineProperty(failure, 'recruitmentObservations', { value: {
+      source: 'iqvia', nativeOpeningRows: structuredClone(opening.rows),
+      observedOpeningDetails: retainedIndices.map(index => structuredClone(retained[index])),
+      nativeDetailFailures: structuredClone(openingDetails.failures),
+      heldNativeIndiaInstances: india.flatMap((row,index) => retained[index] ? [] : [{
+        row: structuredClone(row), detailStatus: openingDetails.failures.some(item => item.instanceId === row.instance_id) ? 'failed' : 'not-read',
+      }]),
+      closingReconciled: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    }, configurable: true }) } catch { /* Preserve the exact original error. */ }
+    throw failure
+  }
   const closingDetails = await hydrate(true, retainedIndices)
   if (closingDetails.failure) throw closingDetails.failure
   const closing = readCurrentIqviaListing(await read(JOBS))
   requireNative(closing && same(opening.rows, closing.rows), 'closing listing instances, typed worksites or dates changed')
+  requireNative(closing.routeClient === opening.routeClient && closing.routeClientSha256 === opening.routeClientSha256, 'closing route client identity changed')
+  requireNative(same(closing.inventoryProof, opening.inventoryProof), 'closing inventory census changed')
   await validateRoute(closing)
   signal.throwIfAborted()
   const jobs = retainedIndices.map(index => normalize(retained[index]))
   const heldNativeIndiaInstances = india.flatMap((row, index) => retained[index] ? [] : [{
     row: structuredClone(row), detailStatus: openingDetails.failures.some(item => item.instanceId === row.instance_id) ? 'denied-403' : 'not-read',
   }])
+  const complete = Boolean(opening.inventoryProof) && heldNativeIndiaInstances.length === 0
+  if (complete) for (const job of jobs) Object.assign(job, {
+    sourceScopeComplete: true, sourceListingComplete: true, lifecycleCleanupAllowed: true,
+  })
   Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
     kind: 'iqvia-current-native-flight-instances', nativeListingInstances: opening.rows.length,
     retainedIndiaInstances: jobs.length, listingModelSha256: opening.modelSha256,
-    routeClient: ROUTE_CLIENT, routeClientSha256: ROUTE_SHA256,
+    routeClient: opening.routeClient, routeClientSha256: opening.routeClientSha256,
     closingListingReconciled: true, closingOwnDetailsReconciled: true,
     nativeDetailDenials: openingDetails.failures, heldNativeIndiaInstances,
-    completeCompanyInventory: false, completeWorksiteCountryInventory: false,
-    sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    inventoryProof: opening.inventoryProof,
+    completeCompanyInventory: complete, completeWorksiteCountryInventory: complete,
+    sourceScopeComplete: complete, lifecycleCleanupAllowed: complete,
   } })
-  return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: JOBS, firstParty: true,
-    listingComplete: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
-    verifiedAt: new Date().toISOString(), reason: 'current-native-flight-instances-and-full-own-details-reconciled;whole-company-and-other-hiring-surfaces-unverified' })
+  return attachInventoryEvidence(jobs, { status: complete ? 'complete-inventory' : 'coverage-gap', surface: JOBS, firstParty: true,
+    listingComplete: complete, lifecycleCleanupAllowed: complete, pagesFetched: 2,
+    reportedTotal: complete ? opening.inventoryProof.reportedTotal : null,
+    indiaFacetCount: complete ? india.length : null,
+    verifiedAt: new Date().toISOString(), reason: complete
+      ? 'current-authoritative-published-census;local-pagination-and-typed-countries-verified;all-India-details-and-closing-census-reconciled'
+      : heldNativeIndiaInstances.length ? 'current-native-census-has-denied-or-unread-India-details'
+        : 'current-native-listing-census-client-not-reviewed' })
 }

@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { createFirstPartyComeetProxyScraper } from '../../scraper-support/utils/firstPartyComeetProxyInventory.js'
+import { qualifyCurrentClarotyLocation } from './currentLocation20261219.js'
+import { qualifyCurrentClarotyExecutables } from './currentExecutables20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,8 +17,11 @@ export const VERIFIED_SURFACE_SUMMARY = 'Revalidate the current corporate handof
 const config = {
   source: SOURCE, companyName: COMPANY, companyDomain: 'claroty.com', careersURL: CAREERS_URL,
   listingURL: 'https://claroty.com/open-positions', nativeCompanyUid: 'F2.004', nativeSlug: 'Claroty',
-  primaryClientURL: 'https://claroty.com/build/assets/claroty-9xsMoeZ-.js',
-  primaryClientSHA256: '4019abb8ceee45dbdf5221441bdf5d45286c80c23326e422a45a78655ee3ced4',
+  primaryClientURL: 'https://claroty.com/build/assets/claroty-iQSIDqFx.js',
+  primaryClientSHA256: '8661cec8126d27be3a95cbce101f4aa005d2d63487cea2e9b2f362031eda75df',
+  sourceTimeoutMs: 360000,
+  qualifyLocationLabel: qualifyCurrentClarotyLocation,
+  qualifyExecutableDeclarations: qualifyCurrentClarotyExecutables,
 }
 export const run = options => createFirstPartyComeetProxyScraper(config).run(options)
 

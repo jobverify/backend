@@ -9,6 +9,7 @@
   "boardToken": "tenableinc",
   "rendererUrl": "https://www.tenable.com/evaluations/api/v1/tenable/job-board/index.js",
   "rendererSha256": "6c9f048ec6c597a1a5d38ae5a13f3fcd60a9ba22916acde0737664df9321311f",
+  "reviewedRendererSha256s": ["ae1e97585ef3942b9fba18f3a9aaef416f9e41ffec990002857730953f857097"],
   "reviewedScopes": {
     "https://www.tenable.com/careers": "4d4776b216660b576ab4fbcd8ea40a50972cc3cea275fd969fd0a3519fdcd3ea",
     "https://www.tenable.com/careers/search": "f811674673ad9fffac2b50553daeedee4a2dd0f5bb6b76c82b568798f9c2ae20"

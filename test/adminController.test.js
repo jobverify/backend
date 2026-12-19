@@ -68,14 +68,21 @@ const setReadyState = (value) => {
   };
 };
 
-const applyTopLevelExclusionSelect = (record, selectValue) => {
-  const selected = { ...record };
-  String(selectValue || "")
-    .split(/\s+/u)
-    .filter((field) => field.startsWith("-"))
-    .forEach((field) => {
-      delete selected[field.slice(1)];
-    });
+const applyAccountFieldSelect = (record, selectValue) => {
+  const fields = String(selectValue || '').split(/\s+/u).filter(Boolean);
+  if (fields.every(field => field.startsWith('-'))) {
+    const selected = { ...record };
+    fields.forEach(field => { delete selected[field.slice(1)]; });
+    return selected;
+  }
+  const selected = { _id: record._id };
+  for (const field of fields) {
+    const path = field.split('.');
+    const value = path.reduce((entry, key) => entry?.[key], record);
+    if (value === undefined) continue;
+    const target = path.slice(0, -1).reduce((entry, key) => entry[key] ??= {}, selected);
+    target[path.at(-1)] = value;
+  }
   return selected;
 };
 
@@ -341,7 +348,7 @@ test("getUsersTable omits password reset internals from admin list payloads", as
       return this;
     },
     lean() { return this; },
-    exec: async () => [applyTopLevelExclusionSelect(sensitiveUser, selectValue)],
+    exec: async () => [applyAccountFieldSelect(sensitiveUser, selectValue)],
   });
   Subscription.find = () => ({
     lean() {
@@ -392,7 +399,7 @@ test("getUserById omits password reset internals from admin detail payloads", as
       return this;
     },
     lean() { return this; },
-    exec: async () => applyTopLevelExclusionSelect(sensitiveUser, selectValue),
+    exec: async () => applyAccountFieldSelect(sensitiveUser, selectValue),
   });
   Subscription.findOne = () => ({
     lean() {

@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
+import {runCurrentAtree} from './currentPublic20261219.js'
 
 import {
   ATREE_CATALOG,
@@ -386,7 +387,9 @@ const mapJob = (card, detailHtml, now) => {
 export const createAtreeScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    if(options.fetchImpl || !options.fetchPage)return runCurrentAtree({...options,now:options.now??now})
+    const {fetchPage = defaultFetchPage}=options
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (
       homepage.status !== 200

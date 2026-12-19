@@ -1,0 +1,62 @@
+{
+  "source": "att",
+  "capturedAt": "2026-12-05T18:41:47.245Z",
+  "completedAt": "2026-12-05T18:45:50.516Z",
+  "requests": [
+    {
+      "url": "https://www.att.jobs/search-jobs?acm=ALL&alrpm=1269750&ascf=%5B%7B%22key%22%3A%22ALL%22%2C%22value%22%3A%22%22%7D%5D",
+      "status": 200,
+      "responseUrl": "https://www.att.jobs/search-jobs?acm=ALL&alrpm=1269750&ascf=%5B%7B%22key%22%3A%22ALL%22%2C%22value%22%3A%22%22%7D%5D",
+      "headers": {
+        "content-type": "text/html; charset=utf-8"
+      },
+      "file": "0001.body.gz",
+      "sha256": "f766b62527dc090303675793bccc49ce75a4b8c3b67a8d811a82fb097485393f",
+      "bytes": 617236
+    },
+    {
+      "url": "https://tbcdn.talentbrew.com/js/client/search.js",
+      "status": 200,
+      "responseUrl": "https://tbcdn.talentbrew.com/js/client/search.js",
+      "headers": {
+        "content-type": "application/x-javascript"
+      },
+      "file": "0002.body.gz",
+      "sha256": "f58913158b9aa603a2a21969c4533ae9023d26ff6699d5ac505ef9d469bd85dd",
+      "bytes": 42932
+    },
+    {
+      "url": "https://tbcdn.talentbrew.com/bundles/tb-corepack.js",
+      "status": 200,
+      "responseUrl": "https://tbcdn.talentbrew.com/bundles/tb-corepack.js",
+      "headers": {
+        "content-type": "application/x-javascript"
+      },
+      "file": "0003.body.gz",
+      "sha256": "f1b4a0bc9413818f043290fe4b6944567a92888aa9e0a004673b1e90cd17c6a7",
+      "bytes": 118570
+    },
+    {
+      "url": "https://www.att.jobs/search-jobs/results?ActiveFacetID=0&CurrentPage=2&RecordsPerPage=12&TotalContentResults=&Distance=50&RadiusUnitType=0&Keywords=&Location=&ShowRadius=False&IsPagination=False&CustomFacetName=&FacetTerm=&FacetType=0&FacetFilters%5B0%5D.ID=1269750&FacetFilters%5B0%5D.FacetType=2&FacetFilters%5B0%5D.Count=21&FacetFilters%5B0%5D.Display=India&FacetFilters%5B0%5D.IsApplied=true&FacetFilters%5B0%5D.FieldName=&SearchResultsModuleName=Search+Results&SearchFiltersModuleName=Search+Filters&SortCriteria=0&SortDirection=0&SearchType=6&PostalCode=&ResultsType=0&fc=&fl=&fcf=&afc=&afl=&afcf=&TotalContentPages=NaN",
+      "status": 200,
+      "responseUrl": "https://www.att.jobs/search-jobs/results?ActiveFacetID=0&CurrentPage=2&RecordsPerPage=12&TotalContentResults=&Distance=50&RadiusUnitType=0&Keywords=&Location=&ShowRadius=False&IsPagination=False&CustomFacetName=&FacetTerm=&FacetType=0&FacetFilters%5B0%5D.ID=1269750&FacetFilters%5B0%5D.FacetType=2&FacetFilters%5B0%5D.Count=21&FacetFilters%5B0%5D.Display=India&FacetFilters%5B0%5D.IsApplied=true&FacetFilters%5B0%5D.FieldName=&SearchResultsModuleName=Search+Results&SearchFiltersModuleName=Search+Filters&SortCriteria=0&SortDirection=0&SearchType=6&PostalCode=&ResultsType=0&fc=&fl=&fcf=&afc=&afl=&afcf=&TotalContentPages=NaN",
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "file": "0004.body.gz",
+      "sha256": "32c85db905b16e398b3b5ed2bfcf4486ff6225abbf6f07051364d16366dadbe5",
+      "bytes": 36674
+    },
+    {
+      "url": "https://www.att.jobs/job/hyderabad/specialist-system-engineering-cloud-migration-interface-lead-interface-governance/117/104174512784",
+      "status": 200,
+      "responseUrl": "https://www.att.jobs/job/hyderabad/specialist-system-engineering-cloud-migration-interface-lead-interface-governance/117/104174512784",
+      "headers": {
+        "content-type": "text/html; charset=utf-8"
+      },
+      "file": "0005.body.gz",
+      "sha256": "20ec3a01452b657c9efa01c40e74c47d48799804b7a45c74e59968b425999194",
+      "bytes": 611617
+    }
+  ]
+}

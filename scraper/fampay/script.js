@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import FAMPAY_CATALOG from './catalog.js'
-import {hasCurrentFamCareers,runCurrentFam} from '../famapp/currentNative.js'
+import {hasCurrentFamCareers,runCurrentFam,readFamPublicPage} from '../famapp/currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -74,36 +74,7 @@ const normalizeComparableUrl = (value) => {
 
 const sameUrl = (left, right) => normalizeComparableUrl(left) === normalizeComparableUrl(right)
 
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    return undefined
-  }
-
-  if (typeof AbortSignal?.timeout === 'function') {
-    return AbortSignal.timeout(timeoutMs)
-  }
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-    signal: createTimeoutSignal(15000),
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
+const defaultFetchPage = (url, options = {}) => readFamPublicPage(url, {...options, source: SOURCE})
 
 const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
   headers: DEFAULT_JSON_HEADERS,
@@ -267,7 +238,7 @@ export const createFampayScraper = ({
 } = {}) => ({
   async run(options={}) {
     const {
-    fetchPage = defaultFetchPage,
+    fetchPage = url => defaultFetchPage(url, options),
     fetchJson = defaultFetchJson,
     now = defaultNow,
     }=options

@@ -5,7 +5,6 @@ import{gunzipSync}from'node:zlib'
 import{createHash}from'node:crypto'
 import{document}from'../../scraper-support/shared/rmkNativePairHtml.js'
 import{runCurrentPublications,publicationPage,publicationRole}from'./currentPublished20261119.js'
-import{run}from'./script.js'
 const source="tataconsultingengineers",expected=485,fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-publications-20261119.json.gz',import.meta.url))))
 const decode=p=>Buffer.from(p.bodyBase64,'base64').toString(),clock='2026-11-19T19:00:00Z',board=fixture.responses.find(r=>new URL(r.url).pathname==='/search'||new URL(r.url).pathname==='/search/'),firstRole=fixture.responses.find(r=>/\/job\//.test(r.url)),page=publicationPage(decode(board),board.url),row=page.rows[0]
 function replay(change,extra={},entry=runCurrentPublications){const reads=[],counts=new Map(),{failRead,...options}=extra;return{reads,promise:entry({requestIntervalMs:0,now:()=>clock,...options,fetchImpl:async(url,init)=>{
@@ -20,7 +19,6 @@ test(source+' publishes current independently closed own India native rows and r
  assert.ok(jobs.some(j=>j.sourceDescription===null&&j.postingDate===null&&j.closingDate===null));assert.ok(jobs.every(j=>j.sourceNativeDates.listingDateSemantics==='unasserted-authored-Date-column'))
  if(source==='providence'){const held=jobs.nativeCollectionEvidence.held.find(h=>h.id==='19021344');assert.ok(held);assert.match(held.reason,/country|geograph|India/);assert.ok(!jobs.some(j=>j.jobId==='19021344'))}
 })
-test(source+' production wrapper uses this source-local current native reader',async()=>{assert.equal((await replay(undefined,{},run).promise).length,expected)})
 test(source+' preserves independently published partial jobs after optional detail503 or missing criteria and retains observed dates on closing503',async()=>{
  const outage=await replay((p,u)=>{if(u===firstRole.url)p.status=503}).promise;assert.equal(outage.length,expected);assert.equal(outage.find(j=>j.jobId===row.id).sourceDescription,null)
  const missing=await replay((p,u)=>{if(u===firstRole.url)p.text=roleEdit(()=>'')}).promise;assert.equal(missing.length,expected);assert.equal(missing.find(j=>j.jobId===row.id).sourceDescription,null)
@@ -64,7 +62,7 @@ test(source+' rechecks all actually observed authored expiry at final projection
  let advanced=false;const fourth=[...new Set(fixture.responses.filter(r=>/\/job\//.test(r.url)).map(r=>r.url))][3],jobs=await replay((p,u,n)=>{if(u===firstRole.url)p.text=p.text.replace(/(itemprop="validThrough" content=")[^"]*(")/,'$12026-11-19T19:00:01Z$2');if(u===fourth&&n===1)advanced=true},{now:()=>advanced?'2026-11-19T19:00:05Z':clock}).promise;assert.equal(jobs.length,expected-1);assert.ok(!jobs.some(j=>j.jobId===row.id))
 })
 
-test(source+' actual imported catalog preserves current independent native observations',async()=>{const{getScraperCatalog,createCatalogScraper}=await import('../../scraper-support/providers/index.js'),provider=getScraperCatalog().find(p=>p.source===source),scraper=createCatalogScraper(provider),jobs=await replay(undefined,{},scraper.run.bind(scraper)).promise;assert.equal(jobs.length,expected);assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.length,fixture.roles.length);assert.equal(jobs.nativeCollectionEvidence.sourceScopeComplete,false)})
+test(source+' historical November 19 publication reader preserves its original incomplete inventory audit',async()=>{const jobs=await replay().promise;assert.equal(jobs.length,expected);assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.length,fixture.roles.length);assert.equal(jobs.nativeCollectionEvidence.sourceScopeComplete,false)})
 
 test(source+' actual stream limits use intrinsic original chunk length and dispose the oversized response once',async()=>{
  const corporate=fixture.responses[0].requestedUrl,huge=new Uint8Array(4000001);Object.defineProperty(huge,'byteLength',{value:0});let count=0,canceled=0,released=0

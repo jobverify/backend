@@ -235,7 +235,7 @@ for(const[name,change]of [
  ['question null-to-array model',value=>value.reqDetailsBOList[0].questionList=[]],
  ['extra location-country field',value=>value.reqDetailsBOList[0].locationList[0].country='India'],
  ['extra worksite cardinality',value=>value.reqDetailsBOList[0].locationList.push(value.reqDetailsBOList[0].locationList[0])],
- ['new boolean control branch',value=>value.reqDetailsBOList[0].fresher=true],
+ ['nonboolean fresher control',value=>value.reqDetailsBOList[0].fresher='true'],
 ])test('durability: unsupported nested whole listing models stay held: '+name,()=>assert.throws(()=>readDaloopaListing(page('listing',bytes=>alterJSON(bytes,change))),authority))
 for(const[name,change]of [
  ['negative count',value=>value.data.activeApplicationCount=-1],['fractional count',value=>value.data.maxActiveApplication=1.5],['unknown detail field',value=>value.data.reqDetailsBO.country='India'],['object education',value=>value.data.reqDetailsBO.educationList=[{degree:'unreviewed'}]],['additional rich country',value=>value.data.reqDetailsBO.jdDisplay+='<p><strong>Work Location:</strong> United States</p>'],['root-text rich closure',value=>value.data.reqDetailsBO.jdDisplay+='This role has been filled.'],['BR rich closure',value=>value.data.reqDetailsBO.jdDisplay+='<p>This role<br />has been filled.</p>'],['entity rich closure',value=>value.data.reqDetailsBO.jdDisplay+='<p>The position&nbsp;is closed.</p>'],

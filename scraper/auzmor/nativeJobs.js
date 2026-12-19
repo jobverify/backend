@@ -11,10 +11,15 @@ const count = value => Number.isSafeInteger(value) && value >= 0
 
 // This exact passive publisher declaration is read as data, never executed.
 const passiveDigest = value => createHash('sha256').update(value).digest('hex')
+const reviewedInlineLoaderOwners = new Map([
+  ['518eadc7049fed854902042465a561f5ac425cab4f5889e3452bd52f787c5f1d', '9e7d44ad93fbaf35a3cbf6c7cd34de6a97452e5e37e165d2551dfa50d030d161'],
+  // Current lazy loader, retry policy and native-board fallback, read as data.
+  ['dac1ba388d98a52465bd3dc6f03bb1737abcfd0bd36c8260a65823f331fc812b', '1f1238cfff79434f993d7afae28e10e012aa53c9d27022ca92e5a076b4bf007d'],
+])
 function hasReviewedInlineLoader(html, doc, widget, scripts) {
   const loaders = scripts.filter(node => !node.attrs.src
     && Object.keys(node.attrs).length === 1 && node.attrs.type === 'text/javascript'
-    && passiveDigest(node.raw || '') === '518eadc7049fed854902042465a561f5ac425cab4f5889e3452bd52f787c5f1d')
+    && reviewedInlineLoaderOwners.has(passiveDigest(node.raw || '')))
   if (loaders.length !== 1) return false
   const parents = new Map(), rawNodes = []
   const walk = (node, parent) => {
@@ -37,7 +42,7 @@ function hasReviewedInlineLoader(html, doc, widget, scripts) {
   for (let node = widget; node; node = parents.get(node)) widgetAncestors.add(node)
   let owner = loaders[0]
   while (owner && !widgetAncestors.has(owner)) owner = parents.get(owner)
-  if (!owner || passiveDigest(doc.outer(owner)) !== '9e7d44ad93fbaf35a3cbf6c7cd34de6a97452e5e37e165d2551dfa50d030d161') return false
+  if (!owner || passiveDigest(doc.outer(owner)) !== reviewedInlineLoaderOwners.get(passiveDigest(loaders[0].raw || ''))) return false
   const ancestry = []
   for (let node = owner; parents.get(node); node = parents.get(node)) {
     ancestry.unshift({ tag: node.tag, openingTagSHA256: passiveDigest(html.slice(node.start, node.openEnd)) })

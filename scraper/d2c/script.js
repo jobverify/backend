@@ -6,7 +6,8 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'd2c'
 export const COMPANY = 'D2C'
-export const VERIFIED_AT = '2026-07-14'
+export const LEGACY_VERIFIED_AT = '2026-07-14'
+export const VERIFIED_AT = null
 export const HOMEPAGE_URL = 'https://d2c.in/'
 export const NO_PUBLIC_CAREERS_ROUTE_URLS = [
   'https://d2c.in/careers',

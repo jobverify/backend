@@ -13,6 +13,10 @@ import {createDarwinboxScraper} from '../darwinbox/script.js'
 export const CAREERS='https://scripbox.com/pages/careers'
 export const CLIENT='https://d112mhujhbz2ri.cloudfront.net/_next/static/chunks/pages/pages/careers-b7b4dce36f445daf.js'
 const CLIENT_SHA='35efc413a3dafb10fdbd0d6b37ac0391527d14792787d459fb83f6b2c43374e5'
+// The December client preserves every careers-renderer token. Its only token
+// changes add chunk2956 and move shared navigation chunk4861 to9074.
+const clients=[{url:CLIENT,bytes:77667,sha256:CLIENT_SHA},
+ {url:'https://d112mhujhbz2ri.cloudfront.net/_next/static/chunks/pages/pages/careers-e8cf0bb4e70ad8ad.js',bytes:77677,sha256:'0438d51ed62a10958fdc4497c19788f438047839a7a5ffdd8029bdd055304869'}]
 const SOURCE='scripbox',sha=value=>createHash('sha256').update(value).digest('hex')
 const failure=message=>firstPartyFailure(SOURCE,message),need=(ok,message)=>{if(!ok)throw failure(message)}
 const cls=(node,value)=>(node.attrs.class||'').split(/\s+/).includes(value)
@@ -20,18 +24,27 @@ const label=node=>clean(decodeHTML(nativeText(node)))
 const one=(rows,name)=>{need(rows.length===1,'Missing or ambiguous '+name);return rows[0]}
 const detailURL=id=>'https://scripbox.darwinbox.in/ms/candidatev2/main/careers/jobDetails/'+encodeURIComponent(id)+'?from=all'
 const nativeKeys=['job_id','job_code','group_company','parent_department','department','division','business_unit','location','location_city','location_country','job_title','post_on_careers_page','post_on_refer_page','post_on_ijp_page','employee_type','job_created_timestamp','job_updated_timestamp','experience_to','experience_from','is_remote','designation_code']
-export const hasCurrentScripboxClient=html=>String(html).includes(CLIENT)
+export const hasCurrentScripboxClient=html=>clients.some(client=>String(html).includes(client.url))
+const declaredClient=raw=>{
+ const node=one(raw.nodes(node=>node.tag==='script'&&/^https:\/\/d112mhujhbz2ri\.cloudfront\.net\/_next\/static\/chunks\/pages\/pages\/careers-[a-f0-9]+\.js$/.test(node.attrs.src||'')),'declared owned careers renderer')
+ const client=clients.find(client=>client.url===node.attrs.src)
+ need(client,'Complete native paginated renderer requires review')
+ return client
+}
 export function readCurrentScripboxPage(html,client){
- need(typeof client==='string'&&Buffer.byteLength(client)===77667&&sha(client)===CLIENT_SHA,'Complete native paginated renderer requires review')
  const page=qualifiedFirstPartyHTML(html,CAREERS,failure)
  need(page.title==='Careers | Scripbox','Own careers publisher changed')
- one(page.raw.nodes(node=>node.tag==='script'&&node.attrs.src===CLIENT),'declared owned careers renderer')
+ const renderer=declaredClient(page.raw)
+ need(typeof client==='string'&&Buffer.byteLength(client)===renderer.bytes&&sha(client)===renderer.sha256,'Complete native paginated renderer requires review')
  const node=one(page.raw.nodes(node=>node.tag==='script'&&node.attrs.id==='__NEXT_DATA__'&&node.attrs.type==='application/json'),'owned literal Next data')
  const data=readLiteralModel(node.raw).value,records=data?.props?.pageProps?.jobOpenings
  need(Array.isArray(records)&&records.length>0&&records.length<=1000,'Native positive careers records absent or unbounded; no company zero proof')
  const ids=new Set()
  for(const row of records){
-  need(row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).length===nativeKeys.length&&nativeKeys.every(name=>Object.hasOwn(row,name)),'Native complete record schema changed')
+  need(row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).length===nativeKeys.length+(Object.hasOwn(row,'legal_entity')?1:0)&&nativeKeys.every(name=>Object.hasOwn(row,name)),'Native complete record schema changed')
+  // Current API rows add an empty legal_entity array. Retain the field, but a
+  // populated employer assertion requires separate native identity review.
+  need(!Object.hasOwn(row,'legal_entity')||Array.isArray(row.legal_entity)&&row.legal_entity.length===0,'Native legal entity record requires review')
   need(/^a[a-f0-9]{13}$/.test(row.job_id)&&typeof row.job_title==='string'&&clean(row.job_title)&&!ids.has(row.job_id),'Native job identity missing or duplicate');ids.add(row.job_id)
   need(['job_code','group_company','parent_department','department','business_unit','location_country','employee_type','job_created_timestamp','job_updated_timestamp','experience_to','experience_from','designation_code'].every(name=>typeof row[name]==='string')
    &&(row.division===null||typeof row.division==='string')&&['post_on_careers_page','post_on_refer_page','post_on_ijp_page','is_remote'].every(name=>[0,1].includes(row[name]))
@@ -45,7 +58,7 @@ export function readCurrentScripboxPage(html,client){
  for(const [index,anchor] of anchors.entries()){
   need(anchor.attrs.href===detailURL(records[index].job_id)&&label(one(retained(anchor,node=>node.tag==='h3'&&cls(node,'jt')),'rendered own job title'))===clean(records[index].job_title),'Native first-page title or own detail link disagrees with source data')
  }
- return {records,initialRenderedRoleCount:anchors.length,originalHTML:html,clientSHA256:CLIENT_SHA}
+ return {records,initialRenderedRoleCount:anchors.length,originalHTML:html,clientSHA256:renderer.sha256}
 }
 
 export async function runCurrentScripbox(options={}){
@@ -57,7 +70,7 @@ export async function runCurrentScripbox(options={}){
  const audit={source:SOURCE,companyScopeComplete:false,lifecycleCleanupAllowed:false,receipts:[],detailFailures:[],nativeDetails:[],backendSubmissionVerified:false,applicationSubmitted:false}
  let totalBytes=0,denied=null
  const read=async(url,type)=>{
-  signal.throwIfAborted();need([CAREERS,CLIENT].includes(url)&&audit.receipts.length<4,'Unbound native URL or request budget')
+  signal.throwIfAborted();need([CAREERS,...clients.map(client=>client.url)].includes(url)&&audit.receipts.length<4,'Unbound native URL or request budget')
   const page=await boundedDeclaredPublicGet(url,{signal,timeoutMs:15000,overflowError:failure('Current entity exceeds streaming limit'),fetchImpl:(requested,init)=>(options.fetchImpl||globalThis.fetch)(requested,{...init,credentials:'omit',cache:'no-store'})})
   const bytes=Buffer.from(page.bodyBase64,'base64');totalBytes+=bytes.length
   audit.receipts.push({requestedUrl:url,url:page.url,status:page.status,bytes:bytes.length,sha256:sha(bytes),bodyBase64:page.bodyBase64})
@@ -65,7 +78,7 @@ export async function runCurrentScripbox(options={}){
   need((type==='javascript'?/^(?:text|application)\/(?:java|ecma)script(?:;|$)/i:/^text\/html(?:;|$)/i).test(page.headers['content-type']||''),'Native current source MIME changed')
   return new TextDecoder('utf-8',{fatal:true}).decode(bytes)
  }
- const collect=async()=>{const html=await read(CAREERS,'html'),client=await read(CLIENT,'javascript');return readCurrentScripboxPage(html,client)}
+ const collect=async()=>{const html=await read(CAREERS,'html'),renderer=declaredClient(qualifiedFirstPartyHTML(html,CAREERS,failure).raw),client=await read(renderer.url,'javascript');return readCurrentScripboxPage(html,client)}
  try{
   const opening=await collect();Object.assign(audit,{nativeInventoryCount:opening.records.length,initialRenderedRoleCount:opening.initialRenderedRoleCount,nativeOpeningRecords:structuredClone(opening.records),originalOpeningHTML:opening.originalHTML})
   const native=createDarwinboxScraper({source:SOURCE,companyName:'Scripbox',origin:'https://scripbox.darwinbox.in'})

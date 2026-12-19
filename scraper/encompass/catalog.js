@@ -29,14 +29,14 @@ export const ENCOMPASS_CATALOG = {
   companyDomain: 'encompasscorporation.com',
   atsPlatform: 'pinpointhq',
   countryFilter: 'India',
-  paginationStrategy: 'pinpoint-postings-json',
+  paginationStrategy: 'current-unfiltered-pinpoint-opening-closing-feed',
   extractionStrategy:
-    'verified-homepage+verified-careers-page+verified-pinpoint-board+verified-pinpoint-postings-json+india-filter',
+    'active-employer-handoff+active-pinpoint-component+complete-unfiltered-feed+verified-empty',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-15',
+  verifiedOn: '2026-12-06',
   verifiedSurfaceSummary:
-    'Verified on July 15, 2026 that https://www.encompasscorporation.com/ is the live first-party Encompass Corporation homepage, that https://www.encompasscorporation.com/careers/ is the live first-party careers page and hands candidates to https://encompass.pinpointhq.com/#js-careers-jobs-block, and that the public Pinpoint board at https://encompass.pinpointhq.com/ advertises both https://encompass.pinpointhq.com/postings.json and https://encompass.pinpointhq.com/jobs.rss. During verification, the postings feed exposed a Senior Platform Engineer role in Glasgow with no current India listings, so the honest India-only result is currently empty.',
+    'Verified December 6, 2026: the current https://www.encompasscorporation.com/ employer careers link at https://www.encompasscorporation.com/careers/ actively declares https://encompass.pinpointhq.com/#js-careers-jobs-block. Its active unpaginated component has no excluded filters and declares https://encompass.pinpointhq.com/postings.json. Separate opening and closing feeds both return {data:[]}: complete global inventory 0 and no current India listings.',
   dryRunFile: 'encompass/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

@@ -1,0 +1,169 @@
+{
+  "source": "ameyo",
+  "scope": "official-employer-delegated-current-parent-board",
+  "originalBrand": "Ameyo",
+  "nativeEmployer": "Exotel Techcom Pvt Ltd",
+  "primary": "https://www.ameyo.com/",
+  "product": "https://exotel.com/ameyo-contact-center-by-exotel/",
+  "careers": "https://exotel.com/about-us/careers/",
+  "widget": 2176,
+  "activeModule": 20189,
+  "dormantModule": 84048,
+  "sdkURL": "https://w.recruiterbox.com/static/client-src-served/widget/2176/rbox_api.js",
+  "sdkProgramSkeletonSHA256": "7104101e774a3f9247e362dcd85b9e3f5ba87041c4ed6dc4892523fabd3d2628",
+  "rendererURL": "https://w.recruiterbox.com/static/client-src-served/widget/2176/rbox_impl.js",
+  "rendererSHA256": "6d9940397501b4d80cc9ea51ffed3648e744ef562886ee88f062417b792cfeb5",
+  "inventoryURL": "https://app.recruiterbox.com/widget/2176/openings/",
+  "knownClientPrograms": [
+    {
+      "sha256": "279808d55b3a1788e0f94c764adef3b10dc82b05af2d8a283034045847fd825e",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0-5ym0i88y-cp.js",
+      "bytes": 31870
+    },
+    {
+      "sha256": "fac43ff0e32c2236490a239d1dd85a4919fb9966bdd8556aee007e3cc5f505ee",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/12tgwtilro2-8.js",
+      "bytes": 226347
+    },
+    {
+      "sha256": "5c9292d8022e45433f033f3f0414ab5a1584c280aa41b80695aa2f51b674bb74",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/08d8b_5d17mkn.js",
+      "bytes": 137502
+    },
+    {
+      "sha256": "7f689ca5d6fbb260be4b4ed21e4f2c214510f765a1807cc04115e446316bea4c",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0hep9_j4g2ttz.js",
+      "bytes": 43948
+    },
+    {
+      "sha256": "dbcff35f325d1d1e35be79cbf178552d7b595883a57684acff82e17bd30d2df6",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/turbopack-0dlz6_9_qa1o7.js",
+      "bytes": 11074
+    },
+    {
+      "sha256": "33f8f33673da90f8442fa626e7addf647c6f2abca398dac6d152d7452d94f211",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/17ml3lbl8ttms.js",
+      "bytes": 12906
+    },
+    {
+      "sha256": "2eb1cb2ceaf6e1583636e20d1ba447876ab50e50d52e8c222ee423c44e32d39a",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/05r_ps5hh61to.js",
+      "bytes": 54643
+    },
+    {
+      "sha256": "4cdc770804002fd966685dc7f123b446d5816cfa3cd3da4fa18fdeb6485528db",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/070dfn9kx.x.5.js",
+      "bytes": 5853
+    },
+    {
+      "sha256": "5e2072ff9cd54a2fcd870d0b83b2d4c9b0b15fa698668953788e2cd7f48e5043",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0ava8.2vdrt.o.js",
+      "bytes": 24471
+    },
+    {
+      "sha256": "049ebb3287785b494b396ba48e8a35780222d3d6398f556e790d94d299dfe607",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0vzyw5mvpbxvr.js",
+      "bytes": 38025
+    },
+    {
+      "sha256": "2cd19155c757943f0ce729696054b1ac771e940b476df5ab96d615b3119b188b",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0vuo-w_44pjpi.js",
+      "bytes": 97103
+    },
+    {
+      "sha256": "fb2010b39971e504c272ca4f9215fd849e07043c7e965e0b1d5d1b34c0ea7265",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0ron4gsg4ubd4.js",
+      "bytes": 1996
+    },
+    {
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/03~yq9q893hmn.js",
+      "bytes": 112594
+    },
+    {
+      "sha256": "3e8929b768c23a6fc9a8feeeb25d8b2f321121bfb62939cfa5e60b6c84498204",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/06fa3wm2sf1zh.js",
+      "bytes": 6544
+    },
+    {
+      "sha256": "7188bcaf64850d0e6f0f73aad89990a2581abfcbb30ae46126b1e6054aa0c55a",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0zck2.i_0kqfd.js?dpl=dpl_B2K6JsDdYHCQ7v5cgw7KZzJtM2pT",
+      "bytes": 31965
+    },
+    {
+      "sha256": "fc2e26d4aff57836ebcc25bb48044ede47e02a84099fe8562195525dac48bdf5",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/turbopack-0e066sm5f8pf7.js?dpl=dpl_B2K6JsDdYHCQ7v5cgw7KZzJtM2pT",
+      "bytes": 11074
+    },
+    {
+      "sha256": "943bd32fb4876073b35399c73d3f9e1d749c6fc908fa0656b617adae5552adae",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/turbopack-0dlz6_9_qa1o7.js",
+      "bytes": 11074
+    },
+    {
+      "sha256": "43fa228fa16c4929c8dbe661a172ce33742be657743b9148c61a73fa9a44e03f",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/turbopack-0dlz6_9_qa1o7.js",
+      "bytes": 11074
+    },
+    {
+      "sha256": "94ecbfdb574fff5137a909fbc3e2aaed115de8888b7d7eb3bacfc7f5a8a93c39",
+      "urlAtReview": "https://exotel.com/_next/static/chunks/turbopack-0dlz6_9_qa1o7.js",
+      "bytes": 11074
+    }
+  ],
+  "runtimeProgramSkeletonSHA256": "6ecfdd37f27e91eb80d8567bb8a5d9f1a25bb228ecef7de695df4564f2919b65",
+  "runtimePlaceholder": "<REVIEWED-DEPLOYMENT-ID>",
+  "legacyCorporatePairWithoutBuildId": {
+    "productSHA256": "f115827755ff98c364db8ce5ff64ca2a7807fc8a5e0ff6ff35c551193f14b83c",
+    "careersSHA256": "0e7213a0c477cf6b46771927156b1160a4dfa3aa508a92f65d615d9a002f2ff2"
+  },
+  "applicationFieldTypes": [
+    "date",
+    "small_text",
+    "large_text",
+    "email",
+    "url",
+    "number",
+    "file",
+    "select_one",
+    "select_multiple"
+  ],
+  "geography": {
+    "Bengaluru": {
+      "aliases": [
+        "Bengaluru",
+        "Bangalore"
+      ],
+      "state": "Karnataka",
+      "country": "India",
+      "source": "https://bengaluruurban.nic.in/en/"
+    },
+    "Gurugram": {
+      "aliases": [
+        "Gurugram",
+        "Gurgaon"
+      ],
+      "state": "Haryana",
+      "country": "India",
+      "source": "https://gurugram.gov.in/about-district/"
+    },
+    "Mumbai": {
+      "aliases": [
+        "Mumbai"
+      ],
+      "state": "Maharashtra",
+      "country": "India",
+      "source": "https://mumbaicity.gov.in/en/about-district/"
+    }
+  },
+  "companyWideScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "evidence": {
+    "file": "C:\\Users\\mohv\\release\\output\\scraper-repair-20261206\\evidence\\ameyo-delegation-20261207\\delegation-2026-12-07T04-37-40-085Z.json.gz",
+    "sha256": "db570f954e025a4e6b3dbff6ff59c2d044979a390c12a127f5b95cb8d9fd5789",
+    "requests": 20,
+    "originalEntityBytes": 1761549,
+    "terminal": true,
+    "error": null
+  }
+}

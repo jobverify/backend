@@ -49,8 +49,8 @@ test('Aculife scraper constants stay pinned to the verified first-party apply fo
 
   assert.equal(aculife.SOURCE, 'aculife')
   assert.equal(aculife.COMPANY, 'Aculife')
-  assert.equal(aculife.HOMEPAGE_URL, 'https://www.aculife.co.in/resource/home.aspx')
-  assert.equal(aculife.CAREER_PAGE_URL, 'https://www.aculife.co.in/resource/career.aspx')
+  assert.equal(aculife.HOMEPAGE_URL, 'https://aculife.co.in/resource/home.aspx')
+  assert.equal(aculife.CAREER_PAGE_URL, 'https://aculife.co.in/resource/career.aspx')
   assert.deepEqual(aculife.NO_PUBLIC_JOB_ROUTE_URLS, [
     'https://www.aculife.co.in/careers',
     'https://www.aculife.co.in/career',

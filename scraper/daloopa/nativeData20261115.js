@@ -11,6 +11,8 @@ import DALOOPA_CATALOG from './catalog.js'
 
 const PROFILE=JSON.parse(readFileSync(new URL('./reviewedNativeData20261115.json',import.meta.url),'utf8'))
 const CURRENT_CLIENT=JSON.parse(readFileSync(new URL('./reviewedClient20261125.json',import.meta.url),'utf8'))
+const CURRENT_CLIENT_CONFIGURATION=JSON.parse(readFileSync(new URL('./reviewedClient20261208.json',import.meta.url),'utf8'))
+const CURRENT_INFORMATIONAL_CONFIGURATION=JSON.parse(readFileSync(new URL('./reviewedClient20261218.json',import.meta.url),'utf8'))
 export const SOURCE='daloopa',COMPANY='Daloopa',BOARD_URL=PROFILE.nativeBoardUrl,PROVIDER_METADATA=DALOOPA_CATALOG
 const baseDescriptors=PROFILE.readDescriptors.slice(0,3),staticCarriers=new Map(PROFILE.staticCarriers.map(row=>[row.label,row]))
 const detailURL=PROFILE.readDescriptors.find(row=>row.label.startsWith('detail-')).url
@@ -24,6 +26,10 @@ const reviewedReplicaPairs=[
  new Set(['d17-at-20261103052156','d17-wq-20261103052123']),
  new Set(['d17-ae-20261124072427','d17-8o-20261123230732']),
  new Set(['d17-zx-20261125094135','d17-qc-20261125094104']),
+ new Set(['d17-gs-20261203051455','d17-2t-20261203051526']),
+ // Dec18 observed45 opening/closing envelopes preserve every native data byte;
+ // only this exact current deployment pair may differ in opaque v metadata.
+ new Set(['d17-hc-20261217043910','d17-7h-20261217043847']),
 ]
 const escapeNativeText=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const completeCriteria=role=>role.detail.record.jdDisplay
@@ -82,8 +88,18 @@ function representation(page,label){const expected=descriptor(label);need(page.l
 function pin(page,label){representation(page,label);const expected=staticCarriers.get(label.startsWith('landing-')?'board':label),variants=label==='client'?[expected,CURRENT_CLIENT]:[expected];need(variants.some(row=>row&&(label!=='client'||page.url===row.url&&row.label==='client')&&page.bytes.length===row.bytes&&sha(page.bytes)===row.sha256),'Complete original '+label+' carrier changed')}
 export function readDaloopaBoard(page){pin(page,'board');const doc=readNativeDocument(page.text);need(doc.nodes(node=>node.tag==='app-root').length===1&&doc.nodes(node=>node.tag==='title').length===1,'Original static app-root carrier owner changed');return{url:page.url,bytes:page.bytes.length,sha256:sha(page.bytes),scope:'Static carrier only; no roleSSR/JobPosting/rendered authority'}}
 export function readDaloopaClient(page){
- pin(page,'client');const value=readDaloopaStrictJSON(page.text).value
- need(same(Object.keys(value),PROFILE.nativeClientOriginalKeys)&&same({clientId:value.clientId,clientName:value.clientName,companyWebsite:value.companyWebsite},PROFILE.nativeClientIdentity),'Original own native client identity changed')
+ representation(page,'client');const value=readDaloopaStrictJSON(page.text).value
+ // The unused opaque cookie is not job or employer authority. Admit only the
+ // complete reviewed current configuration; preserve array order and every
+ // other value/key while treating JSON object-key order as immaterial.
+ const ordered=input=>Array.isArray(input)?input.map(ordered):object(input)?Object.fromEntries(Object.keys(input).sort().map(key=>[key,ordered(input[key])])):input
+ const configuration=object(value)?Object.fromEntries(Object.entries(value).filter(([key])=>key!=='cookie')):null
+ const configurationHash=sha(JSON.stringify(ordered(configuration)))
+ const informational=object(value)&&typeof value.cookie==='string'&&page.url===CURRENT_INFORMATIONAL_CONFIGURATION.url&&configurationHash===CURRENT_INFORMATIONAL_CONFIGURATION.configurationSHA256
+ const current=informational||object(value)&&typeof value.cookie==='string'&&page.url===CURRENT_CLIENT_CONFIGURATION.url
+  &&configurationHash===CURRENT_CLIENT_CONFIGURATION.configurationSHA256
+ if(!current)pin(page,'client')
+ need(exact(value,informational?[...PROFILE.nativeClientOriginalKeys,'aboutUs']:PROFILE.nativeClientOriginalKeys)&&same({clientId:value.clientId,clientName:value.clientName,companyWebsite:value.companyWebsite},PROFILE.nativeClientIdentity),'Original own native client identity changed')
  need(same(value.tenantPreferencesMap?.career_page_url?.url,PROFILE.nativeClientPublicCareerURLs),'Original native public route declarations changed')
  // Complete client controls remain pinned. Opaque cookie-like data is not used.
  return{...PROFILE.nativeClientIdentity,publicCareerURLs:structuredClone(PROFILE.nativeClientPublicCareerURLs),carrierSHA256:sha(page.bytes),unqualifiedCookiePresent:typeof value.cookie==='string'&&value.cookie.length>0,formalLegalEmployerQualified:false}
@@ -104,13 +120,16 @@ export function readDaloopaListing(page){
   need(exact(row,listFields)&&positive(row.reqId)&&!ids.has(row.reqId),'Complete44-field native row schema/ID changed');ids.add(row.reqId)
   need(stringListFields.every(key=>string(row[key]))&&row.reqTitle.trim().length>0&&nullListFields.every(key=>row[key]===null),'Native row text/null/control model changed')
   need(plainText(row.jdDisplay),'Unsupported markup in native plain listing criteria')
-  need(row.statusId===3&&row.priority===301&&row.positionType===1&&row.screeningMatchPercent===0&&row.fresher===false&&exact(row.customFields,[])&&Array.isArray(row.locationGroup)&&row.locationGroup.length===0,'Unreviewed native control/availability model')
+  need(row.statusId===3&&row.priority===301&&row.positionType===1&&row.screeningMatchPercent===0&&typeof row.fresher==='boolean'&&exact(row.customFields,[])&&Array.isArray(row.locationGroup)&&row.locationGroup.length===0,'Unreviewed native control/availability model')
   // Position counts are retained native metadata, not vacancy availability proof.
   // The public listing legitimately includes zero while keeping the full row.
   need(['expMin','expMax','ctcBandHighEnd','ctcBandLowEnd'].every(key=>numeric(row[key]))&&safe(row.totalPositions)&&!Object.is(row.totalPositions,-0)&&safe(row.roleId),'Native numeric experience/band/count model changed');approval(row.approvedOn)
   if(!(row.totalPositions===0&&Array.isArray(row.locationList)&&row.locationList.length===0))worksite(row.locationList)
   const span=parsed.spans.get('/reqDetailsBOList/'+index);need(span,'Complete original listing row token unavailable');rawRows.set(row.reqId,span.raw)
-  if(row.totalPositions===0)held.push({id:row.reqId,reason:'native-zero-position-count;availability-unqualified'})
+  // Preserve unsupported fresher branches as native observations. They cannot
+  // supply a qualified vacancy or prevent independent supported rows closing.
+  if(row.fresher)held.push({id:row.reqId,reason:'native-fresher-control-branch;criteria-and-availability-unqualified'})
+  else if(row.totalPositions===0)held.push({id:row.reqId,reason:'native-zero-position-count;availability-unqualified'})
   else if(plainIndia(row))eligible.push(row);else held.push({id:row.reqId,reason:'role-owned-IndiaRemote-and-supported-worksite-not-qualified'})
  }
  listState.set(value,{rawRows,eligible,held});return value

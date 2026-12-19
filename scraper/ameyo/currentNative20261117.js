@@ -21,7 +21,7 @@ function literal(node,state={nodes:0},depth=0){
   check(typeof key==='string'&&!['__proto__','prototype','constructor'].includes(key)&&!keys.has(key),'unique safe native key');keys.add(key);out[key]=literal(p.value,state,depth+1)}
  return out
 }
-function sdk(source,profile){
+export function readAmeyoNativeSDK(source,profile){
  const ast=parse(source,{ecmaVersion:'latest'}),calls=[]
  const walk=n=>{if(!n||typeof n!=='object')return;if(n.type==='NewExpression'&&n.callee?.name==='Rbox')calls.push(n)
   for(const value of Object.values(n))if(Array.isArray(value))value.forEach(walk);else if(value&&typeof value==='object')walk(value)}
@@ -60,12 +60,12 @@ export async function runCurrentAmeyo(options={}){
   check(equal(activeHead(product.text).titles,['Ameyo Contact Center by Exotel'])&&doc.nodes(n=>n.tag==='a'&&n.attrs.href==='/about-us/careers/'&&doc.text(n)==='Careers').length>0,'current Ameyo product to parent careers handoff')
   const page=await exact(profile.careers);careers(page.text,profile)
   for(const asset of profile.assets)await exact(asset,'js')
-  const script=await io.read(profile.sdkAPI.url,'js'),native=sdk(script.text,profile);await exact(profile.sdkRenderer,'js')
+  const script=await io.read(profile.sdkAPI.url,'js'),native=readAmeyoNativeSDK(script.text,profile);await exact(profile.sdkRenderer,'js')
   const fullRows=(await io.read(profile.nativeInventoryURL,'json')).value
   check(Array.isArray(fullRows)&&fullRows.length===native.metadata.length,'complete native published inventory')
   const views=fullRows.map(row=>{check(row&&typeof row.description==='string'&&Array.isArray(row.application_fields)
    &&(!Object.hasOwn(row,'application_acknowledgement_enabled')||typeof row.application_acknowledgement_enabled==='boolean'),'retained full native criteria/application model')
-   const{description,application_fields,application_acknowledgement_enabled,...metadata}=row;return metadata})
+   return Object.fromEntries(Object.entries(row).filter(([key])=>!['description','application_fields','application_acknowledgement_enabled'].includes(key)))})
   check(equal(views,native.metadata),'entire declared SDK/API native metadata binding')
   return{...native,fullRows}
  }

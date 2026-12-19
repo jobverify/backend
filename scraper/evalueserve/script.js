@@ -193,9 +193,12 @@ export const createEvalueserveScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText) {
+      const { runCurrentEvalueservePublic } = await import('./currentPublic20261219.js')
+      return runCurrentEvalueservePublic({ ...options, now: options.now || now })
+    }
+    const { fetchText = defaultFetchText } = options
     const careersHtml = await fetchText(CAREERS_URL)
 
     if (!hasOfficialCareersPageSignal(careersHtml)) {

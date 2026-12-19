@@ -4,7 +4,7 @@ import SocialDelivery from '../models/SocialDelivery.js';
 import SocialPost from '../models/SocialPost.js';
 import { PLATFORMS, socialError } from './policy.js';
 import { encryptSocialToken } from './security.js';
-import { socialAccountConfig, socialProvider, SOCIAL_SCOPES } from './providers.js';
+import { socialAccountConfig, socialAccountSetup, socialProvider, SOCIAL_SCOPES } from './providers.js';
 import { publicSocialAccount, socialAudit, socialTransaction } from './service.js';
 
 const stateHash = state => createHash('sha256').update(state).digest('hex');
@@ -21,8 +21,8 @@ async function invalidateAccountApprovals(platform, session) {
 export async function listSocialAccounts({ env = process.env } = {}) {
   const accounts = await SocialAccount.find().lean();
   return PLATFORMS.map(platform => {
-    let configured = true; try { socialAccountConfig(platform, env); } catch { configured = false; }
-    return { ...publicSocialAccount(accounts.find(account => account._id === platform) || { _id: platform, status: 'disconnected', revision: 0 }), configured };
+    const setup = socialAccountSetup(platform, env);
+    return { ...publicSocialAccount(accounts.find(account => account._id === platform) || { _id: platform, status: 'disconnected', revision: 0 }), configured: setup.configured, setup };
   });
 }
 export async function beginSocialConnection(platform, admin, { env = process.env, now = new Date(), provider = socialProvider } = {}) {

@@ -1,8 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import COCKROACHDB_CATALOG from './catalog.js'
+import { verifyCurrentIndiaZero } from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -30,6 +31,11 @@ const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
   },
   label: SOURCE,
   timeoutMs: 15000,
+})
+
+const defaultFetchText = (url) => fetchTextWithRetry(url, {
+  headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/javascript,*/*' },
+  label: SOURCE, timeoutMs: 15000, attempts: 1,
 })
 
 const metadataIncludesIndia = (metadata = []) =>
@@ -86,9 +92,10 @@ export const extractJobsFromGreenhousePayload = (payload = {}) =>
     .filter(Boolean)
 
 export const createCockroachDbScraper = () => ({
-  async run({ fetchJson = defaultFetchJson, now = () => new Date().toISOString() } = {}) {
+  async run({ fetchJson = defaultFetchJson, fetchText = defaultFetchText, now = () => new Date().toISOString() } = {}) {
     const payload = await fetchJson(GREENHOUSE_JOBS_API_URL)
     const jobs = extractJobsFromGreenhousePayload(payload)
+    if (jobs.length === 0) return verifyCurrentIndiaZero(payload, {fetchText,fetchJson,now})
 
     return jobs.map((job) => ({
       ...job,

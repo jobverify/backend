@@ -1,6 +1,7 @@
 import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
 import { activeScripts, decodeNativeEntities, extractActiveDescription, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { inspectAavasSelector } from './selectorContract.js'
 
 export const CAREERS_URL = 'https://www.aavas.in/career'
 export const LIST_URL = 'https://www.aavas.in/join-our-team'
@@ -205,8 +206,7 @@ export async function runNative({ fetchPage = defaultPage, signal, now = () => n
   const client = one(clients, 'current native selector client')
   prove([...client.searchParams].length === 1 && /^\d+$/.test(client.searchParams.get('v') || ''), 'unreviewed native selector client identity')
   const script = await page(client.href, 'native-selector-client')
-  prove(script.includes('function handleChangeCityJoinTeam(') && script.includes('`/job-description/${l}/${i}`')
-    && script.includes('function getCityListJoinPage(') && script.includes('e.id') && script.includes('branch_state'), 'native selector route/branch contract changed')
+  inspectAavasSelector(script)
   const checkedAt = new Date(now()).toISOString(), jobs = []
   for (const profile of first) jobs.push(readRole(await page(profile.url, 'native-role'), profile, checkedAt))
   const last = readListing(await page(LIST_URL, 'native-list-recheck'))

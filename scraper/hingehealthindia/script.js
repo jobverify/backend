@@ -6,6 +6,7 @@ import { filterIndiaJobs } from '../../scraper-support/utils/indiaLocationFilter
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { HINGE_HEALTH_INDIA_CATALOG } from './catalog.js'
+import {runCurrentHinge} from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -187,7 +188,7 @@ export const createHingeHealthIndiaScraper = ({
   },
 })
 
-export const run = async (options = {}) => createHingeHealthIndiaScraper(options).run(options)
+export const run = async (options = {}) => runCurrentHinge(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

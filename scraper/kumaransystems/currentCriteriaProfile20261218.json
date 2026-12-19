@@ -1,0 +1,279 @@
+{
+  "source": "kumaransystems",
+  "evidence": "Original November19, December6 and December18 India criteria; finite reviewed text formatting and native mailto only; no images, frames or other criteria links",
+  "tags": {
+    "root": {},
+    "span": {
+      "id": [
+        "spandesc",
+        "spanreq"
+      ],
+      "class": [
+        "colour",
+        "font",
+        "highlight",
+        "markbsxycdpca",
+        "marken53om9fk",
+        "markpgwvrb3yz",
+        "markrodxc80or",
+        "markwjkakoye8",
+        "size",
+        "whitespace-normal"
+      ],
+      "style": [
+        "",
+        "background-color:inherit; font-size:13.3333px",
+        "background-color:rgb(255, 255, 255)",
+        "background-color:white",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:10pt; line-height:inherit; font-family:Symbol; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:rgb(36, 36, 36) !important",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:11pt; line-height:inherit; font-family:Arial, sans-serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:black !important",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:11pt; line-height:inherit; font-family:Arial, sans-serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:inherit",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:11pt; line-height:inherit; font-family:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:black",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:11pt; line-height:inherit; font-family:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:inherit",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:12pt; line-height:inherit; font-family:Aptos, sans-serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:rgb(36, 36, 36) !important",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:12pt; line-height:inherit; font-family:Arial, sans-serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:rgb(36, 36, 36) !important",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:7pt; line-height:inherit; font-family:\"Times New Roman\"; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:rgb(36, 36, 36) !important",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:inherit; line-height:inherit; font-family:Calibri, sans-serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:inherit",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:inherit; line-height:inherit; font-family:Calibri, sans-serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:rgb(0, 32, 96) !important",
+        "border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; font-size:inherit; line-height:inherit; font-family:Helvetica, sans-serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:inherit",
+        "border:0px; font:inherit; margin:0px; padding:0px; vertical-align:baseline; color:inherit",
+        "color:black",
+        "color:inherit",
+        "color:rgb(13, 13, 13)",
+        "color:rgb(14, 40, 65)",
+        "color:rgb(23, 27, 39)",
+        "color:rgb(36, 36, 36)",
+        "font-family:\"Courier New\"",
+        "font-family:\"Palatino Linotype\", serif",
+        "font-family:\"Times New Roman\"",
+        "font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Web\", sans-serif; font-size:14px; white-space:pre-wrap",
+        "font-family:Aptos, sans-serif",
+        "font-family:Arial, sans-serif",
+        "font-family:Calibri, sans-serif",
+        "font-family:Inter, sans-serif",
+        "font-family:PuviRegular, sans-serif",
+        "font-family:Symbol",
+        "font-family:arial, helvetica, sans-serif, sans-serif",
+        "font-family:georgia, \"times new roman\", times, serif, sans-serif",
+        "font-family:inherit",
+        "font-family:tahoma, arial, helvetica, sans-serif, sans-serif",
+        "font-size:10.5pt; line-height:115%; font-family:\"Segoe UI\", sans-serif",
+        "font-size:10pt",
+        "font-size:10pt; border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; line-height:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline",
+        "font-size:10pt; font-family:\"Palatino Linotype\", serif",
+        "font-size:10pt; line-height:115%",
+        "font-size:10pt; line-height:115%; font-family:\"Palatino Linotype\", serif",
+        "font-size:10pt; line-height:150%; font-family:\"Palatino Linotype\", serif",
+        "font-size:10pt; line-height:150%; font-family:Symbol",
+        "font-size:11pt",
+        "font-size:11pt; border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; line-height:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline",
+        "font-size:12pt; border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; line-height:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline",
+        "font-size:12pt; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; margin:0px",
+        "font-size:12pt; margin:0in; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "font-size:12pt; margin:0in; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; line-height:15pt",
+        "font-size:13.3333px",
+        "font-size:14px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; margin:0px 0px 0px 36pt",
+        "font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; text-indent:-18pt; margin:0px 0px 0px 72pt",
+        "font-size:16px; margin:0.5em 0px; padding:0px; letter-spacing:-0.176px; font-style:normal; font-weight:400; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "font-size:7pt; border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; line-height:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline",
+        "font-size:7pt; font-style:normal; font-variant:normal; font-size-adjust:none; font-weight:normal; font-stretch:normal; line-height:normal",
+        "font-size:inherit",
+        "font-size:inherit; border:0px; font-style:inherit; font-variant:inherit; font-weight:inherit; font-stretch:inherit; line-height:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline",
+        "font:7pt \"Times New Roman\""
+      ],
+      "lang": [
+        "EN-GB",
+        "EN-IN",
+        "EN-US",
+        "en-GB",
+        "en-IN",
+        "en-US"
+      ]
+    },
+    "p": {
+      "style": [
+        "color:rgb(0, 0, 0); font-family:\"Times New Roman\"; font-size:medium; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "color:rgb(23, 27, 39); font-family:PuviRegular, sans-serif; font-size:14px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; background-color:white !important; margin:0px 0px 0px 36pt",
+        "color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; text-indent:-18pt; background-color:white !important; margin:0px 0px 0px 72pt",
+        "color:rgb(36, 36, 36); font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); font-size:12pt; font-family:Aptos, sans-serif; margin:0px",
+        "color:rgb(36, 36, 36); font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); font-size:12pt; font-family:Aptos, sans-serif; margin:0px 0px 0px 36pt",
+        "font-size:12pt; font-family:Aptos, sans-serif; margin:0px",
+        "font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; margin:0px",
+        "font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; margin:0px 0px 0px 36pt",
+        "font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; text-indent:-18pt; margin:0px 0px 0px 72pt",
+        "margin-bottom:0cm; margin-top:0px",
+        "margin-bottom:0cm; text-align:justify; line-height:115%; margin-top:0px",
+        "margin-left:36pt; margin-top:0px",
+        "margin-left:72pt; text-indent:-18pt; margin-top:0px",
+        "margin-top:0px",
+        "margin:0.5em 0px; padding:0px; letter-spacing:-0.176px; font-family:Inter, sans-serif; color:rgb(13, 13, 13); font-size:16px; font-style:normal; font-weight:400; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "margin:0.5em 0px; padding:0px; letter-spacing:-0.176px; font-style:normal; font-weight:400; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "margin:0cm; font-size:11pt; font-family:Aptos, sans-serif; color:rgb(36, 36, 36); font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "margin:0in; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "margin:0in; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; line-height:15pt",
+        "text-align:justify; line-height:115%; margin-top:0px",
+        "text-align:justify; line-height:normal; margin-top:0px",
+        "text-align:justify; margin-top:0px",
+        "text-align:justify; text-indent:-18pt; line-height:150%; margin-top:0px",
+        "text-indent:-18pt; margin-top:0px"
+      ],
+      "class": [
+        "MsoListParagraphCxSpFirst",
+        "MsoListParagraphCxSpLast",
+        "MsoListParagraphCxSpMiddle",
+        "x_MsoNormal",
+        "xmsonormal"
+      ]
+    },
+    "b": {
+      "style": [
+        "font-family:PuviSemibold, sans-serif; font-weight:normal"
+      ]
+    },
+    "br": {
+      "class": [
+        "Apple-interchange-newline"
+      ]
+    },
+    "hr": {
+      "style": [
+        "font-family:PuviRegular, sans-serif; font-size:14px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:white; text-align:left; direction:ltr; line-height:20px",
+        "margin:0px; padding:0px; letter-spacing:-0.176px; font-family:Inter, sans-serif; font-size:16px; font-style:normal; font-weight:400; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)"
+      ]
+    },
+    "h2": {
+      "style": [
+        "margin:0px 0px 0.5em; padding:0px; letter-spacing:-0.011em; font-family:Inter, sans-serif; font-weight:600; color:rgb(13, 13, 13); line-height:1.35; font-style:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "margin:1em 0px 0.5em; padding:0px; letter-spacing:-0.011em; font-family:Inter, sans-serif; font-weight:600; color:rgb(13, 13, 13); line-height:1.35; font-style:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)"
+      ],
+      "class": [
+        "PDq2pG_selectionAnchorContainer"
+      ]
+    },
+    "ul": {
+      "style": [
+        "color:rgb(0, 0, 0); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); margin-top:0px; margin-bottom:0px",
+        "color:rgb(23, 27, 39); font-family:PuviRegular, sans-serif; font-size:14px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "color:rgb(23, 27, 39); font-family:PuviRegular, sans-serif; font-size:14px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "color:rgb(36, 36, 36); font-size:14px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); margin-top:0px; margin-bottom:0px",
+        "color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); margin-bottom:0px",
+        "color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); margin-top:0px; margin-bottom:0px",
+        "color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:white; text-align:left; direction:ltr",
+        "color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; background-color:white; direction:ltr",
+        "margin-bottom:0cm; color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); margin-top:0cm",
+        "margin-bottom:0in",
+        "margin-bottom:0in; color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "margin-bottom:0in; color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); margin-top:0in",
+        "margin-top:0cm",
+        "margin-top:0px; margin-bottom:0px",
+        "margin:0.5em 0px; padding:0px 0px 0px 1.5em; letter-spacing:-0.011em; font-family:Inter, sans-serif !important; color:rgb(13, 13, 13)",
+        "margin:0.5em 0px; padding:0px 0px 0px 1.5em; letter-spacing:-0.176px; font-family:Inter, sans-serif; color:rgb(13, 13, 13); font-size:16px; font-style:normal; font-weight:400; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)"
+      ]
+    },
+    "li": {
+      "style": [
+        "",
+        "color:black",
+        "color:black !important; font-size:12pt; font-family:Aptos, sans-serif; margin:0px",
+        "color:black; font-size:10pt; font-family:Cambria, Georgia, serif",
+        "color:black; font-size:10pt; font-family:Cambria, Georgia, serif; direction:ltr; line-height:20px",
+        "color:black; font-size:10pt; font-family:Cambria, Georgia, serif; text-indent:0px; direction:ltr; line-height:20px",
+        "color:black; font-size:12pt; font-family:Aptos, sans-serif; margin:0px",
+        "color:rgb(0, 32, 96) !important; font-size:12pt; font-family:Aptos, sans-serif; margin:0px",
+        "color:rgb(14, 40, 65)",
+        "font-size:12pt; font-family:Aptos, sans-serif; margin:0px",
+        "margin:0cm 0cm 0cm 36pt; font-size:11pt; font-family:Aptos, sans-serif",
+        "margin:0cm; font-size:11pt; font-family:Aptos, sans-serif",
+        "margin:0in; font-size:12pt; font-family:Aptos, sans-serif",
+        "margin:0in; font-size:12pt; font-family:Aptos, sans-serif; color:black; line-height:15pt",
+        "margin:0px 0px 0.35em; padding:0px; letter-spacing:-0.011em; font-family:Inter, sans-serif !important",
+        "margin:0px; padding:0px; letter-spacing:-0.011em; font-family:Inter, sans-serif !important",
+        "text-align:justify"
+      ],
+      "class": [
+        "x_MsoListParagraph",
+        "x_MsoNormal",
+        "xmsonormal"
+      ]
+    },
+    "div": {
+      "style": [
+        "border:0px; font-style:normal; font-weight:400; font-stretch:inherit; font-size:10pt; line-height:20px; font-family:Cambria, Georgia, serif; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:black; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:white; text-align:left; direction:ltr",
+        "border:0px; font-style:normal; font-weight:400; font-stretch:inherit; font-size:10pt; line-height:20px; font-family:Cambria, Georgia, serif; font-size-adjust:inherit; margin:1em 0px; padding:0px; vertical-align:baseline; color:black; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:white; text-align:left; direction:ltr",
+        "border:0px; font-style:normal; font-weight:400; font-stretch:inherit; font-size:10pt; line-height:inherit; font-family:Cambria, Georgia, serif; font-size-adjust:inherit; margin:1em 0px; padding:0px; vertical-align:baseline; color:black; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; text-align:left; background-color:white; direction:ltr",
+        "border:0px; font-style:normal; font-weight:400; font-stretch:inherit; font-size:15px; line-height:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:rgb(36, 36, 36); letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "border:0px; font-style:normal; font-weight:400; font-stretch:inherit; font-size:15px; line-height:inherit; font-size-adjust:inherit; margin:0px; padding:0px; vertical-align:baseline; color:rgb(36, 36, 36); letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:white",
+        "border:0px; font-style:normal; font-weight:400; font-stretch:inherit; font-size:15px; line-height:inherit; font-size-adjust:inherit; margin:12pt 0px; padding:0px; vertical-align:baseline; color:rgb(36, 36, 36); letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "border:0px; font:inherit; margin:1em 0px; padding:0px; vertical-align:baseline; color:inherit; direction:ltr",
+        "color:rgb(23, 27, 39); font-family:PuviRegular, sans-serif; font-size:14px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "font-family:\"Segoe UI\"; font-size:14px; font-style:normal; font-weight:400; line-height:20px",
+        "position:relative",
+        "text-align:center"
+      ],
+      "dir": [
+        "auto"
+      ],
+      "id": [
+        "copilot-message-_r_io_",
+        "copilot-message-_r_j3_",
+        "response-id_r_im_",
+        "response-id_r_j1_",
+        "x_Signature",
+        "x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_x_Signature"
+      ],
+      "class": [
+        "___1ddt6wa f22iagw f1vx9l62 fkmyikg fk15e71 f1k953kz f137keqj f1rncccw f1stllg3 f1w4kmmc f1tric3v f10dk5ic fx8cdsv f16nlwsl f1eookvz fhjrts3 fqugt2f f18d18k8 f1v1vhmp f1hdmul3 f198vjnp f2dshw1 fjpjndq fnmj2pj ffrrb40 f1mon110 fhajzam fimndk6 fxv4dng fb1rn9k f59wlhv f1xmfh30 f18yf5o5 fmr6chf fw8qy2q ff161sd f1qr7t77 f1yyogn1 foogchg fp5872b f1tpb8gf f1hdgrc8 f1vatr43 frkxccd f9pdzkb f158oiaz ft5kggy f5l4ui7 f13j03li f18xdoka f8off4e f1go6zfc f128n2ra f1jpxw2j f1lwd9n0 fy0b8hm f1g2633v fx4kvgi fkvolse f1gxrt3a f1os76ua f1js9cnw f1g87ej0 freluf8 f1yggaq6 f2i3chp f1151osp florpoh f35kzfz ftp9m57 f1e288vi fz62hnz fixvuys f1nmofwh fc1c6mv f18a2er7 fhvkrdl fhxnn68 f1oce4bo fvhlfan f7tc0t0 f1ngf1n2 ffrzq6x f1yjiq2m f1aqdgql f1huvaf f10ij78l f1k94sa4 fkmfumq f1jvzkyl f1eu24ob f1xbfc1f fmf0lwf f107dsy8 f3w566c f4648sl f13zpkng f7unjfp f8p1rz fzu6h1w f1i1bi6h f1smo7hi f1sk1xod f1kgogdq f1gjktkp ft608jz f1o9wiiv fg3xr24 fhd155k f1b8gl2e fg4b9ou flb4lo fdicbfk fgwcyh1 f1jbds0d f1fb9uea f1stuka4 fcrtu6g fwqh0xn f11w66yg f6e0e65 f1vvgu0 f1607507 fgct6un f1ec1nbe fg3fpv7 f1m9bycv f1ntoah8 f1b694rt faql4r2 fpjuhzh fmavl6h f1d9bsk fmzhlt0 f145l92p fwkyaqm f129obh1 f19la9g f127w39w fr0ux9m fxhidck f1cu4h9j f1wnbo7v f1eueg4z fy9c24f f1h2o91j f1iw08fq f19n0e5 f196z6ca fsbhmxc f1mth4z6",
+        "___1j4t0a1 f1lmfglv f1abmfm4",
+        "___1peis63 f22iagw f1063pyq f6jr5hl f1c88k3p",
+        "___1vve6yh f22iagw f1vx9l62 f122n59 f3bhgqh f1mnxvew fly5x3f",
+        "___1yop6mf f336tjw f9ijwd5 fz7g6wx fod5ikn f1s184ao",
+        "___4htdyp0 fz7g6wx fy77jfu",
+        "___j4vmuw0 f22iagw f1vx9l62 f1869bpl fly5x3f fbc6vix",
+        "___wfz1bu0 f22iagw f1vx9l62 fkmyikg f1lchdms f8l1z07 f1bhlzyd fg7epj3 f6jexfl f51n2f7 f16i8inh f3hzskh fzrdz8g fgwpxlh f1mdis10 f1rlczia f1ru2i4w fybv31n frwhrpf f17606zk f1wajnsr fb2pphc f1ljyjn1 fn6q6te f13jkcek fc0mgwn f1vuepmk f1c67nor fox1fvb f1shpdak f16g5hod f5phetg f12y62xk f1ow2z5w ftscbmq f1puue47 f1dsqotm f15rwmdu fkn0plo f1eruqge f1h0jk8n f10g1f9j f120u0xe fj4oygf fhr1v3p f2f27t1 fq2hb2s fsm702t fnayxhc fsfw6tx f1qyzrg f1w1ba3b f1n1h15l f1uor9nw f5mul0p f1c223r6 f1gbbxaq fw6nln4 f14kurlc fw6qtf3 f1cn6utk f130mqt5 f1xbt02t f17svvhy frd941i f1hm7p6r fk7l1aj ff0esoo fjq1tck fsa9eb5 ffameid f2o0lfm fmnegnk f14vyl7u f1hgxd9a fnlztsn f1ogdc4m f5q94w4 f8wbv2e f57f23h f1rsztky fikzu31 f4ady98 favbfap fcu7nei fpjsg6z f1xd82kt f4qa6gt fc3j4kt fmkp3n6 f1nwes5u fs0nqof fcg5rg0 fzuwlxe fhwpw40 f1h6fez2 f5ybzmn f1yzfvpk f16v1stg f8jclj0 f1c2gnh0 fry9c0a f1dwawj4 f1hw1bew fdmtvqg f1uehrap f1o2z0la f6hli9u f7kjtdb f17o8cpj f1oaoifb f18mpl1h f1y1vkt fij1kcj fhcms6v f8s4fs1 f1a8yah9 f1950bfk fxc7pbt f1wwqd0h f1mdenie fb5p750 f1ud1yn8 fq26vao f1c0fisw f9w4ola fw4wpu5 f1aekw10 fn7q2vw fm5yq3g fag8tdu f17aevfr f58f5vt f102mg56 f126zdz7 fyvuiz7 f10ud6hq f1u8wd2w fxy0hb4 ffdz3f9 f1vh42m0 f197g5h6 f1bzjmsn fj6y084 f9909mp fiz0p2d f1vkdkjs f19n0e5 f1eldvup f11ob4g2 f1jakm6c fe0pja7",
+        "fai-CopilotMessage__actions rmlvq19 ___7qar2c0 fcthzvy",
+        "fai-CopilotMessage__content r1izxv8h ___7qar2c0 fcthzvy",
+        "flex flex-col text-sm",
+        "flex max-w-full flex-col gap-4 grow",
+        "qMYqUG_convSearchResultHighlightRoot"
+      ],
+      "align": [
+        "center"
+      ]
+    },
+    "h3": {
+      "style": [
+        "color:rgb(23, 27, 39); font-family:PuviRegular, sans-serif; font-style:normal; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal",
+        "color:rgb(23, 27, 39); font-family:PuviRegular, sans-serif; font-style:normal; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)",
+        "margin:1em 0px 0.5em; padding:0px; letter-spacing:-0.011em; font-family:Inter, sans-serif; font-weight:600; color:rgb(13, 13, 13); line-height:1.35; font-style:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255)"
+      ]
+    },
+    "a": {
+      "target": [
+        "_blank"
+      ],
+      "href": [
+        "mailto:devika.raju@kumaran.com"
+      ]
+    },
+    "h1": {},
+    "ol": {
+      "style": [
+        "color:rgb(36, 36, 36); font-size:15px; font-style:normal; font-weight:400; letter-spacing:normal; orphans:2; text-indent:0px; text-transform:none; widows:2; word-spacing:0px; white-space:normal; background-color:rgb(255, 255, 255); margin-top:0px; margin-bottom:0px"
+      ],
+      "start": [
+        "1"
+      ],
+      "type": [
+        "1"
+      ]
+    },
+    "h4": {},
+    "u": {},
+    "i": {}
+  }
+}

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import {runCurrentIntellectDesignArena} from './currentPublic20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -172,7 +173,34 @@ export const createIntellectDesignArenaScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createIntellectDesignArenaScraper().run(options)
+export const run = async (options = {}) => {
+  const started = performance.now()
+  const caller = options.signal
+  caller?.throwIfAborted()
+  let fetchImpl, fetchText, fetchJson
+  try {
+    fetchImpl = options.fetchImpl
+    caller?.throwIfAborted()
+    fetchText = options.fetchText
+    caller?.throwIfAborted()
+    fetchJson = options.fetchJson
+    caller?.throwIfAborted()
+  } catch (error) {
+    caller?.throwIfAborted()
+    throw error
+  }
+  if (fetchImpl != null && (fetchText || fetchJson)) {
+    throw Object.assign(new TypeError('Intellect Design Arena cannot mix fetchImpl with legacy fetchText/fetchJson callbacks'), {
+      abortRetries: true,
+      failureKind: 'parser_or_contract_error',
+      sourceScopeComplete: false,
+      lifecycleCleanupAllowed: false,
+    })
+  }
+  return fetchText || fetchJson
+    ? createIntellectDesignArenaScraper().run(options)
+    : runCurrentIntellectDesignArena(options, started)
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

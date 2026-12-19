@@ -3,12 +3,11 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import {readCurrentSaaSLabs} from '../../scraper/saaslabs/currentNative.js'
 
 import {
-  CAREERS_URL,
   extractJobsFromListingHtml,
   hasKulaListingSignal,
-  createSaaSLabsScraper,
 } from '../../scraper/saaslabs/script.js'
 
 const listingHtml = `
@@ -81,7 +80,7 @@ test('scraper recovers the authentic native India records while keeping source s
   )))
   const html = Buffer.from(archive.bodyBase64, 'base64').toString('utf8')
   const requestedUrls = [], audits = []
-  const jobs = await createSaaSLabsScraper().run({
+  const jobs = await readCurrentSaaSLabs({
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url !== archive.receipt.url) throw Error('Native application not retained in this listing-only archive')
@@ -90,7 +89,7 @@ test('scraper recovers the authentic native India records while keeping source s
     onAudit: audit => audits.push(audit),
   })
 
-  assert.equal(requestedUrls[0], CAREERS_URL)
+  assert.equal(requestedUrls[0], 'https://careers.kula.ai/saas-labs')
   assert.equal(requestedUrls.length, 18)
   assert.equal(jobs.length, 17)
   assert.ok(jobs.every(job => job.country === 'India' && job.sourceDetailComplete === false))

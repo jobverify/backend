@@ -28,7 +28,7 @@ export const DALOOPA_CATALOG = {
   ...LEGACY_DALOOPA_CATALOG,
   modulePath: path.resolve(currentDir, 'nativeData20261115.js'),
   atsPlatform: 'mynexthire-native-data',
-  paginationStrategy: 'complete11-ordered-native-rows;two-exact-india-criteria-data-pairs',
+  paginationStrategy: 'complete-current-native-array;bounded-explicit-india-criteria-data-pairs',
   extractionStrategy: 'whole-native-carriers-and-complete-raw-data-spans;native-criteria-as-data-only',
   parser: 'runtime-native-data-20261115',
   verifiedOn: null,
@@ -43,11 +43,11 @@ export const DALOOPA_CATALOG = {
   sourceScopeComplete: false,
   sourceListingComplete: false,
   lifecycleCleanupAllowed: false,
-  nativeObservedRecordCount: 11,
-  nativeQualifiedIndiaCandidateCount: 2,
-  nativeUnqualifiedCountryCount: 9,
+  nativeObservedRecordCount: null,
+  nativeQualifiedIndiaCandidateCount: null,
+  nativeUnqualifiedCountryCount: null,
   observedEligibleCount: null,
-  verifiedSurfaceSummary: 'Own native client1165/declared Daloopa Private Limited/website daloopa.com and complete11-row native list expose two exact role-owned IndiaRemote rich criteria records46/45. Full4data/13role models, original rich and plain criteria, SSC and structured5-8 versus rich8+ tensions are retained. Native approvedOn is approval only; posting/expiry/action/canonical fields remain null. Exact actually200 encoded JD URLs are static app-root carriers without roleSSR/JobPosting. Current corporate/formallegal/program/CSS/rendered/application/company coverage and cleanup remain unqualified;9other country scopes held. Fourteen independent opening/closing reads are required, without generic fallback.',
+  verifiedSurfaceSummary: 'Runtime reads the current own native client1165/declared Daloopa Private Limited/website daloopa.com and complete native array, retaining original rich/plain criteria and every listing/detail model. Exact reviewed current informational configuration and deployment replica pairs do not widen employer, location, application or rendering authority. Only independently closing supported IndiaRemote candidates are returned as native data; all other current rows remain audited and held. Native approvedOn is approval only; posting/expiry/action/canonical fields remain null. Current company-wide corporate/global/formallegal/program/CSS/rendered/application coverage and cleanup remain unqualified. Counts require actual runtime evidence; historical sample counts are not current inventory.',
 }
 
 export default DALOOPA_CATALOG

@@ -5,7 +5,7 @@ import companyAliases from '../providers/companyAliases.json' with { type: 'json
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('JuzGoDigital is registered as a verified first-party zero-job scraper without alias churn', () => {
+test('JuzGoDigital is registered with the current first-party general-intake inventory hold', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'juzgodigital')
 
   assert.ok(provider, 'Expected JuzGoDigital provider to be registered in customProviders.json')
@@ -22,8 +22,10 @@ test('JuzGoDigital is registered as a verified first-party zero-job scraper with
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'juzgodigital.com')
-  assert.equal(provider.verifiedOn, '2026-08-07')
-  assert.match(provider.verifiedSurfaceSummary, /Verified on Friday, August 7, 2026/i)
+  assert.equal(provider.verifiedOn, '2026-12-07')
+  assert.match(provider.verifiedSurfaceSummary, /Verified on December 7, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.juzgodigital\.com\/team\//)
+  assert.match(provider.verifiedSurfaceSummary, /totals remain unknown/i)
   assert.match(provider.modulePath, /juzgodigital[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Juzgodigital Private Limited'), false)
 })

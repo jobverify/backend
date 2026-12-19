@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
 import { FRONTEGG_CATALOG } from './catalog.js'
+import { readCurrentFronteggPage, runCurrentFronteggNativeEmpty } from './currentNativeEmpty.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,9 +15,6 @@ export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const VERIFIED_JOB_DETAIL_URL = PROVIDER_METADATA.verifiedJobDetailUrl
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const decodeHtmlEntities = (value = '') =>
   String(value ?? '')
@@ -54,20 +50,7 @@ const stripTags = (value = '') =>
     .trim()
 
 export const hasOfficialCareersPageSignal = (html = '') => {
-  const page = String(html ?? '')
-  const text = normalizeWhitespace(page)
-
-  return /<title>\s*Careers at Frontegg(?:\s*\|\s*Open Roles in Identity\s*(?:&|&amp;)\s*AI Security)?\s*<\/title>/i.test(page)
-    && /Careers at Frontegg/i.test(text)
-    && /Current openings/i.test(text)
-    && (
-      (
-        /Senior Backend Developer/i.test(text)
-        && /Technical Support - Tier 2 Support/i.test(text)
-        && /Apply now/i.test(text)
-      )
-      || /We don't have any open positions at this time\.\s*Please visit again soon\./i.test(text)
-    )
+  try { readCurrentFronteggPage(html); return true } catch { return false }
 }
 
 const extractListingCards = (html = '') => {
@@ -144,94 +127,8 @@ export const parseJobDetail = (html = '', jobUrl = '') => {
   }
 }
 
-const inferEmploymentType = (label = '') => {
-  const match = String(label ?? '').match(/\b(Full-time|Part-time|Contract|Internship)\b/i)
-  return match ? match[1].replace(/^./, (value) => value.toUpperCase()) : null
-}
-
-const inferDepartment = ({ label = '', title = '', employmentType = null }) => {
-  let normalized = stripTags(label)
-  if (!normalized) return null
-
-  normalized = normalized.replace(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '')
-  normalized = normalized.replace(/\bApply now\b/i, '')
-
-  if (employmentType) {
-    normalized = normalized.replace(new RegExp(employmentType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '')
-  }
-
-  normalized = normalized.replace(/\s+/g, ' ').trim()
-  return normalized || null
-}
-
-const extractJobIdFromUrl = (url = '') => {
-  const match = String(url ?? '').match(/\/careers\/co\/[^/]+\/([^/]+)\//i)
-  return match?.[1] ?? null
-}
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
 export const createFronteggScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
-
-    if (!hasOfficialCareersPageSignal(careersHtml)) {
-      throw new Error('Frontegg careers page no longer matches the verified public surface')
-    }
-
-    const listingCards = extractListingCards(careersHtml)
-    const uniqueCards = [...new Map(listingCards.map((card) => [card.url, card])).values()]
-
-    if (uniqueCards.length === 0) {
-      if (/We don't have any open positions at this time\.\s*Please visit again soon\./i.test(normalizeWhitespace(careersHtml))) {
-        return []
-      }
-      throw new Error('Frontegg careers page no longer exposes verified current opening links')
-    }
-
-    const jobs = []
-
-    for (const card of uniqueCards) {
-      const detailHtml = await fetchText(card.url)
-
-      if (!hasOfficialJobDetailSignal(detailHtml)) {
-        throw new Error(`Frontegg job detail page no longer matches the verified public surface: ${card.url}`)
-      }
-
-      const detail = parseJobDetail(detailHtml, card.url)
-      const employmentType = inferEmploymentType(card.label)
-
-      jobs.push({
-        title: detail.title,
-        location: detail.location,
-        country: PROVIDER_METADATA.countryFilter,
-        company: COMPANY,
-        source: SOURCE,
-        sourceUrl: card.url,
-        applyUrl: card.url,
-        companyCareerPage: CAREERS_URL,
-        companyDomain: PROVIDER_METADATA.companyDomain,
-        atsPlatform: PROVIDER_METADATA.atsPlatform,
-        jobId: extractJobIdFromUrl(card.url),
-        department: inferDepartment({
-          label: card.label,
-          title: detail.title,
-          employmentType,
-        }),
-        employmentType,
-        jobDescription: detail.jobDescription,
-      })
-    }
-
-    return jobs
-  },
+  run: runCurrentFronteggNativeEmpty,
 })
 
 export const run = async (options = {}) => createFronteggScraper().run(options)

@@ -1,0 +1,1555 @@
+{
+  "source": "kodnest",
+  "redirect": {
+    "url": "https://www.kodnest.com/",
+    "status": 301,
+    "location": "https://kodnest.com/"
+  },
+  "documents": [
+    {
+      "url": "https://kodnest.com/",
+      "titles": [
+        "KodNest — We Build Careers | Career Outcome Engine"
+      ],
+      "metas": [
+        {
+          "name": "description",
+          "content": "KodNest is a Career Outcome Engine. We Build Careers."
+        },
+        {
+          "name": "author",
+          "content": "KodNest"
+        },
+        {
+          "property": "og:site_name",
+          "content": "KodNest"
+        },
+        {
+          "name": "twitter:site",
+          "content": "@KodNest"
+        }
+      ],
+      "organizationRaw": "\n      {\"@context\":\"https://schema.org\",\"@type\":\"EducationalOrganization\",\"name\":\"KodNest\",\"url\":\"https://kodnest.com\",\"logo\":\"https://kodnest.com/apple-touch-icon.png\",\"sameAs\":[\"https://in.linkedin.com/company/kodnestoffice\",\"https://www.instagram.com/kodnest\",\"https://www.youtube.com/@KodNest\"]}\n    ",
+      "organization": {
+        "@context": "https://schema.org",
+        "@type": "EducationalOrganization",
+        "name": "KodNest",
+        "url": "https://kodnest.com",
+        "logo": "https://kodnest.com/apple-touch-icon.png",
+        "sameAs": [
+          "https://in.linkedin.com/company/kodnestoffice",
+          "https://www.instagram.com/kodnest",
+          "https://www.youtube.com/@KodNest"
+        ]
+      },
+      "root": {
+        "attrs": {
+          "id": "root"
+        },
+        "ancestry": [
+          {
+            "tag": "root",
+            "attrs": {}
+          },
+          {
+            "tag": "html",
+            "attrs": {
+              "lang": "en"
+            }
+          },
+          {
+            "tag": "body",
+            "attrs": {}
+          },
+          {
+            "tag": "div",
+            "attrs": {
+              "id": "root"
+            }
+          }
+        ]
+      },
+      "bootstrap": {
+        "bytes": 5042,
+        "sha256": "840ba0aed830389aead9e71540eb905b965086cc17f6861630eaf549c3cd6120",
+        "attrs": {},
+        "ancestry": [
+          {
+            "tag": "root",
+            "attrs": {}
+          },
+          {
+            "tag": "html",
+            "attrs": {
+              "lang": "en"
+            }
+          },
+          {
+            "tag": "body",
+            "attrs": {}
+          },
+          {
+            "tag": "script",
+            "attrs": {}
+          }
+        ],
+        "literalModulePath": "/assets/index-OPeWHta5.js"
+      },
+      "sourceScope": "Identity and literal bootstrap/module declaration only; complete browser behavior and opaque telemetry attributes remain unqualified."
+    },
+    {
+      "url": "https://kodnest.com/career",
+      "titles": [
+        "KodNest — We Build Careers | Career Outcome Engine"
+      ],
+      "metas": [
+        {
+          "name": "description",
+          "content": "KodNest is a Career Outcome Engine. We Build Careers."
+        },
+        {
+          "name": "author",
+          "content": "KodNest"
+        },
+        {
+          "property": "og:site_name",
+          "content": "KodNest"
+        },
+        {
+          "name": "twitter:site",
+          "content": "@KodNest"
+        }
+      ],
+      "organizationRaw": "\n      {\"@context\":\"https://schema.org\",\"@type\":\"EducationalOrganization\",\"name\":\"KodNest\",\"url\":\"https://kodnest.com\",\"logo\":\"https://kodnest.com/apple-touch-icon.png\",\"sameAs\":[\"https://in.linkedin.com/company/kodnestoffice\",\"https://www.instagram.com/kodnest\",\"https://www.youtube.com/@KodNest\"]}\n    ",
+      "organization": {
+        "@context": "https://schema.org",
+        "@type": "EducationalOrganization",
+        "name": "KodNest",
+        "url": "https://kodnest.com",
+        "logo": "https://kodnest.com/apple-touch-icon.png",
+        "sameAs": [
+          "https://in.linkedin.com/company/kodnestoffice",
+          "https://www.instagram.com/kodnest",
+          "https://www.youtube.com/@KodNest"
+        ]
+      },
+      "root": {
+        "attrs": {
+          "id": "root"
+        },
+        "ancestry": [
+          {
+            "tag": "root",
+            "attrs": {}
+          },
+          {
+            "tag": "html",
+            "attrs": {
+              "lang": "en"
+            }
+          },
+          {
+            "tag": "body",
+            "attrs": {}
+          },
+          {
+            "tag": "div",
+            "attrs": {
+              "id": "root"
+            }
+          }
+        ]
+      },
+      "bootstrap": {
+        "bytes": 5042,
+        "sha256": "840ba0aed830389aead9e71540eb905b965086cc17f6861630eaf549c3cd6120",
+        "attrs": {},
+        "ancestry": [
+          {
+            "tag": "root",
+            "attrs": {}
+          },
+          {
+            "tag": "html",
+            "attrs": {
+              "lang": "en"
+            }
+          },
+          {
+            "tag": "body",
+            "attrs": {}
+          },
+          {
+            "tag": "script",
+            "attrs": {}
+          }
+        ],
+        "literalModulePath": "/assets/index-OPeWHta5.js"
+      },
+      "sourceScope": "Identity and literal bootstrap/module declaration only; complete browser behavior and opaque telemetry attributes remain unqualified."
+    }
+  ],
+  "programme": {
+    "url": "https://kodnest.com/assets/index-OPeWHta5.js",
+    "bytes": 728413,
+    "sha256": "4d1cd58bee2879f54b58311836d1928aca25a7fc63387722346309d6f55de0bf",
+    "astNodes": 185160,
+    "imports": [
+      {
+        "type": "ImportExpression",
+        "start": 448694,
+        "end": 448722,
+        "source": "./Main-D7BvISvk.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 448851,
+        "end": 448883,
+        "source": "./LearnOne-D57xdNiA.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 449012,
+        "end": 449042,
+        "source": "./Learn2-DEaO5ci9.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 449158,
+        "end": 449190,
+        "source": "./Practice-B65guxVe.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 449307,
+        "end": 449338,
+        "source": "./Project-DtxGpatV.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 449452,
+        "end": 449482,
+        "source": "./Revise-jkGqBe7I.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 449602,
+        "end": 449636,
+        "source": "./Cheatsheet-DUD_McYq.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 449756,
+        "end": 449789,
+        "source": "./Interview-Ga2zSq8g.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 449900,
+        "end": 449928,
+        "source": "./Test-DJbGe5B4.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 450056,
+        "end": 450084,
+        "source": "./Main-D5hXuqUH.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 450229,
+        "end": 450258,
+        "source": "./Learn-Bh5bTtMG.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 450425,
+        "end": 450455,
+        "source": "./Learn2-BVUV-STU.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 450610,
+        "end": 450642,
+        "source": "./Practice-mIrTw_XK.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 450782,
+        "end": 450813,
+        "source": "./Project-DFWSdHYV.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 450957,
+        "end": 450987,
+        "source": "./Revise-BsNe8MSl.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 451133,
+        "end": 451167,
+        "source": "./Cheatsheet-TQioDtJ_.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 451313,
+        "end": 451346,
+        "source": "./Interview-C7h1HuUs.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 451481,
+        "end": 451509,
+        "source": "./Test-Dq9M1xAB.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 451662,
+        "end": 451691,
+        "source": "./Learn-D2uxfKaE.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 451858,
+        "end": 451888,
+        "source": "./Learn2-Xr4ADzsA.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 452054,
+        "end": 452084,
+        "source": "./Learn3-Bat-gDzp.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 452241,
+        "end": 452270,
+        "source": "./Learn-B2oL01iE.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 452439,
+        "end": 452469,
+        "source": "./Learn2-BLHLBl68.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 452611,
+        "end": 452639,
+        "source": "./Main-BPknZr39.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 452780,
+        "end": 452812,
+        "source": "./Practice-SFOPrxDx.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 452961,
+        "end": 452992,
+        "source": "./Project-7IWOW4Ea.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 453141,
+        "end": 453171,
+        "source": "./Revise-CNdYgVTp.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 453317,
+        "end": 453351,
+        "source": "./Cheatsheet-CYyxjkSV.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 453503,
+        "end": 453536,
+        "source": "./Interview-DfBIqBAn.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 453671,
+        "end": 453699,
+        "source": "./Test-BuezJ0V1.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 453843,
+        "end": 453872,
+        "source": "./Learn-RFja8Q7s.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 454038,
+        "end": 454068,
+        "source": "./Learn2-Cp54QWbz.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 454228,
+        "end": 454257,
+        "source": "./Learn-BahVrqeS.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 454423,
+        "end": 454453,
+        "source": "./Learn2-WveIFXaX.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 454592,
+        "end": 454620,
+        "source": "./Main-CEwtwlDq.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 454767,
+        "end": 454799,
+        "source": "./Practice-CDA0COBN.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 454945,
+        "end": 454976,
+        "source": "./Project-DpMeoDCa.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 455113,
+        "end": 455143,
+        "source": "./Revise-UMf091gp.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 455295,
+        "end": 455329,
+        "source": "./Cheatsheet-DB-TM8Uc.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 455482,
+        "end": 455515,
+        "source": "./Interview-8njHgObs.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 455658,
+        "end": 455686,
+        "source": "./Test-C0vnvRYr.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 455854,
+        "end": 455883,
+        "source": "./Learn-DfwbXAKv.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 456023,
+        "end": 456051,
+        "source": "./Main-CUbVIxXV.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 456204,
+        "end": 456236,
+        "source": "./Practice-DsJcbS_t.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 456408,
+        "end": 456439,
+        "source": "./Project-B-EU5XHk.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 456611,
+        "end": 456641,
+        "source": "./Revise-DfB5LrfG.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 456816,
+        "end": 456850,
+        "source": "./Cheatsheet-Mx6RjWOL.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 457025,
+        "end": 457058,
+        "source": "./Interview-DCfMs9jJ.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 457222,
+        "end": 457250,
+        "source": "./Test-xsCnIuHw.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 457420,
+        "end": 457449,
+        "source": "./Learn-C14EHr09.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 457634,
+        "end": 457664,
+        "source": "./Learn2-vbbsEOUA.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 457853,
+        "end": 457882,
+        "source": "./Learn-C0-mUibh.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 458054,
+        "end": 458083,
+        "source": "./Learn-DtTe0SlM.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 458255,
+        "end": 458285,
+        "source": "./Learn2-DtNL_zYD.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 458458,
+        "end": 458488,
+        "source": "./Learn3-Cxw2xL-7.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 458660,
+        "end": 458689,
+        "source": "./Learn-bzayfFF4.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 458875,
+        "end": 458905,
+        "source": "./Learn2-DjmyacIv.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 459079,
+        "end": 459108,
+        "source": "./Learn-DDxwOOQ7.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 459288,
+        "end": 459318,
+        "source": "./Learn2-CdyPKzsO.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 459465,
+        "end": 459493,
+        "source": "./Main-8saNBKUZ.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 459648,
+        "end": 459680,
+        "source": "./Practice-B8_73EUN.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 459834,
+        "end": 459865,
+        "source": "./Project-Ch3CPP5C.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 460027,
+        "end": 460057,
+        "source": "./Revise-CBL-w9bM.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 460222,
+        "end": 460256,
+        "source": "./Cheatsheet-DpgOgf_m.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 460421,
+        "end": 460454,
+        "source": "./Interview-DKw7lRMt.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 460608,
+        "end": 460636,
+        "source": "./Test-B3yS_GqG.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 460810,
+        "end": 460839,
+        "source": "./Learn-Bw_u5NhH.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 461012,
+        "end": 461042,
+        "source": "./Learn2-9xZK9F28.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 461214,
+        "end": 461243,
+        "source": "./Learn-CW3e7HC_.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 461415,
+        "end": 461445,
+        "source": "./Learn2-3Nd-WIy0.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 461618,
+        "end": 461647,
+        "source": "./Learn-DbklU1YM.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 461814,
+        "end": 461844,
+        "source": "./Learn2-CrTpJEkS.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 462018,
+        "end": 462047,
+        "source": "./Learn-Czd-dMoE.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 462228,
+        "end": 462258,
+        "source": "./Learn2-BKW-Am6c.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 462426,
+        "end": 462455,
+        "source": "./Learn-DUNLZwwL.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 462632,
+        "end": 462662,
+        "source": "./Learn2-BcFDjmiF.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 462845,
+        "end": 462875,
+        "source": "./Learn3-0YxzxRkF.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 463050,
+        "end": 463079,
+        "source": "./Learn-DEtQFsaQ.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 463252,
+        "end": 463282,
+        "source": "./Learn2-OXzOfe22.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 463441,
+        "end": 463470,
+        "source": "./Learn-Dj6SaQcI.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 463638,
+        "end": 463668,
+        "source": "./Learn2-DpHDh367.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 463848,
+        "end": 463877,
+        "source": "./Learn-jDzOwa1j.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 464053,
+        "end": 464083,
+        "source": "./Learn2-BbQLsOxD.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 464252,
+        "end": 464281,
+        "source": "./Learn-6BY_Mro3.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 464452,
+        "end": 464482,
+        "source": "./Learn2-DV9osE61.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 464650,
+        "end": 464679,
+        "source": "./Learn-D7QP02tm.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 464858,
+        "end": 464887,
+        "source": "./Learn-BCB56u7E.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 465057,
+        "end": 465087,
+        "source": "./Learn2-C6sL1szx.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 465261,
+        "end": 465290,
+        "source": "./Learn-XSYkSvwN.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 465464,
+        "end": 465493,
+        "source": "./Learn-q06nY7nU.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 465673,
+        "end": 465703,
+        "source": "./Learn2-Cxbwr1nQ.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 465905,
+        "end": 465935,
+        "source": "./Learn3-Dt4gB7Km.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 466106,
+        "end": 466135,
+        "source": "./Learn-Dux-1GeY.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 466300,
+        "end": 466329,
+        "source": "./Learn-CLkbAQMB.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 466497,
+        "end": 466527,
+        "source": "./Learn2-Borw4qiN.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 635732,
+        "end": 635769,
+        "source": "./KodLaunchPage-C5qKVl3B.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 635877,
+        "end": 635914,
+        "source": "./KodSelectPage-VO5-VF25.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 636009,
+        "end": 636045,
+        "source": "./KodBuildPage-DzLSYs1k.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 636145,
+        "end": 636182,
+        "source": "./ManifestoPage-BKL5vGTk.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 636236,
+        "end": 636279,
+        "source": "./MasterclassListPage-ChvwXN8F.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 636385,
+        "end": 636434,
+        "source": "./PlacementReadinessLanding-C5_rxOg3.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 636509,
+        "end": 636541,
+        "source": "./PlayPage-C0vjW70q.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 636663,
+        "end": 636700,
+        "source": "./StudentSignIn-BHFRv7Fu.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 698168,
+        "end": 698204,
+        "source": "./KodBuildPage-DzLSYs1k.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 698302,
+        "end": 698340,
+        "source": "./OpenDrivesPage-NtVGwjda.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 698470,
+        "end": 698519,
+        "source": "./PlacementReadinessLanding-C5_rxOg3.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 698577,
+        "end": 698611,
+        "source": "./LevelRoute-Ch8sTdNw.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 698681,
+        "end": 698712,
+        "source": "./Listing-BzK3z8J5.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 698766,
+        "end": 698801,
+        "source": "./CourseRoute-Bd08EDl-.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 698857,
+        "end": 698892,
+        "source": "./PlayerRoute-BvweAHIY.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699063,
+        "end": 699095,
+        "source": "./PlayPage-C0vjW70q.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699217,
+        "end": 699258,
+        "source": "./AccountReportPage-YNujaf4o.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699364,
+        "end": 699401,
+        "source": "./StudentSignIn-BHFRv7Fu.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699483,
+        "end": 699518,
+        "source": "./FunnelAdmin-CjWj4gRl.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699572,
+        "end": 699609,
+        "source": "./FirstWeekPage-BAy04Nou.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699671,
+        "end": 699712,
+        "source": "./StudentOnboarding-CR03zZJl.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699786,
+        "end": 699824,
+        "source": "./StudentProfile-DZHBXXTW.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 699922,
+        "end": 699962,
+        "source": "./AdminKodCoinPage-CVv5JEL8.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 700016,
+        "end": 700051,
+        "source": "./KodCoinPage-C3jPR2Nm.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 700101,
+        "end": 700136,
+        "source": "./KodCoinPage-C3jPR2Nm.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 700225,
+        "end": 700265,
+        "source": "./StudentDashboard-DLS5VWz8.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 700419,
+        "end": 700460,
+        "source": "./ProgrammeYearPage-B5AA3V8S.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 700522,
+        "end": 700561,
+        "source": "./LiveClassesPage-Bq4BiP82.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 700655,
+        "end": 700693,
+        "source": "./StudentPreview-B04guAHY.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 700891,
+        "end": 700923,
+        "source": "./JobsPage-QB2qRS3V.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701013,
+        "end": 701048,
+        "source": "./HiringRadar-BPGiX7FV.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701162,
+        "end": 701205,
+        "source": "./PrrOnlineReportPage-BcAPnofE.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701291,
+        "end": 701334,
+        "source": "./PrrOnlineReportPage-BcAPnofE.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701463,
+        "end": 701502,
+        "source": "./PrrV1LiveQaPage-Bb6F8FmK.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701640,
+        "end": 701685,
+        "source": "./PrrV1AdminPreviewPage-Cd8_Wjmc.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701771,
+        "end": 701814,
+        "source": "./AdminEventsListPage-Bje20OqE.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701872,
+        "end": 701919,
+        "source": "./AdminEventWorkspacePage-9UNmzz-V.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 701985,
+        "end": 702022,
+        "source": "./ManifestoPage-BKL5vGTk.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702072,
+        "end": 702109,
+        "source": "./KodLaunchPage-C5qKVl3B.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702215,
+        "end": 702252,
+        "source": "./KodSelectPage-VO5-VF25.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702346,
+        "end": 702381,
+        "source": "./PrivacyPage-CKQCQ9Rs.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702431,
+        "end": 702464,
+        "source": "./TermsPage-CVcf0D-K.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702514,
+        "end": 702548,
+        "source": "./RefundPage-B848nacN.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702598,
+        "end": 702632,
+        "source": "./AdminEntry-4y1MlxI3.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702710,
+        "end": 702752,
+        "source": "./AdminDashboardPage-KBljuWYh.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702830,
+        "end": 702873,
+        "source": "./HowKodNestWorksPage-BVt3snFZ.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 702927,
+        "end": 702964,
+        "source": "./AdminTeamPage-CtVUk4Lu.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703026,
+        "end": 703065,
+        "source": "./AdminModulePage-AgC0OUlZ.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703119,
+        "end": 703162,
+        "source": "./SeatPrebookingsPage-Et0xLMnD.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703252,
+        "end": 703292,
+        "source": "./AdsDashboardPage-BdqklL1I.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703362,
+        "end": 703405,
+        "source": "./SuperleapImportPage-Buz5nVag.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703463,
+        "end": 703501,
+        "source": "./ConnectorsPage-DZA36AkY.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703575,
+        "end": 703621,
+        "source": "./TelephonyConnectorPage-BHtd_NMY.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703683,
+        "end": 703727,
+        "source": "./ArticleResponsesPage-C7fRo-Vn.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703781,
+        "end": 703825,
+        "source": "./AdminSigninAuditPage-CJgtJwtB.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 703895,
+        "end": 703939,
+        "source": "./AdminActivityLogPage-DAvKSVkX.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 704025,
+        "end": 704063,
+        "source": "./TeamAccessPage-BRM6WzD2.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 704129,
+        "end": 704164,
+        "source": "./PeoplePages-C7BG8k6n.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 704302,
+        "end": 704337,
+        "source": "./PeoplePages-C7BG8k6n.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 704476,
+        "end": 704511,
+        "source": "./PeoplePages-C7BG8k6n.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 704651,
+        "end": 704686,
+        "source": "./PeoplePages-C7BG8k6n.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 704822,
+        "end": 704857,
+        "source": "./PeoplePages-C7BG8k6n.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 704994,
+        "end": 705029,
+        "source": "./PeoplePages-C7BG8k6n.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 705165,
+        "end": 705200,
+        "source": "./PeoplePages-C7BG8k6n.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 705344,
+        "end": 705379,
+        "source": "./ProfilePage-C6oZC1ir.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 705458,
+        "end": 705489,
+        "source": "./McPages-tVQVJ7C_.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 705636,
+        "end": 705671,
+        "source": "./BatchesPage-D1qGJoZT.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 705729,
+        "end": 705766,
+        "source": "./SecurityPages-DZMrcL71.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 705882,
+        "end": 705919,
+        "source": "./SecurityPages-DZMrcL71.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706032,
+        "end": 706069,
+        "source": "./SecurityPages-DZMrcL71.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706191,
+        "end": 706228,
+        "source": "./SecurityPages-DZMrcL71.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706350,
+        "end": 706392,
+        "source": "./AdminControlsTheme-DmgpGEoy.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706418,
+        "end": 706458,
+        "source": "./AdminOfficesPage-1pKsRbrq.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706512,
+        "end": 706551,
+        "source": "./AdminAssetsPage-Dr3nzi6S.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706637,
+        "end": 706675,
+        "source": "./AdminTeamsPage-n9SWLfrT.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706777,
+        "end": 706820,
+        "source": "./BatchManagementPage-D3gav7t6.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 706950,
+        "end": 707000,
+        "source": "./EventCertificateLookupPage-CxoHkwjk.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707058,
+        "end": 707102,
+        "source": "./EventCertificatePage-_fc0RXP2.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707176,
+        "end": 707216,
+        "source": "./OnboardingWizard-5EdGVs7u.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707274,
+        "end": 707310,
+        "source": "./ActivatePage-CSfYxqFP.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707360,
+        "end": 707397,
+        "source": "./MyProfilePage-BMRr1_WW.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707483,
+        "end": 707521,
+        "source": "./PublicFormPage-DuzcB5X0.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707591,
+        "end": 707628,
+        "source": "./FormsListPage-CbjqybaE.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707706,
+        "end": 707745,
+        "source": "./FormBuilderPage-DipPKOc4.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 707859,
+        "end": 707901,
+        "source": "./HiringJobsListPage-D1VypCO3.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708015,
+        "end": 708065,
+        "source": "./HiringApplicationsListPage-Dq1grA7x.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708159,
+        "end": 708210,
+        "source": "./HiringApplicationDetailPage-C4ucDnyv.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708312,
+        "end": 708353,
+        "source": "./PaidMarketingPage-CUIi6PNO.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708427,
+        "end": 708472,
+        "source": "./MarketingOverviewPage-DgXADscO.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708534,
+        "end": 708579,
+        "source": "./PodcastPlaygroundPage-D6CY3bNh.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708673,
+        "end": 708717,
+        "source": "./WebsiteAnalyticsPage-CqhgnIGl.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708779,
+        "end": 708821,
+        "source": "./SocialInsightsPage-CGOSd-UD.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708883,
+        "end": 708923,
+        "source": "./MailingListAdmin-4V1LumXv.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 708989,
+        "end": 709028,
+        "source": "./MailPreferences-BhUXbzPu.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709082,
+        "end": 709124,
+        "source": "./BrandCalendarAdmin-UHlGK3Kk.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709186,
+        "end": 709219,
+        "source": "./StopMails-3WFSp0fm.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709273,
+        "end": 709310,
+        "source": "./AudiencesPage-BsyTRURb.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709376,
+        "end": 709415,
+        "source": "./ConnectionsPage-D4CFDQo1.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709481,
+        "end": 709530,
+        "source": "./MasterclassManagementPage-D8n_vV_A.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709680,
+        "end": 709720,
+        "source": "./InternalDocsPage-LRXRSFIq.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709746,
+        "end": 709780,
+        "source": "./HostStudio-CLxLHMqU.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709854,
+        "end": 709892,
+        "source": "./TestConnection-Bxz9VDfw.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 709958,
+        "end": 710001,
+        "source": "./AdminProgramPreview-BBF2H3Y6.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 710079,
+        "end": 710112,
+        "source": "./ClassPage-Dt11aktU.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 710198,
+        "end": 710233,
+        "source": "./TestClasses-B-nH0QGV.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 710360,
+        "end": 710395,
+        "source": "./TestClasses-B-nH0QGV.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 710522,
+        "end": 710565,
+        "source": "./MasterclassListPage-ChvwXN8F.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 710659,
+        "end": 710706,
+        "source": "./MasterclassSlugRedirect-Cau5QlM1.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 710760,
+        "end": 710801,
+        "source": "./ResearchAgentPage-CK_Scug6.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 710899,
+        "end": 710934,
+        "source": "./AdminLayout-pe2lHV_e.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 711036,
+        "end": 711068,
+        "source": "./SalesApp-DHsT_niY.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 711126,
+        "end": 711164,
+        "source": "./SalesAnalytics-DkoI1KFH.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 711218,
+        "end": 711247,
+        "source": "./BdApp-CtHu1_Cn.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 711305,
+        "end": 711339,
+        "source": "./ClientsApp-BAIWqT8c.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 711389,
+        "end": 711425,
+        "source": "./KodCampusApp-Dg2olgnK.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 711483,
+        "end": 711516,
+        "source": "./DeskCalls-CJYv1Pr7.js"
+      },
+      {
+        "type": "ImportExpression",
+        "start": 722529,
+        "end": 722558,
+        "source": "./index-D5YhjATv.js"
+      }
+    ],
+    "owners": [
+      {
+        "name": "ke",
+        "type": "FunctionDeclaration",
+        "start": 171208,
+        "end": 171268,
+        "source": "function ke(){return mo()||_e(!1),h.useContext(lc).location}"
+      },
+      {
+        "name": "ue",
+        "type": "FunctionDeclaration",
+        "start": 177454,
+        "end": 177776,
+        "source": "function ue(e){let{to:t,replace:n,state:r,relative:s}=e;mo()||_e(!1);let{future:o,static:i}=h.useContext(On),{matches:a}=h.useContext(un),{pathname:l}=ke(),c=Vi(),d=dh(t,uh(a,o.v7_relativeSplatPath),l,s===\"path\"),f=JSON.stringify(d);return h.useEffect(()=>c(JSON.parse(f),{replace:n,state:r,relative:s}),[c,f,s,n,r]),null}"
+      },
+      {
+        "name": "nl",
+        "type": "FunctionDeclaration",
+        "start": 674702,
+        "end": 674823,
+        "source": "function nl(e){let t=e.toLowerCase().split(\"?\")[0].split(\"#\")[0];return t.length>1&&t.endsWith(\"/\")&&(t=t.slice(0,-1)),t}"
+      },
+      {
+        "name": "fR",
+        "type": "VariableDeclarator",
+        "start": 674829,
+        "end": 682373,
+        "source": "fR=[{from:\"/events\",to:\"/masterclass\",action:\"301\",note:\"Masterclasses consolidated\"},{from:\"/masterclasses\",to:\"/masterclass\",action:\"301\",note:\"Masterclasses consolidated\"},{from:\"/admin/marketing/masterclasses/play-tracks\",to:\"/admin/marketing/masterclasses\",action:\"301\",note:\"Play now uses all public bookable sessions; mapping editor retired\"},{from:\"/launch\",to:\"/kodlaunch\",action:\"301\",note:\"V1 product address; keeps campaign details and the anchor\"},{from:\"/launch/online\",to:\"/kodlaunch/online\",action:\"301\",note:\"Preserve selected learning mode\"},{from:\"/launch/offline\",to:\"/kodlaunch/offline\",action:\"301\",note:\"Preserve selected learning mode\"},{from:\"/select\",to:\"/kodselect\",action:\"301\",note:\"V1 product address\"},{from:\"/presales/placement-readiness\",to:\"/placement-readiness/play\",action:\"301\",note:\"Old readiness check retired; Play is the one check\"},...[\"/profile\",\"/free-courses\"].map(e=>({from:e,to:\"/\",action:\"301\",note:\"Expanded student feature retired by owner\"})),{from:\"/kodlab\",to:\"/placement-readiness/play\",action:\"301\"},{from:\"/one-fix\",to:\"/placement-readiness/play\",action:\"301\"},{from:\"/teams/learning-and-development\",to:\"/\",action:\"301\"},{from:\"/placements\",to:\"/\",action:\"301\",note:\"placement record → hiring partner directory\"},{from:\"/placement-record\",to:\"/\",action:\"301\"},{from:\"/hiring-partners\",to:\"/\",action:\"301\"},{from:\"/our-hiring-partners\",to:\"/\",action:\"301\"},{from:\"/full-stack-development-course-in-bangalore\",to:\"/kodlaunch\",action:\"301\"},{from:\"/full-stack-java-developer-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/java-full-stack-developer-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/java-full-stack-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/python-full-stack-developer-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/python-full-stack-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/data-science-course\",to:\"/kodlaunch\",action:\"301\",note:\"DS track retired\"},{from:\"/data-science-course-in-bangalore\",to:\"/kodlaunch\",action:\"301\",note:\"DS track retired\"},{from:\"/data-science-training\",to:\"/kodlaunch\",action:\"301\",note:\"DS track retired\"},{from:\"/software-testing-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/software-testing-course-in-bangalore\",to:\"/kodlaunch\",action:\"301\"},{from:\"/manual-testing-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/automation-testing-course\",to:\"/kodlaunch\",action:\"301\"},{from:\"/kodfresher/data-science-with-gen-ai\",to:\"/kodlaunch\",action:\"301\",note:\"DS track retired\"},{from:\"/kod-fresher/tracks/data-science\",to:\"/kod-fresher/tracks/gen-ai\",action:\"301\",note:\"DS track retired\"},{from:\"/getplaced/data-science-with-gen-ai\",to:\"/kodlaunch\",action:\"301\",note:\"DS LP retired\"},{from:\"/answers/best-data-science-course-in-bangalore\",to:\"/\",action:\"301\",note:\"DS answer retired\"},{from:\"/course/learn-programming\",to:\"/kodbuild\",action:\"301\",note:\"Course retired; KodBuild replaces it\"},{from:\"/course/how-to-learn-coding\",to:\"/kodbuild\",action:\"301\",note:\"Course retired; KodBuild replaces it\"},...[\"product-thinking-for-beginners\",\"ai-for-learning-programming\",\"project-builder\",\"placement-readiness\",\"interview-mastery\",\"career-roadmaps\"].map(e=>({from:`/course/${e}`,action:\"410\",note:\"Experimental course retired\"})),{from:\"/about\",to:\"/\",action:\"301\",note:\"P0: no About page exists; send to home\"},{from:\"/courses\",to:\"/kodbuild\",action:\"301\",note:\"Experimental courses retired Oct 2026 (archive/README.md)\"},{from:\"/contact\",to:\"/\",action:\"301\",note:\"P0: no Contact page; home has CTAs\"},{from:\"/java-full-stack\",to:\"/kodlaunch\",action:\"301\",note:\"P0\"},{from:\"/python-full-stack\",to:\"/kodlaunch\",action:\"301\",note:\"P0\"},{from:\"/mern-stack\",to:\"/kodlaunch\",action:\"301\",note:\"P0: MERN retired, closest match\"},{from:\"/data-science\",to:\"/kodlaunch\",action:\"301\",note:\"P0: bare slug; DS track retired\"},{from:\"/fees\",to:\"/kodlaunch\",action:\"301\",note:\"P0: pricing on how-it-works\"},{from:\"/testimonials\",to:\"/\",action:\"301\",note:\"P0: success stories live in companies dir\"},{from:\"/devops\",action:\"410\",note:\"P0: DevOps program retired\"},{from:\"/careers\",action:\"410\",note:\"P0: no careers page yet\"},{from:\"/privacy-policy\",to:\"/legal/privacy\",action:\"301\",note:\"P0: legal page live\"},{from:\"/terms\",to:\"/legal/terms\",action:\"301\",note:\"P0: legal page live\"},{from:\"/refund-policy\",to:\"/legal/refund\",action:\"301\",note:\"P0: legal page live\"},{from:\"/students/placement-readiness\",to:\"/\",action:\"301\"},{from:\"/students/resume-profile\",to:\"/\",action:\"301\"},{from:\"/students/coding-roadmaps\",to:\"/\",action:\"301\"},{from:\"/students/projects-portfolio\",to:\"/\",action:\"301\"},{from:\"/students/interview-prep\",to:\"/\",action:\"301\"},{from:\"/students/off-campus-jobs\",to:\"/\",action:\"301\"},{from:\"/students/company-prep\",to:\"/\",action:\"301\"},{from:\"/inside-kodnest/engineering\",to:\"/\",action:\"301\"},{from:\"/inside-kodnest/ai-automation\",to:\"/\",action:\"301\"},{from:\"/inside-kodnest/product-systems\",to:\"/\",action:\"301\"},{from:\"/inside-kodnest/data-analytics\",to:\"/\",action:\"301\"},{from:\"/inside-kodnest/architecture-infrastructure\",to:\"/\",action:\"301\"},{from:\"/inside-kodnest/lessons-postmortems\",to:\"/\",action:\"301\"},{from:\"/wp-login.php\",action:\"410\"},{from:\"/wp-admin\",action:\"410\"},{from:\"/feed\",action:\"410\"},{from:\"/?feed=rss2\",action:\"410\"},{from:\"/comments/feed\",action:\"410\"},{from:\"/24feb\",action:\"410\"},{from:\"/copyright\",action:\"410\",note:\"policy stub, no value\"},{from:\"/thank-you\",action:\"410\",note:\"generic, no inbound value\"},{from:\"/payment-thankyou-2\",action:\"410\",note:\"legacy payment page, no inbound value\"},{from:\"/code-transform-and-succeed-n8n-workflow\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-2\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-3\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-4\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-5\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-6\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-7\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-8\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-9\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-10\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-11\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-12\",action:\"410\"},{from:\"/achieve-your-dream-job-in-100-days-camp-13\",action:\"410\"},...[\"/kodfresher/java-full-stack-with-gen-ai\",\"/kodfresher/python-full-stack-with-gen-ai\",\"/kodfresher/how-it-works\",\"/kodfresher/online-vs-offline\",\"/best-full-stack-development-institute-in-bangalore\",\"/best-testing-institute-in-bangalore\",\"/getplaced\",\"/getplaced/java-full-stack-with-gen-ai\",\"/getplaced/python-full-stack-with-gen-ai\",\"/getplaced/about-kodnest\"].map(e=>({from:e,to:\"/kodlaunch\",action:\"301\",note:\"Legacy programme page archived; KodLaunch is the programme\"})),...[\"/kodhire\",\"/hire\",\"/hire-from-us\",\"/companies\",\"/blog\",\"/career\",\"/answers\",\"/locations\",\"/presales\",\"/presales/career-path\",\"/presales/resume-project-audit\",\"/presales/skill-baseline\",\"/search\",\"/walkin\",\"/tools/ai-builder\",\"/job-search\"].map(e=>({from:e,to:\"/\",action:\"301\",note:\"Legacy page archived\"})),...[\"/2027-drive\",\"/dashboard/2027-drive\",\"/admin/placement/drives-2027\"].map(e=>({from:e,to:\"/jobs\",action:\"301\",note:\"2027 Drives removed (16 Nov 2026); Fresher Jobs is the public job board\"})),...[\"/profile\"].map(e=>({from:e,to:\"/sign-in\",action:\"301\",note:\"Legacy account page archived; the student sign-in is the entry\"}))]"
+      },
+      {
+        "name": "hR",
+        "type": "VariableDeclarator",
+        "start": 682374,
+        "end": 682752,
+        "source": "hR=[[\"/kodfresher/\",\"/kodlaunch\"],[\"/getplaced/\",\"/kodlaunch\"],[\"/companies/\",\"/\"],[\"/blog/\",\"/\"],[\"/career/\",\"/\"],[\"/answers/\",\"/\"],[\"/locations/\",\"/\"],[\"/presales/\",\"/\"],[\"/job-search/\",\"/jobs\"],[\"/p/\",\"/\"],[\"/asset/\",\"/\"],[\"/events/\",\"/masterclass\"],[\"/2027-drive/\",\"/jobs\"],[\"/dashboard/2027-drive/\",\"/jobs\"],[\"/admin/placement/drives-2027/\",\"/jobs\"],[\"/free-courses/\",\"/\"]]"
+      },
+      {
+        "name": "pR",
+        "type": "VariableDeclarator",
+        "start": 682753,
+        "end": 682790,
+        "source": "pR=new Map(fR.map(e=>[nl(e.from),e]))"
+      },
+      {
+        "name": "Lv",
+        "type": "FunctionDeclaration",
+        "start": 682791,
+        "end": 683028,
+        "source": "function Lv(e){if(e===\"/\")return;const t=pR.get(e);if(t)return t;if(/^\\/events\\/[^/]+\\/certificates?(\\/|$)/.test(e))return;const n=hR.find(([r])=>e.startsWith(r));return n?{from:e,to:n[1],action:\"301\",note:\"Legacy page archived\"}:void 0}"
+      },
+      {
+        "name": "mR",
+        "type": "FunctionDeclaration",
+        "start": 683028,
+        "end": 683276,
+        "source": "function mR(e){const t=Lv(nl(e));if(!t||t.action!==\"301\"||!t.to)return t;let n=t.to;for(let r=0;r<4&&nl(n)!==\"/\";r++){const s=Lv(nl(n));if(!s)break;if(s.action!==\"301\"||!s.to||s.to===n)return s.action===\"410\"?s:{...t,to:n};n=s.to}return{...t,to:n}}"
+      },
+      {
+        "name": "gR",
+        "type": "FunctionDeclaration",
+        "start": 683931,
+        "end": 684152,
+        "source": "function gR(){const e=ke(),t=mR(e.pathname);return(t==null?void 0:t.action)===\"301\"&&t.to?u.jsx(ue,{to:`${t.to}${e.search}${e.hash}`,replace:!0}):(t==null?void 0:t.action)===\"410\"?u.jsx(yR,{path:e.pathname}):u.jsx(vR,{})}"
+      },
+      {
+        "name": "wildcard installation",
+        "type": "CallExpression",
+        "start": 716514,
+        "end": 716554,
+        "source": "u.jsx(P,{path:\"*\",element:u.jsx(gR,{})})"
+      }
+    ],
+    "retiredRoot": {
+      "from": "/career",
+      "to": "/",
+      "action": "301",
+      "note": "Legacy page archived"
+    },
+    "retiredPrefix": [
+      "/career/",
+      "/"
+    ]
+  },
+  "scope": "Current published bootstrap and whole-main-programme retirement mapping data only. No browser execution, student-board substitution, company vacancy inventory or application qualification."
+}

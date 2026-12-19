@@ -1,0 +1,13 @@
+# Celebal Technologies public careers collector
+
+The December 6, 2026 repair handles the currently declared Next.js list/detail clients and their public jobs API. The old parser stopped at an unreviewed client filename; the API also added optional `overview` metadata. Historical reviewed deployments retain their existing offline paths and coverage holds.
+
+The current path reads the unfiltered `getAllJobs` array, keeps native `live` records, and visits every selected role's own page and `getJob/<id>` response. Optional editorial `slug` values never replace the `id` used by the employer's list client. Full raw records, including inactive records and unrendered `overview`, remain in the audit. The projection includes the complete native description, skills and qualifications; it never uses bundled fallback examples as live vacancies.
+
+India eligibility is either explicit in the role's location or derived by matching that workplace to the employer's current India office address section. Gurgaon/Gurugram and Bengaluru/Bangalore are recorded aliases. The native location remains unchanged, including Houston/Calgary/Jaipur/Bogotá roles. An explicit all-CT-offices role includes the current India offices but remains marked as spanning countries. These are workplace-based eligibility decisions, not an inference from company headquarters. Unknown workplace labels keep the collection incomplete.
+
+Opening and closing page declarations, exact reviewed client bytes, office-country evidence, every live detail, and a **final whole-inventory read after all other reads** must agree. Changed descriptions, dates, identity, clients, or inventory cannot authorize a complete run. Samples, missing criteria, unknown countries, future publication, and expiry retain coverage holds. Completeness means this configured employer-declared public feed; no undisclosed or whole-company inventory is asserted.
+
+The default transport permits only the declared public GET routes, omits credentials, checks status/URL/MIME, bounds response sizes and total duration, and spaces requests. It preserves access denials and caller cancellation. Application and recommendation POST routes are never called. No local model or database write is needed to collect or test this source.
+
+`collectionProfile20261206.json` records the reviewed declarations and client hashes. `test-data-20261206/current-native.json.gz` contains 47 unique genuine public responses. Repeated responses and mutations in unit tests simulate closing snapshots; a fresh registered live capture supplies actual closing evidence separately. Runtime completeness is derived per run, not from a fixed verification date or job count in the catalog.

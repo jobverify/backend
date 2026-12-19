@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { run as runPower } from './script.js';
+import { runPublishedReNewPartial } from './publishedLinkedIn.js';
 import { run as runReNew } from '../renew/script.js';
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js';
 const fixture=async name=>fs.readFile(new URL('./fixtures/current-linkedin/'+name+'.html',import.meta.url),'utf8');
@@ -18,10 +19,10 @@ async function fake(extra={}) {
  const seen=[];const fetchPublishedText=async(url,opts={})=>{seen.push(url);opts.signal?.throwIfAborted();if(extra.read)return extra.read(url,pages.get(url),seen);assert.ok(pages.has(url),'Unexpected published URL: '+url);return pages.get(url);};
  return {pages,seen,fetchPublishedText};
 }
-test('ReNew Power default transport uses currently published strict native authority and returns only verified partial India jobs',async()=>{
+test('ReNew Power explicit legacy transport uses strict native authority and returns only verified partial India jobs',async()=>{
  const f=await fake();const original=globalThis.fetch;
  globalThis.fetch=async(url,init)=>{assert.ok(init.signal instanceof AbortSignal);assert.equal(Object.hasOwn(init.headers||{},'signal'),false);return {ok:true,status:200,url:String(url),text:()=>f.fetchPublishedText(String(url))};};
- try{const jobs=await runPower({now:fixedNow});assert.equal(jobs.length,2);assert.deepEqual(jobs.map(j=>j.country),['India','India']);assert.ok(jobs.every(j=>j.source==='renewpower'&&j.sourceListingComplete===false&&j.jobDescription.length>1000));assert.equal(readInventoryEvidence(jobs).status,'coverage-gap');assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.equal(readInventoryEvidence(jobs).reportedTotal,null);assert.equal(readInventoryEvidence(jobs).indiaFacetCount,null);assert.equal(f.seen.filter(u=>u===URLS.listing).length,2);assert.ok(!f.seen.some(u=>u.startsWith('https://careers.renew.com')));}
+  try{const jobs=await runPublishedReNewPartial({now:fixedNow});assert.equal(jobs.length,2);assert.deepEqual(jobs.map(j=>j.country),['India','India']);assert.ok(jobs.every(j=>j.source==='renewpower'&&j.sourceListingComplete===false&&j.jobDescription.length>1000));assert.equal(readInventoryEvidence(jobs).status,'coverage-gap');assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.equal(readInventoryEvidence(jobs).reportedTotal,null);assert.equal(readInventoryEvidence(jobs).indiaFacetCount,null);assert.equal(f.seen.filter(u=>u===URLS.listing).length,2);assert.ok(!f.seen.some(u=>u.startsWith('https://careers.renew.com')));}
  finally{globalThis.fetch=original;}
 });
 test('ReNew wrapper preserves partial lifecycle evidence and native descriptions',async()=>{
@@ -62,7 +63,7 @@ test('caller maxJobs limits actual detail traversal and caps cannot excuse final
 test('zero visible cards never authorize empty source inventory or expiry',async()=>{const f=await fake();f.pages.set(URLS.listing,f.pages.get(URLS.listing).replace(/<ul[\s\S]*?<\/ul>/,'<ul class="jobs-search__results-list"></ul>').replace('job-count">3','job-count">0'));await assert.rejects(runPower({fetchPublishedText:f.fetchPublishedText,now:fixedNow}),/no currently verified/)});
 test('genuine JSON.parse failure containing HTTP 403 cannot be treated as unavailability',async()=>{const f=await fake({read:(url,html)=>{if(url.endsWith('4471162991'))JSON.parse('HTTP 403 malformed native JSON');return html}});await assert.rejects(runPower({fetchPublishedText:f.fetchPublishedText,now:fixedNow}),SyntaxError)});
 test('caller cancellation never falls back to earlier partial rows',async()=>{const controller=new AbortController();const f=await fake({read:(url,html)=>{if(url.endsWith('4471162991')){controller.abort();throw new Error('HTTP 403 for '+url)}return html}});await assert.rejects(runPower({fetchPublishedText:f.fetchPublishedText,now:fixedNow,signal:controller.signal}),e=>e.name==='AbortError')});
-test('native transport rejects off-authority redirect with TLS settings untouched',async()=>{const original=globalThis.fetch;globalThis.fetch=async(url,init)=>{assert.equal(init.redirect,'error');assert.equal(init.dispatcher,undefined);assert.equal(init.agent,undefined);assert.equal(Object.hasOwn(init.headers,'signal'),false);return{ok:true,url:'https://foreign.example/',text:async()=>''}};try{await assert.rejects(runPower({now:fixedNow}),/redirect changed/)}finally{globalThis.fetch=original}});
+test('native transport rejects off-authority redirect with TLS settings untouched',async()=>{const original=globalThis.fetch;globalThis.fetch=async(url,init)=>{assert.equal(init.redirect,'error');assert.equal(init.dispatcher,undefined);assert.equal(init.agent,undefined);assert.equal(Object.hasOwn(init.headers,'signal'),false);return{ok:true,url:'https://foreign.example/',text:async()=>''}};try{await assert.rejects(runPublishedReNewPartial({now:fixedNow}),/redirect changed/)}finally{globalThis.fetch=original}});
 
 test('unknown or foreign visible region cannot contradict authoritative India country',async()=>{const h=(await fixture('india')).replaceAll('Gurugram, Haryana, India','Gurugram, Brazil');const card=readReNewLinkedInCards((await fixture('listing')).replaceAll('Gurugram, Haryana, India','Gurugram, Brazil'))[0];assert.throws(()=>readReNewLinkedInDetail(h,card,fixedNow()),/visible workplace/)});
 test('an expired native role is excluded while other fresh India descriptions remain partial',async()=>{const f=await fake();const key=[...f.pages.keys()].find(x=>x.endsWith('4475762928'));f.pages.set(key,mutateSchema(f.pages.get(key),j=>j.validThrough='2026-10-09T00:00:00Z'));const jobs=await runPower({fetchPublishedText:f.fetchPublishedText,now:fixedNow});assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,'4471162991');assert.equal(jobs[0].sourceListingComplete,false)});

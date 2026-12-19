@@ -44,3 +44,11 @@ test('buildScrapers and company coverage resolve Tata Consulting Engineers witho
     [['Tata Consulting Engineers', 'tataconsultingengineers', 'Tata Consulting Engineers Limited']],
   )
 })
+
+test('Tata runner allows the finite full-collection deadline to finish before its outer timeout', async () => {
+  const { resolveScraperTimeoutMs, resolveSourceLifecycleTimeoutMs } = await import('../../scraper-support/runner.js')
+  const scraper = buildScrapers().find(item => item.name === 'tataconsultingengineers')
+  const timeout = resolveScraperTimeoutMs(null, scraper)
+  assert.ok(timeout > 25 * 60 * 1000, 'The former five-minute runner deadline cannot complete 502 serial detail reads')
+  assert.ok(timeout < resolveSourceLifecycleTimeoutMs(null, scraper), 'The configured run retains a finite lifecycle bound')
+})

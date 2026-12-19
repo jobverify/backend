@@ -9,15 +9,15 @@ import{parse}from'acorn'
 import{currentAmeyoTransport}from'./currentTransport20261117.js'
 const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-native-20261117.json.gz',import.meta.url))))
 function replay(edit=(p,s)=>s){const counts=new Map(),reads=[];return{reads,options:{requestIntervalMs:0,fetchPage:async()=>({status:200,url:'https://exotel.com/ameyo-contact-center-by-exotel/',html:Buffer.from(fixture.responses[1].bodyBase64,'base64').toString()}),fetchImpl:async(url,init)=>{const p=fixture.responses.find(p=>p.requestedURL===String(url));assert.ok(p,'Only actually declared current public original '+url);assert.equal(init.redirect,'manual');const count=(counts.get(String(url))??0)+1;counts.set(String(url),count);reads.push(String(url));return Object.defineProperty(new Response(edit(p,Buffer.from(p.bodyBase64,'base64').toString(),count),{status:p.status,headers:p.headers}),'url',{value:p.url})}}}}
-test('Ameyo current redirect/module2176 retains37 native Exotel criteria/application observations with zero Ameyo promotion',async()=>{
+test('Ameyo current redirect/module2176 recovers37 delegated roles with native Exotel employer identity',async()=>{
  const {options,reads}=replay(),jobs=await run(options)
- assert.equal(reads.length,40);assert.equal(readInventoryEvidence(jobs).pagesFetched,reads.length)
- assert.equal(jobs.length,0);assert.equal(readSourceObservationEvidence(jobs,'ameyo').observedRecordCount,37)
+ assert.equal(reads.length,45);assert.equal(readInventoryEvidence(jobs).pagesFetched,reads.length)
+ assert.equal(jobs.length,37);assert.ok(jobs.every(job=>job.company==='Exotel Techcom Pvt Ltd'));assert.equal(readSourceObservationEvidence(jobs,'ameyo').observedRecordCount,37)
  assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.fullRows.length,37)
  assert.equal(jobs.nativeCollectionEvidence.nativeOpeningInventory.fullRows[0].company_name,'Exotel Techcom Pvt Ltd')
  assert.ok(jobs.nativeCollectionEvidence.nativeOpeningInventory.fullRows.every(row=>typeof row.description==='string'&&Array.isArray(row.application_fields)))
  assert.equal(jobs.nativeCollectionEvidence.nativeDeclaredIndiaRows,33);assert.equal(jobs.nativeCollectionEvidence.nativeCountryUnqualifiedRows,4)
- assert.equal(jobs.nativeCollectionEvidence.failures.length,37);assert.equal(jobs.nativeCollectionEvidence.closingFullNativeInventoryMatch,true)
+ assert.equal(jobs.nativeCollectionEvidence.failures.length,0);assert.equal(jobs.nativeCollectionEvidence.closingFullNativeInventoryMatch,true)
  assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
 })
 test('Ameyo rejects dormant-provider substitution, changed full SDK program and unknown current redirect',async()=>{
@@ -31,25 +31,25 @@ test('Ameyo rejects dormant-provider substitution, changed full SDK program and 
   await assert.rejects(run(options),/current|profile|program|declaration|handoff/i,mode)
  }
 })
-test('Ameyo unselected unknown-country role criteria/application closing drift remains a hold',async()=>{
+test('Ameyo missing-native-country role criteria/application closing drift remains a hold',async()=>{
  const {options}=replay((p,s,count)=>{if(p.requestedURL.endsWith('/widget/2176/openings/')&&count===2){const rows=JSON.parse(s),row=rows.find(r=>!r.location.country);row.application_fields[0].label+=' altered closing requirement';return JSON.stringify(rows)}return s})
  await assert.rejects(run(options),/closing.*native.*model/i)
 })
-test('Ameyo native role/group counts remain typed data while all unproved employer relationships stay held',async()=>{
+test('Ameyo native role/group counts remain typed data while delegated employer identity is preserved',async()=>{
  const full=JSON.parse(Buffer.from(fixture.responses.find(p=>p.requestedURL.endsWith('/widget/2176/openings/')).bodyBase64,'base64'))
  const extra={...structuredClone(full[0]),id:999001,hash_id:'synthetic-typed-replay',job_code:'synthetic-typed-replay',title:'Synthetic native model replay'}
  const {options}=replay((p,s)=>{
   if(p.requestedURL.endsWith('/rbox_api.js')){
    const ast=parse(s,{ecmaVersion:'latest'}),calls=[];const walk=n=>{if(!n||typeof n!=='object')return;if(n.type==='NewExpression'&&n.callee?.name==='Rbox')calls.push(n);for(const v of Object.values(n))if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')walk(v)};walk(ast)
-   const call=calls[0],args=call.arguments.map(n=>JSON.parse(s.slice(n.start,n.end))),{description,application_fields,application_acknowledgement_enabled,...metadata}=extra
+   const call=calls[0],args=call.arguments.map(n=>JSON.parse(s.slice(n.start,n.end))),metadata=Object.fromEntries(Object.entries(extra).filter(([key])=>!['description','application_fields','application_acknowledgement_enabled'].includes(key)))
    args[0].push(metadata);args[1].find(group=>group.display_text===extra.team).openings.push(extra.id)
    for(let index=1;index>=0;index--){const node=call.arguments[index];s=s.slice(0,node.start)+JSON.stringify(args[index])+s.slice(node.end)}return s
   }
   if(p.requestedURL.endsWith('/widget/2176/openings/'))return JSON.stringify([...full,extra])
   return s
  })
- const jobs=await run(options);assert.equal(jobs.length,0);assert.equal(readSourceObservationEvidence(jobs,'ameyo').observedRecordCount,38)
- assert.equal(jobs.nativeCollectionEvidence.failures.length,38);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ const jobs=await run(options);assert.equal(jobs.length,38);assert.equal(readSourceObservationEvidence(jobs,'ameyo').observedRecordCount,38)
+ assert.equal(jobs.nativeCollectionEvidence.failures.length,0);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
 })
 test('Ameyo current source keeps opaque cancellation and never retries an observed access denial',async()=>{
  const c=new AbortController(),reason=Object.freeze({owner:'ameyo'});c.abort(reason);let count=0

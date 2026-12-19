@@ -14,6 +14,11 @@ const SEARCH_URL = `${API_URL}/jobs/search`
 const DETAIL_URL = `${API_URL}/jobs-service/v1/jobs/careersite`
 const DOMAIN = 'careers.persistent.com'
 const DEFAULT_COMPANY_ID = 'MTYzNDQ='
+// The current native contract needs two paced reads per India role plus opening
+// and closing pages of nine. The former fifteen-minute limit could not finish
+// the observed 517 India roles. Keep a finite budget below the registered
+// twenty-seven-minute wrapper, including response latency and closing reads.
+const DEFAULT_COLLECTION_BUDGET_MS = 1500000
 const sha = value => createHash('sha256').update(value).digest('hex')
 const norm = value => String(value ?? '').replace(/\s+/g, ' ').trim() || null
 const decode = value => String(value ?? '')
@@ -56,7 +61,7 @@ const abort = signal => signal?.throwIfAborted()
 const contractError = message => new Error(`Persistent native contract: ${message}`)
 const publicFailureStatus = error => {
   const status = Number(error?.status || /HTTP (\d{3})/.exec(String(error?.message))?.[1])
-  return [401, 403, 429].includes(status) || status >= 500 ? status : null
+  return error?.publicAccessDenied || [401, 403, 429, 451].includes(status) || status >= 500 ? status || 403 : null
 }
 
 // Native country labels are accepted only through recognized region mappings.
@@ -68,7 +73,7 @@ for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
     countryNames.set(name.toLowerCase(), code)
   }
 }
-for (const [name, code] of Object.entries({ IND: 'IN', USA: 'US', 'United States of America': 'US', UK: 'GB', GBR: 'GB', UAE: 'AE' })) countryNames.set(name.toLowerCase(), code)
+for (const [name, code] of Object.entries({ IND: 'IN', USA: 'US', 'United States of America': 'US', UK: 'GB', GBR: 'GB', 'United Kingdom': 'GB', UAE: 'AE' })) countryNames.set(name.toLowerCase(), code)
 const countryCode = value => typeof value === 'string' ? countryNames.get(value.trim().toLowerCase()) || null : null
 
 // text1 is explicitly configured as the public Location/country facet. Detailed
@@ -81,11 +86,25 @@ export const classifyPersistentCountry = (record = {}) => {
   const explicit = countries.length ? countries : facet ? [facet] : []
   const facetCode = countryCode(facet), locationCodes = countries.map(countryCode)
   const explicitCodes = explicit.map(countryCode)
+  const suppliedCountry = norm(record.country), suppliedCountryCode = countryCode(suppliedCountry)
+  // A country explicitly written in a native workplace must not disappear when
+  // excluding foreign rows. City-only labels supply no additional country.
+  const displayedCountryCodes = [record.location]
+    .flatMap(value => typeof value === 'string' ? value.split(/[;|/]/) : [])
+    .map(value => csv(value)).filter(parts => parts.length > 1)
+    .map(parts => countryCode(parts.at(-1))).filter(Boolean)
   const unknownCountry = explicitCodes.some(code => !code) || Boolean(facet && !facetCode)
+    || Boolean(suppliedCountry && !suppliedCountryCode)
   const conflict = Boolean(facetCode && countries.length && !locationCodes.includes(facetCode))
+    || Boolean(suppliedCountryCode && !explicitCodes.includes(suppliedCountryCode))
+    || displayedCountryCodes.some(code => !explicitCodes.includes(code))
+    || (!explicitCodes.includes('IN') && locations.some(office => office?.jobId != null && String(office.jobId) !== String(record.id)
+      || office?.companyId != null && String(office.companyId) !== String(record.companyId)))
   return { india: !conflict && !unknownCountry && explicitCodes.includes('IN'),
     known: explicit.length > 0 && !unknownCountry && !unknownLocation && !conflict, countries: explicit,
-    countryCodes: explicitCodes, facetCountry: facet, facetCountryCode: facetCode, locationCountries: countries, conflict }
+    countryCodes: explicitCodes, facetCountry: facet, facetCountryCode: facetCode, locationCountries: countries,
+    suppliedCountry, suppliedCountryCode, displayedCountryCodes: [...new Set(displayedCountryCodes)], conflict,
+    administrativeLocation: norm(record.locationDisplayForManageJobs), administrativeLocationUsedForCountry: false }
 }
 
 export const buildSearchPayload = ({ page = 1, offset = null, keywords = '', companyId = DEFAULT_COMPANY_ID } = {}) => ({
@@ -98,9 +117,14 @@ const sourceRows = payload => {
   if (!Array.isArray(payload?.data?.data)) throw contractError('missing native listing array')
   return payload.data.data.map(item => item?._source || item)
 }
+const officeLocation = record => [...new Set((record.jobLocationRecord || []).map(office => norm(office.formattedLocation)
+  || [office.city, office.state, office.country].map(norm).filter(Boolean).join(', ')).filter(Boolean))].join('; ') || null
 const listingJob = record => ({
   title: norm(record.jobTitle), company: 'Persistent Systems', department: norm(record.departmentName || record.DepartmentName),
-  location: norm(record.locationDisplayForManageJobs || record.location || record.locAgg),
+  location: norm(record.location) || officeLocation(record),
+  sourceLocationField: norm(record.location) ? 'listing.location' : 'listing.jobLocationRecord',
+  sourceLocationOfficeIds: (record.jobLocationRecord || []).map(office => norm(office.id)).filter(Boolean),
+  sourceNativeManagementLocation: { listing: record.locationDisplayForManageJobs ?? null },
   city: norm(record.jobLocationRecord?.[0]?.city), country: 'India',
   jobId: norm(record.jobCode), nativePostingId: norm(record.id), nativeReferenceNumber: norm(record.referenceNumber || record.refNumber),
   requisitionId: null, sourceUrl: buildJobDetailUrl(record.jobUrl, record.id), applyUrl: buildJobDetailUrl(record.jobUrl, record.id),
@@ -153,7 +177,9 @@ export const extractJobDetail = (payload, listing = {}, reqFields = {}) => {
   return { ...listing, title: norm(payload?.jobTitle), department: norm(payload?.department?.departmentName || payload?.departmentName),
     jobId: norm(payload?.jobCode), nativePostingId: norm(payload?.id), nativeReferenceNumber: norm(payload?.referenceNumber),
     requisitionId: plain(reqFields['Requisition ID']) || null,
-    location: plain(fields.Location) || norm(payload?.locationDisplayForManageJobs || payload?.location), city: listing.city || null,
+    location: plain(fields.Location) || norm(payload?.location) || listing.location || null, city: listing.city || null,
+    sourceLocationField: plain(fields.Location) ? 'jobConfigurationData.Location' : norm(payload?.location) ? 'detail.location' : listing.sourceLocationField || null,
+    sourceNativeManagementLocation: { ...listing.sourceNativeManagementLocation, detail: payload?.locationDisplayForManageJobs ?? null },
     sourceUrl, applyUrl: sourceUrl, employmentType,
     experienceRequired: experience(fields['Years Of Exp']), requiredSkills: csv(plain(fields['Skills Required'])),
     minimumQualification: plain(allFields['Minimum Qualification']) || null,
@@ -180,6 +206,12 @@ export const extractJobDetail = (payload, listing = {}, reqFields = {}) => {
 const request = async (url, options = {}) => {
   const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000)
   const response = await fetch(url, { ...options, signal })
+  const challenge = response.headers.get('cf-mitigated') === 'challenge'
+    || (/text\/html/i.test(response.headers.get('content-type') || '')
+      && /<title>\s*(?:Just a moment|Access Denied|Attention Required)|id=["']challenge-form["']/i.test(await response.clone().text()))
+  if (challenge) throw Object.assign(new Error(`HTTP ${response.status} public access challenge for ${url}`), {
+    status: response.status, publicAccessDenied: true, abortRetries: true,
+  })
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status} for ${url}`)
     error.status = response.status
@@ -237,8 +269,11 @@ export const verifyPersistentBinding = async ({ fetchTextImpl, fetchJsonImpl, si
   if (officialFinal.hostname !== DOMAIN && !(officialFinal.hostname === 'www.persistent.com' && /href=["']https:\/\/careers\.persistent\.com(?:\/|["'])/i.test(official.text))) throw contractError('official employer handoff missing')
   const shell = officialFinal.hostname === DOMAIN ? official : document(await fetchTextImpl(`${CAREERS_URL}/explore-opportunities`, { signal }), CAREERS_URL)
   if (!/Careers at Persistent\s*\|\s*Persistent Systems/i.test(shell.text)) throw contractError('native shell employer identity missing')
-  const mainSrc = /<script\b[^>]*\bsrc=["']([^"']*\bmain\.[a-f0-9]+\.js)["'][^>]*>/i.exec(shell.text)?.[1]
-  if (!mainSrc) throw contractError('native main client missing')
+  const mainScripts = readNativeDocument(shell.text).nodes(node => node.tag === 'script' && !node.inert
+    && /(?:^|\/)main(?:\.[a-f0-9]+|-[A-Z0-9]{8})\.js$/.test(node.attrs.src || '')
+    && [undefined, 'module', 'text/javascript'].includes(node.attrs.type))
+  if (mainScripts.length !== 1) throw contractError('native main client missing or ambiguous')
+  const mainSrc = mainScripts[0].attrs.src
   const mainUrl = new URL(mainSrc, shell.finalUrl).href
   if (new URL(mainUrl).origin !== CAREERS_URL) throw contractError('untrusted native client origin')
   const client = document(await fetchTextImpl(mainUrl, { signal }), mainUrl)
@@ -252,19 +287,34 @@ export const verifyPersistentBinding = async ({ fetchTextImpl, fetchJsonImpl, si
     || !client.text.includes('v1:"jobs/search"') || !client.text.includes('getJobData:"jobs-service/v1/jobs/careersite"')
     || !client.text.includes('getReqFieldsForCareersSite:"requisition_service/getReqFieldsForCareersSite"')
     || !client.text.includes('jobData.jobConfigurationData["Posted On"]')) throw contractError('untrusted endpoint or unsupported native contract binding')
+  // The declared renderer displays the listing's canonical location and the
+  // configured own-detail attributes. The management field is absent from this
+  // client. Keep it as audit metadata, and require review if that contract changes.
+  if (!/\w+\.job\._source\.location\b/.test(client.text)
+    || !/"innerHTML",\w+\.jobData\.jobConfigurationData\[\w+\]/.test(client.text)
+    || !/Object\.keys\(this\.jobDetails\.jobConfigurationData\)/.test(client.text)
+    || client.text.includes('locationDisplayForManageJobs')) throw contractError('unsupported public location renderer contract')
   const config = await fetchJsonImpl(`${API_URL}/data-service/v2/company/${companyId}/careersite-configurations`, { signal, headers })
   const company = config?.reponseObject?.company
   if (config.responseStatus !== 'SUCCESS' || String(company?.id) !== companyId || company?.companyName !== 'Persistent Systems'
     || company.domainName !== DOMAIN || company.careerSiteUrl !== DOMAIN || new URL(company.website).hostname !== 'www.persistent.com') throw contractError('current company configuration employer identity mismatch')
   return { companyId, encodedCompanyId, domain, companyName: company.companyName, officialUrl: OFFICIAL_URL,
+    publicLocationRenderer: { listingField: '_source.location', configuredDetailFields: 'jobConfigurationData',
+      administrativeField: 'locationDisplayForManageJobs', administrativeFieldRendered: false },
     officialFinalUrl: official.finalUrl, mainUrl, additionalScopes: [...new Map([...additionalNativeScopes(official.text, official.finalUrl), ...additionalNativeScopes(shell.text, shell.finalUrl, client.text)].map(scope => [JSON.stringify(scope), scope])).values()], clientSha256: sha(client.text), configurationSha256: sha(JSON.stringify(config)), nativeShellSha256: sha(shell.text) }
 }
 
 const nativeSnapshot = row => ({ id: row.id, jobCode: row.jobCode, companyId: row.companyId, jobUrl: row.jobUrl,
   jobTitle: row.jobTitle, referenceNumber: row.referenceNumber, text1: row.text1, jobLocationRecord: row.jobLocationRecord,
+  country: row.country,
   status: row.status, displayStatus: row.displayStatus, location: row.location, locationDisplayForManageJobs: row.locationDisplayForManageJobs,
   modifiedDate: row.modifiedDate, startDate: row.startDate, endtDate: row.endtDate })
-const manifest = rows => rows.map(nativeSnapshot).sort((a, b) => String(a.id).localeCompare(String(b.id)))
+const publicSnapshot = row => {
+  const snapshot = nativeSnapshot(row)
+  delete snapshot.locationDisplayForManageJobs
+  return snapshot
+}
+const manifest = rows => rows.map(publicSnapshot).sort((a, b) => String(a.id).localeCompare(String(b.id)))
 const formData = payload => { const f = new FormData(); for (const [key, value] of Object.entries(payload)) f.append(key, value); return f }
 const readInventory = async ({ binding, fetchJsonImpl, signal, collectionExpired = () => false }) => {
   const rows = [], seen = new Set(), reasons = []
@@ -326,10 +376,9 @@ const matchesNativeGeography = (detail, record) => {
   if (!typed.known) return false
   const fields = detail?.jobConfigurationData || {}
   const canonical = norm(detail?.location)
-  if (!canonical || canonical !== norm(record.location)) return false
-  const nativeLocation = norm(detail.locationDisplayForManageJobs || detail.location)
-  const displayed = Object.hasOwn(fields, 'Location') ? plain(fields.Location) : nativeLocation
-  if (!displayed || displayed.toLowerCase() !== nativeLocation?.toLowerCase()) return false
+  if (canonical !== norm(record.location)) return false
+  const displayed = Object.hasOwn(fields, 'Location') ? plain(fields.Location) : null
+  if (Object.hasOwn(fields, 'Location') && !displayed) return false
   const label = value => norm(value)?.normalize('NFC').toLowerCase()
   const offices = record.jobLocationRecord
   if (!Array.isArray(offices) || !offices.length || offices.some(office => {
@@ -354,23 +403,32 @@ const matchesNativeGeography = (detail, record) => {
     const candidate = label(component)
     return candidate && offices.some(office => {
       const city = label(office.city)
+      // The publisher may supply a second city spelling inside this same
+      // role-bound office, then display that spelling without its suffix.
+      // Accept it only when its explicit state and country match the office.
+      const nativeParts = csv(office.location)
+      const nativeCityAlias = city && norm(office.state) && nativeParts.length === 3
+        && label(nativeParts[1]) === label(office.state)
+        && countryCode(nativeParts[2]) === countryCode(office.country) ? label(nativeParts[0]) : null
       return city && candidate === city || !city && candidate === label(office.state)
+        || nativeCityAlias && candidate === nativeCityAlias
         || [office.location, office.formattedLocation].some(location => candidate === label(location))
     })
   })
-  // Each supplied display is checked independently. A primary-city listing
-  // may select a subset of the complete, identical canonical office list.
-  // No unknown fragment, city alias or unbound country is discarded.
-  return [canonical, record.locationDisplayForManageJobs, detail.locationDisplayForManageJobs, displayed]
+  // Check every location actually bound by the current public renderer. Blank
+  // displays may use the explicit same-role, same-employer offices above; that
+  // typed source is retained as provenance, never described as displayed text.
+  // Management-only metadata is preserved in audit and does not supply a city.
+  return [canonical, displayed]
     .filter(value => value != null && value !== '').every(boundDisplay)
 }
 
-export const createPersistentScraper = ({ fetchJsonImpl = fetchJson, fetchTextImpl = fetchText, maxJobs = null, maxPages = null, requestIntervalMs = 1000, collectionBudgetMs = 900000 } = {}) => ({
+export const createPersistentScraper = ({ fetchJsonImpl = fetchJson, fetchTextImpl = fetchText, maxJobs = null, maxPages = null, requestIntervalMs = 1000, collectionBudgetMs = DEFAULT_COLLECTION_BUDGET_MS } = {}) => ({
   async run(options = {}) {
     const callerSignal = options.signal
     abort(callerSignal)
     const budgetMs = options.collectionBudgetMs ?? collectionBudgetMs
-    if (!Number.isSafeInteger(budgetMs) || budgetMs <= 0 || budgetMs > 900000) throw new TypeError('Invalid Persistent collection budget')
+    if (!Number.isSafeInteger(budgetMs) || budgetMs <= 0 || budgetMs > DEFAULT_COLLECTION_BUDGET_MS) throw new TypeError('Invalid Persistent collection budget')
     const startedAt = Date.now(), controller = new AbortController()
     const timeout = Object.assign(new Error('Persistent native collection budget exhausted'), {
       code: 'PERSISTENT_COLLECTION_TIMEOUT', softFailure: true, failureKind: 'coverage_gap', abortRetries: true,
@@ -406,7 +464,7 @@ export const createPersistentScraper = ({ fetchJsonImpl = fetchJson, fetchTextIm
       const reasons = [...initial.reasons], retained = []
       if (binding.additionalScopes.length) reasons.push('additional-employer-recruiting-scope-unaccounted')
       let publicFailure = initial.publicFailure
-      let detailsFetched = 0, detailBodiesFetched = 0, requisitionBodiesFetched = 0, completeDetails = 0, failedDetails = 0, detailsSkippedCountryUnresolved = 0
+      let detailsFetched = 0, detailBodiesFetched = 0, requisitionBodiesFetched = 0, completeDetails = 0, failedDetails = 0, detailsSkippedCountryUnresolved = 0, detailsSkippedForeign = 0
       const unknownCountries = initial.rows.filter(r => !classifyPersistentCountry(r).known).length
       const nonIndia = initial.rows.filter(r => !classifyPersistentCountry(r).india).length
       if (unknownCountries) reasons.push('native-country-authority-unknown-or-conflicting')
@@ -417,6 +475,9 @@ export const createPersistentScraper = ({ fetchJsonImpl = fetchJson, fetchTextIm
         // A detail cannot repair that contradiction; keep the scope unresolved
         // without sending a request whose response can never qualify this role.
         if (!country.known) { detailsSkippedCountryUnresolved++; continue }
+        // Explicitly foreign roles remain in both complete listing manifests.
+        // Their own criteria are not part of the configured India inventory.
+        if (!country.india) { detailsSkippedForeign++; continue }
         try {
           abort(signal)
           detailsFetched++
@@ -460,15 +521,17 @@ export const createPersistentScraper = ({ fetchJsonImpl = fetchJson, fetchTextIm
       const sorted = retained.filter(job => {
         const current = closingById.get(job.nativePostingId)
         if (!current) return !closingReadComplete
-        return JSON.stringify(nativeSnapshot(current)) === JSON.stringify(job.sourceNativeListing)
+        return JSON.stringify(publicSnapshot(current)) === JSON.stringify(publicSnapshot(job.sourceNativeListing))
       }).sort((a, b) => a.index - b.index)
       const jobCap = options.maxJobs ?? maxJobs, pageCap = options.maxPages ?? maxPages
       const selected = sorted.filter(j => !Number.isInteger(pageCap) || pageCap < 1 || j.index < pageCap * initial.pageSize).slice(0, Number.isInteger(jobCap) && jobCap >= 0 ? jobCap : undefined)
       if (selected.length < sorted.length) reasons.push('caller-result-cap-after-full-enumeration-and-details')
       const complete = reasons.length === 0
       const proof = { reportedTotal: initial.reportedTotal, indiaFacetCount: initial.indiaFacetCount, distinctIds: initial.rows.length,
-        collectionBudgetMs: budgetMs, collectionBudgetExhausted, collectionElapsedMs: Math.max(0, Date.now() - startedAt), detailsSkippedCountryUnresolved,
+        collectionBudgetMs: budgetMs, collectionBudgetExhausted, collectionElapsedMs: Math.max(0, Date.now() - startedAt), detailsSkippedCountryUnresolved, detailsSkippedForeign,
         indiaRecords: initial.rows.filter(r => classifyPersistentCountry(r).india).length, unknownCountries, nonIndia,
+        foreignRecords: initial.rows.filter(r => { const country = classifyPersistentCountry(r); return country.known && !country.india }).length,
+        indiaDetailsUnattempted: initial.rows.filter(r => { const country = classifyPersistentCountry(r); return country.known && country.india }).length - detailsFetched,
         pagesFetched: initial.pages + closing.pages, detailsFetched, detailBodiesFetched, requisitionBodiesFetched, detailsUnattempted: initial.rows.length - detailsFetched, completeDetails, failedDetails, publicFailureStatus: publicFailure || closing.publicFailure || null, initialEnumerationComplete: initial.enumerationComplete, closingEnumerationComplete: closing.enumerationComplete, closingStable: stable, droppedStaleClosingRows: retained.length - sorted.length,
         initialManifestSha256: startHash, closingManifestSha256: closingHash, reasons: [...new Set(reasons)], returned: selected.length }
       const now = new Date().toISOString()

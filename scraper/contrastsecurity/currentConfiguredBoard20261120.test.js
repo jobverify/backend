@@ -8,6 +8,9 @@ import {document} from '../../scraper-support/shared/rmkNativePairHtml.js'
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {assessSoftFailureAcquisition} from '../../scripts/softFailureAssessment20261113.mjs'
 const api=await import('./currentConfiguredBoard20261120.js').catch(e=>e.code==='ERR_MODULE_NOT_FOUND'?{}:Promise.reject(e)),fixture=JSON.parse(gunzipSync(await fs.readFile(new URL('./fixtures/current-native-20261120.json.gz',import.meta.url)))),HOME='https://www.contrastsecurity.com/contrast-careers',BOARD='https://jobs.ashbyhq.com/contrast-security',FEED='https://api.ashbyhq.com/posting-api/job-board/contrast-security',body=p=>Buffer.from(p.bodyBase64,'base64').toString(),originalFeed=JSON.parse(body(fixture.responses.find(p=>p.requestedUrl===FEED))),first=originalFeed.jobs[0],ID=first.id,other='https://other.invalid/apply',all=n=>[n,...n.children.filter(v=>typeof v!=='string').flatMap(all)]
+// The recorded acquisition is historical. Evaluate its freshness at its own
+// observation time while retaining the original response bytes and dates.
+test.beforeEach(t=>t.mock.timers.enable({apis:['Date'],now:Date.parse(fixture.observedAt)+1000}))
 const exact=(s,a,b)=>{assert.equal(s.split(a).length,2,'Unique genuine current mutation');assert.notEqual(a,b);return s.replace(a,()=>b)}
 function element(html,predicate,op,{first=false}={}){const d=document(html),nodes=all(d.root).filter(n=>predicate(n,d));assert(first?nodes.length>0:nodes.length===1,'Actual current original carrier required');const n=nodes[0],old=d.outer(n),next=op(old,n,d);assert.notEqual(old,next);return html.slice(0,n.start)+next+html.slice(n.end)}
 const attr=(s,n,value)=>s.slice(0,n.openEnd-n.start-1)+' '+value+'>'+s.slice(n.openEnd-n.start)

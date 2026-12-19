@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto'
+import fs from 'node:fs'
 import {createCurrentNativeReader} from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import {canonicalNativeRecord} from '../../scraper-support/native-sources/collectCurrentOriginalRecords20261106.js'
@@ -42,8 +43,11 @@ const documents={
  [LIST_URL]:['Current Job Openings at Dr Lal PathLabs','e4bdf499d0be5aa8fab875d30275db3ac7d796e29f4f97bc1e6aaa10f9cd2db8','ef84076a68d87835727e7638eba44af4df29c76130ddefdf519ec86b9d5d8b27'],
  role:['Diagnostic Centre and Pathology Lab for Blood Test | Dr Lal PathLabs','dcc51a8ef7dbe2c15e51659a6541e8eb098fb6c51a62c93ef92c6c3094492e39','27b6447ba1932691318a26bd7185080fd2d43dcb06271d7457eacab8a97467cf'],
 }
+const deployments=[{id:'20261113',buildId:'E9KQC0EiB74sBCg9QwRS8',assets,documents}]
+const currentDeploymentURL=new URL('./currentProfile20261207.json',import.meta.url)
+if(fs.existsSync(currentDeploymentURL))deployments.push(JSON.parse(fs.readFileSync(currentDeploymentURL,'utf8')))
 const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]*)*$/
-export function readDrLalDocument(html,url){
+function qualifyDrLalDocument(html,url,expectedDeployment=null){
  const isRole=url.startsWith(rolePrefix),slug=isRole?url.slice(rolePrefix.length):null,profile=documents[isRole?'role':url]
  need(profile&&(!isRole||slugPattern.test(slug)),'Unbound corporate/native role document')
  const owned=readOwnedCurrentDocument(html,{failure,title:profile[0],canonical:isRole?origin+'/':url,eventPrograms:[]})
@@ -54,14 +58,23 @@ export function readDrLalDocument(html,url){
  if(isRole){need(data.page==='/career/job-opening/[slug]'&&data.query?.slug===slug,'Native role route identity changed');data.query.slug='REVIEWED_NATIVE_SLUG'}
  const declaration=scripts.map(n=>({attrs:n.attrs,raw:n.attrs.id==='__NEXT_DATA__'?null:n.raw||'',inert:!!n.inert,
   owner:owned.head.children.includes(n)?'head':owned.body.children.includes(n)?'body':'nested'}))
- need(sha(canonicalNativeRecord(declaration))===profile[1]&&sha(canonicalNativeRecord(data))===profile[2],'Native document/program deployment requires review')
+ const declarationSHA256=sha(canonicalNativeRecord(declaration)),dataSHA256=sha(canonicalNativeRecord(data))
+ const matching=deployments.filter(deployment=>{const reviewed=deployment.documents[isRole?'role':url]
+  return reviewed&&reviewed[0]===profile[0]&&reviewed[1]===declarationSHA256&&reviewed[2]===dataSHA256})
+ need(matching.length===1,'Native document/program deployment requires review')
+ const deployment=matching[0]
+ need(expectedDeployment===null||deployment===expectedDeployment,'Mixed native document/program deployment changed during run')
  if(url===CV_URL||url===CAREERS_URL){
   const next=url===CV_URL?'/career':'/career/job-opening-list',visible=readVisibleNativeDocument(html,{strict:true})
   need(visible.nodes(n=>n.tag==='a'&&n.attrs.href===next&&clean(nativeText(n))).length>0,'Corporate recruitment handoff is missing or hidden')
  }
- return scripts.filter(n=>n.attrs.src).map(n=>{const asset=new URL(n.attrs.src,url);need(asset.origin===origin&&assets[asset.pathname]&&asset.href===origin+asset.pathname,'Unreviewed native program URL');return asset.href})
+ const programs=scripts.filter(n=>n.attrs.src).map(n=>{const asset=new URL(n.attrs.src,url);need(asset.origin===origin&&deployment.assets[asset.pathname]&&asset.href===origin+asset.pathname,'Unreviewed native program URL');return asset.href})
+ return {programs,deployment}
 }
-export function readDrLalAsset(url,body){need(assets[new URL(url).pathname]&&url===origin+new URL(url).pathname&&sha(body)===assets[new URL(url).pathname],'Immutable native program bytes require review')}
+export function readDrLalDocument(html,url){return qualifyDrLalDocument(html,url).programs}
+function checkDrLalAsset(url,body,admitted){const pathname=new URL(url).pathname,digest=sha(body)
+ need(url===origin+pathname&&admitted.some(deployment=>deployment.assets[pathname]===digest),'Immutable native program bytes require review')}
+export function readDrLalAsset(url,body){checkDrLalAsset(url,body,deployments)}
 function envelope(body){
  let value;try{value=JSON.parse(body)}catch{throw failure('Malformed public native jobs JSON')}
  need(value&&canonicalNativeRecord(Object.keys(value).sort())===canonicalNativeRecord(['Data','Error','Message','Meta','Status','StatusCode','TotalRecord'])&&value.Status===true&&value.StatusCode===200&&value.Meta===false&&
@@ -118,8 +131,8 @@ export async function runCurrentDrLal(options={}){
  if(!Number.isSafeInteger(maxJobs)||maxJobs<1||maxJobs>1000)throw RangeError('Invalid native output limit')
  const observedAt=(options.now??(()=>new Date().toISOString()))()
  if(typeof observedAt!=='string'||!Number.isFinite(Date.parse(observedAt)))throw TypeError('Invalid native observation clock')
- const learned=new Set(Object.keys(assets).map(path=>origin+path)),checkedAssets=new Set(),holds=[]
- let token=null
+ const learned=new Set(deployments.flatMap(deployment=>Object.keys(deployment.assets).map(path=>origin+path))),checkedAssets=new Set(),holds=[]
+ let token=null,deployment=null
  const reader=createCurrentNativeReader({...options,fetchImpl:async(url,init)=>{
   const headers=new Headers(init.headers);headers.set('User-Agent','Mozilla/5.0 (compatible; Jobverify/1.0)')
   headers.set('Accept',url.startsWith(api)?'application/json':url.endsWith('.js')?'application/javascript':'text/html')
@@ -135,8 +148,9 @@ export async function runCurrentDrLal(options={}){
  }},{source:'drlalpathlabs',admitted:[[CV_URL,'html'],[CAREERS_URL,'html'],[LIST_URL,'html'],[tokenURL,'json'],[postsURL,'json']],
   requests:[[tokenURL,{method:'POST',body:'{}'}]],learnedURL:url=>learned.has(url)})
  const document=async url=>{
-  const programs=readDrLalDocument((await reader.read(url)).body,url)
-  for(const program of programs)if(!checkedAssets.has(program)){reader.allow(program,'javascript');readDrLalAsset(program,(await reader.read(program)).body);checkedAssets.add(program)}
+  const qualified=qualifyDrLalDocument((await reader.read(url)).body,url,deployment)
+  deployment=qualified.deployment
+  for(const program of qualified.programs)if(!checkedAssets.has(program)){reader.allow(program,'javascript');checkDrLalAsset(program,(await reader.read(program)).body,[deployment]);checkedAssets.add(program)}
  }
  try{
   await document(CV_URL);await document(CAREERS_URL);await document(LIST_URL)
@@ -167,7 +181,7 @@ export async function runCurrentDrLal(options={}){
    if(latest?.Status===1&&closingSlugs.get(row.Slug)===1&&canonicalNativeRecord(latest)===canonicalNativeRecord(row))return true
    holds.push({nativeId:String(row.Id),reason:'native-record-missing-inactive-ambiguous-or-changed-at-closing'});return false})
   const jobs=stable.slice(0,maxJobs).map(({fact})=>({...fact,sourceClosingReconciled:true,scrapedAt:observedAt,sourceScopeComplete:false}))
-  const audit={source:'drlalpathlabs',recordKind:'mixed',observedRecordCount:opening.length,observedVacancyCount:opening.filter(row=>row.Status===1).length,
+  const audit={source:'drlalpathlabs',recordKind:'mixed',reviewedDeploymentId:deployment.id,observedNativeBuildId:deployment.buildId,observedRecordCount:opening.length,observedVacancyCount:opening.filter(row=>row.Status===1).length,
    sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,unknownCountryCount:opening.filter(row=>!/^(?:PAN INDIA|India)$/.test(row.Location)).length,
    ambiguousIndiaIdentityCount:opening.filter(row=>/^(?:PAN INDIA|India)$/.test(row.Location)&&slugCounts.get(row.Slug)>1).length,
    observedIndiaCount:opening.filter(row=>/^(?:PAN INDIA|India)$/.test(row.Location)).length,returnedCount:jobs.length,outputLimited:stable.length>maxJobs,

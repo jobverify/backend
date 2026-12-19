@@ -1,0 +1,59 @@
+{
+  "reviewedAt": "2026-12-06",
+  "tenant": "MAVERICCLD",
+  "group": "defaultOU",
+  "programmes": [
+    {
+      "url": "https://iris.myadrenalin.com/CANDMICROSITE/assets/js/AdrV.js",
+      "sha256": "97195e047f5e0d69642ea20376243f0319a76f20aa37b43a345338c2e4e20f9c"
+    },
+    {
+      "url": "https://iris.myadrenalin.com/CANDMICROSITE/assets/js/AdrX.js",
+      "sha256": "8239d53094c4d86a407f1c9f33fbdbb6cfd2f8ce031038df3e6cb8aedac960e5"
+    },
+    {
+      "url": "https://iris.myadrenalin.com/CANDMICROSITE/main-TOAFWZDQ.js",
+      "sha256": "e85fffd1436ed16057cc3a307c783cecaaf957eba39aae423a210a57b5f60e06"
+    }
+  ],
+  "review": {
+    "publicRoute": "Bye at path empty",
+    "inventory": "VacancyDetails(OP) unfiltered; all filters are client-side; selectCard retains the entire row",
+    "detailFields": [
+      "FUNCTION_DESC",
+      "FUNCTION_RESPONSIBILITY",
+      "EXPERIENCE",
+      "POSTED_ON",
+      "APPLY_END_DATE"
+    ],
+    "publishedHeading": "FUNCTION_NAME via AeSLabel; missing dictionary key falls back to the literal heading",
+    "position": "POSITION_ID -> current public PositionList.PositionId -> PositionShortTitle; heading retained separately",
+    "jobLink": "JobID query -> public WithoutToken request JOBID; independent public AES wrapper; native response confirms JOB_REQUEST_CODE",
+    "application": "Login popup is not opened or submitted; no candidate endpoint is used",
+    "encoder": "Public AesEnDe; PBKDF2 SHA1, 100 iterations, AES-128-CBC with PKCS7 padding; no private token"
+  },
+  "geography": {
+    "Chennai": {
+      "country": "India",
+      "authority": "https://chennai.nic.in/tehsil/"
+    },
+    "Bengaluru": {
+      "country": "India",
+      "authority": "https://bengaluruurban.nic.in/en/"
+    },
+    "Pune": {
+      "country": "India",
+      "authority": "https://pune.gov.in/en/"
+    },
+    "Riyadh": {
+      "country": "Saudi Arabia",
+      "authority": "https://www.rcrc.gov.sa/en/faqs/"
+    },
+    "Irving": {
+      "country": "United States",
+      "authority": "https://irvingtx.gov/"
+    }
+  },
+  "geographyPolicy": "Labelled geographic inference from each job CITY and matching LOCATION_NAME/LocationList, never employer headquarters or requisition prefix.",
+  "scope": "Only the public MAVERICCLD/defaultOU open-vacancy inventory, not a whole-company total or application eligibility."
+}

@@ -8,7 +8,7 @@ import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 test('Licious exports the current corporate and MyNextHire endpoints', () => {
   assert.equal(licious.SOURCE, 'licious')
   assert.equal(licious.COMPANY, 'Licious')
-  assert.equal(licious.VERIFIED_ON, '2026-10-26')
+  assert.equal(licious.VERIFIED_ON, null)
   assert.equal(licious.CAREERS_URL, 'https://www.licious.in/careers')
   assert.equal(licious.CURRENT_JOBS_URL, 'https://www.licious.in/careers/jobs')
   assert.equal(licious.PUBLIC_PORTAL_URL, 'https://licious.mynexthire.com/employer/jobs/careers')

@@ -1,0 +1,41 @@
+{
+  "observedAt": "2026-12-18T21:29:15.009Z",
+  "scope": "Additional whole corporate programs declared by the coherent Ameyo product/Exotel careers deployment; native tenant and SDK authority unchanged.",
+  "knownClientPrograms": [
+    {
+      "sha256": "3899c904f5ccb7a72e3276d38775b0ba04ebb7f369ef8e22a06ecad673145a26",
+      "bytes": 9643,
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0vi8ipico71-6.js"
+    },
+    {
+      "sha256": "d816d6d05e833fa6be93d5540167ae47ddbf57fccc172f64b3aaff7a7ba0fb01",
+      "bytes": 3377,
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0n8nlyxi-drgs.js"
+    },
+    {
+      "sha256": "b69cf273dd05843ce1169fe262ba1f37789bb7727f895c99fd023bb2c564cc9b",
+      "bytes": 137502,
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0.ho4i9.xfefh.js"
+    },
+    {
+      "sha256": "6c84802ff593b5633c2b765d8e8b3c30bf70f62b91be3be046d8f00f1d74a960",
+      "bytes": 11074,
+      "urlAtReview": "https://exotel.com/_next/static/chunks/turbopack-10_24g.r4q5.6.js"
+    },
+    {
+      "sha256": "67aae20ef6faabc523c7094cd9c0dd8b13a4ca0d1ddb227d0cc49fa13f108e3e",
+      "bytes": 28077,
+      "urlAtReview": "https://exotel.com/_next/static/chunks/0ok2a-opfgic~.js"
+    }
+  ],
+  "runtimeProgramSkeletonSHA256": "cb173eb5375e3971e722251ce00cceaa0b1b67f7776e7f831fb3ef83b57bf404",
+  "review": {
+    "moduleRenames": [
+      "98906 to36309: exactly two literal references in otherwise identical AST",
+      "55021 to30725: identical scoped factory and exact dependent NextLink reference"
+    ],
+    "splitBundle": "All15 old17ml3lbl8ttms factories remain equal under lexical binding renames across the two new chunks.",
+    "marketLink": "Reviewed module11274 adds market-home/alternate-locale parsing; configured /ameyo-contact-center-by-exotel/ and /about-us/careers/ remain DEFAULT_MARKET in with unchanged declared recruitment destination.",
+    "runtime": "Only the existing single data-deployment-id literal is normalized. The changed core-chunk reference stays part of the exact whole-program skeleton."
+  }
+}

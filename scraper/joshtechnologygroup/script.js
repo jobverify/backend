@@ -5,6 +5,7 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { readJoshNativeRoleFields } from './nativeRoleFields.js'
+import {runCurrentJosh,beginCurrentDeadline} from './currentNative20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -300,7 +301,7 @@ const defaultFetchText = (url, options = {}) => fetchTextWithRetry(url, {
   signal: options.signal,
 })
 
-export const createJoshTechnologyGroupScraper = ({ maxJobs = null } = {}) => ({
+const createLegacyJoshTechnologyGroupScraper = ({ maxJobs = null } = {}) => ({
   async run({ fetchText = defaultFetchText, now = () => new Date().toISOString(), signal } = {}) {
     const read = async url => { signal?.throwIfAborted(); const html = await fetchText(url, { signal }); signal?.throwIfAborted(); return html }
     const homepageHtml = await read(HOMEPAGE_URL)
@@ -337,6 +338,22 @@ export const createJoshTechnologyGroupScraper = ({ maxJobs = null } = {}) => ({
   },
 })
 
+export const createJoshTechnologyGroupScraper = (config={}) => ({
+  async run(options={}) {
+    const entry=beginCurrentDeadline();let caller,fetchText,fetchImpl
+    try { caller=options.signal;caller?.throwIfAborted();fetchText=options.fetchText;caller?.throwIfAborted();fetchImpl=options.fetchImpl;caller?.throwIfAborted() }
+    catch(error) { caller?.throwIfAborted();throw error }
+    const resolved=new Proxy(options,{get(target,key){if(key==='signal')return caller;if(key==='fetchText')return fetchText;if(key==='fetchImpl')return fetchImpl;return Reflect.get(target,key,target)}})
+    if(typeof fetchText==='function') {
+      try {
+        if(fetchImpl!==undefined&&fetchImpl!==null||['fetchPage','probeUrl','fetchBrowserText','fetchProtocolTolerantText','fetchJson','fetchBrowserJson'].some(key=>{const value=resolved[key];caller?.throwIfAborted();return value!==undefined&&value!==null}))throw new TypeError('Josh mixed metadata and legacy body-only transports are unsupported')
+      } catch(error) { caller?.throwIfAborted();throw error }
+      return createLegacyJoshTechnologyGroupScraper(config).run(resolved)
+    }
+    if(fetchText!==undefined&&fetchText!==null)throw new TypeError('Josh explicit legacy fetchText must be a function')
+    return runCurrentJosh(resolved,entry,config)
+  },
+})
 export const run = async (options = {}) => createJoshTechnologyGroupScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

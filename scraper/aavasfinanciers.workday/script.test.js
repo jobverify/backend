@@ -10,7 +10,18 @@ const root = 'https://www.aavas.in'
 const career = root + '/career'
 const listing = root + '/join-our-team'
 const technical = root + '/job-description/NzU1/MTUw'
-const fixture = () => JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-native-20261024.json.gz', import.meta.url))))
+// Fresh public responses replace the unavailable historical fixture. They are
+// dated December 6 and are never represented as October observations.
+const fixture = () => {
+  const capture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/current-native-20261206.json.gz',import.meta.url))))
+  assert.equal(capture.synthetic,false)
+  const page=p=>({status:p.status,finalUrl:p.url,html:Buffer.from(p.bodyBase64,'base64').toString()})
+  const lists=capture.packets.filter(p=>p.url===listing)
+  assert.equal(lists.length,2)
+  return {capturedAt:capture.capturedAt,career:page(capture.packets.find(p=>p.url===career)),
+    first:page(lists[0]),last:page(lists[1]),client:page(capture.packets.find(p=>p.url.includes('/multiselect-dropdown.min.js'))),
+    roles:Object.fromEntries(capture.packets.filter(p=>p.url.includes('/job-description/')).map(p=>[p.url,page(p)]))}
+}
 const options = f => {
   let listingReads = 0
   return { now: () => f.capturedAt, fetchPage: async url => {
@@ -73,7 +84,10 @@ for (const [name, change] of [
   ['wrong first-party final URL', f => { f.first.finalUrl = 'https://unrelated.example/jobs' }],
   ['unsupported workplace state', f => { f.first.html = f.first.html.replace('value="Maharashtra"', 'value="Ontario"') }],
   ['workplace state removed despite a matching headquarters label', f => { f.first.html = f.first.html.replace(/<input\b[^>]*name="group_id"[^>]*value="Maharashtra"[^>]*>/, '') + '<div>Corporate headquarters: Maharashtra, India</div>' }],
-  ['changed native selector route contract', f => { f.client.html = f.client.html.replace('`/job-description/${l}/${i}`', '`/unreviewed/${l}/${i}`') }],
+  ['changed native selector route contract', f => {
+    const changed=f.client.html.replace('`/job-description/${l}/${n}`','`/unreviewed/${l}/${n}`')
+    assert.notEqual(changed,f.client.html);f.client.html=changed
+  }],
   ['repeated current native profile ID', f => { assert.ok(f.first.html.includes('NzYw')); f.first.html = f.first.html.replace('NzYw', 'NzYx') }],
   ['different native profile canonical ID', f => { f.roles[technical].html = f.roles[technical].html.replace('href="' + technical + '"', 'href="' + technical.replace('/NzU1/', '/NzU0/') + '"') }],
   ['different native role title', f => { f.roles[technical].html = f.roles[technical].html.replace('Technical Executive', 'Different Native Role') }],

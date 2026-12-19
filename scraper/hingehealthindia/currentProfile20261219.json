@@ -1,0 +1,701 @@
+{
+  "reviewedAt": "2026-12-19",
+  "cultureUrl": "https://www.hingehealth.com/about/culture-and-engagement/",
+  "careersUrl": "https://www.hingehealth.com/about/careers/",
+  "boardUrl": "https://jobs.ashbyhq.com/hinge-health",
+  "apiUrl": "https://api.ashbyhq.com/posting-api/job-board/hinge-health",
+  "corporateBodies": {
+    "https://www.hingehealth.com/about/culture-and-engagement/": "a8e6718a077db7c24e7c0d095d85dafe81b9c8a0c88bff4862458b43968d1ff6",
+    "https://www.hingehealth.com/about/careers/": "bbd7c0812c46ca6d290398613b64bc7c0b5f2d86b07497b63f2a055a9a2a562a"
+  },
+  "assets": [
+    {
+      "url": "https://cdn.ashbyprd.com/frontend_non_user/ebb2c8b035748a476bc5dd1ec5b1c8e5c9ba948c/.vite/manifest.json",
+      "sha256": "cb856e4dc6313c41e4578870c19c06207805a75ef8438745b9dc568a9d32e0c9",
+      "bytes": 1562,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js",
+      "sha256": "2595496fe48df6fcf9b1bc57c29a744c121eb4dd11566466bc13d2e52e6bbcc8",
+      "bytes": 1239,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/webpack-runtime-05b23d1ca0cf0e529f7e.js",
+      "sha256": "189f450424e12cd56478f8d9598cd9dfdbed52fc76ac945a353d2065d603a46c",
+      "bytes": 17132,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/framework-b6b482be455313ea1c23.js",
+      "sha256": "6386c339c49c4b94f6f74b84cdf8359e23422453767cf3d21b2cff209e6ffb70",
+      "bytes": 140913,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/ce3a710f-394018af6234c6051949.js",
+      "sha256": "0cb8e770b1f5972c1f856d51826a8acf7d663760d0366ce783550834f715120c",
+      "bytes": 331477,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/app-79da21f7acdcdc3c408d.js",
+      "sha256": "418a27cc260c9617c2e8e83ea802145fd1436fb8d93bf1492999bca474d9f9c2",
+      "bytes": 1136306,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/2ayxlwo3vq10a.css",
+      "sha256": "8389b842647ab35962838df0dea3b5aa5e6591c5eaf4e204a7f1a723c0eb8d17",
+      "bytes": 1672,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/3xdjuuk5dgofk.css",
+      "sha256": "98fe09dc0a50467430235369eee21063ac95647606576f9d95147042ac052640",
+      "bytes": 140351,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/16mutfrj7quyr.css",
+      "sha256": "34280227498df119acb6e002b0f9210519eecd0f95e44f283b0ade9743e318d1",
+      "bytes": 9177,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/1moo8cxwj847d.css",
+      "sha256": "82ad216e346377f93f38261f4f7788101c669d8284ae7d9e772eee840256e293",
+      "bytes": 4053,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/1-oe___kiz6sk.js",
+      "sha256": "3ee85c3bdaedaeb6aa9313a917ac6e7f122898965ad8c23db9f7d633e367c1e2",
+      "bytes": 9389,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/131xm2jj463ug.js",
+      "sha256": "fdc2c3105e4d56003d2052061174ecb3024ce8bef075fa4b9a940236bfa53e78",
+      "bytes": 31942,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/1wueneg439s26.js",
+      "sha256": "4b04569f7f73fda08a77ec8ebd1e8af401285b68f7994889cf3fd51595b520e3",
+      "bytes": 233497,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/2ij4d6suga7ej.js",
+      "sha256": "ab0b6910fe956e8f74fa049e480cb81ded13b0f4d2105339e89c20eeb0dfc692",
+      "bytes": 160439,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+      "sha256": "439be7f075d69bbf510ceca09cbc0856956be6f1268f40948a2566148e13de07",
+      "bytes": 9974,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/1jrt_986lowau.js",
+      "sha256": "52de949c4ac1bd5bdce09f805664bab49f04bd272b1fbf7c84f634b67bc456d1",
+      "bytes": 22078,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/045l72mpcs2b4.js",
+      "sha256": "a81f0dcd67954aad9b0e8e0e8f36d35fbb146b399fa366e3d18d6ee3672c9e44",
+      "bytes": 1028,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/3_e8bi6ym-yu6.js",
+      "sha256": "6a2be85e80372a7766a10363e0f5de68ec7bfcfcd6f02201164bf542ce5a6e49",
+      "bytes": 39773,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/2y63ovbzav1rj.js",
+      "sha256": "129185bc183a22b737858b309d5905b4f9fcc4d2ee35f4c717460577c93ec162",
+      "bytes": 39476,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/1vvlze5x_1wxg.js",
+      "sha256": "f0f13d93194a673b93a2a4e00bec5564f2ba3e059f78ac721fbb4d15d92c5e36",
+      "bytes": 41126,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/12q1tqy508e3q.js",
+      "sha256": "6ac39e1cd86955540da31cd3f07f455aaf9c14c7ad90b431a794912c5bbaeaac",
+      "bytes": 476144,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/0owgo0ok4tw_4.js",
+      "sha256": "50786f1cdf5b6fc5cb0e451b12b3cb4a4fd9329453df0ae85ad861a0ef108af4",
+      "bytes": 62195,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/25n70g28ettft.js",
+      "sha256": "446c38e365db4c30a4eb37a478b1cd9ade9f03ba2bb4996068d2150be8d68181",
+      "bytes": 43228,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/31hhjeoot0erc.js",
+      "sha256": "fe9a1daa60d17c45e72df6eeac5cb685a5e08da3e086836168ac629e2cdf67ba",
+      "bytes": 140321,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/027jlngj798os.js",
+      "sha256": "e58b8bfac9c9933000c0186d55ded34062893c52612f63e06187cbcca81d4d8d",
+      "bytes": 29232,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/03zzifnx-kanl.js",
+      "sha256": "eecc6c996ea62c6942a6a8e7049d4cac5b63e4fabffdbf9559919c1bf0224731",
+      "bytes": 78097,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/2lvek-fdmnjm1.js",
+      "sha256": "586f71f4045af5124c6e592df1087949f03d6632b1a1e43ad14650e0b7d097ea",
+      "bytes": 48804,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/0_errjgzfh2dh.js",
+      "sha256": "48b4ef6d53043e19b5549aed06acd9f1ca9ca04d5c7e93b1431e5b1c05af9fb8",
+      "bytes": 1573,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/2rajxxs33ty6t.js",
+      "sha256": "1bc06d3f197bbfa5d342dbceb77acfadd0cd9f0bf4d84d1a6b4496010574c161",
+      "bytes": 788,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/439flev57sytn.js",
+      "sha256": "1778a4d51763c17f248ccc7d396523d460ff2fbea7405ad908adf082bc769045",
+      "bytes": 17548,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/24m-i9x7f-969.js",
+      "sha256": "3b787e529b5868ad82653d3bb6155a7272bddcfb5ff27b6a34aafbe487ffab30",
+      "bytes": 43545,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/30-orfgn9mvy_.js",
+      "sha256": "3febec6a6ff322b88fb3c5e20360ff4b8d117e53d31e3591b80e6ce5b200640b",
+      "bytes": 42743,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/2b16jr4sn1-w8.js",
+      "sha256": "6eb1bb7ebe3e11f82786026184c59629d2e98e9980bf1bfc3dc02ee3976c1d70",
+      "bytes": 720387,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/1a3oikzmw5qys.js",
+      "sha256": "2400e1ee53037e4f1f01852086f227fcced3af0b1278c4ac47d578a6eaa7cc67",
+      "bytes": 76523,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/22-2o5lvacd4u.js",
+      "sha256": "7185e0d7bf2fb4cc57f9fb74f9ae2bcdfe33fe7b28fb36787f0e4b6666e5a0b5",
+      "bytes": 187513,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/scripts/gtm-bootstrap.js",
+      "sha256": "f7b39d984119fab24ad0695c2a96f404713bb87c65e63b55010841be1f233450",
+      "bytes": 1624,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/scripts/onetrust-bootstrap.js",
+      "sha256": "9bec06bddefc14835a02181720f0ffe257a6347cda774daecdccddbb8b821cf9",
+      "bytes": 979,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://cdn.cookielaw.org/scripttemplates/otSDKStub.js",
+      "sha256": "85790f64a34a11b341bcda3da51a8093d470f07ccfa16b01a230ff854fbac175",
+      "bytes": 26819,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/08mojsb0ty8g4.js",
+      "sha256": "176504829f758258814c51108229256973dbe3b462156b6e3f508d1e598af3ab",
+      "bytes": 11781,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://www.hingehealth.com/_next/static/chunks/0cz1d0mv5g_q7.js",
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+      "bytes": 112594,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://cdn.ashbyprd.com/frontend_non_user/ebb2c8b035748a476bc5dd1ec5b1c8e5c9ba948c/assets/index-D0KYo19Y.js",
+      "sha256": "3c9633efa8543fb7aedaceb74c7f09fd24808ba218409ce07e0063551c191681",
+      "bytes": 4458382,
+      "maxBytes": 8388608
+    },
+    {
+      "url": "https://cdn.ashbyprd.com/frontend_non_user/ebb2c8b035748a476bc5dd1ec5b1c8e5c9ba948c/assets/index-BunLCRQ0.css",
+      "sha256": "fee4934bacecddb2ed03a09d97e1f621255aa0ee273049f8204b9b57dd6b0bd1",
+      "bytes": 213955,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://cdn.ashbyprd.com/frontend_non_user/ebb2c8b035748a476bc5dd1ec5b1c8e5c9ba948c/assets/datadogRecorder-Di_4d208.js",
+      "sha256": "356c60ace96172010157d5b554df1df47095a27ce0de6a760bdf854129474be0",
+      "bytes": 34172,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://cdn.ashbyprd.com/frontend_non_user/ebb2c8b035748a476bc5dd1ec5b1c8e5c9ba948c/assets/datadogProfiler-BRsdrSAM.js",
+      "sha256": "246238d666ac2bce601181b88010f92902ba2907b0ec554d15c751bb6c4d3755",
+      "bytes": 9586,
+      "maxBytes": 4194304
+    },
+    {
+      "url": "https://cdn.ashbyprd.com/frontend_non_user/ebb2c8b035748a476bc5dd1ec5b1c8e5c9ba948c/assets/people-DXCB0Mk2.svg",
+      "sha256": "b9ce689c2c67c885d0b7a4bead2f2daa849227bcbb6373d660336a48282f20d1",
+      "bytes": 855600,
+      "maxBytes": 4194304
+    }
+  ],
+  "boardContextSHA256": "73522ad3cc043f962e6bbf0ac15f82d5c233fffdae775e8d065c7491142416d3",
+  "loaderSHA256": "9907b1809f3c2beae5e534a077f3c3ed1b4f1f4e9374c1c44712870d0fa5102a",
+  "envelope": {
+    "ddRumApplicationId": "80e0bf43-e772-45ac-858b-1e6dc0f1f415",
+    "ddRumClientToken": "pub1a87c7036063ee7d4b7914b397e6324e",
+    "environment": "production",
+    "maintenanceMode": false,
+    "schedulingMaintenanceMode": false,
+    "organization": {
+      "organizationId": "a94fecc4-7915-49b5-9304-ade2e1c15ba9",
+      "name": "Hinge Health",
+      "publicWebsite": "https://www.hingehealth.com/",
+      "customJobsPageUrl": null,
+      "hostedJobsPageSlug": "hinge-health",
+      "allowJobPostIndexing": true,
+      "isDemoOrg": false,
+      "theme": {
+        "colors": {
+          "version": "1",
+          "colorPrimary600": "#007B34",
+          "colorPrimary900": "#373938"
+        },
+        "showJobFilters": true,
+        "showLocationAddress": false,
+        "showTeams": true,
+        "showAutofillApplicationsBox": true,
+        "logoWordmarkImageUrl": "https://app.ashbyhq.com/api/images/org-theme-wordmark/a94fecc4-7915-49b5-9304-ade2e1c15ba9/a368e2fa-310c-4419-91db-cd34e2542720/1a0750bf-b5c0-4b3e-92ad-da7599bdfd4e.png",
+        "logoSquareImageUrl": "https://app.ashbyhq.com/api/images/org-theme-logo/a94fecc4-7915-49b5-9304-ade2e1c15ba9/a368e2fa-310c-4419-91db-cd34e2542720/b7cb1fbd-4827-4980-96e7-e5c5bf803fa9.png",
+        "applicationSubmittedSuccessMessage": null,
+        "jobBoardTopDescriptionHtml": "<h2>Why Join Us?</h2><p style=\"min-height:1.5em\">At Hinge Health, you’ll do the best work of your career in an environment that values autonomy, mastery, and purpose. Here’s what sets us apart:</p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Impact at Scale:</strong> Your work directly improves the quality of life for millions of people. We are solving the #1 cost driver in healthcare with a solution that is clinically validated and deeply human.</p></li><li><p style=\"min-height:1.5em\"><strong>Culture of Excellence:</strong> We believe in <strong>Leading at All Levels</strong>. Whether you are an engineer, a clinician, or a salesperson, you are empowered to own your outcomes, experiment with new ideas, and drive the business forward.</p></li><li><p style=\"min-height:1.5em\"><strong>Always Learning:</strong> Our <strong>\"Learn-it-all\"</strong> value means we stay curious. We embrace challenges as opportunities to grow, innovate, and refine our craft.</p></li></ul>",
+        "jobBoardBottomDescriptionHtml": "<p style=\"min-height:1.5em\">Beware of Phishing Attempts: We've noticed an increase in phishing where fraudsters impersonate employees and send fake job offers to steal sensitive information. We'll never ask for financial details during the hiring process and only use \"@<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\">hingehealth.com</a>\" emails. If you receive a suspicious offer, stop communication and report it to the US FBI Internet Crime Complaint Center. To verify an email from our recruiting team, forward it to <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"#\">security@hingehealth.com</a>.</p>",
+        "jobPostingBackUrl": null,
+        "__typename": "Theme"
+      },
+      "appConfirmationTrackingPixelHtml": null,
+      "recruitingPrivacyPolicyUrl": null,
+      "activeFeatureFlags": [
+        "AiInterviewer",
+        "AiInterviewerMicCheck",
+        "AiInterviewerUpdatedTimeEstimates",
+        "AiNotetakerCandidateConsentPolicies",
+        "ApprovalNotesFromEmail",
+        "BookingLinkRescheduleLimits",
+        "CanonicalizeSchools",
+        "CoreMultipleBrands",
+        "DemoOrgBanners",
+        "EducationHistoryFormField",
+        "ExplicitAutomatedProcessingOptOutConfirmation",
+        "JobBoardCookieConsentControls",
+        "JobBoardEtagValidation",
+        "JobPostingApplicationDeadlines",
+        "JobPostingListV2",
+        "JobPostingWorkplaceTypeOverrideSecondaryLocationsToo",
+        "LinkedInIntegrationRequireCompanyId",
+        "LinkedInTOSUpdate",
+        "LocationExternalName",
+        "MigrateGoogleRecaptchaAutomatedLegal",
+        "RejectBase64EncodedResumesFrontEnd",
+        "RejectBase64EncodedResumesThrowErrorFrontEnd",
+        "RejectInvalidFileTypeOnUpload",
+        "RejectUrlsInCandidateName",
+        "SchedulingDirectBookingLogDirectBookingEventsJson",
+        "SchedulingRescheduleAndCancellationReasonsNonUser",
+        "SchedulingUseLocaleInTimeFormatting",
+        "ShowCountsOnJobBoardFilterOptions",
+        "SocialSharingHtmlMetaSettings",
+        "UseGoogleRecaptchaUniversalKey",
+        "ValidateFileTypeOnUpload"
+      ],
+      "timezone": "America/Los_Angeles",
+      "candidateScheduleCancellationReasonRequirementStatus": "Optional",
+      "showCookieBanner": false,
+      "__typename": "Organization"
+    },
+    "posting": null,
+    "jobBoard": null,
+    "routerPrefix": "/",
+    "recaptchaUniversalPublicSiteKey": "6LezdY0tAAAAAEnollNLCAI0z1VDGwM7AzGrU4XZ"
+  },
+  "boardRowKeys": [
+    "__typename",
+    "compensationTierSummary",
+    "employmentType",
+    "id",
+    "locationId",
+    "locationName",
+    "secondaryLocations",
+    "teamId",
+    "title",
+    "workplaceType"
+  ],
+  "apiKeys": [
+    "apiVersion",
+    "jobs"
+  ],
+  "roleKeys": [
+    "address",
+    "applyUrl",
+    "department",
+    "descriptionHtml",
+    "descriptionPlain",
+    "employmentType",
+    "id",
+    "isListed",
+    "isRemote",
+    "jobUrl",
+    "location",
+    "publishedAt",
+    "secondaryLocations",
+    "team",
+    "title",
+    "workplaceType"
+  ],
+  "criteria": {
+    "8bfabfb5-5e65-4781-9991-accef77b4295": {
+      "apiSHA256": "022a4dade69dc7130b8048ae78cbd87fa300a597a23c901fb5c0272a9daebb11",
+      "postingSHA256": "f4d0d0892c0f7890f7b845f1530eb850c3b653ca2d53f6c867d5946f652b2291",
+      "descriptionSHA256": "bc1b2230ef69d20cd9c60621bd729f3850ae3930d1878eb4fa900ba101f42c4a",
+      "contextSHA256": "61f0fa87aeaa83c0c88f3f03f9a7600ecd75c2a5dc082d7c1dc99d541f8f6f34",
+      "posting": {
+        "id": "8bfabfb5-5e65-4781-9991-accef77b4295",
+        "title": "Staff Software Engineer- Backend",
+        "departmentName": "RnD",
+        "departmentExternalName": "RnD",
+        "locationName": "Bengaluru-HQ",
+        "locationAddress": null,
+        "workplaceType": "Hybrid",
+        "employmentType": "FullTime",
+        "descriptionHtml": "<h2><strong>The Opportunity</strong></h2><p style=\"min-height:1.5em\">The Content Platform team builds the shared systems that help Hinge Health create, manage, enrich, localize, publish, search, and deliver content across treatment experiences. The platform supports assets such as video, audio, images, captions, and text used by applications including Phoenix, Carehub, and onboarding experiences.</p><p style=\"min-height:1.5em\">The team is extending the platform to make media and content workflows more scalable, observable, and self-service. This includes automated enrichment, localization, quality validation, asset lifecycle management, and AI-assisted content generation for exercise therapy and other treatment experiences.</p><p style=\"min-height:1.5em\">We are looking for a <strong>Staff Software Engineer</strong> to provide technical leadership for the next generation of media and AI content pipelines. You will work across service boundaries to turn complex content operations into reliable, reusable platform capabilities.</p><p style=\"min-height:1.5em\">You will design and ship systems that coordinate media processing, AI-generated audio and video assets, captions, localization, publishing, and quality control. You will help shape the platform architecture, make difficult trade-offs explicit, and build mechanisms that allow partner teams and content creators to move faster with less operational risk.</p><p style=\"min-height:1.5em\">This is a hands-on Staff Engineer role. You will write production code, lead architecture and design reviews, participate in operational response, and coach engineers toward stronger technical ownership.</p><p style=\"min-height:1.5em\"></p><h2><strong>What You'll Accomplish</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Deliver large projects that introduce new product capabilities, often acting as a maintainer for key code repositories.</p></li><li><p style=\"min-height:1.5em\">Break down complex problems into manageable tasks, ensuring steady and predictable delivery while identifying and resolving root causes of incidents.</p></li><li><p style=\"min-height:1.5em\">Collaborate with your team to roadmap and execute ambitious technical strategies, balancing short-term and long-term trade-offs.</p></li><li><p style=\"min-height:1.5em\">Mentor and support junior engineers, providing thoughtful code reviews and real-time pairing.</p></li><li><p style=\"min-height:1.5em\">Integrate and leverage AI technologies to automate processes and enhance product features, contributing to Hinge Health’s AI-driven care platform.</p></li><li><p style=\"min-height:1.5em\">Proactively improve the maintainability, availability, and performance of the team’s features, and contribute to the team’s overall architecture and developer tooling.</p></li><li><p style=\"min-height:1.5em\">Communicate technical ideas clearly to both technical and non-technical partners, and document solutions for future reference.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Hinge Health Hybrid Model</strong></h2><p style=\"min-height:1.5em\">We believe that remote work and in-person work have their own advantages and disadvantages, and we want to be able to leverage the best of both worlds. Employees in hybrid roles are required to be in the office 3 days/week.</p><p style=\"min-height:1.5em\"><strong>This is a Bengaluru-based role</strong> that involves regular interaction and collaboration with Hinge Health colleagues in San Francisco, CA.</p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Time zones:</strong> San Francisco is in the Pacific Time Zone, which is 12 hours and 30 minutes behind India Standard Time (e.g., 8am in San Francisco is 8:30pm in Bengaluru).</p></li><li><p style=\"min-height:1.5em\"><strong>Hours:</strong> Applicants should be open to meetings in the late evening following India Standard Time to align with San Francisco working hours (8am - 6pm PT).</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Basic Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Bachelor’s Degree (or equivalent) in Computer Science, Engineering or related technical field</p></li><li><p style=\"min-height:1.5em\">10+ years of non-internship full time professional software development experience</p></li><li><p style=\"min-height:1.5em\">4+ years of experience with at least one software programming language</p></li><li><p style=\"min-height:1.5em\">4+ years of experience in the full software development life cycle</p></li><li><p style=\"min-height:1.5em\">3+ years of work experience with react JS and Node JS/ Typescript</p></li><li><p style=\"min-height:1.5em\">1+ years of experience in mentoring and leading junior team members, collaborating effectively with cross-functional teams, and contributing to project planning and decision-making</p></li><li><p style=\"min-height:1.5em\">Experience with using AI tools such as Github copilot, Cursor, LangChain, LangGraph</p></li><li><p style=\"min-height:1.5em\">Experience delivering large software projects or features in a production environment.</p></li><li><p style=\"min-height:1.5em\">Proficiency in at least one modern programming language (e.g., Python, Java, JavaScript, etc.).</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Preferred Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">A platform-as-product mindset: understanding internal users and consumers, defining clear contracts, improving developer experience and adoption, and measuring platform outcomes.</p></li><li><p style=\"min-height:1.5em\">Strong backend and distributed-systems fundamentals, including latency, throughput, availability, capacity, backpressure, consistency, resilience, and failure-mode analysis.</p></li><li><p style=\"min-height:1.5em\">Experience integrating large language models or generative AI services into production workflows with appropriate evals, validation, observability, and failure handling.</p></li><li><p style=\"min-height:1.5em\">Experience defining and maintaining SLOs and SLAs, using error budgets, service-health metrics, alerting, on-call practices, incident response, and root-cause analysis to improve reliability.</p></li><li><p style=\"min-height:1.5em\">Experience improving observability through metrics, structured logs, traces, dashboards, and actionable alerts, with practical knowledge of cache design and invalidation, database performance KPIs, query and index tuning, connection pools, and capacity management</p></li><li><p style=\"min-height:1.5em\">Experience with headless CMS integrations, webhook-driven systems, vendor adapters, content delivery networks, or publishing pipelines.</p></li><li><p style=\"min-height:1.5em\">Experience with durable workflow orchestration systems such as Temporal, or comparable workflow technology.</p></li><li><p style=\"min-height:1.5em\">Experience with media processing tools such as ffmpeg, adaptive bitrate video, text-to-speech, speech-to-text, or caption formats such as WebVTT.</p></li><li><p style=\"min-height:1.5em\">Experience with event streaming, such as Kafka, and CI/CD automation, such as GitHub Actions.</p></li><li><p style=\"min-height:1.5em\">Experience working in healthcare, privacy-sensitive, regulated, or otherwise high-trust environments.</p></li><li><p style=\"min-height:1.5em\">Experience mentoring senior engineers or serving as a technical lead for a platform, migration, or cross-functional launch.</p></li></ul><h2><br /><strong>About Hinge Health</strong></h2><p style=\"min-height:1.5em\">At Hinge Health, we’re using technology to scale and automate the delivery of healthcare, starting with musculoskeletal (MSK) conditions, which affect over 1.7 billion people worldwide. Our AI-powered, human-centered care model spans MSK, pelvic health, gastrointestinal (GI) and migraine care. With over 60 partnerships with health plans, PBMs and other ecosystem partners, Hinge Health is available to over 25 million people across more than 2,900 employers. The company is headquartered in San Francisco with additional offices in Montreal and Bangalore. Learn more at <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>.</p><h2><br /><strong>What You'll Love About Us</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Inclusive healthcare and benefits:</strong> In addition to comprehensive medical, dental, and vision coverage, we provide employees and their family members with Group Medical Coverage (GMC), Group Term Life Insurance (GTL), and Group Personal Accident Insurance (GPA).</p></li><li><p style=\"min-height:1.5em\"><strong>Well-being &amp; Growth:</strong> We offer a lifestyle stipend to support your overall well-being, along with learning and development opportunities to help you grow both personally and professionally.</p></li><li><p style=\"min-height:1.5em\"><strong>Ownership:</strong> Grow with us through discounted company stock through our ESPP with easy payroll deductions.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Culture &amp; Engagement</strong></h2><p style=\"min-height:1.5em\">Hinge Health is an equal opportunity employer and prohibits discrimination and harassment of any kind. We make employment decisions without regards to race, color, religion, sex, sexual orientation, gender identity, national origin, age, veteran status, disability status, pregnancy, or any other basis protected by federal, state or local law. We also consider qualified applicants regardless of criminal histories, consistent with legal requirements. We provide reasonable accommodations for candidates with disabilities. If you feel you need assistance or an accommodation due to a disability, let us know by reaching out to your recruiter.</p><p style=\"min-height:1.5em\">By submitting your application you are acknowledging we are using your personal data as outlined in the <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.hingehealth.com/about/personnel-and-candidate-privacy-policy/\">personnel and candidate privacy policy.</a></p><p style=\"min-height:1.5em\"><br />Beware of Phishing Attempts: We've noticed an increase in phishing where fraudsters impersonate employees and send fake job offers to steal sensitive information. We'll never ask for financial details during the hiring process and only use \"@<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>\" emails. If you receive a suspicious offer, stop communication and report it to the US FBI Internet Crime Complaint Center. To verify an email from our recruiting team, forward it to <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://app.ashbyhq.com/admin/organizational-settings/theme#\"><u>security@hingehealth.com</u></a>.</p>",
+        "isListed": true,
+        "isConfidential": false,
+        "teamNames": [
+          "RnD",
+          "Engineering"
+        ],
+        "secondaryLocationNames": [],
+        "compensationTierSummary": null,
+        "compensationTiers": [],
+        "applicationDeadline": null,
+        "compensationTierGuideUrl": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationPhilosophyHtml": null,
+        "applicationLimitCalloutHtml": null,
+        "shouldAskForTextingConsent": false,
+        "shouldAskForWhatsAppConsent": false,
+        "candidateTextingPrivacyPolicyUrl": null,
+        "candidateTextingTermsAndConditionsUrl": null,
+        "legalEntityNameForTextingConsent": "Hinge Health",
+        "automatedProcessingLegalNotice": null,
+        "__typename": "JobPostingDetails"
+      }
+    },
+    "861316e2-8b23-43bc-85c4-5b0b93ca6bd0": {
+      "apiSHA256": "09f7456c43951662bf8fef8e793221297d2332f45397e7dd3e77d6f0ed1c991b",
+      "postingSHA256": "e0cb5944e5527f26923d90b151abc6c2412930235e41e207fca3d14847c88f16",
+      "descriptionSHA256": "33270113b055a4c7ebdf084239c48f713e8985cf1997138ea4d5ac739f4d7527",
+      "contextSHA256": "ea5d8f09bb37da9f1693dc1b5ddfe1644cb5682ad17c52a26e5e0f3ed75b45c3",
+      "posting": {
+        "id": "861316e2-8b23-43bc-85c4-5b0b93ca6bd0",
+        "title": "Staff Software Engineer",
+        "departmentName": "RnD",
+        "departmentExternalName": "RnD",
+        "locationName": "Bengaluru-HQ",
+        "locationAddress": null,
+        "workplaceType": "Hybrid",
+        "employmentType": "FullTime",
+        "descriptionHtml": "<h2><strong>The Opportunity</strong></h2><p style=\"min-height:1.5em\">As a Staff Software Engineer on the Care Interactions team, you will shape and build the systems that enable Hinge Health’s care teams to communicate with members and deliver personalized musculoskeletal care at scale. Care Interactions is part of CareHub, Hinge Health’s internal care-delivery platform used by physical therapists, health coaches, physicians, care managers, and other clinical teams.</p><p style=\"min-height:1.5em\">The team owns core communication and care-delivery capabilities, including in-app messaging, video visits, scheduling-related experiences, clinical notes, care plans, and the CareHub interaction record used for coordinated care. You will provide technical leadership across these complex, workflow-heavy domains, helping the team build reliable, secure, and intuitive products that reduce fragmented tools and repetitive administrative work so care team members can focus on clinical judgment and member connection.</p><p style=\"min-height:1.5em\">CareHub is evolving toward an AI-first platform. In this role, you may help build AI-assisted capabilities for visit preparation, documentation, summarization, contextual recommendations, and follow-up workflows. You will contribute to systems that are clinically useful, observable, resilient, and safe, with appropriate human oversight for decisions that affect care delivery.</p><p style=\"min-height:1.5em\">You will partner closely with Product, Design, Clinical, Quality, and other engineering teams to take problems from discovery through production. This is an opportunity to work on high-impact, workflow-heavy products where thoughtful technical decisions can improve care-team efficiency, member experience, and Hinge Health’s ability to deliver care at scale.</p><p style=\"min-height:1.5em\">This is a hands-on Staff Engineer role. You will write production code, lead architecture and design reviews, participate in operational response, and coach engineers toward stronger technical ownership.</p><p style=\"min-height:1.5em\"></p><h2><strong>What You'll Accomplish</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Deliver large projects that introduce new product capabilities, often acting as a maintainer for key code repositories.</p></li><li><p style=\"min-height:1.5em\">Break down complex problems into manageable tasks, ensuring steady and predictable delivery while identifying and resolving root causes of incidents.</p></li><li><p style=\"min-height:1.5em\">Collaborate with your team to roadmap and execute ambitious technical strategies, balancing short-term and long-term trade-offs.</p></li><li><p style=\"min-height:1.5em\">Mentor and support junior engineers, providing thoughtful code reviews and real-time pairing.</p></li><li><p style=\"min-height:1.5em\">Integrate and leverage AI technologies to automate processes and enhance product features, contributing to Hinge Health’s AI-driven care platform.</p></li><li><p style=\"min-height:1.5em\">Proactively improve the maintainability, availability, and performance of the team’s features, and contribute to the team’s overall architecture and developer tooling.</p></li><li><p style=\"min-height:1.5em\">Communicate technical ideas clearly to both technical and non-technical partners, and document solutions for future reference.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Hinge Health Hybrid Model</strong></h2><p style=\"min-height:1.5em\">We believe that remote work and in-person work have their own advantages and disadvantages, and we want to be able to leverage the best of both worlds. Employees in hybrid roles are required to be in the office 3 days/week.</p><p style=\"min-height:1.5em\"><strong>This is a Bengaluru-based role</strong> that involves regular interaction and collaboration with Hinge Health colleagues in San Francisco, CA.</p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Time zones:</strong> San Francisco is in the Pacific Time Zone, which is 12 hours and 30 minutes behind India Standard Time (e.g., 8am in San Francisco is 8:30pm in Bengaluru).</p></li><li><p style=\"min-height:1.5em\"><strong>Hours:</strong> Applicants should be open to meetings in the late evening following India Standard Time to align with San Francisco working hours (8am - 6pm PT).</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Basic Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Bachelor’s Degree (or equivalent) in Computer Science, Engineering or related technical field</p></li><li><p style=\"min-height:1.5em\">10+ years of non-internship full time professional software development experience</p></li><li><p style=\"min-height:1.5em\">4+ years of experience with at least one software programming language</p></li><li><p style=\"min-height:1.5em\">4+ years of experience in the full software development life cycle</p></li><li><p style=\"min-height:1.5em\">3+ years of work experience with react JS and Node JS/ Typescript</p></li><li><p style=\"min-height:1.5em\">1+ years of experience in mentoring and leading junior team members, collaborating effectively with cross-functional teams, and contributing to project planning and decision-making</p></li><li><p style=\"min-height:1.5em\">Experience with using AI tools such as Github copilot, Cursor, LangChain, LangGraph</p></li><li><p style=\"min-height:1.5em\">Experience delivering large software projects or features in a production environment.</p></li><li><p style=\"min-height:1.5em\">Proficiency in at least one modern programming language (e.g., Python, Java, JavaScript, etc.).</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Preferred Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">A platform-as-product mindset: understanding internal users and consumers, defining clear contracts, improving developer experience and adoption, and measuring platform outcomes.</p></li><li><p style=\"min-height:1.5em\">Strong backend and distributed-systems fundamentals, including latency, throughput, availability, capacity, backpressure, consistency, resilience, and failure-mode analysis.</p></li><li><p style=\"min-height:1.5em\">Experience integrating large language models or generative AI services into production workflows with appropriate evals, validation, observability, and failure handling.</p></li><li><p style=\"min-height:1.5em\">Experience defining and maintaining SLOs and SLAs, using error budgets, service-health metrics, alerting, on-call practices, incident response, and root-cause analysis to improve reliability.</p></li><li><p style=\"min-height:1.5em\">Experience improving observability through metrics, structured logs, traces, dashboards, and actionable alerts, with practical knowledge of cache design and invalidation, database performance KPIs, query and index tuning, connection pools, and capacity management</p></li><li><p style=\"min-height:1.5em\">Experience with headless CMS integrations, webhook-driven systems, vendor adapters, content delivery networks, or publishing pipelines.</p></li><li><p style=\"min-height:1.5em\">Experience with durable workflow orchestration systems such as Temporal, or comparable workflow technology.</p></li><li><p style=\"min-height:1.5em\">Experience with media processing tools such as ffmpeg, adaptive bitrate video, text-to-speech, speech-to-text, or caption formats such as WebVTT.</p></li><li><p style=\"min-height:1.5em\">Experience with event streaming, such as Kafka, and CI/CD automation, such as GitHub Actions.</p></li><li><p style=\"min-height:1.5em\">Experience working in healthcare, privacy-sensitive, regulated, or otherwise high-trust environments.</p></li><li><p style=\"min-height:1.5em\">Experience mentoring senior engineers or serving as a technical lead for a platform, migration, or cross-functional launch.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>About Hinge Health</strong></h2><p style=\"min-height:1.5em\">At Hinge Health, we’re using technology to scale and automate the delivery of healthcare, starting with musculoskeletal (MSK) conditions, which affect over 1.7 billion people worldwide. Our AI-powered, human-centered care model spans MSK, pelvic health, gastrointestinal (GI) and migraine care. With over 60 partnerships with health plans, PBMs and other ecosystem partners, Hinge Health is available to over 25 million people across more than 2,900 employers. The company is headquartered in San Francisco with additional offices in Montreal and Bangalore. Learn more at <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>.</p><p style=\"min-height:1.5em\"></p><h2><strong>What You'll Love About Us</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Inclusive healthcare and benefits:</strong> In addition to comprehensive medical, dental, and vision coverage, we provide employees and their family members with Group Medical Coverage (GMC), Group Term Life Insurance (GTL), and Group Personal Accident Insurance (GPA).</p></li><li><p style=\"min-height:1.5em\"><strong>Well-being &amp; Growth:</strong> We offer a lifestyle stipend to support your overall well-being, along with learning and development opportunities to help you grow both personally and professionally.</p></li><li><p style=\"min-height:1.5em\"><strong>Ownership:</strong> Grow with us through discounted company stock through our ESPP with easy payroll deductions.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Culture &amp; Engagement</strong></h2><p style=\"min-height:1.5em\">Hinge Health is an equal opportunity employer and prohibits discrimination and harassment of any kind. We make employment decisions without regards to race, color, religion, sex, sexual orientation, gender identity, national origin, age, veteran status, disability status, pregnancy, or any other basis protected by federal, state or local law.</p><p style=\"min-height:1.5em\">By submitting your application you are acknowledging we are using your personal data as outlined in the <a target=\"_blank\" rel=\"noopener noreferrer\" class=\"_1ibi0s3e5 markdown-link _1ibi0s376\" href=\"https://www.hingehealth.com/about/personnel-and-candidate-privacy-policy/\">Personnel and Candidate Privacy Policy</a>.</p><p style=\"min-height:1.5em\"></p><p style=\"min-height:1.5em\"><br />Beware of Phishing Attempts: We've noticed an increase in phishing where fraudsters impersonate employees and send fake job offers to steal sensitive information. We'll never ask for financial details during the hiring process and only use \"@<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>\" emails. If you receive a suspicious offer, stop communication and report it to the US FBI Internet Crime Complaint Center. To verify an email from our recruiting team, forward it to <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://app.ashbyhq.com/admin/organizational-settings/theme#\"><u>security@hingehealth.com</u></a>.</p>",
+        "isListed": true,
+        "isConfidential": false,
+        "teamNames": [
+          "RnD",
+          "Engineering"
+        ],
+        "secondaryLocationNames": [],
+        "compensationTierSummary": null,
+        "compensationTiers": [],
+        "applicationDeadline": null,
+        "compensationTierGuideUrl": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationPhilosophyHtml": null,
+        "applicationLimitCalloutHtml": null,
+        "shouldAskForTextingConsent": false,
+        "shouldAskForWhatsAppConsent": false,
+        "candidateTextingPrivacyPolicyUrl": null,
+        "candidateTextingTermsAndConditionsUrl": null,
+        "legalEntityNameForTextingConsent": "Hinge Health",
+        "automatedProcessingLegalNotice": null,
+        "__typename": "JobPostingDetails"
+      }
+    },
+    "8d0cd648-ee10-4058-9bf7-1728be9fabab": {
+      "apiSHA256": "3dcee5d999603677ee83090dce9822adf2b0c69672119e53d41007e4be5e77c2",
+      "postingSHA256": "2bc134c731e1d8b9a26a28cd865eea8041da8fed2b622e0422aa56b1849f0463",
+      "descriptionSHA256": "1043aad2570090fce8f23263a5a0e521e2d94061a5d2ed0d2fabb9a6e5b1e129",
+      "contextSHA256": "31b50e22a981761fdd6131fea5580c2a021ceea3eb2284a8363cea8bbabb9b23",
+      "posting": {
+        "id": "8d0cd648-ee10-4058-9bf7-1728be9fabab",
+        "title": "Staff Software Engineer - RnD Enablement.",
+        "departmentName": "RnD",
+        "departmentExternalName": "RnD",
+        "locationName": "Bengaluru-HQ",
+        "locationAddress": null,
+        "workplaceType": "Hybrid",
+        "employmentType": "FullTime",
+        "descriptionHtml": "<h2><strong>The Opportunity</strong></h2><p style=\"min-height:1.5em\">As a Staff Software Engineer on Hinge Health’s Service Enablement team, you will build the platforms, services, and engineering practices that other teams at Hinge Health rely on to ship software safely and quickly.</p><p style=\"min-height:1.5em\">Service Enablement treats Hinge Health engineers as its customers. The team builds paved roads, automation, and platform capabilities in developer experience, cloud and service platforms, reliability, observability, security, CI/CD, and AI/ML enablement. The goal is to remove friction, improve operational maturity, and make the default path the easiest one for product and infrastructure teams.</p><p style=\"min-height:1.5em\">This is a hands-on Staff Engineer role. You will write production code, lead architecture and design reviews, participate in operational response, and coach engineers toward stronger technical ownership. Expect to turn broad engineering needs into technical strategy, lead initiatives that span several teams, and set standards that get adopted beyond your own pod.</p><p style=\"min-height:1.5em\">You will work closely with Engineering, Product, Security, Data, ML, and Infrastructure to balance delivery speed against reliability, security, cost, and maintainability. As Hinge Health expands its use of AI across the software development lifecycle and the care platform, you will also help make those AI and ML workloads reliable, cost efficient, and responsibly run.</p><p style=\"min-height:1.5em\">The problems in this role are foundational. Fixing them makes every engineering team at Hinge Health more effective, and the software they ship helps make healthcare more accessible and affordable.</p><p style=\"min-height:1.5em\"></p><h2><strong>What You’ll Accomplish</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Own a multi-quarter technical roadmap for one or more Service Enablement domains, based on what internal engineering teams actually need.</p></li><li><p style=\"min-height:1.5em\">Lead architecture and design for highly available, secure, and maintainable platforms and services that cross pod boundaries.</p></li><li><p style=\"min-height:1.5em\">Build and maintain paved roads for service development, deployment, observability, reliability, and operational ownership.</p></li><li><p style=\"min-height:1.5em\">Improve developer productivity with automation, reusable frameworks, self-service workflows, and documentation that people can follow.</p></li><li><p style=\"min-height:1.5em\">Set practical standards for SLOs, alerting, incident response, capacity management, service ownership, and production readiness.</p></li><li><p style=\"min-height:1.5em\">Work with product and engineering teams to run AI and ML workloads reliably and cost efficiently, including inference systems where they make sense.</p></li><li><p style=\"min-height:1.5em\">De-risk ambiguous problems with prototypes, spikes, and experiments that produce measurable results.</p></li><li><p style=\"min-height:1.5em\">Write and lead RFCs, design reviews, and technical decision records. Explain trade-offs clearly to technical and non-technical stakeholders.</p></li><li><p style=\"min-height:1.5em\">Take part in production operations and eliminate recurring failure modes with systemic fixes.</p></li><li><p style=\"min-height:1.5em\">Deliver large initiatives from strategy through production adoption, and measure the result: platform adoption, developer productivity, reliability, cost, or reduced operational toil.</p></li><li><p style=\"min-height:1.5em\">Mentor engineers, coach senior engineers into broader technical leadership, help with hiring, and raise the bar for engineering practice across the organization.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Hinge Health Hybrid Model</strong></h2><p style=\"min-height:1.5em\">We believe that remote work and in-person work have their own advantages and disadvantages, and we want to be able to leverage the best of both worlds. Employees in hybrid roles are required to be in the office 3 days/week.</p><p style=\"min-height:1.5em\"><strong>This is a Bengaluru-based role</strong> that involves regular interaction and collaboration with Hinge Health colleagues in San Francisco, CA.</p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Time zones:</strong> San Francisco is in the Pacific Time Zone, which is 12 hours and 30 minutes behind India Standard Time (e.g., 8am in San Francisco is 8:30pm in Bengaluru).</p></li><li><p style=\"min-height:1.5em\"><strong>Hours:</strong> Applicants should be open to meetings in the late evening following India Standard Time to align with San Francisco working hours (8:30 pm - 10:30pm IST).</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Basic Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Bachelor’s Degree (or equivalent) in Computer Science, Engineering or related technical field</p></li><li><p style=\"min-height:1.5em\">10+ years of professional software development, or equivalent depth building and operating production systems.</p></li><li><p style=\"min-height:1.5em\">4+ years with at least one modern programming language such as TypeScript/JavaScript,Go, Python.</p></li><li><p style=\"min-height:1.5em\">4+ years across the full software development lifecycle: design, implementation, testing, deployment, and production operations.</p></li><li><p style=\"min-height:1.5em\">4+years of experience in cloud infrastructure and containerized workloads such as AWS, Kubernetes, or EKS.</p></li><li><p style=\"min-height:1.5em\">Experience in software design and distributed systems fundamentals: reliability, scalability, performance, failure modes, and API or platform contracts.</p></li><li><p style=\"min-height:1.5em\">Experience operating production systems, including observability, incident response, root cause analysis, and reliability improvement.</p></li><li><p style=\"min-height:1.5em\">Experience treating internal platforms and developer experience as products, with attention to usability, adoption, and measurable outcomes.</p></li><li><p style=\"min-height:1.5em\">Experience with using AI tools such as Github copilot, Cursor, Claude etc</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Preferred Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Experience building internal developer platforms, service templates, golden paths, CI/CD systems, or self-service infrastructure.</p></li><li><p style=\"min-height:1.5em\">Experience with platform security, identity and access management, compliance controls, or secure-by-default engineering.</p></li><li><p style=\"min-height:1.5em\">Experience supporting AI/ML teams with inference infrastructure, model serving platforms, evaluation workflows, or cost and performance optimization.</p></li><li><p style=\"min-height:1.5em\">Experience defining and maintaining SLOs and SLAs, using error budgets, service-health metrics, alerting, on-call practices, incident response, and root-cause analysis to improve reliability.</p></li><li><p style=\"min-height:1.5em\">Experience with event-driven systems, workflow orchestration, service networking, or large-scale data and messaging infrastructure.</p></li><li><p style=\"min-height:1.5em\">Experience defining platform metrics such as adoption, deployment lead time, change failure rate, availability, developer satisfaction, or operational toil.</p></li><li><p style=\"min-height:1.5em\">Experience mentoring senior engineers or acting as technical lead for a platform migration, modernization effort, or organization-wide launch.</p></li><li><p style=\"min-height:1.5em\">Experience working in healthcare, privacy-sensitive, regulated, or otherwise high-trust environments.</p></li></ul><div style=\"min-height:1.2em;margin-top:0px;margin-bottom:0px\"> </div><h2><strong>About Hinge Health</strong></h2><p style=\"min-height:1.5em\">At Hinge Health, we’re using technology to scale and automate the delivery of healthcare, starting with musculoskeletal (MSK) conditions, which affect over 1.7 billion people worldwide. Our AI-powered, human-centered care model spans MSK, pelvic health, gastrointestinal (GI) and migraine care. With over 60 partnerships with health plans, PBMs and other ecosystem partners, Hinge Health is available to over 25 million people across more than 2,900 employers. The company is headquartered in San Francisco with additional offices in Montreal and Bangalore. Learn more at <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>.</p><div style=\"min-height:1.2em;margin-top:0px;margin-bottom:0px\"> </div><h2><strong>What You'll Love About Us</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Inclusive healthcare and benefits: In addition to comprehensive medical, dental, and vision coverage, we provide employees and their family members with Group Medical Coverage (GMC), Group Term Life Insurance (GTL), and Group Personal Accident Insurance (GPA).</p></li><li><p style=\"min-height:1.5em\">Well-being &amp; Growth: We offer a lifestyle stipend to support your overall well-being, along with learning and development opportunities to help you grow both personally and professionally.</p></li><li><p style=\"min-height:1.5em\">Ownership: Grow with us through discounted company stock through our ESPP with easy payroll deductions.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Culture &amp; Engagement</strong></h2><p style=\"min-height:1.5em\">Hinge Health is an equal opportunity employer and prohibits discrimination and harassment of any kind. We make employment decisions without regards to race, color, religion, sex, sexual orientation, gender identity, national origin, age, veteran status, disability status, pregnancy, or any other basis protected by federal, state or local law.</p><p style=\"min-height:1.5em\">By submitting your application you are acknowledging we are using your personal data as outlined in the<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.hingehealth.com/about/personnel-and-candidate-privacy-policy/\"> <u>Personnel and Candidate Privacy Policy</u></a>.</p><p style=\"min-height:1.5em\"><br />Beware of Phishing Attempts: We've noticed an increase in phishing where fraudsters impersonate employees and send fake job offers to steal sensitive information. We'll never ask for financial details during the hiring process and only use \"@<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>\" emails. If you receive a suspicious offer, stop communication and report it to the US FBI Internet Crime Complaint Center. To verify an email from our recruiting team, forward it to <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://app.ashbyhq.com/admin/organizational-settings/theme#\"><u>security@hingehealth.com</u></a>.</p>",
+        "isListed": true,
+        "isConfidential": false,
+        "teamNames": [
+          "RnD",
+          "Engineering"
+        ],
+        "secondaryLocationNames": [],
+        "compensationTierSummary": null,
+        "compensationTiers": [],
+        "applicationDeadline": null,
+        "compensationTierGuideUrl": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationPhilosophyHtml": null,
+        "applicationLimitCalloutHtml": null,
+        "shouldAskForTextingConsent": false,
+        "shouldAskForWhatsAppConsent": false,
+        "candidateTextingPrivacyPolicyUrl": null,
+        "candidateTextingTermsAndConditionsUrl": null,
+        "legalEntityNameForTextingConsent": "Hinge Health",
+        "automatedProcessingLegalNotice": null,
+        "__typename": "JobPostingDetails"
+      }
+    },
+    "6f03efe9-17b3-4aec-8c53-50a815edf9b2": {
+      "apiSHA256": "0fb0b8b9fe2c7946c530b80826a144c545b7aa5106f24ab8ab921bc13b35e945",
+      "postingSHA256": "161aa5ce391db63ffa11915a43a0be2ebd19fd380fe8e54ca76d21cac5e3ff86",
+      "descriptionSHA256": "63884a254e2c9dfdcebb0454ba2107b24c015a6292335fda808604fe299a2092",
+      "contextSHA256": "bbf6684cbabb6249a5346984ba3c1e52ab6ba6ddbde343212dd058a74fad9bea",
+      "posting": {
+        "id": "6f03efe9-17b3-4aec-8c53-50a815edf9b2",
+        "title": "Staff Software Engineer, Member Records",
+        "departmentName": "RnD",
+        "departmentExternalName": "RnD",
+        "locationName": "Bengaluru-HQ",
+        "locationAddress": null,
+        "workplaceType": "Hybrid",
+        "employmentType": "FullTime",
+        "descriptionHtml": "<h2><strong>The Opportunity</strong></h2><p style=\"min-height:1.5em\">We are looking for a <strong>Staff Software Engineer</strong> to shape the systems that give Hinge Health care-team members a clear, actionable view of the people they support. <strong>Member Records</strong> is the care-team-facing context layer within CareHub: it brings together member history, clinical context, active programs, program focus, indications, device and fulfillment status, onboarding progress, and program transitions so care teams can spend less time navigating fragmented systems and more time delivering personalized care.</p><p style=\"min-height:1.5em\">As a hands-on technical leader, you will help define the architecture and technical direction for Member Records while continuing to build production software. You will work across the user interface, backend services, APIs, and data models, partnering with Product, Design, Clinical, Quality, and adjacent engineering teams. You will turn complex healthcare workflows into reliable, intuitive experiences and lead work from discovery and technical design through implementation, launch, and operational support.</p><p style=\"min-height:1.5em\">This is an opportunity to own a meaningful product area end to end, influence technical decisions beyond your immediate team, and raise the quality, reliability, and effectiveness of the systems and engineers around you.</p><p style=\"min-height:1.5em\"></p><h2><strong>What You'll Accomplish</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Lead the architecture and end-to-end delivery of complex, cross-service Member Records initiatives—from discovery through production—bringing clarity to ambiguous requirements, dependencies, and trade-offs.</p></li><li><p style=\"min-height:1.5em\">Set and advance a multi-quarter technical direction for Member Records in partnership with engineering and product leadership.</p></li><li><p style=\"min-height:1.5em\">Establish durable technical patterns for APIs, domain models, integrations, testing, observability, and secure handling of member data.</p></li><li><p style=\"min-height:1.5em\">Mentor and support junior engineers, providing thoughtful code reviews and real-time pairing.</p></li><li><p style=\"min-height:1.5em\">Integrate and leverage AI technologies to automate processes and enhance product features.</p></li><li><p style=\"min-height:1.5em\">Raise the engineering bar through high-quality design and code reviews, pairing, mentoring, hiring participation, and coaching other engineers toward greater technical ownership.</p></li><li><p style=\"min-height:1.5em\">Strengthen operational ownership by defining meaningful health metrics, improving incident response, and addressing root causes rather than symptoms.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Hinge Health Hybrid Model</strong></h2><p style=\"min-height:1.5em\">We believe that remote work and in-person work have their own advantages and disadvantages, and we want to be able to leverage the best of both worlds. Employees in hybrid roles are required to be in the office 3 days/week.</p><p style=\"min-height:1.5em\"><strong>This is a Bengaluru-based role</strong> that involves regular interaction and collaboration with Hinge Health colleagues in San Francisco, CA.</p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Time zones:</strong> San Francisco is in the Pacific Time Zone, which is 12 hours and 30 minutes behind India Standard Time (e.g., 8am in San Francisco is 8:30pm in Bengaluru).</p></li><li><p style=\"min-height:1.5em\"><strong>Hours:</strong> Applicants should be open to meetings in the late evening following India Standard Time to align with San Francisco working hours (8am - 6pm PT).</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Basic Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Bachelor’s Degree in Computer Science or related technical degree</p></li><li><p style=\"min-height:1.5em\">9+ years of professional software engineering experience, with meaningful experience delivering production software.</p></li><li><p style=\"min-height:1.5em\">3+ years hands-on experience with TypeScript and modern React application development.</p></li><li><p style=\"min-height:1.5em\">3+years backend experience with Node.js, service development, API design, and integration patterns.</p></li><li><p style=\"min-height:1.5em\">1+ years of experience in mentoring and leading junior team members, collaborating effectively with cross-functional teams, and contributing to project planning and decision-making</p></li><li><p style=\"min-height:1.5em\">Experience with using AI tools such as Github copilot or Cursor</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>Preferred Qualifications</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Full stack engineer with strong experience to backend technology like NodeJS, RDBMS</p></li><li><p style=\"min-height:1.5em\">Exposure to microservices, distributed systems, containerization,</p></li><li><p style=\"min-height:1.5em\">Experience taking ownership of features from technical design through launch and ongoing production support.</p></li><li><p style=\"min-height:1.5em\">Strong understanding of software engineering fundamentals, including testing, observability, performance, availability, and secure development practices.</p></li><li><p style=\"min-height:1.5em\">Ability to communicate technical decisions clearly to both technical and non-technical partners.</p></li><li><p style=\"min-height:1.5em\">A collaborative, product-minded approach and the ability to work effectively in a remote, cross-functional environment.</p></li><li><p style=\"min-height:1.5em\">Familiarity with AI-assisted software development or integrating AI capabilities into production workflows.</p></li></ul><p style=\"min-height:1.5em\"></p><h2><strong>About Hinge Health</strong></h2><p style=\"min-height:1.5em\">At Hinge Health, we’re using technology to scale and automate the delivery of healthcare, starting with musculoskeletal (MSK) conditions, which affect over 1.7 billion people worldwide. Our AI-powered, human-centered care model spans MSK, pelvic health, gastrointestinal (GI) and migraine care. With over 60 partnerships with health plans, PBMs and other ecosystem partners, Hinge Health is available to over 25 million people across more than 2,900 employers. The company is headquartered in San Francisco with additional offices in Montreal and Bangalore. Learn more at <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>.</p><h2><br /><strong>What You'll Love About Us</strong></h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Inclusive healthcare and benefits:</strong> In addition to comprehensive medical, dental, and vision coverage, we provide employees and their family members with Group Medical Coverage (GMC), Group Term Life Insurance (GTL), and Group Personal Accident Insurance (GPA).</p></li><li><p style=\"min-height:1.5em\"><strong>Well-being &amp; Growth:</strong> We offer a lifestyle stipend to support your overall well-being, along with learning and development opportunities to help you grow both personally and professionally.</p></li><li><p style=\"min-height:1.5em\"><strong>Ownership:</strong> Grow with us through discounted company stock through our ESPP with easy payroll deductions.</p></li></ul><div style=\"min-height:1.2em;margin-top:0px;margin-bottom:0px\"> </div><h2><strong>Culture &amp; Engagement</strong></h2><p style=\"min-height:1.5em\">Hinge Health is an equal opportunity employer and prohibits discrimination and harassment of any kind. We make employment decisions without regards to race, color, religion, sex, sexual orientation, gender identity, national origin, age, veteran status, disability status, pregnancy, or any other basis protected by federal, state or local law. We also consider qualified applicants regardless of criminal histories, consistent with legal requirements. We provide reasonable accommodations for candidates with disabilities. If you feel you need assistance or an accommodation due to a disability, let us know by reaching out to your recruiter.</p><p style=\"min-height:1.5em\">By submitting your application you are acknowledging we are using your personal data as outlined in the <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.hingehealth.com/about/personnel-and-candidate-privacy-policy/\">personnel and candidate privacy policy.</a></p><div style=\"min-height:1.2em;margin-top:0px;margin-bottom:0px\"> </div><p style=\"min-height:1.5em\"><br />Beware of Phishing Attempts: We've noticed an increase in phishing where fraudsters impersonate employees and send fake job offers to steal sensitive information. We'll never ask for financial details during the hiring process and only use \"@<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://hingehealth.com\"><u>hingehealth.com</u></a>\" emails. If you receive a suspicious offer, stop communication and report it to the US FBI Internet Crime Complaint Center. To verify an email from our recruiting team, forward it to <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://app.ashbyhq.com/admin/organizational-settings/theme#\"><u>security@hingehealth.com</u></a>.</p>",
+        "isListed": true,
+        "isConfidential": false,
+        "teamNames": [
+          "RnD",
+          "Engineering"
+        ],
+        "secondaryLocationNames": [],
+        "compensationTierSummary": null,
+        "compensationTiers": [],
+        "applicationDeadline": null,
+        "compensationTierGuideUrl": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationPhilosophyHtml": null,
+        "applicationLimitCalloutHtml": null,
+        "shouldAskForTextingConsent": false,
+        "shouldAskForWhatsAppConsent": false,
+        "candidateTextingPrivacyPolicyUrl": null,
+        "candidateTextingTermsAndConditionsUrl": null,
+        "legalEntityNameForTextingConsent": "Hinge Health",
+        "automatedProcessingLegalNotice": null,
+        "__typename": "JobPostingDetails"
+      }
+    }
+  },
+  "permanentHolds": [
+    "company-wide-recruitment-scope-unqualified",
+    "corporate-and-native-browser-execution-unobserved",
+    "posting-api-current-browser-use-unqualified",
+    "foreign-written-eligibility-not-individually-qualified",
+    "opaque-support-contact-channel-unqualified"
+  ],
+  "boardConstants": {
+    "stealthAccess": false,
+    "teams": [
+      {
+        "id": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "name": "RnD",
+        "externalName": null,
+        "parentTeamId": null,
+        "__typename": "Team"
+      },
+      {
+        "id": "af172a95-a703-4097-8ca7-c4425087d438",
+        "name": "Growth",
+        "externalName": null,
+        "parentTeamId": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "__typename": "Team"
+      },
+      {
+        "id": "13b53f59-aa1a-4abc-97d6-daf25f80b2ae",
+        "name": "Commercial",
+        "externalName": null,
+        "parentTeamId": null,
+        "__typename": "Team"
+      },
+      {
+        "id": "b05d63a8-2fd0-4f4e-9b2d-e81a57cb63c0",
+        "name": "Client Success",
+        "externalName": null,
+        "parentTeamId": "13b53f59-aa1a-4abc-97d6-daf25f80b2ae",
+        "__typename": "Team"
+      },
+      {
+        "id": "ecce9814-562a-4831-80e2-7657bdacc37d",
+        "name": "Clinical",
+        "externalName": null,
+        "parentTeamId": null,
+        "__typename": "Team"
+      },
+      {
+        "id": "38024cb2-c2ba-443a-ba64-06c0acc7a70f",
+        "name": "Product/Comms PTs",
+        "externalName": null,
+        "parentTeamId": "ecce9814-562a-4831-80e2-7657bdacc37d",
+        "__typename": "Team"
+      },
+      {
+        "id": "0579b66a-a0ea-4011-8461-6164c8ae9a01",
+        "name": "Operations",
+        "externalName": null,
+        "parentTeamId": null,
+        "__typename": "Team"
+      },
+      {
+        "id": "f00ff9d8-8bba-4c14-8a6f-ebd81cdaacbc",
+        "name": "Member & Demand Operations",
+        "externalName": null,
+        "parentTeamId": "0579b66a-a0ea-4011-8461-6164c8ae9a01",
+        "__typename": "Team"
+      },
+      {
+        "id": "060fdceb-b0e4-406f-9075-900f2a774473",
+        "name": "Product",
+        "externalName": null,
+        "parentTeamId": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "__typename": "Team"
+      },
+      {
+        "id": "98638801-2666-417a-a241-9a954ab7b6e0",
+        "name": "Hardware",
+        "externalName": null,
+        "parentTeamId": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "__typename": "Team"
+      },
+      {
+        "id": "b6ba1c98-8802-420b-8ed3-d200295448d7",
+        "name": "Engineering",
+        "externalName": null,
+        "parentTeamId": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "__typename": "Team"
+      },
+      {
+        "id": "e25fbe64-64c9-4f97-99c2-6709453d8008",
+        "name": "Design",
+        "externalName": null,
+        "parentTeamId": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "__typename": "Team"
+      },
+      {
+        "id": "fdf6e044-bbaf-4c34-8c47-1e369f776228",
+        "name": "Clinical Operations",
+        "externalName": null,
+        "parentTeamId": "0579b66a-a0ea-4011-8461-6164c8ae9a01",
+        "__typename": "Team"
+      },
+      {
+        "id": "b1d8cef5-232e-4b79-8416-a2bd1a0ab368",
+        "name": "Clinical Research",
+        "externalName": null,
+        "parentTeamId": "ecce9814-562a-4831-80e2-7657bdacc37d",
+        "__typename": "Team"
+      },
+      {
+        "id": "6cc43165-4617-4182-877d-2033ec9ffeab",
+        "name": "Security",
+        "externalName": null,
+        "parentTeamId": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "__typename": "Team"
+      },
+      {
+        "id": "56f90aea-c473-466c-be3f-6dbb112dbd29",
+        "name": "Business Enablement",
+        "externalName": null,
+        "parentTeamId": null,
+        "__typename": "Team"
+      },
+      {
+        "id": "2abb151a-9d78-4364-b839-5267f2f1811f",
+        "name": "Finance",
+        "externalName": null,
+        "parentTeamId": "56f90aea-c473-466c-be3f-6dbb112dbd29",
+        "__typename": "Team"
+      },
+      {
+        "id": "980d14c2-2e1f-4506-b27c-bc9e41c2a911",
+        "name": "Legal",
+        "externalName": null,
+        "parentTeamId": "56f90aea-c473-466c-be3f-6dbb112dbd29",
+        "__typename": "Team"
+      },
+      {
+        "id": "10b2f398-ad77-4be9-a7c2-002a3eccde16",
+        "name": "Data & Insights",
+        "externalName": null,
+        "parentTeamId": "5578a12c-4f57-42d2-baf5-3059d17b38d3",
+        "__typename": "Team"
+      }
+    ],
+    "jobPostings": null,
+    "__typename": "JobBoard"
+  },
+  "corporateContextSHA256": {
+    "https://www.hingehealth.com/about/culture-and-engagement/": "26446baf0d4ddd2a61cb0dd05ab3edb8e1e058714f019791457b72e1ee17f4f9",
+    "https://www.hingehealth.com/about/careers/": "bbd7c0812c46ca6d290398613b64bc7c0b5f2d86b07497b63f2a055a9a2a562a"
+  }
+}

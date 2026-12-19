@@ -5,6 +5,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const HIVER_CATALOG = {
   source: 'hiver',
+  authoritativeCurrentPublication: true,
   companyName: 'Hiver',
   officialBrandName: 'Hiver',
   adapter: 'script',
@@ -15,14 +16,19 @@ export const HIVER_CATALOG = {
   companyDomain: 'hiverhq.com',
   atsPlatform: 'pinpointhq',
   countryFilter: 'India',
-  paginationStrategy: 'verified-empty-first-party-careers-page',
+  paginationStrategy: 'bounded-native-opening-closing-reconciliation',
   extractionStrategy:
-    'verified-first-party-careers-page+verified-pinpoint-empty-board-sentinel',
+    'corporate-delegation+reviewed-coherent-native-deployment+whole-original-typed-india-criteria+closing-reconciliation',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-16',
+  verifiedOn: '2026-12-18',
+  verifiedJobCount: null,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on July 16, 2026 that https://hiverhq.com/careers is the live first-party Hiver careers page, that it links directly to https://hiverhq.pinpointhq.com/, and that the first-party page itself repeated No open positions currently while pointing applicants to jobs@hiverhq.com. Verified that the public Pinpoint board at https://hiverhq.pinpointhq.com/ still showed Current Opportunities with There are currently no positions advertised and only Register Your Interest, so the trustworthy public result is currently empty.',
+    'Reviewed on 2026-12-18: the official corporate careers page delegates to its Pinpoint board. The retained native feed contains eight original observations; six own typed India JobPosting pages match the complete authored criteria and hiring conditions. The reader requires the exact reviewed 94033fec native deployment, all eleven whole declared program/style assets, and independent opening/closing equality. Remaining feed rows, complete rendered criteria/application behavior and global or India totals for the company stay unqualified. No company India zero or lifecycle cleanup is authorized.',
   dryRunFile: 'hiver/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

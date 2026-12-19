@@ -8,6 +8,8 @@ import { activeHead, activeScripts, extractActiveDescription, readNativeDocument
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { normalizeSearchTelemetry } from './searchTelemetry20261206.js'
+import { nativeDate } from '../../scraper-support/shared/nativeJobPosting.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -75,6 +77,7 @@ const readNativeResponse = async (response, url, signal) => {
 const defaultFetchText = async (url, {signal} = {}) => {
   const response = await fetch(url, {
     signal,
+    credentials: 'omit',
     redirect: 'error',
     headers: {
       'User-Agent': USER_AGENT,
@@ -88,6 +91,7 @@ const defaultFetchText = async (url, {signal} = {}) => {
 const defaultFetchJsonpText = async (url, {signal} = {}) => {
   const response = await fetch(url, {
     signal,
+    credentials: 'omit',
     redirect: 'error',
     headers: {
       'User-Agent': USER_AGENT,
@@ -143,6 +147,24 @@ const API_BASE = 'https://jobsapi-internal.m-cloud.io/api/'
 // order and complete inline bodies. The four ready programs stay unchanged.
 const SEARCH_PROGRAM_GRAPHS = ['searchPrograms20261116.json','searchPrograms20261128.json']
   .map(name => JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8')))
+const CURRENT_SEARCH_PLAN = JSON.parse(readFileSync(new URL('searchPrograms20261206.json',import.meta.url),'utf8'))
+const CURRENT_SEARCH_PLANS = [CURRENT_SEARCH_PLAN, JSON.parse(readFileSync(new URL('searchPrograms20261218.json',import.meta.url),'utf8'))]
+const currentPlanFor = nodes => {
+  const observed = nodes.map(node=>({attrs:node.attrs,
+    bodySHA256:createHash('sha256').update(normalizeSearchTelemetry(node.raw||'')).digest('hex')}))
+  return CURRENT_SEARCH_PLANS.find(plan => isDeepStrictEqual(observed,plan.plan))
+}
+const currentPlanMatches = nodes => Boolean(currentPlanFor(nodes))
+const searchScriptNodes = html => {
+  const doc=readNativeDocument(html),nodes=[]
+  const visit=node=>{
+    if(typeof node==='string'||['template','noscript'].includes(node.tag))return
+    if(node.tag==='script'){nodes.push(node);return}
+    for(const child of node.children)visit(child)
+  }
+  for(const root of doc.nodes(node=>node.tag==='root'))visit(root)
+  return {doc,nodes}
+}
 // Four complete original ready registrations bind the two public widgets and
 // their CWS-presence/widget guards. Calls in an uncalled wrapper or an edited
 // control-flow plan cannot qualify merely because they appear somewhere in AST.
@@ -181,19 +203,13 @@ const isJobsCall = (node, method) => node.type === 'CallExpression'
   && node.callee.object.object.name === 'CWS' && node.callee.object.property.name === 'jobs'
 
 export const extractSearchConfiguration = (html = '') => {
-  const doc = readNativeDocument(html), scriptNodes = []
-  const visit = node => {
-    if (typeof node === 'string' || ['template','noscript'].includes(node.tag)) return
-    if (node.tag === 'script') { scriptNodes.push(node); return }
-    for (const child of node.children) visit(child)
-  }
-  for (const root of doc.nodes(node => node.tag === 'root')) visit(root)
+  const {doc,nodes:scriptNodes}=searchScriptNodes(html)
   // Include the complete declared script plan, even visually hidden scripts.
   // An extra computed setter, changed activation attribute or additional client
   // cannot override the pinned ready callbacks while escaping a dot-call regex.
   const declaredPlan = scriptNodes.map(node => ({attrs:node.attrs,
     bodySHA256:createHash('sha256').update(node.raw || '').digest('hex')}))
-  need(SEARCH_PROGRAM_GRAPHS.some(graph => isDeepStrictEqual(declaredPlan,graph)),
+  need(SEARCH_PROGRAM_GRAPHS.some(graph => isDeepStrictEqual(declaredPlan,graph))||currentPlanMatches(scriptNodes),
   'public search program execution binding changed')
   const scripts = scriptNodes.filter(node => !node.attrs.src && !Object.hasOwn(node.attrs,'nomodule')
     && /^(?:|(?:text|application)\/(?:java|ecma)script)$/i.test(node.attrs.type || '')).map(node => node.raw || '')
@@ -314,8 +330,18 @@ const mapJob = (record = {}, now = () => new Date().toISOString()) => ({
   preferredQualification: null,
   requiredSkills: [],
   postingDate: normalizeWhitespace(record.open_date),
+  closingDate: normalizeWhitespace(record.close_date) || null,
   scrapedAt: now(),
 })
+
+const validateCurrentDates = (record, now) => {
+  const at=new Date(now),published=nativeDate(record.open_date,{required:true}),closed=nativeDate(record.close_date)
+  need(Number.isFinite(+at),'invalid current publication clock')
+  need(published.exact?Date.parse(published.iso)<=+at:published.iso.slice(0,10)<=at.toISOString().slice(0,10),
+    'native publication date is in the future')
+  if(closed.iso)need(closed.exact?Date.parse(closed.iso)>=+at:closed.iso.slice(0,10)>=at.toISOString().slice(0,10),
+    'native closing date has expired')
+}
 
 const validateRecord = (record, {allowBlankApplication = false} = {}) => {
   need(record && typeof record === 'object' && !Array.isArray(record), 'native row is malformed')
@@ -390,26 +416,38 @@ export const createAllstateScraper = ({
     const pageCap = callerLimit(runMaxPages, 1000, 'maxPages'), jobCap = callerLimit(runMaxJobs, Infinity, 'maxJobs')
     need(Number.isSafeInteger(pageSize) && pageSize > 0 && pageSize <= 1000, 'invalid caller pageSize')
     need(typeof callbackName === 'string' && /^[A-Za-z_$][\w$]*$/.test(callbackName), 'invalid caller callback')
-    let pagesFetched = 0, total = null, snapshotsMatch = false
+    let pagesFetched = 0, total = null, snapshotsMatch = false, reviewedCurrentPrograms = false
     const heldNativeRecords = []
     const jobs = [], finish = (complete, reason, opening = [], closing = []) => {
-      for (const job of jobs) job.sourceListingComplete = complete
+      const scopeComplete=complete&&reviewedCurrentPrograms
+      for (const job of jobs) Object.assign(job,{sourceListingComplete:complete,sourceScopeComplete:scopeComplete,lifecycleCleanupAllowed:scopeComplete})
       attachInventoryEvidence(jobs, {status: complete ? (total === 0 ? 'verified-empty' : 'complete-inventory') : 'coverage-gap',
-        surface: JOBS_SEARCH_URL, firstParty: total !== null, listingComplete: complete, lifecycleCleanupAllowed: false,
+        surface: JOBS_SEARCH_URL, firstParty: total !== null, listingComplete: complete, lifecycleCleanupAllowed: scopeComplete,
         reportedTotal: total, indiaFacetCount: total, pagesFetched, verifiedAt: now(), reason})
       if (snapshotsMatch) attachSourceObservationEvidence(jobs, {source:SOURCE,recordKind:'vacancy-rows',
-        observedRecordCount:opening.length,observedVacancyCount:opening.length,sourceScopeComplete:false})
+        observedRecordCount:opening.length,observedVacancyCount:opening.length,sourceScopeComplete:scopeComplete})
       Object.defineProperty(jobs, 'nativeCollectionEvidence', {configurable: true, value: {
         source: SOURCE, configuredFeed: {organizationId: DEFAULT_ORGANIZATION_ID, api: JOBS_API_URL, facets: [...DEFAULT_FILTERS, INDIA_FACET]},
-        ...(snapshotsMatch ? {recordKind:'vacancy-rows',observedRecordCount:opening.length,observedVacancyCount:opening.length} : {}),
+        ...(snapshotsMatch&&!scopeComplete ? {recordKind:'vacancy-rows',observedRecordCount:opening.length,observedVacancyCount:opening.length} : {}),
+        observedListingCount:opening.length,reviewedCurrentPrograms,companyGlobalTotal:null,companyIndiaTotal:null,
         reportedTotal: total, openingRawRows: structuredClone(opening), closingRawRows: structuredClone(closing),
         closingRawRowsMatch: snapshotsMatch, heldNativeRecords: structuredClone(heldNativeRecords),
-        sourceScopeComplete: false, companyInventoryComplete: false, lifecycleCleanupAllowed: false,
+        sourceScopeComplete: scopeComplete, companyInventoryComplete: false, lifecycleCleanupAllowed: scopeComplete,
       }})
       return jobs
     }
     if (pageCap === 0 || jobCap === 0) return finish(false, 'caller-zero-cap-no-inventory-proof')
-    const config = extractSearchConfiguration(await read(fetchText, JOBS_SEARCH_URL))
+    const openingHtml=await read(fetchText,JOBS_SEARCH_URL)
+    const config = extractSearchConfiguration(openingHtml)
+    const currentDeploymentPlan=currentPlanFor(searchScriptNodes(openingHtml).nodes)
+    const currentDeployment=Boolean(currentDeploymentPlan)
+    const verifyPrograms=async()=>{
+      for(const program of currentDeploymentPlan.programs){
+        const body=await read(fetchJsonpText,program.url)
+        need(createHash('sha256').update(body).digest('hex')===program.sha256,'current search client changed: '+program.url)
+      }
+    }
+    if(currentDeployment)await verifyPrograms()
     const phase = async (opening) => {
       const rows = [], ids = new Set(), refs = new Set()
       let phaseTotal = null, page = 0
@@ -426,6 +464,7 @@ export const createAllstateScraper = ({
         const expectedSize = Math.min(pageSize, Math.max(0, phaseTotal - offset + 1))
         need(payload.queryResult.length === expectedSize, 'native inventory page is truncated or oversized')
         for (const record of payload.queryResult) {
+          if(currentDeployment)validateCurrentDates(record,now())
           const applicationQualified = validateRecord(record, {allowBlankApplication:true})
           need(!ids.has(record.id) && !refs.has(record.ref), 'native inventory repeats a posting identity')
           ids.add(record.id); refs.add(record.ref); rows.push(structuredClone(record))
@@ -446,8 +485,11 @@ export const createAllstateScraper = ({
     }
     const opening = await phase(true)
     if (!opening.complete) return finish(false, 'caller-cap-incomplete-configured-India-feed', opening.rows)
-    const closingConfig = extractSearchConfiguration(await read(fetchText, JOBS_SEARCH_URL))
+    const closingHtml=await read(fetchText,JOBS_SEARCH_URL)
+    const closingConfig = extractSearchConfiguration(closingHtml)
     need(isDeepStrictEqual(config, closingConfig), 'closing public search configuration changed')
+    need(currentPlanFor(searchScriptNodes(closingHtml).nodes)===currentDeploymentPlan,'closing public search deployment changed')
+    if(currentDeployment)await verifyPrograms()
     const closing = await phase(false)
     if (!closing.complete) return finish(false, 'caller-cap-incomplete-closing-configured-India-feed', opening.rows, closing.rows)
     // Compare every authored field, not only mapped jobs, count or IDs. Ordering
@@ -455,10 +497,11 @@ export const createAllstateScraper = ({
     const byId = rows => [...rows].sort((a,b) => a.id-b.id)
     need(isDeepStrictEqual(byId(opening.rows), byId(closing.rows)), 'closing full raw inventory rows changed')
     snapshotsMatch = true
+    reviewedCurrentPrograms = currentDeployment
     checkAbort()
     return finish(heldNativeRecords.length === 0, heldNativeRecords.length
       ? 'stable-configured-public-India-feed;native-application-url-empty-ids:'+heldNativeRecords.map(row=>row.nativeRecord.ref).join(',')+';company-scope-unqualified'
-      : 'complete-stable-configured-public-India-Workday-feed;company-scope-unqualified', opening.rows, closing.rows)
+      : 'complete-stable-configured-public-India-Workday-feed;whole-company-totals-not-asserted', opening.rows, closing.rows)
   },
 })
 

@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { SAASLABS_CATALOG } from './catalog.js'
-import {readCurrentSaaSLabs} from './currentNative.js'
+import {readMigratedSaaSLabs} from './currentMigration.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,7 +11,6 @@ export const SOURCE = SAASLABS_CATALOG.source
 export const COMPANY = SAASLABS_CATALOG.companyName
 export const CAREERS_URL = SAASLABS_CATALOG.companyCareerPage
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 const JOB_PATH_PATTERN = /\/saas-labs\/(\d+)\/?/i
 
 const normalizeWhitespace = (value) => String(value ?? '')
@@ -33,7 +31,8 @@ export const hasKulaListingSignal = (html = '') => {
     && /(?:https?:\/\/careers\.kula\.ai)?\/saas-labs\/\d+\/?/i.test(page)
 }
 
-const toAbsoluteUrl = (href) => new URL(href, CAREERS_URL).href
+// Historical listing helper remains available for archived source evidence.
+const toAbsoluteUrl = (href) => new URL(href, 'https://careers.kula.ai/saas-labs').href
 
 const mapListing = (href, block) => {
   const jobPath = href.match(JOB_PATH_PATTERN)
@@ -49,7 +48,7 @@ const mapListing = (href, block) => {
   const city = location.split(',')[0].trim()
   return {
     title: cleanTitle,
-    company: COMPANY,
+    company: 'SaaS Labs',
     location,
     city,
     country: 'India',
@@ -81,16 +80,9 @@ export const extractJobsFromListingHtml = (html = '') => {
   return jobs
 }
 
-const defaultFetchText = (url, {signal} = {}) => fetchTextWithRetry(url, {
-  headers: { Accept: 'text/html,application/xhtml+xml', 'User-Agent': USER_AGENT },
-  label: SOURCE,
-  timeoutMs: 15000,
-  signal,
-})
-
 export const createSaaSLabsScraper = () => ({
-  async run({ fetchText = defaultFetchText, signal, onAudit } = {}) {
-    return readCurrentSaaSLabs({fetchText,signal,onAudit})
+  async run(options = {}) {
+    return readMigratedSaaSLabs(options)
   },
 })
 

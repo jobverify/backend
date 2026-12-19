@@ -20,7 +20,7 @@ test('reviewed submissions bind the PDF, answers and owner, and never retry unce
   await User.collection.insertOne(user);
   const jobId = new mongoose.Types.ObjectId();
   let pdf = Buffer.from('%PDF-reviewed-fixture');
-  const loadSource = async (_user, id) => ({ job: { _id: id, title: 'Engineer', company: 'Example', applicationUrl: 'https://jobs.lever.co/example/12345678-1234-1234-1234-123456789abc' },
+  const loadSource = async (_user, id) => ({ job: { _id: id, title: 'Engineer', company: 'Example', applicationUrl: `https://jobs.lever.co/example/12345678-1234-1234-1234-${String(id).slice(-12)}` },
     pdf, generationId: 'generation-1', jobHash: 'job-hash', profile: { email: user.email, name: 'Candidate' } });
   const manifest = { fields: [{ key: 'field_0', label: 'Email', kind: 'email', required: true, options: [] }, { key: 'field_1', label: 'Resume', kind: 'file', required: true, options: [] }], action: 'https://jobs.lever.co/example/apply', method: 'post' };
   let sends = 0; let outcome = 'applied';

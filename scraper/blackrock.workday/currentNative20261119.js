@@ -7,6 +7,7 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createNativeReader,mapOriginalRoles} from './currentTransport20261119.js'
 import PROFILE from './currentProfile20261119.json' with {type:'json'}
+import {SEARCH_CLIENT,SEARCH_CORE,APAC,STUDENTS,currentIndiaContract,currentIndiaPage,bindCurrentPrograms} from './currentIndia20261206.js'
 export const SOURCE='blackrock',COMPANY='BlackRock',HOMEPAGE='https://careers.blackrock.com/',INDEX='https://careers.blackrock.com/search-jobs'
 const fail=message=>Object.assign(Error('BlackRock current own publication: '+message),{softFailure:true,abortRetries:true,lifecycleCleanupAllowed:false})
 const need=(ok,message)=>{if(!ok)throw fail(message)}
@@ -57,7 +58,9 @@ export function parseCurrentRole(html,listing,observedAt){
  need(typeof id==='string'&&/^R\d+$/.test(id)&&model.identifier.name==='Job ID'&&meta('job-ats-req-id')===id,'Native requisition identity disagrees')
  need(model.url===listing.sourceUrl&&norm(model.title)===listing.title&&norm(meta('job-tbcn-job-title'))===listing.title,'Native title or URL disagrees')
  need(one(document.nodes(n=>n.tag==='title'),'role title').raw===listing.title+' at BlackRock'||norm(one(document.nodes(n=>n.tag==='title'),'role title').raw)===listing.title+' at BlackRock','Native page title disagrees')
- const headings=visible.nodes(n=>/^h[12]$/.test(n.tag)&&norm(nodeText(n))===listing.title)
+ const descriptionScopes=visible.nodes(n=>cls(n,'ats-description'))
+ const headings=visible.nodes(n=>/^h[12]$/.test(n.tag)&&norm(nodeText(n))===listing.title
+  &&!descriptionScopes.some(scope=>descendants(scope,child=>child===n).length))
  one(headings,'active own title')
  const sections=visible.nodes(n=>n.attrs['data-selector-name']==='jobdetails')
  need(sections.length>=1&&sections.every(n=>n.attrs['data-org-id']==='45831'&&n.attrs['data-job-id']===listing.publisherJobId),'Native role owner identity disagrees')
@@ -110,8 +113,17 @@ export async function runCurrentNative(options={}){
  const reader=createNativeReader(SOURCE,[HOMEPAGE,INDEX],options)
  try{
   const observedAt=(typeof options.now==='function'?options.now():options.now)??new Date().toISOString()
-  const home=async()=>{const page=await reader.read(HOMEPAGE),{visible}=owned(page.body,HOMEPAGE);need(visible.nodes(n=>n.tag==='a'&&n.attrs.href).some(n=>new URL(n.attrs.href,HOMEPAGE).href===INDEX),'Own current search handoff absent')}
-  await home();const opening=await reader.read(INDEX),listings=parseCurrentIndex(opening.body)
+  const home=async()=>{const page=await reader.read(HOMEPAGE),{visible}=owned(page.body,HOMEPAGE);need(visible.nodes(n=>n.tag==='a'&&n.attrs.href).some(n=>new URL(n.attrs.href,HOMEPAGE).href===INDEX),'Own current search handoff absent');return page.body}
+  const homeHTML=await home(),opening=await reader.read(INDEX)
+  // Read only assets and programme channels declared by the current publisher.
+  for(const url of[SEARCH_CLIENT,SEARCH_CORE]){need(owned(opening.body,INDEX).document.nodes(n=>n.tag==='script'&&n.attrs.src&&new URL(n.attrs.src,INDEX).href===url).length===1,'Current client declaration missing');reader.allow(url)}
+  const client=(await reader.read(SEARCH_CLIENT,'javascript')).body,core=(await reader.read(SEARCH_CORE,'javascript')).body
+  const contract=currentIndiaContract(opening.body,client,core)
+  for(const url of[APAC,STUDENTS]){need(owned(homeHTML,HOMEPAGE).visible.nodes(n=>n.tag==='a'&&n.attrs.href&&new URL(n.attrs.href,HOMEPAGE).href===url).length>0,'Current programme declaration missing');reader.allow(url)}
+  const programmeBinding=bindCurrentPrograms(homeHTML,(await reader.read(APAC)).body,(await reader.read(STUDENTS)).body,contract)
+  const listings=[],pages=[];let next=contract.url
+  while(next){need(pages.length<8&&contract.count<=80,'Current India inventory exceeds bounded page/detail budget');reader.allow(next);const page=currentIndiaPage((await reader.read(next,'json')).body,next,contract,parseCurrentIndex);need(page.page===pages.length+1,'Non-contiguous India pagination');pages.push(page);listings.push(...page.rows);next=page.nextURL}
+  need(listings.length===contract.count&&new Set(listings.map(r=>r.publisherJobId)).size===listings.length,'India native inventory is incomplete or duplicated')
   for(const row of listings)reader.allow(row.sourceUrl)
   const readRole=async row=>{
    const page=await reader.read(row.sourceUrl)
@@ -125,17 +137,23 @@ export async function runCurrentNative(options={}){
   const facts=await mapOriginalRoles(listings,readRole)
   const closingFacts=await mapOriginalRoles(listings,readRole)
   need(JSON.stringify(facts)===JSON.stringify(closingFacts),'Closing native role criteria, identity, country, application or dates changed')
-  need(JSON.stringify(parseCurrentIndex((await reader.read(INDEX)).body))===JSON.stringify(listings),'Closing native result cohort changed');await home()
+  for(const page of pages){const closing=currentIndiaPage((await reader.read(page.url,'json')).body,page.url,contract,parseCurrentIndex);need(JSON.stringify(closing.rows)===JSON.stringify(page.rows),'Closing native India result cohort changed')}
+  const closingContract=currentIndiaContract((await reader.read(INDEX)).body,client,core)
+  need(closingContract.count===contract.count&&closingContract.studentCategoryCount===contract.studentCategoryCount,'Closing native country/programme scope changed')
+  need((await reader.read(SEARCH_CLIENT,'javascript')).body===client&&(await reader.read(SEARCH_CORE,'javascript')).body===core,'Closing native public client changed');await home()
   const jobs=facts.filter(r=>r.country==='India').map(r=>({...r,source:SOURCE,company:COMPANY,link:r.applyUrl,scrapedAt:observedAt,
    sourceNativeClosingJobPosting:closingFacts.find(c=>c.requisitionId===r.requisitionId).sourceNativeJobPosting,sourceClosingReconciled:true,companyCareerPage:HOMEPAGE,companyDomain:'blackrock.com',atsPlatform:'official-company-careers'}))
-  const audit={source:SOURCE,recoveryKind:'current-native-publication-subset',recordKind:'vacancy-rows',observedRecordCount:listings.length,observedVacancyCount:listings.length,
+  const complete=jobs.length===contract.count&&facts.every(r=>!r.sourceAdmissionHeld&&r.country==='India'&&r.sourceDetailComplete)
+  for(const job of jobs)Object.assign(job,{sourceListingComplete:complete,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete})
+  const audit={source:SOURCE,recoveryKind:'current-declared-native-India-inventory',recordKind:'vacancy-rows',observedRecordCount:listings.length,observedVacancyCount:listings.length,
    observedNativeRoleRecords:facts,heldNativeRows:facts.filter(r=>r.sourceAdmissionHeld),returnedRows:jobs.length,nativeIndiaCountryMatches:jobs.length,explicitNonIndiaCount:facts.filter(r=>!r.sourceAdmissionHeld&&r.country!=='India').length,
    nativeOpeningClosingRecordsMatch:true,fullCriteriaRecovered:jobs.every(r=>r.sourceDetailComplete),fullCriteriaIndiaJobs:jobs.filter(r=>r.sourceDetailComplete).length,
-   missingCriteriaJobs:jobs.filter(r=>!r.sourceDetailComplete).length,backendApplicationActivationVerified:false,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,
-   sourcePaginationHold:'current-native-first-result-page-only;additional-pages-and-early-career-inventory-unproven',lifecycleCleanupAllowed:false,...reader.stats()}
-  attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:listings.length,observedVacancyCount:listings.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+   missingCriteriaJobs:jobs.filter(r=>!r.sourceDetailComplete).length,backendApplicationActivationVerified:false,sourceScopeComplete:complete,companyGlobalTotal:contract.globalTotal,companyIndiaTotal:contract.count,
+   programmeBinding,nativeIndiaPages:pages.length,listingPaginationComplete:true,
+   sourcePaginationHold:complete?null:'native-India-role-country-or-criteria-unqualified',lifecycleCleanupAllowed:complete,...reader.stats()}
+  attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:listings.length,observedVacancyCount:listings.length,sourceScopeComplete:complete,companyGlobalTotal:contract.globalTotal,companyIndiaTotal:contract.count})
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
-  attachInventoryEvidence(jobs,{status:'coverage-gap',surface:INDEX,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:audit.requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:observedAt,reason:audit.sourcePaginationHold})
+  attachInventoryEvidence(jobs,{status:complete?(contract.count?'complete-inventory':'verified-empty'):'coverage-gap',surface:INDEX,firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched:pages.length,reportedTotal:contract.count,indiaFacetCount:contract.count,verifiedAt:observedAt,reason:audit.sourcePaginationHold??'current-native-India-facet-and-all-pages;own-country-and-criteria-reconciled;programmes-bound-to-same-public-catalog'})
   reader.check();return jobs
  }finally{reader.close()}
 }

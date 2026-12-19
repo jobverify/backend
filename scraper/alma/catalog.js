@@ -4,26 +4,16 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 const PROVIDER_METADATA = {
-  "source": "alma",
-  "companyName": "Alma",
-  "adapter": "script",
-  "modulePath": path.join(currentDir, 'script.js'),
-  "dryRunFile": path.join(currentDir, 'jobs.json'),
-  "atsPlatform": "workbook-exact-name-sentinel",
-  "countryFilter": "India",
-  "paginationStrategy": "none",
-  "extractionStrategy": "exact-name-batch-coverage-sentinel-return-empty-until-public-surface-is-verified",
-  "parser": "custom-script",
-  "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-07-29",
-  "verifiedPublicJobCount": 0,
-  "verifiedIndiaJobCount": 0,
-  "verifiedSurfaceSummary": "Workbook batch 08 exact-name sentinel for Alma added on Wednesday, July 29, 2026. It intentionally returns zero jobs until a trustworthy public careers surface is verified for this exact company name.",
-  "backfillMode": "sentinel",
-  "originalAdapter": "script",
-  "originalAtsPlatform": "workbook-exact-name-sentinel",
-  "originalModulePath": "../workbookbatch08/failClosedSentinel.js",
-  "originalDryRunFile": "C:\\Users\\mohv\\GitHub\\jobverify_Release_26.07.04\\jobverify-backend\\scraper\\workbookbatch08\\alma.jobs.json"
+  source:'alma',companyName:'Alma',adapter:'script',catalogOverride:true,
+  modulePath:path.join(currentDir,'script.js'),dryRunFile:path.join(currentDir,'jobs.json'),
+  companyCareerPage:'https://helloalma.com/careers/',companyDomain:'helloalma.com',
+  atsPlatform:'employer-declared-parent-ashby',countryFilter:'India',parser:'custom-script',
+  normalizationProfile:'engineering-default',backfillMode:'live-parser',scraperTimeoutMs:180000,
+  verifiedOn:null,verifiedPublicJobCount:null,verifiedIndiaJobCount:null,
+  sourceScopeComplete:false,lifecycleCleanupAllowed:false,zeroResultPolicy:'evidence-required',
+  paginationStrategy:'current-complete-parent-and-native-inventories-with-closing-reconciliation',
+  extractionStrategy:'current-Alma-handoff+declared-parent-feed+native-affiliation-country-and-application-reconciliation',
+  verifiedSurfaceSummary:'Alma careers now declares Spring Health. Current parent/native data and native applications are reconciled. Shared-employer coverage and missing explicit countries remain open; no complete zero or cleanup authority is asserted.',
 }
 
 export default PROVIDER_METADATA

@@ -21,6 +21,11 @@ test('OAuth connection challenges are account/admin bound, expiring, one-use, an
   const provider = { authorizationUrl: (_platform, state) => `https://www.linkedin.com/oauth/v2/authorization?state=${state}`,
     exchange: async () => { exchanges++; return { destination: 'urn:li:organization:1', label: 'Jobverify', scopes: ['w_organization_social', 'r_organization_social'], accessToken: 'secret-access', expiresIn: 5184000 }; } };
   const options = { env, now, provider };
+  const initial = await listSocialAccounts({ env });
+  assert.deepEqual(initial.find(account => account.platform === 'instagram').setup?.missing,
+    ['SOCIAL_INSTAGRAM_CLIENT_ID', 'SOCIAL_INSTAGRAM_CLIENT_SECRET', 'SOCIAL_INSTAGRAM_ACCOUNT_ID']);
+  assert.equal(initial.find(account => account.platform === 'linkedin').setup?.callbackUrl,
+    'https://api.jobverify.in/api/admin/social-accounts/linkedin/callback');
   const begin = async () => new URL((await beginSocialConnection('linkedin', admin, options)).url).searchParams.get('state');
   const state = await begin();
   await assert.rejects(completeSocialConnection('linkedin', other, 'code', state, options));

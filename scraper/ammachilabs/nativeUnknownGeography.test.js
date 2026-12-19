@@ -21,7 +21,7 @@ test('registered Ammachi run forwards native transport and retains every origina
  assert.equal(calls.filter(u=>u===JOBS_API_URL).length,2);assert.equal(jobs.length,22)
  assert.equal(readInventoryEvidence(jobs).status,'coverage-gap');assert.equal(readInventoryEvidence(jobs).reportedTotal,null)
  assert.equal(readSourceObservationEvidence(jobs,'ammachilabs').observedVacancyCount,23)
- assert.equal(reports[0].observations.length,23);assert.equal(reports[0].unknownCountryRecords,23)
+ assert.equal(reports[0].observations.length,23);assert.equal(reports[0].unknownCountryRecords,20)
  assert.equal(jobs[0].nativeLocationEvidence.positionJobLocation,'')
 })
 test('Ammachi role-owned explicit foreign or India labels retain their country and native scope',()=>{

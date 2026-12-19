@@ -54,6 +54,13 @@ const CORPORATE_PROFILES=[
  // of own-role UI/application screening or company-wide hiring scope.
  {entry:'/assets/entry.client-C6PEECM2.js',canonical:'b17924d55fc00299c72c8d1fb1dca46c358f46445ffcdc4199178162dd547f15',
   experiment:'c01abd916a631d3518f16565bd9279c5189c88cd7a7b5bd456f8881f858a1afa'},
+ // December 19 complete originals retain the careers CMS/FAQ/country text.
+ // Reviewed loader changes are shared navigation/product copy, image assets
+ // and G2 awards; the Hero image adds its SVG extension. The consent mirror,
+ // visitor-component preloader and literal router/renderer deployment remain
+ // bound in whole, including hidden programmes and the original loader table.
+ {entry:'/assets/entry.client-DUOSYckb.js',canonical:'f7d6a898910dc1bbb312da73cbf7c73121f1b343a59e634290fb216e5c05830f',
+  csp:'8f9b90fee3762d9e4069f05aa9dc12d365c14bbdc6911d0096d734be57167d48'},
 ]
 const RUNTIME={clock:'ee6bb81f4e9fc030a39a7c71affc4d1f2b900baa4b4c7af83361388d7c39599b',
  replacement:'4009527b06902e2fcd3c2ce78c0652caf43bda1783d1577198d0c3919782c607',
@@ -102,7 +109,8 @@ export function corporateProgramme(original){
  const canonical=prefix+enqueue[0]+close[0]+(experimentNode?experiment.replace(experimentNode[2],()=>normalizedExperiment):'')+'</body></html>',canonicalSHA256=sha(canonical)
  need(canonicalSHA256===deployment.canonical,'Unreviewed corporate authority/programme/loader bytes')
  return {canonicalSHA256,variant,declaredNativeProgramme:BOARD,originalHrefRetained:true,
-  galleryInstance:galleries[0][1],comparisonOnly:true,unknownDifferencesIgnored:false}
+  galleryInstance:galleries[0][1],comparisonOnly:true,unknownDifferencesIgnored:false,
+  ...(deployment.csp?{securityProfileCSP:deployment.csp,currentPositiveReaderQualified:false}:{})}
 }
 
 const STATIC_MODEL='85c4ec231a9605b4815b9d5409c5e045a04a69a6d58286dbff2274e1d125980e'
@@ -122,6 +130,15 @@ const NATIVE_DEPLOYMENTS=[{model:STATIC_MODEL,shell:STATIC_SHELL,csp:'57755a728c
  {model:'4a2140e2a191d89005c8ef0663ad4e78d06d33fe7a0af85b2f6f124733305e6e',
   shell:'dae2648da1d8a38c3b0f6983ff52710766661029cf1d29e42552f769e751e53c',
   csp:'b17fdaf38f91345ae5a1821aca3e175eaabf2c5b0f49c8c69561b1e1841edfad'},
+ // The current literal renderer clones the current query, deletes page and
+ // appends the clicked decimal page. These complete two-page scope/shell/CSP
+ // tuples bind that declaration, exact account, empty filters and taxonomy.
+ {model:'80018655f0579d4c637af853a720a20b5ce38fddbdd63a7803929fec9779fbcf',
+  shell:'55fe26d9f7d14bb7402eed88556297ac704634edae1a14334ea444e144860b44',
+  csp:'8a7350ba2af649653477813202396790ac89d28f8240c590c1e17aaff376b864',page:1},
+ {model:'1c85aff1099b3c45613b1a92cad3d886456b4853a5dfd38347f8cee4cdeb5de6',
+  shell:'d23fa228fec8bd8b2f68ef91a0baaee1480f0b7aaa5c01876d3110c5db148c86',
+  csp:'8a7350ba2af649653477813202396790ac89d28f8240c590c1e17aaff376b864',page:2},
 ]
 const ROW=/<tr class="job-post">[\s\S]*?<\/tr>/g
 const COUNT=/<h2[^>]*data-testid="job-count-header"[^>]*>[\s\S]*?<\/h2>/g
@@ -148,7 +165,7 @@ const date=(value,label,now)=>{
   &&Date.parse(value)<=Date.parse(now),'Invalid original '+label+' calendar/clock/currentness')
 }
 
-export function nativeBoard(html,now){
+export function nativeBoard(html,now,requestedURL=BOARD){
  const document=readNativeDocument(html),root=one(document.nodes(n=>n.tag==='root'),'native document'),entries=walk(root)
  const carriers=entries.filter(({node})=>node.tag==='script'&&(node.raw||'').includes('window.__remixContext'))
  const {node:carrier,ancestors}=one(carriers,'native Remix carrier')
@@ -158,11 +175,17 @@ export function nativeBoard(html,now){
  need(match,'Native literal loader assignment changed')
  const model=json(match[1]),route=model?.state?.loaderData?.['routes/$url_token'],posts=route?.jobPosts
  need(exact(posts,['count','page','total','total_pages','data'])&&Array.isArray(posts.data)&&posts.data.length>0&&posts.data.length<=200
-  &&posts.page===1&&posts.total_pages===1&&posts.count===posts.data.length&&posts.total===posts.data.length,
+  &&integer(posts.page)&&integer(posts.total_pages)&&integer(posts.total)&&posts.count===posts.data.length,
  'Incomplete/filtered native programme paging/count')
  const fixed=structuredClone(model);delete fixed.state.loaderData['routes/$url_token'].jobPosts
  const deployment=NATIVE_DEPLOYMENTS.find(profile=>sha(JSON.stringify(fixed))===profile.model)
  need(deployment,'Unreviewed native scope/filter/config/employer model')
+ if(deployment.page){
+  need(requestedURL===(deployment.page===1?BOARD:BOARD+'?page=2')&&posts.page===deployment.page&&posts.total_pages===2
+   &&posts.total>50&&posts.total<=100&&posts.count===(posts.page===1?50:posts.total-50),
+  'Incomplete/filtered current native page identity/count')
+ }else need(requestedURL===BOARD&&posts.page===1&&posts.total_pages===1&&posts.total===posts.data.length,
+  'Incomplete/filtered native programme paging/count')
  need(ids(posts.data),'Duplicate native posting identity')
  for(const row of posts.data){
   need(exact(row,POST_KEYS)&&integer(row.internal_job_id)&&typeof row.title==='string'&&norm(row.title)
@@ -201,12 +224,13 @@ export function nativeBoard(html,now){
   cards.push({id,url:expected.absolute_url,title:expected.title,location:expected.location,newBadge:badges.length===1})
  }
  const headings=[...html.matchAll(COUNT)]
- need(headings.length===1&&headings[0][0]===`<h2 class="section-header section-header--large font-primary" data-testid="job-count-header">${posts.data.length} jobs</h2>`,
+ need(headings.length===1&&headings[0][0]===`<h2 class="section-header section-header--large font-primary" data-testid="job-count-header">${posts.total} jobs</h2>`,
   'Native published visible count changed')
  const shell=html.replace(carrier.raw,'<reviewed-native-model>').replace(ROW,'').replace(COUNT,'<reviewed-job-count>')
  need(sha(shell)===deployment.shell,'Unreviewed native page programme/carrier/control/criterion bytes')
  return {model,posts:posts.data,cards,reportedTotal:posts.total,canonicalMetadataURL:'http://job-boards.greenhouse.io/huntress',
-  requestedHTTPSURL:BOARD,canonicalHTTPMetadataRetained:true,revisionDifferenceCauseVerified:false,securityProfileCSP:deployment.csp}
+  requestedHTTPSURL:requestedURL,canonicalHTTPMetadataRetained:true,revisionDifferenceCauseVerified:false,securityProfileCSP:deployment.csp,
+  ...(deployment.page?{page:posts.page,totalPages:2,finitePagingDeployment:'20261219-literal-two-page'}:{})}
 }
 
 export function nativeAPI(raw,board,now){

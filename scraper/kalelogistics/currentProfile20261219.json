@@ -1,0 +1,230 @@
+{
+  "source": "kalelogistics",
+  "documents": [
+    {
+      "url": "https://www.kalelogistics.com/careers",
+      "kind": "html",
+      "sha256": "854ddfc7d1d6e72d665e89bffa74a1e26e0ba2804e71219296792edb4a5bcda0"
+    },
+    {
+      "url": "https://kale.darwinbox.in/ms/candidatev2/main/careers/home",
+      "kind": "html",
+      "sha256": "6ee297147c35c95699556a9408537e0558e859bbab6a7232cafba7badc4b4415"
+    },
+    {
+      "url": "https://kale.darwinbox.in/ms/candidatev2/main.5415e727b50901be.js",
+      "kind": "script",
+      "sha256": "75e10b5756dd96b1f779d404c8b071664fc6e3453b38ea7389db73565463a17e"
+    }
+  ],
+  "configurationURL": "https://kale.darwinbox.in/ms/candidateapi/getCompanyConfig?is_preview=false&companyId=main",
+  "corporate": {
+    "head": {
+      "titles": [
+        "Careers | Kale Logistics"
+      ],
+      "metas": [
+        {
+          "charset": "utf-8"
+        },
+        {
+          "name": "viewport",
+          "content": "width=device-width, initial-scale=1",
+          "id": "wixDesktopViewport"
+        },
+        {
+          "http-equiv": "X-UA-Compatible",
+          "content": "IE=edge"
+        },
+        {
+          "name": "generator",
+          "content": "Wix.com Website Builder"
+        },
+        {
+          "name": "format-detection",
+          "content": "telephone=no"
+        },
+        {
+          "name": "skype_toolbar",
+          "content": "skype_toolbar_parser_compatible"
+        },
+        {
+          "name": "description",
+          "content": "Explore open roles at Kale Logistics Solutions and help build the next generation of digital trade and cargo community platforms."
+        },
+        {
+          "property": "og:title",
+          "content": "Careers  | Kale Logistics"
+        },
+        {
+          "property": "og:description",
+          "content": "Explore open roles at Kale Logistics Solutions and help build the next generation of digital trade and cargo community platforms."
+        },
+        {
+          "property": "og:image",
+          "content": "https://static.wixstatic.com/media/4eb884_7353836ce74e4370b8dfec1443a9a352%7Emv2.png/v1/fit/w_2500,h_1330,al_c/4eb884_7353836ce74e4370b8dfec1443a9a352%7Emv2.png"
+        },
+        {
+          "property": "og:image:width",
+          "content": "2500"
+        },
+        {
+          "property": "og:image:height",
+          "content": "1330"
+        },
+        {
+          "property": "og:url",
+          "content": "https://www.kalelogistics.com/careers"
+        },
+        {
+          "property": "og:site_name",
+          "content": "Kale Logistics"
+        },
+        {
+          "property": "og:type",
+          "content": "website"
+        },
+        {
+          "name": "google-site-verification",
+          "content": "qi8maSBtYeUpFKl4Sz_esydl5XZ7wqGi8dAczxP2AQU"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "Careers  | Kale Logistics"
+        },
+        {
+          "name": "twitter:description",
+          "content": "Explore open roles at Kale Logistics Solutions and help build the next generation of digital trade and cargo community platforms."
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://static.wixstatic.com/media/4eb884_7353836ce74e4370b8dfec1443a9a352%7Emv2.png/v1/fit/w_2500,h_1330,al_c/4eb884_7353836ce74e4370b8dfec1443a9a352%7Emv2.png"
+        }
+      ]
+    },
+    "canonical": [
+      {
+        "rel": "canonical",
+        "href": "https://www.kalelogistics.com/careers"
+      }
+    ],
+    "handoffs": [
+      {
+        "attrs": {
+          "href": "https://kale.darwinbox.in/ms/candidatev2/main/careers/home",
+          "rel": "noreferrer noopener",
+          "target": "_blank",
+          "class": "a_1__O KSh0Yl comp-motpkwre style-motpkwrq4__root wixui-button mfEw8N Naei_I OkiuHk",
+          "data-testid": "buttonContent",
+          "id": "comp-motpkwre",
+          "data-semantic-classname": "button",
+          "dir": "inherit",
+          "aria-label": "View Opportunities"
+        },
+        "text": "View Opportunities"
+      },
+      {
+        "attrs": {
+          "href": "https://kale.darwinbox.in/ms/candidatev2/main/careers/home",
+          "rel": "noreferrer noopener",
+          "target": "_blank",
+          "class": "a_1__O KSh0Yl comp-motu4ilx7 style-motu4ily11__root wixui-button mfEw8N Naei_I OkiuHk",
+          "data-testid": "buttonContent",
+          "id": "comp-motu4ilx7",
+          "data-semantic-classname": "button",
+          "dir": "inherit",
+          "aria-label": "View Opportunities"
+        },
+        "text": "View Opportunities"
+      }
+    ]
+  },
+  "native": {
+    "base": [
+      {
+        "href": "/ms/candidatev2/"
+      }
+    ],
+    "scripts": [
+      {
+        "type": "module",
+        "src": "/ms/dboxuilibrary/assets/dboxuilib_dist/www/build/db-components.esm.js"
+      },
+      {
+        "nomodule": "",
+        "src": "/ms/dboxuilibrary/assets/dboxuilib_dist/www/build/db-components.js"
+      },
+      {
+        "src": "/ms/formbuilder/assets/db-form/db-form.js"
+      },
+      {
+        "defer": "",
+        "src": "/ms/formbuilder/assets/db-pdf-form/db-pdf-form.js"
+      },
+      {
+        "src": "https://code.jquery.com/jquery-3.6.0.min.js"
+      },
+      {
+        "src": "./assets/equal.js"
+      },
+      {
+        "src": "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
+        "defer": ""
+      },
+      {
+        "src": "runtime.3477e3d476384493.js",
+        "type": "module"
+      },
+      {
+        "src": "polyfills.a95448747ed438c2.js",
+        "type": "module"
+      },
+      {
+        "src": "scripts.bdcd58f13b3d0144.js",
+        "defer": ""
+      },
+      {
+        "src": "main.5415e727b50901be.js",
+        "type": "module"
+      },
+      {
+        "type": "module",
+        "src": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092",
+        "integrity": "sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==",
+        "data-cf-beacon": "{\"version\":\"2024.11.0\",\"token\":\"796f05beba604f8aacd73b7ceaf40d93\",\"spa\":2}",
+        "crossorigin": "anonymous"
+      }
+    ]
+  },
+  "factories": [
+    {
+      "id": 1923,
+      "source": "(St,Re,d){\"use strict\";d.d(Re,{$K:()=>ae,$T:()=>D,CH:()=>qe,CL:()=>ge,DP:()=>pe,EH:()=>ee,I_:()=>He,Nf:()=>I,Qc:()=>Z,Ql:()=>ft,RO:()=>Dt,Rc:()=>Tt,at:()=>G,bU:()=>y,cg:()=>Be,hC:()=>U,iB:()=>oe,k8:()=>i,mz:()=>Pt,pw:()=>se,q_:()=>K,s5:()=>ve,vZ:()=>B,xl:()=>Ht,y0:()=>Vt,yr:()=>kt});const i=\"/onboarding/onboarding\",B={captchasitekey:\"getcaptchasitekey\",getTurnstileCaptchaSiteKey:\"getturnstilecaptchasitekey\",login:\"candidate/login\",logout:\"candidate/logout\",socialmediaauthGoogle:\"candidate/socialmediaauth/google\",socialmediaauthLinkedin:\"candidate/socialmediaauth/linkedin\",googleLogin:\"candidate/google\",linkedInLogin:\"candidate/linkedin\",register:\"candidate/register\",phonePrefix:\"phoneprefixes\",mobileCheck:\"mobilecheck\",candidate:\"candidate\",activate:\"candidate/activate\",resendLink:\"candidate/resendactivationlink\",resetPassword:\"candidate/resetpassword\",setPassword:\"candidate/setpassword\",verifyOtp:\"candidate/verifyotp\",verifyEmail:\"candidate/verify\",countryVerify:\"candidate/country/verify\",submitCountry:\"candidate/country\",checkVerifyAfterReg:\"candidate/checkverify\",verifyAfterReg:\"candidate/createotpafterreg\",verifyAndUpdate:\"candidate/verifyotpforupdate\",uploadFile:\"candidate/uploadfile\",deleteFile:\"candidate/deletefile\",companyInfo:\"getCompanyConfig\",getSpotlightToken:\"getSpotlightToken\",jobCount:\"candidate/job/count\",saveJob:\"candidate/job/save/\",unsaveJob:\"candidate/job/unsave/\",loginCounts:\"candidate/getLoginCounts\",allJobs:\"job/alljobs\",appliedJobs:\"candidate/getappliedjobs\",savedJobs:\"candidate/getsavedJobs\",draftApplications:\"candidate/getDraftApplicationJobs\",viewattachment:\"viewattachment\",verifyResetLink:\"candidate/verifyresetlink\",getCandidateEmailPhone:\"candidate/getCandidateEmailPhone\",validatePrefillIdentity:\"candidate/validatePrefillIdentity\",offerProposal:\"candidate/offer_proposal\",otpLogin:\"candidate/otplogin\",refreshToken:\"candidate/refreshtoken\",getTranslations:\"TranslationApi/GetTranslations\",cvBasedRecommendedJobs:\"job/cvbasedjobrecommendations\",jobList:\"job?page=\",jobDetails:\"job/\",jobSearch:\"job?\",jobDropdownValues:\"job/filters\",jobApplicationForm:\"job/apply/\",search:\"search\",similarJobs:\"job/getsimilarjobs\",applicationList:\"candidate/applications\",countryList:\"countries\",preOffer:\"candidate/pre_offer\",getAmplifyScript:\"candidate/getAmplifyScript\",newFilters:\"job/newfilters\",navigationList:\"candidate/navigationlist\",default_upload:\"careers\",getLandingPage:\"getLandingPage\",offerLetter:\"candidate/offer_letter\",offerLetterSigningLink:\"candidate/offer_letter/signing_link\",onboardingTabs:\"candidate/onboarding/form/tabs\",onboardingForm:\"candidate/onboarding/form/\",onboardingWelcome:\"candidate/onboarding/welcome\",onboardingSteps:i+\"/candidateForms\",onboardingSignOff:i+\"/getSignOffDetails\",onboardingUndertaking:i+\"/getUndertakingDetails\",signOff:i+\"/signoff\",savePdf:i+\"/saveUndertakingPDF\",getSigningUrl:i+\"/GetSigningURL\",submitOnboarding:i+\"/CandidateSubmitEmployee\",submitOnboardingForm:i+\"/submitFormData\",previewPdf:i+\"/PreviewUndertaking\",saveUndertaking:i+\"/saveUndertaking\",downloadUrl:i+\"/UndertakingDownload/undertakingid\",groupCompany:\"groupcompanycareersetting\",getConsentDetails:\"/onboarding/onboarding/getConsentDetails\",setConsentDetails:\"/onboarding/onboarding/setConsentDetails\",getCurrentUserForForm:i+\"/getCurrentUserForForm\",setTimerForCandidate:\"/onboarding/onboarding/setTimerForCandidate\",inactive:i+\"/inactiveSession\",downloadFile:\"candidate/downloadfile\",individualFileUpload:\"job/uploadresume\",getAadhaarPanParsedDetails:\"candidate/getParsedDetails\",syncProfile:\"candidate/sync\",withdrawApplication:\"candidate/withdrawapplication\",getCandidateLang:\"candidate/getcandidatelanguage\",setCandidateLang:\"candidate/setcandidatelanguage\",updatePendingUserLanguage:i+\"/UpdatePendingUserLanguage\",viewApplication:\"candidate/viewapplication\",discardApplication:\"candidate/discardDraftApplication\",assignedTasks:\"candidate/getassignedtasks\",myRequests:\"candidate/customflow/getcustomflow\",getCustomFlows:\"candidate/customflow/getcustomflow\",getCustomFLowsDropdown:\"candidate/customflow/getcustomflowdropdown\",getTasks:\"candidate/tasks/gettasks\",initiatorForm:\"candidate/customflow/initiatorform\",submitInitiatorForm:\"candidate/customflow/submitinitiatorform\",submitTask:\"candidate/tasks/submittask\",revokeTask:\"candidate/tasks/revoketask\",viewDetails:\"candidate/tasks/viewDetails/\",tableData:\"candidate/tasks/applyFlowsFilterData\",getInterviewScheduleSlots:\"candidate/getInterviewScheduleSlots\",confirmSlot:\"candidate/selfScheduleInterview\",proposeNewInterviewSlots:\"candidate/proposeNewInterviewSlots\",getInterviewScheduleLiveCalendar:\"candidate/getProposedSlotsAndEvents\",omniSearch:\"dashboard/omniSuggestion?term=\",onboardingCounts:\"/onboarding/onboarding/CountOfOnboardingtasks\",bgvEqual:\"candidate/equaltoken\",bgvTrublu:\"candidate/gettrublutoken\",getTrubluScripts:\"candidate/gettrubluscripts\",getBgvStatus:\"candidate/getBgvStatus\"},y={configUrl:\"/ms/dboxuilibrary/getSpotlightConfig\",identityJwtKey:\"usertour:spotlight-identity-jwt\",identityJwtExpKey:\"usertour:spotlight-identity-jwt-exp\",identifyCacheKey:\"usertour_identified_v1\",identifyCacheTtlMs:864e5,preauthVisitorIdMarker:\"_preauth_\",jwtRefreshLeadMs:6e4,jwtRefreshMinDelayMs:15e3,sdkLoadTimeoutMs:15e3,sdkPollIntervalMs:50},se={login:\"/auth/login\",forgot:\"/auth/forgot\",register:\"/auth/register\"},ee={backdropBorderRadius:\"3px\",primaryColour:\"#1676E2\",secondaryColour:\"#1676E2\",tertiaryColour:\"#1676E2\",backdropBackgroundColour:\"transparent\"},U={backdropBorderRadius:\"3px\",primaryColour:\"#1676E2\",secondaryColour:\"#1676E2\",tertiaryColour:\"#1676E2\",fullScreenBackdrop:!0,backdropBackgroundColour:\"transparent\"},I=new RegExp('^(([^<>()[\\\\]\\\\.,;:\\\\s@\"]+(\\\\.[^<>()[\\\\]\\\\.,;:\\\\s@\"]+)*)|(\".+\"))@((\\\\[[0-9]{1,3}\\\\.[0-9]{1,3}\\\\.[0-9]{1,3}\\\\.[0-9]{1,3}\\\\])|(([a-zA-Z\\\\-0-9]+\\\\.)+[a-zA-Z]{2,}))$'),Z=\"selfScheduleTokenMismatchRedirectUrl\",G=\"scheduleTokenMismatch\",pe=\"prefillIdentityMismatchRedirectUrl\",ge=\"prefillIdentityMismatch\",ve={applications:\"applications\",pre_offer:\"pre_offer\",offer_letter:\"offer_letter\",offer_proposal:\"offer_proposal\",onboarding:\"onboarding\",profile:\"profile\",home:\"careers/home\",allJobs:\"careers/allJobs\",myJobs:\"careers/myJobs\",myTasks:\"careers/myTasks\"},ae=[{id:\"home\",name:\"common.home\",url:\"careers/home\"},{id:\"allJobs\",name:\"common.allJobs\",url:\"careers/allJobs\"},{id:\"myJobs\",name:\"common.myJobs\",url:\"careers/myJobs\",dropDownOption:[{label:\"common.appliedJobs\",key:\"applied\",class:\"no-color\"},{label:\"common.draftApplications\",key:\"draft\",class:\"no-color\"},{label:\"common.savedJobs\",key:\"saved\",class:\"no-color\"}]},{id:\"myTasks\",name:\"common.actionCenter\",url:\"myTasks\"}],oe=[{id:\"home\",name:\"common.home\",url:\"careers/home\"},{id:\"allJobs\",name:\"common.allJobs\",url:\"careers/allJobs\"}],K={default:\"_other\",value:\"_text\"},D='\\n<h6 class=\"fs-12 fw-500\">Approved field are disabled.</h6>\\n<ul class=\"fs-12 pl-4 pr-8 mt-2 mb-0\">\\n          <li>The fields that have approved are  disabled, with only the rejected fields being enabled and open for modification</li>\\n          <li>Check the approver\\'s comments and make necessary changes accordingly.</li>\\n</ul>',Be=[\"bn\",\"cs\",\"de\",\"en\",\"es\",\"fr\",\"hi\",\"in\",\"ms\",\"pl\",\"pt\",\"ru\",\"sk\",\"ta\",\"th\",\"tr\",\"uz\",\"vi\",\"zh\"],qe=[{label:\"In Progress\",value:\"In Progress\"},{label:\"Yet to Trigger\",value:\"Yet to Trigger\"},{label:\"Approved\",value:\"Approved\"},{label:\"Rejected\",value:\"Rejected\"},{label:\"Revoked\",value:\"Revoked\"},{label:\"Rerouted\",value:\"Rerouted\"},{label:\"Sent Back\",value:\"Sent Back\"},{label:\"Completed\",value:\"Completed\"},{label:\"Canceled\",value:\"Canceled\"},{label:\"Archived\",value:\"Archived\"}],ft=[{label:\"Yet to Trigger\",value:\"Yet to Trigger\"},,{label:\"In Progress\",value:\"In Progress\"},{label:\"Completed\",value:\"Completed\"},{label:\"Skipped\",value:\"Skipped\"},{label:\"Canceled\",value:\"Canceled\"},{label:\"Archived\",value:\"Archived\"}],Vt=[{label:\"Workflow Task\",value:\"Workflow Task\"}],Tt=[{label:\"Data Collection - Forms\",value:\"Data Collection - Forms\"},{label:\"Notification\",value:\"Notification\"}],Ht={CANDIDATEJOBDETAILSPAGE:\"CANDIDATEJOBDETAILSPAGE\",CANDIDATEPREOFFERDETAIL:\"CANDIDATEPREOFFERDETAIL\",CAREERSPAGEAPPLIEDJOBS:\"CAREERSPAGEAPPLIEDJOBS\",CANDIDATEOFFERLETTER:\"CANDIDATEOFFERLETTER\",CANDIDATESEDITPROFILE:\"CANDIDATESEDITPROFILE\",CANDIDATESPROFILE:\"CANDIDATESPROFILE\",CAREERSPAGECANDIDATEJOBAPPLICATION:\"CAREERSPAGECANDIDATEJOBAPPLICATION\"},kt=[\"private\",\"id\",\"custom_type\",\"custom_source\",\"title\",\"referId\",\"job_portal_name\",\"crm_click_id\"],Pt=[\"one\",\"two\",\"three\",\"four\",\"five\",\"six\",\"seven\"],He=[\"Sunday\",\"Monday\",\"Tuesday\",\"Wednesday\",\"Thursday\",\"Friday\",\"Saturday\"],Dt=[\"SUN\",\"MON\",\"TUE\",\"WED\",\"THU\",\"FRI\",\"SAT\"]}"
+    },
+    {
+      "id": 7971,
+      "source": "(St,Re,d){\"use strict\";d.d(Re,{D:()=>P});var i=d(1923),h=d(6354),B=d(8141),y=d(2615),se=d(252),W=d(345);const z={ar:\"\\u0627\\u0644\\u0639\\u0631\\u0628\\u064a\\u0629\",bn:\"\\u09ac\\u09be\\u0982\\u09b2\\u09be\",cs:\"\\u010ce\\u0161tina\",de:\"Deutsch\",en:\"English\",\"en-us\":\"English (US)\",es:\"Espa\\xf1ol\",fr:\"Fran\\xe7ais\",\"fr-CA\":\"Fran\\xe7ais (Canada)\",hi:\"\\u0939\\u093f\\u0902\\u0926\\u0940\",in:\"Bahasa Indonesia\",ms:\"Melayu\",ne:\"\\u0928\\u0947\\u092a\\u093e\\u0932\\u0940\",pl:\"Polski\",pt:\"Portugu\\xeas\",ru:\"P\\u0443\\u0441\\u0441\\u043a\\u0438\\u0439\",si:\"\\u0dc3\\u0dd2\\u0d82\\u0dc4\\u0dbd\",sk:\"Slovensk\\xfd\",ta:\"\\u0ba4\\u0bae\\u0bbf\\u0bb4\\u0bcd\",te:\"\\u0c24\\u0c46\\u0c32\\u0c41\\u0c17\\u0c41\",th:\"\\u0e44\\u0e17\\u0e22\",tr:\"T\\xfcrk\",uz:\"O\\u2018zbek\",vi:\"Ti\\u1ebfng Vi\\u1ec7t\",zh:\"\\u4e2d\\u6587\"};let ee=(()=>{var I;class L{constructor(Z){this.sanitizer=Z}transformCompanyInfo(Z,G){Z=Z.message.company;const pe=[];pe.push({key:\"en\",label:\"English\",subLabel:\"English\"},...Object.keys(Z?.languages||{}).map(re=>({key:re,label:Z.languages[re],subLabel:z[re]??re})));const ve={showPostedDate:Z?.job_detail_permissions?.showPostedDate||!1,showJobId:Z?.job_detail_permissions?.showJobId||!1,showDepartment:Z?.job_detail_permissions?.showDepartment||!1,showLocation:Z?.job_detail_permissions?.showLocation||!1,showExperienceRange:Z?.job_detail_permissions?.showExperienceRange||!1,showEmployeeType:Z?.job_detail_permissions?.showEmployeeType||!1,showEmployeeSubType:Z?.job_detail_permissions?.showEmployeeSubType||!1,showSalaryRange:Z?.job_detail_permissions?.salaryRange||!1,showLegalEntities:Z?.job_detail_permissions?.legalEntities||!1},Ae={showPostedDate:Z?.job_tile_permissions?.showPostedDate||!1,showJobId:Z?.job_tile_permissions?.showJobId||!1,showDepartment:Z?.job_tile_permissions?.showDepartment||!1,showLocation:Z?.job_tile_permissions?.showLocation||!1,showExperienceRange:Z?.job_tile_permissions?.showExperienceRange||!1,showEmployeeType:Z?.job_tile_permissions?.showEmployeeType||!1,showEmployeeSubType:Z?.job_tile_permissions?.showEmployeeSubType||!1,showSalaryRange:Z?.job_tile_permissions?.salaryRange||!1,showLegalEntities:Z?.job_tile_permissions?.legalEntities||!1},ae=Object.keys(Z?.careers_filters||{}).filter(re=>\"1\"===Z.careers_filters[re]);return{companyId:G,isNewCareers:Z?.new_careers||!1,logo:Z?.logo||\"\",companyName:Z?.company_name||\"\",banners:Z?.banner_images||[],termsUrl:Z?.terms_url||\"\",url:Z?.url||\"\",customTermsUrl:Z?.terms_url_custom||\"\",dynamicColor:Z?.dynamic_color||!1,dynamicColorTop:Z?.dynamic_color_top||\"\",dynamicBackground:Z?.dynamic_background||!1,fontColorCareerPage:Z?.font_color_career_page||\"\",languages:pe||[],isPendoEnableCareers:1===parseInt(Z?.is_pendo_enable_careers)||!1,aliases:{department:Z?.aliases.department||\"\",employeeType:Z?.aliases.emp_type||\"\",designation:Z?.aliases.designation||\"\",capability:Z?.aliases.capability||\"\",functionalArea:Z?.aliases.functional_area||\"\",jobTags:Z?.aliases.job_tags||\"\",offerProposal:Z?.aliases.offer_proposal||\"\",employeeSubType:Z?.aliases.emp_sub_type||\"\",locations:Z?.aliases.locations||\"\",country:Z?.aliases.country||\"\",shortlisting:Z?.aliases.shortlisting||\"\",screening:Z?.aliases.screening||\"\",preOffer:Z?.aliases.pre_offer||\"\",legalEntities:Z?.aliases.legal_entities||\"\"},filterOrder:ae,isOtpBased:1===parseInt(Z?.loginwithotp)||!1,careerFilters:ae,jobDetailsPermisions:ve,jobTilePermisions:Ae,allJobsBannerText:Z?.all_jobs_banner_text||\"\",allJobsBannerImage:Z?.all_jobs_header_image||\"\",bannerText:Z?.banner_text||\"Thank you for choosing us for your next chapter!\",allJobsCount:Z?.allJobsCount,employerBenefitSection:this.sanitizer.bypassSecurityTrustHtml(Z?.employer_benefit_section.replace(/\\\\\"/g,'\"')),socialMediaUrls:Z?.social_media_urls,logoRedirectionLink:Z?.group_company_site||\"\",showEmployeeBenefitSectionInJobDetails:Z?.show_employer_benefits_jobdetailed||!1,showCountryOfResidence:Z?.is_country_of_residence||!1,helpEmail:Z?.help_email||\"\",faqAlias:Z?.custom_weblink_alias||\"\",faqLink:Z?.custom_weblink||\"\",isPreview:Z?.is_preview||!1,dateFormat:Z?.date_time_format?.dateFormat||\"\",timeFormat:\"24\"==Z?.date_time_format?.timeFormat?\"HH:mm\":\"hh:mm A\",enableCVBasedJobRecommendation:Z?.enableCvBasedJobRecommendations||!1,subdomain:Z?.subdomain||\"\",tenantId:Z?.tenant_id||\"\",onboardingEnabled:Z?.onboarding_enabled||!1,recruitmentEnabled:Z?.recruitment_enabled||!1,isOnboardingOnlyEnabled:!Z?.recruitment_enabled&&Z?.onboarding_enabled,timezone:Z?.date_time_format?.timezone||\"\"}}static#e=I=()=>(this.\\u0275fac=function(G){return new(G||L)(y.KVO(W.up))},this.\\u0275prov=y.jDH({token:L,factory:L.\\u0275fac,providedIn:\"root\"}))}return I(),L})();var U=d(9452);let P=(()=>{var I;class L{constructor(Z,G,pe){this.apiService=Z,this.transformer=G,this.store=pe}getCompanyInfo(Z,G){return this.apiService.get(i.vZ.companyInfo,{params:{is_preview:G,companyId:Z}}).pipe((0,h.T)(pe=>this.transformer.transformCompanyInfo(pe,Z)),(0,B.M)(pe=>{document.documentElement.style.setProperty(\"--primary\",pe.dynamicColor),document.documentElement.style.setProperty(\"--lightPrimary\",`rgba(${this.hexToRgba(pe.dynamicColor)}, 0.1)`),document.documentElement.style.setProperty(\"--primaryHover\",this.darkenHex(pe.dynamicColor,-20)),document.documentElement.style.setProperty(\"--primaryActive\",this.darkenHex(pe.dynamicColor,20))}))}hexToRgba(Z){let G,pe,ge;if(3===(Z=Z.replace(/^#/,\"\")).length)G=parseInt(Z[0]+Z[0],16),pe=parseInt(Z[1]+Z[1],16),ge=parseInt(Z[2]+Z[2],16);else{if(6!==Z.length)throw new Error(\"Invalid hex color.\");G=parseInt(Z.substring(0,2),16),pe=parseInt(Z.substring(2,4),16),ge=parseInt(Z.substring(4,6),16)}return`${G}, ${pe}, ${ge}`}getGroupCompanyStatus(){return this.apiService.get(i.vZ.groupCompany)}darkenHex(Z,G){if(!Z||!/^#[0-9A-F]{6}$/i.test(Z))return\"\";const pe=parseInt(Z.slice(1),16);let ge=(pe>>16)+Math.round(2.55*-G),ve=(pe>>8&255)+Math.round(2.55*-G),Ae=(255&pe)+Math.round(2.55*-G);return ge=Math.max(0,Math.min(255,ge)),ve=Math.max(0,Math.min(255,ve)),Ae=Math.max(0,Math.min(255,Ae)),\"#\"+(1<<24|ge<<16|ve<<8|Ae).toString(16).slice(1).toUpperCase()}static#e=I=()=>(this.\\u0275fac=function(G){return new(G||L)(y.KVO(se.G),y.KVO(ee),y.KVO(U.il))},this.\\u0275prov=y.jDH({token:L,factory:L.\\u0275fac,providedIn:\"root\"}))}return I(),L})()}"
+    },
+    {
+      "id": 5407,
+      "source": "(St,Re,d){\"use strict\";d.d(Re,{D:()=>P});var ee,i=d(1635),h=d(9452),B=d(5190),y=d(1765),se=d(8141),W=d(2615),z=d(7971);let P=(class gg{constructor(L){this.api=L}static getCompanyConfig(L){return L.config}static getAliases(L){return L.config?.aliases}static getlanguage(L){return L.language}static getCompanyName(L){return L.config?.companyName}static getCompanyId(L){return L.companyId}static getIsPreview(L){return L.config?.isPreview||!1}static getDateForamt(L){return L.config?.dateFormat||\"\"}static getTimeForamt(L){return L.config?.timeFormat||\"\"}static getTimeZone(L){return L.config?.timezone||\"\"}loadCompanyInfo({setState:q},Z){return this.api.getCompanyInfo(Z.companyId,Z.isPreview).pipe((0,se.M)(G=>{q((0,B.F6)({config:G}))}))}setUser({setState:q},Z){q((0,B.F6)({companyId:Z.companyId}))}static#e=ee=()=>(this.\\u0275fac=function(q){return new(q||gg)(W.KVO(z.D))},this.\\u0275prov=W.jDH({token:gg,factory:gg.\\u0275fac}),this)},ee());(0,i.Cg)([(0,h.rc)(y.a.LoadCompanyData)],P.prototype,\"loadCompanyInfo\",null),(0,i.Cg)([(0,h.rc)(y.a.SetCompanyId)],P.prototype,\"setUser\",null),(0,i.Cg)([(0,h.MD)()],P,\"getCompanyConfig\",null),(0,i.Cg)([(0,h.MD)()],P,\"getAliases\",null),(0,i.Cg)([(0,h.MD)()],P,\"getlanguage\",null),(0,i.Cg)([(0,h.MD)()],P,\"getCompanyName\",null),(0,i.Cg)([(0,h.MD)()],P,\"getCompanyId\",null),(0,i.Cg)([(0,h.MD)()],P,\"getIsPreview\",null),(0,i.Cg)([(0,h.MD)()],P,\"getDateForamt\",null),(0,i.Cg)([(0,h.MD)()],P,\"getTimeForamt\",null),(0,i.Cg)([(0,h.MD)()],P,\"getTimeZone\",null),P=(0,i.Cg)([(0,h.Uw)({name:\"configData\",defaults:{config:null,companyId:\"\",language:\"en\"}})],P)}"
+    },
+    {
+      "id": 252,
+      "source": "(St,Re,d){\"use strict\";d.d(Re,{G:()=>se});var i=d(9330),h=d(5312),B=d(2615),y=d(9452);let se=(()=>{var W;class z{constructor(U,P){this.http=U,this.store=P,this.endPoint=h.c.apiURL}get(U,P,I=!1){let L=I?U:this.getFullURL(U);const q=localStorage.getItem(\"lang\"),Z={headers:new i.Lr({\"Accept-Language\":q||\"en\"}),params:P?.params||\"\"};return this.http.get(L,Z)}post(U,P,I=!1){let L=I?U:this.getFullURL(U);const q=localStorage.getItem(\"lang\"),Z={headers:new i.Lr({\"Content-Type\":\"application/json\",\"Accept-Language\":q||\"en\"})};return this.http.post(L,P,Z)}postFormData(U,P,I=!1){let L=I?U:this.getFullURL(U);const q={headers:new i.Lr({\"x-requested-with\":\"XMLHttpRequest\"})},Z=new FormData;for(const G in P)P.hasOwnProperty(G)&&Z.append(G,P[G]);return this.http.post(L,Z,q)}put(U,P,I=!1){const L=I?U:this.getFullURL(U),q=localStorage.getItem(\"lang\"),Z={headers:new i.Lr({\"Content-Type\":\"application/json\",\"Accept-Language\":q||\"en\"})};return this.http.put(L,P,Z)}delete(U){const P=this.getFullURL(U);return this.http.delete(P)}downloadcsv(U,P){const I=this.getFullURL(U);return this.http.get(I,{responseType:\"blob\"})}getFullURL(U){return this.endPoint+U}head(U){return this.http.head(U)}static#e=W=()=>(this.\\u0275fac=function(P){return new(P||z)(B.KVO(i.Qq),B.KVO(y.il))},this.\\u0275prov=B.jDH({token:z,factory:z.\\u0275fac,providedIn:\"root\"}))}return W(),z})()}"
+    },
+    {
+      "id": 5312,
+      "source": "(St,Re,d){\"use strict\";d.d(Re,{c:()=>i});const i={production:!0,apiURL:\"/ms/candidateapi/\"}}"
+    }
+  ],
+  "holds": [
+    "native company configuration denied403; no native listing acquired",
+    "corporate Wix rendering and complete programme dependency graph unqualified",
+    "company inventory/country/criteria/date unknown; no zero or cleanup authority"
+  ]
+}

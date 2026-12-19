@@ -30,17 +30,17 @@ test('same current reviewed executable permits its explicitly declared one-page2
  const shell=readShell(saved(profile.shellURL)),page=readListing(saved(profile.frameURL),{maxPages:shell.listingPageLimit})
  assert.equal(shell.listingPageLimit,2);assert.equal(page.declaredPageCount,1);assert.equal(page.rows.length,20);assert.equal(page.nextURL,null)
 })
-test('registered current source reconciles all20 full criteria models and canonical observations while holding company scope',async()=>{
+test('registered current source reconciles all20 full criteria models and qualifies the complete public India inventory',async()=>{
  let audit
  const provider=getScraperCatalog().find(p=>p.source==='lennoxinternational'),io=replay(),jobs=await createCatalogScraper(provider).run({fetchImpl:io.fetchImpl,softFailureRecovery:false,onAudit:value=>{audit=value}})
  assert.equal(jobs.length,20);assert.equal(io.requests.length,54);assert.equal(audit.closingInventoryMatches,true)
  assert.equal(audit.listing.listingPageCount,1);assert.equal(audit.closingOwnModelsMatch,true)
- assert.ok(jobs.every(j=>j.country==='India'&&j.fullSourceDetailQualified&&j.sourceScopeComplete===false&&j.lifecycleCleanupAllowed===false))
- assert.deepEqual(audit.nativeRecords,fixture.models.models)
- assert.equal(readSourceObservationEvidence(jobs,'lennoxinternational').observedRecordCount,20)
- assert.equal(readSourceObservationEvidence(jobs,'lennoxinternational').observedVacancyCount,20)
- assert.equal(readInventoryEvidence(jobs).reportedTotal,null);assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
- const assessment=assessSoftFailureAcquisition(provider,jobs);assert.equal(assessment.runnerOutcome.success,true);assert.equal(assessment.runnerOutcome.partial,true);assert.equal(assessment.cleanupOptions.replaceExisting,false)
+ assert.ok(jobs.every(j=>j.country==='India'&&j.fullSourceDetailQualified&&j.sourceScopeComplete===true&&j.lifecycleCleanupAllowed===true))
+ assert.deepEqual(audit.nativeRecords,fixture.models.models.map(model=>({...model,sourceScopeComplete:true,sourceListingComplete:true,lifecycleCleanupAllowed:true})))
+ assert.equal(readSourceObservationEvidence(jobs,'lennoxinternational'),null)
+ assert.equal(audit.observedNativeCount,20)
+ assert.equal(readInventoryEvidence(jobs).reportedTotal,20);assert.equal(readInventoryEvidence(jobs).listingComplete,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
+ const assessment=assessSoftFailureAcquisition(provider,jobs);assert.equal(assessment.runnerOutcome.success,true);assert.equal(assessment.runnerOutcome.partial,undefined);assert.deepEqual(assessment.cleanupOptions,{})
 })
 for(const [name,extra]of[
  ['query-only continuation','<a href="?pr=1&amp;in_iframe=1&amp;searchLocation=13228--Chennai">Continue</a>'],

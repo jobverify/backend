@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
-import { runCurrentNativeData } from './currentNativeData20261121.js'
+import {runCurrentObservedJkFenner,beginCurrentDeadline} from './currentObserved20261219.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -153,16 +153,21 @@ export const createJkFennerIndiaLtdScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run(options = {}) {
-    const hasInjectedFetchText = Object.hasOwn(options, 'fetchText')
-    const { fetchText: suppliedFetchText, fetchImpl, ...nativeOptions } = options
+    const entry=beginCurrentDeadline()
+    const caller=options.signal
+    caller?.throwIfAborted()
+    try {
+    const hasInjectedFetchText = Object.hasOwn(options, 'fetchText');caller?.throwIfAborted()
+    const suppliedFetchText=options.fetchText;caller?.throwIfAborted();const fetchImpl=options.fetchImpl;caller?.throwIfAborted();const nativeOptions={signal:caller}
+    const keys=Reflect.ownKeys(options);caller?.throwIfAborted();for(const key of keys){caller?.throwIfAborted();if(['signal','fetchText','fetchImpl'].includes(key))continue;const descriptor=Object.getOwnPropertyDescriptor(options,key);caller?.throwIfAborted();if(descriptor?.enumerable){nativeOptions[key]=options[key];caller?.throwIfAborted()}}
     const fetchText = hasInjectedFetchText ? suppliedFetchText : defaultFetchText
     if (typeof fetchImpl === 'function' || !hasInjectedFetchText || typeof fetchText !== 'function') {
       const cap = Object.hasOwn(nativeOptions, 'maxJobs') ? nativeOptions.maxJobs : maxJobs
-      return runCurrentNativeData({
+      return runCurrentObservedJkFenner({
         ...nativeOptions,
         fetchImpl,
         maxJobs: cap,
-      })
+      },entry)
     }
     const homepageHtml = await fetchText(HOMEPAGE_URL)
 
@@ -181,6 +186,7 @@ export const createJkFennerIndiaLtdScraper = ({
       source: SOURCE,
       scrapedAt: new Date().toISOString(),
     }))
+    } catch(error) {caller?.throwIfAborted();throw error}
   },
 })
 

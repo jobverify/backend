@@ -1,0 +1,14 @@
+{
+  "label": "client",
+  "url": "https://daloopa.mynexthire.com/employer/jobboard/details_by_shortname/get/daloopa/",
+  "configurationSHA256": "c427fe731de5992661f4a0e48a731a7f5229299de80cca0addf1169d8ba0c1d8",
+  "serialization": "Recursive sorted-object-key JSON.stringify after deleting only unused opaque top-level cookie; complete array order retained",
+  "observedChangedControls": [
+    {
+      "path": "aboutUs",
+      "beforeAbsent": true,
+      "after": "[\n                {\"key\":\"Vision\",\"value\":\"vision statement\"},\n                {\"key\":\"Mission\",\"value\":\"mission statement\"}\n            ]"
+    }
+  ],
+  "scope": "Only the exact current informational field added to the complete Dec08 configuration. Employer, job routes, applicant controls and all other authority remain pinned. Corporate/global/company/rendering/application scope remains unqualified."
+}

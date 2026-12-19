@@ -3,6 +3,9 @@ import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { document } from '../../scraper-support/shared/rmkNativePairHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { runCurrentAttentive } from './currentNativeBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -82,7 +85,37 @@ export const buildSearchUrl = () => CAREER_PAGE_URL
 
 export const extractListingCards = (html) => {
   const cards = []
-  const seenUrls = new Set()
+  const seenUrls = new Map()
+  const addCard = (card) => {
+    if (!card.title || !card.url) return
+    const previous = seenUrls.get(card.url)
+    if (previous) {
+      if (JSON.stringify(previous) !== JSON.stringify(card)) {
+        throw new Error('Attentive.ai conflicting listing cards for the same native role')
+      }
+      return
+    }
+    seenUrls.set(card.url, card)
+    cards.push(card)
+  }
+
+  // The current publisher puts each visible vacancy inside its own linked card.
+  // Country-filter copies are reconciled against that same role, not counted twice.
+  const doc = document(String(html ?? ''))
+  for (const node of doc.nodes(node => node.tag === 'a' && doc.hasClass(node, 'job-card'))) {
+    const url = node.attrs.href || ''
+    if (!/^https:\/\/attentiveos\.keka\.com\/careers\/jobdetails\/\d+$/.test(url)) {
+      throw new Error('Attentive.ai unreviewed native job-card handoff URL')
+    }
+    const field = (className) => {
+      const values = doc.nodes(child => doc.hasClass(child, className), node)
+      if (values.length !== 1) throw new Error('Attentive.ai missing or ambiguous ' + className)
+      return normalizeWhitespace(doc.text(values[0]))
+    }
+    addCard({ title: field('job-card-title'), location: field('job-meta-text'),
+      description: field('job-disc'), url })
+  }
+
   const pattern = /<div class="careers-page-jobs-listing-card">[\s\S]*?<p fs-list-field="job-title" class="careers-page-jobs-listing-card-title">([\s\S]*?)<\/p>[\s\S]*?<p fs-list-field="job-type" class="careers-page-jobs-listing-card-type">([\s\S]*?)<\/p>[\s\S]*?<p fs-list-field="job-description" class="careers-page-jobs-listing-card-description">([\s\S]*?)<\/p>[\s\S]*?href="(https:\/\/attentiveos\.keka\.com\/careers\/jobdetails\/\d+)"/gi
 
   for (const match of String(html ?? '').matchAll(pattern)) {
@@ -93,9 +126,7 @@ export const extractListingCards = (html) => {
       url: decodeHtml(match[4]),
     }
 
-    if (!card.title || !card.url || seenUrls.has(card.url)) continue
-    seenUrls.add(card.url)
-    cards.push(card)
+    addCard(card)
   }
 
   return cards
@@ -115,24 +146,31 @@ export const extractJobDetail = (html) => {
     source,
     'job-description-container kch-description-color',
   )
+  const doc = document(source)
+  const unavailable = !title && !descriptionHtml
+    && doc.nodes(node => node.tag === 'p'
+      && doc.text(node) === 'The Job posting is not available anymore').length === 1
+    && doc.nodes(node => node.tag === 'button' && node.attrs.id === 'all-jobs').length === 1
 
   return {
     title,
     location: labelTexts[0] || null,
     employmentType: labelTexts[1] || null,
     jobDescription: decodeHtml(descriptionHtml),
+    unavailable,
   }
 }
 
-const isIndiaLocation = (location) => /india/i.test(normalizeWhitespace(location) || '')
+const isIndiaLocation = (location) => /\bindia\b/i.test(normalizeWhitespace(location) || '')
 
 const extractCity = (location) => {
   const normalized = normalizeWhitespace(location)
   if (!normalized) return null
-  return normalized
+  const city = normalized
     .replace(/\s*\(.*?\)\s*/g, '')
     .split(',')[0]
     ?.trim() || null
+  return /^(?:remote|india|on[ -]site)$/i.test(city || '') ? null : city
 }
 
 const inferRemoteStatus = (location) => /remote/i.test(normalizeWhitespace(location) || '')
@@ -148,6 +186,7 @@ export const extractSearchResults = (listingHtml, { detailHtmlByUrl = {} } = {})
   extractListingCards(listingHtml)
     .map((card) => {
       const detail = extractJobDetail(detailHtmlByUrl[card.url] || '')
+      if (detail.unavailable) return null
       const location = detail.location || card.location
 
       if (!isIndiaLocation(location)) return null
@@ -162,6 +201,10 @@ export const extractSearchResults = (listingHtml, { detailHtmlByUrl = {} } = {})
         location,
         city: extractCity(location),
         country: 'India',
+        sourceCountryEvidence: {
+          kind: detail.location ? 'native-job-detail-location' : 'official-careers-card-location',
+          rawLocation: location,
+        },
         jobId,
         requisitionId: jobId,
         sourceUrl: card.url,
@@ -175,6 +218,10 @@ export const extractSearchResults = (listingHtml, { detailHtmlByUrl = {} } = {})
         closingDate: null,
         jobDescription: detail.jobDescription || card.description,
         remoteStatus: inferRemoteStatus(location),
+        sourceDetailComplete: Boolean(detail.title && detail.location && detail.jobDescription),
+        sourceListingComplete: false,
+        sourceScopeComplete: false,
+        lifecycleCleanupAllowed: false,
       }
     })
     .filter(Boolean)
@@ -192,6 +239,9 @@ export const createAttentiveAiScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run(options = {}) {
+    if (typeof options.fetchText !== 'function' || typeof options.fetchImpl === 'function') {
+      return runCurrentAttentive({ maxJobs, ...options })
+    }
     const fetchText = options.fetchText || defaultFetchText
     const listingHtml = await fetchText(buildSearchUrl())
     const cards = extractListingCards(listingHtml)
@@ -204,12 +254,24 @@ export const createAttentiveAiScraper = ({
     const jobs = extractSearchResults(listingHtml, { detailHtmlByUrl })
     const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
 
-    return selectedJobs.map((job) => ({
+    const result = selectedJobs.map((job) => ({
       ...job,
       source: 'attentiveai',
       link: job.applyUrl || job.sourceUrl,
       scrapedAt: new Date().toISOString(),
     }))
+    Object.defineProperty(result, 'nativeCollectionEvidence', { value: {
+      source: 'attentiveai', observedListingCount: cards.length,
+      unavailableNativeJobIds: cards.filter(card => extractJobDetail(detailHtmlByUrl[card.url]).unavailable)
+        .map(card => toJobId(card.url)),
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    } })
+    return attachInventoryEvidence(result, {
+      status: 'discovery-only', surface: CAREER_PAGE_URL, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 1 + cards.length,
+      reportedTotal: null, indiaFacetCount: null, verifiedAt: new Date().toISOString(),
+      reason: 'Current first-party cards and native detail pages; unavailable native postings excluded. Complete native inventory has not been established.',
+    })
   },
 })
 

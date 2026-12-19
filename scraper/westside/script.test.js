@@ -34,16 +34,15 @@ test('official surface helper requires the Westside first-party brand signal', (
   assert.equal(hasVerifiedOfficialSurface('<html><body>Careers</body></html>'), false)
 })
 
-test('run returns no jobs when the official Westside surface has no public careers feed', async () => {
+test('decoded retail homepage alone cannot establish current Westside inventory', async () => {
   const requestedUrls = []
-  const jobs = await createWestsideScraper().run({
+  await assert.rejects(createWestsideScraper().run({
     fetchText: async (url) => {
       requestedUrls.push(url)
       assert.equal(url, FIRST_PARTY_ROOT_URL)
       return homepageHtml
     },
-  })
+  }), /decoded-only transport cannot qualify/)
 
-  assert.deepEqual(requestedUrls, [FIRST_PARTY_ROOT_URL])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(requestedUrls, [])
 })

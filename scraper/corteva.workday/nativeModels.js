@@ -42,7 +42,12 @@ export function readRole(model,row,now){
  need(indiaCandidate(row),'role does not have own India work-country proof')
  for(const k of listingKeys.filter(k=>k!=='solrScore'))need(isDeepStrictEqual(d[k],row[k]),'role '+k+' differs from listing')
  need(d.publicUrl===roleURL(row.id)&&d.positionUrl==='/careers/job/'+row.id,'role canonical identity differs')
- need(d.locations.length===1&&d.location===d.locations[0]&&isDeepStrictEqual(d.efcustomTextLocation,d.locations)&&isDeepStrictEqual(d.efcustomTextAdditionalLocation,[]),'additional or conflicting native placement aliases')
+ need(d.locations.length===1&&d.location===d.locations[0]&&isDeepStrictEqual(d.efcustomTextLocation,d.locations),'additional or conflicting native placement aliases')
+ // The native role can publish a secondary workplace outside its primary
+ // search/schema location. Qualify only its own complete explicit India label;
+ // do not infer a country from a city or invent a standardized secondary place.
+ const additional=d.efcustomTextAdditionalLocation
+ need(Array.isArray(additional)&&additional.length<=8&&new Set(additional).size===additional.length&&additional.every(value=>typeof value==='string'&&value===value.trim()&&/^[^,;<>\r\n]+, [^,;<>\r\n]+, India$/.test(value)),'additional native placement country unavailable or conflicting')
  need(isDeepStrictEqual(d.positionUserActions,{isSaved:false,applyAction:{status:'allowed'}}),'closed or unreviewed public role action status')
  need(isDeepStrictEqual(d.positionExtraDetails,{videos:[],blogs:[],perks:[],pymww:{people:[],count:0},customContent:[]})&&isDeepStrictEqual(d.jdHighlight,[]),'unreviewed supplemental role content')
  need(!/\b(?:expression of interest|talent (?:pool|community)|future opportunities)\b/i.test(d.name),'prospective hiring record')
@@ -51,13 +56,17 @@ export function readRole(model,row,now){
  const doc=readVisibleNativeDocument(d.jobDescription,{strict:true}),root=doc.nodes(n=>n.tag==='root')[0],nodes=walk(root),tags=new Set(['root','p','b','br','li','ul','span','strong','ol','em'])
  need(nodes.every(n=>!n.inert&&!n.nativeTagUnqualified&&tags.has(n.tag)&&Object.entries(n.attrs||{}).every(([k,v])=>n.tag==='span'&&k==='style'&&v==='color:#222222')),'unsupported or inactive whole role criteria')
  const raw=flow(root),description=raw.replace(/\s+/g,' ').trim()
- need(description.length>=200&&/Education\s*&\s*Experience|Skills\/Experience Required/i.test(description),'missing whole role requirements')
+ need(description.length>=200&&/Education\s*&\s*Experience|Qualifications\s*&\s*Experience|Skills\/Experience Required/i.test(description),'missing whole role requirements')
  for(const block of raw.split(/\n+/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean)){
   const match=block.match(/^(country|work(?:site|place) country|mandatory work assignment|employer|legal employer|hiring (?:company|organization))\s*:\s*(.*)$/i)
   if(match)need(/country|assignment/i.test(match[1])?/^(?:India|IN|IND)[.!]?$/.test(match[2]):/^Corteva(?: Agriscience)?[.!]?$/.test(match[2]),'criteria employer or work-country conflicts or is unresolved')
  }
  need(!/\b(?:this is not (?:a |an )?(?:current |open )?(?:vacancy|position)|no (?:current |open )?vacanc(?:y|ies))\b/i.test(description),'non-vacancy criteria')
- return{model,description,structuredDescription:flow(root,true).replace(/\s+/g,' ').trim()}
+ const structuredText=flow(root,true)
+ // The canonical publisher escapes a numbered paragraph's period as Markdown.
+ // Build that exact alternate rendering from the original HTML; preserve every
+ // authored word, number, list item and the original schema/API models.
+ return{model,description,structuredDescription:structuredText.replace(/\s+/g,' ').trim(),structuredMarkdownDescription:structuredText.replace(/^(\s*\d+)\.(?=\s)/gm,'$1\\.').replace(/\s+/g,' ').trim()}
 }
 export const reconcile=(a,b,label)=>need(isDeepStrictEqual(a,b),'closing '+label+' model changed')
 export function mapRole(row,opening,closing,canonical,declaration,at){
@@ -70,7 +79,7 @@ export function mapRole(row,opening,closing,canonical,declaration,at){
   nativeHiringOrganization:canonical.jobPosting.hiringOrganization,
   nativeEmployerEvidence:{kind:'official-corporate-delegation-and-own-structured-employer',tenantDomain:'corteva.com',literalRoleEmployer:canonical.jobPosting.hiringOrganization.name,legalEmployer:null},
   nativeValidThroughCalendar:canonical.jobPosting.validThrough,nativeValidThroughTimezone:null,closingDate:null,employmentType:null,nativeStructuredEmploymentType:canonical.jobPosting.employmentType,
-  sourceWorksiteCountryProof:{kind:'own-native-locations-and-standardized-country-code',locations:[...d.locations],standardizedLocations:[...d.standardizedLocations],requestCountryUsed:false,cityDictionaryUsed:false},
+  sourceWorksiteCountryProof:{kind:'own-native-locations-and-standardized-country-code',locations:[...d.locations],standardizedLocations:[...d.standardizedLocations],additionalLocations:[...d.efcustomTextAdditionalLocation],additionalLocationCountryProof:'literal-whole-native-label-ending-India',additionalStandardizedLocations:null,requestCountryUsed:false,cityDictionaryUsed:false},
   nativePublicationEvidence:{openingListed:true,closingListed:true,fallback:false,publicRolePageRead:true,openingActionStatus:'allowed',closingActionStatus:'allowed',applicationOpened:false,firstEverPublication:null,verifiedAt:at},
   sourceScopeComplete:false,sourceListingComplete:false,companyInventoryComplete:false,lifecycleCleanupAllowed:false,sourceCapturedAt:at}
 }

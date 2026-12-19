@@ -2,6 +2,9 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
+import { buildHttpError } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -185,22 +188,42 @@ export const extractJobDetail = (html, listing = {}) => {
   }
 }
 
-const fetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+export const run = async ({fetchText: injectedText, fetchImpl = globalThis.fetch, signal} = {}) => {
+  const transport = createBoundedPublicCareerTransport({source:'cgi',signal,fetchText:injectedText,
+    allowedURL: (value,method) => {
+      const url = new URL(value)
+      return method === 'GET' && url.origin === 'https://cgi.njoyn.com' && /^\/CORP\/xweb\/Xweb\.asp$/i.test(url.pathname)
+    },
+    fetchImpl: async (url,options) => {
+      const response = await fetchImpl(url,options)
+      const location = response.headers.get('location')
+      if (response.status >= 300 && response.status < 400 && location
+        && new URL(location,url).hostname === 'validate.perfdrive.com') {
+        const error = Object.assign(buildHttpError(response,url), {
+          message:'CGI native search redirects to an access challenge',accessChallenge:true,
+          abortRetries:true,softFailure:true,upstreamOutage:true,failureKind:'blocked_or_access_denied',
+          lifecycleCleanupAllowed:false,sourceScopeComplete:false,
+        })
+        await disposeResponseBody(response,{signal:options.signal,bestEffort:true})
+        throw error
+      }
+      return response
     },
   })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+  const fetchText = async url => {
+    const html = await transport.fetchText(url,{headers:{
+      'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
+      Accept:'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    }})
+    if (/<title[^>]*>\s*(?:Radware Captcha Page|Access Denied|Just a moment|Attention Required)|\/cdn-cgi\/challenge-platform\//i.test(html)) {
+      throw Object.assign(new Error('CGI native inventory returned an access challenge'),{
+        status:200,accessChallenge:true,abortRetries:true,softFailure:true,upstreamOutage:true,
+        failureKind:'blocked_or_access_denied',lifecycleCleanupAllowed:false,sourceScopeComplete:false,
+      })
+    }
+    return html
   }
-
-  return response.text()
-}
-
-export const run = async () => {
+  try {
   const html = await fetchText(SEARCH_URL)
   const listings = extractSearchResults(html)
   const maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null
@@ -215,7 +238,8 @@ export const run = async () => {
         ...listing,
         ...extractJobDetail(detailHtml, listing),
       }
-    } catch {
+    } catch (error) {
+      if (error.abortRetries || [401,403,429,451].includes(error.status) || signal?.aborted) throw error
       job = listing
     }
 
@@ -232,6 +256,9 @@ export const run = async () => {
   }
 
   return jobs
+  } finally {
+    transport.close()
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

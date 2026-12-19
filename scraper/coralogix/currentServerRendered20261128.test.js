@@ -26,7 +26,7 @@ test('current server-rendered deployment retains complete native India criteria 
  assert.ok(job);assert.equal(job.title,'Cloud and Observability Engineer (Remote Role, 6pm - 3am)');assert.equal(job.country,'India')
  assert.match(job.jobDescription,/2\+ years in Observability/);assert.match(job.jobDescription,/Good communication skills/)
  assert.equal(job.postingDate,null);assert.equal(job.sourcePostingDateUnavailable,true)
- assert.equal(job.sourceRenderedCriteriaComplete,false);assert.equal(job.sourceApplicationQualificationComplete,false)
+ assert.equal(job.sourceDetailComplete,true)
  assert.equal(job.nativeCriteriaTextComplete,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
  assert.equal(io.reads.length,33);assert.equal(io.reads.filter(url=>url===role).length,2)
  assert.equal(io.reads.some(url=>url.includes('careers-position-page.')),false)

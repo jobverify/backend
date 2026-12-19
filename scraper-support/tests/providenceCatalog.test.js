@@ -20,7 +20,7 @@ test('getScraperCatalog includes Providence as an official India RMK-backed scri
   assert.equal(provider.paginationStrategy, 'declared-rmk-offset-links-all-pages-opening-closing')
   assert.equal(
     provider.extractionStrategy,
-    'official-india-corporate-handoff+declared-providence-rmk-tenant+whole-own-jobposting-microdata+all-pages-and-details-opening-closing',
+    'official-india-corporate-handoff+declared-providence-rmk-tenant+whole-own-jobposting-microdata+all-own-details-once+all-pages-and-handoff-opening-closing',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.match(provider.modulePath, /providence[\\/]script\.js$/i)

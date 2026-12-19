@@ -5,8 +5,11 @@ import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNa
 import { nativeCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 import authorityReview from './currentAuthority20261113.json' with { type: 'json' }
 import currentStylingReview from './currentStyling20261121.json' with { type: 'json' }
+import decemberStylingReview from './currentStyling20261206.json' with { type: 'json' }
+import currentDecemberStylingReview from './currentStyling20261219.json' with { type: 'json' }
 
 const CAREERS = 'https://www.dialpad.com/careers/', OPENINGS = CAREERS + 'open-opportunities/'
 const API = 'https://boards-api.greenhouse.io/v1/boards/dialpad/', JOBS = API + 'jobs?content=true', OFFICES = API + 'offices'
@@ -67,8 +70,10 @@ const countries = (row, offices) => {
     if (!byName || byAddress.some(value => !value || value !== byName)) { issues.push('unknown-or-conflicting-assigned-office-country'); continue }
     assigned.push(byName)
   }
-  if (primary.some(value => !value) || !assigned.length || primary.some(value => !assigned.includes(value))
-    || assigned.some(value => !primary.includes(value))) issues.push('native-workplace-country-alternative-unresolved')
+  // A posting's primary display location may be one of several assigned offices.
+  // Keep every individually reconciled office country; additional unknown or India
+  // workplaces must still prevent a foreign-only result.
+  if (primary.some(value => !value) || !assigned.length || primary.some(value => !assigned.includes(value))) issues.push('native-workplace-country-alternative-unresolved')
   return { jobId: String(row.id), qualified: issues.length === 0, countries: [...new Set([...primary, ...assigned].filter(Boolean))],
     nativePrimaryLocation: row.location, nativeAssignedOffices: row.offices, issues }
 }
@@ -134,24 +139,42 @@ const officeMembership = (payload, offices) => {
 }
 
 export async function runCurrentDialpad(options = {}) {
+  const deadline = performance.now() + 240000
   const signal = AbortSignal.any([AbortSignal.timeout(240000), ...(options.signal ? [options.signal] : [])])
-  const wait = promise => new Promise((resolve, reject) => {
-    const abort = () => { signal.removeEventListener('abort', abort); reject(signal.reason) }
-    signal.addEventListener('abort', abort, { once: true })
-    Promise.resolve(promise).then(value => { signal.removeEventListener('abort', abort); resolve(value) }, error => { signal.removeEventListener('abort', abort); reject(error) })
-    if (signal.aborted) abort()
+  const check = (active = signal) => {
+    options.signal?.throwIfAborted()
+    signal.throwIfAborted()
+    if (performance.now() >= deadline) throw new DOMException('Dialpad current native: source deadline exceeded', 'TimeoutError')
+    active.throwIfAborted()
+  }
+  const wait = (start, active = signal, lateValue) => new Promise((resolve, reject) => {
+    const abort = () => { try { check(active) } catch (error) { reject(error) } }
+    active.addEventListener('abort', abort, { once: true })
+    let pending
+    try { check(active); pending = Promise.resolve(start()) }
+    catch (error) { active.removeEventListener('abort', abort); try { check(active) } catch (reason) { reject(reason); return } reject(error); return }
+    pending.then(value => {
+      active.removeEventListener('abort', abort)
+      try { check(active); resolve(value) } catch (error) { lateValue?.(value); reject(error) }
+    }, error => { active.removeEventListener('abort', abort); try { check(active) } catch (reason) { reject(reason); return } reject(error) })
+    if (active.aborted) abort()
   })
   const responses = [], failures = []
   let corporateStylingDeployment = null
   const read = async url => {
-    signal.throwIfAborted()
-    const response = await wait((options.fetchImpl || fetch)(url, { method: 'GET', redirect: 'manual', credentials: 'omit',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]), headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html,application/json' } }))
-    need(response.status === 200 && response.url === url, 'public HTTP or final URL identity changed: ' + url)
-    const body = await wait(response.text())
+    check()
+    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(20000)])
+    const dispose = response => disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    const response = await wait(() => (options.fetchImpl || fetch)(url, { method: 'GET', redirect: 'manual', credentials: 'omit',
+      signal: requestSignal, headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html,application/json' } }), requestSignal, late => { void dispose(late) })
+    try { need(response.status === 200 && response.url === url, 'public HTTP or final URL identity changed: ' + url) }
+    catch (error) { error.status = response.status; await dispose(response); options.signal?.throwIfAborted(); throw error }
+    let body
+    try { body = await wait(() => response.text(), requestSignal) }
+    catch (error) { await dispose(response); options.signal?.throwIfAborted(); throw error }
     need(Buffer.byteLength(body) < 3000000, 'public native response exceeds byte bound')
     responses.push({ url, status: response.status, sha256: hash(body), bytes: Buffer.byteLength(body) })
-    signal.throwIfAborted(); return body
+    check(requestSignal); return body
   }
   const authorityStyling = async (html, surface, cache) => {
     const document = readNativeDocument(html), roots = document.nodes(node => node.tag === 'root')
@@ -163,7 +186,7 @@ export async function runCurrentDialpad(options = {}) {
     const declared = roots.flatMap(walk).filter(node => node.tag === 'link'
       && (decodeHTML(node.attrs.rel || '').toLowerCase().split(/\s+/).includes('stylesheet')
         || decodeHTML(node.attrs.as || '').trim().toLowerCase() === 'style')).map(node => node.attrs)
-    const profiles = [{ id: 'retained-20261113', stylingBySurface: authorityReview.stylingBySurface }, currentStylingReview]
+    const profiles = [{ id: 'retained-20261113', stylingBySurface: authorityReview.stylingBySurface }, currentStylingReview, decemberStylingReview, currentDecemberStylingReview]
     // The native publisher repeats this same complete button style per button.
     // Repetition count carries no rendering semantics; every body/attribute
     // contract must still be one of the exact reviewed original declarations.
@@ -249,5 +272,5 @@ export async function runCurrentDialpad(options = {}) {
     sourceScopeComplete: false, lifecycleCleanupAllowed: false, sourceCompanyWideScopeComplete: false, currentIndiaApplicationContractUnreviewed: true }
   Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
   Object.defineProperty(jobs, 'sourceAudit', { value: audit, configurable: true })
-  options.onAudit?.(audit); signal.throwIfAborted(); return jobs
+  check(); options.onAudit?.(audit); check(); return jobs
 }

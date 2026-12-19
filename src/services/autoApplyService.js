@@ -5,27 +5,62 @@ import Application from '../models/Application.js';
 import ApplicationEvent from '../models/ApplicationEvent.js';
 import User from '../models/User.js';
 import SiteSettings from '../models/SiteSettings.js';
+import AutoApplyBatch from '../models/AutoApplyBatch.js';
+import AutoApplyProfile from '../models/AutoApplyProfile.js';
+import AutoApplyWorkerLease from '../models/AutoApplyWorkerLease.js';
 import { APIError } from '../middleware/errorHandler.js';
 import { getTailoredResumeArtifact } from './resumeTailoringService.js';
 import { artifactBytes } from './resumeArtifactService.js';
 import { recordApplicationOpen, recordApplicationEvidence, safeApplicationUrl } from './applicationService.js';
-import { hashValue, supportedTarget } from './autoApplyPolicy.js';
+import { autoApplyTargetKey, hashValue, supportedTarget } from './autoApplyPolicy.js';
 import { validEmail } from '../utils/validEmail.js';
+import { resolveAutoApplyAnswers, savedAutoApplyAnswers } from './autoApplyAnswers.js';
+import { rememberAutoApplyAnswers } from './autoApplyProfileService.js';
+import { requireAutoApplyOwner, withAutoApplyTransaction } from './autoApplyOwner.js';
 
 export const autoApplyEnabled = () => process.env.AUTO_APPLY_ENABLED === 'true';
 const ownerFilter = (user, version) => ({ _id: user, deactivated: { $ne: true }, accountDeletingAt: null, ...(version === undefined ? {} : { sessionVersion: version }) });
 async function requireOwner(user, version) {
-  if (!await User.exists(ownerFilter(user, version))) throw new APIError(401, 'Your account or session is no longer active.');
+  await requireAutoApplyOwner(user, version);
 }
 
 export async function cleanupInactiveAutoApplyData(user) {
   if (await User.exists({ _id: user, accountDeletingAt: null })) return false;
-  await Promise.all([AutoApplyAttempt.deleteMany({ user }), Application.deleteMany({ user }), ApplicationEvent.deleteMany({ user })]);
+  await Promise.all([AutoApplyAttempt.deleteMany({ user }), AutoApplyBatch.deleteMany({ user }), AutoApplyProfile.deleteMany({ user }), Application.deleteMany({ user }), ApplicationEvent.deleteMany({ user })]);
   return true;
 }
-const publicAttempt = row => row ? ({ id: row._id, jobId: String(row.job), status: row.status, provider: row.provider, url: row.url, title: row.title, company: row.company,
+export const publicAutoApplyAttempt = row => row ? ({ id: row._id, jobId: String(row.job), status: row.status, provider: row.provider, url: row.url, title: row.title, company: row.company,
   generationId: row.generationId, reviewToken: row.reviewToken, fields: row.manifest?.fields || [], answers: row.answers || {},
   approvedAt: row.approvedAt, submitStartedAt: row.submitStartedAt, error: row.error || '', confirmation: row.confirmation || '' }) : null;
+const publicAttempt = publicAutoApplyAttempt;
+
+export const autoApplyEmployerScope = url => {
+  const parsed = new URL(url);
+  return `${parsed.hostname}/${parsed.pathname.split('/').filter(Boolean)[0]}`;
+};
+
+export const autoApplySourceKey = source => hashValue({ target: supportedTarget(safeApplicationUrl(source.job)),
+  generationId: source.generationId, pdfSha: hashValue(source.pdf), jobHash: source.jobHash });
+
+export async function hasAutoApplyTargetConflict(user, job, url, { session = null, submittedOnly = false } = {}) {
+  const targetKey = autoApplyTargetKey(url);
+  const filter = { user, job: { $ne: job }, $or: submittedOnly
+    ? [{ status: 'applied' }, { submitStartedAt: { $ne: null } }]
+    : [{ status: { $nin: ['blocked', 'cancelled'] } }, { submitStartedAt: { $ne: null } }] };
+  if (await AutoApplyAttempt.exists({ ...filter, targetKey }).session(session)) return true;
+  // Attempts made before vacancy identities were stored remain protected.
+  const legacy = await AutoApplyAttempt.find({ ...filter, targetKey: { $in: [null, ''] } }).select('url').session(session).lean();
+  return legacy.some(row => autoApplyTargetKey(row.url) === targetKey);
+}
+
+export function buildAutoApplyAttempt(source, user, application) {
+  const target = supportedTarget(safeApplicationUrl(source.job));
+  if (!target) throw new APIError(422, 'Use the employer website for this application.');
+  return { status: 'queued_inspection', sessionVersion: user.sessionVersion ?? 0, application,
+    ...target, targetKey: autoApplyTargetKey(target.url), title: source.job.title, company: source.job.company, generationId: source.generationId, pdfSha: hashValue(source.pdf), jobHash: source.jobHash,
+    reviewToken: randomUUID(), manifest: null, formHash: '', answers: {}, approvedAt: null, submitStartedAt: null,
+    authorizationMode: 'reviewed', batchId: null, error: '', confirmation: '', leaseToken: '', leaseUntil: new Date(0) };
+}
 
 export async function loadAutoApplySource(user, jobId, settings) {
   const { artifact, job } = await getTailoredResumeArtifact(user, jobId, settings);
@@ -60,10 +95,9 @@ export async function createAutoApplyAttempt(user, jobId, { enabled = autoApplyE
   const source = await loadSource(user, jobId, settings);
   const target = supportedTarget(safeApplicationUrl(source.job));
   if (!target) throw new APIError(422, 'Automated submission supports public Lever and Greenhouse job forms. Use Apply for this employer.');
+  if (await hasAutoApplyTargetConflict(user._id, jobId, target.url)) throw new APIError(409, 'This employer vacancy already has another application request.');
   const application = await recordApplicationOpen(user._id, source.job);
-  const data = { status: 'queued_inspection', sessionVersion: user.sessionVersion ?? 0, application: application._id,
-    ...target, title: source.job.title, company: source.job.company, generationId: source.generationId, pdfSha: hashValue(source.pdf), jobHash: source.jobHash,
-    reviewToken: randomUUID(), manifest: null, formHash: '', answers: {}, approvedAt: null, submitStartedAt: null, error: '', confirmation: '', leaseToken: '', leaseUntil: new Date(0) };
+  const data = buildAutoApplyAttempt(source, user, application._id);
   try {
     const row = await AutoApplyAttempt.findOneAndUpdate({ _id: id, user: user._id, status: { $in: ['blocked', 'cancelled'] } },
       { $set: data, $setOnInsert: { user: user._id, job: jobId } }, { upsert: true, new: true, runValidators: true });
@@ -109,11 +143,16 @@ export async function approveAutoApplyAttempt(user, id, input, { enabled = autoA
   const source = await loadSource(user, String(row.job), settings);
   requireUnchanged(row, source);
   const answers = validateAutoApplyAnswers(row.manifest, input.answers);
-  const updated = await AutoApplyAttempt.findOneAndUpdate({ _id: id, user: user._id, status: 'review', reviewToken: row.reviewToken }, {
-    $set: { answers, status: 'queued_submission', approvedAt: new Date(), sessionVersion: user.sessionVersion ?? 0 },
-  }, { new: true });
-  if (!updated) throw new APIError(409, 'This application changed. Reload before submitting.');
-  return publicAttempt(updated);
+  if (input.rememberAnswers !== undefined && typeof input.rememberAnswers !== 'boolean') throw new APIError(400, 'Choose whether to remember these answers.');
+  return withAutoApplyTransaction(user, async session => {
+    const updated = await AutoApplyAttempt.findOneAndUpdate({ _id: id, user: user._id, status: 'review', reviewToken: row.reviewToken }, {
+      $set: { answers, status: 'queued_submission', authorizationMode: 'reviewed', approvedAt: new Date(), sessionVersion: user.sessionVersion ?? 0 },
+    }, { session, new: true });
+    if (!updated) throw new APIError(409, 'This application changed. Reload before submitting.');
+    if (input.rememberAnswers === true) await rememberAutoApplyAnswers(user,
+      savedAutoApplyAnswers(row.manifest, answers, row.provider, autoApplyEmployerScope(row.url)), session);
+    return publicAttempt(updated);
+  });
 }
 
 export async function cancelAutoApplyAttempt(user, id) {
@@ -132,7 +171,29 @@ function prefill(fields, profile) {
   }));
 }
 
-export async function processAutoApplyQueue({ enabled = autoApplyEnabled(), loadSource = loadAutoApplySource, browser, now = new Date() } = {}) {
+async function selectedAuthorization(row) {
+  const batch = await AutoApplyBatch.findOne({ _id: row.batchId, user: row.user, sessionVersion: row.sessionVersion,
+    authorizedAt: row.approvedAt, items: { $elemMatch: { attemptId: row._id, reviewToken: row.reviewToken } } }).lean();
+  if (!batch) throw new APIError(409, 'This selection authorization changed. Prepare and authorize the application again.');
+  return batch;
+}
+
+export async function processAutoApplyQueue(options = {}) {
+  if (!(options.enabled ?? autoApplyEnabled())) return { processed: 0 };
+  const now = options.now || new Date();
+  const token = randomUUID();
+  try {
+    await AutoApplyWorkerLease.findOneAndUpdate({ _id: 'playwright', until: { $lte: now } },
+      { $set: { token, until: new Date(now.getTime() + 5 * 60000) } }, { upsert: true });
+  } catch (error) {
+    if (error.code === 11000) return { processed: 0 };
+    throw error;
+  }
+  try { return await processAutoApplyJob({ ...options, workerToken: token, now }); }
+  finally { await AutoApplyWorkerLease.deleteOne({ _id: 'playwright', token }); }
+}
+
+async function processAutoApplyJob({ enabled = autoApplyEnabled(), loadSource = loadAutoApplySource, browser, now = new Date(), workerToken } = {}) {
   if (!enabled) return { processed: 0 };
   await AutoApplyAttempt.updateMany({ status: 'submitting', leaseUntil: { $lte: now }, submitStartedAt: { $ne: null } }, {
     $set: { status: 'unconfirmed', error: 'Submission may have reached the employer. Check the employer site or email; this request will not be retried.', leaseToken: '' },
@@ -156,16 +217,30 @@ export async function processAutoApplyQueue({ enabled = autoApplyEnabled(), load
     if (row.status === 'inspecting') {
       const result = await adapter.inspect({ url: row.url, provider: row.provider });
       if (!result.manifest || result.reason) throw new APIError(422, result.reason || 'This form cannot be completed automatically. Use the employer website.');
-      await AutoApplyAttempt.updateOne(lease, { $set: { status: 'review', manifest: result.manifest, formHash: hashValue(result.manifest),
-        answers: prefill(result.manifest.fields, source.profile), error: '', leaseToken: '', leaseUntil: new Date(0) } });
+      let answers = prefill(result.manifest.fields, source.profile);
+      let status = 'review'; let error = '';
+      if (row.authorizationMode === 'selected_jobs') {
+        const batch = await selectedAuthorization(row);
+        const resolved = resolveAutoApplyAnswers(result.manifest, batch.profileSnapshot, row.provider, autoApplyEmployerScope(row.url));
+        answers = resolved.answers;
+        if (resolved.ready) {
+          try { answers = validateAutoApplyAnswers(result.manifest, answers); status = 'queued_submission'; }
+          catch (validation) { error = validation.statusCode ? validation.message : 'Review the application answers.'; }
+        } else error = 'Answer the remaining required questions to continue this application.';
+      }
+      await AutoApplyAttempt.updateOne(lease, { $set: { status, manifest: result.manifest, formHash: hashValue(result.manifest),
+        answers, ...(status === 'review' ? { approvedAt: null } : {}), error, leaseToken: '', leaseUntil: new Date(0) } });
     } else {
       if (!row.approvedAt) throw new APIError(409, 'Submission needs approval.');
+      if (row.authorizationMode === 'selected_jobs') await selectedAuthorization(row);
       validateAutoApplyAnswers(row.manifest, row.answers);
       const result = await adapter.submit({ url: row.url, provider: row.provider, manifest: row.manifest, formHash: row.formHash, answers: row.answers, pdf: source.pdf,
         beforeSubmit: async () => {
           await requireOwner(row.user, row.sessionVersion);
+          if (!await AutoApplyWorkerLease.exists({ _id: 'playwright', token: workerToken, until: { $gt: new Date() } })) throw new APIError(409, 'The application worker lease expired before submitting.');
           requireUnchanged(row, await loadSource({ _id: row.user }, String(row.job), settings));
           if (await Application.exists({ _id: row.application, user: row.user, status: 'applied' })) throw new APIError(409, 'This application is already recorded as applied.');
+          if (await hasAutoApplyTargetConflict(row.user, row.job, row.url, { submittedOnly: true })) throw new APIError(409, 'This employer vacancy already has a submitted or unconfirmed application.');
           const changed = await AutoApplyAttempt.updateOne({ ...lease, submitStartedAt: null, leaseUntil: { $gt: new Date() } }, { $set: { submitStartedAt: new Date() } });
           if (!changed.matchedCount) throw new APIError(409, 'Submission was cancelled or the approval changed.');
           submitStarted = true;

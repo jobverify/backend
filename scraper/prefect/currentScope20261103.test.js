@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import { run } from './script.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
-import { mutateHTML } from '../../scraper-support/native-sources/declaredJobFeeds/fixtureReplay.js'
+import { mutateHTML } from './fixtureMutation.js'
 
 const directory=new URL('./test-data/current-20261103/',import.meta.url)
 const manifest=JSON.parse(await fs.readFile(new URL('manifest.json',directory),'utf8'))

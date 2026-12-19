@@ -35,8 +35,23 @@ export function buildSourceDescriptionDisplay(raw) {
   const listLines = (node, depth = 0) => {
     let number = /^\d+$/.test(node.attrs.start ?? '') ? Number(node.attrs.start) : 1;
     const lines = [], padding = '  '.repeat(depth);
+    let outside = [];
+    const flushOutside = () => {
+      if (!outside.length) return;
+      const rendered = [];
+      // Native lists can wrap headings, prose and further lists without li.
+      // Render those siblings in place; they do not consume item numbers.
+      visit({ tag: 'div', attrs: {}, children: outside }, rendered);
+      outside = [];
+      if (!rendered.length) return;
+      if (lines.length && lines.at(-1) !== '') lines.push('');
+      lines.push(...rendered.join('\n\n').split('\n').map(line => line ? padding + line : ''));
+      lines.push('');
+    };
     for (const item of node.children ?? []) {
-      if (typeof item === 'string' || item.tag !== 'li' || item.inert) continue;
+      if (typeof item === 'string' || item.tag !== 'li') { outside.push(item); continue; }
+      if (item.inert) continue;
+      flushOutside();
       if (/^\d+$/.test(item.attrs.value ?? '')) number = Number(item.attrs.value);
       const marker = node.tag === 'ol' ? `${number++}.` : '-';
       let pending = '', started = false;
@@ -65,37 +80,39 @@ export function buildSourceDescriptionDisplay(raw) {
       for (const child of item.children ?? []) collect(child);
       flush();
     }
+    flushOutside();
+    while (lines.at(-1) === '') lines.pop();
     return lines;
   };
   const blocks = [];
-  const push = value => {
+  const push = (value, target = blocks) => {
     for (const paragraph of value.split(/\n[ \t]*\n+/)) {
       const text = normalize(paragraph);
-      if (text) blocks.push(text);
+      if (text) target.push(text);
     }
   };
-  const visit = node => {
-    if (typeof node === 'string') { push(textNode(node)); return; }
+  const visit = (node, target = blocks) => {
+    if (typeof node === 'string') { push(textNode(node), target); return; }
     if (!node || node.inert || SKIP.has(node.tag)) return;
-    if (/^h[1-6]$/.test(node.tag)) { push(`## ${inline(node)}`); return; }
+    if (/^h[1-6]$/.test(node.tag)) { push(`## ${inline(node)}`, target); return; }
     if (node.tag === 'ul' || node.tag === 'ol') {
       const lines = listLines(node);
-      if (lines.length) blocks.push(lines.join('\n'));
+      if (lines.length) target.push(lines.join('\n'));
       return;
     }
-    if (CONTAINERS.has(node.tag)) {
+    if (CONTAINERS.has(node.tag) || node.tag === 'p') {
       let pending = '';
-      const flush = () => { push(pending); pending = ''; };
+      const flush = () => { push(pending, target); pending = ''; };
       for (const child of node.children ?? []) {
         if (typeof child === 'string') pending += textNode(child);
         else if (!child.inert && !SKIP.has(child.tag) && (CONTAINERS.has(child.tag) || /^(?:h[1-6]|p|ul|ol)$/.test(child.tag))) {
-          flush(); visit(child);
+          flush(); visit(child, target);
         } else pending += inline(child);
       }
       flush();
       return;
     }
-    if (node.tag !== 'br') push(inline(node));
+    if (node.tag !== 'br') push(inline(node), target);
   };
   visit(root);
   return { description: recoverDescriptionLayout(blocks.join('\n\n')).text || null, descriptionFormat: 'markdown' };

@@ -1,0 +1,17 @@
+{
+  "source": "hanosoftwaresolutions",
+  "reviewedOn": "2026-12-08",
+  "scope": "Exact current complete publisher bodies only; employment identity, country, rendered applications, full company inventory and cleanup remain unqualified.",
+  "documents": [
+    {
+      "url": "https://www.hanosoftwaresolutions.com/",
+      "bytes": 114,
+      "sha256": "6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023"
+    },
+    {
+      "url": "https://www.hanosoftwaresolutions.com/lander",
+      "bytes": 709,
+      "sha256": "c54a730e8d7179ea2961e8878f3bee8e00d7bc6c5c126b99c3c3b58cf72f700b"
+    }
+  ]
+}

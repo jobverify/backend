@@ -184,6 +184,16 @@ export const isVerifiedCareersRuntimeUnavailable = (value) => {
     || /\bgateway timeout\b/i.test(raw)
 }
 
+const careersUnavailable = (value) => {
+  const error = value instanceof Error ? value : new Error('Autman Robotics careers runtime is unreachable; current inventory is unavailable')
+  const status = /\bHTTP\s+(5\d\d)\b/i.exec(error.message)?.[1]
+  if (error.status == null && status) error.status = Number(status)
+  return Object.assign(error, {
+    softFailure: true, upstreamOutage: true, failureKind: 'network_or_timeout',
+    abortRetries: true, lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+  })
+}
+
 export const extractApplyRoleLinks = (html) => {
   const seen = new Set()
 
@@ -305,6 +315,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   },
   label: SOURCE,
   timeoutMs: 15000,
+  attempts: 1,
 })
 
 const normalizeScrapedAt = (value) => {
@@ -339,14 +350,14 @@ export const createAutmanRoboticsScraper = ({
       careersHtml = await fetchText(CAREERS_URL)
     } catch (error) {
       if (homepageSupportsGeneralApplications && isVerifiedCareersRuntimeUnavailable(error)) {
-        return []
+        throw careersUnavailable(error)
       }
 
       throw error
     }
 
     if (homepageSupportsGeneralApplications && isVerifiedCareersRuntimeUnavailable(careersHtml)) {
-      return []
+      throw careersUnavailable(careersHtml)
     }
 
     const jobs = extractPublicOpenings(careersHtml)

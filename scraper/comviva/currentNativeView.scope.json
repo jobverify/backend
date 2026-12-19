@@ -8,5 +8,21 @@
   "flightNonceCount": 23,
   "nativeAssetSetSHA256": "df3768809cea83bb35d550e89d2c667bab3110ddaf981ad3cefaa636921b9efa",
   "nativeShellSHA256": "07372a753afdf69f76f1377296aaabb97420968942e3ea33ecf769b8679fe9ed",
-  "qualification": "Exact current corporate declaration only; corporate UI/rendering remains unqualified. Each accepted role independently reads the actual returned same-job native iframe at opening and closing, with the reviewed whole native shell/program/style profile and complete native role criteria/country/employer identity. No company scope, zero or cleanup claim."
+  "qualification": "Exact current corporate declaration only; corporate UI/rendering remains unqualified. Each accepted role independently reads the actual returned same-job native iframe at opening and closing, with the reviewed whole native shell/program/style profile and complete native role criteria/country/employer identity. No company scope, zero or cleanup claim.",
+  "alternatives": [
+    {
+      "reviewedAt": "2026-12-07",
+      "profileID": "comviva-declared-independent-native-role-view-20261207-widget-client",
+      "corporateNormalizedHTMLSHA256": "0feef1e9ee515135fa55ecbef6735d307a47aef2c4d567da61cfd40d815fcee8",
+      "corporateNormalizedHTMLSHA256Alternatives": ["fa2ac0cee4f9d5e2e32b929b9b3adcfa0c2d0668e9468a276fa3945fa8b3b9d9"],
+      "currentDeclarationReview": "December 19 complete original HTML differs from the December 7 original only in the single literal Flight build ID 7yVKsuZLJ7KNLa2k9hAu- -> _xIpJ-1uT73lFkJpRm7jI after the existing exact nonce projection. Every other byte, declaration, native employer/widget identity, DOM and Flight nonce count and CSP contract is unchanged. Pin the complete new declaration, never mask arbitrary build IDs. Corporate UI and company scope remain unqualified.",
+      "corporateNormalizedCSPSHA256": "f3689d721472e1fa1f6e628cd3faa5785ff5957f9e5863410780a763f7fbc8da",
+      "requestNoncePlaceholder": "<COMVIVA_REQUEST_NONCE>",
+      "domNonceCount": 24,
+      "flightNonceCount": 23,
+      "nativeAssetSetSHA256": "497d98d6a1f57d0c7daabf1f8f39ae9578207a3cfed3f8a1f7b7571d9ac567e0",
+      "nativeShellSHA256": "07372a753afdf69f76f1377296aaabb97420968942e3ea33ecf769b8679fe9ed",
+      "qualification": "Exact current declaration and coherent widget/native-client release. Both programs differ only in reviewed complete iframe-height functions/callback; all other executable AST nodes are unchanged. All other whole native asset pins must freshly match. Corporate UI, company coverage, browser execution, application acceptance and cleanup remain unqualified."
+    }
+  ]
 }

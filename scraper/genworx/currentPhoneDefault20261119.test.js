@@ -50,20 +50,20 @@ function editDetailModel(html,name,edit){return html.replace(/(<script\b[^>]*>)(
 test('GENWORX original current phone default IN preserves independently qualified native India criteria and forms',async()=>{
  assert.ok(currentDetail.includes("var country = 'IN';"))
  const jobs=await run(replay())
- assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,'802719000002492042');assert.equal(jobs[0].country,'India')
+ assert.equal(jobs.length,2);assert.equal(jobs[0].jobId,'802719000002492042');assert.equal(jobs[0].country,'India')
  assert.match(jobs[0].jobDescription,/Five to eight years in B2B marketing/)
  assert.equal(jobs[0].nativeApplicationModel.webforms[0].sections.length,8)
  assert.equal(jobs.nativeCollectionEvidence.closingFullNativeInventoryMatch,true)
  assert.equal(jobs.nativeCollectionEvidence.observedListingCount,2)
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
 })
 
 for(const country of [null,'United States'])test('GENWORX phone default IN cannot supply native workplace country '+country,async()=>{
  const jobs=await run(replay((url,body)=>url===board?editBoardCountry(body,country):url.includes(marketing)?editDetailModel(body,'jobs',rows=>{rows[0].Country=country}):body))
- assert.equal(jobs.length,0)
+ assert.equal(jobs.length,1);assert.equal(jobs[0].jobId,'802719000000585025')
  assert.equal(jobs.nativeCollectionEvidence.observedListingCount,2)
- assert.ok(jobs.nativeCollectionEvidence.failures.some(row=>row.id==='802719000002492042'&&row.reason===(country?'native-explicit-foreign-country':'native-country-unknown')))
- assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.ok(jobs.nativeCollectionEvidence[country?'exclusions':'failures'].some(row=>row.id==='802719000002492042'&&row.reason===(country?'native-explicit-foreign-country':'native-country-unknown')))
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),!country)
 })
 
 test('GENWORX current phone variant still rejects contradictory native employer',async()=>{

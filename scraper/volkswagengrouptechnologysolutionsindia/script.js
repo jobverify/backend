@@ -7,6 +7,7 @@ import { assessDescriptionSource } from '../../src/utils/jobDescriptionSourceQua
 
 import { fetchTextWithRetry, buildHttpError as buildNativeHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { withRetry } from '../../scraper-support/utils/retry.js'
+import { runCurrentHandoff } from './currentHandoff20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -483,7 +484,7 @@ const collectSummaryPages = (pages) => {
   return listings
 }
 
-export const createVolkswagenGroupTechnologySolutionsIndiaScraper = ({
+export const createLegacyVolkswagenGroupTechnologySolutionsIndiaScraper = ({
   now = () => new Date().toISOString(),
   fetchText = defaultFetchText,
   getSearchPages = (options = {}) => getLiveSearchPages(options),
@@ -528,8 +529,10 @@ export const createVolkswagenGroupTechnologySolutionsIndiaScraper = ({
   },
 })
 
-export const run = (options = {}) =>
-  createVolkswagenGroupTechnologySolutionsIndiaScraper().run(options)
+export const createVolkswagenGroupTechnologySolutionsIndiaScraper = (defaults = {}) => ({
+  run: options => runCurrentHandoff({ ...defaults, ...options }),
+})
+export const run = (options = {}) => runCurrentHandoff(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

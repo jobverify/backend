@@ -4,6 +4,7 @@ import {nativeError} from './nativeTransport20261107.js'
 const deployment=JSON.parse(readFileSync(new URL('./reviewedDeployment20261113.json',import.meta.url),'utf8'))
 const currentDeployment=JSON.parse(readFileSync(new URL('./reviewedDeployment20261117.json',import.meta.url),'utf8'))
 const november18Deployment=JSON.parse(readFileSync(new URL('./reviewedDeployment20261118.json',import.meta.url),'utf8'))
+const december06Deployment=JSON.parse(readFileSync(new URL('./reviewedDeployment20261206.json',import.meta.url),'utf8'))
 export const ASSETS={
  "https://ats.us1.rippling.com/_next/static/chunks/393-a9f2d9d9df16aac4.js": "d4782623ee67e8df8adaa33bbb973193eb1e1153c6259d5502050ae7b1860be8",
  "https://ats.us1.rippling.com/_next/static/chunks/716-108148d7f6b0637e.js": "2422fa6338ccad3a754dd44af3437727a7abfe0cc6ddf17242b4673686f3cd87",
@@ -14,7 +15,7 @@ export const ASSETS={
  "https://ats.us1.rippling.com/_next/static/chunks/pages/%5BjobBoardSlug%5D/jobs-349eb53a50b15de1.js": "de2ee247d2187f319c6f228db7388ddb1e22feeebe898c737bb64997a26f0051",
  "https://static-assets.ripplingcdn.com/ats/embeds/job-board.v1.js": "ccbb518a08c80678c93c6028fc38579edc3edf0da0b03fd34a5d6834186aa6a2"
 }
-Object.assign(ASSETS,deployment.assets,currentDeployment.assets,november18Deployment.assets)
+Object.assign(ASSETS,deployment.assets,currentDeployment.assets,november18Deployment.assets,december06Deployment.assets)
 const documents={
  "embed": [
   {
@@ -771,7 +772,7 @@ const PASSIVE_MARKER='reviewed-unexecuted-precursor-context-v1'
 function passiveContext(nodes){
  const candidates=nodes.filter(n=>n.tag==='script'&&(n.raw??'').startsWith('window.__CF$cv$params='))
  if(candidates.length!==1)throw nativeError('Passive context declaration ambiguity')
- const node=candidates[0],body=node.raw??'',values=body.match(/^window\.__CF\$cv\$params=\{r:'([0-9a-f]{16})',t:'([A-Za-z0-9+/=]{16})',u:'([0-9a-f]{32})',ut:'([A-Za-z0-9_.-]{170})',i:60\};/)
+ const node=candidates[0],body=node.raw??'',values=body.match(/^window\.__CF\$cv\$params=\{r:'([0-9a-f]{16})',t:'([A-Za-z0-9+/=]{16})',u:'([0-9a-f]{32})',ut:'([A-Za-z0-9_.-]{170}|[A-Za-z0-9_.-]{194})',i:60\};/)
  if(!values)throw nativeError('Passive context literal domains changed')
  const [r,t,u,ut]=values.slice(1),seconds=Buffer.from(t,'base64').toString('ascii')
  if(!/^[0-9]{10}$/.test(seconds)||Buffer.from(seconds).toString('base64')!==t||body!==PASSIVE_TEMPLATE.replaceAll('<r>',r).replaceAll('<t>',t).replaceAll('<u>',u).replaceAll('<ut>',ut))throw nativeError('Passive context fixed declaration effects changed')
@@ -790,9 +791,14 @@ const DECLARATION_ATTRIBUTES={"embed":[[{"tag":"script","attrs":{"crossorigin":"
 // November 18 appends the reviewed telemetry/upload-error and listing-display
 // release. Query, identity, native-model and passive-context checks stay exact;
 // every new program is pinned in full, including the changed telemetry.
+// December 6 retains the same native listing query and full role models. The
+// finite release changes theme-color validation and the optional US disability
+// form UI. Its original context is retained, never executed; only the observed
+// 194-character opaque literal joins the prior 170-character domain. These
+// declarations establish neither browser/application equivalence nor scope.
 for(const kind of ['embed','role','application']){
- documents[kind].push(...deployment.documents[kind],...currentDeployment.documents[kind],...november18Deployment.documents[kind])
- DECLARATION_ATTRIBUTES[kind].push(...deployment.attributes[kind],...currentDeployment.attributes[kind],...november18Deployment.attributes[kind])
+ documents[kind].push(...deployment.documents[kind],...currentDeployment.documents[kind],...november18Deployment.documents[kind],...december06Deployment.documents[kind])
+ DECLARATION_ATTRIBUTES[kind].push(...deployment.attributes[kind],...currentDeployment.attributes[kind],...november18Deployment.attributes[kind],...december06Deployment.attributes[kind])
 }
 const attributeSignature=nodes=>nodes.filter(n=>['script','style'].includes(n.tag)).map(n=>({tag:n.tag,attrs:Object.fromEntries(Object.entries(n.attrs).sort(([a],[b])=>a.localeCompare(b)))})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
 export function qualifyDocument(document,kind){

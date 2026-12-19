@@ -6,6 +6,7 @@ import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNati
 import {validateClientBinding} from './clientBinding.js'
 import config from './currentConfig.json' with {type:'json'}
 import {selectCurrentSignzyDeployment} from './deployment.js'
+import {readCurrentSignzyResponse} from './currentRead.js'
 
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const clean=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
@@ -17,25 +18,32 @@ const knownFields=new Set(['id','title','description','departmentIdentifier','de
 const salaryFields=new Set(['currency','salaryPeriod','cultureInfo','minimum','maximum'])
 const locationFields=new Set(['id','name','city','state','countryCode','countryName'])
 const regions=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
-const descriptionProof=role=>config.descriptionLocationRules.find(rule=>rule.id===String(role.id)&&rule.title===role.title
-  &&hash(role.description)===rule.descriptionSha256&&extractActiveDescription(role.description)?.includes('Location: Bangalore, India'))
+const descriptionProof=(role,deployment=config)=>[...config.descriptionLocationRules,...(deployment.nativeReview?.descriptionLocationRules??[])].find(rule=>rule.id===String(role.id)&&rule.title===role.title
+  &&hash(role.description)===rule.descriptionSha256&&extractActiveDescription(role.description)?.includes(rule.raw??'Location: Bangalore, India'))
 
-function roleLocations(role) {
+function roleLocations(role,allowMissingCountryObservation=false) {
   const seen=new Set()
   return role.jobLocations.map(location=>{
     const id=String(location?.id??''),name=clean(location?.name),city=clean(location?.city)
     const code=clean(location?.countryCode),country=clean(location?.countryName)
-    if(!/^[1-9]\d*$/.test(id)||!Number.isSafeInteger(Number(id))||seen.has(id)||(!name&&!city)
-        ||!/^[A-Z]{2}$/.test(code)
-        ||['ZZ','XA','XB','UN','EU','EZ','QO'].includes(code)||!country)fail(`invalid typed country or location identity for ${role.id}`)
+    if(!/^[1-9]\d*$/.test(id)||!Number.isSafeInteger(Number(id))||seen.has(id)||(!name&&!city))fail(`invalid location identity for ${role.id}`)
     seen.add(id)
+    // The observed current schema omits both country fields for one role.
+    // Keep that complete raw record unresolved; a city never supplies a country.
+    if(allowMissingCountryObservation&&(!Object.hasOwn(location,'countryCode')||!Object.hasOwn(location,'countryName'))){
+      if(Object.hasOwn(location,'countryCode')&&(typeof location.countryCode!=='string'||!/^[A-Z]{2}$/.test(code)||!regions.of(code))
+        ||Object.hasOwn(location,'countryName')&&(typeof location.countryName!=='string'||!country))fail(`invalid typed country for ${role.id}`)
+      return null
+    }
+    if(!/^[A-Z]{2}$/.test(code)
+        ||['ZZ','XA','XB','UN','EU','EZ','QO'].includes(code)||!country)fail(`invalid typed country or location identity for ${role.id}`)
     const canonical=regions.of(code),aliases=code==='US'?['usa','united states of america']:code==='GB'?['uk']:[]
     if(!canonical||canonical===code||(canonical.toLowerCase()!==country.toLowerCase()&&!aliases.includes(country.toLowerCase())))fail(`conflicting native country for ${role.id}`)
     return {...location,name:name||city,city:city||null,state:typeof location.state==='string'?location.state:null}
-  })
+  }).filter(Boolean)
 }
 
-function inspectRole(role) {
+function inspectRole(role,deployment=config) {
   if(!role||typeof role!=='object'||Array.isArray(role)||!Number.isSafeInteger(role.id)||role.id<=0||!clean(role.title))fail('invalid role identity')
   if(typeof role.description!=='string'||!extractActiveDescription(role.description))fail(`missing actual full criteria for ${role.id}`)
   const doc=readVisibleNativeDocument(role.description,{strict:true}),visible=doc.text(doc.nodes(n=>n.tag==='root')[0])
@@ -69,20 +77,20 @@ function inspectRole(role) {
       }
     }
   }
-  const proof=!role.jobLocations.length?descriptionProof(role):null
+  const proof=!role.jobLocations.length?descriptionProof(role,deployment):null
   const unresolved=[...new Set([...schemaUnknown,...unhandledKekaGeography(role)])].filter(path=>!(proof&&path==='jobLocations'))
-  if(hash(role.description)!==config.reviewedRoleDescriptionSha256[String(role.id)])unresolved.push('description.unreviewed-geography-and-criteria')
+  if(![config.reviewedRoleDescriptionSha256[String(role.id)],deployment.nativeReview?.reviewedRoleDescriptionSha256[String(role.id)]].includes(hash(role.description)))unresolved.push('description.unreviewed-geography-and-criteria')
   const descriptionGeography=config.descriptionCountryAlternatives.filter(rule=>rule.id===String(role.id)
     &&rule.title===role.title&&rule.descriptionSha256===hash(role.description)&&visible.includes(rule.raw))
   if(descriptionGeography.length)unresolved.push('description.unrepresented-country-alternative')
-  return {visible,unresolved,locations:roleLocations(role),descriptionCountryProof:proof,descriptionGeography}
+  return {visible,unresolved,locations:roleLocations(role,deployment.nativeReview?.allowMissingCountryObservation===true),descriptionCountryProof:proof,descriptionGeography}
 }
 
 function mapPartialRole(native) {
   const {role,visible,locations,descriptionCountryProof:proof}=native
   const india=locations.filter(location=>location.countryCode==='IN')
   if(!india.length&&!proof)return null
-  const selected=india.length?india:[proof.location],primary=selected[0]
+  const selected=india.length?india:(proof.locations??[proof.location]),primary=selected[0]
   const render=location=>[location.name,clean(location.state),'India'].filter(Boolean).join(', ')
   const url=root+'jobdetails/'+role.id
   return {source:'signzy',company:'Signzy',companyCareerPage:config.officialUrl,companyDomain:'signzy.com',atsPlatform:'keka',
@@ -105,7 +113,7 @@ function validateDetail(html,role) {
   return doc.text(descriptions[0])
 }
 
-export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fetchJson,maxPages,maxJobs}={}) {
+export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fetchJson,maxPages,maxJobs,requestTimeoutMs=20000}={}) {
   if(fetchText!==undefined||fetchPage!==undefined||fetchJson!==undefined)fail('legacy body-only transport is unsupported')
   if(maxPages!==undefined||maxJobs!==undefined)fail('inventory caps are unsupported')
   let deployment=config,scope=null
@@ -114,11 +122,8 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fe
   const audit={source:'signzy',productionWrites:false,openingRecords:null,closingRecords:null,details:[],closingDetails:[],unresolvedNativeRoles:[],requests:[],clientBindings:[]}
   const request=async url=>{
     signal?.throwIfAborted()
-    const timeout=AbortSignal.timeout(20000)
-    const response=await fetchImpl(url,{signal:signal?AbortSignal.any([signal,timeout]):timeout,headers:{Accept:'application/json,text/html,application/javascript,text/css','User-Agent':'JobverifyScraper/1.0'}})
-    if(response.status!==200||response.url!==url)fail(`HTTP or redirect identity for ${url}`)
-    const body=await response.text();signal?.throwIfAborted();timeout.throwIfAborted()
-    audit.requests.push({url,status:response.status,responseUrl:response.url,sha256:hash(body)})
+    const response=await readCurrentSignzyResponse(url,{fetchImpl,callerSignal:signal,timeoutMs:requestTimeoutMs}),body=response.body
+    audit.requests.push({url,status:response.status,responseUrl:response.responseUrl,sha256:hash(body)})
     if(scope&&deployment.baselines[url])scope.observe(url,body)
     if(deployment.baselines.$renderers[url]){
       scope?.observeRenderer(url,body)
@@ -134,7 +139,11 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fe
     for(let offset=0;offset<deployment.assets.length;offset+=4){
       const urls=deployment.assets.slice(offset,offset+4)
       const results=await Promise.allSettled(urls.map(async url=>[url,await request(url)]))
-      for(const result of results)if(result.status==='fulfilled')bodies.set(...result.value)
+      for(const result of results)if(result.status==='fulfilled'){
+        const [url,body]=result.value
+        if(deployment.wholeAssetContextRequired&&hash(body)!==deployment.rendererSHA256[url])fail('whole current asset programme or stylesheet changed: '+url)
+        bodies.set(url,body)
+      }
       const failure=results.find(result=>result.status==='rejected')
       if(failure)throw failure.reason
     }
@@ -143,8 +152,10 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fe
   const corporate=await request(config.officialUrl)
   deployment=selectCurrentSignzyDeployment(corporate)
   scope=createCurrentSourceScope({baselines:deployment.baselines,kekaRootUrl:root})
+  if(deployment.sourceScopeHold)scope.gaps.add(deployment.sourceScopeHold)
   scope.observe(config.officialUrl,corporate)
   const openingAssets=await assets()
+  if(deployment.nativeReview&&hash(openingAssets.get(deployment.nativeReview.rendererUrl))!==deployment.nativeReview.rendererSHA256)fail('current native renderer program changed')
   audit.clientBindings.push(validateClientBinding({corporateHtml:corporate,routeBody:openingAssets.get(deployment.routeUrl),bridgeBody:openingAssets.get(deployment.bridgeUrl)},deployment))
   const shellUrl=root.slice(0,-1),shell=await request(shellUrl)
   const shellDoc=readNativeDocument(shell)
@@ -173,13 +184,13 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fe
   audit.openingRecords=raw
   engineExpectedRaw=raw
   const seen=new Set(),byId=new Map(),unknown=[]
-  for(const role of raw){if(seen.has(role.id))fail('duplicate raw role identity');seen.add(role.id);const result=inspectRole(role);byId.set(String(role.id),{role,...result});if(result.unresolved.length)unknown.push({id:role.id,paths:result.unresolved,payload:role});const url=root+'jobdetails/'+role.id;const html=await request(url);const description=validateDetail(html,role);audit.details.push({id:role.id,url,sha256:hash(html),html,description})}
+  for(const role of raw){if(seen.has(role.id))fail('duplicate raw role identity');seen.add(role.id);const result=inspectRole(role,deployment);byId.set(String(role.id),{role,...result});if(result.unresolved.length)unknown.push({id:role.id,paths:result.unresolved,payload:role});const url=root+'jobdetails/'+role.id;const html=await request(url);const description=validateDetail(html,role);audit.details.push({id:role.id,url,sha256:hash(html),html,description})}
   // Unknown roles never receive fabricated geography and the full native feed
   // is never rewritten for the shared engine. Its current full-array contract
   // rejects missing locations; retain that contract and name the bounded path.
   const partial=unknown.length>0
-  const jobs=partial?[...byId.values()].map(mapPartialRole).filter(Boolean):await engine.run({fetchImpl:engineFetch,signal})
-  audit.validationMode=partial?'source-local-strict-partial':'unchanged-verified-first-party-keka-full-array'
+  const jobs=partial||deployment.nativeReview?[...byId.values()].map(mapPartialRole).filter(Boolean):await engine.run({fetchImpl:engineFetch,signal})
+  audit.validationMode=deployment.nativeReview?'current-configured-native-source-local':partial?'source-local-strict-partial':'unchanged-verified-first-party-keka-full-array'
   const expectedIndia=[...byId.values()].filter(native=>native.locations.some(loc=>loc.countryCode==='IN')||native.descriptionCountryProof).map(native=>String(native.role.id)).sort()
   if(JSON.stringify(jobs.map(job=>job.jobId).sort())!==JSON.stringify(expectedIndia))fail('strong engine and complete raw India identity cohorts disagree')
   for(const job of jobs){
@@ -190,14 +201,20 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fe
       sourceNativePayload:native.role,sourceNativeInventorySha256:hash(rawBody),sourceNativePortalDocumentUrl:config.portalDocumentUrl,
       sourceNativeDescriptionSha256:hash(native.role.description),sourceNativeAllLocations:native.role.jobLocations,
       sourceNativeDescriptionGeography:native.descriptionGeography,
+      sourceNativeCountry:native.descriptionCountryProof?(native.descriptionCountryProof.sourceNativeCountry??(native.descriptionCountryProof.geography?.length?null:'India')):'India',
+      sourceCountryInferredFromCity:Boolean(native.descriptionCountryProof?.geography?.length),
       sourceNativeUnknownSchemaPaths:native.unresolved,sourceCountryEvidence:native.descriptionCountryProof?{
-        kind:'exact-role-visible-description-country-location-header',roleId:String(native.role.id),
-        roleLocationHeader:'Location: Bangalore, India',originalNativeLocations:native.role.jobLocations,
-        nativeDescriptionSha256:hash(native.role.description),location:native.descriptionCountryProof.location
+        kind:native.descriptionCountryProof.kind??'exact-role-visible-description-country-location-header',roleId:String(native.role.id),
+        roleLocationHeader:native.descriptionCountryProof.raw??'Location: Bangalore, India',originalNativeLocations:native.role.jobLocations,
+        nativeDescriptionSha256:hash(native.role.description),location:native.descriptionCountryProof.location,
+        ...(native.descriptionCountryProof.geography?{publisherCountryExplicit:Boolean(native.descriptionCountryProof.sourceNativeCountry),geography:native.descriptionCountryProof.geography,locations:native.descriptionCountryProof.locations}:{})
       }:{kind:'native-country-code-and-name',locations:native.role.jobLocations}})
     if(!job.sourceDetailComplete)job.sourceDetailFailureKind=native.unresolved.length?'unreviewed-native-schema':'limited-source-content'
   }
-  const closingCorporate=await request(config.officialUrl),closingAssets=await assets()
+  const closingCorporate=await request(config.officialUrl)
+  if(deployment.wholeAssetContextRequired&&hash(closingCorporate)!==deployment.corporateBodySHA256)fail('closing whole corporate context changed')
+  const closingAssets=await assets()
+  if(deployment.nativeReview&&hash(closingAssets.get(deployment.nativeReview.rendererUrl))!==deployment.nativeReview.rendererSHA256)fail('closing native renderer program changed')
   audit.clientBindings.push(validateClientBinding({corporateHtml:closingCorporate,routeBody:closingAssets.get(deployment.routeUrl),bridgeBody:closingAssets.get(deployment.bridgeUrl)},deployment))
   const closingPortal=await request(config.portalDocumentUrl)
   if(!hasLiteralActiveKekaConfiguration(closingPortal,config))fail('closing native configuration is inactive')
@@ -211,8 +228,14 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fe
   if(JSON.stringify(closing)!==JSON.stringify(raw)||JSON.stringify(closingEmbed)!==JSON.stringify(raw))fail('full native criteria or identity inventory changed during closing reconciliation')
   if(JSON.stringify(JSON.parse(await request(root+'api/organization/default/careerportalinfo')))!==JSON.stringify(portalInfo))fail('closing native employer metadata changed')
   for(const role of closing){const url=root+'jobdetails/'+role.id,html=await request(url);const description=validateDetail(html,role);audit.closingDetails.push({id:role.id,url,sha256:hash(html),html,description})}
+  if(deployment.nativeReview){
+    const final=JSON.parse(await request(board)),finalEmbed=JSON.parse(await request(embed))
+    if(JSON.stringify(final)!==JSON.stringify(raw)||JSON.stringify(finalEmbed)!==JSON.stringify(raw))fail('final native census changed after closing details')
+    audit.finalRecords=final;audit.finalCensusAfterClosingDetails=true
+    audit.nativeRenderer={url:deployment.nativeReview.rendererUrl,sha256:deployment.nativeReview.rendererSHA256,unfilteredFullArrayVerified:true}
+  }
   audit.unresolvedNativeRoles=unknown
-  audit.unresolvedCountryRoleIds=raw.filter(role=>!role.jobLocations.length&&!descriptionProof(role)).map(role=>String(role.id))
+  audit.unresolvedCountryRoleIds=[...byId.values()].filter(native=>!native.locations.length&&!native.descriptionCountryProof).map(native=>String(native.role.id))
   audit.alternativeCountryScopeRoleIds=[...byId.values()].filter(native=>native.descriptionGeography.length).map(native=>String(native.role.id))
   if(unreviewedStyles.size||[...scope.gaps].some(reason=>reason.startsWith('changed-active-styles:'))){
     for(const job of jobs){job.sourceDetailComplete=false;job.sourceDetailFailureKind='unreviewed-source-styles';job.sourceUnreviewedStyles=[...unreviewedStyles]}
@@ -221,6 +244,7 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchPage,fe
   audit.scopeReasons=[...scope.gaps];audit.nativeTotal=raw.length;audit.complete=!scope.gaps.size&&!unknown.length
   audit.sourceScopeComplete=audit.complete;audit.lifecycleCleanupAllowed=audit.complete
   audit.finishedAt=new Date().toISOString()
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:audit})
   onAudit?.(audit)
   return finishCurrentKekaInventory(jobs,{raw,unknown,scope,evidence:{surface:board,firstParty:true,pagesFetched:audit.requests.length,
     verifiedAt:audit.finishedAt,reason:'current-corporate-Flight-default-page-NextScript-native-document-strong-engine-typed-countries-full-visible-detail-and-global-closing-reconciled'}})

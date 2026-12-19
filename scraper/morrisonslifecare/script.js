@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -50,6 +51,17 @@ const toJobId = (value) => {
   } catch {
     return null
   }
+}
+
+const isOfficialApplication = (value, jobId) => {
+  if (!value) return false
+  const url = new URL(value)
+  const form = new URL(APPLY_URL)
+  if (url.origin !== form.origin || url.pathname.replace(/\/$/, '') !== form.pathname
+    || url.username || url.password || url.hash) return false
+  const parameters = [...url.searchParams]
+  return parameters.length === 0 || (parameters.length === 1
+    && parameters[0][0] === 'role' && parameters[0][1] === jobId)
 }
 
 const extractFirst = (pattern, html) => {
@@ -239,8 +251,8 @@ export const extractJobDetail = (html, listing = {}) => {
     const responsibilities = panelItems('Key Responsibilities')
     const qualifications = panelItems('Qualifications')
     const application = String(html).match(/<a[^>]*href=["']([^"']+)["'][^>]*>\s*Apply Now[\s\S]*?<\/a>/i)?.[1]
-    const applyUrl = application && toAbsoluteUrl(application)
-    if (!description || applyUrl !== APPLY_URL) throw new Error('Morrisons current detail application or description incomplete')
+    const applyUrl = application && toAbsoluteUrl(decodeHtmlEntities(application))
+    if (!description || !isOfficialApplication(applyUrl, listing.jobId)) throw new Error('Morrisons current detail application or description incomplete')
     return { ...listing, applyUrl, jobDescription: buildJobDescription({ description, responsibilities, qualifications }),
       experienceRequired: extractExperienceRequired(qualifications), minimumQualification: extractNonExperienceQualifications(qualifications)[0] || null,
       publicExperienceChecked: true }
@@ -308,7 +320,9 @@ export const createMorrisonsLifecareScraper = ({
       try { return await fetcher(url, { ...options, signal }) }
       finally { signal?.throwIfAborted() }
     }
-    const listings = extractJobCards(await request(fetchText, CAREERS_URL))
+    const listingHtml = await request(fetchText, CAREERS_URL)
+    const currentListing = hasCurrentCareersSignal(listingHtml)
+    const listings = extractJobCards(listingHtml)
     const selected = Number.isInteger(maxJobs) && maxJobs > 0
       ? listings.slice(0, maxJobs)
       : listings
@@ -320,8 +334,10 @@ export const createMorrisonsLifecareScraper = ({
 
       jobs.push({
         ...detail,
-        applicationUrlIsGeneric: detail.applyUrl === APPLY_URL,
-        ...(selected.length < listings.length ? { sourceListingComplete: false } : {}),
+        applicationUrlIsGeneric: isOfficialApplication(detail.applyUrl, listing.jobId)
+          && !new URL(detail.applyUrl).searchParams.has('role'),
+        ...(currentListing || selected.length < listings.length
+          ? { sourceListingComplete: selected.length === listings.length } : {}),
         company: COMPANY,
         department: null,
         country: 'India',
@@ -331,7 +347,24 @@ export const createMorrisonsLifecareScraper = ({
       })
     }
 
-    return jobs
+    if (!currentListing) return jobs
+
+    const complete = selected.length === listings.length
+    if (complete) {
+      const closing = extractCurrentCards(await request(fetchText, CAREERS_URL))
+      const identities = rows => rows.map(({jobId, title, sourceUrl}) => JSON.stringify([jobId, title, sourceUrl])).sort()
+      if (JSON.stringify(identities(closing)) !== JSON.stringify(identities(listings))) {
+        throw new Error('Morrisons current listing changed during detail collection')
+      }
+    }
+    return attachInventoryEvidence(jobs, {
+      status: complete ? 'complete-inventory' : 'discovery-only',
+      surface: CAREERS_URL, firstParty: true, listingComplete: complete,
+      pagesFetched: selected.length + (complete ? 2 : 1),
+      reportedTotal: listings.length, indiaFacetCount: listings.length,
+      verifiedAt: (overrideNow || now)(),
+      reason: complete ? 'first-party-listing-total-and-details-reconciled' : 'limited-current-listing',
+    })
   },
 })
 

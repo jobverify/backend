@@ -34,7 +34,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('Ameyo local catalog captures the verified homepage 522 outage and the live Exotel careers surface', async () => {
+test('Ameyo local catalog records the current official product redirect and delegated Exotel careers scope', async () => {
   const { AMEYO_CATALOG } = await loadCatalogModule()
   const ameyo = await loadScraperModule()
   const provider = buildCatalogReadyProvider(AMEYO_CATALOG)
@@ -48,11 +48,11 @@ test('Ameyo local catalog captures the verified homepage 522 outage and the live
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-exotel-branded-homepage-or-verified-homepage-522-outage-plus-upstream-recruiterbox-openings-json',
+    'official-product-redirect+active-recruiterbox2176+opening-closing-final-census',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-exotel-branded-homepage-or-verified-homepage-522-outage+verified-exotel-careers-page+recruiterbox-openings-json',
+    'delegated-native-employer+full-native-criteria-application-model+own-workplace-country',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
@@ -69,14 +69,16 @@ test('Ameyo local catalog captures the verified homepage 522 outage and the live
     'https://www.ameyo.com/jobs/',
   ])
   assert.equal(provider.upstreamCompanyName, 'Exotel Techcom Pvt Ltd')
-  assert.equal(provider.verifiedOn, '2026-10-03')
-  assert.match(provider.verifiedSurfaceSummary, /October 3, 2026/i)
+  assert.equal(provider.verifiedOn, '2026-12-07')
+  assert.match(provider.verifiedSurfaceSummary, /December 7, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.ameyo\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /reachable again/i)
+  assert.match(provider.verifiedSurfaceSummary, /redirects to the employer-owned Ameyo product page/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/exotel\.com\/careers\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/exotel\.com\/about-us\/careers\//i)
   assert.match(provider.verifiedSurfaceSummary, /widget\/2176\/openings/i)
-  assert.match(provider.verifiedSurfaceSummary, /31 India roles/i)
+  assert.match(provider.verifiedSurfaceSummary, /44 India roles/i)
+  assert.equal(provider.sourceScope, 'official-employer-delegated-current-parent-board')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /ameyo[\\/]jobs\.json$/i)
 

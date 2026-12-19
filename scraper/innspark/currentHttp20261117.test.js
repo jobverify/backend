@@ -5,7 +5,9 @@ const URL='https://innspark.com/'
 const response=(status,{url=URL,headers={},body='original'}={})=>{const r=new Response(body,{status,headers:{'content-type':'text/html',...headers}});Object.defineProperty(r,'url',{value:url});return r}
 test('observed429/202 challenge survives stalled denied-body disposal and a20ms request bound',async()=>{
  for(const [status,headers]of [[429,{}],[202,{'x-amzn-waf-action':'challenge'}],[403,{}]]){
-  let consumed=0;const io=createCurrentReader({requestIntervalMs:0,requestTimeoutMs:20,fetchImpl:async()=>({status,url:URL,headers:new Headers({'content-type':'text/html',...headers}),body:{cancel:()=>new Promise(()=>{}),getReader(){consumed++;throw Error('denied entity must not be consumed')}}})},[[URL,'html']])
+  // Construct the synthetic response metadata before the 20ms request budget;
+  // first-use Headers initialization is not the denied-body disposal under test.
+  let consumed=0;const nativeHeaders=new Headers({'content-type':'text/html',...headers}),io=createCurrentReader({requestIntervalMs:0,requestTimeoutMs:20,fetchImpl:async()=>({status,url:URL,headers:nativeHeaders,body:{cancel:()=>new Promise(()=>{}),getReader(){consumed++;throw Error('denied entity must not be consumed')}}})},[[URL,'html']])
   try{await assert.rejects(io.read(URL),error=>error.status===status&&error.failureKind==='blocked_or_access_denied');assert.equal(consumed,0);assert.equal(io.stats().receipts[0].status,status);assert.equal(io.stats().receipts[0].bodyComplete,false)}finally{io.close()}
  }
 })

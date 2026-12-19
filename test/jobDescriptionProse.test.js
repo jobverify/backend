@@ -30,6 +30,28 @@ const serverFor = async (t, { tokens = () => 300, complete, stream = false } = {
   return { endpoint: `http://127.0.0.1:${server.address().port}`, requests };
 };
 
+for (const [name, original, expected] of [
+  ['an inline skills heading',
+    'General Requirement - English Language: fluent in reading. Other Skills - Expertise on Microsoft Outlook',
+    'General Requirement\n- English Language: fluent in reading. Other Skills\n- Expertise on Microsoft Outlook'],
+  ['an education label following a collapsed heading',
+    "Qualifications Education: Bachelor's degree in supply chain management; a master's degree is a plus.",
+    "Qualifications\n\nEducation:\n\nBachelor's degree in supply chain management; a master's degree is a plus."],
+]) test(`source-preserving generation can publish and cache ${name}`, async t => {
+  const server = await serverFor(t, { complete: data => ({ text: data.source }) });
+  const client = createRewriteClient(server), input = inputFor(original);
+  const response = await client.generate(input);
+  const checked = validateProseRewrite(response.value, input, 'stop');
+  assert.equal(checked.ok, true, JSON.stringify(response.validationFailure || checked));
+  assert.equal(checked.description, expected);
+  assert.equal(checked.quality.sourceFallbackBlocks, 0);
+  assert.equal(response.correctionRequests, 0);
+  const cached = await client.generate(input);
+  assert.equal(cached.cachedModelPlan, true);
+  assert.equal(cached.generationRequests, 0);
+  assert.equal(validateProseRewrite(cached.value, input, 'stop').description, expected);
+});
+
 test('reproduced work-model duplication is cleaned through inference and final assembly without fallback', async t => {
   const original = 'The work model for the role is: The work model for the role is: #Li_Onsite.';
   const server = await serverFor(t, { complete: () => ({ text: 'The work model for the role is: #Li_Onsite.' }) });

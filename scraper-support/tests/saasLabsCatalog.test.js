@@ -3,14 +3,15 @@ import test from 'node:test'
 
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('SaaS Labs is registered against its first-party Kula careers handoff', () => {
+test('SaaS Labs source follows its current AtomsAI publisher and renamed Kula tenant', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'saaslabs')
 
   assert.ok(provider)
-  assert.equal(provider.companyName, 'SaaS Labs')
-  assert.equal(provider.companyCareerPage, 'https://careers.kula.ai/saas-labs')
+  assert.equal(provider.companyName, 'AtomsAI')
+  assert.equal(provider.companyCareerPage, 'https://atomsai.com/company/careers')
+  assert.equal(provider.officialJobsBoardUrl, 'https://careers.kula.ai/atomsai?jobs=true')
   assert.equal(provider.atsPlatform, 'kula')
-  assert.equal(provider.companyDomain, 'saaslabs.co')
+  assert.equal(provider.companyDomain, 'atomsai.com')
   assert.equal(provider.parser, 'custom-script')
   assert.match(provider.modulePath, /saaslabs[\\/]script\.js$/i)
 })

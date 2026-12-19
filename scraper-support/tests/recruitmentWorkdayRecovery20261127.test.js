@@ -57,11 +57,20 @@ function harness(t, reply, overrides = {}, now = Date.now()) {
 }
 
 for (const status of [429, 503]) {
-  test('recruitment raw Workday recovers ordinary HTTP ' + status + ' while retaining each response receipt', async t => {
+  test('recruitment raw Workday ' + (status === 429 ? 'stops' : 'recovers') + ' ordinary HTTP ' + status + ' while retaining each response receipt', async t => {
     const reader = harness(t, (url, attempt) => attempt === 1
       ? responseAt(url, 'Try later', status, { 'retry-after': '2' })
       : responseAt(url, emptyInventory))
     const result = await reader.settle()
+    if (status === 429) {
+      assert.ok(result.error)
+      assert.equal(reader.requests.length, 1)
+      assert.equal(result.observed.requestCount, 2)
+      assert.equal(result.observed.failures[0].status, 429)
+      assert.deepEqual(result.observed.receipts.map(row => row.status), [200, 429])
+      assert.equal(result.observed.receipts[1].bodySHA256, createHash('sha256').update('Try later').digest('hex'))
+      return
+    }
     assert.equal(result.error, undefined)
     assert.equal(result.observed.nativeInventoryReads[0].reportedTotal, 0)
     assert.equal(result.observed.requestCount, 3)
@@ -76,13 +85,14 @@ for (const status of [429, 503]) {
 }
 
 for (const status of [429, 503]) {
-  test('recruitment raw Workday recovers an interrupted HTTP ' + status + ' body without erasing its status', async t => {
+  test('recruitment raw Workday ' + (status === 429 ? 'stops after' : 'recovers') + ' an interrupted HTTP ' + status + ' body without erasing its status', async t => {
     const reader = harness(t, (url, attempt) => attempt === 1
       ? interruptedResponse(url, status, { 'retry-after': '0' })
       : responseAt(url, emptyInventory))
     const result = await reader.settle()
-    assert.equal(result.error, undefined)
-    assert.equal(reader.requests.length, 2)
+    if (status === 429) assert.equal(result.observed.failures[0].status, 429)
+    else assert.equal(result.error, undefined)
+    assert.equal(reader.requests.length, status === 429 ? 1 : 2)
     const receipt = result.observed.receipts[1]
     assert.equal(receipt.status, status)
     assert.equal(receipt.bodyComplete, false)
@@ -117,40 +127,40 @@ test('recruitment raw Workday preserves an observed 403 through an interrupted b
   assert.equal(result.observed.receipts[1].bodyComplete, false)
 })
 
-test('recruitment raw Workday stops at three physical throttle attempts', async t => {
+test('recruitment raw Workday stops at the first physical throttle response', async t => {
   const reader = harness(t, url => responseAt(url, 'Try later', 429, { 'retry-after': '0' }))
   const result = await reader.settle()
   assert.ok(result.error)
-  assert.equal(reader.requests.length, 3)
-  assert.equal(result.observed.requestCount, 4)
-  assert.deepEqual(result.observed.receipts.map(row => row.status), [200, 429, 429, 429])
+  assert.equal(reader.requests.length, 1)
+  assert.equal(result.observed.requestCount, 2)
+  assert.deepEqual(result.observed.receipts.map(row => row.status), [200, 429])
 })
 
 for (const maxRequests of [2, 3]) {
   test('recruitment raw Workday retries cannot exceed the physical request budget of ' + maxRequests, async t => {
-    const reader = harness(t, url => responseAt(url, 'Try later', 429, { 'retry-after': '0' }), { maxRequests })
+    const reader = harness(t, url => responseAt(url, 'Try later', 503, { 'retry-after': '0' }), { maxRequests })
     const result = await reader.settle()
     assert.ok(result.error)
     assert.equal(reader.requests.length, maxRequests - 1)
     assert.equal(result.observed.requestCount, maxRequests)
     assert.equal(result.observed.receipts.length, maxRequests)
-    assert.equal(result.observed.failures[0].status, 429)
+    assert.equal(result.observed.failures[0].status, 503)
   })
 }
 
 test('recruitment raw Workday charges a successful retry to the remaining physical request budget', async t => {
   const reader = harness(t, (url, attempt) => responseAt(url, attempt === 1 ? 'Try later' : emptyInventory,
-    attempt === 1 ? 429 : 200, { 'retry-after': '0' }), { maxRequests: 3 })
+    attempt === 1 ? 503 : 200, { 'retry-after': '0' }), { maxRequests: 3 })
   const result = await reader.settle()
   assert.equal(result.error, undefined)
   assert.equal(reader.requests.length, 2)
   assert.equal(result.observed.requestCount, 3)
 })
 
-test('recruitment raw Workday cancels a throttle wait with the exact opaque caller reason', async t => {
+test('recruitment raw Workday cancels a service-unavailable wait with the exact opaque caller reason', async t => {
   const controller = new AbortController()
   const reason = Object.freeze({ get status() { throw new Error('Cancellation must remain opaque') } })
-  const reader = harness(t, url => responseAt(url, 'Try later', 429, { 'retry-after': '3600' }), { signal: controller.signal })
+  const reader = harness(t, url => responseAt(url, 'Try later', 503, { 'retry-after': '3600' }), { signal: controller.signal })
   await setImmediate()
   controller.abort(reason)
   assert.equal((await reader.pending).error, reason)
@@ -160,7 +170,7 @@ test('recruitment raw Workday cancels a throttle wait with the exact opaque call
 test('recruitment raw Workday keeps the source deadline while waiting for Retry-After', async t => {
   const keepAlive = setInterval(() => {}, 10)
   try {
-    const reader = harness(t, url => responseAt(url, 'Try later', 429, { 'retry-after': '3600' }), { sourceTimeoutMs: 25 })
+    const reader = harness(t, url => responseAt(url, 'Try later', 503, { 'retry-after': '3600' }), { sourceTimeoutMs: 25 })
     const result = await reader.pending
     assert.equal(result.error?.name, 'TimeoutError')
     assert.equal(reader.requests.length, 1)
@@ -185,7 +195,7 @@ test('recruitment raw Workday cannot retry through a per-response byte limit', a
 
 test('recruitment raw Workday counts failed and successful retry bodies against its aggregate byte budget', async t => {
   const reader = harness(t, (url, attempt, options) => {
-    if (attempt < 3) return responseAt(url, 'x'.repeat(3999999), 429, { 'retry-after': '0' })
+    if (attempt < 3) return responseAt(url, 'x'.repeat(3999999), 503, { 'retry-after': '0' })
     const { offset } = JSON.parse(options.body)
     const body = JSON.stringify({ total: 81, jobPostings: Array.from({ length: offset < 80 ? 20 : 1 }, (_, index) => ({
       title: 'Software Engineer', externalPath: '/job/US/Engineer_R' + (offset + index + 1),

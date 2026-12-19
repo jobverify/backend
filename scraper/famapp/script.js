@@ -2,7 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
-import {hasCurrentFamHome,runCurrentFam} from './currentNative.js'
+import {hasCurrentFamHome,runCurrentFam,readFamPublicPage} from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -47,21 +47,7 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(30000),
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
+const defaultFetchPage = (url, options = {}) => readFamPublicPage(url, {...options, source: SOURCE})
 
 export const hasOfficialHomepageSignal = (html) => {
   const page = String(html ?? '')
@@ -270,7 +256,7 @@ export const extractIndiaJobs = (postings) => uniquePostings(postings)
 
 export const createFamAppScraper = () => ({
   async run(options={}) {
-    const { fetchPage = defaultFetchPage, fetchJson = defaultFetchJson, now = () => new Date().toISOString() }=options
+    const { fetchPage = url => defaultFetchPage(url, options), fetchJson = defaultFetchJson, now = () => new Date().toISOString() }=options
     const homepage = await fetchPage(HOMEPAGE_URL)
     if(hasExpectedPageUrl(homepage,HOMEPAGE_URL)&&hasCurrentFamHome(homepage.html))return runCurrentFam({...options,source:SOURCE,company:COMPANY,now})
     if (!hasExpectedPageUrl(homepage, HOMEPAGE_URL) || !hasOfficialHomepageSignal(homepage.html)) {

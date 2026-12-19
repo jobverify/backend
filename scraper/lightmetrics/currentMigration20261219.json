@@ -1,0 +1,22 @@
+{
+  "configuredHome": "https://www.lightmetrics.co/",
+  "intermediateHome": "https://lightmetrics.ai/",
+  "currentHome": "https://www.lightmetrics.ai/",
+  "configuredPacket": {
+    "status": 301,
+    "finalURL": "https://www.lightmetrics.co/",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mime": "",
+    "location": "https://lightmetrics.ai/"
+  },
+  "intermediatePacket": {
+    "status": 301,
+    "finalURL": "https://lightmetrics.ai/",
+    "bytes": 166,
+    "sha256": "87a9323ac85ce28867d5d7ce590c8f29b8d1a999961fca71bb33adef48683691",
+    "mime": "text/html",
+    "location": "https://www.lightmetrics.ai/"
+  },
+  "scope": "Exact publicly observed December19 manual redirect chain only. This does not admit any new destination document, client, stylesheet, role, geography, date, or inventory."
+}

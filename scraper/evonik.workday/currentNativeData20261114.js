@@ -9,7 +9,7 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const PROFILE=JSON.parse(readFileSync(new URL('./reviewedNativeData20261114.json',import.meta.url),'utf8'))
-const CORPORATE_PROFILES=[PROFILE,JSON.parse(readFileSync(new URL('./reviewedCorporateCarrier20261127.json',import.meta.url),'utf8'))]
+const CORPORATE_PROFILES=[PROFILE,JSON.parse(readFileSync(new URL('./reviewedCorporateCarrier20261127.json',import.meta.url),'utf8')),JSON.parse(readFileSync(new URL('./reviewedCorporateCarrier20261219.json',import.meta.url),'utf8'))]
 const CURRENT_BOOTSTRAP=JSON.parse(readFileSync(new URL('./reviewedNativeBootstrap20261127.json',import.meta.url),'utf8'))
 export const CAREERS=PROFILE.corporate.requestedUrl
 const SOURCE='evonik',ORIGIN='https://evonik.wd3.myworkdayjobs.com',SITE='/External_Careers',API=ORIGIN+'/wday/cxs/evonik'+SITE
@@ -97,18 +97,21 @@ function document(html){
 }
 function corporateCards(bytes,profile){
  if(profile.mutableCardPresentation)return mutableCorporateCards(bytes,profile)
- const envelope=profile.corporateCardEnvelope,ordered=[],seen=new Set()
+ return fixedCardEnvelope(bytes,profile.corporateCardEnvelope)
+}
+function fixedCardEnvelope(bytes,envelope){
+ const ordered=[],seen=new Set()
  need(bytes.length===envelope.bytes,'Original corporate careers carrier length changed')
  let cursor=0
- for(let index=0;index<8;index++){
+ for(let index=0;index<envelope.cards.length;index++){
   const outside=envelope.outerRuns[index],part=bytes.subarray(cursor,cursor+outside.bytes)
   need(part.length===outside.bytes&&sha(part)===outside.sha256,'Original corporate bytes outside immutable cards changed');cursor+=outside.bytes
   const matches=envelope.cards.filter(card=>{const raw=bytes.subarray(cursor,cursor+card.bytes);return raw.length===card.bytes&&sha(raw)===card.sha256})
   need(matches.length===1&&!seen.has(matches[0].id),'Unknown, changed or duplicate complete corporate card')
   const card=matches[0];ordered.push(card);seen.add(card.id);cursor+=card.bytes
  }
- const outside=envelope.outerRuns[8],part=bytes.subarray(cursor)
- need(seen.size===8&&part.length===outside.bytes&&sha(part)===outside.sha256,'Original corporate final bytes or complete card inventory changed')
+ const outside=envelope.outerRuns[envelope.cards.length],part=bytes.subarray(cursor)
+ need(seen.size===envelope.cards.length&&part.length===outside.bytes&&sha(part)===outside.sha256,'Original corporate final bytes or complete card inventory changed')
  return ordered
 }
 function mutableCorporateCard(raw,profile){
@@ -166,7 +169,12 @@ export function readEvonikCorporate(page,seed=false,seedURL=PROFILE.seed.request
  need(revisions.length===1,seed?'Unreviewed corporate seed URL':'Original corporate careers carrier length changed')
  const profile=revisions[0],expected=seed?profile.seed:profile.corporate
  const ordered=seed?null:corporateCards(page.bytes,profile)
- if(seed)need(page.bytes.length===expected.bytes&&sha(page.bytes)===expected.sha256,'Original corporate seed carrier changed')
+ if(seed){
+  // The current seed independently preserves every main-role/programme byte.
+  // Only its exact captured recommendation multiset has genuine order drift.
+  if(expected.recommendationEnvelope)fixedCardEnvelope(page.bytes,expected.recommendationEnvelope)
+  else need(page.bytes.length===expected.bytes&&sha(page.bytes)===expected.sha256,'Original corporate seed carrier changed')
+ }
  const {doc,root}=document(page.text)
  if(!seed){
   const owners=[],describe=node=>({tag:node.tag,attrs:node.attrs,activeFrame:node.activeFrame??null,inert:node.inert??null})
@@ -174,12 +182,13 @@ export function readEvonikCorporate(page,seed=false,seedURL=PROFILE.seed.request
   const walk=(node,ancestors=[])=>{if(isCard(node))owners.push({node,ancestors:ancestors.map(describe)});for(const child of node.children)if(typeof child!=='string')walk(child,[...ancestors,node])}
   walk(root)
   const active=doc.nodes(isCard)
-  need(owners.length===8&&active.length===8,'Original active corporate card owner inventory changed')
+  const reviewedCardCount=profile.corporateCardEnvelope.cards.length
+  need(owners.length===reviewedCardCount&&active.length===reviewedCardCount,'Original active corporate card owner inventory changed')
   owners.forEach((owner,index)=>need(owner.node===active[index]&&owner.node.inert===false&&owner.node.activeFrame===false&&same(owner.node.attrs,ordered[index].attrs)&&same(owner.ancestors,profile.corporateCardEnvelope.ownerSlots[index]),'Original complete corporate card owner or ancestry changed'))
   const links=doc.nodes(node=>node.tag==='a'&&typeof node.attrs.href==='string').map(node=>({url:new URL(node.attrs.href,CAREERS).href,text:doc.text(node),attrs:node.attrs}))
   need(links.some(link=>link.url==='https://www.evonik.com/en/careers/jobs.html'),'Current corporate careers handoff absent')
   const roles=links.filter(link=>/^https:\/\/www\.evonik\.com\/en\/careers\/jobs\/job\.html\?jobId=R\d+$/.test(link.url))
-  need(roles.length===8&&roles.every((role,index)=>role.url===new URL(ordered[index].attrs.href,CAREERS).href&&(profile.mutableCardPresentation?same(role.attrs,ordered[index].attrs)&&role.text===ordered[index].text:same(role,profile.corporateRoleDeclarations.find(original=>original.url===role.url))))&&roles.some(link=>link.url===profile.seed.requestedUrl),'Current literal corporate role declarations changed')
+  need(roles.length===reviewedCardCount&&roles.every((role,index)=>role.url===new URL(ordered[index].attrs.href,CAREERS).href&&(profile.mutableCardPresentation?same(role.attrs,ordered[index].attrs)&&role.text===ordered[index].text:same(role,profile.corporateRoleDeclarations.find(original=>original.url===role.url))))&&roles.some(link=>link.url===profile.seed.requestedUrl),'Current literal corporate role declarations changed')
   if(profile.mutableCardPresentation){
    const binding=ordered.find(card=>card.url===profile.seed.requestedUrl)
    // Featured tiles are partial native records. Membership/data may change
@@ -188,7 +197,7 @@ export function readEvonikCorporate(page,seed=false,seedURL=PROFILE.seed.request
    // scope or substitute for the exact CXS/public criteria and closing reads.
    return{handshake:{careersURL:'https://www.evonik.com/en/careers/jobs.html',seedURL:profile.seed.requestedUrl,outsideRunsSHA256:profile.mutableCardPresentation.outsideRunsSHA256,cardPresentationSHA256:profile.mutableCardPresentation.sha256,seedDeclaration:{url:binding.url,attrs:binding.attrs,title:binding.title,locationText:binding.locationText,postedDate:binding.postedDate}},observation:{bytes:page.bytes.length,sha256:sha(page.bytes),orderedCardIds:ordered.map(card=>card.id),roleDeclarations:roles,rawCardRecords:ordered,companyScopeComplete:false,indiaScopeComplete:false}}
   }
-  // Only this exact eight-card corporate tile multiset is unordered. Preserve
+  // Only this exact reviewed corporate tile multiset is unordered. Preserve
   // the actual raw order/hash; native listings and role closures stay exact.
   return{handshake:{careersURL:'https://www.evonik.com/en/careers/jobs.html',seedURL:profile.seed.requestedUrl,cards:profile.corporateCardEnvelope.cards.map(({id,bytes,sha256})=>({id,bytes,sha256})),roleDeclarations:profile.corporateRoleDeclarations},observation:{bytes:page.bytes.length,sha256:sha(page.bytes),orderedCardIds:ordered.map(card=>card.id),roleDeclarations:roles}}
  }
@@ -343,10 +352,12 @@ export function createEvonikOriginalReader(options={}){
 
 export async function runCurrentEvonikData(options={}){
  const reader=createEvonikOriginalReader(options),observations=[]
+ let nativeOpeningCorporate=null,nativeOpeningSeed=null
  try{
   const now=typeof options.now==='function'?options.now():options.now??new Date().toISOString()
   need(typeof now==='string'&&Number.isFinite(Date.parse(now)),'Invalid native source clock')
-  const home=readEvonikCorporate(await reader.read(CAREERS)),seedURL=home.handshake.seedURL,seed=readEvonikCorporate(await reader.read(seedURL),true,seedURL)
+  const home=readEvonikCorporate(await reader.read(CAREERS));nativeOpeningCorporate=home
+  const seedURL=home.handshake.seedURL,seed=readEvonikCorporate(await reader.read(seedURL),true,seedURL);nativeOpeningSeed=seed
   const global=readEvonikListing((await reader.read(API+'/jobs',post(false))).text),india=readEvonikListing((await reader.read(API+'/jobs',post(true))).text,true)
   need(same(indiaFacet(global),indiaFacet(india)),'Global/India selected facet contradiction')
   for(const row of india.jobPostings.slice(0,10)){
@@ -379,7 +390,7 @@ export async function runCurrentEvonikData(options={}){
   return jobs
  }catch(error){
   options.signal?.throwIfAborted()
-  if(error&&typeof error==='object')Object.defineProperty(error,'recruitmentObservations',{value:{source:SOURCE,receipts:reader.stats().receipts,observations,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null},enumerable:true,configurable:true})
+  if(error&&typeof error==='object')Object.defineProperty(error,'recruitmentObservations',{value:{source:SOURCE,receipts:reader.stats().receipts,observations,nativeOpeningCorporate,nativeOpeningSeed,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null},enumerable:true,configurable:true})
   throw error
  }finally{reader.close()}
 }

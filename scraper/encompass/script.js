@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
 import ENCOMPASS_CATALOG from './catalog.js'
+import {runCurrentEncompass} from './currentFeed20261206.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -239,7 +240,8 @@ export const extractPinpointJobs = (postings = []) => {
     .filter((job) => isIndiaLocation(job.location) || job.country === 'India')
 }
 
-export const createEncompassScraper = ({
+// Archived fixture behavior only. The registered factory below uses current proof.
+export const createLegacyEncompassScraper = ({
   now: defaultNow = () => new Date().toISOString(),
 } = {}) => ({
   async run({
@@ -296,6 +298,7 @@ export const createEncompassScraper = ({
   },
 })
 
+export const createEncompassScraper = ({now}={}) => ({run:options=>runCurrentEncompass({...options,now:options?.now??now})})
 export const run = async (options = {}) => createEncompassScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

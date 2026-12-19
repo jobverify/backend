@@ -16,6 +16,7 @@ import { isJobInPublicLocationScope } from '../../src/utils/publicJobLocationSco
 import { extractWorkdayDetailLocations } from './locationDetails.js'
 import { parseWorkdayNativeLifecycleDate } from './nativeLifecycleDates.js'
 import { workdayListingIdentityDiagnostic } from './listingIdentityDiagnostics.js'
+import { matchesWorkdayListingRoleUrl } from './listingRoleIdentity.js'
 import { validateAureconWorksiteProof } from './nativeAureconWorksites.js'
 import { attachInventoryEvidence } from '../utils/inventoryEvidence.js'
 import {
@@ -310,6 +311,7 @@ const fetchWorkdayResource = async (
   }).catch(() => {})
   try {
     throwIfAborted(controller.signal)
+    requestScheduler.throwIfOriginStopped?.(url)
     response = await fetch(url, {
       ...options,
       signal: controller.signal,
@@ -323,15 +325,18 @@ const fetchWorkdayResource = async (
     // A managed access challenge is not a transient rate-limit response. Its
     // explicit response header also identifies challenges served with HTTP 200.
     // Stop here before bootstrap retries or any JSON/HTML fallback request.
-    if (isHttpAccessChallenge(response)) {
+    if (isHttpAccessChallenge(response) || [401, 403, 406, 407, 429, 451].includes(response.status)) {
+      const accessChallenge = isHttpAccessChallenge(response)
       const error = buildWorkdayHttpFailureError(source, url, response.status, response.headers)
-      error.message = `[${source}] Workday access challenge returned HTTP_${response.status} at ${url}`
+      if (accessChallenge) error.message = `[${source}] Workday access challenge returned HTTP_${response.status} at ${url}`
       Object.assign(error, {
         softFailure: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied',
-        abortRetries: true, accessChallenge: true, requestedUrl: String(url), responseUrl: response.url,
+        abortRetries: true, ...(accessChallenge ? { accessChallenge: true } : {}),
+        requestedUrl: String(url), responseUrl: response.url,
         lifecycleCleanupAllowed: false, sourceScopeComplete: false,
       })
       primaryHttpError = error
+      requestScheduler.recordAccessFailure?.(url, error)
       await disposeResponse(controller.signal)
       throw error
     }
@@ -346,6 +351,17 @@ const fetchWorkdayResource = async (
     }
     const result = await consumeResponse(response)
     throwIfAborted(controller.signal)
+    const body = result?.html ?? result?.bodyText
+    if (typeof body === 'string' && /<title[^>]*>\s*(?:just a moment|access denied|attention required|robot check|radware captcha page)|\/cdn-cgi\/challenge-platform\/|<(?:h1|p)\b[^>]*>\s*(?:captcha challenge|verify you are human)/i.test(body)) {
+      primaryHttpError = Object.assign(buildWorkdayHttpFailureError(source, url, response.status, response.headers), {
+        message: `[${source}] Workday access challenge returned HTTP_${response.status} at ${url}`,
+        softFailure: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied',
+        abortRetries: true, accessChallenge: true, requestedUrl: String(url), responseUrl: response.url,
+        lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+      })
+      requestScheduler.recordAccessFailure?.(url, primaryHttpError)
+      throw primaryHttpError
+    }
     return result
   } catch (error) {
     if (controller.signal.aborted) {
@@ -2345,14 +2361,9 @@ const runWorkdayJobsApiPass = async ({
             }
           }
           if (!countryProof) {
-            const apiBoard = new URL(jobsApiUrl).pathname.match(/^\/wday\/cxs\/([^/]+)\/([^/]+)\/jobs$/)
-            const roleUrl = canonicalLink ? new URL(canonicalLink) : null
-            const rolePath = roleUrl?.pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, '')
             const identityFailure = typeof job?.title !== 'string' || !job.title.trim() ? 'missing-title'
-              : typeof job.externalPath !== 'string' || !/^\/job\/[^?#]+$/.test(job.externalPath)
-                || !roleUrl || roleUrl.origin !== new URL(baseUrl).origin
-                || !matchesWorkdayNativeRoleUrl(canonicalLink, canonicalLink)
-                || !apiBoard || rolePath !== '/' + apiBoard[2] + job.externalPath ? 'invalid-external-path' : null
+              : !matchesWorkdayListingRoleUrl({externalPath:job.externalPath, canonicalLink, baseUrl, jobsApiUrl})
+                ? 'invalid-external-path' : null
             if (identityFailure) {
               const diagnostic = workdayListingIdentityDiagnostic({ reason: identityFailure,
                 board: boardReceipt?.board || baseUrl, rowIndex: offset + rowIndex, externalPath: job?.externalPath })
@@ -2362,12 +2373,10 @@ const runWorkdayJobsApiPass = async ({
           }
           if (countryProof) {
             const apiBoard = new URL(jobsApiUrl).pathname.match(/^\/wday\/cxs\/([^/]+)\/([^/]+)\/jobs$/)
-            const expectedRolePath = '/' + apiBoard?.[2] + job?.externalPath
-            const actualRolePath = canonicalLink && new URL(canonicalLink).pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, '')
             const identityFailure = !apiBoard ? 'invalid-api-board'
               : typeof job?.title !== 'string' || !job.title.trim() ? 'missing-title'
                 : typeof job.externalPath !== 'string' || !/^\/job\/.*_[^/]+$/.test(job.externalPath) ? 'invalid-external-path'
-                  : !canonicalLink || actualRolePath !== expectedRolePath ? 'outside-board' : null
+                  : !matchesWorkdayListingRoleUrl({externalPath:job.externalPath, canonicalLink, baseUrl, jobsApiUrl}) ? 'outside-board' : null
             if (identityFailure) {
               const diagnostic = workdayListingIdentityDiagnostic({ reason: identityFailure,
                 board: boardReceipt?.board || baseUrl, rowIndex: offset + rowIndex, externalPath: job?.externalPath })
@@ -2788,14 +2797,12 @@ const runWorkdayJobsApiPass = async ({
         const pageTotal = pageNum > 1 && payload.total === 0 ? closingTotal : payload.total
         // A changed native inventory can be reacquired, but malformed or
         // cross-board closing rows are contract failures, even if totals drift.
-        const apiSite = new URL(jobsApiUrl).pathname.match(/^\/wday\/cxs\/[^/]+\/([^/]+)\/jobs$/)?.[1]
         const closingRows = payload.jobPostings.map(job => {
           const link = typeof job.externalPath === 'string'
             ? buildWorkdayJobDetailUrl(job.externalPath, detailUrlBase, baseUrl) : null
-          const rolePath = link && new URL(link).pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, '')
           if (typeof job.title !== 'string' || !job.title.trim()
             || typeof job.externalPath !== 'string' || !/^\/job\/.*_[^/]+$/.test(job.externalPath)
-            || !apiSite || !link || rolePath !== '/' + apiSite + job.externalPath) {
+            || !matchesWorkdayListingRoleUrl({externalPath:job.externalPath, canonicalLink:link, baseUrl, jobsApiUrl})) {
             throw buildWorkdayIncompleteListingError(source, 'closing complete-board role identity is malformed or outside this board')
           }
           return { link, identity: workdayInventoryIdentity(job) }

@@ -1,0 +1,42 @@
+{
+  "label": "client",
+  "url": "https://daloopa.mynexthire.com/employer/jobboard/details_by_shortname/get/daloopa/",
+  "serialization": "Recursive sorted-object-key JSON.stringify of the complete parsed original after deleting only the top-level cookie; array order is retained",
+  "configurationSHA256": "adf76fc609ace3292a35dc4cd7dd835072718c86453d9a47d84eee31345d3453",
+  "cookiePolicy": "Unused opaque string only; never transmitted as a cookie or credential. Full originals and whole carrier hashes remain recorded; opening/closing complete client bodies must still match.",
+  "observedChangedControls": [
+    {
+      "path": "tenantPreferencesMap.form_fields.applicants[25].enabled",
+      "before": false,
+      "after": true
+    },
+    {
+      "path": "tenantPreferencesMap.form_fields.applicants[25].mandatory",
+      "before": false,
+      "after": true
+    },
+    {
+      "path": "tenantPreferencesMap.power_features",
+      "beforeAbsent": true,
+      "after": {
+        "1001": false,
+        "1002": false,
+        "1003": true,
+        "1004": false,
+        "1005": false,
+        "1006": false,
+        "1007": true,
+        "1008": true,
+        "1009": true,
+        "1010": true,
+        "1011": false,
+        "1012": false,
+        "1013": false,
+        "1014": false,
+        "1015": false,
+        "1016": false
+      }
+    }
+  ],
+  "scope": "Finite current native-client configuration only. Employer/public routes and all remaining controls are unchanged. Corporate/formal-employer/rendered/application/full-inventory authority remains unqualified."
+}

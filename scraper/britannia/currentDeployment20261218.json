@@ -1,0 +1,35 @@
+{
+  "reviewedAt": "2026-12-18",
+  "sourceCapture": "scraper/britannia/test-data/current-deployment-20261218.json.gz",
+  "path": "/main.38595f697ef45c80ca17.chunk.js",
+  "sha256": "ab981a1a6092aa82a17cdf6a29b58b54b13725be0d64ecd34bd547572b6abcd2",
+  "apiBaseURL": "https://thapi-stage2.azurewebsites.net",
+  "currentService": true,
+  "serviceMemberCount": 1327,
+  "publicMethodSHA256": {
+    "constructor": "cbd81636500461633931bbcde1641af2dd9f7e9d1acdb1542b9d8382e82560cd",
+    "getUnAuthenticatedAccessToken": "75b78c537edf926ce6a024e37ccd9b587641b2c1698b5fb3dac6619c513142d0",
+    "getJobInfoPublic": "14ff08deea09dfa4f9046db1f13bfc9ffda005588605518abe773869b299aab4",
+    "getPublicOrgInfo": "88a43f4ea0562dfca564e02d2d62a4be3ebfa20780fc796ab1eafa0aeab46702",
+    "getPublicJobRefsForOrgFiltered": "267cee1b3efaff2cfe9608daa28b0aab45de03ea4a5d6f38537675b253e9fd2d",
+    "getJobInfo": "7447d65681bd9761abc3ecf959449333f5dfb77116d643a0bf715612db9d0fcb"
+  },
+  "programs": {
+    "https://britannia.turbohire.co/runtime-main.66ae5a3fc087caa15bbb.js": "abd90184c3046de285ea33683c94aca3eb4c802f657b7817b55dfb133ed22dc9",
+    "https://britannia.turbohire.co/18.5208c9fa7c930ee9a213.chunk.js": "7138572b5098f8db65a6dddc4d09070f8017745074b9c5041cd241ccebd08272",
+    "https://britannia.turbohire.co/30.fc6035bdd37d6d06c3c3.chunk.js": "e860e4a2c21dba416e7ed506ea37dbc1701771250012c45eead808c6ca60fcd5",
+    "https://britannia.turbohire.co/main.38595f697ef45c80ca17.chunk.js": "ab981a1a6092aa82a17cdf6a29b58b54b13725be0d64ecd34bd547572b6abcd2"
+  },
+  "rolePrograms": {
+    "https://britannia.turbohire.co/17.b151e5ddbb3f4dacdb6f.chunk.js": "2b328a4255cd7f3d7f6243d7e4dea7a8f8a058382b03a69ba4d04141bf05476c",
+    "https://britannia.turbohire.co/14.b331378fe4c025a9f0f9.chunk.js": "932cae6c7909ab800fb14ec86cf0289ae280dc9c38f91c7081c6499bc4ae4cd9",
+    "https://britannia.turbohire.co/64.c56a7ba979cb6e592112.chunk.js": "75c0321089872ed639929e3a622a76e47ecfc34f4436e24f1327dba27c0613d3",
+    "https://britannia.turbohire.co/3.d55bdfdd3b72180642ba.chunk.js": "1d4c1adf73506ea649eee6797001e658fc140a4817b7da6bd59b255b17c4a800",
+    "https://britannia.turbohire.co/5.5c093f63b29fdd6bb80c.chunk.js": "1b1979843919163ad545871493335ce00969667563bba5babdd79ba0aaf1bdaa",
+    "https://britannia.turbohire.co/6.be119f5b0f64d49c438a.chunk.js": "3efb866ac3e892b7bdd737f6705fb49096d94d8b61e6ca2cb45f3696917b6b43",
+    "https://britannia.turbohire.co/7.d06319a47d3027836cfc.chunk.js": "80905d5756e4d0fd22236cdc72368b32caf58c402f70fc663f8bba520c5d7ab6",
+    "https://britannia.turbohire.co/62.fb9cfc0639bfe6b78b69.chunk.js": "97778f0a1d7c9c2e992d05d60c18f6108c3ff58848a4e2ab76e9d94c08d740f5"
+  },
+  "configuredInventory": true,
+  "reviewSummary": "Original four initial programs and eight declared public-role dependencies. The service has 1327 members. Both API_SERVER_BASE_URL and new API_SERVER_COPY_BASE_URL bind the same public origin. The complete constructor, anonymous-token, organization, filtered-listing and both public-role GET methods retain their endpoint, input and response semantics. Current role rendering retains Closed/Inactive application disablement and full description sections. New voice-application and consent UI is not invoked. Full role/description/country and closing inventory qualification remain independently required. No downloaded program is executed."
+}

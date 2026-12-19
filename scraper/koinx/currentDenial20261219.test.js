@@ -1,0 +1,21 @@
+import fs from 'node:fs'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {gunzipSync} from 'node:zlib'
+import {run,createKoinXScraper,HOMEPAGE_URL} from './script.js'
+import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
+const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-denial-20261219.json.gz',import.meta.url)))),packet=fixture.packet
+for(const [name,entry]of [['public',run],['factory',options=>createKoinXScraper().run(options)],['default registered',()=>createCatalogScraper(getScraperCatalog().find(p=>p.source==='koinx')).run()]])test(name+' preserves genuine unread429 and never follows unverified legacy careers or generic recovery',async t=>{
+ let calls=0,readers=0,cancels=0;t.mock.method(globalThis,'fetch',async(input,init)=>{calls++;assert.equal(String(input),HOMEPAGE_URL);assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit');if(calls>1)throw Error('Forbidden followup after original denial');const r=Object.defineProperty(new Response(null,{status:packet.status,headers:packet.headers}),'url',{value:packet.finalUrl});Object.defineProperty(r,'body',{value:{getReader(){readers++;throw Error('Denied original entity must stay unread')},async cancel(){cancels++}}});return r})
+ await assert.rejects(entry(),error=>{assert.equal(error.httpStatus,429);assert.equal(error.failureKind,'blocked_or_access_denied');const a=error.nativeCollectionEvidence;assert.equal(a.source,'koinx');assert.equal(a.sourceScopeComplete,false);assert.equal(a.companyGlobalTotal,null);assert.equal(a.companyIndiaTotal,null);assert.equal(a.lifecycleCleanupAllowed,false);assert.equal(a.originals.length,0);assert.equal(a.acquisition.receipts[0].bodyComplete,false);return true});assert.equal(calls,1);assert.equal(readers,0);assert.equal(cancels,1)
+})
+test('KoinX registered publication ownership prevents generic recovery of unreviewed200corporate context',async t=>{
+ const p=getScraperCatalog().find(p=>p.source==='koinx');assert.equal(p.authoritativeCurrentPublication,true);let calls=0;t.mock.method(globalThis,'fetch',async(input,init)=>{calls++;assert.equal(String(input),HOMEPAGE_URL);assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit');const r=new Response('<html><title>Unknown current public document</title><h1>KoinX</h1></html>',{headers:{'content-type':'text/html'}});return Object.defineProperty(r,'url',{value:HOMEPAGE_URL})});await assert.rejects(createCatalogScraper(p).run(),e=>{assert.match(e.message,/unqualified.*current.*corporate|current.*corporate.*unqualified/);assert.equal(e.nativeCollectionEvidence.originals.length,1);assert.equal(e.nativeCollectionEvidence.companyIndiaTotal,null);return true});assert.equal(calls,1)
+})
+for(const reason of [Object.freeze({opaque:'koinx getter'}),null,false,0,'','cancelled'])test('captured caller owns invalid legacy transport getter '+String(reason),async t=>{
+ const caller=new AbortController();let calls=0,signals=0,fetches=0;t.mock.method(globalThis,'fetch',async()=>{calls++;throw Error('Forbidden network')});const options={get signal(){signals++;return caller.signal},get fetchPage(){caller.abort(reason);return false},get fetchImpl(){fetches++;throw Error('Later getter forbidden')}};let result;try{await run(options)}catch(error){result={error}}assert.ok(result&&result.error===reason,'Exact opaque caller must win');assert.equal(signals,1);assert.equal(fetches,0);assert.equal(calls,0)
+})
+test('source-owned unreviewed200hold cannot be replaced by explicit generic recovery transports',async t=>{
+ let sourceReads=0,recoveryReads=0;t.mock.method(globalThis,'fetch',async(input)=>{sourceReads++;assert.equal(String(input),HOMEPAGE_URL);return Object.defineProperty(new Response('<html><h1>Unreviewed KoinX context</h1></html>',{headers:{'content-type':'text/html'}}),'url',{value:HOMEPAGE_URL})});const provider=getScraperCatalog().find(p=>p.source==='koinx'),fetchPage=async()=>{recoveryReads++;throw Error('Generic recovery forbidden')}
+ await assert.rejects(createCatalogScraper(provider).run({softFailureRecovery:{fetchPage},emptyOnlyRecovery:{fetchPage}}),e=>{assert.ok(e.nativeCollectionEvidence);assert.equal(e.nativeCollectionEvidence.originals.length,1);return true});assert.equal(sourceReads,1);assert.equal(recoveryReads,0)
+})

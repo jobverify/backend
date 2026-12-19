@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { SIMFORM_CATALOG } from './catalog.js'
+import { runCurrentSimform } from './currentKula.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -56,7 +57,13 @@ export const pageExposesPublicJobListings = (html = '') =>
   PUBLIC_JOB_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
 
 export const createSimformScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    // The explicit HTML-only seam is retained for legacy parser callers. Normal
+    // runs read the current client contract and paginated native inventory.
+    if (!Object.hasOwn(options, 'fetchText') || Object.hasOwn(options, 'fetchImpl')) {
+      return runCurrentSimform(options)
+    }
+    const { fetchText = defaultFetchText } = options
     const currentOpeningsHtml = await fetchText(CURRENT_OPENINGS_URL)
 
     if (pageExposesPublicJobListings(currentOpeningsHtml)) {
