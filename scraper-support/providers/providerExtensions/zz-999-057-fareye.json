@@ -1,0 +1,23 @@
+{
+  "source": "fareye",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "listingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "officialCareersHandoffUrl": null,
+  "darwinboxJobsUrl": null,
+  "darwinboxShellRouteUrls": [],
+  "darwinboxListingApiUrl": null,
+  "darwinboxCompanyConfigUrl": null,
+  "atsPlatform": "first-party-current-career-information-vacancy-inventory-unqualified",
+  "paginationStrategy": "configured-career-page-opening-and-closing-native-information-only",
+  "extractionStrategy": "retain-whole-current-career-HTML+generic-function-areas;no-stale-Darwinbox-login-shell-or-API-probes;no-vacancy-country-or-company-zero-inference",
+  "verifiedSurfaceSummary": "The current configured FarEye careers page retains first-party career information and eight generic Common roles areas, duplicated for desktop/mobile presentation, but no current native vacancy or Darwinbox handoff. Current vacancy membership, individual work countries, dates/full criteria and company totals remain unknown. Two configured GET/manual/omit observations retain complete original HTML; zero qualified jobs is a coverage gap, not verified-empty inventory. Historical explicit callback diagnostics remain isolated; no generic recovery, stale ATS endpoints, applications or browser programmes are visited."
+}

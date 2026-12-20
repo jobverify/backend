@@ -1,0 +1,14 @@
+{
+  "source": "chaseindia",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 660000,
+  "sourceLifecycleTimeoutMs": 690000,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "verifiedSurfaceSummary": "The configured careers page declares the Oracle candidate route, whose current exact 302 leads to the jobs shell. The complete current published Oracle client and site settings bind anonymous GETs for the India query and numeric job details. Opening and closing query/delegation evidence are retained. Completeness and source-scoped cleanup are computed from reconciled pagination, explicit native countries and complete role details; caps, missing content and unresolved locations retain their holds. Global company totals and browser activation are not claimed. Source requests are serial, bounded to ten minutes and do not retry denied responses."
+}

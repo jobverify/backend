@@ -1,0 +1,11 @@
+# Current Boloform configured-entry boundary
+
+The configured exact employer is Boloform.se, not the similarly named BoloForms/BoloSign product. A genuine current configured GET still returns404. The initial diagnostic recorder preserved the2360-byte Wix error body before supplying a reconstructed Response; the old source did not consume that404 body. No current bare-domain or alternate-employer request was made. These new receipts do not recreate the missing October fixture manifest or jobs file referenced by historical tests.
+
+Current default collection performs one GET/manual/omit/no-store of the configured www URL. Failed responses are terminal, metadata is retained before body consumption, and no redirect, application, guessed route or alternative employer is followed. A future200 is retained in full as unreviewed evidence and still cannot establish employer identity or company zero. Native audit, legacy retainedResponses/status/request/final URL/cause fields and BOLOFORM_COVERAGE_GAP compatibility are preserved.
+
+The aggregate timeoutMs API remains1..60000ms (default30000); source time starts before option getters. Source-owned corrected reader primitives clamp request/body operations within the absolute source budget, keep a maximum10000ms request, preserve the original4000000-byte cap, caller reason identity and final disposal checks. Factory defaults and run transport overrides remain supported. Successful controls are original Responses; metadata-free injected objects may only fail closed. No vacancy parser or country/date/application gate is relaxed.
+
+The new source-specific extension prevents generic recovery from replacing a source-owned gap, marks current counts unknown and preserves the original extension/custom provider unchanged. Current employer/recruitment authority, whole inventory, workplace country, criteria, dates and applications remain unresolved; first-party/source/listing/cleanup flags false, totals null. This is an acquisition/error-boundary repair, not vacancy recovery.
+
+Validation artifacts under reports/scraper-fixes-20261220/boloform distinguish the12 passing original checks, two initial missing-asset failures, new RED/GREEN controls and exact fresh registered error/audit replay. Historical missing tests are not fabricated or silently counted as passing.

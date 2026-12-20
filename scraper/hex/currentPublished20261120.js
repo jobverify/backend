@@ -115,7 +115,7 @@ export function qualifyHexNativeFeedCriteria(record,ownRole,at){
  const nativeDescription=extractActiveDescription(record.descriptionHtml)
  need(nativeDescription?.length>=100&&nativeDescription.includes(ownRole.description),'native complete criteria do not retain the advertised role criteria')
  const fragment=page(record.descriptionHtml,ownRole.url,{canonical:false,requireTitle:false})
- criteria(fragment,at,countries,allowed)
+ criteria(fragment,at,countries,allowed);writtenApplicantScope(authoredLines(fragment.root),countries);writtenApplicantScope(record.descriptionPlain.split(/\r?\n/),countries)
  constraints([],record.descriptionPlain.split(/\r?\n/).map(norm).filter(Boolean),context(at,countries))
  return nativeDescription
 }
@@ -162,4 +162,38 @@ export async function runCurrentHex(options={}){
   attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:opening?.total??null,observedVacancyCount:opening?.total??null,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null});Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true});if(options.onAudit)await io.callback(options.onAudit,structuredClone(audit));io.check()
   return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:CAREERS,firstParty:complete,listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:io.receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:at,reason:complete?'paired-current-own-advertised-native-count-all-same-role-JobPostings-and-all-explicit-foreign-workplaces;configured-own-listing-India-projection-only;company-totals-application-activation-and-cleanup-held':'caller-zero-cap-without-native-inventory-proof'})
  }
+}
+
+// Typed workplaces cannot exclude a country that the same role's complete
+// criteria separately admits. Company/customer geography is not applicant
+// geography; this check neither infers a country from a city nor emits a job.
+function writtenApplicantScope(blocks,countries){
+ const person=/\b(?:applicants?|candidates?|employees?|hires?|you(?:['’](?:re|ll))?)\s+(?:(?:who|that|are|is|must|may|can|will|should|be|also|currently|already|preferably|ideally|only|not|eligible|welcome|permitted|authorized|allowed|able|to)\s+)*(?:based|located|resid(?:e|es|ing)|liv(?:e|es|ing)|work(?:ing)?(?:\s+remotely)?)\s+(?:in|from|within|outside|anywhere|out\s+of)\b/i
+ const invitation=/\b(?:welcome|accept|consider|invite|encourage|open\s+to|eligible\s+for)\s+(?:(?:qualified|applications?|applicants?|candidates?|residents?)\s+)*(?:from|in|within|across)\b/i
+ const applicantOrigin=/\b(?:applicants?|candidates?|applications?|residents?)\s+(?:in|from|within|outside|across)\b|\b(?:based|located|residing)[ -]+(?:applicants?|candidates?)\b/i
+ const eligibility=/\b(?:eligible|eligibility|apply|welcome|accepted|considered|invited|encouraged|open|available)\b/i
+ const role=/\b(?:this|the)\s+(?:role|position|job)\s+(?:(?:is|can|may|must|will|be|also|fully|partly|currently|a|an|full[- ]time|part[- ]time|hybrid|remote|onsite|on-site)\s+)*(?:based|located|performed|work(?:ing)?\s+(?:in|from)|remote(?:ly)?\s+(?:in|from)|open\s+to)\b/i
+ const standalone=/^(?:[-*]\s*)?(?:work(?:ing)?(?:\s+remotely)?\s+(?:in|from|within|outside)|(?:based|located)\s+(?:in|out\s+of)|remote\s*(?:[:(-]|\bin\b|\bfrom\b)|hybrid\s*(?:[:(-]|\bin\b|\bfrom\b))/i
+ const label=/^(?:eligible\s+(?:(?:applicant\s+)?locations?|applicants?|candidates?)|(?:applicant|candidate)\s+(?:locations?|eligibility|residence)|work\s+(?:locations?|eligibility)|remote\s+(?:locations?|eligibility)|residence\s+requirements?)\s*(?::|$)/i
+ const broad=/\b(?:worldwide|anywhere|globally|global|APAC|EMEA|EMEIA|internationally|outside|beyond|elsewhere|overseas|other\s+(?:countries|regions|locations))\b/i
+ let labelled=false
+ try{
+  for(const block of blocks){
+   const text=norm(block),declaredLabel=label.exec(text);if(declaredLabel&&!text.slice(declaredLabel[0].length).trim()){labelled=true;continue}
+   for(const clause of text.split(/[.!?;]+/).map(norm).filter(Boolean)){
+    // A location attached to the direct object of a support responsibility
+    // describes whom the worker supports, not a second applicant subject.
+    // Its own explicit current-role eligibility still constrains that person's
+    // location; do not borrow a relative clause from a later coordinated person.
+    const relativeRoleEligibility=subject=>{
+     const attached=clause.slice(subject.index+subject[0].length).split(/\b(?:and|but|while)\s+(?:(?:the|our|these|those)\s+)*(?:applicants?|candidates?|employees?|hires?|you)\b/i)[0]
+     return /\b(?:who|that)\s+(?:(?:are|is|also)\s+)*(?:eligible(?:\s+to\s+apply)?|(?:may|can)\s+apply)\s+for\s+(?:this|the)\s+(?:role|position|job)\b/i.test(attached)
+    }
+    const declarations=[person,invitation,role,standalone,...(eligibility.test(clause)?[applicantOrigin]:[])].flatMap(pattern=>[...clause.matchAll(new RegExp(pattern.source,'ig'))]).filter(subject=>!/\b(?:support|supports|supporting)\s+(?:(?:the|our|these|those)\s+)*$/i.test(clause.slice(0,subject.index))||relativeRoleEligibility(subject))
+    const scopes=labelled||declaredLabel?[clause]:declarations.map(match=>match[0]+clause.slice(match.index+match[0].length).split(/\b(?:are|is|will|would|must|may|can|should|shall|to|who|that|support(?:s|ing)?|serve(?:s|ing)?|help(?:s|ing)?|collaborat(?:e|es|ing))\b/i)[0])
+    for(const scope of scopes){const written=writtenPlaceCountries(scope);need(!broad.test(scope)&&written.every(country=>countries.includes(country)),'native written applicant/work-location eligibility is unresolved against typed workplace countries')}
+   }
+   labelled=false
+  }
+ }catch(error){if(error?.nativeContradiction)Object.assign(error,{lifecycleCleanupAllowed:false,sourceScopeComplete:false});throw error}
 }

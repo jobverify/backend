@@ -143,7 +143,7 @@ test('security disclosure remains publicly accessible as plain text', async () =
       const response = await fetch(base + route);
       assert.equal(response.status, 200);
       assert.match(response.headers.get('content-type'), /text\/plain.*charset=utf-8/i);
-      assert.match(await response.text(), /Contact: mailto:jobverify.in@gmail.com/);
+      assert.match(await response.text(), /Contact: mailto:support@jobverify\.in/);
     }
   });
 });

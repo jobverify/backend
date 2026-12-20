@@ -5,26 +5,30 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Blue Tree is registered as a verified first-party zero-public-careers sentinel without aliases', () => {
+test('Blue Tree is registered for current corporate publications with explicit recruitment holds', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'bluetree')
 
   assert.ok(provider, 'Expected Blue Tree provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Blue Tree')
   assert.equal(provider.companyCareerPage, 'https://www.getbluetree.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-corporate-publications-unqualified-recruitment')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-about-contact-and-sitemap-validation-plus-missing-careers-routes')
+  assert.equal(provider.paginationStrategy, 'configured-home-and-literal-about-in-two-cohorts')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-about-page+verified-contact-page+verified-sitemap-without-careers+verified-missing-careers-routes-return-empty',
+    'bounded-native-corporate-observations;full-originals;unqualified-recruitment-declarations',
   )
-  assert.equal(provider.parser, 'custom-script')
+  assert.equal(provider.parser, 'current-corporate-publications')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'getbluetree.com')
-  assert.equal(provider.verifiedOn, '2026-08-15')
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, August 15, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /external workforce & labour management/i)
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /not a verified company zero/i)
   assert.match(provider.modulePath, /bluetree[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Blue Tree'), false)
 })

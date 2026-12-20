@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { FANCLASH_CATALOG } from './catalog.js'
+import {runCurrentFanclash} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -166,7 +167,7 @@ export const hasVerified404Route = (page = {}, requestedUrl = '') => {
     )
 }
 
-export const createFanclashScraper = () => ({
+const createLegacyFanclashScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     for (const url of PARKED_HOMEPAGE_URLS) {
       const page = await fetchPage(url)
@@ -200,6 +201,7 @@ export const createFanclashScraper = () => ({
   },
 })
 
+export const createFanclashScraper = () => ({run(options = {}) { return runCurrentFanclash(options, legacy => createLegacyFanclashScraper().run(legacy)) }})
 export const run = async (options = {}) => createFanclashScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { collectOracleRequisitionJobs } from '../../scraper-support/utils/oracleRequisitionInventory.js'
+import { beginCurrentDeadline, captureEntryOptions } from './currentRead20261220.js'
+import { runCurrentOracle } from './currentOracle20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -333,7 +335,7 @@ const defaultFetchJson = (url, { signal } = {}) => fetchJsonWithRetry(url, {
   timeoutMs: 30000,
 })
 
-export const createChaseIndiaScraper = ({
+const createHistoricalChaseIndiaScraper = ({
   maxPages = Infinity,
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   fetchText = defaultFetchText,
@@ -368,7 +370,23 @@ export const createChaseIndiaScraper = ({
   },
 })
 
-export const run = async (options = {}) => createChaseIndiaScraper(options).run()
+export const createChaseIndiaScraper = (options = {}) => ({
+  async run(entry = beginCurrentDeadline()) {
+    const captured = captureEntryOptions(options, entry)
+    if (captured.fetchText !== undefined || captured.fetchJson !== undefined) {
+      if (typeof captured.fetchText !== 'function' || typeof captured.fetchJson !== 'function' || captured.fetchImpl !== undefined) {
+        throw new TypeError('Chase India historical diagnostics require both explicit text and JSON callbacks')
+      }
+      return createHistoricalChaseIndiaScraper(captured).run()
+    }
+    return runCurrentOracle(captured, entry, { extractSearchResults, extractJobDetail })
+  },
+})
+
+export const run = async (options = {}) => {
+  const entry = beginCurrentDeadline()
+  return createChaseIndiaScraper(options).run(entry)
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import Job from "../src/models/Job.js";
+import CompanyClassification from '../src/models/CompanyClassification.js';
+import { companyClassificationIdentity, COMPANY_CLASSIFICATION_VERSION } from '../src/services/companyClassificationService.js';
 import {
   getPublicCompanyByKey,
   listPublicCompanies,
@@ -20,6 +22,60 @@ const companyFixture = {
   workArrangements: ["Hybrid", "On-site", null],
   latestPostedAt: new Date("2026-09-13T00:00:00.000Z"),
 };
+
+test.beforeEach(t => {
+  t.mock.method(CompanyClassification, 'find', () => ({ lean: () => ({ exec: async () => [] }) }));
+});
+
+test('company filters use both saved dimensions for employers absent from the bundled catalog', async t => {
+  const company = { ...companyFixture, key: 'new-employer', name: 'New Employer', domains: ['new-employer.com'] };
+  const stored = { _id: company.key, identity: companyClassificationIdentity(company),
+    classifierVersion: COMPANY_CLASSIFICATION_VERSION, businessModel: 'services', industry: 'it-services',
+    method: 'website-rules', sourceUrl: 'https://new-employer.com/' };
+  t.mock.method(Job, 'aggregate', () => ({ exec: async () => [company] }));
+  t.mock.method(CompanyClassification, 'find', () => ({ lean: () => ({ exec: async () => [stored] }) }));
+  const result = await listPublicCompanies({ includeInsights: true, businessModel: 'services', industry: 'it-services' });
+  assert.equal(result.pagination.total, 1);
+  assert.equal(result.companies[0].classification.businessModel.id, 'services');
+  assert.equal(result.companies[0].classification.industry.id, 'it-services');
+  assert.equal(result.insights.classifiedCompanies, 1);
+  assert.equal(result.insights.industries[0].id, 'it-services');
+  const excluded = await listPublicCompanies({ businessModel: 'services', industry: 'finance' });
+  assert.equal(excluded.pagination.total, 0);
+  stored.identity = 'stale-company-identity';
+  const stale = await listPublicCompanies({ industry: 'it-services' });
+  assert.equal(stale.pagination.total, 0);
+});
+
+test('company insights cover every matching company before category filters and pagination', async () => {
+  const originalAggregate = Job.aggregate;
+  let capturedPipeline;
+  Job.aggregate = pipeline => {
+    capturedPipeline = pipeline;
+    return { exec: async () => [
+      { ...companyFixture, key: 'oracle-a', name: 'Oracle A', domains: ['oracle.com'], hiringCities: [{ city: 'Bangalore', country: 'India' }, { city: 'Hosur', country: 'India' }] },
+      { ...companyFixture, key: 'oracle-b', name: 'Oracle B', domains: ['oracle.com'], hiringCities: ['Bengaluru'] },
+      { ...companyFixture, key: 'citi', name: 'Citi', domains: ['citi.com'], hiringCities: ['Bangalore'] },
+    ] };
+  };
+  try {
+    const result = await listPublicCompanies({ includeInsights: true, businessModel: 'product', industry: 'software', location: 'Bengaluru', page: 2, limit: 1 });
+    assert.equal(capturedPipeline[0].$match.isPublicIndia, true);
+    assert.equal(capturedPipeline[0].$match.status, 'active');
+    assert.deepEqual(capturedPipeline.find(stage => stage.$group).$group.hiringCities.$addToSet, { city: '$city', country: '$country' });
+    assert.equal(result.insights.totalCompanies, 3);
+    assert.equal(result.insights.locations.find(row => row.id === 'Bengaluru').count, 3);
+    assert.equal(result.insights.locations.find(row => row.id === 'Hosur').count, 1);
+    assert.deepEqual(result.pagination, { page: 2, limit: 1, total: 2, totalPages: 2 });
+    assert.deepEqual(result.companies.map(company => company.key), ['oracle-b']);
+    assert.equal(result.companies[0].classification.industry.id, 'software');
+    assert.equal('hiringCities' in result.companies[0], false);
+    assert.deepEqual(result.filters, { businessModel: 'product', industry: 'software', location: 'Bengaluru' });
+    const empty = await listPublicCompanies({ industry: 'healthcare' });
+    assert.equal(empty.pagination.total, 0);
+    assert.equal(empty.insights.totalCompanies, 3);
+  } finally { Job.aggregate = originalAggregate; }
+});
 
 const createFindStub = ({ jobs, capture }) => (filter) => {
   capture.filter = filter;
@@ -70,9 +126,10 @@ test("listPublicCompanies applies public visibility, escapes search, and normali
     assert.equal(match.isPublicIndia, true);
     assert.equal(match.companyKey.$type, "string");
     assert.equal(match.companyKey.$regex.source, "\\S");
-    assert.equal(match.$or.length, 3);
-    assert.equal(match.$or[0].company.source, "Acme \\(India\\)\\+");
-    assert.equal(match.$or[0].company.flags, "i");
+    const search = capturedPipeline.find(stage => stage.$match?.$or)?.$match;
+    assert.equal(search.$or.length, 3);
+    assert.equal(search.$or[0].name.source, "Acme \\(India\\)\\+");
+    assert.equal(search.$or[0].name.flags, "i");
     assert.equal(Boolean(match.$expr), true);
     assert.equal(
       JSON.stringify(match.$expr).includes("Full-time Experienced"),

@@ -1,6 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
+import {runCurrentPublication} from './currentNative20261220.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'chakraventures'
@@ -92,7 +96,7 @@ const defaultProbeUrl = async (url) => {
   }
 }
 
-export const createChakraVenturesScraper = () => ({
+const createHistoricalChakraVenturesScraper = () => ({
   async run({ probeUrl, fetchText } = {}) {
     const loadSurface = probeUrl ?? (
       fetchText
@@ -140,21 +144,21 @@ export const createChakraVenturesScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createChakraVenturesScraper().run(options)
+export const createChakraVenturesScraper=()=>({async run(options={},entry=beginCurrentDeadline()){
+ const captured=captureEntryOptions(options,entry)
+ if(captured.probeUrl===undefined&&captured.fetchText===undefined)return runCurrentPublication(captured,entry)
+ need((captured.probeUrl===undefined||typeof captured.probeUrl==='function')&&(captured.fetchText===undefined||typeof captured.fetchText==='function'),'historical diagnostics require explicit callback functions')
+ return createHistoricalChakraVenturesScraper().run(captured)
+}})
+export const run=async(options={})=>{const entry=beginCurrentDeadline();return createChakraVenturesScraper().run(options,entry)}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
-  const isDryRun = process.argv.includes('--dry-run')
-  console.log(`Running Chakra Ventures scraper standalone (${isDryRun ? 'dry-run' : 'live'})...`)
-  const jobs = await run()
-  console.log(`\nTotal India jobs scraped: ${jobs.length}`)
-
-  if (isDryRun) {
-    saveToFile(jobs, path.join(currentDir, 'jobs.json'))
-    console.log(`Dry run - wrote ${jobs.length} jobs to jobs.json`)
-  } else {
-    const result = await saveToDB(jobs, SOURCE)
-    console.log('DB result:', result)
-    process.exit(0)
-  }
+ const jobs=await run()
+ if(readInventoryEvidence(jobs)?.listingComplete!==true){
+  console.error(readInventoryEvidence(jobs)?.reason??'Current Chakra Ventures inventory remains unqualified');process.exitCode=1
+ }else{
+  const {saveToDB,saveToFile}=await import('../../scraper-support/utils/saveToDB.js')
+  if(process.argv.includes('--dry-run'))saveToFile(jobs,path.join(currentDir,'jobs.json'))
+  else await saveToDB(jobs,SOURCE)
+ }
 }

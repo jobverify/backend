@@ -5,7 +5,7 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Capovex is registered as a verified first-party zero-public-careers sentinel without aliases', () => {
+test('Capovex current registration owns raw publication evidence without company-zero authority or aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'capovex')
 
   assert.ok(provider, 'Expected Capovex provider to be registered in customProviders.json')
@@ -16,13 +16,18 @@ test('Capovex is registered as a verified first-party zero-public-careers sentin
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'homepage-shell-plus-sitemap-plus-client-bundle-plus-common-careers-route-shell-validation',
+    'configured-home+literal-firstparty-module-css+closing-home;company-scope-unqualified',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage-shell+verified-two-url-sitemap+verified-client-bundle-without-career-routes+verified-common-careers-route-shell-fallbacks',
+    'current-raw-publication-and-declared-assets-held;historical-explicit-callbacks-separated',
   )
-  assert.equal(provider.parser, 'custom-script')
+  assert.equal(provider.parser, 'current-declared-assets-hold')
+  assert.equal(provider.authoritativeCurrentPublication,true)
+  assert.equal(provider.sourceScopeComplete,false)
+  assert.equal(provider.lifecycleCleanupAllowed,false)
+  assert.equal(provider.verifiedPublicJobCount,null)
+  assert.equal(provider.verifiedIndiaJobCount,null)
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'capovex.com')
   assert.match(provider.modulePath, /capovex[\\/]script\.js$/i)

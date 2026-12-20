@@ -1,0 +1,14 @@
+{
+  "source": "exa",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 150000,
+  "sourceLifecycleTimeoutMs": 180000,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "verifiedSurfaceSummary": "Current default acquisition reads the configured Exa careers page and public Ashby posting API, then literal India role URLs. Native employer, identity, country label, original date and complete criteria reconcile across opening and closing. It does not require an obsolete JavaScript bundle or assume corporate cards exhaust the native feed. Full India roles are retained; country-unknown rows remain explicit holds with unknown company totals and no lifecycle cleanup. Isolated explicit paired text/JSON callbacks preserve historical diagnostics."
+}

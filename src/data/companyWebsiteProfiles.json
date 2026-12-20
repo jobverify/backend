@@ -1,0 +1,3458 @@
+[
+  {
+    "domain": "aabasoft.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://aabasoft.com/in-en/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "abansfinserv.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://abansfinserv.com/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "accellor.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.accellor.com/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "accord-soft.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.accord-soft.com/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "achiralabs.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://achiralabs.com/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "acies.consulting",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.acies.consulting/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "adani.com",
+    "businessModel": "diversified",
+    "industry": "diversified",
+    "sourceUrl": "https://www.adani.com/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "diversified-group"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "airbase.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.airbase.com/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "airwallex.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://www.airwallex.com/global",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "akamai.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.akamai.com/",
+    "checkedAt": "2026-12-20T11:14:24.835Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "akhilsystems.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://akhilsystems.com/",
+    "checkedAt": "2026-12-20T11:14:26.598Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "alation.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.alation.com/",
+    "checkedAt": "2026-12-20T11:14:26.696Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "algoworks.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.algoworks.com/",
+    "checkedAt": "2026-12-20T11:14:26.807Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "allegisglobalsolutions.com",
+    "businessModel": "staffing",
+    "industry": "recruitment",
+    "sourceUrl": "https://www.allegisglobalsolutions.com/en-au",
+    "checkedAt": "2026-12-20T11:14:27.291Z",
+    "method": "website-rules",
+    "rules": [
+      "staffing-agency"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "allgovision.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.allgovision.com/",
+    "checkedAt": "2026-12-20T11:14:27.780Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "alstom.com",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://www.alstom.com/",
+    "checkedAt": "2026-12-20T11:14:28.426Z",
+    "method": "website-rules",
+    "rules": [
+      "physical-technology"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "alteryx.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.alteryx.com/",
+    "checkedAt": "2026-12-20T11:14:28.854Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "altimetrik.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.altimetrik.com/",
+    "checkedAt": "2026-12-20T11:14:29.040Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "amagi.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.amagi.com/",
+    "checkedAt": "2026-12-20T11:14:29.146Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "amantra.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.amantra.ai/",
+    "checkedAt": "2026-12-20T11:14:29.183Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "americanchase.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://americanchase.com/",
+    "checkedAt": "2026-12-20T11:14:29.501Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "amgen.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://www.amgen.com/",
+    "checkedAt": "2026-12-20T11:14:29.613Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "amneal.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://india.amneal.com/",
+    "checkedAt": "2026-12-20T11:14:29.803Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "anaplan.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.anaplan.com/",
+    "checkedAt": "2026-12-20T11:14:29.902Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "angelone.in",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.angelone.in/",
+    "checkedAt": "2026-12-20T11:14:30.835Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "anthropic.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.anthropic.com/",
+    "checkedAt": "2026-12-20T11:14:31.208Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "apna.co",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://apna.co/",
+    "checkedAt": "2026-12-20T11:14:31.643Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "appinventiv.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://appinventiv.com/",
+    "checkedAt": "2026-12-20T11:14:31.804Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "applexus.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.applexus.com/",
+    "checkedAt": "2026-12-20T11:14:32.023Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "appsassociates.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://appsassociates.com/",
+    "checkedAt": "2026-12-20T11:14:32.366Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "aptaracorp.com",
+    "businessModel": "services",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.aptaracorp.com/",
+    "checkedAt": "2026-12-20T11:14:32.798Z",
+    "method": "website-rules",
+    "rules": [
+      "professional-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "aptech-worldwide.com",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://www.aptech-worldwide.com/",
+    "checkedAt": "2026-12-20T11:14:33.630Z",
+    "method": "website-rules",
+    "rules": [
+      "vocational-training"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "aranca.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.aranca.com/",
+    "checkedAt": "2026-12-20T11:14:34.436Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "arcadis.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.arcadis.com/en",
+    "checkedAt": "2026-12-20T11:14:34.552Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "arcgate.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.arcgate.com/",
+    "checkedAt": "2026-12-20T11:14:34.916Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "aress.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.aress.com/",
+    "checkedAt": "2026-12-20T11:14:34.954Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "arista.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.arista.com/en/",
+    "checkedAt": "2026-12-20T11:14:35.703Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "arm.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.arm.com/",
+    "checkedAt": "2026-12-20T11:14:35.815Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "armorcode.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.armorcode.com/",
+    "checkedAt": "2026-12-20T11:14:35.945Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "asapp.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.asapp.com/",
+    "checkedAt": "2026-12-20T11:14:36.113Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ascendion.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://ascendion.com/",
+    "checkedAt": "2026-12-20T11:14:36.126Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "aspiresys.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.aspiresys.com/",
+    "checkedAt": "2026-12-20T11:14:36.237Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "atidantech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://atidantech.com/",
+    "checkedAt": "2026-12-20T11:14:37.472Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "atkinsrealis.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://www.atkinsrealis.com/",
+    "checkedAt": "2026-12-20T11:14:37.680Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "atomsai.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://atomsai.com/",
+    "checkedAt": "2026-12-20T11:14:38.156Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "aurigait.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://aurigait.com/",
+    "checkedAt": "2026-12-20T11:14:38.331Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "auxilo.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.auxilo.com/",
+    "checkedAt": "2026-12-20T11:14:38.945Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "avaamo.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://avaamo.ai/",
+    "checkedAt": "2026-12-20T11:14:39.032Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "avaloq.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://www.avaloq.com/",
+    "checkedAt": "2026-12-20T11:14:39.115Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "avantel.in",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://www.avantel.in/",
+    "checkedAt": "2026-12-20T11:14:39.126Z",
+    "method": "website-rules",
+    "rules": [
+      "defence-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "avasotech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://avasotech.com/",
+    "checkedAt": "2026-12-20T11:14:39.272Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "avaya.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.avaya.com/en/",
+    "checkedAt": "2026-12-20T11:14:39.287Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "avenhospitality.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.avenhospitality.com/",
+    "checkedAt": "2026-12-20T11:14:39.351Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bain.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.bain.com/",
+    "checkedAt": "2026-12-20T11:14:40.106Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bank.in",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://slice.bank.in/",
+    "checkedAt": "2026-12-20T11:16:01.718Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bcg.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.bcg.com/",
+    "checkedAt": "2026-12-20T11:14:44.745Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bechtel.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://www.bechtel.com/",
+    "checkedAt": "2026-12-20T11:14:42.426Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bik.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://bik.ai/",
+    "checkedAt": "2026-12-20T11:14:43.216Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bitwarden.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://bitwarden.com/",
+    "checkedAt": "2026-12-20T11:14:43.629Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "blackline.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.blackline.com/",
+    "checkedAt": "2026-12-20T11:14:43.773Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "blackrock.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.blackrock.com/corporate",
+    "checkedAt": "2026-12-20T11:14:43.900Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bms.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://www.bms.com/",
+    "checkedAt": "2026-12-20T11:14:45.046Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "britannia.co.in",
+    "businessModel": "product",
+    "industry": "retail",
+    "sourceUrl": "https://www.britannia.co.in/",
+    "checkedAt": "2026-12-20T11:14:45.300Z",
+    "method": "website-rules",
+    "rules": [
+      "consumer-offering"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bt.com",
+    "businessModel": "services",
+    "industry": "telecom",
+    "sourceUrl": "https://www.bt.com/",
+    "checkedAt": "2026-12-20T11:14:45.355Z",
+    "method": "website-rules",
+    "rules": [
+      "telecom-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "bugcrowd.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.bugcrowd.com/",
+    "checkedAt": "2026-12-20T11:14:45.822Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "burohappold.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://www.burohappold.com/",
+    "checkedAt": "2026-12-20T11:14:46.310Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "calpion.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.calpion.com/",
+    "checkedAt": "2026-12-20T11:14:46.768Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "capitalnumbers.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.capitalnumbers.com/",
+    "checkedAt": "2026-12-20T11:14:47.560Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cashfree.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.cashfree.com/",
+    "checkedAt": "2026-12-20T11:14:48.687Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cavisson.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.cavisson.com/",
+    "checkedAt": "2026-12-20T11:14:48.712Z",
+    "method": "website-rules",
+    "rules": [
+      "licensed-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cbts.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.cbts.com/",
+    "checkedAt": "2026-12-20T11:14:48.997Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "celebaltech.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://celebaltech.com/",
+    "checkedAt": "2026-12-20T11:14:49.162Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "chingari.io",
+    "businessModel": "product",
+    "industry": "media",
+    "sourceUrl": "https://chingari.io/",
+    "checkedAt": "2026-12-20T11:14:49.741Z",
+    "method": "website-rules",
+    "rules": [
+      "media-offering"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cigna.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.cigna.com/",
+    "checkedAt": "2026-12-20T11:14:49.860Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "clari5.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.clari5.com/",
+    "checkedAt": "2026-12-20T11:14:51.495Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "clariontech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.clariontech.com/",
+    "checkedAt": "2026-12-20T11:14:51.587Z",
+    "method": "website-rules",
+    "rules": [
+      "technical-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "clarisights.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://clarisights.com/",
+    "checkedAt": "2026-12-20T11:14:51.588Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cloudthat.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.cloudthat.com/",
+    "checkedAt": "2026-12-20T11:14:51.689Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "colaninfotech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://colaninfotech.com/",
+    "checkedAt": "2026-12-20T11:14:52.415Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "concentrix.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.concentrix.com/",
+    "checkedAt": "2026-12-20T11:14:52.950Z",
+    "method": "website-rules",
+    "rules": [
+      "outsourced-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "confluent.io",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.confluent.io/",
+    "checkedAt": "2026-12-20T11:14:53.125Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "conservesolution.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://www.conservesolution.com/",
+    "checkedAt": "2026-12-20T11:14:53.614Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "contus.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.contus.com/",
+    "checkedAt": "2026-12-20T11:14:53.653Z",
+    "method": "website-rules",
+    "rules": [
+      "outsourced-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cornerstoneondemand.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.cornerstoneondemand.com/",
+    "checkedAt": "2026-12-20T11:14:53.711Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "couchbase.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.couchbase.com/",
+    "checkedAt": "2026-12-20T11:14:54.166Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cranesvarsity.com",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://cranesvarsity.com/",
+    "checkedAt": "2026-12-20T11:14:54.613Z",
+    "method": "website-rules",
+    "rules": [
+      "learning-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "crimsoni.com",
+    "businessModel": "services",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.crimsoni.com/",
+    "checkedAt": "2026-12-20T11:14:54.874Z",
+    "method": "website-rules",
+    "rules": [
+      "professional-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "crmit.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.crmit.com/",
+    "checkedAt": "2026-12-20T11:14:55.374Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cult.fit",
+    "businessModel": "services",
+    "industry": "healthcare",
+    "sourceUrl": "https://www.cult.fit/",
+    "checkedAt": "2026-12-20T11:14:55.428Z",
+    "method": "website-rules",
+    "rules": [
+      "fitness-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cwan.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://cwan.com/",
+    "checkedAt": "2026-12-20T11:15:03.551Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cybage.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.cybage.com/",
+    "checkedAt": "2026-12-20T11:14:55.504Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cybertech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://cybertech.com/",
+    "checkedAt": "2026-12-20T11:14:55.519Z",
+    "method": "website-rules",
+    "rules": [
+      "outsourced-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "cypherox.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.cypherox.com/",
+    "checkedAt": "2026-12-20T11:14:55.637Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "databricks.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.databricks.com/",
+    "checkedAt": "2026-12-20T11:14:56.412Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "decimalpointanalytics.com",
+    "businessModel": "services",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.decimalpointanalytics.com/",
+    "checkedAt": "2026-12-20T11:14:57.103Z",
+    "method": "website-rules",
+    "rules": [
+      "professional-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "decindustries.in",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://decindustries.in/",
+    "checkedAt": "2026-12-20T11:14:57.061Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "dentalkart.com",
+    "businessModel": "product",
+    "industry": "retail",
+    "sourceUrl": "https://www.dentalkart.com/",
+    "checkedAt": "2026-12-20T11:14:58.161Z",
+    "method": "website-rules",
+    "rules": [
+      "consumer-offering"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "deqode.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.deqode.com/",
+    "checkedAt": "2026-12-20T11:14:58.418Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "dhan.co",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://dhan.co/",
+    "checkedAt": "2026-12-20T11:15:50.194Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "dhaninfo.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://dhaninfo.com/",
+    "checkedAt": "2026-12-20T11:14:58.616Z",
+    "method": "website-rules",
+    "rules": [
+      "outsourced-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "diageoindia.com",
+    "businessModel": "product",
+    "industry": "retail",
+    "sourceUrl": "https://www.diageoindia.com/",
+    "checkedAt": "2026-12-20T11:14:58.701Z",
+    "method": "website-rules",
+    "rules": [
+      "consumer-offering"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "digiversal.co",
+    "businessModel": "services",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.digiversal.co/",
+    "checkedAt": "2026-12-20T11:14:58.764Z",
+    "method": "website-rules",
+    "rules": [
+      "professional-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "dikshatech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://dikshatech.com/",
+    "checkedAt": "2026-12-20T11:14:59.111Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "druva.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.druva.com/",
+    "checkedAt": "2026-12-20T11:14:59.906Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "dunnhumby.com",
+    "businessModel": "services",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.dunnhumby.com/",
+    "checkedAt": "2026-12-20T11:15:00.013Z",
+    "method": "website-rules",
+    "rules": [
+      "professional-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ea.com",
+    "businessModel": "product",
+    "industry": "media",
+    "sourceUrl": "https://www.ea.com/",
+    "checkedAt": "2026-12-20T11:15:01.817Z",
+    "method": "website-rules",
+    "rules": [
+      "media-offering"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "easemytrip.com",
+    "businessModel": "services",
+    "industry": "logistics",
+    "sourceUrl": "https://www.easemytrip.com/",
+    "checkedAt": "2026-12-20T11:15:00.825Z",
+    "method": "website-rules",
+    "rules": [
+      "transport-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ebizondigital.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.ebizondigital.com/",
+    "checkedAt": "2026-12-20T11:15:01.020Z",
+    "method": "website-rules",
+    "rules": [
+      "outsourced-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "edureka.co",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://www.edureka.co/",
+    "checkedAt": "2026-12-20T11:15:01.424Z",
+    "method": "website-rules",
+    "rules": [
+      "learning-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "egis-group.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://www.egis-group.com/",
+    "checkedAt": "2026-12-20T11:15:01.497Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ei.study",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://ei.study/",
+    "checkedAt": "2026-12-20T11:15:01.245Z",
+    "method": "website-rules",
+    "rules": [
+      "learning-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "emergys.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.emergys.com/",
+    "checkedAt": "2026-12-20T11:15:02.621Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "emeritus.org",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://emeritus.org/",
+    "checkedAt": "2026-12-20T11:15:02.784Z",
+    "method": "website-rules",
+    "rules": [
+      "learning-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "eptura.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://eptura.com/",
+    "checkedAt": "2026-12-20T11:15:04.152Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "eqtgroup.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://eqtgroup.com/",
+    "checkedAt": "2026-12-20T11:15:04.206Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "estuate.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.estuate.com/",
+    "checkedAt": "2026-12-20T11:15:04.264Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "eventussecurity.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://eventussecurity.com/",
+    "checkedAt": "2026-12-20T11:15:04.344Z",
+    "method": "website-rules",
+    "rules": [
+      "outsourced-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "everpuredata.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.everpuredata.com/",
+    "checkedAt": "2026-12-20T11:15:48.896Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "extentia.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.extentia.com/",
+    "checkedAt": "2026-12-20T11:15:05.715Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "facileserv.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.facileserv.com/",
+    "checkedAt": "2026-12-20T11:15:05.755Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "finbox.in",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.finbox.in/",
+    "checkedAt": "2026-12-20T11:15:06.284Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "fingent.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.fingent.com/",
+    "checkedAt": "2026-12-20T11:15:06.325Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "finolex.com",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://finolex.com/",
+    "checkedAt": "2026-12-20T11:15:07.324Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "finolexpipes.com",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://www.finolexpipes.com/",
+    "checkedAt": "2026-12-20T11:15:07.382Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "five9.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.five9.com/",
+    "checkedAt": "2026-12-20T11:15:07.915Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "fivetran.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.fivetran.com/",
+    "checkedAt": "2026-12-20T11:15:08.211Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "flamapp.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://flamapp.ai/en-IN",
+    "checkedAt": "2026-12-20T11:15:08.214Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "flexport.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.flexport.com/",
+    "checkedAt": "2026-12-20T11:15:08.240Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "fluor.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://www.fluor.com/",
+    "checkedAt": "2026-12-20T11:15:08.455Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "flywire.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://www.flywire.com/",
+    "checkedAt": "2026-12-20T11:15:09.112Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "forvismazars.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.forvismazars.com/group/en",
+    "checkedAt": "2026-12-20T11:15:10.382Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "fusionfin.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://fusionfin.com/",
+    "checkedAt": "2026-12-20T11:15:11.476Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "futurismtechnologies.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.futurismtechnologies.com/",
+    "checkedAt": "2026-12-20T11:15:11.569Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "fynd.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.fynd.com/",
+    "checkedAt": "2026-12-20T11:15:11.581Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "g2.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://company.g2.com/about",
+    "checkedAt": "2026-12-20T11:15:11.718Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "gadgeon.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.gadgeon.com/",
+    "checkedAt": "2026-12-20T11:15:11.854Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "geekyants.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://geekyants.com/",
+    "checkedAt": "2026-12-20T11:15:12.853Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "getastra.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.getastra.com/",
+    "checkedAt": "2026-12-20T11:14:36.662Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "girmiti.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://girmiti.com/",
+    "checkedAt": "2026-12-20T11:15:13.604Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "gitait.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://gitait.com/",
+    "checkedAt": "2026-12-20T11:15:13.767Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "gitlab.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://about.gitlab.com/",
+    "checkedAt": "2026-12-20T11:15:13.835Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "glean.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.glean.com/",
+    "checkedAt": "2026-12-20T11:15:14.144Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "globalsinc.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.globalsinc.com/",
+    "checkedAt": "2026-12-20T11:15:14.234Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "graygraph.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.graygraph.com/",
+    "checkedAt": "2026-12-20T11:15:15.377Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "harness.io",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.harness.io/",
+    "checkedAt": "2026-12-20T11:15:17.099Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "healthasyst.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.healthasyst.com/",
+    "checkedAt": "2026-12-20T11:15:17.482Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "healthiummedtech.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://healthiummedtech.com/",
+    "checkedAt": "2026-12-20T11:15:17.599Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "hestabit.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.hestabit.com/",
+    "checkedAt": "2026-12-20T11:15:17.882Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "highradius.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.highradius.com/",
+    "checkedAt": "2026-12-20T11:15:18.130Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "htcinc.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.htcinc.com/",
+    "checkedAt": "2026-12-20T11:15:20.339Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "hubbell.com",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://www.hubbell.com/hubbell/en",
+    "checkedAt": "2026-12-20T11:15:20.421Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "hytechpro.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://hytechpro.com/",
+    "checkedAt": "2026-12-20T11:15:20.604Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "icertis.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.icertis.com/",
+    "checkedAt": "2026-12-20T11:15:20.801Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "impactanalytics.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.impactanalytics.ai/",
+    "checkedAt": "2026-12-20T11:15:21.035Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "impressico.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.impressico.com/",
+    "checkedAt": "2026-12-20T11:15:21.204Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "increff.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.increff.com/",
+    "checkedAt": "2026-12-20T11:15:21.383Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "infobellit.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://infobellit.com/",
+    "checkedAt": "2026-12-20T11:15:21.840Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "infocepts.ai",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.infocepts.ai/",
+    "checkedAt": "2026-12-20T11:15:21.929Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "infocusp.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.infocusp.com/",
+    "checkedAt": "2026-12-20T11:15:21.958Z",
+    "method": "website-rules",
+    "rules": [
+      "outsourced-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "inspiredgeit.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://inspiredgeit.com/",
+    "checkedAt": "2026-12-20T11:15:22.815Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "internshala.com",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://internshala.com/",
+    "checkedAt": "2026-12-20T11:15:23.119Z",
+    "method": "website-rules",
+    "rules": [
+      "learning-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "inubesolutions.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://www.inubesolutions.com/",
+    "checkedAt": "2026-12-20T11:15:23.245Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ionidea.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.ionidea.com/",
+    "checkedAt": "2026-12-20T11:15:23.462Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "irisregtech.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://irisregtech.com/",
+    "checkedAt": "2026-12-20T11:15:23.607Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "itcinfotech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.itcinfotech.com/",
+    "checkedAt": "2026-12-20T11:15:23.870Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "jumio.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.jumio.com/",
+    "checkedAt": "2026-12-20T11:15:24.866Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "jupiter.money",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://jupiter.money/",
+    "checkedAt": "2026-12-20T11:15:24.870Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "jyoti.co.in",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://jyoti.co.in/",
+    "checkedAt": "2026-12-20T11:15:24.977Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kanerika.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://kanerika.com/",
+    "checkedAt": "2026-12-20T11:15:25.165Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kapture.cx",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.kapture.cx/",
+    "checkedAt": "2026-12-20T11:15:25.592Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kaseya.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.kaseya.com/",
+    "checkedAt": "2026-12-20T11:15:26.256Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "katalon.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://katalon.com/",
+    "checkedAt": "2026-12-20T11:15:26.334Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kft.co.in",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://kft.co.in/",
+    "checkedAt": "2026-12-20T11:15:27.027Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kgisl.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.kgisl.com/",
+    "checkedAt": "2026-12-20T11:15:26.508Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kiwitech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.kiwitech.com/",
+    "checkedAt": "2026-12-20T11:15:27.038Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kkr.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.kkr.com/",
+    "checkedAt": "2026-12-20T11:15:27.401Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kovai.co",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.kovai.co/",
+    "checkedAt": "2026-12-20T11:15:27.523Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ksolves.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.ksolves.com/",
+    "checkedAt": "2026-12-20T11:15:27.906Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "kumaran.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://kumaran.com/",
+    "checkedAt": "2026-12-20T11:15:28.093Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-transformation"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "lendenclub.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://www.lendenclub.com/",
+    "checkedAt": "2026-12-20T11:15:29.677Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "locobuzz.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://locobuzz.com/",
+    "checkedAt": "2026-12-20T11:15:30.475Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "loginextsolutions.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.loginextsolutions.com/",
+    "checkedAt": "2026-12-20T11:15:30.478Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "luxoft.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.luxoft.com/",
+    "checkedAt": "2026-12-20T11:15:30.997Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "mediassist.in",
+    "businessModel": "services",
+    "industry": "healthcare",
+    "sourceUrl": "https://www.mediassist.in/",
+    "checkedAt": "2026-12-20T11:15:34.150Z",
+    "method": "website-rules",
+    "rules": [
+      "care-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "mindfiresolutions.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://mindfiresolutions.com/",
+    "checkedAt": "2026-12-20T11:15:35.949Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "miraclesoft.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.miraclesoft.com/",
+    "checkedAt": "2026-12-20T11:15:36.068Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "mobineers.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://mobineers.com/",
+    "checkedAt": "2026-12-20T11:15:36.564Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "modeln.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.modeln.com/",
+    "checkedAt": "2026-12-20T11:15:37.016Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "moengage.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.moengage.com/",
+    "checkedAt": "2026-12-20T11:15:37.127Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "mongodb.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.mongodb.com/",
+    "checkedAt": "2026-12-20T11:15:37.129Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "morrisonslifecare.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://morrisonslifecare.com/",
+    "checkedAt": "2026-12-20T11:15:37.659Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "moschip.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://moschip.com/",
+    "checkedAt": "2026-12-20T11:15:37.762Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "movate.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.movate.com/",
+    "checkedAt": "2026-12-20T11:15:37.816Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "myoperator.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://myoperator.com/",
+    "checkedAt": "2026-12-20T11:15:38.321Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "nashtechlabs.com",
+    "businessModel": "services",
+    "industry": "industrial",
+    "sourceUrl": "https://www.nashtechlabs.com/",
+    "checkedAt": "2026-12-20T11:15:38.361Z",
+    "method": "website-rules",
+    "rules": [
+      "contract-manufacturing"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ncs.co",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.ncs.co/en-sg/",
+    "checkedAt": "2026-12-20T11:15:38.887Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "necsws.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.necsws.com/",
+    "checkedAt": "2026-12-20T11:15:50.924Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-transformation"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "neilsoft.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://neilsoft.com/",
+    "checkedAt": "2026-12-20T11:15:39.264Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "netradyne.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.netradyne.com/",
+    "checkedAt": "2026-12-20T11:15:39.924Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "newrelic.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://newrelic.com/",
+    "checkedAt": "2026-12-20T11:15:40.164Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "nexdigm.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.nexdigm.com/",
+    "checkedAt": "2026-12-20T11:15:41.200Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "nexturn.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://nexturn.com/",
+    "checkedAt": "2026-12-20T11:15:41.205Z",
+    "method": "website-rules",
+    "rules": [
+      "technical-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ni.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.ni.com/en.html",
+    "checkedAt": "2026-12-20T11:15:38.712Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "nihilent.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.nihilent.com/",
+    "checkedAt": "2026-12-20T11:15:41.373Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "nitorinfotech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.nitorinfotech.com/",
+    "checkedAt": "2026-12-20T11:15:41.437Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "noccarc.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://www.noccarc.com/",
+    "checkedAt": "2026-12-20T11:15:41.561Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "noduco.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://noduco.com/",
+    "checkedAt": "2026-12-20T11:15:41.633Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "novigosolutions.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.novigosolutions.com/",
+    "checkedAt": "2026-12-20T11:15:42.532Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "nucleussoftware.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://www.nucleussoftware.com/",
+    "checkedAt": "2026-12-20T11:15:43.059Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ny-engineers.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.ny-engineers.com/",
+    "checkedAt": "2026-12-20T11:15:43.665Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "observe.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.observe.ai/",
+    "checkedAt": "2026-12-20T11:15:43.719Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "olyv.co.in",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.olyv.co.in/",
+    "checkedAt": "2026-12-20T11:16:01.975Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "otis.com",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://www.otis.com/en/in/",
+    "checkedAt": "2026-12-20T11:15:45.084Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "outdoo.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.outdoo.ai/",
+    "checkedAt": "2026-12-20T11:15:34.460Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "paloaltonetworks.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.paloaltonetworks.com/",
+    "checkedAt": "2026-12-20T11:15:45.117Z",
+    "method": "website-rules",
+    "rules": [
+      "technical-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "pega.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.pega.com/",
+    "checkedAt": "2026-12-20T11:15:45.492Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "persevex.com",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://www.persevex.com/",
+    "checkedAt": "2026-12-20T11:15:45.789Z",
+    "method": "website-rules",
+    "rules": [
+      "learning-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "platformscience.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.platformscience.com/",
+    "checkedAt": "2026-12-20T11:15:47.077Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "plumhq.com",
+    "businessModel": "product",
+    "industry": "financial-technology",
+    "sourceUrl": "https://www.plumhq.com/",
+    "checkedAt": "2026-12-20T11:15:47.115Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-software"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "pluto7.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://pluto7.com/",
+    "checkedAt": "2026-12-20T11:15:47.126Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "policybazaar.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.policybazaar.com/",
+    "checkedAt": "2026-12-20T11:15:47.199Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "practo.com",
+    "businessModel": "services",
+    "industry": "healthcare",
+    "sourceUrl": "https://www.practo.com/",
+    "checkedAt": "2026-12-20T11:15:47.414Z",
+    "method": "website-rules",
+    "rules": [
+      "care-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "pubmatic.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://pubmatic.com/",
+    "checkedAt": "2026-12-20T11:15:48.724Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "rajasoftwarelabs.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://rajasoftwarelabs.com/",
+    "checkedAt": "2026-12-20T11:15:50.201Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ramboll.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.ramboll.com/",
+    "checkedAt": "2026-12-20T11:15:50.797Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ramco.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.ramco.com/",
+    "checkedAt": "2026-12-20T11:15:50.891Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "ranosys.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.ranosys.com/global/",
+    "checkedAt": "2026-12-20T11:15:50.897Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "relanto.ai",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.relanto.ai/",
+    "checkedAt": "2026-12-20T11:15:51.617Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "rsystems.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.rsystems.com/",
+    "checkedAt": "2026-12-20T11:15:50.075Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "rubrik.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.rubrik.com/",
+    "checkedAt": "2026-12-20T11:15:53.861Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sacha.group",
+    "businessModel": "services",
+    "industry": "professional-services",
+    "sourceUrl": "https://sacha.group/",
+    "checkedAt": "2026-12-20T11:15:54.175Z",
+    "method": "website-rules",
+    "rules": [
+      "professional-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sams.co.in",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://sams.co.in/",
+    "checkedAt": "2026-12-20T11:15:55.049Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sanofi.com",
+    "businessModel": "product",
+    "industry": "healthcare",
+    "sourceUrl": "https://www.sanofi.com/en",
+    "checkedAt": "2026-12-20T11:15:55.098Z",
+    "method": "website-rules",
+    "rules": [
+      "pharmaceutical-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sattrix.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.sattrix.com/",
+    "checkedAt": "2026-12-20T11:15:55.927Z",
+    "method": "website-rules",
+    "rules": [
+      "technical-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sattva.co.in",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.sattva.co.in/",
+    "checkedAt": "2026-12-20T11:15:56.192Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "schwab.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.schwab.com/",
+    "checkedAt": "2026-12-20T11:14:49.342Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sereneinfosolutions.in",
+    "businessModel": "staffing",
+    "industry": "recruitment",
+    "sourceUrl": "https://www.sereneinfosolutions.in/",
+    "checkedAt": "2026-12-20T11:15:59.003Z",
+    "method": "website-rules",
+    "rules": [
+      "staffing-agency"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sigmoid.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.sigmoid.com/",
+    "checkedAt": "2026-12-20T11:15:59.450Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "simform.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.simform.com/",
+    "checkedAt": "2026-12-20T11:15:59.901Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "skan.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.skan.ai/",
+    "checkedAt": "2026-12-20T11:16:00.911Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sketchbrahma.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.sketchbrahma.com/",
+    "checkedAt": "2026-12-20T11:16:01.019Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "skill-mine.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://skill-mine.com/",
+    "checkedAt": "2026-12-20T11:16:01.105Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "smartdatainc.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.smartdatainc.com/",
+    "checkedAt": "2026-12-20T11:16:02.427Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "smartims.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://smartims.com/",
+    "checkedAt": "2026-12-20T11:16:01.969Z",
+    "method": "website-rules",
+    "rules": [
+      "technical-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "solitontech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://solitontech.com/",
+    "checkedAt": "2026-12-20T11:16:03.621Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "somanyceramics.com",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://www.somanyceramics.com/",
+    "checkedAt": "2026-12-20T11:16:03.752Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sonatus.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.sonatus.com/",
+    "checkedAt": "2026-12-20T11:16:04.186Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "squadstack.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.squadstack.ai/",
+    "checkedAt": "2026-12-20T11:16:05.301Z",
+    "method": "website-rules",
+    "rules": [
+      "software-tools"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "srinsights.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.srinsights.com/",
+    "checkedAt": "2026-12-20T11:16:06.598Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "successive.tech",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://successive.tech/",
+    "checkedAt": "2026-12-20T11:16:06.924Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "suki.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.suki.ai/",
+    "checkedAt": "2026-12-20T11:16:07.022Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "sumologic.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.sumologic.com/",
+    "checkedAt": "2026-12-20T11:16:07.107Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "surveysparrow.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://surveysparrow.com/",
+    "checkedAt": "2026-12-20T11:16:07.172Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "taaltech.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://www.taaltech.com/",
+    "checkedAt": "2026-12-20T11:16:07.658Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "tactivesoft.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.tactivesoft.com/",
+    "checkedAt": "2026-12-20T11:16:07.990Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "taseglobal.com",
+    "businessModel": "product",
+    "industry": "industrial",
+    "sourceUrl": "https://taseglobal.com/",
+    "checkedAt": "2026-12-20T11:16:15.433Z",
+    "method": "website-rules",
+    "rules": [
+      "manufactured-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "tataconsultingengineers.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.tataconsultingengineers.com/",
+    "checkedAt": "2026-12-20T11:16:08.209Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "tataconsumer.com",
+    "businessModel": "product",
+    "industry": "retail",
+    "sourceUrl": "https://www.tataconsumer.com/",
+    "checkedAt": "2026-12-20T11:16:08.344Z",
+    "method": "website-rules",
+    "rules": [
+      "retail-products"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "tataelxsi.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.tataelxsi.com/",
+    "checkedAt": "2026-12-20T11:16:08.551Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "tatvasoft.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.tatvasoft.com/",
+    "checkedAt": "2026-12-20T11:16:09.325Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "techilaservices.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://techilaservices.com/",
+    "checkedAt": "2026-12-20T11:16:09.771Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "techved.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://www.techved.com/",
+    "checkedAt": "2026-12-20T11:16:10.607Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "techversantinfotech.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://techversantinfotech.com/",
+    "checkedAt": "2026-12-20T11:16:10.759Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "techwave.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.techwave.com/",
+    "checkedAt": "2026-12-20T11:16:11.479Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "teliolabs.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://teliolabs.com/",
+    "checkedAt": "2026-12-20T11:16:11.897Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "theintechgroup.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://theintechgroup.com/",
+    "checkedAt": "2026-12-20T11:15:22.831Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "thewaltdisneycompany.com",
+    "businessModel": "product",
+    "industry": "media",
+    "sourceUrl": "https://thewaltdisneycompany.com/",
+    "checkedAt": "2026-12-20T11:14:59.380Z",
+    "method": "website-rules",
+    "rules": [
+      "media-offering"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "tridiagonal.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://tridiagonal.com/",
+    "checkedAt": "2026-12-20T11:16:14.491Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "tringapps.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://tringapps.com/",
+    "checkedAt": "2026-12-20T11:16:15.262Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "unifiedinfotech.net",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.unifiedinfotech.net/",
+    "checkedAt": "2026-12-20T11:16:17.629Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "uniqus.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://uniqus.com/",
+    "checkedAt": "2026-12-20T11:16:17.965Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "uptiq.ai",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.uptiq.ai/",
+    "checkedAt": "2026-12-20T11:16:18.490Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "usbank.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.usbank.com/index.html",
+    "checkedAt": "2026-12-20T11:16:15.802Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "v2soft.com",
+    "businessModel": "staffing",
+    "industry": "recruitment",
+    "sourceUrl": "https://www.v2soft.com/",
+    "checkedAt": "2026-12-20T11:16:19.298Z",
+    "method": "website-rules",
+    "rules": [
+      "staffing-agency"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "vedantu.com",
+    "businessModel": "services",
+    "industry": "education",
+    "sourceUrl": "https://www.vedantu.com/",
+    "checkedAt": "2026-12-20T11:16:19.833Z",
+    "method": "website-rules",
+    "rules": [
+      "learning-services"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "veltrik.com",
+    "businessModel": "services",
+    "industry": "engineering",
+    "sourceUrl": "https://veltrik.com/",
+    "checkedAt": "2026-12-20T11:16:19.910Z",
+    "method": "website-rules",
+    "rules": [
+      "engineering-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "verinite.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://verinite.com/",
+    "checkedAt": "2026-12-20T11:16:20.190Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "verint.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.verint.com/",
+    "checkedAt": "2026-12-20T11:16:20.235Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "viewzenlabs.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.viewzenlabs.com/",
+    "checkedAt": "2026-12-20T11:16:20.778Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "vofoxsolutions.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://vofoxsolutions.com/",
+    "checkedAt": "2026-12-20T11:16:21.893Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "vrinsofts.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.vrinsofts.com/",
+    "checkedAt": "2026-12-20T11:16:22.457Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-delivery"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "wati.io",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.wati.io/",
+    "checkedAt": "2026-12-20T11:16:22.774Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "wemakescholars.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.wemakescholars.com/",
+    "checkedAt": "2026-12-20T11:16:23.225Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "werize.com",
+    "businessModel": "services",
+    "industry": "finance",
+    "sourceUrl": "https://www.werize.com/",
+    "checkedAt": "2026-12-20T11:16:23.690Z",
+    "method": "website-rules",
+    "rules": [
+      "financial-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "xebia.com",
+    "businessModel": "consulting",
+    "industry": "professional-services",
+    "sourceUrl": "https://xebia.com/",
+    "checkedAt": "2026-12-20T11:16:24.747Z",
+    "method": "website-rules",
+    "rules": [
+      "advisory-firm"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "zapier.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://zapier.com/",
+    "checkedAt": "2026-12-20T11:16:27.178Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "zensar.com",
+    "businessModel": "services",
+    "industry": "it-services",
+    "sourceUrl": "https://www.zensar.com/",
+    "checkedAt": "2026-12-20T11:16:27.631Z",
+    "method": "website-rules",
+    "rules": [
+      "technology-operations"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  },
+  {
+    "domain": "zycus.com",
+    "businessModel": "product",
+    "industry": "software",
+    "sourceUrl": "https://www.zycus.com/",
+    "checkedAt": "2026-12-20T11:16:30.129Z",
+    "method": "website-rules",
+    "rules": [
+      "software-platform"
+    ],
+    "ruleVersion": "2026-12-20.2"
+  }
+]

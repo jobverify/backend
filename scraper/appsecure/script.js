@@ -4,11 +4,13 @@ import {createHash} from 'node:crypto'
 import {attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {collectNative} from './native.js'
 import candidate from './catalog-candidate.json' with {type:'json'}
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
+import {runCurrentPublication} from './currentNative20261220.js'
 
 const currentDir=path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE='appsecure', COMPANY='AppSecure', FIRST_PARTY_ROOT_URL='https://www.appsecure.security/'
 export const PROVIDER_METADATA={...candidate,modulePath:fileURLToPath(import.meta.url)}
-export const createAppSecureScraper=(defaults={})=>({async run(options={}){
+const createLegacyAppSecureScraper=(defaults={})=>({async run(options={}){
  const {fetchImpl=globalThis.fetch,signal,timeoutMs=45000,now:clock=()=>new Date().toISOString()}={...defaults,...options}
  const now=()=>new Date(typeof clock==='function'?clock():clock).toISOString()
  signal?.throwIfAborted()
@@ -44,6 +46,12 @@ export const createAppSecureScraper=(defaults={})=>({async run(options={}){
   return jobs
  })()])}catch(error){if(signal?.aborted)throw signal.reason;if(error?.code==='APPSECURE_COVERAGE_GAP')throw error;throw gap('Native recruiting transport or contract unavailable',error)}finally{clearTimeout(timer);combined.removeEventListener('abort',onAbort);controller.abort()}
 }})
-export const run=async(options={})=>createAppSecureScraper(options).run(options)
+export const createAppSecureScraper=(defaults={})=>({async run(options={}){
+ const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry,defaults)
+ if(typeof captured.fetchImpl==='function')return createLegacyAppSecureScraper().run(captured)
+ need(captured.fetchImpl===undefined,'legacy transport requires an explicit fetchImpl function')
+ return runCurrentPublication(captured,entry)
+}})
+export const run=async(options={})=>createAppSecureScraper().run(options)
 const direct=process.argv[1]?.replaceAll('\\','/').endsWith('/scraper/appsecure/script.js')
 if(direct){const jobs=await run();if(readInventoryEvidence(jobs)?.listingComplete!==true){console.error(readInventoryEvidence(jobs)?.reason);process.exitCode=1}else{const {saveToDB,saveToFile}=await import('../../scraper-support/utils/saveToDB.js');if(process.argv.includes('--dry-run'))saveToFile(jobs,path.join(currentDir,'jobs.json'));else await saveToDB(jobs,SOURCE)}}

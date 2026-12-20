@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { BAMBOO_ROSE_INDIA_CATALOG } from './catalog.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
+import {runCurrentPublication} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,9 +18,6 @@ export const LINKEDIN_JOBS_URL = PROVIDER_METADATA.linkedinJobsUrl
 export const SITEMAP_INDEX_URL = PROVIDER_METADATA.sitemapIndexUrl
 export const PAGE_SITEMAP_URL = PROVIDER_METADATA.pageSitemapUrl
 export const CHECKED_MISSING_ROUTE_URLS = [...PROVIDER_METADATA.checkedMissingRouteUrls]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const CAREERS_PAGE_TITLE = 'Careers - Bamboo Rose'
 const HOMEPAGE_TITLE = 'Bamboo Rose | PLM & Supply Chain Technology'
@@ -99,22 +98,6 @@ const normalizeLinkedInJobsUrl = (value) => {
   return null
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 export const hasOfficialHomepageSignal = (html = '') => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeWhitespace(rawHtml)
@@ -187,7 +170,11 @@ export const extractCareerLikeUrlsFromPageSitemap = (xml = '') => (
 )
 
 export const createBambooRoseIndiaScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry)
+    const {fetchPage,fetchText}=captured
+    if(fetchPage===undefined&&fetchText===undefined)return runCurrentPublication(captured,entry)
+    need(typeof fetchPage==='function'&&fetchText===undefined,'legacy transport requires the explicit metadata-bearing fetchPage callback')
     const homepage = await fetchPage(HOMEPAGE_URL)
 
     if (

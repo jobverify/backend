@@ -1,0 +1,23 @@
+{
+  "source": "fabel",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 150000,
+  "sourceLifecycleTimeoutMs": 180000,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "listingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "atsPlatform": "configured-corporate-publication-recruitment-unqualified",
+  "paginationStrategy": "configured-homepage-opening-and-closing-only-no-guessed-careers-routes",
+  "extractionStrategy": "retain-full-original-corporate-html-and-contact-identity;unqualified-recruiting-navigation-held",
+  "parser": "current-publication-hold",
+  "verificationDisposition": "current-corporate-identity-observed-native-vacancy-and-company-india-scope-unknown",
+  "verifiedSurfaceSummary": "Current configured Fabel Services homepage publishes the existing legal name, title, corporate email and telephone with a New Delhi contact address. The current default observes full opening/closing homepage responses with manual anonymous bounded GETs and no guessed career routes. No visible recruiting link or native vacancy list was observed in the actual initial capture. No publisher programme or form is executed. Corporate navigation, absent extracted vacancies and July missing-route history do not establish company zero, vacancy criteria, explicit role countries or complete hiring scope. Company totals remain unknown, lifecycle cleanup and generic fallback are disabled. Explicit historical page callbacks remain isolated diagnostics."
+}

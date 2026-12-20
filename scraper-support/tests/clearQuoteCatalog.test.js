@@ -6,17 +6,22 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('getScraperCatalog includes ClearQuote as a verified no-public-careers sentinel', () => {
+test('getScraperCatalog includes ClearQuote as a current corporate observation with unknown vacancy scope', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'clearquote')
 
   assert.ok(provider)
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'ClearQuote')
   assert.equal(provider.companyCareerPage, 'https://clearquote.io/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-corporate-homepage-observation')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-homepage-and-sitemap-validation')
-  assert.equal(provider.extractionStrategy, 'verified-first-party-surface-plus-missing-careers-routes-return-empty')
+  assert.equal(provider.paginationStrategy, 'configured-homepage-opening-and-closing-observation')
+  assert.match(provider.extractionStrategy, /full-original-corporate-documents.*company-inventory-held/)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'clearquote.io')

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import { ENOAH_ISOLUTION_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { beginCurrentDeadline, captureEntryOptions } from './currentRead20261220.js'
+import { runCurrentEmpty } from './currentEmpty20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -61,7 +63,7 @@ export const hasTrustworthyPublicJobsSignal = (html = '') => {
     || (/\bexperience\b/.test(text) && /\bcurrent job opportunities\b/.test(text) && !/\bno job openings\b/.test(text))
 }
 
-export const createENoahISolutionScraper = () => ({
+const createHistoricalENoahISolutionScraper = () => ({
   async run({ fetchText = defaultFetchText } = {}) {
     const careersHtml = await fetchText(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
@@ -83,6 +85,20 @@ export const createENoahISolutionScraper = () => ({
     }
 
     throw new Error('eNoah iSolution verified zero-openings shell changed materially')
+  },
+})
+
+export const createENoahISolutionScraper = () => ({
+  async run(options = {}) {
+    const entry = beginCurrentDeadline(), captured = captureEntryOptions(options, entry)
+    if (captured.fetchText !== undefined) {
+      if (typeof captured.fetchText !== 'function' || captured.fetchImpl !== undefined || captured.fetchPage !== undefined) {
+        throw new TypeError('eNoah historical diagnostics require an isolated explicit text callback')
+      }
+      const jobs = await createHistoricalENoahISolutionScraper().run(captured)
+      captured.signal?.throwIfAborted(); return jobs
+    }
+    return runCurrentEmpty(captured, entry)
   },
 })
 

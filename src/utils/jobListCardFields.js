@@ -3,6 +3,7 @@ import { PUBLIC_JOB_TYPE_EXPRESSION } from './publicJobType.js';
 const JOB_LIST_CARD_FIELDS = Object.freeze([
   "title",
   "company",
+  "companyDomain",
   "location",
   "city",
   "locations",
@@ -26,6 +27,8 @@ const JOB_LIST_CARD_FIELDS = Object.freeze([
   "employerStreetAddress",
   "requiredSkills",
   "jobSkills",
+  "applicationAvailability",
+  "applicationUrlIsGeneric",
   "applyUrl",
   "sourceUrl",
   "workdayApplicationStatus",

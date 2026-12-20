@@ -23,15 +23,16 @@ export async function runCurrentConfiguredBoard(options={}){
     const response=await io.read(authority.feed,{kind:'json'}),collection=pure(()=>currentFeed(response.text,authority,at))
     observations.push({phase,authority,...collection})
    }
-   const membership=value=>value.rows.map(row=>({id:row.id,title:row.title,url:row.url,application:row.application})).sort((a,b)=>a.id.localeCompare(b.id))
+   const membership=value=>value.model.jobs.filter(row=>row.isListed).map(row=>({id:row.id,title:row.title.trim().replace(/\s+/g,' '),url:row.jobUrl,application:row.applyUrl})).sort((a,b)=>a.id.localeCompare(b.id))
    need(same(membership(observations[0]),membership(observations[1])),'native closing complete listed role membership differs')
-   complete=true
+   complete=observations.every(value=>!value.unresolvedRows?.length)
   }
   const jobs=[],audit={source:'redpanda',observedAt:at,observations,nativeOpeningInventory:observations[0]?.model.jobs??[],nativeClosingInventory:observations[1]?.model.jobs??[],foreignObservations:observations.flatMap(value=>value.rows.map(row=>({...row,phase:value.phase}))),configuredBoardCurrentIndiaJobs:complete?0:null,configuredBoardClosingQualified:complete,companyIndiaTotal:null,companyGlobalTotal:null,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,nativeProgramsExecuted:false,rendererOrUIActivationVerified:false,backendApplicationActivationVerified:false,applicationsSubmitted:false,originalResponses:structuredClone(io.receipts)}
-  attachSourceObservationEvidence(jobs,{source:'redpanda',recordKind:'vacancy-rows',observedRecordCount:observations[0]?.rows.length??0,observedVacancyCount:observations[0]?.rows.length??0,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null})
+  const unresolved=observations.flatMap(value=>(value.unresolvedRows??[]).map(row=>({...row,phase:value.phase})));if(unresolved.length)audit.unresolvedNativeRecords=unresolved
+  attachSourceObservationEvidence(jobs,{source:'redpanda',recordKind:'vacancy-rows',observedRecordCount:observations[0]?.model.jobs.filter(row=>row.isListed).length??0,observedVacancyCount:observations[0]?.model.jobs.filter(row=>row.isListed).length??0,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null})
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
   if(options.onAudit)await io.callback(options.onAudit,structuredClone(audit))
   io.check()
-  return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:FEED,firstParty:complete,listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:io.receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:at,reason:complete?'paired-current-own-connected-listed-public-feed-consumer-and-documented-unfiltered-feed;all-listed-primary-secondary-and-explicit-country-alternatives-foreign;configured-India-projection-only;not-company-wide-or-country-facet-zero':'caller-zero-cap-without-current-configured-inventory-proof'})
+  return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:FEED,firstParty:complete,listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:io.receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:at,reason:complete?'paired-current-own-connected-listed-public-feed-consumer-and-documented-unfiltered-feed;all-listed-primary-secondary-and-explicit-country-alternatives-foreign;configured-India-projection-only;not-company-wide-or-country-facet-zero':unresolved.length?'paired-current-public-feed-retained-with-unresolved-native-workplace-country;no-configured-India-zero-proof;company-totals-and-cleanup-held':'caller-zero-cap-without-current-configured-inventory-proof'})
  }catch(error){io.check();if(nativeUnavailable(error)||error?.nativeContradiction)throw error;return pure(()=>{throw error})}finally{io.close()}
 }

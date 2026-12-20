@@ -1,0 +1,14 @@
+{
+  "source": "enoahisolution",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 150000,
+  "sourceLifecycleTimeoutMs": 180000,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "verifiedSurfaceSummary": "Default acquisition reads the two configured public eNoah career pages with bounded manual anonymous GETs. It accepts the unfiltered native WP Job Openings zero state only after visible employer, query, empty-state and closing reconciliation, attaching fresh verified-empty evidence for the configured board. Hidden, filtered, conflicting or changed results fail closed. Company-wide totals are not inferred. Historical explicit text callbacks remain isolated; generic recovery cannot replace current source evidence."
+}

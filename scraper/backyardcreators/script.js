@@ -1,8 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeScrapedJob } from '../../scraper-support/utils/normalizeScrapedJob.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
+import {runCurrentPublication} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,8 +13,6 @@ export const HOMEPAGE_URL = 'https://www.backyardcreators.com/'
 export const CAREERS_URL = 'https://www.backyardcreators.com/careers'
 
 const COMPANY_DOMAIN = 'backyardcreators.com'
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 const ZERO_JOBS_PATTERN = /\b(no current openings|no open positions|no jobs available|check back later)\b/i
 const CARD_CLASS =
   'border rounded-lg p-4 shadow hover:shadow-lg cursor-pointer transition duration-200 ease-in-out'
@@ -152,42 +151,16 @@ export const extractPublicJobs = (html) => {
   return [...new Map(jobs.map((job) => [job.jobId, job])).values()]
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  attempts: 1,
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 const isLegacyCareersLinkedHomepage = (html = '') => /href="\/careers"/i.test(String(html ?? ''))
 const isHomepageShellWithoutPublicCareers = (html = '') =>
   hasOfficialHomepageSignal(html) && !hasOfficialCareersSignal(html)
 
 export const createBackyardCreatorsScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-    fetchPage = defaultFetchPage,
-    now: overrideNow,
-  } = {}) {
+  async run(options = {}) {
+    const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry)
+    const {fetchText,fetchPage,now:overrideNow}=captured
+    if(fetchText===undefined&&fetchPage===undefined)return runCurrentPublication(captured,entry)
+    need(typeof fetchText==='function'&&typeof fetchPage==='function','legacy transport requires both fetchText and fetchPage callbacks')
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Backyard Creators verified official homepage no longer matches the known first-party surface')

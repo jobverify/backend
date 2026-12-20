@@ -61,19 +61,19 @@ export function createCurrentReader(context,allowed){
  const release=reader=>{if(!reader||released.has(reader))return;released.add(reader);ignore(()=>reader.releaseLock())}
  const cancelReader=(reader,reason)=>{if(!reader)return;if(!disposed.has(reader)){disposed.add(reader);ignore(()=>reader.cancel(reason))}release(reader)}
  const cancelResponse=(response,reason)=>ignore(()=>{const body=response?.body;if(!body||disposed.has(body))return;disposed.add(body);return body.cancel(reason)})
- const wait=(operation,scopedSignal=signal,scopedCheck=check,disposeLate)=>new Promise((resolve,reject)=>{
-  let settled=false,reason
-  const detach=()=>scopedSignal.removeEventListener('abort',aborted)
-  const fail=error=>{if(!settled){settled=true;reason=error;detach();reject(error)}}
-  const aborted=()=>fail(caller?.aborted?caller.reason:scopedSignal.reason)
-  scopedSignal.addEventListener('abort',aborted,{once:true})
-  try{scopedCheck()}catch(error){fail(error);return}
-  Promise.resolve().then(()=>{scopedCheck();return operation()}).then(value=>{
-   if(settled){if(disposeLate)ignore(()=>disposeLate(value,reason));return}
-   try{scopedCheck()}catch(error){fail(error);if(disposeLate)ignore(()=>disposeLate(value,error));return}
-   settled=true;detach();resolve(value)
-  },error=>{if(settled)return;try{scopedCheck()}catch(owned){error=owned}fail(error)})
- })
+ const wait=(operation,scopedSignal=signal,scopedCheck=check,disposeLate)=>boundedWait(operation,scopedSignal,scopedCheck,caller,disposeLate)
+
+
+
+
+
+
+
+
+
+
+
+
  const finishRead=(requestTimer,reader,receipt,complete,requestCheck)=>{
   let bookkeepingError
   try{clearTimeout(requestTimer)}catch(error){bookkeepingError=error}
@@ -112,7 +112,7 @@ export function createCurrentReader(context,allowed){
      'User-Agent':'Mozilla/5.0 (compatible; Jobverify public careers reader)',
      ...(api?{'Content-Type':'application/json','X-Origin':'www.kathirsudhirautomation.com'}:{}),
     }}
-    response=await wait(()=>(options.fetchImpl??globalThis.fetch)(url,request),requestSignal,requestCheck,cancelResponse)
+    response=(await wait(()=>{const fetch=options.fetchImpl??globalThis.fetch;requestCheck();return fetch(url,request)},requestSignal,requestCheck,cancelResponse)).value
     requestCheck();const status=response.status;requestCheck();receipt.status=status
     if([401,402,403,406,407,429,451].includes(status)){
      denial=Object.assign(failure('public HTTP '+status+'; origin stopped'),{status,statusCode:status,failureKind:'blocked_or_access_denied'})
@@ -125,7 +125,7 @@ export function createCurrentReader(context,allowed){
     receipt.finalURL=response.url;requestCheck();receipt.redirected=response.redirected;requestCheck()
     need(receipt.finalURL===url&&receipt.redirected===false,'changed or prefollowed response authority')
     const headers=response.headers;requestCheck();receipt.headers={}
-    for(const [name,value] of headers){requestCheck();if(name.toLowerCase()!=='set-cookie')receipt.headers[name]=value}
+    for(const [name,value] of Reflect.apply(nativeHeaderEntries,headers,[])){requestCheck();if(name.toLowerCase()!=='set-cookie')receipt.headers[name]=value}
     requestCheck()
     const metadata={status,url:receipt.finalURL,headers:new Headers(receipt.headers)}
     if(isHttpAccessChallenge(metadata)){denial=Object.assign(failure('public access challenge; origin stopped'),{status,failureKind:'blocked_or_access_denied'});throw denial}
@@ -137,14 +137,14 @@ export function createCurrentReader(context,allowed){
     const cap=Math.min(limits.maxEntityBytes,caps[kind]),length=metadata.headers.get('content-length')
     need(length===null||/^\d+$/.test(length)&&Number(length)<=cap,'declared body limit exceeded')
     const body=response.body;requestCheck();const getReader=body?.getReader;requestCheck();need(typeof getReader==='function','original response byte stream required')
-    reader=await wait(()=>{
-     const value=getReader.call(body);reader=value;const then=value?.then
-     if(typeof then==='function')return Promise.resolve({then(resolve,reject){Reflect.apply(then,value,[resolve,reject])}}).then(item=>{reader=item;return item})
-     reader=value;return value
-    },requestSignal,requestCheck,cancelReader)
+    reader=(await wait(()=>{
+     const value=Reflect.apply(getReader,body,[]);return value
+     // The bounded wait checks before inspecting or invoking any thenable.
+     // Native promises retain late reader disposal through their intrinsic observer.
+    },requestSignal,requestCheck,(value,reason)=>{if(value&&typeof value.cancel==='function'){reader=value;cancelReader(value,reason)}else cancelResponse(response,reason)})).value
     const chunks=[]
     for(;;){
-     const item=await wait(()=>reader.read(),requestSignal,requestCheck);requestCheck()
+     const item=(await wait(()=>{const read=reader.read;requestCheck();return Reflect.apply(read,reader,[])},requestSignal,requestCheck)).value;requestCheck()
      const done=item.done;requestCheck();if(done)break
      const value=item.value;requestCheck();need(types.isUint8Array(value),'original Uint8Array chunks required')
      const size=byteLength.call(value);receipt.bytes+=size;aggregate+=size
@@ -164,4 +164,57 @@ export function createCurrentReader(context,allowed){
    }finally{finishRead(requestTimer,reader,receipt,complete,requestCheck)}
   },
  }
+}
+
+// A non-thenable box prevents Promise resolution from inspecting a publisher
+// value again after its deadline and cancellation checks have already run.
+const NativePromise=Promise,nativePromisePrototype=Promise.prototype,nativeHeaderEntries=Headers.prototype.entries
+function hasIntrinsicPromiseConstructor(value){
+ if(Object.getPrototypeOf(value)!==nativePromisePrototype)return false
+ const descriptor=Object.getOwnPropertyDescriptor(value,'constructor')??Object.getOwnPropertyDescriptor(nativePromisePrototype,'constructor')
+ return descriptor&&Object.hasOwn(descriptor,'value')&&descriptor.value===NativePromise
+}
+function boundedWait(operation,signal,check,caller,disposeLate){
+ return new NativePromise((resolve,reject)=>{
+  let settled=false,reason
+  const seen=new WeakSet(),detach=()=>signal.removeEventListener('abort',aborted)
+  const fail=error=>{if(settled)return;try{check()}catch(owned){error=owned}settled=true;reason=error;detach();queueMicrotask(()=>reject(error))}
+  const aborted=()=>fail(caller?.aborted?caller.reason:signal.reason)
+  const discard=value=>{if(disposeLate)ignore(()=>disposeLate(value,reason))}
+  // Defer rejection one microtask so an already-fulfilled native acquisition can
+  // dispose its reader before the enclosing read falls back to body cancellation.
+  // Await observes an ordinary intrinsic Promise without invoking its replaceable
+  // .then or constructing a species Promise. Reject nonstandard constructor
+  // descriptors without invoking publisher accessors, even during late disposal.
+  const observeNative=async value=>{try{const result=await value;adopt(result)}catch(error){fail(error)}}
+  const adopt=value=>{
+   try{
+    if(types.isPromise(value)){
+     try{check()}catch(error){fail(error)}
+     if(!hasIntrinsicPromiseConstructor(value)){
+      fail(TypeError('Unreviewed native Promise constructor metadata'));discard(value);return
+     }
+     // Already-started ordinary promises can still release late resources.
+     void observeNative(value);return
+    }
+    if(settled){discard(value);return}
+    check()
+    if(value!==null&&(typeof value==='object'||typeof value==='function')){
+     const then=value.then;check()
+     if(typeof then==='function'){
+      if(seen.has(value))throw TypeError('Native read thenable cycle')
+      seen.add(value);let called=false
+      const resolveOnce=next=>{if(called)return;called=true;queueMicrotask(()=>adopt(next))}
+      const rejectOnce=error=>{if(called)return;called=true;fail(error)}
+      try{Reflect.apply(then,value,[resolveOnce,rejectOnce])}catch(error){if(!called)throw error}
+      check();return
+     }
+    }
+    check();settled=true;detach();resolve(Object.assign(Object.create(null),{value}))
+   }catch(error){fail(error);discard(value)}
+  }
+  signal.addEventListener('abort',aborted,{once:true})
+  try{check()}catch(error){fail(error);return}
+  queueMicrotask(()=>{try{check();adopt(operation())}catch(error){fail(error)}})
+ })
 }

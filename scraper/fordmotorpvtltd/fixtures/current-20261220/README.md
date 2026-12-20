@@ -1,0 +1,1 @@
+Original complete public response packets from the configured Ford India query, its exact query-preserving /en redirect and twelve literal declared roles, captured 2026-12-20. These are current fixtures, not reconstructions of missing November fixtures. No scripts executed or applications submitted. See reports/scraper-fixes-20261220/ford-family for original acquisition receipts.

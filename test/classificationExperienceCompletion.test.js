@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import Job from '../src/models/Job.js';
+import CompanyClassification from '../src/models/CompanyClassification.js';
 import PipelineRun from '../src/models/PipelineRun.js';
 import { resolvePostScrapeClassification } from '../src/services/postScrapeClassification.js';
 import { createClassificationReport } from '../classification/reporting.js';
@@ -50,10 +51,18 @@ test('single-worker completion purges once and GitHub reporting waits for every 
     });
 
   await Job.create(job('single'));
+  await Job.collection.insertOne({ company: 'Oracle', companyKey: 'oracle', companyDomain: 'oracle.com',
+    title: 'Software Engineer', fingerprint: 'company-refresh-fixture', status: 'active', isPublicIndia: true,
+    city: 'Bengaluru', country: 'India', jobType: 'Full-time Experienced',
+    sourceDescription: 'Build and maintain production services. Minimum 3 years of professional experience required.' });
   await run('classifySavedJobs.js', [], { CLASSIFICATION_SHARD_COUNT: '4' });
   assert.equal(await Job.countDocuments({ fingerprint: 'single' }), 1, 'an individual shard must not purge');
+  assert.equal(await CompanyClassification.countDocuments(), 0, 'an individual shard must not refresh companies');
   await run('classifySavedJobs.js');
   assert.equal(await Job.countDocuments({ fingerprint: 'single' }), 0);
+  const companyProfile = await CompanyClassification.findById('oracle').lean();
+  assert.equal(companyProfile?.businessModel, 'product');
+  assert.equal(companyProfile?.industry, 'software');
 
   const pipelineId = randomUUID();
   await PipelineRun.collection.insertOne({ _id: pipelineId, status: 'running', revision: 0, target: 'github',
@@ -84,4 +93,6 @@ test('single-worker completion purges once and GitHub reporting waits for every 
   assert.equal(await Job.countDocuments({ fingerprint: 'outside-scope' }), 1);
   const pipeline = await PipelineRun.findById(pipelineId).lean();
   assert.equal(pipeline.stages.at(-1).summary.experienceCleanup.deletedCount, 1);
+  assert.equal(pipeline.stages.at(-1).summary.companyClassification.totalCompanies, 1);
+  assert.equal(pipeline.stages.at(-1).summary.companyClassification.classifiedCompanies, 1);
 });

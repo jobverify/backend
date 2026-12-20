@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { ENMOVIL_CATALOG } from './catalog.js'
+import {isCurrentEnmovilHomepage,qualifyCurrentEmptyCareers,attachCurrentEmptyProof} from './currentEmpty20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -77,7 +78,8 @@ export const hasOfficialHomepageSignal = (html) => {
   const normalized = normalizeWhitespace(rawHtml)
   const lowered = normalized.toLowerCase()
 
-  return normalized.includes('AI Supply Chain & Logistics Intelligence Platform | Enmovil')
+  return (normalized.includes('AI Supply Chain & Logistics Intelligence Platform | Enmovil')
+      || normalized.includes('AI Supply Chain Planning & Logistics Platform | Enmovil'))
     && normalized.includes('CADDIE')
     && lowered.includes('erp')
     && lowered.includes('tms')
@@ -123,8 +125,9 @@ export const isVerifiedMissingJobsRoute = (page = {}) => {
 }
 
 export const createEnmovilScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
+  async run({ signal, fetchPage = defaultFetchPage } = {}) {
+    const read=async url=>{signal?.throwIfAborted();try{const page=await fetchPage(url);signal?.throwIfAborted();return page}catch(error){signal?.throwIfAborted();throw error}}
+    const homepage = await read(HOMEPAGE_URL)
     if (
       homepage.status !== 200
       || !sameUrl(homepage.url, HOMEPAGE_URL)
@@ -133,7 +136,7 @@ export const createEnmovilScraper = () => ({
       throw new Error('Enmovil homepage no longer matches the verified official homepage surface')
     }
 
-    const sitemap = await fetchPage(SITEMAP_URL)
+    const sitemap = await read(SITEMAP_URL)
     if (
       sitemap.status !== 200
       || !sameUrl(sitemap.url, SITEMAP_URL)
@@ -142,7 +145,7 @@ export const createEnmovilScraper = () => ({
       throw new Error('Enmovil sitemap no longer matches the verified official homepage URL contract')
     }
 
-    const careersPage = await fetchPage(CAREERS_URL)
+    const careersPage = await read(CAREERS_URL)
     if (
       careersPage.status !== 200
       || !sameUrl(careersPage.url, CAREERS_URL)
@@ -155,11 +158,19 @@ export const createEnmovilScraper = () => ({
       throw new Error('Enmovil careers page changed materially or now exposes a public jobs surface')
     }
 
-    const jobsRoute = await fetchPage(JOBS_URL)
+    const jobsRoute = await read(JOBS_URL)
     if (!isVerifiedMissingJobsRoute(jobsRoute)) {
       throw new Error('Enmovil jobs route changed materially or now exposes a public jobs surface')
     }
 
+    if(isCurrentEnmovilHomepage(homepage.html)){
+      const opening=qualifyCurrentEmptyCareers(careersPage,pageExposesPublicJobListings)
+      const closing=await read(CAREERS_URL)
+      qualifyCurrentEmptyCareers(closing,pageExposesPublicJobListings)
+      if(closing.html!==opening)throw new Error('Enmovil closing careers changed during empty reconciliation')
+      signal?.throwIfAborted()
+      return attachCurrentEmptyProof([homepage,sitemap,careersPage,jobsRoute,closing])
+    }
     return []
   },
 })

@@ -68,6 +68,7 @@ export const describeStageCompletion = (key, summary = {}, outcome) => {
     && !['failed','warnings','stale','staleSources','concurrentChanges','pendingEstimate','leased'].some(field=>summary[field]>0)
     && !['failed','stale','pending','leased'].some(field=>summary.batchEligibility?.[field]>0)
     && !summary.batchEligibility?.budgetExhausted && !(summary.extractionChecks?.incomplete>0)
+    && !summary.companyClassification?.budgetExhausted && !summary.companyClassification?.cancelled
     && summary.coverageComplete!==false && summary.health!=='degraded';
  return {
   ...summary,

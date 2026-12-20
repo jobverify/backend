@@ -1,5 +1,7 @@
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-import { runHiringChannel } from './nativeHiringChannel.js'
+import { runHiringChannel } from './nativeHiringChannel.js'import {beginCurrentDeadline,captureEntryOptions} from './currentRead20261220.js'
+import {runCurrentPublication} from './currentNative20261220.js'
+
 
 export const CAREERS_URL = 'https://corporate.bighaat.com/careers/'
 
@@ -36,7 +38,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createBigHaatScraper = () => ({
+const createHistoricalBigHaatScraper = () => ({
   async run({ fetchText = defaultFetchText, signal } = {}) {
     return runHiringChannel({
       fetchText: fetchText === defaultFetchText ? undefined : fetchText,
@@ -47,4 +49,10 @@ export const createBigHaatScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createBigHaatScraper().run(options)
+export const createBigHaatScraper=()=>({async run(options={},entry=beginCurrentDeadline()){
+ const captured=captureEntryOptions(options,entry)
+ if(captured.fetchText===undefined&&captured.fetchPage===undefined)return runCurrentPublication(captured,entry)
+ if(typeof captured.fetchText!=='function'||captured.fetchPage!==undefined)throw new TypeError('BigHaat historical diagnostics require an explicit text callback')
+ return createHistoricalBigHaatScraper().run(captured)
+}})
+export const run=async(options={})=>{const entry=beginCurrentDeadline();return createBigHaatScraper().run(options,entry)}

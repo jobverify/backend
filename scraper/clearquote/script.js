@@ -1,5 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {runCurrentCorporatePublication} from './currentNative20261220.js'
+import {beginCurrentDeadline,captureEntryOptions} from './currentRead20261220.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -124,7 +127,7 @@ export const isVerifiedMissingCareerRoute = (page = {}) => {
     && !hasPublicJobsSignal(html)
   }
 
-export const createClearQuoteScraper = () => ({
+const createHistoricalClearQuoteScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html) || hasPublicJobsSignal(homepage.html)) {
@@ -147,11 +150,17 @@ export const createClearQuoteScraper = () => ({
       }
     }
 
-    return []
+    return attachInventoryEvidence([], {status:'coverage-gap',surface:HOMEPAGE_URL,firstParty:false,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:6,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:'Historical metadata-free callbacks remain diagnostics; guessed missing routes do not establish current company vacancy absence'})
   },
 })
 
-export const run = async (options = {}) => createClearQuoteScraper().run(options)
+export const createClearQuoteScraper=()=>({async run(options={},entry=beginCurrentDeadline()){
+ const captured=captureEntryOptions(options,entry)
+ if(captured.fetchPage===undefined)return runCurrentCorporatePublication(captured,entry)
+ if(typeof captured.fetchPage!=='function')throw new TypeError('ClearQuote historical diagnostics require an explicit fetchPage callback')
+ return createHistoricalClearQuoteScraper().run({fetchPage:captured.fetchPage})
+}})
+export const run = async (options = {}) => {const entry=beginCurrentDeadline();return createClearQuoteScraper().run(options,entry)}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

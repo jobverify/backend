@@ -5,25 +5,30 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Chakra Ventures is registered as a verified parked-domain sentinel without aliases', () => {
+test('Chakra Ventures is registered as a current unqualified publication hold without aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'chakraventures')
 
   assert.ok(provider, 'Expected Chakra Ventures provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Chakra Ventures')
   assert.equal(provider.companyCareerPage, 'https://chakraventures.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'configured-parking-navigation-recruitment-unqualified')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-careers-jobs-and-lander-validation')
+  assert.equal(provider.paginationStrategy, 'configured-homepage-opening-and-closing-only;literal-successor-unqualified')
   assert.equal(
     provider.extractionStrategy,
-    'verified-timeout-only-first-party-routes+legacy-redirect-shell-and-parked-lander-fallback-return-empty',
+    'retain-full-current-navigation-document+complete-static-literal-declaration;no-guessed-careers-jobs-or-timeout-zero',
   )
-  assert.equal(provider.parser, 'custom-script')
+  assert.equal(provider.parser, 'current-publication-hold')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'chakraventures.com')
-  assert.equal(provider.verifiedOn, '2026-08-13')
-  assert.match(provider.verifiedSurfaceSummary, /repeated connect timeouts/i)
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.companyGlobalTotal, null)
+  assert.equal(provider.companyIndiaTotal, null)
+  assert.match(provider.verifiedSurfaceSummary, /remain unqualified/i)
   assert.match(provider.modulePath, /chakraventures[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Chakra Ventures'), false)
 })

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { BAAZI_GAMES_CATALOG } from './catalog.js'
 import { runBaaziLinkedInSubset } from './employerLinkedIn.js'
 import { normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import {runCurrentPublication} from './currentNative20261220.js'
+import {beginCurrentDeadline,captureEntryOptions} from './currentRead20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -83,7 +85,7 @@ const isBlockedCareersResponse = (page = {}) =>
   (Number(page.status) === 403 || Number(page.status) === 200)
   && isBlockedCareersRoute(page.html)
 
-export const createBaaziGamesScraper = () => ({
+const createHistoricalBaaziGamesScraper = () => ({
   async run({ fetchText, fetchPage = defaultFetchPage, signal, now } = {}) {
     signal?.throwIfAborted()
     const resolvePage = fetchText
@@ -138,7 +140,13 @@ export const createBaaziGamesScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createBaaziGamesScraper().run(options)
+export const createBaaziGamesScraper=()=>({async run(options={},entry=beginCurrentDeadline()){
+ const captured=captureEntryOptions(options,entry)
+ if(captured.fetchPage===undefined&&captured.fetchText===undefined)return runCurrentPublication(captured,entry)
+ if(typeof captured.fetchPage!=='function'&&typeof captured.fetchText!=='function')throw new TypeError('Baazi historical diagnostics require an explicit metadata callback')
+ return createHistoricalBaaziGamesScraper().run(captured)
+}})
+export const run = async (options = {}) => {const entry=beginCurrentDeadline();return createBaaziGamesScraper().run(options,entry)}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

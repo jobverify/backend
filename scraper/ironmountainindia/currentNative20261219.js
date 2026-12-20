@@ -263,6 +263,9 @@ function closureGroupIncludesIndia(value,bareGroupIsAll=false){
  return closureLocationsIncludeIndia(location[2],!['in','of','from'].includes(location[1]))
 }
 function closureLocationsIncludeIndia(value,negated){
+ // Parsed ampersands and word conjunctions must share both list and predicate
+ // qualification; do not let a second spelling bypass the conjunct checks.
+ value=value.replace(/&/g,' and ')
  const groups=[{negated,options:[]}]
  // An explicit new in/outside modifier starts a new subgroup. A bare country
  // continues its current list: outside India or Canada excludes neither.

@@ -119,7 +119,7 @@ function criteria(record,at,workplaces,allowed){
  const countries=[...new Set(workplaces.map(p=>p.country))],html=record.descriptionHtml
  need(html==null||typeof html==='string','native original criteria HTML malformed');need(record.descriptionPlain==null||typeof record.descriptionPlain==='string','native original criteria text malformed')
  const d=readNativeDocument(html??''),root=one(d.nodes(n=>n.tag==='root'),'native criteria root'),nodes=all(root,()=>true),semantic=semanticCriteria(root),properties=[...props(nodes),...semantic.properties],lines=[...authoredLines(root),...semantic.lines,...(record.descriptionPlain??'').split(/\r?\n/).map(norm).filter(Boolean)]
- applications(properties,allowed);constraints(properties,lines,context(at,countries))
+ applications(properties,allowed);constraints(properties,lines,context(at,countries));writtenApplicantScope(authoredLines(root),countries);writtenApplicantScope((record.descriptionPlain??'').split(/\r?\n/),countries)
  for(const line of lines){const label=/^(?:Location|Work Location|Job Location|Workplace)\s*:\s*(.+)$/i.exec(line);if(label)need(!/\b(?:worldwide|anywhere|global|APAC|EMEA)\b/i.test(label[1]),'authored native workplace is unresolved')}
  for(const schema of schemas({d},{types:['JobPosting','WebPage']})){need(typeof schemaContext(schema)==='string'&&/^https?:\/\/schema\.org\/?$/.test(schemaContext(schema)),'native criteria structured context differs');carrier({d:{...d,root}},schemaCarrier(schema),at,{countries,allowed});if(schema.title!=null)need(norm(schema.title)===norm(record.title),'native criteria structured title differs');if(schema.url!=null)need(schema.url===record.jobUrl,'native criteria structured URL differs');const types=Array.isArray(schema['@type'])?schema['@type']:[schema['@type']];if(types.some(type=>['WebPage','https://schema.org/WebPage','http://schema.org/WebPage'].includes(type)))need(schema.url===record.jobUrl||schema['@id']===record.jobUrl,'native criteria WebPage role identity missing');extraFacts(schema,at,workplaces,allowed)}
  return{originalHTML:html??null,originalPlain:record.descriptionPlain??null}
@@ -157,4 +157,45 @@ export async function runCurrentConfiguredBoard(options={}){
   attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:observations[0]?.rows.length??0,observedVacancyCount:observations[0]?.rows.length??0,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null});Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true});if(options.onAudit)await io.callback(options.onAudit,structuredClone(audit));io.check()
   return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:BOARD,firstParty:complete,listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:io.receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:at,reason:complete?'paired-current-own-direct-declared-native-board-and-documented-unfiltered-public-feed;all-listed-primary-and-secondary-workplaces-explicitly-foreign;configured-typed-India-projection-only;not-company-wide-or-country-facet-zero':'caller-zero-cap-without-native-inventory-proof'})
  }catch(error){io.check();if(nativeUnavailable(error)||error?.nativeContradiction)throw error;return pure(()=>{throw error})}finally{io.close()}
+}
+
+// Written applicant eligibility is independent of an office's typed address.
+// Reconcile explicit hiring/work-location statements without treating customer
+// or business geography as applicant geography, and without inventing a job.
+function writtenApplicantScope(blocks,countries){
+ const person=/\b(?:applicants?|candidates?|employees?|hires?|you(?:['\u2019](?:re|ll))?)\s+(?:(?:who|that|are|is|must|may|can|will|should|be|also|currently|already|preferably|ideally|only|not|eligible|welcome|permitted|authorized|allowed|able|to)\s+)*(?:based|located|resid(?:e|es|ing)|liv(?:e|es|ing)|work(?:ing)?(?:\s+remotely)?)\s+(?:in|from|within|outside|anywhere|out\s+of)\b/i
+ const invitation=/\b(?:welcome|accept|consider|invite|encourage|open\s+to|eligible\s+for)\s+(?:(?:qualified|applications?|applicants?|candidates?|residents?)\s+)*(?:from|in|within|across)\b/i
+ const applicantOrigin=/\b(?:applicants?|candidates?|applications?|residents?)\s+(?:in|from|within|outside|across)\b|\b(?:based|located|residing)[ -]+(?:applicants?|candidates?)\b/i
+ const eligibility=/\b(?:eligible|eligibility|apply|welcome|accepted|considered|invited|encouraged|open|available)\b/i
+ const role=/\b(?:this|the)\s+(?:role|position|job)\s+(?:(?:is|can|may|must|will|be|also|fully|partly|currently|a|an|full[- ]time|part[- ]time|hybrid|remote|onsite|on-site)\s+)*(?:based|located|performed|work(?:ing)?\s+(?:in|from)|remote(?:ly)?\s+(?:in|from)|open\s+to)\b/i
+ const standalone=/^(?:[-*]\s*)?(?:work(?:ing)?(?:\s+remotely)?\s+(?:in|from|within|outside)|(?:based|located)\s+(?:in|out\s+of)|remote\s*(?:[:(-]|\bin\b|\bfrom\b)|hybrid\s*(?:[:(-]|\bin\b|\bfrom\b))/i
+ const label=/^(?:eligible\s+(?:applicant\s+)?locations?|applicant\s+(?:locations?|eligibility|residence)|work\s+(?:locations?|eligibility)|remote\s+(?:locations?|eligibility)|residence\s+requirements?)(?:\s*:\s*(.*)|\s*)$/i
+ const broad=/\b(?:worldwide|anywhere|globally|global|APAC|EMEA|EMEIA|internationally|outside|beyond|elsewhere|overseas|other\s+(?:countries|regions|locations))\b/i
+ let labelled=false
+ try{
+  for(const block of blocks){
+   const text=norm(block);if(!text)continue
+   const heading=label.exec(text),inline=heading?.[1]
+   if(heading&&!inline){labelled=true;continue}
+   for(const clause of (inline??text).split(/[.!?;]+/).map(norm).filter(Boolean)){
+    // A location attached to the direct object of a support responsibility
+    // describes whom the worker supports, not a second applicant subject.
+    // Its own explicit current-role eligibility still constrains that person's
+    // location; do not borrow a relative clause from a later coordinated person.
+    const relativeRoleEligibility=subject=>{
+     const attached=clause.slice(subject.index+subject[0].length).split(/\b(?:and|but|while)\s+(?:(?:the|our|these|those)\s+)*(?:applicants?|candidates?|employees?|hires?|you)\b/i)[0]
+     return /\b(?:who|that)\s+(?:(?:are|is|also)\s+)*(?:eligible(?:\s+to\s+apply)?|(?:may|can)\s+apply)\s+for\s+(?:this|the)\s+(?:role|position|job)\b/i.test(attached)
+    }
+    const declarations=[person,invitation,role,standalone,...(eligibility.test(clause)?[applicantOrigin]:[])].flatMap(pattern=>[...clause.matchAll(new RegExp(pattern.source,'ig'))]).filter(subject=>!/\b(?:support|supports|supporting)\s+(?:(?:the|our|these|those)\s+)*$/i.test(clause.slice(0,subject.index))||relativeRoleEligibility(subject))
+    const scopes=heading||labelled?[clause]:declarations.map(subject=>{
+    // A later responsibility can name a customer's country without changing
+    // the applicant's preceding location. Keep coordinated country alternatives.
+     const location=clause.slice(subject.index+subject[0].length).split(/\b(?:are|is|who|that|will|would|can|may|must|should|to|with|while|work|works|support|supports|serve|serves|collaborate|collaborates|eligible|welcome|accepted|considered|invited|encouraged)\b/i)[0]
+     return /\b(?:applicants?|candidates?)$/i.test(subject[0])?clause.slice(0,subject.index+subject[0].length):subject[0]+location
+    })
+    for(const scope of scopes){const written=writtenPlaceCountries(scope);need(!broad.test(scope)&&written.every(country=>countries.includes(country)),'native written applicant/work-location eligibility is unresolved against typed workplace countries')}
+   }
+   labelled=false
+  }
+ }catch(error){if(error?.nativeContradiction)Object.assign(error,{lifecycleCleanupAllowed:false,sourceScopeComplete:false});throw error}
 }

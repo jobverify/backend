@@ -58,6 +58,9 @@ test('daily digest HTTP access is admin-only, private, bounded and limited to cu
     ['workday-gone', { sourceUrl: 'https://example.wd1.myworkdayjobs.com/jobs/job/IN/gone', workdayApplicationStatus: 'unavailable', workdayApplicationStatusCheckedAt: new Date() }],
     ['workday-maintenance', { sourceUrl: 'https://example.wd1.myworkdayjobs.com/jobs/job/IN/maintenance', workdayApplicationStatus: 'temporarily_unavailable', workdayApplicationStatusCheckedAt: new Date() }],
     ['no-application', { sourceUrl: null, applyUrl: null }],
+    ['portal-outage', { applicationAvailability: { url: 'https://careers.example.test/portal-outage',
+      status: 'temporarily_unavailable', checkedAt: new Date(), nextCheckAt: new Date(Date.now() + 900000) } }],
+    ['generic-application', { applicationUrlIsGeneric: true }],
   ];
   for (const [key, overrides] of fixtures) await Job.create({ title: `Software Engineer ${key}`, company: 'Example', city: 'Pune', country: 'India', location: 'Pune, India',
     jobType: 'Intern', fingerprint: `digest-${key}`, status: 'active', postedAt: new Date(),

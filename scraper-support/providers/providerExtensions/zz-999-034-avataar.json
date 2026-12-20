@@ -1,0 +1,21 @@
+{
+  "source": "avataar",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "listingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "observedEmployerIndiaSearchEmpty": null,
+  "linkedInJobsUrl": null,
+  "paginationStrategy": "configured-homepage-and-literal-company-navigation-opening-closing-observations-only",
+  "extractionStrategy": "retain-full-corporate-and-public-company-HTML;social-navigation-not-recruitment-authority;no-company-ID-or-India-search-synthesis",
+  "verificationDisposition": "current-public-company-navigation-only-company-india-vacancy-coverage-unknown",
+  "verifiedSurfaceSummary": "Current corporate homepage declares the Avataar LinkedIn social company page, whose public identity and website backlink are observed. Neither current original declares the historical employer-filtered India search. Generic LinkedIn Jobs/category navigation and employee counts cannot establish vacancy inventory, country, full criteria, company zero or cleanup. Browser programs/stylesheets remain unread and unexecuted. Current default retains four complete opening/closing documents with bounded GET/manual/omit transport; all vacancy/company/India totals remain unknown.",
+  "currentTransportScope": "Only https://www.avataar.ai/ and its literal https://www.linkedin.com/company/avataar-/ navigation are acquired twice. No synthetic search, generic Jobs/category navigation, login, applications, private API, guessed routes, program execution or generic fallback. Historical explicit transport diagnostics require a literal search declaration before any search read."
+}

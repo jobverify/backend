@@ -36,11 +36,12 @@ lerna-debug.log*
 *.njsproj
 *.sln
 *.sw?
-/docs/*
+/docs
 !docs/social-publishing.md
 !docs/security-operations.md
 !docs/job-verification.md
 !docs/job-verification-notices.md
+!docs/company-classification.md
 !docs/superpowers/
 docs/superpowers/*
 !docs/superpowers/plans/

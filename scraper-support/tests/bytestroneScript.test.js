@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readInventoryEvidence} from '../utils/inventoryEvidence.js'
 
 const loadBytestroneModule = async () => {
   try {
@@ -218,10 +219,10 @@ test('mapOpeningToJob normalizes a Bytestrone first-party detail page into the s
     title: 'Software Engineer - Dot Net Full Stack',
     company: 'Bytestrone',
     department: 'Software Engineer',
-    location: 'Kochi, India',
+    location: 'Kochi',
     city: 'Kochi',
     state: null,
-    country: 'India',
+    country: null,
     jobId: '6',
     requisitionId: '6',
     sourceUrl: 'https://bytestrone.com/en/job/6/',
@@ -250,7 +251,7 @@ test('mapOpeningToJob normalizes a Bytestrone first-party detail page into the s
   })
 })
 
-test('run fetches the first-party position page and same-domain detail pages', async () => {
+test('explicit legacy body callbacks retain position/detail extraction as held diagnostics', async () => {
   const bytestrone = await loadBytestroneModule()
   const openingOne = buildOpening({
     id: 1,
@@ -294,19 +295,24 @@ test('run fetches the first-party position page and same-domain detail pages', a
     bytestrone.buildDetailUrl(1),
     bytestrone.buildDetailUrl(6),
   ])
-  assert.equal(jobs.length, 2)
-  assert.equal(jobs[0].title, 'Jr Software Engineer - Dot Net Full Stack')
-  assert.equal(jobs[0].remoteStatus, 'Remote')
-  assert.equal(jobs[0].source, 'bytestrone')
-  assert.equal(jobs[0].companyCareerPage, bytestrone.POSITION_PAGE_URL)
-  assert.equal(jobs[0].companyDomain, 'bytestrone.com')
-  assert.equal(jobs[0].atsPlatform, 'official-company-careers')
-  assert.equal(jobs[0].link, jobs[0].applyUrl)
-  assert.equal(jobs[0].scrapedAt, '2026-07-11T10:00:00.000Z')
-  assert.equal(jobs[1].title, 'Software Engineer - Dot Net Full Stack')
+  assert.equal(jobs.length, 0)
+  const candidates = jobs.nativeCollectionEvidence.legacyCandidates
+  assert.equal(candidates.length, 2)
+  assert.equal(candidates[0].title, 'Jr Software Engineer - Dot Net Full Stack')
+  assert.equal(candidates[0].remoteStatus, 'Remote')
+  assert.equal(candidates[0].source, 'bytestrone')
+  assert.equal(candidates[0].companyCareerPage, bytestrone.POSITION_PAGE_URL)
+  assert.equal(candidates[0].companyDomain, 'bytestrone.com')
+  assert.equal(candidates[0].atsPlatform, 'official-company-careers')
+  assert.equal(candidates[0].link, candidates[0].applyUrl)
+  assert.equal(candidates[0].scrapedAt, '2026-07-11T10:00:00.000Z')
+  assert.equal(candidates[1].title, 'Software Engineer - Dot Net Full Stack')
+  assert.ok(candidates.every(row => row.held && row.country === null && row.sourceDetailComplete === false))
+  assert.equal(jobs.nativeCollectionEvidence.bodyOnlyDocuments.length, 3)
+  assert.equal(readInventoryEvidence(jobs).listingComplete, false)
 })
 
-test('run returns no jobs for the verified empty-state and fails closed on detail mismatches', async () => {
+test('legacy empty data stays unverified and detail mismatch still fails closed', async () => {
   const bytestrone = await loadBytestroneModule()
 
   const emptyJobs = await bytestrone.createBytestroneScraper().run({
@@ -317,6 +323,8 @@ test('run returns no jobs for the verified empty-state and fails closed on detai
   })
 
   assert.deepEqual(emptyJobs, [])
+  assert.equal(readInventoryEvidence(emptyJobs).listingComplete, false)
+  assert.equal(readInventoryEvidence(emptyJobs).reportedTotal, null)
 
   const opening = buildOpening({
     id: 6,

@@ -6,9 +6,9 @@ const defaultDirectory = fileURLToPath(new URL('../providers/providerExtensions/
 
 export const RECRUITMENT_BATCH_ASSETS = Object.freeze([
   Object.freeze({ name: 'runtime', expectedCount: 500,
-    fileName: 'zz-296-runtime-recruitment-500.json' }),
+    fileName: 'zz-296-runtime-500.json' }),
   Object.freeze({ name: 'remaining', expectedCount: 1033,
-    fileName: 'zz-297-remaining-recruitment-1033.json' }),
+    fileName: 'zz-297-remaining-1033.json' }),
 ])
 
 const assetError = (message, cause) => Object.assign(new Error(message, { cause }), {

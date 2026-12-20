@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {runCurrentEntry,holdLegacyPages} from './currentNative20261220.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,9 +11,6 @@ export const VERIFIED_ON = '2026-07-30'
 export const HOMEPAGE_URL = 'https://blusmart.com/'
 export const LEGACY_CAREERS_URL = 'https://www.blusmart.in/careers'
 export const MISSING_CAREERS_URL = 'https://blusmart.com/careers'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -37,22 +36,6 @@ const PUBLIC_JOB_PATTERNS = [
   /icims/i,
   /taleo/i,
 ]
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const normalizeWhitespace = (value = '') =>
   String(value ?? '')
@@ -105,8 +88,13 @@ export const isVerifiedMissingCareerRoute = (page = {}, expectedUrl = '') => {
 }
 
 export const createBluSmartScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry)
+    if(captured.fetchPage===undefined)return runCurrentEntry(captured,entry)
+    need(typeof captured.fetchPage==='function'&&!captured.fetchText&&!captured.fetchImpl,'explicit legacy diagnostic callback cannot mix current acquisition')
+    const {fetchPage,signal}=captured
     const homepage = await fetchPage(HOMEPAGE_URL)
+    signal?.throwIfAborted()
     if (
       Number(homepage.status) !== 200
       || !matchesExpectedUrl(homepage.url, HOMEPAGE_URL)
@@ -120,6 +108,7 @@ export const createBluSmartScraper = () => ({
     }
 
     const legacyCareers = await fetchPage(LEGACY_CAREERS_URL)
+    signal?.throwIfAborted()
     if (
       Number(legacyCareers.status) !== 200
       || !matchesExpectedUrl(legacyCareers.url, HOMEPAGE_URL)
@@ -133,11 +122,12 @@ export const createBluSmartScraper = () => ({
     }
 
     const missingCareersRoute = await fetchPage(MISSING_CAREERS_URL)
+    signal?.throwIfAborted()
     if (!isVerifiedMissingCareerRoute(missingCareersRoute, MISSING_CAREERS_URL)) {
       throw new Error(`BluSmart verified no-public-careers route changed: ${missingCareersRoute.url || MISSING_CAREERS_URL}`)
     }
 
-    return []
+    return holdLegacyPages([homepage,legacyCareers,missingCareersRoute])
   },
 })
 

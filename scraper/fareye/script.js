@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import FAREYE_CATALOG from './catalog.js'
+import {runCurrentFarEye} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -160,7 +161,7 @@ export const hasBrokenDarwinboxApiSignal = ({ status, body } = {}) => {
     && normalized.includes('error while getting tenant info')
 }
 
-export const createFarEyeScraper = () => ({
+const createLegacyFarEyeScraper = () => ({
   async run({
     fetchPage = defaultFetchPage,
     probeApi = defaultProbeApi,
@@ -229,6 +230,7 @@ export const createFarEyeScraper = () => ({
   },
 })
 
+export const createFarEyeScraper = () => ({run(options = {}) { return runCurrentFarEye(options, legacy => createLegacyFarEyeScraper().run(legacy)) }})
 export const run = async (options = {}) => createFarEyeScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -28,6 +28,11 @@ jobs:
             /scripts/runTailoredResumes.js
             /src/
             /resume-tailoring/
+            /classification/policy.json
+            /classification/gliclass/
+            /rewriting/model.json
+            /scraper-support/myworkday/nativeLifecycleDates.js
+            /scraper-support/utils/activeNativeHtml.js
             /scraper-support/utils/cityNormalizer.js
             /scraper-support/utils/cities.js
             /scraper-support/utils/parallelConcurrency.js

@@ -48,7 +48,7 @@ function places(record,at,allowed){
    need(label&&record.isRemote===true&&record.workplaceType==='Remote','native typed workplace address absent and explicit remote country unavailable')
    country=foreignCountry(label[1]);workplaceFacts(place,country,at,allowed)
   }else{
-   need(address&&typeof address==='object'&&!Array.isArray(address),'native typed workplace address absent');typed(address,'PostalAddress');country=foreignCountry(address.addressCountry);workplaceFacts(place,country,at,allowed);workplaceFacts(address,country,at,allowed);if(place.address?.postalAddress){typed(place.address,'PostalAddress');workplaceFacts(place.address,country,at,allowed)}
+   need(address&&typeof address==='object'&&!Array.isArray(address),'native typed workplace address absent');typed(address,'PostalAddress');if(address.addressCountry==null||typeof address.addressCountry==='string'&&!address.addressCountry.trim())throw Object.assign(Error('native typed workplace country is unavailable; city/state text does not establish applicant country'),{nativeCountryUnavailable:true});country=foreignCountry(address.addressCountry);workplaceFacts(place,country,at,allowed);workplaceFacts(address,country,at,allowed);if(place.address?.postalAddress){typed(place.address,'PostalAddress');workplaceFacts(place.address,country,at,allowed)}
   }
   const parts=place.location.split(/\s+-\s+/)[0].split(/\s*(?:\/|\bor\b)\s*/i),alternatives=parts.length>1?parts.map(nativeCountryName):[]
   if(parts.length>1)need(parts.length<=16&&alternatives.every(value=>value&&value!=='India')&&alternatives.includes(country),'native explicit workplace alternatives are unresolved or conflict with typed primary country')
@@ -90,10 +90,10 @@ function criteria(record,at,workplaces,allowed){
 export function currentFeed(text,authority,at){
  need(authority?.publisher===COMPANY&&authority.home===HOME&&authority.board===BOARD&&authority.feed===FEED&&authority.consumerProof?.connected===true,'original own connected feed authority absent');
  const model=readLiteralModel(text).value;need(model&&typeof model==='object'&&!Array.isArray(model)&&same(Object.keys(model).sort(),['apiVersion','jobs'])&&model.apiVersion==='1'&&Array.isArray(model.jobs)&&model.jobs.length>0&&model.jobs.length<=2000,'native documented unfiltered public feed shape differs')
- const seen=new Set(),rows=[]
+ const seen=new Set(),rows=[],unresolvedRows=[]
  for(const record of model.jobs){need(record&&typeof record==='object'&&!Array.isArray(record)&&UUID.test(record.id)&&!seen.has(record.id)&&typeof record.title==='string'&&norm(record.title)&&typeof record.isListed==='boolean','native identity/title/listed scope malformed');seen.add(record.id);if(!record.isListed)continue
-  const url=BOARD+'/'+record.id,apply=url+'/application';need(record.jobUrl===url&&record.applyUrl===apply,'native account/publicID/application differs');const allowed=[url,apply],workplaces=places(record,at,allowed);extraFacts(record,at,workplaces,allowed);const originalCriteria=criteria(record,at,workplaces,allowed)
+  const url=BOARD+'/'+record.id,apply=url+'/application';need(record.jobUrl===url&&record.applyUrl===apply,'native account/publicID/application differs');const allowed=[url,apply];let workplaces;try{workplaces=places(record,at,allowed)}catch(error){if(!error?.nativeCountryUnavailable)throw error;unresolvedRows.push({id:record.id,title:norm(record.title),url,application:apply,country:null,originalRecord:structuredClone(record),reason:error.message,failureKind:'coverage_gap',sourceScopeComplete:false,lifecycleCleanupAllowed:false});continue}extraFacts(record,at,workplaces,allowed);const originalCriteria=criteria(record,at,workplaces,allowed)
   rows.push({id:record.id,title:norm(record.title),url,application:apply,countries:[...new Set(workplaces.flatMap(p=>p.countries))],workplaces,originalRecord:structuredClone(record),originalCriteria})
  }
- return{model,rows}
+ return{model,rows,...(unresolvedRows.length?{unresolvedRows}:{})}
 }

@@ -73,6 +73,25 @@ test('admin broadcast queues are independent, durable, filtered and paced', { ti
     assert.equal(messages.length, 0, 'No broadcast should be sent.');
   };
 
+  await t.test('a queued channel post pauses during an application outage and resumes after recovery', async () => {
+    await reset();
+    const listing = await job();
+    await stageTelegramChannelDeliveries([listing]);
+    await Job.updateOne({ _id: listing._id }, { $set: { applicationAvailability: {
+      url: listing.sourceUrl, status: 'temporarily_unavailable', checkedAt: new Date(),
+      nextCheckAt: new Date(Date.now() + 900000) } } });
+    await due(); await assertNoSend();
+    assert.equal((await TelegramChannelDelivery.findOne().lean()).status, 'queued');
+    await Job.updateOne({ _id: listing._id }, { $set: {
+      'applicationAvailability.status': 'available', 'applicationAvailability.checkedAt': new Date(),
+      'applicationAvailability.nextCheckAt': new Date(Date.now() + 86400000) } });
+    await TelegramChannelDelivery.updateMany({}, { $set: { retryAt: new Date(0) } });
+    await due();
+    const sent = [];
+    await recoverTelegramChannelAlerts({ provider: { sendTextMessage: async payload => { sent.push(payload); return send(payload); } } });
+    assert.equal(sent.length, 1);
+  });
+
   for (const id of ['channel', 'group']) {
     await t.test(`${id} dynamic slots persist, pace queued jobs, hold gaps and resume after deleting all slots`, async st => {
       st.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-04T03:30:00Z') });

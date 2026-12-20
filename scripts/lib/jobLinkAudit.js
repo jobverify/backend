@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
+import { adrenalinPortal, getApplicationAvailability } from "../../src/utils/applicationAvailability.js";
 
 import { hasWorkdayOutageSignal } from "../../scraper-support/myworkday/engine.js";
 import { applyPublicJobLocationScope } from "../../src/utils/publicJobLocationScope.js";
@@ -307,6 +308,12 @@ export const classifyJobLinkProbe = ({
     };
   }
 
+  if (/Internal System Error Contact Your Administrator/i.test(responseText)
+    || /"IsValid"\s*:\s*false[\s\S]{0,100}"ErrorMessage"\s*:\s*"[^"]+/i.test(responseText)) {
+    return { classification: "temporary_issue", reasonCode: "portal_api_error",
+      reason: "The employer portal returned an application error.", auditedUrl, finalUrl, statusCode, snippet };
+  }
+
   const genericDeadPattern = GENERIC_DEAD_TEXT_PATTERNS.find((pattern) => pattern.test(responseText));
   if (genericDeadPattern) {
     return {
@@ -318,6 +325,14 @@ export const classifyJobLinkProbe = ({
       statusCode,
       snippet,
     };
+  }
+
+  const availability = getApplicationAvailability(job, auditedUrl);
+  if (availability && availability.status !== "available" || adrenalinPortal(auditedUrl)) {
+    return { classification: availability?.status === "temporarily_unavailable" ? "temporary_issue" : "ambiguous",
+      reasonCode: availability?.reasonCode || "application_unverified",
+      reason: availability?.reason || "A reachable portal does not confirm this vacancy's application route.",
+      auditedUrl, finalUrl, statusCode, snippet };
   }
 
   return {

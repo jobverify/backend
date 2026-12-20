@@ -2,6 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { AKBAR_TRAVELS_CATALOG } from './catalog.js'
+import {createConfiguredPublicRead} from './currentPublicRead20261220.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -26,9 +29,6 @@ export const LOCALIZED_MISSING_JOB_ROUTE_URLS = [
   'https://www.akbartravels.com/in/join-us',
   'https://www.akbartravels.com/in/openings',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -64,22 +64,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 const getFinalUrl = (page, fallbackUrl) => page?.url || page?.finalUrl || fallbackUrl
 
 export const hasOfficialHomepageSignal = (html) => {
@@ -107,9 +91,6 @@ export const hasResumeOnlyCareersSignal = (html) => {
 export const hasPublicJobListingSignal = (html) =>
   PUBLIC_JOB_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
 
-const getExpectedMissingRootFinalUrl = (requestedUrl) =>
-  `https://www.akbartravels.com/Error/PageNotFound?aspxerrorpath=${new URL(requestedUrl).pathname}`
-
 export const isKnownMissingJobRoute = (page = {}, requestedUrl) => {
   const finalUrl = getFinalUrl(page, requestedUrl)
 
@@ -125,24 +106,22 @@ export const isKnownMissingJobRoute = (page = {}, requestedUrl) => {
       && [...ROOT_MISSING_JOB_ROUTE_URLS, ...LOCALIZED_MISSING_JOB_ROUTE_URLS].includes(requestedUrl)
   }
 
-  if (Number(page.status) !== 403) return false
-
-  if (ROOT_MISSING_JOB_ROUTE_URLS.includes(requestedUrl)) {
-    return finalUrl === getExpectedMissingRootFinalUrl(requestedUrl)
-  }
-
-  if (LOCALIZED_MISSING_JOB_ROUTE_URLS.includes(requestedUrl)) {
-    return finalUrl === requestedUrl
-      || (finalUrl === requestedUrl.replace('/in/', '/in/wordpress/')
-        && /<title>\s*Error - Akbar Travels\s*<\/title>/i.test(String(page.html ?? '')))
-  }
-
   return false
 }
 
 export const createAkbarTravelsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const signal=options.signal;signal?.throwIfAborted()
+    let reader
+    try{
+    const injected=options.fetchPage;signal?.throwIfAborted()
+    const fetchImpl=options.fetchImpl;signal?.throwIfAborted()
+    const requestIntervalMs=options.requestIntervalMs;signal?.throwIfAborted()
+    if(injected!==undefined&&typeof injected!=='function'||injected&&fetchImpl)throw Error('Akbar Travels mixed or invalid public transport hooks')
+    reader=injected?null:createConfiguredPublicRead({signal,fetchImpl,requestIntervalMs})
+    const fetchPage=injected??reader.readPage
     const homepage = await fetchPage(ROOT_URL)
+    signal?.throwIfAborted()
     if (getFinalUrl(homepage, ROOT_URL) !== HOME_URL) {
       throw new Error('Akbar Travels verified homepage redirect no longer matches the known public surface')
     }
@@ -152,6 +131,7 @@ export const createAkbarTravelsScraper = () => ({
     }
 
     const careersPage = await fetchPage(CAREERS_ROUTE_URL)
+    signal?.throwIfAborted()
     if (getFinalUrl(careersPage, CAREERS_ROUTE_URL) !== LOCALIZED_CAREERS_URL) {
       throw new Error('Akbar Travels verified careers route no longer matches the known public surface')
     }
@@ -164,15 +144,21 @@ export const createAkbarTravelsScraper = () => ({
       throw new Error('Akbar Travels verified careers page no longer matches the known public surface')
     }
 
-    for (const routeUrl of [...ROOT_MISSING_JOB_ROUTE_URLS, ...LOCALIZED_MISSING_JOB_ROUTE_URLS]) {
-      const routePage = await fetchPage(routeUrl)
-
-      if (!isKnownMissingJobRoute(routePage, routeUrl)) {
-        throw new Error(`Akbar Travels verified no-public-job route changed: ${getFinalUrl(routePage, routeUrl)}`)
-      }
-    }
-
-    return []
+    signal?.throwIfAborted()
+    const clock=options.now,verifiedAt=typeof clock==='function'?clock():new Date().toISOString()
+    signal?.throwIfAborted()
+    const jobs=[],audit={source:SOURCE,recordKind:'hiring-signals',observedRecordCount:1,observedVacancyCount:0,
+      sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,
+      sourceBrowserPublicationComplete:false,complete:false,transportQualified:!injected,
+      rawPages:reader?.packets??[],logicalPages:[homepage,careersPage],
+      observations:[{kind:'unqualified-resume-intake-copy',surface:LOCALIZED_CAREERS_URL,country:null,qualified:false,originalHTML:careersPage.html}]}
+    attachSourceObservationEvidence(jobs,audit)
+    Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
+    attachInventoryEvidence(jobs,{status:'discovery-only',surface:LOCALIZED_CAREERS_URL,firstParty:true,listingComplete:false,
+      lifecycleCleanupAllowed:false,pagesFetched:reader?.packets.length??2,reportedTotal:null,indiaFacetCount:null,verifiedAt,
+      reason:'Resume-intake copy is not vacancy inventory; full programme/browser/company scope remains unqualified. Historical denied neighboring routes are not probed.'})
+    signal?.throwIfAborted();return jobs
+    }catch(error){signal?.throwIfAborted();if(reader&&error instanceof Error&&Object.isExtensible(error))error.nativeCollectionEvidence={source:SOURCE,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,complete:false,rawPages:[...reader.packets,...(error.nativeResponseReceipt?[error.nativeResponseReceipt]:[])]};throw error}
   },
 })
 

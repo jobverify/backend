@@ -1,4 +1,5 @@
 import {beginCurrentDeadline,checkCurrentEntry,createCurrentReader,need} from './currentRead20261219.js'
+import {waitCurrentValue} from './currentAwait20261220.js'
 const HOME='https://www.koinx.com/careers',LEGACY='https://wellfound.com/company/koinx/jobs'
 export const runCurrentKoinx=options=>dispatchCurrentKoinx(options??{},()=>{throw TypeError('Native entry requires original HTTP Response transport')})
 export async function dispatchCurrentKoinx(options,legacy){
@@ -21,7 +22,7 @@ export async function dispatchCurrentKoinx(options,legacy){
   io=createCurrentReader({...snapshot,sourceTimeoutMs:sourceMs,fetchPage:undefined,fetchBrowserPage:undefined},[[HOME,'html']],{entry,maxReads:1})
   if(snapshot.fetchPage){
    audit.explicitHistoricalCallbackContract=true
-   const value=await bounded(()=>legacy({...snapshot,fetchBrowserPage:snapshot.fetchBrowserPage??(()=>{throw Error('Implicit publisher browser fallback disabled')})}),io);io.check();ready=true;return value
+   const {value}=await bounded(()=>legacy({...snapshot,fetchBrowserPage:snapshot.fetchBrowserPage??(()=>{throw Error('Implicit publisher browser fallback disabled')})}),io);io.check();ready=true;return value
   }
   let original;try{original=await io.read(HOME)}catch(error){if(io.isObservedHTTPError(error))physicalFailure=error;throw error}
   audit.originals.push({requestedURL:HOME,kind:'html',...original});io.check()
@@ -40,7 +41,5 @@ function closeOwned(io,checkCompletion,caller,decorate){
  finally{caller?.throwIfAborted()}
 }
 async function bounded(fn,io){
- io.check();let abort
- try{const result=await Promise.race([Promise.resolve().then(()=>{io.check();return fn()}),new Promise((_,reject)=>{abort=()=>reject(io.signal.reason);io.signal.addEventListener('abort',abort,{once:true});if(io.signal.aborted)abort()})]);io.check();return result}
- finally{if(abort)io.signal.removeEventListener('abort',abort)}
+ const result=await waitCurrentValue(fn,{check:io.check,signal:io.signal});io.check();return result
 }

@@ -491,3 +491,18 @@ test("waitForStableDataset throws after exhausting attempts without a stable exp
     /stable dataset/i,
   );
 });
+
+test('HTTP 200 internal portal errors are retryable rather than alive', () => {
+  const result = classifyJobLinkProbe({ resolvedUrl: 'https://hrmax.myadrenalin.com/CandidateMAX/#/?CompanyID=ECON',
+    response: { status: 200 }, responseText: JSON.stringify({
+      IsValid: false, ErrorMessage: 'Internal System Error Contact Your Administrator', Data: [],
+    }) });
+  assert.equal(result.classification, 'temporary_issue');
+  assert.equal(result.reasonCode, 'portal_api_error');
+});
+
+test('a reachable CandidateMAX JavaScript shell cannot verify an advertised vacancy', () => {
+  const result = classifyJobLinkProbe({ resolvedUrl: 'https://hrmax.myadrenalin.com/CandidateMAX/#/?CompanyID=ECON',
+    response: { status: 200 }, responseText: '<html><title>Candidate Portal</title><app-root></app-root></html>' });
+  assert.equal(result.classification, 'ambiguous');
+});

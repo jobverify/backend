@@ -11,8 +11,8 @@ import { readSourceObservationEvidence } from '../../scraper-support/utils/sourc
 import { analyzePublishableJobs } from '../../scraper-support/utils/publishableJobMetrics.js'
 import { resolveZeroJobOutcome, buildCoverageGapResult } from '../../scraper-support/runner.js'
 import { replay } from './test-data/fixture.mjs'
-const override = JSON.parse(fs.readFileSync(new URL('../../scraper-support/providers/providerExtensions/zz-128-abacusai-observations.json', import.meta.url)))
-const overrideName = 'zz-128-abacusai-observations.json'
+const override = JSON.parse(fs.readFileSync(new URL('../../scraper-support/providers/providerExtensions/zz-128-abacusai.json', import.meta.url)))
+const overrideName = 'zz-128-abacusai.json'
 // Match the production loader's filename ordering, including files after this one.
 // The baseline omits this new file so the same test remains useful after installation.
 const extensionScenario = (includeOverride, extraFiles = new Map()) => {

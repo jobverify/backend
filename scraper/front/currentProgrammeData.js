@@ -147,7 +147,7 @@ function authored(html,plainProjection=false,channel='primary'){
     const seen=new Set()
     for(const [name]of readNativeAttributeTokens(match[2])){need(!seen.has(name),'authored','Duplicate authored attribute');seen.add(name)}
   }
-  const doc=readNativeDocument(html),blocks=new Set(['p','ul','li']),tags=new Set(['root','p','ul','li','strong','em','a','br',...(channel==='philosophy'?['u']:[])])
+  const doc=readNativeDocument(html),blocks=new Set(['p','ul','li']),tags=new Set(['root','p','ul','li','strong','em','a','br',...(['philosophy','current'].includes(channel)?['u']:[])])
   const walk=node=>{
     need(!node.inert&&!node.nativeTagUnqualified&&tags.has(node.tag),'authored','Unreviewed authored criteria carrier')
     for(const [name,value]of Object.entries(node.attrs)){
@@ -343,3 +343,7 @@ export function reconcileFrontServerProgramme(input={}){
     fullRenderedCriteriaQualified:false,legalEmployerQualified:false,sourceScopeComplete:false,companyGlobalScopeQualified:false,
     companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,cleanupAfterSerialization:{replaceExisting:false}}}
 }
+
+// Reuse the original full native HTML/plain projection without coupling the
+// current publication to the historical renderer/organization certificate.
+export const projectFrontPublishedCriteria=(html,plainProjection=true,channel='primary')=>authored(html,plainProjection,channel==='primary'?'current':channel)

@@ -1,5 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
+
+import { fetchBrainstormPage } from './currentRead20261220.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -23,9 +28,6 @@ const REQUIRED_SURFACE_PATTERNS = [
   /\bWork Remotely From Anywhere\b/i,
   /\bApply Now\b/i,
 ]
-
-const CAREERS_CARD_PATTERN =
-  /<p[^>]*color:#000f32[^>]*>\s*([\s\S]*?)\s*<\/p>\s*<p[^>]*>([\s\S]*?)<\/p>[\s\S]*?title="Join">\s*([\s\S]*?)\s*<\/p>[\s\S]*?title="Join">\s*([\s\S]*?)\s*<\/p>[\s\S]*?<a[^>]+href="(https:\/\/brainstormforce\.com\/join\/[^"#?]+\/)"[^>]*aria-label="Apply Now"/gi
 
 const APPLY_URL_PATTERN =
   /<a[^>]+href="(https:\/\/forms\.brainstormforce\.com\/[^"#\s<>]+)"[^>]*aria-label="Apply Now"/i
@@ -99,6 +101,8 @@ const isBrainstormForceJobPage = (url) => {
     return parsed.origin === 'https://brainstormforce.com'
       && parsed.pathname.startsWith('/join/')
       && parsed.pathname !== '/join/'
+      && !parsed.username && !parsed.password && !parsed.search && !parsed.hash
+      && !String(url).includes('#') && !String(url).includes('?')
   } catch {
     return false
   }
@@ -117,15 +121,80 @@ export const hasOfficialCareersPageSignal = (html = '') =>
   REQUIRED_SURFACE_PATTERNS.every((pattern) => pattern.test(String(html ?? '')))
 
 export const extractCareersListings = (html = '') => {
+  const source = String(html ?? '')
+  if (Buffer.byteLength(source) > 4000000) throw new Error('Brainstorm Force careers page exceeds the parsing bound')
+  const document = readVisibleNativeDocument(source, { strict: true })
+  const root = document.nodes(node => node.tag === 'root')[0]
+  const parents = new WeakMap(), summaries = new WeakMap(), active = new WeakSet(), ordered = []
+  const pending = [{ node: root, depth: 0, hidden: false }]
+  // Index each bounded subtree once. A missing field cannot scan into a later
+  // card, and current nested Spectra blocks need no obsolete image attributes.
+  while (pending.length) {
+    const { node, depth, hidden } = pending.pop()
+    if (depth > 128 || ordered.length >= 50000) throw new Error('Brainstorm Force careers tree exceeds the parsing bound')
+    const classes = new Set((node.attrs.class || '').split(/\s+/))
+    const excluded = hidden || node.inert || ['desktop', 'tablet', 'mobile'].every(size => classes.has('spectra-hide-' + size))
+    ordered.push(node)
+    if (!excluded) active.add(node)
+    for (const child of node.children) {
+      if (typeof child === 'string') continue
+      parents.set(child, node)
+      pending.push({ node: child, depth: depth + 1, hidden: excluded })
+    }
+  }
+  const isTitle = node => node.tag === 'p' && /(?:^|;)\s*color\s*:\s*#000f32\s*(?:;|$)/i.test(node.attrs.style || '')
+  const isApply = node => node.tag === 'a' && node.attrs['aria-label'] === 'Apply Now' && typeof node.attrs.href === 'string' && node.attrs.href.trim() !== ''
+  for (const node of ordered.toReversed()) {
+    const value = { paragraphs: [], anchors: [], titles: 0 }
+    if (active.has(node)) {
+      if (node.tag === 'p') value.paragraphs.push(node)
+      if (isApply(node)) value.anchors.push(node)
+      if (isTitle(node)) value.titles++
+      for (const child of node.children) {
+        if (typeof child === 'string') continue
+        const nested = summaries.get(child)
+        value.paragraphs = value.paragraphs.concat(nested.paragraphs).slice(0, 5)
+        value.anchors = value.anchors.concat(nested.anchors).slice(0, 2)
+        value.titles = Math.min(2, value.titles + nested.titles)
+      }
+    }
+    summaries.set(node, value)
+  }
   const listings = []
-  const seen = new Set()
-
-  for (const match of String(html ?? '').matchAll(CAREERS_CARD_PATTERN)) {
-    const title = stripTags(match[1])
-    const description = stripTags(match[2])
-    const location = normalizeWhitespace(match[3])
-    const employmentType = normalizeEmploymentType(match[4])
-    const sourceUrl = normalizeWhitespace(match[5])
+  const seen = new Map()
+  const titles = ordered.filter(node => active.has(node) && isTitle(node)).reverse()
+  if (titles.length > 200) throw new Error('Brainstorm Force role count exceeds the parsing bound')
+  for (const titleNode of titles) {
+    const parent = parents.get(titleNode)
+    const siblings = parent.children.filter(child => typeof child !== 'string')
+    const sequence = siblings.slice(siblings.indexOf(titleNode), siblings.indexOf(titleNode) + 5)
+    let fields, anchor
+    // The older public layout also allowed four consecutive paragraphs and a
+    // link without a wrapper. Keep that finite, same-parent sequence intact.
+    if (sequence.length === 5 && sequence.every(node => active.has(node))
+      && sequence.slice(0, 4).every(node => node.tag === 'p') && isApply(sequence[4])
+      && sequence.slice(1, 4).every(node => !isTitle(node))) {
+      fields = sequence.slice(0, 4)
+      anchor = sequence[4]
+    } else {
+      for (let node = parent; node; node = parents.get(node)) {
+        const value = summaries.get(node)
+        if (value.anchors.length === 0) continue
+        const classes = (node.attrs.class || '').split(/\s+/)
+        if ((classes.includes('role-card') || classes.includes('wp-block-spectra-container'))
+          && value.paragraphs.length === 4 && value.paragraphs[0] === titleNode
+          && value.titles === 1 && value.anchors.length === 1) {
+          fields = value.paragraphs
+          anchor = value.anchors[0]
+        }
+        break
+      }
+    }
+    if (!fields || !anchor) continue
+    const [title, description, location] = fields.slice(0, 3).map(node => normalizeWhitespace(document.text(node)))
+    const employmentType = normalizeEmploymentType(document.text(fields[3]))
+    let sourceUrl
+    try { sourceUrl = new URL(anchor.attrs.href, CAREERS_URL).href } catch { continue }
 
     if (!title || !description || !location || !employmentType || !sourceUrl) continue
     if (employmentType !== 'Full-time') continue
@@ -133,10 +202,7 @@ export const extractCareersListings = (html = '') => {
     if (/^\d+\+?$/.test(title)) continue
 
     const key = normalizeComparableUrl(sourceUrl)
-    if (seen.has(key)) continue
-    seen.add(key)
-
-    listings.push({
+    const listing = {
       title,
       description,
       location,
@@ -144,7 +210,13 @@ export const extractCareersListings = (html = '') => {
       sourceUrl,
       jobId: buildJobId(sourceUrl),
       isIndiaRole: isIndiaLocation(location),
-    })
+    }
+    if (seen.has(key)) {
+      if (JSON.stringify(seen.get(key)) !== JSON.stringify(listing)) throw new Error('Brainstorm Force conflicting public role cards')
+      continue
+    }
+    seen.set(key, listing)
+    listings.push(listing)
   }
 
   return listings
@@ -176,23 +248,26 @@ export const detailPageHasExpectedSignals = (html = '', listing = {}) => {
 }
 
 const defaultFetchPage = async (url, { signal } = {}) => {
-  const timeoutSignal = AbortSignal.timeout(15000)
-  const response = await fetch(url, {
-    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
-    headers: {
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'User-Agent': USER_AGENT,
-    },
-  })
+  return fetchBrainstormPage(url, { signal, userAgent: USER_AGENT })
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
 
-  return {
-    url: response.url,
-    html: await response.text(),
-  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 
 const toJob = (listing, { applyUrl, scrapedAt }) => ({
@@ -249,7 +324,21 @@ export const createBrainstormForceScraper = () => ({
 
     const indiaListings = listings.filter((listing) => listing.isIndiaRole)
     if (indiaListings.length === 0) {
-      throw new Error('Brainstorm Force careers page no longer exposes India-targeted public role cards')
+      const jobs = [], verifiedAt = now()
+      const evidence = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: listings.length,
+        observedVacancyCount: listings.length, sourceScopeComplete: false, companyIndiaTotal: null, companyGlobalTotal: null }
+      attachSourceObservationEvidence(jobs, evidence)
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+        ...evidence, lifecycleCleanupAllowed: false, transportQualified: fetchPage === defaultFetchPage,
+        observations: listings.map(listing => ({ ...listing, country: null, eligibilityQualified: false })),
+        originalCareersHTML: careersPage.html, originalResponse: careersPage.originalResponse ?? null,
+        reason: 'Visible public roles lack explicit India eligibility; Remote alone is not country eligibility',
+      } })
+      return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: CAREERS_URL,
+        firstParty: fetchPage === defaultFetchPage, listingComplete: false, lifecycleCleanupAllowed: false,
+        pagesFetched: 1, reportedTotal: null, indiaFacetCount: null, verifiedAt,
+        reason: 'Visible public roles lack explicit India eligibility',
+      })
     }
 
     const scrapedAt = now()

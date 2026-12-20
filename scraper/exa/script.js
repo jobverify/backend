@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { filterIndiaJobs } from '../../scraper-support/utils/indiaLocationFilter.js'
 import EXA_CATALOG from './catalog.js'
+import { beginCurrentDeadline, captureEntryOptions, checkCurrentEntry } from './currentRead20261220.js'
+import { runCurrentPublication } from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -160,7 +162,7 @@ export const extractAshbyJobs = (payload = {}) => (
     .filter(Boolean)
 )
 
-export const createExaScraper = ({
+const createHistoricalExaScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run({
@@ -196,7 +198,21 @@ export const createExaScraper = ({
   },
 })
 
-export const run = async (options = {}) => createExaScraper(options).run(options)
+export const createExaScraper = (defaults = {}) => ({
+  async run(options = {}) {
+    const entry = beginCurrentDeadline(), captured = captureEntryOptions(options, entry, { defaults })
+    if (captured.fetchText !== undefined || captured.fetchJson !== undefined) {
+      if (typeof captured.fetchText !== 'function' || typeof captured.fetchJson !== 'function' || captured.fetchImpl !== undefined || captured.fetchPage !== undefined) {
+        throw new TypeError('Exa historical diagnostics require isolated explicit paired text/JSON callbacks')
+      }
+      const jobs = await createHistoricalExaScraper(captured).run(captured)
+      checkCurrentEntry(entry, captured.sourceTimeoutMs ?? 120000, captured.signal); return jobs
+    }
+    return runCurrentPublication(captured, entry)
+  },
+})
+
+export const run = async (options = {}) => createExaScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

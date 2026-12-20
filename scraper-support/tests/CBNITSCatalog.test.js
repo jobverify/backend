@@ -18,9 +18,16 @@ test('CBNITS catalog captures the current first-party discovery-only careers con
 
   assert.equal(defaultCatalog, CBNITS_CATALOG)
   const active = getScraperCatalog().find(item => item.source === 'cbnits')
-  for (const field of ['companyCareerPage', 'atsPlatform', 'paginationStrategy', 'extractionStrategy', 'verifiedOn', 'verifiedPublicJobCount', 'verifiedIndiaJobCount', 'verificationDisposition']) {
+  // The local catalog retains its historical October contract. The reviewed
+  // December source-specific override now owns the registered current flow.
+  for (const field of ['companyCareerPage', 'atsPlatform', 'verifiedPublicJobCount', 'verifiedIndiaJobCount']) {
     assert.equal(active[field], provider[field], 'Active CBNITS metadata: ' + field)
   }
+  assert.equal(active.authoritativeCurrentPublication, true)
+  assert.equal(active.sourceScopeComplete, false)
+  assert.equal(active.lifecycleCleanupAllowed, false)
+  assert.equal(active.verifiedOn, null)
+  assert.match(active.paginationStrategy, /current-page-one.*company-scope-held/)
   assert.equal(provider.source, 'cbnits')
   assert.equal(provider.companyName, 'CBNITS')
   assert.equal(provider.officialBrandName, 'CBNITS')

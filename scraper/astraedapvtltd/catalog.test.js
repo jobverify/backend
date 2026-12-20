@@ -5,19 +5,19 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('AstraEDA Pvt Ltd is registered as a verified first-party zero-public-careers sentinel without aliases', () => {
+test('AstraEDA Pvt Ltd is registered as held first-party programme observations without aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'astraedapvtltd')
 
   assert.ok(provider, 'Expected AstraEDA Pvt Ltd provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'AstraEDA Pvt Ltd')
   assert.equal(provider.companyCareerPage, 'https://astraeda.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-company-programme-data')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-checked-first-party-route-fallbacks')
+  assert.equal(provider.paginationStrategy, 'two-cohort-literal-homepage-programme-stylesheet')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-first-party-route-shell-fallbacks+no-public-job-signals',
+    'reviewed-whole-programme+literal-role-models+held-country-rendering-company-scope',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

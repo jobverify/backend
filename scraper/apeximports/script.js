@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { APEX_IMPORTS_CATALOG } from './catalog.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
+import {runCurrentEntry} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -14,9 +16,6 @@ export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
 export const ROBOTS_TXT_URL = PROVIDER_METADATA.robotsTxtUrl
 export const SITEMAP_URL = PROVIDER_METADATA.sitemapUrl
 export const NO_PUBLIC_JOB_ROUTE_URLS = PROVIDER_METADATA.careersRouteUrls
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -52,22 +51,6 @@ const normalizeWhitespace = (value) =>
     .replace(/\u00a0/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const getFinalUrl = (page, fallbackUrl) => page?.url || page?.finalUrl || fallbackUrl
 
@@ -110,7 +93,11 @@ export const isVerifiedMissingRoute = (page = {}, requestedUrl) => {
 }
 
 export const createApexImportsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry)
+    const {fetchPage,fetchText}=captured
+    if(fetchPage===undefined&&fetchText===undefined)return runCurrentEntry(captured,entry)
+    need(typeof fetchPage==='function'&&fetchText===undefined,'legacy transport requires the explicit metadata-bearing fetchPage callback')
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (
       homepage.status !== 200

@@ -1,0 +1,12 @@
+{
+  "source": "aandbglobal",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "paginationStrategy": "single-configured-public-entry;historical-callback-route-contract-separated",
+  "extractionStrategy": "terminal-transport-receipt-only;current-inventory-unqualified;legacy-callbacks-separated",
+  "parser": "terminal-transport-hold",
+  "currentTransportScope": "Default source owns terminal DNS/HTTP/challenge failures; generic recovery cannot retry or replace them. No current publisher or company inventory has been qualified."
+}

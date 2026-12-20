@@ -77,6 +77,23 @@ test('job persistence retains the alert obligation without a running worker', { 
     chatId: id === 'channel' ? '@examplechannel' : '@examplegroup', filters: { company: ['Example'] },
     minIntervalMinutes: 2, maxIntervalMinutes: 3, template: DEFAULT_BROADCAST_TEMPLATE, revision: 1 });
 
+  await t.test('application outages defer the durable alert obligation until verification recovers', async () => {
+    await reset();
+    await subscriber('portal-outage@example.test');
+    const applicationUrl = 'https://example.com/jobs/test';
+    await publish('portal-outage', { applicationAvailability: { url: applicationUrl,
+      status: 'temporarily_unavailable', checkedAt: new Date(), nextCheckAt: new Date(Date.now() + 900000) } });
+    assert.deepEqual(await recoverJobAlertOutbox({ limit: 1 }), { completed: 0, failed: 0 });
+    assert.equal((await JobAlertOutbox.findOne().lean()).status, 'pending');
+    assert.equal(await JobAlertDelivery.countDocuments(), 0);
+    await Job.updateOne({ fingerprint: 'portal-outage' }, { $set: {
+      'applicationAvailability.status': 'available', 'applicationAvailability.checkedAt': new Date(),
+      'applicationAvailability.nextCheckAt': new Date(Date.now() + 86400000) } });
+    await JobAlertOutbox.updateMany({}, { $set: { nextAttemptAt: new Date(0) } });
+    assert.deepEqual(await recoverJobAlertOutbox({ limit: 1 }), { completed: 1, failed: 0 });
+    assert.equal(await JobAlertDelivery.countDocuments(), 1);
+  });
+
   await t.test('Telegram fanout waits for classification workflow completion, including after shard results are reported', async () => {
     await reset();
     await publish();

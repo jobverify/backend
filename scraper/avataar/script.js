@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto'
 import { document } from '../../scraper-support/shared/rmkNativePairHtml.js'
 import { normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
+import {beginCurrentDeadline,captureEntryOptions} from './currentRead20261220.js'
+import {runCurrentPublication} from './currentNative20261220.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'avataar'
@@ -23,7 +26,7 @@ const active=html=>{
 }
 const check=(ok,why)=>{if(!ok)throw Error(why)}
 
-export const createAvataarScraper = (defaults={}) => ({
+const createHistoricalAvataarScraper = (defaults={}) => ({
   async run(options={}) {
     const {fetchImpl=fetch,signal,timeoutMs=45000,now=()=>new Date().toISOString()}={...defaults,...options}
     signal?.throwIfAborted()
@@ -80,6 +83,7 @@ export const createAvataarScraper = (defaults={}) => ({
         try{const redirect=new URL(n.attrs.href),target=new URL(redirect.searchParams.get('url'));return redirect.origin==='https://www.linkedin.com'&&redirect.pathname==='/redir/redirect'&&['avataar.ai','www.avataar.ai'].includes(target.hostname)&&['http:','https:'].includes(target.protocol)&&!target.username&&!target.password}catch{return false}
       })
       check(backlinks.length===1,'Native employer website identity changed')
+      check(company.nodes(n=>n.tag==='a'&&n.attrs.href===LISTING_URL).length===1,'Native employer-filtered India search is not literally declared; organization ID alone is not current search authority')
       const listing=await read(LISTING_URL)
       check(listing.nodes(n=>n.tag==='h1'&&listing.text(n)==='We couldn\u2019t find a match for Jobs jobs in India').length===1
         &&listing.nodes(n=>n.tag==='input'&&n.attrs.name==='f_C'&&n.attrs.value==='13195422'&&Object.hasOwn(n.attrs,'checked')).length===1,'Native employer-filtered search identity changed')
@@ -93,7 +97,19 @@ export const createAvataarScraper = (defaults={}) => ({
   },
 })
 
-export const run = async (options = {}) => createAvataarScraper(options).run(options)
+// The configured public path never turns a company/profile ID into a jobs URL.
+// Explicit historical transports retain isolated diagnostics, subject to a
+// literal search declaration; they do not qualify current company inventory.
+export const createAvataarScraper=(defaults={})=>({async run(options={},entry=beginCurrentDeadline()){let caller
+ const merged=new Proxy({}, {get(_target,key){
+  if(key==='sourceTimeoutMs'){for(const[target,alias]of[[options,'sourceTimeoutMs'],[options,'timeoutMs'],[defaults,'sourceTimeoutMs'],[defaults,'timeoutMs']]){const value=target[alias];caller?.throwIfAborted();if(value!==null&&value!==undefined)return value}return undefined}
+  const value=options[key];caller?.throwIfAborted();const selected=value===undefined?defaults[key]:value;if(key==='signal')caller=selected;return selected
+ }})
+ const captured=captureEntryOptions(merged,entry)
+ if(captured.fetchImpl!==undefined)return createHistoricalAvataarScraper().run({...captured,timeoutMs:captured.sourceTimeoutMs??45000})
+ return runCurrentPublication(captured,entry)
+}})
+export const run=async(options={})=>{const entry=beginCurrentDeadline();return createAvataarScraper().run(options,entry)}
 
 const isDirectExecution = process.argv[1]
   ?.replaceAll('\\', '/')

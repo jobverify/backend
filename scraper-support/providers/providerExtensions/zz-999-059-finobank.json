@@ -1,0 +1,14 @@
+{
+  "source":"finopaymentsbank",
+  "catalogOverride":true,
+  "authoritativeCurrentPublication":true,
+  "scraperRetryAttempts":1,
+  "verifiedOn":null,
+  "verifiedPublicJobCount":null,
+  "verifiedIndiaJobCount":null,
+  "companyGlobalTotal":null,
+  "companyIndiaTotal":null,
+  "paginationStrategy":"current-configured-SSR-category-jobs-opening-and-closing",
+  "extractionStrategy":"literal-configured-careers-SSR-all-career-categories-plus-visible-zero-and-closing",
+  "verifiedSurfaceSummary":"Current configured Fino careers source reads only its literal configured careers page twice with anonymous bounded manual GETs. Complete authored CareerHub consumes all SSR career-category jobs arrays with local filters; original three arrays are empty and visible zero reconciles across closing. Native configured-listing zero is distinct from unknown company totals. Unexpected records or missing/conflicting native data remain held. Historical explicit page callbacks are isolated; no guessed alternate routes or generic recovery can replace current evidence."
+}

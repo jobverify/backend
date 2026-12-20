@@ -7,7 +7,7 @@ import { createVerifiedRecruitmentScraper, recruitmentEmployerMatches, RECRUITME
 import { readInventoryEvidence } from '../scraper-support/utils/inventoryEvidence.js'
 import { readNativeDocument } from '../scraper-support/utils/activeNativeHtml.js'
 
-const providers = JSON.parse(readFileSync(new URL('../scraper-support/providers/providerExtensions/zz-297-remaining-recruitment-1033.json', import.meta.url)))
+const providers = JSON.parse(readFileSync(new URL('../scraper-support/providers/providerExtensions/zz-297-remaining-1033.json', import.meta.url)))
 const provider = providers.find(row => row.source === 'branch')
 const fixture = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/recruitment-rippling-branch-20261111.json.gz', import.meta.url))))
 const captured = new Map(fixture.responses.map(row => {

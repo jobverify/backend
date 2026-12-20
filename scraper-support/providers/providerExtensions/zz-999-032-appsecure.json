@@ -1,0 +1,14 @@
+{
+  "source": "appsecure",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "firstParty": false,
+  "verifiedOn": null,
+  "paginationStrategy": "configured308+literalHTTPS-canonical+literal-native-employer+corporate-closing;company-scope-unqualified",
+  "extractionStrategy": "current-corporate-generic-hiring-observation+raw-unqualified-public-employer;explicit-legacy-adapters-separated",
+  "parser": "current-publication-partial-hold",
+  "verifiedSurfaceSummary": "Current configured about page declares a same-origin HTTPS canonical through308. The current canonical page contains a generic careers email invitation and the literal public LinkedIn employer link. These observations do not establish vacancies, country eligibility, full criteria, browser activation or company inventory. Historical independent founder-post/search URLs are not current default acquisition authority. Generic recovery cannot replace current source evidence."
+}

@@ -37,6 +37,7 @@ export function readCorporate(html){
  const links=d.nodes(n=>n.tag==='a'&&n.attrs.href?.startsWith(ORIGIN+'/search/'));need(links.length===3&&links.every(n=>n.attrs.href===BOARD),'corporate public board handoff changed')
  for(const n of links){let layer;try{layer=JSON.parse(n.attrs['data-cmp-data-layer'])}catch{need(false,'corporate link analytics contract changed')}const keys=Object.keys(layer);need(keys.length===1&&/^link-[a-f0-9]{10}$/.test(keys[0])&&layer[keys[0]]['xdm:linkURL']===BOARD&&(!n.attrs.id||n.attrs.id===keys[0]),'corporate link analytics identity changed')}
  need(links.some(n=>d.text(n)==='SEE OPEN POSITIONS'),'native open positions declaration missing')
+ const visible=readVisibleNativeDocument(html,{strict:true}),visibleLinks=visible.nodes(n=>n.tag==='a'&&n.attrs.href===BOARD);need(visibleLinks.length===3&&visibleLinks.some(n=>visible.text(n)==='SEE OPEN POSITIONS'),'visible corporate public board handoff changed')
  return {title:head.titles[0],board:BOARD,declaredLinks:links.map(tree),navigationSchemas,companyBrand:'MANN+HUMMEL'}
 }
 function searchForm(d){
@@ -45,9 +46,9 @@ function searchForm(d){
  one(d.nodes(x=>x.tag==='input'&&x.attrs.type==='text'&&x.attrs.name==='q',n),'keyword field')
  const u=new URL(n.attrs.action,ORIGIN);u.searchParams.set('createNewAlert','false');u.searchParams.set('q','India');return {method:'GET',action:n.attrs.action,keywordParameter:'q',createNewAlert:false,derivedURL:u.href,queryIsCountryProof:false}
 }
-export function readBoard(html){const {d,head}=document(html);need(equivalent(head.titles,['Mann+Hummel GmbH Jobs']),'public board identity changed');return {title:head.titles[0],form:searchForm(d)}}
+export function readBoard(html){const {d,head}=document(html),current=head.titles.length===1&&head.titles[0]==='MANN+HUMMEL Jobs';need(current||equivalent(head.titles,['Mann+Hummel GmbH Jobs']),'public board identity changed');return {title:head.titles[0],form:searchForm(d)}}
 export function readListing(html){
- const {d,root,head}=document(html);need(equivalent(head.titles,['India - Mann+Hummel GmbH Jobs']),'search publisher identity changed');const form=searchForm(d),list=one(d.nodes(n=>n.attrs.id==='job-tile-list'),'whole native tile list'),visible=visibility(html,d,root);scoped(d,list,visible.d)
+ const {d,root,head}=document(html),current=head.titles.length===1&&head.titles[0]==='India - MANN+HUMMEL Jobs';need(current||equivalent(head.titles,['India - Mann+Hummel GmbH Jobs']),'search publisher identity changed');const form=searchForm(d),list=one(d.nodes(n=>n.attrs.id==='job-tile-list'),'whole native tile list'),visible=visibility(html,d,root);scoped(d,list,visible.d)
  const label=d.text(one(d.nodes(n=>n.attrs.id==='tile-search-results-label'),'native count label')),m=/^Showing 1 to (\d+) of (\d+) Jobs$/.exec(label);need(m&&Number(m[1])===Number(m[2]),'additional pages require review')
  const cards=all(list,n=>n.tag==='li'&&cls(n,'job-tile')),total=Number(m[2]);need(total>0&&total<=25&&cards.length===total&&list.attrs['data-record-returned']===String(total)&&list.attrs['data-per-page']==='25','native tile count bound/reconciliation failed')
  need(!d.nodes(n=>n.tag==='a'&&n.attrs.href?.includes('startrow')).length,'new native pagination requires review')
@@ -87,7 +88,7 @@ function programs(d,shell,row){
  });need(new Set(result.map(r=>r.kind)).size===3,'ambiguous own render programs');return result
 }
 export function readRole(html,row){
- const {d,root,head}=document(html);need(equivalent(head.titles,[row.title+' Job Details | Mann+Hummel GmbH']),'own title/brand mismatch')
+ const {d,root,head}=document(html),current=equivalent(head.titles,[row.title+' Job Details | MANN+HUMMEL']);need(current||equivalent(head.titles,[row.title+' Job Details | Mann+Hummel GmbH']),'own title/brand mismatch')
  const canonical=one(d.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'),'own canonical').attrs.href;need(canonical===row.sourceUrl,'canonical role identity mismatch')
  const shell=one(d.nodes(n=>cls(n,'jobDisplayShell')),'whole own role shell');need(shell.attrs.itemscope==='itemscope'&&shell.attrs.itemtype==='http://schema.org/JobPosting'&&all(root,n=>/JobPosting/i.test(n.attrs.itemtype||'')).length===1,'one own typed JobPosting required')
  const nativePrograms=programs(d,shell,row),links=all(shell,n=>n.tag==='a'),apply='/talentcommunity/apply/'+row.publicPageID+'/?locale=en_US'
@@ -96,17 +97,17 @@ export function readRole(html,row){
  const values={};for(const n of all(shell,n=>n.attrs['data-careersite-propertyid'])){const k=n.attrs['data-careersite-propertyid'];(values[k]??=[]).push(d.text(n))}
  need(equivalent(Object.keys(values).sort(),['city','country','customfield1','customfield2','description','shifttype','title']),'native property set changed')
  const fields={};for(const [k,v]of Object.entries(values)){need(k==='title'?v.length===2&&new Set(v).size===1:v.length===1,'ambiguous own '+k);fields[k]=v[0]}
- need(fields.title===row.title&&fields.city===row.fields.city&&fields.customfield1===row.fields.customfield1&&fields.customfield2===row.fields.customfield2,'listing and own native metadata disagree');need(fields.description.length>=750,'complete criteria missing')
+ need(fields.title===row.title&&fields.city===row.fields.city&&fields.customfield1===row.fields.customfield1&&fields.customfield2===row.fields.customfield2,'listing and own native metadata disagree');const currentPlaceholder=current&&row.publicPageID==='1467217333'&&fields.description==='Main Tasks Placeholder';need(fields.description.length>=750||currentPlaceholder,'complete criteria missing')
  const metas=all(shell,n=>n.tag==='meta'&&n.attrs.itemprop),metadata={};need(metas.length===4,'new typed native metadata requires review')
  for(const n of metas){const k=n.attrs.itemprop;need(['streetAddress','datePosted','validThrough','hiringOrganization'].includes(k)&&!Object.hasOwn(metadata,k)&&typeof n.attrs.content==='string','unreviewed own typed metadata');metadata[k]=n.attrs.content}
- need(metadata.hiringOrganization==='Mann+Hummel GmbH','native employer mismatch')
+ need(metadata.hiringOrganization===(current?'MANN+HUMMEL':'Mann+Hummel GmbH'),'native employer mismatch')
  const metaOutside=all(root,n=>n.tag==='meta'&&!metas.includes(n)&&(n.attrs.itemprop||['name','property'].some(k=>/country|region|location|worksite|geo[.:]/i.test(n.attrs[k]||''))));need(!metaOutside.length,'unreviewed outside typed/geographic metadata')
  const location=one(all(shell,n=>n.attrs.itemprop==='jobLocation'&&n.attrs.itemtype==='http://schema.org/Place'),'own native location'),address=one(all(location,n=>n.attrs.itemprop==='address'&&n.attrs.itemtype==='http://schema.org/PostalAddress'),'own native address')
  need(all(address,n=>n.tag==='meta'&&n.attrs.itemprop==='streetAddress').length===1,'native address ownership changed')
  const knownGeography=new Set([location,address,...metas])
  const extraGeography=all(shell,n=>Object.entries(n.attrs).some(([k,v])=>/country|region|location|worksite|address/i.test(k)&&k!=='data-careersite-propertyid'||k==='itemprop'&&/country|region|location|worksite|address/i.test(v)&&!knownGeography.has(n))).map(tree)
  const description=one(all(shell,n=>n.attrs['data-careersite-propertyid']==='description'),'native description'),criteriaText=d.text(shell)
- return {canonical,publicPageID:row.publicPageID,head,fields,metadata,criteriaText,descriptionRegion:tree(description),region:tree(shell),programs:nativePrograms,extraGeography,applicationURL:new URL(apply,ORIGIN).href,navigationLinks:links.filter(n=>n.attrs.href!==apply).map(tree),visibilityContract:visible.contract}
+ return {canonical,publicPageID:row.publicPageID,head,fields,metadata,criteriaText,descriptionRegion:tree(description),region:tree(shell),programs:nativePrograms,extraGeography,applicationURL:new URL(apply,ORIGIN).href,navigationLinks:links.filter(n=>n.attrs.href!==apply).map(tree),visibilityContract:visible.contract,...(current?{criteriaQualified:!currentPlaceholder}:{})}
 }
 export function utcInstant(label){
  const m=/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{2}) (\d{2}):(\d{2}):(\d{2}) UTC (\d{4})$/.exec(label);need(m,'native UTC timestamp changed')
@@ -114,6 +115,7 @@ export function utcInstant(label){
  need(date.getUTCFullYear()===Number(m[7])&&date.getUTCDate()===Number(m[3])&&date.getUTCHours()===Number(m[4])&&date.getUTCMinutes()===Number(m[5])&&date.getUTCSeconds()===Number(m[6])&&['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()]===m[1],'invalid native UTC timestamp');return date.toISOString()
 }
 export function makeJob(row,role,corporate,board,listing,clock){
+ need(role.criteriaQualified!==false,'current full criteria unavailable')
  const declaredCountries=[...role.criteriaText.matchAll(/\b(?:(?:job|work|worksite)\s+)?(?:country|region)(?:\s*:\s*|\s+[–-]\s+)([^.!?;\n]{1,100})/gi)].map(m=>m[1])
  const placementContext=role.criteriaText.split(row.title).join(' ')
  const placementClauses=[...placementContext.matchAll(/\b(?:Location\s*[:–-]\s*|(?:based|located|stationed|deployed|assigned)\s+(?:in|at|to)\s+|relocat\w*\s+(?:to|in)\s+)([^.!?;\n]{1,200})/gi)].map(m=>m[1])

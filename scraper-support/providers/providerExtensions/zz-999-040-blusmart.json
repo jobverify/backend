@@ -1,0 +1,18 @@
+{
+  "source": "blusmart",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "atsPlatform": "configured-entry-employer-authority-unqualified",
+  "paginationStrategy": "single-configured-entry-no-redirect-following",
+  "extractionStrategy": "bounded-native-entry;terminal-metadata-retained;unknown-employer-inventory",
+  "parser": "current-configured-entry",
+  "backfillMode": "live-parser",
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedSurfaceSummary": "The configured https://blusmart.com/ entry currently redirects to a domain-sale destination. Exact redirect metadata is retained and the destination is not requested. Employer identity, recruitment inventory and India eligibility remain unqualified. Historical tablet-placeholder diagnostics cannot establish company zero or authorize cleanup; source-owned rejection cannot be replaced by generic recovery."
+}

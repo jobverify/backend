@@ -1,5 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentCorporatePublication } from './currentNative20261220.js'
+import {beginCurrentDeadline,captureEntryOptions} from './currentRead20261220.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -40,9 +43,6 @@ export const BASEEL_DOT_IN = {
 }
 
 export const SITE_DEFINITIONS = [BASEEL_DOT_COM, BASEEL_DOT_IN]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const BASIC_ENTITY_MAP = new Map([
   ['&amp;', '&'],
@@ -232,40 +232,6 @@ export const hasBaseelDotInHomepageSignal = (html) => {
     && links.includes(sitemapLink)
 }
 
-const defaultFetchPage = async (url, { signal } = {}) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    signal,
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const defaultFetchText = async (url, { signal } = {}) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    signal,
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/javascript,text/javascript,text/plain;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.text()
-}
-
 const verifySiteSurface = async (site, { fetchPage, fetchText }) => {
   const homepage = await fetchPage(site.homepageUrl)
   const hasVerifiedHomepageSignal = getVerifiedHomepageSignal(site)
@@ -314,18 +280,31 @@ const verifySiteSurface = async (site, { fetchPage, fetchText }) => {
 }
 
 export const createBaseelScraper = () => ({
-  async run({
-    fetchPage: providedFetchPage = defaultFetchPage,
-    fetchText: providedFetchText = defaultFetchText,
+  async run(options = {}, entry = beginCurrentDeadline()) {
+    const captured = captureEntryOptions({
+      get signal() { return options.signal },
+      get sourceTimeoutMs() { return options.timeoutMs },
+      get requestTimeoutMs() { return options.requestTimeoutMs },
+      get fetchPage() { return options.fetchPage },
+      get fetchText() { return options.fetchText },
+    }, entry, {maxSourceMs:300000})
+    const {
+    fetchPage: providedFetchPage,
+    fetchText: providedFetchText,
     signal,
-    timeoutMs = 120000,
+    sourceTimeoutMs: timeoutMs = 120000,
     requestTimeoutMs = 15000,
-  } = {}) {
+    } = captured
+    signal?.throwIfAborted()
+    if (providedFetchPage === undefined && providedFetchText === undefined) return runCurrentCorporatePublication(captured, entry)
+    if (typeof providedFetchPage !== 'function' || typeof providedFetchText !== 'function') throw new Error('Baseel historical diagnostics require both paired metadata-free callbacks')
     for (const budget of [timeoutMs, requestTimeoutMs]) {
       if (!Number.isSafeInteger(budget) || budget < 1 || budget > 300000) throw new RangeError('Baseel request and source budgets must be within five minutes')
     }
     const sourceSignal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])])
+    let legacyRequests = 0
     const read = async (fetcher, url) => {
+      legacyRequests++
       const requestSignal = AbortSignal.any([sourceSignal, AbortSignal.timeout(requestTimeoutMs)])
       requestSignal.throwIfAborted()
       let onAbort
@@ -349,11 +328,11 @@ export const createBaseelScraper = () => ({
       await verifySiteSurface(site, { fetchPage, fetchText })
     }
 
-    return []
+    return attachInventoryEvidence([], { status: 'coverage-gap', surface: BASEEL_DOT_COM.homepageUrl, firstParty: false, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: legacyRequests, reportedTotal: null, indiaFacetCount: null, verifiedAt: null, reason: 'Historical metadata-free callbacks are diagnostic observations, not proof of current vacancy inventory' })
   },
 })
 
-export const run = async (options = {}) => createBaseelScraper().run(options)
+export const run = async (options = {}) => {const entry=beginCurrentDeadline();return createBaseelScraper().run(options,entry)}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

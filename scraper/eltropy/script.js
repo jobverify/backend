@@ -5,6 +5,8 @@ import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { ELTROPY_CATALOG } from './catalog.js'
+import {beginCurrentDeadline} from './currentRead20261219.js'
+import {captureCurrentOptions,runCurrentPublication} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -320,7 +322,7 @@ const defaultFetchJson = (url, options = {}) => fetchJsonWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createEltropyScraper = ({
+const createHistoricalEltropyScraper = ({
   maxJobs = null,
 } = {}) => ({
   async run({
@@ -372,7 +374,12 @@ export const createEltropyScraper = ({
   },
 })
 
-export const run = async (options = {}) => createEltropyScraper(options).run(options)
+export const createEltropyScraper=(defaults={})=>({async run(options={},entry=beginCurrentDeadline()){
+ const captured=captureCurrentOptions(options,defaults,entry),legacy=[captured.fetchPage,captured.fetchText,captured.fetchJson].some(v=>v!==undefined)
+ if(legacy){if(captured.fetchImpl!==undefined)throw new TypeError('Mixed Eltropy legacy and original-response transports');return createHistoricalEltropyScraper({maxJobs:captured.maxJobs}).run(captured)}
+ return runCurrentPublication(captured,entry)
+}})
+export const run=async(options={})=>{const entry=beginCurrentDeadline();return createEltropyScraper().run(options,entry)}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

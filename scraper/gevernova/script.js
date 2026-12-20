@@ -165,6 +165,7 @@ export const createGeVernovaScraper = () => ({
 
 export const run = async (options = {}) => createParadoxPublicScraper('gevernova', {
   partialInventoryComparison: compareGeVernovaInventory,
+  preservePartialOnNativeRootRedirect: true,
 }).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

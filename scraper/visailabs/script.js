@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { checkApplicationAvailability } from '../../src/services/applicationAvailabilityService.js'
+import { resolveApplicationAvailabilityUrl } from '../../src/utils/applicationAvailability.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -60,14 +62,14 @@ const getFieldValue = (sectionHtml, label) => stripHtml(
 )
 
 const getApplyUrl = (sectionHtml) => {
-  const href = String(sectionHtml.match(/<a[^>]+href=["']([^"']+)["'][^>]*>\s*Apply Now\s*<\/a>/i)?.[1] ?? '')
-  if (!href) return APPLY_URL
-
-  try {
-    return new URL(href, CAREERS_URL).toString()
-  } catch {
-    return APPLY_URL
+  for (const anchor of String(sectionHtml).matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    if (!/^Apply Now$/i.test(stripHtml(anchor[2]))) continue
+    try {
+      const url = new URL(anchor[1].replace(/&amp;/gi, '&'), CAREERS_URL)
+      if (url.protocol === 'https:' && !url.username && !url.password) return url.href
+    } catch { /* Retain the advertised role without inventing an application URL. */ }
   }
+  return null
 }
 
 const getSkills = (sectionHtml) => [...String(sectionHtml ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
@@ -118,7 +120,7 @@ export const extractOpenings = (html) => extractSections(html)
     const requiredSkills = getSkills(sectionHtml)
     const applyUrl = getApplyUrl(sectionHtml)
 
-    if (!jobId || !title || !rawLocation || !city || !applyUrl) {
+    if (!jobId || !title || !rawLocation || !city) {
       return null
     }
 
@@ -165,6 +167,7 @@ export const createVisAiLabsScraper = ({
   async run({
     fetchText = defaultFetchText,
     now = () => new Date().toISOString(),
+    checkApplications = checkApplicationAvailability,
   } = {}) {
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
@@ -184,11 +187,14 @@ export const createVisAiLabsScraper = ({
     const jobs = extractOpenings(careersHtml)
     const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
 
-    return selectedJobs.map((job) => ({
-      ...job,
-      source: SOURCE,
-      link: job.applyUrl || job.sourceUrl,
-      scrapedAt: now(),
+    return Promise.all(selectedJobs.map(async (job) => {
+      const record = { ...job, source: SOURCE, companyCareerPage: CAREERS_URL,
+        applicationUrlIsGeneric: true, scrapedAt: now() }
+      record.applyUrl = resolveApplicationAvailabilityUrl(record, job.applyUrl)
+      record.link = record.applyUrl || record.sourceUrl
+      const observation = await checkApplications(record)
+      if (observation) record.applicationAvailability = observation
+      return record
     }))
   },
 })

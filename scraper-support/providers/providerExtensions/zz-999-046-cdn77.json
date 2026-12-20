@@ -1,0 +1,18 @@
+{
+  "source": "cdn77",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "atsPlatform": "first-party-current-listing-observations",
+  "paginationStrategy": "literal-homepage-listing-handoff-and-closing-snapshot",
+  "extractionStrategy": "bounded-native-card-subtrees;full-original-documents;explicit-card-country;coverage-held",
+  "parser": "current-native-listing-observations",
+  "backfillMode": "live-parser",
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "currentTransportScope": "Configured homepage and its literal recruitment listing only. Current listing observations and complete raw HTML are preserved, without a browser, full-criteria or company-wide completeness claim. Generic recovery cannot replace this source-owned hold or rejection."
+}

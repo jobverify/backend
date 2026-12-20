@@ -33,7 +33,7 @@ const discover=(html,{hasHistoricalProfile,hasPublicListings})=>{
 }
 
 const defaultReader=({signal})=>async(url)=>{
- let observed=null,responseForCleanup=null
+ let observed=null
  try{
   const value=await fetchTextWithRetry(url,{
    headers:HEADERS,label:'bighaat',timeoutMs:15000,signal,includeResponseMetadata:true,
@@ -41,10 +41,10 @@ const defaultReader=({signal})=>async(url)=>{
    fetchImpl:async(...args)=>{
     // Metadata belongs to this attempt only; an earlier5xx must not label a
     // later transport/caller/harness error as an observed HTTP response.
-    observed=null;responseForCleanup=null;check(signal)
+    observed=null;check(signal)
     const response=await fetch(...args);check(signal)
     if(response.url!==url){cancel(response.body);throw Object.assign(refusal('BigHaat response authority changed'),{failureKind:'parser_or_contract_error'})}
-    observed={status:response.status,requestURL:url,finalURL:response.url,contentType:response.headers.get('content-type')};responseForCleanup=response
+    observed={status:response.status,requestURL:url,finalURL:response.url,contentType:response.headers.get('content-type')}
     return response
    },
   })
@@ -52,7 +52,7 @@ const defaultReader=({signal})=>async(url)=>{
  }catch(error){
   check(signal)
   if(observed&&Number.isInteger(observed.status)&&(observed.status<200||observed.status>=300)){
-   cancel(responseForCleanup?.body)
+   // The shared transport already owns disposal for this observed HTTP error.
    const failure=Object.assign(new Error(`HTTP ${observed.status} for ${url}`,{cause:error}),observed,{statusCode:observed.status,abortRetries:true,sourceScopeComplete:false,inventoryCleanupAllowed:false})
    Object.assign(failure,classifyScraperError(failure));throw failure
   }
@@ -70,6 +70,6 @@ export const runHiringChannel=async({fetchText,signal,hasHistoricalProfile,hasPu
   throw refusal('BigHaat declared recruitment channel needs a structured scraper; no native role contract reviewed')
  }
  const jobs=attachInventoryEvidence([],{status:'discovery-only',surface:CAREERS,firstParty:true,listingComplete:false,pagesFetched:1,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:'legacy-corporate-discovery-only-no-enumerated-vacancy-inventory'})
- Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{source:'bighaat',sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,inventoryCleanupAllowed:false,cleanupAllowed:false,vacancyInventoryObserved:false,profile:'legacy-corporate-discovery-only'}})
+ Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{source:'bighaat',sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,inventoryCleanupAllowed:false,cleanupAllowed:false,vacancyInventoryObserved:false,profile:'legacy-corporate-discovery-only',originalDocuments:[{url:CAREERS,originalHTML:html,legacyCallbackDiagnostic:true}]}})
  check(signal);return jobs
 }

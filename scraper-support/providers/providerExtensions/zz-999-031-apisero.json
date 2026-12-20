@@ -1,0 +1,19 @@
+{
+  "source": "apisero",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "atsPlatform": "declared-parent-recruitment-publication",
+  "paginationStrategy": "two-literal-redirects-parent-about-and-declared-careers",
+  "extractionStrategy": "bounded-native-parent-handoff;original-publications;exact-source-inventory-unqualified",
+  "parser": "current-declared-parent-publication",
+  "backfillMode": "live-parser",
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedSurfaceSummary": "The configured https://apisero.com/ entry currently declares two HTTPS redirects to the NTT DATA About us page and a literal parent careers link. Original parent publications and recruiting handoffs are retained. Exact APISero inventory, India eligibility, browser activation and company totals are unqualified; an empty job array is not a verified zero and cannot authorize cleanup.",
+  "currentTransportScope": "Configured APISero entry declares two HTTPS redirects to NTT DATA and a literal parent careers link. Parent recruiting handoffs do not establish exact APISero inventory or India eligibility. Source-owned holds and rejections cannot be replaced by generic recovery."
+}

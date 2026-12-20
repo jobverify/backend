@@ -213,9 +213,10 @@ test('buildPublicJobLocationScope excludes jobs older than three months, future 
   )
 })
 
-test('job list projection includes fields required to compute application availability', () => {
+test('job list projection includes company branding and application availability fields', () => {
   const projectedFields = new Set(JOB_LIST_CARD_PROJECTION.split(/\s+/))
 
+  assert.equal(projectedFields.has('companyDomain'), true)
   assert.equal(projectedFields.has('applyUrl'), true)
   assert.equal(projectedFields.has('sourceUrl'), true)
   assert.equal(projectedFields.has('workdayApplicationStatus'), true)

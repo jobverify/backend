@@ -198,6 +198,7 @@ test('VisAI Labs run validates the official first-party surfaces before returnin
       throw new Error(`Unexpected URL: ${url}`)
     },
     now: () => '2026-07-12T10:00:00.000Z',
+    checkApplications: async () => null,
   })
 
   assert.deepEqual(requestedUrls, [
@@ -207,7 +208,7 @@ test('VisAI Labs run validates the official first-party surfaces before returnin
   ])
   assert.equal(jobs.length, 2)
   assert.equal(jobs[0].source, 'visailabs')
-  assert.equal(jobs[0].link, 'https://hrmax.myadrenalin.com/CandidateMAX/')
+  assert.equal(jobs[0].link, 'https://hrmax.myadrenalin.com/CandidateMAX/#/?CompanyID=ECON')
   assert.equal(jobs[0].scrapedAt, '2026-07-12T10:00:00.000Z')
 })
 
@@ -250,4 +251,29 @@ test('VisAI Labs fails closed when the homepage, careers page, or contact page c
     }),
     /contact page/i,
   )
+})
+
+test('nested Apply Now markup retains the complete employer company fragment', async () => {
+  const visai = await loadModule()
+  const liveMarkup = careersHtml.replaceAll(
+    '<a href="https://hrmax.myadrenalin.com/CandidateMAX/">Apply Now</a>',
+    '<a href="https://hrmax.myadrenalin.com/CandidateMAX/#/?CompanyID=ECON"><span>Apply Now</span></a>',
+  )
+  const jobs = visai.extractOpenings(liveMarkup)
+  assert.equal(jobs[0].applyUrl, 'https://hrmax.myadrenalin.com/CandidateMAX/#/?CompanyID=ECON')
+})
+
+test('VisAI keeps advertised roles with the portal observation when applications are unavailable', async () => {
+  const visai = await loadModule()
+  const jobs = await visai.createVisAiLabsScraper().run({
+    fetchText: async url => url === visai.HOMEPAGE_URL ? homepageHtml
+      : url === visai.CAREERS_URL ? careersHtml : contactHtml,
+    checkApplications: async job => ({ url: job.applyUrl, status: 'temporarily_unavailable',
+      reasonCode: 'portal_api_error', checkedAt: new Date('2026-12-20T08:00:00Z'),
+      nextCheckAt: new Date('2026-12-20T08:15:00Z'), failureCount: 1 }),
+  })
+  assert.equal(jobs.length, 2)
+  assert.equal(jobs[0].applicationAvailability.status, 'temporarily_unavailable')
+  assert.equal(jobs[0].applyUrl, 'https://hrmax.myadrenalin.com/CandidateMAX/#/?CompanyID=ECON')
+  assert.equal(jobs[0].applicationUrlIsGeneric, true)
 })

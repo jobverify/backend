@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import FINO_PAYMENTS_BANK_CATALOG from './catalog.js'
+import {beginCurrentDeadline,captureEntryOptions} from './currentRead20261220.js'
+import {runCurrentConfiguredListing} from './currentListing20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -200,7 +202,7 @@ const fetchVerifiedPage = async (url, fetchPage) => {
   }
 }
 
-export const createFinoPaymentsBankScraper = () => ({
+const createHistoricalFinoPaymentsBankScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const legacyHomepage = await fetchVerifiedPage(LEGACY_HOMEPAGE_URL, fetchPage)
     const homepage = await fetchVerifiedPage(HOMEPAGE_URL, fetchPage)
@@ -272,6 +274,20 @@ export const createFinoPaymentsBankScraper = () => ({
     }
 
     return []
+  },
+})
+
+export const createFinoPaymentsBankScraper = () => ({
+  async run(options = {}) {
+    const entry = beginCurrentDeadline(), captured = captureEntryOptions(options, entry)
+    if (captured.fetchPage !== undefined) {
+      if (typeof captured.fetchPage !== 'function' || captured.fetchImpl !== undefined || captured.fetchText !== undefined) {
+        throw new TypeError('Fino historical diagnostics require an isolated explicit page callback')
+      }
+      const jobs = await createHistoricalFinoPaymentsBankScraper().run(captured)
+      captured.signal?.throwIfAborted(); return jobs
+    }
+    return runCurrentConfiguredListing(captured, entry)
   },
 })
 

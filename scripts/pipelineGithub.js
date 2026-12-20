@@ -13,7 +13,7 @@ import { validateRewriteShard } from '../rewriting/partitioning.js';
 import { scraperRunEnvironment } from '../src/pipeline/scraperConcurrency.js';
 import { savedPipelineConfiguration } from '../src/pipeline/configuration.js';
 import { pipelineJobFilter } from '../src/pipeline/jobScope.js';
-import { finalizeClassificationExperience } from '../src/services/classifiedJobExperienceCleanup.js';
+import { finalizeClassificationRun } from '../src/services/classificationRunCompletion.js';
 
 const command=process.argv[2],key=process.env.PIPELINE_STAGE;
 const token=process.env.GH_TOKEN;
@@ -88,7 +88,13 @@ try {
         const stage=current?.stages.find(item=>item.key==='classification'&&item.githubRunId===Number(process.env.GITHUB_RUN_ID));
         if(current&&!isTerminal(current.status)&&!current.cancelRequestedAt&&['preparing','running'].includes(stage?.status)) {
           const jobFilter=pipelineJobFilter(current,'classification');
-          summary=await finalizeClassificationExperience(summary,{mode:'policy',exitCode:code,jobFilter});
+          summary=await finalizeClassificationRun(summary,{mode:'policy',exitCode:code,jobFilter,
+            canPublishCompanies:async()=>{
+              const live=await PipelineRun.findById(run._id).lean();
+              const liveStage=live?.stages.find(item=>item.key==='classification'&&item.githubRunId===Number(process.env.GITHUB_RUN_ID));
+              return Boolean(live&&!isTerminal(live.status)&&!live.cancelRequestedAt&&['preparing','running'].includes(liveStage?.status));
+            },
+          });
         }
       }
     }

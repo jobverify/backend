@@ -2,6 +2,8 @@ import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDi
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
 import {nativeLocationCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
+import {runCurrentDeclaredPublication} from './currentNative20261220.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -308,7 +310,7 @@ const defaultFetchText = async (url,{signal}={}) => {
  const body=await response.text();signal?.throwIfAborted();if(/<title\b[^>]*>\s*(?:Access\s*Denied|Forbidden)\s*<\/title>|<Code>\s*AccessDenied\s*<\/Code>/i.test(body))fail('native access denial returned HTTP200',{status:response.status,code:'access_denied',finalUrl:response.url});return body
 }
 
-export const createDineshchandraRAgrawalInfraconScraper = ({
+const createHistoricalDineshchandraRAgrawalInfraconScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run({ fetchText = defaultFetchText, now: overrideNow, signal } = {}) {
@@ -342,7 +344,16 @@ const finishNativeCollection=(jobs,{observedListingCount=jobs.length,pagesFetche
  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,pagesFetched,reportedTotal:null,indiaFacetCount:null,verifiedAt:now(),reason:'observed-native-subset-with-unqualified-employer-scope'})
 }
 
-export const run = async (options = {}) => createDineshchandraRAgrawalInfraconScraper().run(options)
+export const createDineshchandraRAgrawalInfraconScraper = ({now=()=>new Date().toISOString()}={})=>({async run(options={},entry=beginCurrentDeadline()){
+ const captured=captureEntryOptions(options,entry)
+ if(captured.fetchText!==undefined){
+  need(typeof captured.fetchText==='function','historical body callback must be an explicit function')
+  need(captured.fetchImpl===undefined&&captured.fetchPage===undefined,'mixed historical and current transport callbacks cannot combine')
+  return createHistoricalDineshchandraRAgrawalInfraconScraper({now}).run(captured)
+ }
+ return runCurrentDeclaredPublication(captured,entry)
+}})
+export const run = async (options = {}) => {const entry=beginCurrentDeadline();return createDineshchandraRAgrawalInfraconScraper().run(options,entry)}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

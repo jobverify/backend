@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentAstraEda } from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -96,7 +97,7 @@ export const isVerifiedRouteFallbackShell = (pageHtml, homepageHtml) =>
   && !hasPublicJobsSignal(pageHtml)
   && normalizeWhitespace(pageHtml) === normalizeWhitespace(homepageHtml)
 
-export const createAstraEdaScraper = () => ({
+const createLegacyAstraEdaScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
@@ -118,6 +119,12 @@ export const createAstraEdaScraper = () => ({
     }
 
     return []
+  },
+})
+
+export const createAstraEdaScraper = () => ({
+  run(options = {}) {
+    return runCurrentAstraEda(options, (legacyOptions) => createLegacyAstraEdaScraper().run(legacyOptions))
   },
 })
 

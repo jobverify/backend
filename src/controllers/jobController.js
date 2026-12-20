@@ -49,6 +49,8 @@ import { withEmployerDisclosures } from "../utils/employerDisclosures.js";
 import { getValidIndiaCityForJob } from "../utils/publicJobLocationScope.js";
 import { normalizeLifecycleDate, startOfUtcDay } from "../utils/jobLifecycle.js";
 import { safeSourceUrl } from '../utils/jobProvenance.js';
+import { getApplicationAvailability, resolveApplicationAvailabilityUrl } from '../utils/applicationAvailability.js';
+import { refreshApplicationAvailability } from '../services/applicationAvailabilityService.js';
 import { publicDescriptionFields } from '../utils/jobDescriptionDisplay.js';
 import { hasWorkdayOutageSignal } from "../../scraper-support/myworkday/engine.js";
 import {
@@ -487,8 +489,8 @@ const getFreshWorkdayApplicationState = (job = {}, applicationUrl = "") => {
 };
 
 export const buildApplicationState = (job = {}) => {
-  const applicationUrl = getSafeExternalApplicationUrl(job.applyUrl)
-    || getSafeExternalApplicationUrl(job.sourceUrl);
+  const applicationUrl = resolveApplicationAvailabilityUrl(job, getSafeExternalApplicationUrl(job.applyUrl)
+    || getSafeExternalApplicationUrl(job.sourceUrl));
 
   if (!applicationUrl) {
     return {
@@ -497,6 +499,15 @@ export const buildApplicationState = (job = {}) => {
       applicationStatusReason: APPLICATION_UNAVAILABLE_MESSAGE,
     };
   }
+
+  const availability = getApplicationAvailability(job, applicationUrl);
+  if (availability) return {
+    applicationUrl,
+    applicationStatus: availability.status,
+    applicationStatusReason: availability.reason || null,
+    applicationStatusCheckedAt: availability.checkedAt || null,
+    applicationLastVerifiedAt: availability.lastVerifiedAt || null,
+  };
 
   const resolvedWorkdayState = isWorkdayApplication(job, applicationUrl)
     ? getFreshWorkdayApplicationState(job, applicationUrl)
@@ -648,6 +659,7 @@ export const normalizeResponseJob = (job) => {
   if (!job) return job;
 
   const {
+    applicationAvailability: _applicationAvailability,
     workdayApplicationStatus: _workdayApplicationStatus,
     workdayApplicationStatusReason: _workdayApplicationStatusReason,
     workdayApplicationStatusCheckedAt: _workdayApplicationStatusCheckedAt,
@@ -1369,7 +1381,8 @@ export const getJobById = async (req, res) => {
       });
     }
 
-    const responseJob = normalizeResponseJob(job.toObject ? job.toObject() : job);
+    const plainJob = job.toObject ? job.toObject() : job;
+    const responseJob = normalizeResponseJob(await refreshApplicationAvailability(plainJob));
     void scheduleWorkdayApplicationAvailabilityRefresh(responseJob);
 
     return res.status(200).json({
@@ -1720,7 +1733,7 @@ export const getJobSeoFeed = async (req, res) => {
       }, req.siteSettings),
     )
       .sort({ sortDate: -1, _id: -1 })
-      .select("title company postedAt updatedAt closingDate city location locations jobType sourceUrl applyUrl workdayApplicationStatus workdayApplicationStatusReason workdayApplicationStatusCheckedAt")
+      .select("applicationAvailability applicationUrlIsGeneric title company postedAt updatedAt closingDate city location locations jobType sourceUrl applyUrl workdayApplicationStatus workdayApplicationStatusReason workdayApplicationStatusCheckedAt")
       .select({ _publicJobType: PUBLIC_JOB_TYPE_EXPRESSION })
       .lean()
       .exec();

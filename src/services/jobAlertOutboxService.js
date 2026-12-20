@@ -6,6 +6,7 @@ import { findJobAlertRecipientPage, stageJobAlertDeliveries } from './jobAlertSe
 import { retryMongoOperation } from '../utils/mongoOperationalError.js';
 import { stageTelegramChannelDeliveries } from './telegramChannelService.js';
 import { canProcessClassifiedJobAlerts } from './jobAlertClassificationGate.js';
+import { applicationRetryAt, isApplicationPromotionEligible } from '../utils/applicationAvailability.js';
 
 const CLAIM_TTL_MS = 5 * 60_000;
 const INGESTION_BATCH_SIZE = 100;
@@ -69,7 +70,15 @@ export const processClaimedJobAlertEvent = async event => {
         // a concurrent purge conflicts/retries instead of leaving orphaned work.
         const job = await Job.findOneAndUpdate({ _id: current.job, status: 'active' }, { $inc: { __v: 1 } },
           { session, new: true, timestamps: false }).lean();
-        const available = job?.status === 'active';
+        const available = job?.status === 'active' && job.sourceAvailability?.state !== 'closed';
+        if (available && !isApplicationPromotionEligible(job, now)) {
+          const held = await JobAlertOutbox.updateOne({ ...owned, claimExpiresAt: { $gt: now } }, {
+            $set: { status: 'pending', nextAttemptAt: applicationRetryAt(job, now),
+              claimToken: null, claimExpiresAt: null, lastError: 'applications_unavailable' },
+          }, { session });
+          if (!held.matchedCount) throw new AlertEventClaimLostError('Alert event claim expired before deferral.');
+          return 'deferred';
+        }
         let upperBound = current.recipientUpperBound;
         let cursor = current.recipientCursor;
         let terminal = !available;
