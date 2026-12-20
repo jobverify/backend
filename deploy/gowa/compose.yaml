@@ -1,0 +1,35 @@
+services:
+  gowa:
+    image: ghcr.io/aldinokemal/go-whatsapp-web-multidevice:v10.8.0
+    init: true
+    restart: "no"
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DB_URI: ${GOWA_DB_URI:?Set the dedicated PostgreSQL connection URI}
+      DB_KEYS_URI: ${GOWA_DB_URI:?Set the dedicated PostgreSQL connection URI}
+      CHAT_STORAGE_URI: ${GOWA_DB_URI:?Set the dedicated PostgreSQL connection URI}
+      APP_BASIC_AUTH: ${GOWA_BASIC_AUTH:?Set a strong username and password}
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "3000"
+      APP_DEBUG: "false"
+      APP_STATICS_REQUIRE_AUTH: "true"
+      APP_UI_ENABLED: "true"
+      APP_UI_AUTO_UPDATE: "true"
+      MCP_ENABLED: "false"
+      MCP_OAUTH_ENABLED: "false"
+      CHATWOOT_ENABLED: "false"
+      WHATSAPP_AUTO_MARK_READ: "false"
+      WHATSAPP_AUTO_DOWNLOAD_MEDIA: "false"
+      WHATSAPP_AUTO_REPLY: ""
+      WHATSAPP_WEBHOOK: ""
+      WHATSAPP_VOIP_ENABLED: "false"
+    volumes:
+      - pairing-storages:/app/storages
+      - pairing-statics:/app/statics
+    command: ["rest"]
+    logging:
+      driver: "none"
+volumes:
+  pairing-storages:
+  pairing-statics:

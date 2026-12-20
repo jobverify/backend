@@ -1,0 +1,19 @@
+{
+  "name": "WhatsApp Channel pairing",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/node:2": { "version": "24" }
+  },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Private WhatsApp pairing", "onAutoForward": "notify" }
+  },
+  "postStartCommand": "node scripts/whatsapp-channel-online.js start",
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "settings": { "files.exclude": { "**/.env": true, "**/.env.*": true } }
+    }
+  }
+}
