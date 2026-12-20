@@ -1,0 +1,18 @@
+{
+  "source": "bluetree",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "atsPlatform": "official-corporate-publications-unqualified-recruitment",
+  "paginationStrategy": "configured-home-and-literal-about-in-two-cohorts",
+  "extractionStrategy": "bounded-native-corporate-observations;full-originals;unqualified-recruitment-declarations",
+  "parser": "current-corporate-publications",
+  "backfillMode": "live-parser",
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedSurfaceSummary": "Current configured Blue Tree homepage and literal About page are retained as corporate publications. Recruitment, browser activation and exact company inventory remain unqualified. An empty extracted job array is not a verified company zero and cannot authorize cleanup. Source-owned holds and rejections cannot be replaced by generic recovery."
+}

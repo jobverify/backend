@@ -7,7 +7,7 @@ import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/prov
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 globalThis.fetch=async()=>{throw Error('Uncaptured network forbidden')}
-const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/current-publication-20261219.json.gz',import.meta.url))))
+const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/current-publication-20261220.json.gz',import.meta.url))))
 function transport(){
  const calls=[]
  return{calls,fetch:async(url,init)=>{

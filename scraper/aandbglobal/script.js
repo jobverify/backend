@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {createTerminalHttp} from './terminalHttp20261220.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -99,22 +101,6 @@ export const isTemporarilyUnavailableFirstPartyResponse = (page = {}) =>
   && isFirstPartyUrl(toAbsoluteUrl(page.url || HOMEPAGE_URL))
   && !hasPublicJobBoardSignal(page.html)
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 export const isAandbGlobalTemporarilyUnavailableError = (error) => {
   const message = String(error?.message ?? error ?? '')
   const causeCode = String(error?.cause?.code ?? '')
@@ -132,6 +118,7 @@ const fetchPageSafely = async (fetchPage, url) => {
       error: null,
     }
   } catch (error) {
+    if (error?.abortRetries === true) throw error
     if (!isAandbGlobalTemporarilyUnavailableError(error)) throw error
 
     return {
@@ -142,7 +129,34 @@ const fetchPageSafely = async (fetchPage, url) => {
 }
 
 export const createAandbGlobalScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const signal = options.signal
+    signal?.throwIfAborted()
+    let fetchPage
+    try {
+      fetchPage = options.fetchPage
+      signal?.throwIfAborted()
+    } catch (error) {
+      signal?.throwIfAborted()
+      throw error
+    }
+    const legacyInjected = typeof fetchPage === 'function'
+    const http = legacyInjected ? null : createTerminalHttp({source:SOURCE,signal,
+      allowed:new Set([HOMEPAGE_URL]),maxRequests:1,userAgent:USER_AGENT})
+    fetchPage ??= async url => {const page=await http.read(url);return{status:page.status,url:page.url,html:page.text}}
+    const empty = () => {
+      if (legacyInjected) return []
+      const jobs=attachInventoryEvidence([],{status:'coverage-gap',firstParty:false,surface:HOMEPAGE_URL,
+        listingComplete:false,lifecycleCleanupAllowed:false,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,
+        reason:'Historical no-public-jobs checks do not qualify current company/browser/recruitment inventory.'})
+      Object.defineProperty(jobs,'nativeCollectionEvidence',{value:http.audit,configurable:true});return jobs
+    }
+    if (!legacyInjected) {
+      // Only the configured entry is authorized by the current evidence.
+      // A successful read cannot revive historical guessed routes or a zero.
+      await fetchPage(HOMEPAGE_URL)
+      return empty()
+    }
     const homepageResult = await fetchPageSafely(fetchPage, HOMEPAGE_URL)
     const homepage = homepageResult.page
     let sawUnavailableSurface = Boolean(homepageResult.error)
@@ -194,10 +208,10 @@ export const createAandbGlobalScraper = () => ({
     }
 
     if (sawUnavailableSurface) {
-      return []
+      return empty()
     }
 
-    return []
+    return empty()
   },
 })
 

@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {runCurrentCorporatePublication,holdLegacyPages} from './currentNative20261220.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -17,9 +19,6 @@ export const NO_PUBLIC_CAREERS_ROUTE_URLS = [
   'https://www.getbluetree.com/work-with-us',
   'https://www.getbluetree.com/careers-at-bluetree',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /\bwe(?:'|&#8217;|&#x2019;|&rsquo;)?re hiring\b/i,
@@ -48,22 +47,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 export const isVerifiedTimeoutBlockedSurface = (error) =>
   /fetch failed|timed out|timeout|connect timeout|und_err_connect_timeout|could not connect|econnreset|unable to/i
@@ -123,11 +106,20 @@ export const isVerifiedMissingCareerRoute = (page = {}) =>
   && !hasPublicJobsSignal(page?.html)
 
 export const createBlueTreeScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry)
+    if(captured.fetchPage===undefined)return runCurrentCorporatePublication(captured,entry)
+    need(typeof captured.fetchPage==='function'&&!captured.fetchText&&!captured.fetchImpl,'explicit legacy diagnostic callback cannot mix current acquisition')
+    const {fetchPage,signal}=captured,legacyPages=[]
     const fetchVerifiedPage = async (url) => {
       try {
-        return await fetchPage(url)
+        const page=await fetchPage(url)
+        signal?.throwIfAborted()
+        legacyPages.push({url,page})
+        return page
       } catch (error) {
+        signal?.throwIfAborted()
+        legacyPages.push({url,error:String(error?.message??error)})
         if (isVerifiedTimeoutBlockedSurface(error)) {
           return null
         }
@@ -180,7 +172,7 @@ export const createBlueTreeScraper = () => ({
       }
     }
 
-    return []
+    return holdLegacyPages(legacyPages)
   },
 })
 

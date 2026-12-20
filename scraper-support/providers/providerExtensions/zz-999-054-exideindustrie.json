@@ -1,0 +1,12 @@
+[
+  {
+    "source": "exideindustries",
+    "catalogOverride": true,
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "sourceListingComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "zeroResultPolicy": "evidence-required",
+    "currentPublicationScopeNote": "Current first-party vacancy cards override obsolete no-jobs markup. Preserve source-owned country/criteria/inventory holds and original handoffs; generic recovery must not visit CV intake or replace these qualified observations with an empty-company claim."
+  }
+]

@@ -1105,3 +1105,34 @@ test('readPreviousScraperRun decodes persisted Mongo-safe source keys', async ()
   }
 })
   const stages = []
+
+test('saveToDB persists unavailable application evidence while retaining the advertised job', async () => {
+  const restoreReadyState = setReadyState(1)
+  const originalBulkWrite = Job.bulkWrite
+  const originalUpdateMany = Job.updateMany
+  const originalDeleteMany = Job.deleteMany
+  let captured
+  Job.bulkWrite = async operations => { captured = operations; return { upsertedCount: 1, modifiedCount: 0 } }
+  Job.updateMany = () => ({ exec: async () => ({ matchedCount: 0, modifiedCount: 0 }) })
+  Job.deleteMany = () => ({ exec: async () => ({ deletedCount: 0 }) })
+  const url = 'https://hrmax.myadrenalin.com/CandidateMAX/#/?CompanyID=ECON'
+  try {
+    await saveToDB([{ title: 'Machine Learning Engineer Trainee', company: 'VisAI Labs',
+      city: 'Chennai', location: 'Chennai, India', sourceUrl: 'https://visailabs.com/careers/',
+      applyUrl: url, applicationUrlIsGeneric: true, description: 'Build and maintain computer vision products.',
+      applicationAvailability: { url, status: 'temporarily_unavailable', reasonCode: 'portal_api_error',
+        checkedAt: new Date('2026-12-20'), lastVerifiedAt: new Date('2026-12-19'),
+        nextCheckAt: new Date('2026-12-20T00:15:00Z'), failureCount: 1 },
+    }], 'visailabs')
+    const saved = captured[0].updateOne.update.$set
+    assert.equal(saved.status, 'active')
+    const availability = captured[0].updateOne.update.$setOnInsert.applicationAvailability
+    assert.equal(availability.status, 'temporarily_unavailable')
+    assert.equal(availability.lastVerifiedAt.toISOString(), '2026-12-19T00:00:00.000Z')
+  } finally {
+    Job.bulkWrite = originalBulkWrite
+    Job.updateMany = originalUpdateMany
+    Job.deleteMany = originalDeleteMany
+    restoreReadyState()
+  }
+})

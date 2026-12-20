@@ -1,0 +1,12 @@
+{
+  "source": "aembit",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "backfillMode": null,
+  "paginationStrategy": "single-configured-public-entry;historical-callback-feed-contract-separated",
+  "extractionStrategy": "terminal-transport-receipt-only;current-inventory-unqualified;legacy-callbacks-separated",
+  "parser": "terminal-transport-hold",
+  "currentTransportScope": "Default source owns terminal DNS/HTTP/challenge failures; generic recovery cannot retry or replace them. Historical empty-only callbacks do not qualify current publisher or company inventory."
+}

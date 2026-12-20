@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {run,createKathirSudhirAutomationScraper} from './script.js'
 import {captureCurrentOptions,createCurrentReader} from './currentRead20261219.js'
 import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
-const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/publisher-20261219.json.gz',import.meta.url))))
+const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/publisher-20261220.json.gz',import.meta.url))))
 const originals=new Map(fixture.responses.map(packet=>[packet.url,packet])),corporate=fixture.responses[0].url,career=fixture.responses[1].url
 const options={requestIntervalMs:0,now:()=> '2026-12-19T09:42:00.000Z'}
 const readFixture=(change=()=>{})=>{

@@ -1,0 +1,16 @@
+{
+  "source": "bighaat",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "paginationStrategy": "configured-careers+literal-linkedin-redirect+declared-profile+closing-careers",
+  "extractionStrategy": "current-declared-profile-handoff+original-documents+unknown-vacancy-scope",
+  "parser": "current-declared-profile-hold",
+  "verifiedSurfaceSummary": "The careers page declares a LinkedIn jobs URL, which currently redirects to the public company profile. Generic job searches/category counts on the profile do not establish BigHaat vacancy inventory or India eligibility. All original pages and redirect metadata remain retained. Company totals and completeness are unknown; cleanup is forbidden."
+}

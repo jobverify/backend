@@ -20,6 +20,7 @@ import { processAutoApplyQueue } from './src/services/autoApplyService.js';
 import { recoverJobAlertOutbox } from './src/services/jobAlertOutboxService.js';
 import { recoverTelegramChannelAlerts } from './src/services/telegramChannelService.js';
 import { logOperationalError } from './src/utils/operationalLog.js';
+import { recheckApplicationAvailability } from './src/services/applicationAvailabilityService.js';
 import { initializeVerification } from './src/jobVerification/initialize.js';
 import { verificationService } from './src/jobVerification/service.js';
 import { getExecutionRunnerFeatures } from './src/runtime/executionRelay.js';
@@ -80,6 +81,10 @@ async function main() {
       intervalMs: 60_000, runImmediately: true,
       onError: error => logOperationalError('scraper_scheduler', error),
     })] : []),
+    createPeriodicTask(recheckApplicationAvailability, {
+      intervalMs: 60_000, runImmediately: true,
+      onError: error => logOperationalError('application_availability_recheck', error),
+    }),
     createPeriodicTask(recoverJobAlertOutbox, {
       intervalMs: 5000, runImmediately: true,
       onError: error => logOperationalError('job_alert_outbox', error),

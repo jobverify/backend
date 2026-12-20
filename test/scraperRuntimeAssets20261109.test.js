@@ -22,8 +22,8 @@ test('a release missing both batch manifests fails with both actionable paths', 
   assert.throws(() => validateRecruitmentBatchAssets({ directory }), error => {
     assert.equal(error.code, 'SCRAPER_RUNTIME_ASSET_INVALID')
     assert.equal(error.exitCode, 1)
-    assert.match(error.message, /runtime-recruitment-500\.json/)
-    assert.match(error.message, /remaining-recruitment-1033\.json/)
+    assert.match(error.message, /runtime-500\.json/)
+    assert.match(error.message, /remaining-1033\.json/)
     return true
   })
 })

@@ -1,0 +1,23 @@
+{
+  "source": "fedorasolutions",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 150000,
+  "sourceLifecycleTimeoutMs": 180000,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "listingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "atsPlatform": "official-careers-resume-intake",
+  "paginationStrategy": "configured-careers-exact-same-employer-redirect-and-literal-contact-opening-closing",
+  "extractionStrategy": "retain-original-native-careers-contact-and-recruitment-declarations;generic-resume-intake-is-not-vacancy-inventory",
+  "parser": "current-publication-hold",
+  "verificationDisposition": "employer-and-generic-resume-intake-observed-company-inventory-unknown",
+  "verifiedSurfaceSummary": "Current configured Fedora Solutions careers route declares a same-path HTTPS redirect to ifedora.com. Its live Careers page passes the old careers predicate and declares the current Contact route, whose employer identity is no longer Ahmedabad-specific. The current default retains opening/closing original careers and contact HTML with bounded anonymous manual GETs. Generic recruitment email intake does not establish individual vacancies, India eligibility, company-zero or complete inventory. No scripts, forms or applications are executed. Company totals remain unknown, cleanup and generic fallback are disabled. Explicit historical text callbacks remain isolated diagnostics."
+}

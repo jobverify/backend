@@ -1,0 +1,18 @@
+[
+  {
+    "source": "astraedapvtltd",
+    "catalogOverride": true,
+    "atsPlatform": "official-company-programme-data",
+    "paginationStrategy": "two-cohort-literal-homepage-programme-stylesheet",
+    "extractionStrategy": "reviewed-whole-programme+literal-role-models+held-country-rendering-company-scope",
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "sourceListingComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedPublicPostingCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedInventoryStatus": "coverage-gap",
+    "zeroResultPolicy": "evidence-required",
+    "currentPublicationScopeNote": "The current configured own homepage declares a new public programme with six original role data models. They are held observations: Trichy/hybrid/remote does not establish country, and full criteria rendering, browser/application behavior, dates and complete company inventory remain unqualified. Source-owned holds/rejections must not be replaced by generic recovery. Original legacy metadata is retained as historical configuration, not current company-zero proof."
+  }
+]

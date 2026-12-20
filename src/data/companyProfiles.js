@@ -1,0 +1,92 @@
+import { ADDITIONAL_COMPANY_PROFILES } from './companyProfileCatalog.js';
+
+// Editorial primary groupings, reviewed against the official sources below.
+// Match only explicit aliases/owned domains. Never add shared ATS hosts here.
+export const COMPANY_PROFILES_REVIEWED_AT = '2026-12-20';
+
+export const BUSINESS_MODELS = {
+  product: 'Product-based',
+  services: 'Service-based',
+  consulting: 'Consulting & advisory',
+  staffing: 'Staffing & recruitment',
+  diversified: 'Diversified',
+  unclassified: 'Not classified',
+};
+
+export const COMPANY_INDUSTRIES = {
+  software: 'Software & cloud',
+  'it-services': 'IT services',
+  'professional-services': 'Professional services',
+  engineering: 'Engineering services',
+  'commerce-cloud': 'E-commerce & cloud',
+  finance: 'Banking & finance',
+  semiconductors: 'Semiconductors',
+  industrial: 'Industrial technology',
+  automotive: 'Automotive',
+  healthcare: 'Healthcare & life sciences',
+  recruitment: 'Recruitment',
+  telecom: 'Telecommunications',
+  logistics: 'Travel & logistics',
+  hospitality: 'Hospitality',
+  retail: 'Retail & e-commerce',
+  education: 'Education & training',
+  energy: 'Energy & utilities',
+  diversified: 'Diversified industries',
+  'financial-technology': 'Financial technology',
+  hardware: 'Hardware & networking',
+  media: 'Media & entertainment',
+  advertising: 'Advertising & marketing',
+  'real-estate': 'Real estate',
+  unclassified: 'Not classified',
+};
+
+const profile = (names, domains, businessModel, industry, sourceUrl) => ({
+  names, domains, businessModel, industry, sourceUrl,
+});
+
+export const COMPANY_PROFILES = [
+  profile(['42Gears', '42Gears Mobility Systems'], ['42gears.com'], 'product', 'software', 'https://www.42gears.com/about-us/'),
+  profile(['EY', 'Ernst & Young'], ['ey.com'], 'consulting', 'professional-services', 'https://www.ey.com/en_gl/about-us'),
+  profile(['KPMG', 'KPMG India'], ['kpmg.com'], 'consulting', 'professional-services', 'https://kpmg.com/xx/en/about.html'),
+  profile(['Amazon', 'Amazon Web Services', 'AWS'], ['amazon.com', 'amazon.jobs', 'aws.amazon.com'], 'diversified', 'commerce-cloud', 'https://www.aboutamazon.com/about-us'),
+  profile(['Quest Global', 'QuEST Global'], ['questglobal.com', 'quest-global.com'], 'services', 'engineering', 'https://www.questglobal.com/'),
+  profile(['Oracle'], ['oracle.com'], 'product', 'software', 'https://www.oracle.com/corporate/'),
+  profile(['NTT DATA', 'NTT Data Services', 'NTT DATA Services'], ['nttdata.com', 'nttdatajobs.com'], 'services', 'it-services', 'https://www.nttdata.com/global/en/about-us'),
+  profile(['LTIMindtree', 'LTM', 'Mindtree'], ['ltimindtree.com', 'ltm.com', 'mindtree.com'], 'services', 'it-services', 'https://www.ltm.com/about-us'),
+  profile(['Embitel', 'Embitel Technologies'], ['embitel.com'], 'services', 'engineering', 'https://www.embitel.com/about-us'),
+  profile(['Persistent', 'Persistent Systems'], ['persistent.com'], 'services', 'it-services', 'https://www.persistent.com/company-overview/'),
+  profile(['Citi', 'Citigroup', 'Citibank'], ['citi.com', 'citigroup.com', 'citibank.com'], 'services', 'finance', 'https://www.citigroup.com/global/about-us'),
+  profile(['JPMorgan Chase', 'JPMorgan Chase & Co.', 'JPMorganChase', 'J.P. Morgan', 'JP Morgan', 'JPMorgan'], ['jpmorganchase.com', 'jpmorgan.com', 'chase.com'], 'services', 'finance', 'https://www.jpmorganchase.com/about'),
+  profile(['HSBC'], ['hsbc.com', 'hsbc.co.in'], 'services', 'finance', 'https://www.hsbc.com/who-we-are'),
+  profile(['Microsoft'], ['microsoft.com'], 'product', 'software', 'https://www.microsoft.com/en-us/about'),
+  profile(['Google'], ['google.com', 'google.co.in'], 'product', 'software', 'https://about.google/'),
+  profile(['Salesforce'], ['salesforce.com'], 'product', 'software', 'https://www.salesforce.com/company/our-story/'),
+  profile(['Adobe'], ['adobe.com'], 'product', 'software', 'https://www.adobe.com/about-adobe.html'),
+  profile(['SAP'], ['sap.com'], 'product', 'software', 'https://www.sap.com/about.html'),
+  profile(['Atlassian'], ['atlassian.com'], 'product', 'software', 'https://www.atlassian.com/company'),
+  profile(['ServiceNow'], ['servicenow.com'], 'product', 'software', 'https://www.servicenow.com/company.html'),
+  profile(['Infosys'], ['infosys.com'], 'services', 'it-services', 'https://www.infosys.com/about.html'),
+  profile(['TCS', 'Tata Consultancy Services'], ['tcs.com'], 'services', 'it-services', 'https://www.tcs.com/who-we-are'),
+  profile(['Wipro'], ['wipro.com'], 'services', 'it-services', 'https://www.wipro.com/about-us/'),
+  profile(['HCLTech', 'HCL Technologies'], ['hcltech.com'], 'services', 'it-services', 'https://www.hcltech.com/about-us'),
+  profile(['Accenture'], ['accenture.com'], 'consulting', 'it-services', 'https://www.accenture.com/en/about/company-index?country=US'),
+  profile(['Cognizant', 'Cognizant Technology Solutions'], ['cognizant.com'], 'services', 'it-services', 'https://www.cognizant.com/us/en/about-cognizant'),
+  profile(['Capgemini'], ['capgemini.com'], 'services', 'it-services', 'https://www.capgemini.com/about-us/'),
+  profile(['Tech Mahindra'], ['techmahindra.com'], 'services', 'it-services', 'https://www.techmahindra.com/about-us/'),
+  profile(['NVIDIA'], ['nvidia.com'], 'product', 'semiconductors', 'https://www.nvidia.com/en-us/about-nvidia/'),
+  profile(['Renesas', 'Renesas Electronics'], ['renesas.com'], 'product', 'semiconductors', 'https://www.renesas.com/en/about'),
+  profile(['Qualcomm'], ['qualcomm.com'], 'product', 'semiconductors', 'https://www.qualcomm.com/company'),
+  profile(['Intel', 'Intel Corporation'], ['intel.com'], 'product', 'semiconductors', 'https://www.intel.com/content/www/us/en/company-overview/company-overview.html'),
+  profile(['AMD', 'Advanced Micro Devices'], ['amd.com'], 'product', 'semiconductors', 'https://www.amd.com/en/corporate.html'),
+  profile(['Infineon', 'Infineon Technologies'], ['infineon.com'], 'product', 'semiconductors', 'https://www.infineon.com/about'),
+  profile(['ABB'], ['abb.com', 'careers.abb'], 'product', 'industrial', 'https://www.abb.com/global/en'),
+  profile(['AB Volvo', 'Volvo Group'], ['volvogroup.com'], 'product', 'automotive', 'https://www.volvogroup.com/en/about-us.html'),
+  profile(['Siemens'], ['siemens.com'], 'product', 'industrial', 'https://www.siemens.com/en-us/company/about/'),
+  profile(['Bosch', 'Robert Bosch'], ['bosch.com'], 'diversified', 'industrial', 'https://www.bosch.com/company/'),
+  profile(['AbbVie'], ['abbvie.com'], 'product', 'healthcare', 'https://www.abbvie.com/who-we-are.html'),
+  profile(['AstraZeneca'], ['astrazeneca.com'], 'product', 'healthcare', 'https://www.astrazeneca.com/our-company.html'),
+  profile(['Novartis'], ['novartis.com'], 'product', 'healthcare', 'https://www.novartis.com/about'),
+  profile(['Pfizer'], ['pfizer.com'], 'product', 'healthcare', 'https://www.pfizer.com/about'),
+  profile(['Randstad', 'Randstad India'], ['randstad.com', 'randstad.in'], 'staffing', 'recruitment', 'https://www.randstad.com/about-randstad/'),
+  ...ADDITIONAL_COMPANY_PROFILES,
+];

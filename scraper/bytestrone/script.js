@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentBytestrone } from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -209,10 +210,10 @@ export const mapOpeningToJob = ({
     title: buildTitle(attributes),
     company: COMPANY,
     department: normalizeWhitespace(attributes?.position?.data?.attributes?.positions),
-    location: rawLocation ? `${rawLocation}, India` : null,
+    location: rawLocation || null,
     city: rawLocation,
     state: null,
-    country: 'India',
+    country: null,
     jobId: String(detailData.id),
     requisitionId: String(detailData.id),
     sourceUrl: buildDetailUrl(detailData.id),
@@ -238,7 +239,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createBytestroneScraper = ({
+const createLegacyBytestroneScraper = ({
   fetchText = defaultFetchText,
   now = () => new Date().toISOString(),
 } = {}) => ({
@@ -268,6 +269,7 @@ export const createBytestroneScraper = ({
     const jobs = []
 
     for (const openingSummary of openings) {
+      if (!/^[1-9]\d*$/.test(String(openingSummary?.id))) throw new Error('Bytestrone legacy diagnostic opening identity differs')
       const detailPageHtml = await fetchTextImpl(buildDetailUrl(openingSummary?.id))
       jobs.push(mapOpeningToJob({ openingSummary, detailPageHtml }))
     }
@@ -282,6 +284,12 @@ export const createBytestroneScraper = ({
       scrapedAt,
     }))
   },
+})
+
+// Explicit old body callbacks retain diagnostic extraction only. Current
+// authority is always obtained from bounded original HTTP Responses.
+export const createBytestroneScraper = (defaults = {}) => ({
+  run: (options = {}) => runCurrentBytestrone(options ?? {}, snapshot => createLegacyBytestroneScraper().run(snapshot), defaults ?? {}),
 })
 
 export const run = async (options = {}) => createBytestroneScraper().run(options)

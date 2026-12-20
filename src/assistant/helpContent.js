@@ -1,6 +1,6 @@
 // Approved product facts. Update these alongside the corresponding public flow.
 // The model sees the topic index, never private profile/resume/account records.
-export const HELP_CONTENT_VERSION = '2026-12-19';
+export const HELP_CONTENT_VERSION = '2026-12-20';
 const entry = (topic, label, reply, href) => ({ topic, label, reply, href });
 const entries = [
   entry('sign-in', 'Signing in and registering', 'Use your Jobverify account to sign in. New accounts must verify their email before using member tools. Use the sign-in screen if your session has expired.', '/login'),
@@ -15,9 +15,9 @@ const entries = [
   entry('billing', 'Premium plans and pricing', '', '/jobs?plans=1'),
   entry('verification', 'Checking whether a job is real or suspicious', '', '/contact'),
   entry('suggest-company', 'Suggesting a missing company or improvement', 'Open Contact and choose Send us a note to suggest a company or an improvement. Sign in before submitting a suggestion.', '/contact'),
-  entry('contact', 'Contacting human support', 'Email jobverify.in@gmail.com with the relevant page link and a brief description of the issue. Do not include passwords or sensitive documents.', '/contact'),
+  entry('contact', 'Contacting human support', 'Email support@jobverify.in with the relevant page link and a brief description of the issue. Do not include passwords or sensitive documents.', '/contact'),
   entry('job-sources', 'Job collection, accuracy and employer availability', 'Jobverify organizes listings collected from employer career pages. Employers control hiring and availability. Review the original employer page before applying; a listing on Jobverify is not a guarantee that a vacancy or recruiter is genuine.', '/about-us'),
-  entry('privacy', 'Privacy and deleting account data', 'Use Profile to manage your resume and account controls. For privacy requests or deletion help, contact jobverify.in@gmail.com. The Privacy Policy explains processing and retention.', '/privacy-policy'),
+  entry('privacy', 'Privacy and deleting account data', 'Use Profile to manage your resume and account controls. For privacy requests or deletion help, contact support@jobverify.in. The Privacy Policy explains processing and retention.', '/privacy-policy'),
 ];
 export const HELP_TOPICS = Object.freeze(entries.map(({ topic, label }) => ({ topic, label })));
 const content = new Map(entries.map(value => [value.topic, value]));

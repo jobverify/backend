@@ -55,6 +55,25 @@ test('Telegram alert delivery through matching, durable scheduling and provider 
     await recoverQueuedJobAlerts();
   }
 
+  await t.test('a queued member alert pauses during an application outage and resumes after recovery', async st => {
+    await reset(); await user(); const requests = provider(st);
+    const listing = await job();
+    await queueJobAlertsForJobs([listing]);
+    await JobAlertDelivery.updateMany({}, { $set: { scheduledFor: new Date(0) } });
+    await Job.updateOne({ _id: listing._id }, { $set: { applicationAvailability: {
+      url: listing.sourceUrl, status: 'temporarily_unavailable', checkedAt: new Date(),
+      nextCheckAt: new Date(Date.now() + 900000) } } });
+    await recoverQueuedJobAlerts();
+    assert.equal(requests.length, 0);
+    assert.equal((await JobAlertDelivery.findOne().lean()).status, 'queued');
+    await Job.updateOne({ _id: listing._id }, { $set: {
+      'applicationAvailability.status': 'available', 'applicationAvailability.checkedAt': new Date(),
+      'applicationAvailability.nextCheckAt': new Date(Date.now() + 86400000) } });
+    await JobAlertDelivery.updateMany({}, { $set: { retryAt: new Date(0) } });
+    await recoverQueuedJobAlerts();
+    assert.equal(requests.length, 1);
+  });
+
   await t.test('default schedule holds jobs from multiple arrivals and sends each separately when due', async st => {
     await reset(); const owner = await user(); const requests = provider(st);
     const jobs = [await job(), await job(), await job()];

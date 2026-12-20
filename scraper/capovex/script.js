@@ -1,5 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
+import {runCurrentPublication} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -20,9 +23,6 @@ export const NO_PUBLIC_CAREERS_ROUTE_URLS = [
   'https://capovex.com/join-us',
   'https://capovex.com/joinus',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const HOMEPAGE_REQUIRED_SIGNALS = [
   '<title>capovex international</title>',
@@ -89,38 +89,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
 
 const normalizeHtml = (value) => normalizeWhitespace(String(value ?? '')).toLowerCase()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/javascript,text/javascript,text/plain;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.text()
-}
-
 export const extractBundleAssetPath = (html) => {
   const match = String(html ?? '').match(
     /<script[^>]+type=["']module["'][^>]+src=["']([^"']*\/assets\/index-[^"']+\.js)["']/i,
@@ -165,10 +133,11 @@ export const isVerifiedRouteFallbackShell = (page = {}, homepageHtml, bundleAsse
   && normalizeWhitespace(page?.html) === normalizeWhitespace(homepageHtml)
 
 export const createCapovexScraper = () => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchText = defaultFetchText,
-  } = {}) {
+  async run(options = {}) {
+    const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry)
+    if(captured.fetchPage===undefined&&captured.fetchText===undefined)return runCurrentPublication(captured,entry)
+    need(typeof captured.fetchPage==='function'&&(captured.fetchText===undefined||typeof captured.fetchText==='function'),'legacy transport requires explicit page/text callbacks')
+    const fetchPage=captured.fetchPage,fetchText=captured.fetchText??(async()=>{throw Error('Capovex legacy text callback required; native fallback forbidden')})
     const homepage = await fetchPage(HOMEPAGE_URL)
 
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
@@ -210,13 +179,13 @@ export const createCapovexScraper = () => ({
 export const run = async (options = {}) => createCapovexScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
-  const isDryRun = process.argv.includes('--dry-run')
   const jobs = await run()
-
-  if (isDryRun) {
-    saveToFile(jobs, path.join(currentDir, 'jobs.json'))
+  if(readInventoryEvidence(jobs)?.listingComplete!==true){
+    console.error(readInventoryEvidence(jobs)?.reason??'Current Capovex inventory unqualified')
+    process.exitCode=1
   } else {
-    await saveToDB(jobs, SOURCE)
+    const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
+    if(process.argv.includes('--dry-run'))saveToFile(jobs,path.join(currentDir,'jobs.json'))
+    else await saveToDB(jobs,SOURCE)
   }
 }

@@ -8,6 +8,7 @@ import { getTelegramProvider, isTelegramDeliveryEnabled } from './telegramProvid
 import { getActiveBroadcastSettings, jobMatchesBroadcastFilters } from './telegramBroadcastSettingsService.js';
 import { renderBroadcastTemplate } from './telegramBroadcastTemplate.js';
 import { isAggregateHiringSignalJob } from '../utils/jobListingEvidence.js';
+import { applicationRetryAt, isApplicationPromotionEligible } from '../utils/applicationAvailability.js';
 import { isBroadcastWindowOpen, nextBroadcastWindowAt } from './telegramBroadcastWindow.js';
 import { canProcessClassifiedJobAlerts } from './jobAlertClassificationGate.js';
 
@@ -28,6 +29,7 @@ async function destinations(session) {
 
 const currentSettings = cfg => ({ _id: cfg.id, enabled: true, chatId: cfg.chatId, revision: cfg.revision });
 const matches = (job, cfg) => job && job.status === 'active' && !isAggregateHiringSignalJob(job)
+  && isApplicationPromotionEligible(job)
   && jobMatchesBroadcastFilters(job, cfg);
 
 export async function stageTelegramChannelDeliveries(jobs = [], { session: outerSession } = {}) {
@@ -101,6 +103,12 @@ async function recoverDestination(cfg, provider) {
       continue;
     }
     const job = await Job.findById(delivery.job).lean();
+    if (job?.status === 'active' && job.sourceAvailability?.state !== 'closed'
+      && jobMatchesBroadcastFilters(job, cfg) && !isApplicationPromotionEligible(job)) {
+      await TelegramChannelDelivery.updateOne({ _id: delivery._id, status: 'queued' },
+        { $set: { retryAt: applicationRetryAt(job), reason: 'applications_unavailable' } });
+      continue;
+    }
     if (!matches(job, cfg)) {
       await TelegramChannelDelivery.updateOne({ _id: delivery._id, status: 'queued' },
         { $set: { status: 'skipped', reason: 'job_unavailable_or_filters_changed' } });

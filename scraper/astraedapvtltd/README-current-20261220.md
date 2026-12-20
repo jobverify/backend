@@ -1,0 +1,11 @@
+# Current AstraEDA public programme observations
+
+Default registered collection reads the configured own homepage and its literally declared complete module and stylesheet in two bounded cohorts. The new static client mounts header `$h`, router `x_`, careers renderer `l_` and detail renderer `d_`. Six role models are ordinary literal JavaScript data in `o_`, consumed by the reviewed whole functions. Parsing syntax/data does not execute the publisher programme or establish browser equivalence.
+
+All original HTML, complete JS/CSS, role models, criterion arrays, original consumer source/ranges and HTTP receipts remain under `nativeCollectionEvidence`. Location values only say Trichy HQ/Campus, hybrid or remote. Corporate contact/timezone wording is not role country evidence. Requisition IDs containing2025 are not posting dates. No location or date is invented, and no job is emitted. Six observations remain held for country, full criteria rendering, browser/application behavior and company scope. Counts are not company totals; listing completeness and cleanup remain false.
+
+The profile hashes identify the entire reviewed original deployment, alongside parsed root/declaration/route/data/consumer bindings. Changed original HTML/programme/CSS requires review and remains in the rejection audit before validation. The module's standard framework/runtime and external font/browser dependencies remain unqualified. No programme is run. No careers/detail/application/form route, private/API request or app action is fetched or invoked.
+
+Explicit legacy `fetchPage` callbacks retain the old helper/sentinel contract as bounded callback-only diagnostics; their homepage/route bodies are stored, returned rows remain empty with unknown inventory, and metadata/browser/company authority is not inferred. Default collection never performs those historical guessed routes. Mixed legacy and full-Response transports are rejected. Existing recognizer exports describe that old callback fixture, not current publisher authority.
+
+The source-specific provider extension owns current holds/rejections and updates obsolete no-careers metadata. `authoritativeCurrentPublication` prevents generic recovery overriding them; it does not assert company completeness. Original custom provider and shared code remain unchanged.

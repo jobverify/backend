@@ -9,7 +9,7 @@ const loadOriginal = suffix => {
   assert.equal(files.length, 1)
   return JSON.parse(fs.readFileSync(path.join(DEFAULT_PROVIDER_EXTENSION_DIR, files[0])))[0]
 }
-const discovery = JSON.parse(fs.readFileSync(path.join(DEFAULT_PROVIDER_EXTENSION_DIR, 'zz-087-official-surface-discovery.json')))
+const discovery = JSON.parse(fs.readFileSync(path.join(DEFAULT_PROVIDER_EXTENSION_DIR, 'zz-087-discovery.json')))
 const catalog = getScraperCatalog()
 const cases = [
   ['crestdatasystems', 'zz-242-discovery-37.json', 'https://www.crestdata.ai/careers/open-positions/', 'crestdata.ai', 'Crest Data Systems'],

@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { EXIDE_INDUSTRIES_CATALOG } from './catalog.js'
+import {beginCurrentDeadline,checkCurrentEntry} from './currentRead20261219.js'
+import {runCurrentPublication} from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -97,7 +99,7 @@ export const hasDropCvSignal = (html) => {
     && normalized.includes('Enter image verification code')
 }
 
-export const createExideIndustriesScraper = () => ({
+const createLegacyExideIndustriesScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
@@ -123,6 +125,19 @@ export const createExideIndustriesScraper = () => ({
   },
 })
 
+export const createExideIndustriesScraper = () => ({run(options={}) {
+  const entry=beginCurrentDeadline();let caller,sourceMs=120000
+  const check=()=>checkCurrentEntry(entry,sourceMs,caller)
+  try {
+    caller=options.signal;check()
+    const read=key=>{check();const value=options[key];check();return value}
+    sourceMs=read('sourceTimeoutMs')??120000;check()
+    const captured={signal:caller,sourceTimeoutMs:sourceMs}
+    for(const key of ['fetchPage','fetchImpl','requestTimeoutMs','requestIntervalMs'])captured[key]=read(key)
+    if(captured.fetchPage!==undefined){if(typeof captured.fetchPage!=='function'||captured.fetchImpl!==undefined)throw TypeError('Invalid or mixed Exide legacy transport');return createLegacyExideIndustriesScraper().run({fetchPage:captured.fetchPage})}
+    return runCurrentPublication(captured,entry)
+  }catch(error){caller?.throwIfAborted();throw error}
+}})
 export const run = async (options = {}) => createExideIndustriesScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

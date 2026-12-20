@@ -1,0 +1,14 @@
+{
+  "configured": "https://www.appsecure.security/about",
+  "redirectStatus": 308,
+  "location": "/about/",
+  "canonical": "https://www.appsecure.security/about/",
+  "bytes": 239354,
+  "sha256": "968460905048c4ffc0f37f3c47cf6e2ffa9d68114ee9b54a91c9c5d098eeff9b",
+  "careersHref": "mailto:careers@appsecure.security?subject=Careers%20%40%20AppSecure",
+  "careersLabel": "See open roles",
+  "nativeEmployer": "https://www.linkedin.com/company/appsecure-security/",
+  "scope": "Exact observed corporate response and literal public navigation only; programmes, CSS/browser activation, employer publication and company/criteria/country inventory currently unqualified.",
+  "contextSHA256": "17eba6dbd9c67ef573994d6320b2e1fd622e20f5f931623dd9310cabab32aac7",
+  "contextScope": "Complete parser DOM tags/attributes/text/ancestry and every other raw body compared; only fully recognized single self.__next_f.push([1,JSON-string]) bodies remain unqualified. Raw programme bytes retained; no full browser equivalence or vacancy authority."
+}

@@ -12,11 +12,16 @@ const visibility = req => req.siteSettings?.experiencedJobsEnabled !== false;
 export const getCompanies = async (req, res) => {
   try {
     res.set("Cache-Control", PUBLIC_CACHE_HEADER);
-    const key = JSON.stringify(['list', visibility(req), req.query.q || '', req.query.page || 1, req.query.limit || 24]);
+    const key = JSON.stringify(['list', visibility(req), req.query.q || '', req.query.page || 1, req.query.limit || 24,
+      req.query.insights === '1', req.query.businessModel || '', req.query.industry || '', req.query.location || '']);
     const data = await cached(key, () => listPublicCompanies({
       query: req.query.q,
       page: req.query.page,
       limit: req.query.limit,
+      includeInsights: req.query.insights === '1',
+      businessModel: req.query.businessModel,
+      industry: req.query.industry,
+      location: req.query.location,
       siteSettings: req.siteSettings,
     }));
 

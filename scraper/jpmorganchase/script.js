@@ -18,6 +18,7 @@ import {
 
 import { JPMORGAN_CHASE_CATALOG } from './catalog.js'
 import { mapJobsWithInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { captureWrapperOptions, runCurrentWrapper } from './currentWrapper20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -69,7 +70,7 @@ export const decorateJPMorganChaseJob = (job = {}, scrapedAt) => ({
   scrapedAt,
 })
 
-export const createJPMorganChaseScraper = ({
+const createHistoricalJPMorganChaseScraper = ({
   maxPages = Number.POSITIVE_INFINITY,
   maxJobs = null,
   now = () => new Date().toISOString(),
@@ -107,7 +108,20 @@ export const createJPMorganChaseScraper = ({
   },
 })
 
-export const run = async (options = {}) => createJPMorganChaseScraper(options).run(options)
+export const createJPMorganChaseScraper = (factoryOptions = {}) => ({
+  async run(runOptions) {
+    const { entry, captured } = captureWrapperOptions(factoryOptions, runOptions)
+    if (captured.fetchText !== undefined || captured.fetchJson !== undefined) {
+      if (typeof captured.fetchText !== 'function' || typeof captured.fetchJson !== 'function' || captured.fetchImpl !== undefined) {
+        throw new TypeError('JPMorgan Chase historical diagnostics require both explicit text and JSON callbacks')
+      }
+      return createHistoricalJPMorganChaseScraper(captured).run(captured)
+    }
+    return runCurrentWrapper(captured, entry, decorateJPMorganChaseJob)
+  },
+})
+
+export const run = async (options = {}) => createJPMorganChaseScraper(options).run()
 
 if (
   BASE_CAREERS_URL !== CAREERS_URL

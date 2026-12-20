@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {nativeText} from '../../scraper-support/native-sources/firstPartyNativeHtml.js'
+import {captureFordEntry,runCurrentFord} from './currentNative20261220.js'
 
 export const COMPANY_NAME = 'Ford Motor Pvt Ltd'
 export const SOURCE = 'fordmotorpvtltd'
@@ -391,6 +392,9 @@ export const createFordMotorPvtLtdScraper = ({
   maxJobs = null,
 } = {}) => ({
   async run(options = {}) {
+    const {entry,captured}=captureFordEntry(options,{maxPages,maxJobs})
+    if(!captured.fetchText&&!captured.fetchPage&&!captured.fetchJson)return runCurrentFord(captured,entry,{source:SOURCE,company:COMPANY_NAME})
+    if(captured.fetchImpl)throw new Error('Ford mixed current and legacy callbacks are unsupported')
     const fetchText = options.fetchText || defaultFetchText
     const jobs = []
     const seenJobIds = new Set()
@@ -413,7 +417,7 @@ export const createFordMotorPvtLtdScraper = ({
       return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:CAREER_PAGE_URL,firstParty:true,listingComplete:complete,pagesFetched:pages.length*2,reportedTotal:pages[0]?.summary.totalJobCount??null,indiaFacetCount:jobs.length,verifiedAt:new Date().toISOString(),reason:'current-official-en-locale-India-facet-and-native-full-role-criteria;closing-listings-reconciled;whole-company-scope-unqualified;withheld-native-ids:'+unqualified.join(',')})
     }
 
-    for (let page = 1; page <= maxPages; page += 1) {
+    for (let page = 1; page <= captured.maxPages; page += 1) {
       const url=buildSearchUrl({page})
       const listingHtml = await read(url)
       if(page===1)currentLocale=listingHtml.includes('data-ajax-post-url="/en/search-jobs/resultspost"')
@@ -475,7 +479,7 @@ export const createFordMotorPvtLtdScraper = ({
           ...(currentLocale?{sourceNativeJobRecord:detail.sourceNativeJobRecord,sourceNativeEmployerName:detail.company,legalEmployer:null}:{}),
         })
 
-        if (maxJobs && jobs.length >= maxJobs) {
+        if (captured.maxJobs && jobs.length >= captured.maxJobs) {
           return finish()
         }
       }
@@ -489,7 +493,7 @@ export const createFordMotorPvtLtdScraper = ({
   },
 })
 
-export const run = async (options = {}) => createFordMotorPvtLtdScraper(options).run(options)
+export const run = async (options = {}) => createFordMotorPvtLtdScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

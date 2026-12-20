@@ -1,0 +1,23 @@
+{
+  "source": "firmenich",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 150000,
+  "sourceLifecycleTimeoutMs": 180000,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "listingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "atsPlatform": "official-combined-group-recruitment-handoff",
+  "paginationStrategy": "configured-careers-and-literal-group-board-opening-closing",
+  "extractionStrategy": "retain-original-corporate-handoff-and-native-group-data-without-merging-legacy-employer-inventory",
+  "parser": "current-group-handoff-hold",
+  "verificationDisposition": "combined-group-handoff-observed-legacy-employer-inventory-unknown",
+  "verifiedSurfaceSummary": "The configured careers page directly declares the current dsm-firmenich group board. The old intermediate jobs route redirects to the same board. Opening/closing anonymous manual GETs retain the corporate HTML, group board HTML and complete native data carriers. Existing catalog relationship evidence explicitly forbids aliasing or inventory merging between legacy Firmenich and the combined group. No group roles are relabelled as legacy Firmenich, no company-zero is inferred, and no generic recovery, applications or script execution occurs. Company totals remain unknown and lifecycle cleanup is disabled. Explicit historical callbacks remain isolated diagnostics."
+}

@@ -1,15 +1,16 @@
 import {createHash} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
-import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
+import {boundedDeclaredPublicRead} from './currentPublicRead20261220.js'
 import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
 import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
 import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import {waitCurrentValue} from './currentAwait20261220.js'
 const SOURCE='koinx'
 export const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,message)}
 export const sha=b=>createHash('sha256').update(b).digest('hex')
 export function createCurrentReader(options,admitted,{redirects={},maxReads=100,roleURL=()=>false,learnedURL=()=>false,entry}={}){
- const started=entryStarts.get(entry)??performance.now(),{caller,sourceMs,requestMs,interval,legacy,fetchImpl}=currentOptions(options)
+ const started=entryStarts.get(entry)??performance.now(),{caller,sourceMs,requestMs,interval,legacy,fetchImpl}=currentOptions(options,started)
  caller?.throwIfAborted();need(!legacy.some(Boolean),'unsupported metadata-free legacy callback')
  need(Number.isSafeInteger(sourceMs)&&sourceMs>0&&sourceMs<=180000&&Number.isSafeInteger(requestMs)&&requestMs>0&&requestMs<=15000&&Number.isSafeInteger(interval)&&interval>=0&&interval<=5000&&(fetchImpl||interval>=1000),'invalid native request bounds')
  const observedHTTP=new WeakSet(),allowed=new Map(admitted),owner=new AbortController(),expired=new DOMException(SOURCE+' source deadline exceeded','TimeoutError'),timer=setTimeout(()=>owner.abort(expired),Math.max(0,sourceMs-(performance.now()-started))),signal=caller?AbortSignal.any([caller,owner.signal]):owner.signal,receipts=[]
@@ -22,13 +23,14 @@ export function createCurrentReader(options,admitted,{redirects={},maxReads=100,
    if(next>performance.now())try{await delay(next-performance.now(),undefined,{signal})}catch(error){check();throw error}
    check();next=performance.now()+interval;receipt={requestedURL:url,method:'GET',requestedAt:new Date().toISOString(),bodyComplete:false};receipts.push(receipt)
    requestStarted=performance.now();const original=await boundedDeclaredPublicRead(url,{signal,timeoutMs:Math.min(requestMs,Math.max(1,Math.floor(sourceMs-(performance.now()-started)))),overflowError:firstPartyFailure(SOURCE,'original native16MiB byte ceiling exceeded'),fetchImpl:async(requested,init)=>{
-    checkRequest(caller,check,init.signal,requestStarted,requestMs);const response=await(fetchImpl??globalThis.fetch)(requested,{...init,headers:{...init.headers,Accept:allowed.get(requested)==='html'?'text/html':allowed.get(requested)==='stylesheet'?'text/css':allowed.get(requested)==='json'?'application/json':'application/javascript,text/javascript'},credentials:'omit',cache:'no-store'})
+    const boundary=()=>checkRequest(caller,check,init.signal,requestStarted,requestMs)
+    boundary();const {value:response}=await waitCurrentValue(()=>(fetchImpl??globalThis.fetch)(requested,{...init,headers:{...init.headers,Accept:allowed.get(requested)==='html'?'text/html':allowed.get(requested)==='stylesheet'?'text/css':allowed.get(requested)==='json'?'application/json':'application/javascript,text/javascript'},credentials:'omit',cache:'no-store'}),{check:boundary,signal:init.signal,disposeLate:value=>{disposeResponseBody(value,{bestEffort:true}).catch(()=>{})}})
     try{
      const metadata=readResponseMetadata(response,receipt,requested,()=>checkRequest(caller,check,init.signal,requestStarted,requestMs),error=>{observedHTTPError=error;observedHTTP.add(error)});checkRequest(caller,check,init.signal,requestStarted,requestMs)
      if(redirects[requested]&&metadata.status===redirects[requested].status&&!isHttpAccessChallenge(metadata)){
       need(metadata.url===requested&&metadata.headers.get('location')===redirects[requested].target,'exact own native redirect changed')
      }else try{await requireNativeHttpResponse(metadata,requested,{context:SOURCE+' current native read',signal:init.signal,callerSignal:caller??null})}catch(error){observedHTTPError=error;if(error&&typeof error==='object')observedHTTP.add(error);throw error}
-     return response
+     return {response}
     }catch(error){disposeResponseBody(response,{bestEffort:true}).catch(()=>{});throw error}
    }})
    checkRequest(caller,check,signal,requestStarted,requestMs);const bytes=Buffer.from(original.bodyBase64,'base64');total+=bytes.length;Object.assign(receipt,{bodyComplete:true,bodyBytes:bytes.length,bodySHA256:sha(bytes)})
@@ -45,14 +47,18 @@ export function createCurrentReader(options,admitted,{redirects={},maxReads=100,
 const entryStarts=new WeakMap()
 export function checkCurrentEntry(entry,sourceMs,caller){caller?.throwIfAborted();const start=entryStarts.get(entry);need(start!==undefined,'invalid private entry token');if(performance.now()-start>=sourceMs)throw new DOMException(SOURCE+' source deadline exceeded','TimeoutError')}
 export function beginCurrentDeadline(){const started=performance.now(),entry=Object.freeze({});entryStarts.set(entry,started);return entry}
-function currentOptions(options){
- let caller
+function currentOptions(options,started){
+ let caller,sourceMs=180000
+ const check=()=>{caller?.throwIfAborted();if(performance.now()-started>=sourceMs)throw new DOMException(SOURCE+' source deadline exceeded','TimeoutError')}
  try{
-  caller=options.signal;caller?.throwIfAborted()
-  const read=key=>{const value=options[key];caller?.throwIfAborted();return value},fetchImpl=read('fetchImpl')
+  caller=options.signal;check()
+  const read=key=>{check();const value=options[key];check();return value}
+  sourceMs=read('sourceTimeoutMs')??180000
+  need(Number.isSafeInteger(sourceMs)&&sourceMs>0&&sourceMs<=180000,'invalid source budget');check()
+  const fetchImpl=read('fetchImpl')
   need(fetchImpl==null||typeof fetchImpl==='function','invalid original HTTP Response transport')
-  return{caller,fetchImpl,sourceMs:read('sourceTimeoutMs')??180000,requestMs:read('requestTimeoutMs')??15000,interval:read('requestIntervalMs')??(fetchImpl?0:1000),legacy:['fetchPage','probeUrl','fetchText','fetchBrowserText','fetchProtocolTolerantText','fetchJson','fetchBrowserJson'].map(read)}
- }catch(error){caller?.throwIfAborted();throw error}
+  return{caller,fetchImpl,sourceMs,requestMs:read('requestTimeoutMs')??15000,interval:read('requestIntervalMs')??(fetchImpl?0:1000),legacy:['fetchPage','probeUrl','fetchText','fetchBrowserText','fetchProtocolTolerantText','fetchJson','fetchBrowserJson'].map(read)}
+ }catch(error){check();throw error}
 }
 function checkRequest(caller,check,signal,started,timeout){
  caller?.throwIfAborted();check();signal.throwIfAborted()

@@ -41,7 +41,7 @@ test('My applications only lists confirmed applications, with optional resume de
 
   const job = await listing();
   await TailoredResume.collection.insertOne({ _id: `${owner}:${job._id}`, user: owner, job: job._id, status: 'queued', requestedAt: new Date('2026-11-01T05:00:00Z') });
-  await t.test('resume generation and Not applied never add an unconfirmed job to My applications', async () => {
+  await t.test('resume generation and Yet to Apply never add an unconfirmed job to My applications', async () => {
     for (const status of ['queued', 'running', 'completed', 'failed', 'queued']) {
       await TailoredResume.updateOne({ user: owner, job: job._id }, { $set: { status } });
       const result = await list();

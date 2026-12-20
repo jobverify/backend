@@ -1,6 +1,8 @@
 import Job from "../models/Job.js";
 import { applyPublicJobVisibility } from "../utils/publicJobVisibility.js";
 import { normalizePublicWorkArrangement, PUBLIC_WORK_ARRANGEMENT_EXPRESSION } from '../utils/publicWorkArrangement.js';
+import { buildCompanyInsights, enrichCompanyInsights, matchesCompanyFilters } from './companyInsights.js';
+import { companyClassificationGroupStages, loadCompanyClassifications } from './companyClassificationService.js';
 
 export const DEFAULT_COMPANY_PAGE_SIZE = 24;
 export const MAX_COMPANY_PAGE_SIZE = 48;
@@ -52,25 +54,23 @@ const cleanStringList = (values) => {
   ));
 };
 
-const buildPublicCompanyMatch = ({ companyKey, query, siteSettings = {} } = {}) => {
+const buildPublicCompanyMatch = ({ companyKey, siteSettings = {} } = {}) => {
   const identityFilter = companyKey
     ? { companyKey }
     : { companyKey: { $type: "string", $regex: /\S/ } };
-  const match = applyPublicJobVisibility({
+  return applyPublicJobVisibility({
     status: "active",
     ...identityFilter,
   }, siteSettings);
 
-  if (query) {
-    const pattern = new RegExp(escapeRegex(query), "i");
-    match.$or = [
-      { company: pattern },
-      { companyKey: pattern },
-      { companyDomain: pattern },
-    ];
-  }
+};
 
-  return match;
+// Search companies after grouping so a domain/alias search does not change the
+// employer identity, its opening count, or its saved classification.
+const companySearchStages = query => {
+  if (!query) return [];
+  const pattern = new RegExp(escapeRegex(query), 'i');
+  return [{ $match: { $or: [{ name: pattern }, { key: pattern }, { domains: pattern }] } }];
 };
 
 const companyGroupStages = () => [
@@ -106,6 +106,7 @@ const companyGroupStages = () => [
       careerPages: { $addToSet: "$companyCareerPage" },
       atsPlatforms: { $addToSet: "$atsPlatform" },
       activeJobCount: { $sum: 1 },
+      hiringCities: { $addToSet: { city: "$city", country: "$country" } },
       locationSets: { $addToSet: "$companyDirectoryLocations" },
       jobTypes: { $addToSet: "$jobType" },
       roleDomains: { $addToSet: "$primaryRoleDomain" },
@@ -124,6 +125,7 @@ const companyGroupStages = () => [
       careerPages: 1,
       atsPlatforms: 1,
       activeJobCount: 1,
+      hiringCities: 1,
       locations: {
         $reduce: {
           input: "$locationSets",
@@ -181,6 +183,10 @@ export async function listPublicCompanies({
   page = 1,
   limit = DEFAULT_COMPANY_PAGE_SIZE,
   siteSettings = {},
+  includeInsights = false,
+  businessModel = '',
+  industry = '',
+  location = '',
 } = {}) {
   const normalizedQuery = String(query ?? "").trim().slice(0, MAX_SEARCH_LENGTH);
   const normalizedPage = positiveInteger(page, 1, Number.MAX_SAFE_INTEGER);
@@ -190,9 +196,45 @@ export async function listPublicCompanies({
     MAX_COMPANY_PAGE_SIZE,
   );
   const skip = (normalizedPage - 1) * normalizedLimit;
+  if (includeInsights || businessModel || industry || location) {
+    const groups = await Job.aggregate([
+      { $match: buildPublicCompanyMatch({ siteSettings }) },
+      ...companyGroupStages(),
+      ...companySearchStages(normalizedQuery),
+    ], { maxTimeMS: 5000 }).exec();
+    // Hiding experienced openings changes the displayed inventory, not the
+    // company's identity. Validate saved facts against its full public identity.
+    const identities = siteSettings.experiencedJobsEnabled === false && groups.length
+      ? await Job.aggregate([
+        { $match: { ...buildPublicCompanyMatch(), companyKey: { $in: groups.map(company => company.key) } } },
+        ...companyClassificationGroupStages(),
+      ], { maxTimeMS: 5000 }).exec() : groups;
+    const savedClassifications = await loadCompanyClassifications(identities);
+    const companies = groups.map(company => ({ ...enrichCompanyInsights(company),
+      ...(savedClassifications.has(company.key) ? { classification: savedClassifications.get(company.key) } : {}),
+    }));
+    const filtered = companies.filter(company => matchesCompanyFilters(company, { businessModel, industry, location }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.key.localeCompare(b.key, 'en'));
+    return {
+      companies: filtered.slice(skip, skip + normalizedLimit).map(company => ({
+        ...normalizeCompany(company),
+        classification: company.classification,
+      })),
+      pagination: {
+        page: normalizedPage,
+        limit: normalizedLimit,
+        total: filtered.length,
+        totalPages: Math.ceil(filtered.length / normalizedLimit),
+      },
+      query: normalizedQuery,
+      filters: { businessModel, industry, location },
+      insights: buildCompanyInsights(companies),
+    };
+  }
   const pipeline = [
-    { $match: buildPublicCompanyMatch({ query: normalizedQuery, siteSettings }) },
+    { $match: buildPublicCompanyMatch({ siteSettings }) },
     ...companyGroupStages(),
+    ...companySearchStages(normalizedQuery),
     {
       $facet: {
         companies: [

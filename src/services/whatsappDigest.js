@@ -105,7 +105,7 @@ export async function getWhatsAppDigest(query = {}, now = new Date()) {
     const rows = await Job.find(pageFilter).sort({ createdAt: -1, _id: -1 })
       .hint({ createdAt: -1 }).limit(batchSize)
       .select({ createdAt: 1, title: 1, company: 1, city: 1, location: 1, locations: 1, _publicJobType: PUBLIC_JOB_TYPE_EXPRESSION,
-        applyUrl: 1, sourceUrl: 1, workdayApplicationStatus: 1, workdayApplicationStatusReason: 1, workdayApplicationStatusCheckedAt: 1 })
+        applicationAvailability: 1, applicationUrlIsGeneric: 1, applyUrl: 1, sourceUrl: 1, workdayApplicationStatus: 1, workdayApplicationStatusReason: 1, workdayApplicationStatusCheckedAt: 1 })
       .maxTimeMS(5000).lean();
     // Apply the result limit after availability so skipped rows cannot hide jobs.
     for (const row of rows) {

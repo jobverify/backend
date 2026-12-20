@@ -76,11 +76,11 @@ test('known Akbar routes may redirect to the verified resume-only careers page',
   assert.equal(akbar.isKnownMissingJobRoute({ ...page, html: '<h1>Careers</h1>' }, 'https://www.akbartravels.com/in/career'), false)
 })
 
-test('known localized Akbar routes may redirect to the branded WordPress error response', async () => {
+test('historical branded 403 responses never establish missing-route authority', async () => {
   const akbar = await loadAkbarTravelsModule()
   const page = { status: 403, url: 'https://www.akbartravels.com/in/wordpress/jobs',
     html: '<title>Error - Akbar Travels</title><h1>Page not found</h1>' }
-  assert.equal(akbar.isKnownMissingJobRoute(page, 'https://www.akbartravels.com/in/jobs'), true)
+  assert.equal(akbar.isKnownMissingJobRoute(page, 'https://www.akbartravels.com/in/jobs'), false)
   assert.equal(akbar.isKnownMissingJobRoute({ ...page, html: publicJobsHtml }, 'https://www.akbartravels.com/in/jobs'), false)
   assert.equal(akbar.isKnownMissingJobRoute({ ...page, url: 'https://example.com/jobs' }, 'https://www.akbartravels.com/in/jobs'), false)
   assert.equal(akbar.isKnownMissingJobRoute({ ...page, html: '<title>Access denied</title>' }, 'https://www.akbartravels.com/in/jobs'), false)
@@ -121,7 +121,7 @@ test('Akbar Travels scraper constants stay pinned to the verified first-party ca
       },
       'https://www.akbartravels.com/jobs',
     ),
-    true,
+    false,
   )
   assert.equal(
     akbarTravels.isKnownMissingJobRoute(
@@ -132,11 +132,11 @@ test('Akbar Travels scraper constants stay pinned to the verified first-party ca
       },
       'https://www.akbartravels.com/in/jobs',
     ),
-    true,
+    false,
   )
 })
 
-test('Akbar Travels returns no jobs only while the verified first-party careers page stays resume-only and adjacent routes stay missing', async () => {
+test('Akbar Travels records resume-intake discovery without probing historical denied neighbors', async () => {
   const akbarTravels = await loadAkbarTravelsModule()
   const requestedUrls = []
 
@@ -172,13 +172,11 @@ test('Akbar Travels returns no jobs only while the verified first-party careers 
   assert.deepEqual(requestedUrls, [
     akbarTravels.ROOT_URL,
     akbarTravels.CAREERS_ROUTE_URL,
-    ...akbarTravels.ROOT_MISSING_JOB_ROUTE_URLS,
-    ...akbarTravels.LOCALIZED_MISSING_JOB_ROUTE_URLS,
   ])
   assert.deepEqual(jobs, [])
 })
 
-test('Akbar Travels fails closed when the homepage redirect, careers page, or adjacent missing routes drift', async () => {
+test('Akbar Travels holds homepage/careers drift without consulting historical adjacent routes', async () => {
   const akbarTravels = await loadAkbarTravelsModule()
 
   await assert.rejects(
@@ -228,7 +226,7 @@ test('Akbar Travels fails closed when the homepage redirect, careers page, or ad
     /careers page now appears to expose a public jobs board/i,
   )
 
-  await assert.rejects(
+  await assert.doesNotReject(
     akbarTravels.createAkbarTravelsScraper().run({
       fetchPage: async (url) => {
         if (url === akbarTravels.ROOT_URL) {
@@ -259,7 +257,6 @@ test('Akbar Travels fails closed when the homepage redirect, careers page, or ad
         throw new Error(`Unexpected URL: ${url}`)
       },
     }),
-    /verified no-public-job route changed/i,
   )
 })
 

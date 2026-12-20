@@ -1,0 +1,13 @@
+{
+  "source": "bambooroseindia",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "paginationStrategy": "configured-careers+literal-corporate-home+one-declared-listing",
+  "extractionStrategy": "exact-current-corporate-documents+declared-public-listing-hold;legacy-explicit-callbacks-separated",
+  "parser": "current-declared-listing-hold",
+  "verifiedSurfaceSummary": "Current corporate Careers and homepage documents are retained as exact source evidence. Careers declares a LinkedIn openings destination. Corporate hiring statements and employee testimonials do not establish vacancy, India, browser, or company inventory. Source-owned current failures are terminal and generic recovery must not replace them.",
+  "currentTransportScope": "Only configured Careers, its literal corporate homepage and the exact declared anonymous listing may be read. Denial, challenge, transport failure or document drift stops current collection. No company total, verified zero or cleanup is authorized."
+}

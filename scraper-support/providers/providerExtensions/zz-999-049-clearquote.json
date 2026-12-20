@@ -1,0 +1,17 @@
+{
+  "source": "clearquote",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "atsPlatform": "official-corporate-homepage-observation",
+  "paginationStrategy": "configured-homepage-opening-and-closing-observation",
+  "extractionStrategy": "full-original-corporate-documents+identity+unqualified-literal-declarations;company-inventory-held",
+  "verificationDisposition": "current-corporate-publication-only-vacancy-country-and-company-scope-unknown",
+  "currentTransportScope": "Two configured homepage GETs with manual redirects, omitted credentials, source/request deadlines and at least 1100ms pacing. No guessed sitemap/career routes, asset execution or application requests. Browser dependencies and all company/India inventory remain unknown; source-owned current holds and rejections must not trigger generic recovery."
+}

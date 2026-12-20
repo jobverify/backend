@@ -1,0 +1,14 @@
+{
+  "source": "jpmorganchase",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 660000,
+  "sourceLifecycleTimeoutMs": 690000,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "verifiedSurfaceSummary": "The default JPMorgan Chase wrapper delegates current acquisition to the shared Chase India collector, including the literal careers-to-Oracle redirect, public client/settings contract, native India pagination and job details. It preserves computed configured-query completeness, detail health and conditional source-scoped cleanup while applying JPMorgan Chase source/company labels to jobs and audits. Explicit paired historical callbacks remain isolated. Global company totals are not claimed; failed current reads retain source ownership without generic recovery."
+}

@@ -21,7 +21,7 @@ import { refreshJobBatchEligibility } from './lib/batchEligibilityPhase.js'
 import { loadPipelineProcessingOptions } from '../src/pipeline/jobScope.js'
 import { stageOutcome, describeStageCompletion } from '../src/pipeline/policy.js'
 import { isFatalProcessingError } from '../src/pipeline/processingErrors.js'
-import { finalizeClassificationExperience } from '../src/services/classifiedJobExperienceCleanup.js'
+import { finalizeClassificationRun } from '../src/services/classificationRunCompletion.js'
 
 export async function classifySavedJobs({ model = Job, worker, now = () => new Date(),
   mode = 'shadow', shard = 0, shardCount = 1, budgetSeconds = 18000, concurrency = 1, signal, jobFilter = {}, reprocessCompleted = false,
@@ -221,8 +221,9 @@ export async function classifyJobsWithBatches(options = {}) {
   })
   const result = { ...summary, batchEligibility, elapsedSeconds: (Date.now() - began) / 1000 }
   // Sharded runs finalize once in the aggregate report, after every worker exits.
-  return (options.shardCount ?? 1) === 1 && !options.signal?.aborted
-    ? finalizeClassificationExperience(result, options) : result
+  const finalized = (options.shardCount ?? 1) === 1 && !options.signal?.aborted
+    ? await finalizeClassificationRun(result, options) : result
+  return { ...finalized, elapsedSeconds: (Date.now() - began) / 1000 }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -256,7 +257,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       onProgress: value => {
         const { scanned, assigned, completed, cached, nativeCached, skipped, failed, stale, leased, modelRequests } = value
         latestProgress = { scanned, assigned, completed, cached, nativeCached, skipped, failed, stale, leased, modelRequests,
-          ...(value.batchEligibility ? { batchEligibility: value.batchEligibility } : {}) }
+          ...(value.batchEligibility ? { batchEligibility: value.batchEligibility } : {}),
+          ...(value.companyClassification ? { companyClassification: value.companyClassification } : {}) }
         persist(value)
       }, onResult: row => fs.appendFileSync(diagnostics, JSON.stringify(row) + '\n') })
     if (controller.signal.aborted) Object.assign(summary, { cancelled: true, interrupted: true, stopReason: 'cancelled' })

@@ -6,7 +6,7 @@ import { readInventoryEvidence } from '../scraper-support/utils/inventoryEvidenc
 
 // Imports and calls only the selected source modules. Never opens MongoDB or runs global cleanup.
 export const trialPublishingGapRepairs = async ({ outputDirectory, sources, concurrency = 4, providerManifest } = {}) => {
-  const extension = JSON.parse(fs.readFileSync(providerManifest || new URL('../scraper-support/providers/providerExtensions/zz-006-publishing-gap-repairs.json', import.meta.url)))
+  const extension = JSON.parse(fs.readFileSync(providerManifest || new URL('../scraper-support/providers/providerExtensions/zz-006-publishing.json', import.meta.url)))
   const selected = sources?.length ? extension.filter((p) => sources.includes(p.source)) : extension
   if (sources?.some((source) => !selected.some((p) => p.source === source))) throw new Error('Requested source is not in the verified repair manifest')
   const catalog = getScraperCatalog()
@@ -20,7 +20,7 @@ export const trialPublishingGapRepairs = async ({ outputDirectory, sources, conc
       const attemptedAt = new Date().toISOString()
       const file = `${metadata.source}.json`
       try {
-        if (provider?.extractionStrategy !== metadata.extractionStrategy) throw new Error('Catalog repair override was not applied')
+        if (provider?.extractionStrategy !== metadata.extractionStrategy) throw new Error('Catalog repair override was Yet to Apply')
         const jobs = provider.adapter === 'publicAts'
           ? await createCatalogScraper(provider).run()
           : await (await import(pathToFileURL(provider.modulePath).href)).run()

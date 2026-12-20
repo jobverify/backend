@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { FREECHARGE_CATALOG } from './catalog.js'
+import { dispatchCurrentFreeCharge } from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -422,7 +423,7 @@ const decorateJobs = (jobs, scrapedAt) => jobs.map((job) => ({
   scrapedAt,
 }))
 
-export const createFreeChargeScraper = ({
+const createLegacyFreeChargeScraper = ({
   now = () => new Date().toISOString(),
   fetchPayload = defaultFetchPayload,
 } = {}) => ({
@@ -512,6 +513,13 @@ export const createFreeChargeScraper = ({
   },
 })
 
+export const createFreeChargeScraper = (defaults = {}) => ({
+  run(options = {}) {
+    return dispatchCurrentFreeCharge(options, defaults, captured => createLegacyFreeChargeScraper({
+      now: captured.now, fetchPayload: captured.fetchPayload,
+    }).run(captured))
+  },
+})
 export const run = async (options = {}) => createFreeChargeScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

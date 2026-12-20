@@ -1,0 +1,22 @@
+{
+  "source": "boloform",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "atsPlatform": "configured-employer-entry-unavailable",
+  "paginationStrategy": "single-configured-entry;manual-redirect;inventory-unavailable",
+  "extractionStrategy": "bounded-original-response+typed-coverage-gap;no-vacancy-recovery-established",
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "observedEligibleCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "firstParty": false,
+  "fixtureManifest": null,
+  "currentConfiguredReceiptFixture": "scraper/boloform/fixtures/current-entry-20261220.json.gz",
+  "historicalFixtureManifestUnavailable": true,
+  "verifiedSurfaceSummary": "The configured www Boloform.se source currently returns404. The retained diagnostic original is a Wix domain-connection error, not qualified employer or recruitment content. Default current acquisition stops at the configured response with complete metadata and an unread failed entity; no bare host, near-name employer, recruiting inventory, India jobs, company-zero or cleanup is inferred. Source-owned coverage holds and rejections cannot be replaced by generic recovery. Missing historical fixtures remain unavailable, not reconstructed."
+}

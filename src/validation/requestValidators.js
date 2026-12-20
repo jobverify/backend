@@ -13,7 +13,6 @@ import { parseAdminJoinedDate } from '../services/adminUserInsights.js';
 import { sendValidationError } from '../middleware/validateRequest.js';
 import { MAX_PUBLIC_EXPERIENCE_YEARS } from '../utils/publicJobExperienceScope.js';
 import {
-  DATE_POSTED_NA_VALUE,
   DATE_POSTED_OPTIONS,
   EXPERIENCE_BUCKET_VALUES,
   ROLE_DOMAIN_OPTIONS,
@@ -128,10 +127,7 @@ const optionalDatePostedListRule = (chain) =>
 
       for (const item of list) {
         const rawValue = String(item ?? "").trim().toLowerCase();
-        const numericValue = /^\d+$/u.test(rawValue) ? Number(rawValue) : null;
-        const normalized = rawValue === DATE_POSTED_NA_VALUE || rawValue === "older-than-30"
-          ? rawValue
-          : numericValue;
+        const normalized = /^\d+$/u.test(rawValue) ? Number(rawValue) : rawValue;
         if (!DATE_POSTED_OPTIONS.includes(normalized)) {
           throw new Error("Date posted filter is invalid.");
         }
@@ -220,10 +216,7 @@ const validateProfilePreferenceDatePostedList = (value) => {
 
   for (const item of list) {
     const rawValue = String(item ?? "").trim().toLowerCase();
-    const numericValue = /^\d+$/u.test(rawValue) ? Number(rawValue) : null;
-    const normalized = rawValue === DATE_POSTED_NA_VALUE || rawValue === "older-than-30"
-      ? rawValue
-      : numericValue;
+    const normalized = /^\d+$/u.test(rawValue) ? Number(rawValue) : rawValue;
     if (!DATE_POSTED_OPTIONS.includes(normalized)) {
       throw new Error("Profile preference date posted is invalid.");
     }
@@ -445,6 +438,17 @@ export const jobCompanyAutocompleteValidation = [
 ];
 
 export const companyDirectoryQueryValidation = [
+  async (req, res, next) => {
+    const validator = query().custom(values => !Object.keys(values).some(key => /^(?:insights|businessModel|industry|location)\[/.test(key)))
+      .withMessage('Company filters must be single values.');
+    const result = await validator.run(req, { dryRun: true });
+    return result.isEmpty() ? next() : sendValidationError(res, result);
+  },
+  query('insights').optional().isIn(['0', '1']).withMessage('Insights must be 0 or 1.'),
+  ...['businessModel', 'industry'].map(name => query(name).optional().isString().bail()
+    .matches(/^[a-z][a-z-]{0,49}$/).withMessage('Invalid company category.')),
+  query('location').optional().isString().bail().customSanitizer(trimIfString)
+    .isLength({ min: 1, max: 100 }).withMessage('Invalid hiring location.'),
   query("q")
     .optional()
     .customSanitizer(trimIfString)

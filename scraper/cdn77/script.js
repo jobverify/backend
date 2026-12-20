@@ -1,7 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import {runCurrentPublication,holdLegacyCards} from './currentNative20261220.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
 
 import { CDN77_CATALOG } from './catalog.js'
 
@@ -12,12 +13,6 @@ export const PROVIDER_METADATA = CDN77_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY_NAME = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const REQUEST_HEADERS = {
-  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.9',
-  'User-Agent': 'Mozilla/5.0 (compatible; Jobverify scraper)',
-}
 
 const HTML_ENTITY_MAP = {
   '&amp;': '&',
@@ -45,12 +40,6 @@ const clean = (value) => decodeHtml(value)
   .trim()
 
 const stripBrandEmoji = (value) => clean(value).replace(/^[^\p{L}\p{N}]+/u, '').trim()
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: REQUEST_HEADERS,
-  label: SOURCE,
-  timeoutMs: 20000,
-})
 
 export const buildAbsoluteUrl = (value) => new URL(value, CAREERS_URL).toString()
 
@@ -152,8 +141,14 @@ export const mapIndiaCardsToJobs = (cards, { scrapedAt = new Date().toISOString(
   })
 
 export const createCdn77Scraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const entry = beginCurrentDeadline()
+    const captured = captureEntryOptions(options, entry)
+    if (captured.fetchText === undefined) return runCurrentPublication(captured, entry)
+    need(typeof captured.fetchText === 'function' && !captured.fetchPage && !captured.fetchImpl, 'explicit legacy diagnostic callback cannot mix current acquisition')
+    const {fetchText,signal} = captured
     const careersHtml = await fetchText(CAREERS_URL)
+    signal?.throwIfAborted()
     if (!hasOfficialCareersPageSignal(careersHtml)) {
       throw new Error('[cdn77] CDN77 verified first-party jobs page no longer matches the trusted surface')
     }
@@ -167,7 +162,7 @@ export const createCdn77Scraper = ({ now = () => new Date().toISOString() } = {}
 
     if (cards.length === 0) {
       if (visibleJobCount === 0) {
-        return []
+        return holdLegacyCards([], cards, careersHtml)
       }
 
       throw new Error('[cdn77] CDN77 jobs page no longer exposes recognizable listing cards')
@@ -179,7 +174,9 @@ export const createCdn77Scraper = ({ now = () => new Date().toISOString() } = {}
       )
     }
 
-    return mapIndiaCardsToJobs(cards, { scrapedAt: now() })
+    const jobs = holdLegacyCards(mapIndiaCardsToJobs(cards, { scrapedAt: now() }), cards, careersHtml)
+    signal?.throwIfAborted()
+    return jobs
   },
 })
 

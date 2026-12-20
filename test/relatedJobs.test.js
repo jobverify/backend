@@ -54,6 +54,10 @@ test('related public jobs and publishing dates use the real public inventory', {
     record('3002', { status: 'hidden' }), record('3003', { isPublicIndia: false }),
     record('3004', { jobType: 'Unspecified' }), record('3005', { description: '', sourceDescription: '' }),
     record('3006', { workdayApplicationStatus: 'unavailable' }),
+    record('3007', { sortDate: now, applicationAvailability: {
+      url: 'https://careers.example.test/apply/3007', status: 'temporarily_unavailable', checkedAt: now,
+      nextCheckAt: new Date(+now + 900000) } }),
+    record('3008', { sortDate: now, applicationUrlIsGeneric: true }),
     record('4001', { company: 'Unrelated', companyKey: 'unrelated', primaryRoleDomain: 'Other', skillIds: [] }),
   ]);
   const app = express();
@@ -101,7 +105,7 @@ test('related public jobs and publishing dates use the real public inventory', {
       assert.equal(Object.hasOwn(row, 'sourceDescription'), false);
       assert.equal(Object.hasOwn(row, 'sourceContentHash'), false);
       assert.equal(Object.hasOwn(row, 'description'), false);
-      assert.ok(!['3001', '3002', '3003', '3004', '3005', '3006', '4001'].some(suffix => row._id.endsWith(suffix)));
+      assert.ok(!['3001', '3002', '3003', '3004', '3005', '3006', '3007', '3008', '4001'].some(suffix => row._id.endsWith(suffix)));
     }
     assert.ok(body.data.similar.every(row => row.jobType === 'Full-time Fresher'));
   });
@@ -164,7 +168,7 @@ test('related public jobs and publishing dates use the real public inventory', {
 
   await t.test('invalid, hidden, expired, missing and unavailable seeds do not produce recommendations', async () => {
     assert.equal((await fetch(url + '/api/jobs/not-an-id/related')).status, 400);
-    for (const suffix of ['3001', '3002', '3003', '3004', '3005', '3006', '9999']) {
+    for (const suffix of ['3001', '3002', '3003', '3004', '3005', '3006', '3007', '3008', '9999']) {
       assert.equal((await fetch(url + '/api/jobs/665f47f5f65f3f4d2e1d' + suffix + '/related')).status, 404, suffix);
     }
   });
@@ -175,6 +179,7 @@ test('related public jobs and publishing dates use the real public inventory', {
     assert.equal(res.statusCode, 200);
     const job = res.body.data.jobs.find(row => String(row._id) === seedId);
     assert.ok(job, 'the source-backed seed must be in the public build feed');
+    assert.ok(res.body.data.jobs.every(row => !['3007', '3008'].some(suffix => String(row._id).endsWith(suffix))), 'unavailable applications must not enter publishing builds');
     assert.equal(new Date(job.employerPostedAt).toISOString(), postedAt.toISOString());
     assert.equal(job.postedAtProvenance, 'source');
     assert.equal(job.postedAtProvenanceValue, postedAt.toISOString());

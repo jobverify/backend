@@ -10,6 +10,7 @@ import {
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { AMAZON_PAY_CATALOG } from './catalog.js'
+import {createConfiguredPublicRead} from './currentPublicRead20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -24,9 +25,6 @@ export const SEARCH_QUERY = 'Amazon Pay'
 export const SEARCH_COUNTRY_CODE = 'IND'
 export const SEARCH_PAGE_URL = AMAZON_PAY_CATALOG.companyCareerPage
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
 const SEARCH_PAGE_SIGNAL_PATTERNS = [
   /<title>\s*Job search\s*\|\s*Amazon\.jobs\s*<\/title>/i,
   /property=["']og:url["'][^>]+content=["']https:\/\/www\.amazon\.jobs\/en\/search\?base_query=Amazon(?:%20|\+)Pay(?:&amp;|&)normalized_country_code%5B%5D=IND["']/i,
@@ -39,37 +37,6 @@ const SEARCH_PAGE_SIGNAL_PATTERNS = [
 const AMAZON_PAY_SIGNAL_PATTERN = /\bamazon\s*pay\b|\bamazon-payments?\b/i
 
 const encodeQueryValue = (value) => encodeURIComponent(String(value ?? ''))
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const defaultFetchJson = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json,text/plain,*/*',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.json()
-}
 
 const getAmazonPaySignalText = (record = {}) => [
   record.title,
@@ -119,12 +86,20 @@ export const createAmazonPayScraper = ({
   maxPages = Number.isInteger(config.maxPages) ? config.maxPages : Number.POSITIVE_INFINITY,
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchJson = defaultFetchJson,
-    now: overrideNow,
-  } = {}) {
+  async run(options = {}) {
+    const signal=options.signal;signal?.throwIfAborted()
+    let reader
+    try{
+    const injectedPage=options.fetchPage;signal?.throwIfAborted()
+    const injectedJson=options.fetchJson;signal?.throwIfAborted()
+    const fetchImpl=options.fetchImpl;signal?.throwIfAborted()
+    const requestIntervalMs=options.requestIntervalMs;signal?.throwIfAborted()
+    if((injectedPage||injectedJson)&&fetchImpl)throw Error('Amazon Pay mixed public transport hooks')
+    reader=injectedPage&&injectedJson?null:createConfiguredPublicRead({signal,fetchImpl,requestIntervalMs})
+    const fetchPage=injectedPage??reader.readPage,fetchJson=injectedJson??(url=>reader.readPage(url,'json')),overrideNow=options.now
+    signal?.throwIfAborted()
     const searchPage = await fetchPage(SEARCH_PAGE_URL)
+    signal?.throwIfAborted()
 
     if (Number(searchPage?.status) !== 200 || !hasVerifiedSearchPageSignal(searchPage?.html)) {
       throw new Error('Amazon Pay verified Amazon Jobs search page no longer matches the pinned public surface')
@@ -137,6 +112,7 @@ export const createAmazonPayScraper = ({
       const offset = page * pageSize
       const requestUrl = buildSearchApiUrl({ offset, resultLimit: pageSize })
       const payload = await fetchJson(requestUrl)
+      signal?.throwIfAborted()
       const rawResults = Array.isArray(payload?.jobs) ? payload.jobs : []
       const listings = extractAmazonPayResults(payload)
       const summary = extractPaginationSummary(payload, { offset, resultLimit: pageSize })
@@ -160,7 +136,7 @@ export const createAmazonPayScraper = ({
         })
 
         if (maxJobs && jobs.length >= maxJobs) {
-          return jobs
+          signal?.throwIfAborted();return jobs
         }
       }
 
@@ -169,7 +145,8 @@ export const createAmazonPayScraper = ({
       }
     }
 
-    return jobs
+    signal?.throwIfAborted();return jobs
+    }catch(error){signal?.throwIfAborted();if(reader&&error instanceof Error&&Object.isExtensible(error))error.nativeCollectionEvidence={source:SOURCE,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,complete:false,rawPages:[...reader.packets,...(error.nativeResponseReceipt?[error.nativeResponseReceipt]:[])]};throw error}
   },
 })
 

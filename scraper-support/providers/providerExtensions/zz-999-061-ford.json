@@ -1,0 +1,42 @@
+[
+  {
+    "source": "fordindia",
+    "catalogOverride": true,
+    "authoritativeCurrentPublication": true,
+    "scraperRetryAttempts": 1,
+    "scraperTimeoutMs": 150000,
+    "sourceLifecycleTimeoutMs": 180000,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "companyGlobalTotal": null,
+    "companyIndiaTotal": null,
+    "verifiedOn": null,
+    "verifiedIndiaResultCount": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedSampleJobTitle": null,
+    "paginationStrategy": "configured-query-current-server-listing-and-declared-details-opening-closing",
+    "extractionStrategy": "complete-native-role-criteria-and-authentic-dates-qualified-individually-with-original-unresolved-rows-retained",
+    "verifiedSurfaceSummary": "The configured India query declares its exact query-preserving English locale. Current server listing and literal full native JobPosting details are reconciled across opening and closing reads. Ambiguous country, expired, changed, unread or incomplete roles are retained individually without discarding other complete India roles. No extra programme/theme/browser hash gate is imposed. Configured query completeness is independent of unknown company-wide totals. Existing Ford family identity is unchanged, application links are retained without submission and lifecycle cleanup is disabled."
+  },
+  {
+    "source": "fordmotorpvtltd",
+    "catalogOverride": true,
+    "authoritativeCurrentPublication": true,
+    "scraperRetryAttempts": 1,
+    "scraperTimeoutMs": 150000,
+    "sourceLifecycleTimeoutMs": 180000,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "companyGlobalTotal": null,
+    "companyIndiaTotal": null,
+    "verifiedOn": null,
+    "verifiedIndiaResultCount": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedSampleJobTitle": null,
+    "paginationStrategy": "configured-query-current-server-listing-and-declared-details-opening-closing",
+    "extractionStrategy": "complete-native-role-criteria-and-authentic-dates-qualified-individually-with-original-unresolved-rows-retained",
+    "verifiedSurfaceSummary": "Current configured India query collection retains the exact locale redirect, server listing and complete native role originals. Role identity, employer, application context, full criteria, country and genuine posting/closing dates are checked individually and across closing reads. Ambiguous or changed roles remain holds rather than stopping unrelated qualified roles. Company totals remain unknown and lifecycle cleanup is disabled; no applications or client programmes are executed."
+  }
+]

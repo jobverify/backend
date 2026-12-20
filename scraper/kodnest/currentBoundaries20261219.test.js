@@ -6,7 +6,7 @@ import {run,createKodNestScraper} from './script.js'
 import {captureCurrentOptions,createCurrentReader} from './currentRead20261219.js'
 import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
 globalThis.fetch=async()=>{throw Error('Uncaptured offline network forbidden')}
-const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-publication-20261219.json.gz',import.meta.url))))
+const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./test-data/current-publication-20261220.json.gz',import.meta.url))))
 const originals=new Map(fixture.packets.map(packet=>[packet.url,packet])),redirect=fixture.packets[0].url,corporate=fixture.packets[1].url,main=fixture.packets[2].url,career=fixture.packets[3].url
 const options={requestIntervalMs:0,now:()=> '2026-12-19T10:07:00.000Z'}
 const readFixture=(change=()=>{})=>{
@@ -16,7 +16,7 @@ const readFixture=(change=()=>{})=>{
   const count=(occurrences.get(url)??0)+1;occurrences.set(url,count)
   let packet=originals.get(url),text=Buffer.from(packet.bodyBase64,'base64').toString('utf8'),value=change(url,count,text,packet)
   if(typeof value==='string')text=value;else if(value){packet={...packet,...value};text=value.text??text}
-  return Object.defineProperties(new Response(text,{status:packet.status,headers:packet.headers}),{url:{value:packet.finalURL},redirected:{value:packet.redirected}})
+  return Object.defineProperties(new Response(Buffer.from(text),{status:packet.status,headers:packet.headers}),{url:{value:packet.finalURL},redirected:{value:packet.redirected}})
  }}
 }
 const rejectsOwned=async(promise,expected)=>promise.then(()=>assert.fail('Expected owned rejection'),actual=>assert.ok(actual===expected,'Exact caller/owned reason changed'))
@@ -28,7 +28,7 @@ for(const[name,target,mutate,pattern]of[
  ['homepage description',corporate,text=>changed(text,'KodNest is a Career Outcome Engine. We Build Careers.','Changed description'),/publisher identity/],
  ['organization',corporate,text=>changed(text,'"EducationalOrganization"','"Corporation"'),/organization/],
  ['application root',corporate,text=>changed(text,'id="root"','id="otherRoot"'),/application root/],
- ['hidden application root',corporate,text=>changed(text,'id="root"','id="root" hidden'),/root context/],
+ ['hidden application root',corporate,text=>changed(text,'id="root"','id="root" hidden'),/missing or ambiguous application root/],
  ['hidden bootstrap',corporate,text=>bootstrapChange(text,'hidden'),/bootstrap/],
  ['handler bootstrap',corporate,text=>bootstrapChange(text,'onload="later()"'),/bootstrap context/],
  ['changed bootstrap bytes',corporate,text=>changed(text,'(function(){var A=','(function(){ var A='),/whole publisher bootstrap/],

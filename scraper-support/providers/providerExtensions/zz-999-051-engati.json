@@ -1,0 +1,14 @@
+{
+  "source": "engati",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "scraperRetryAttempts": 1,
+  "scraperTimeoutMs": 150000,
+  "sourceLifecycleTimeoutMs": 180000,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "verifiedSurfaceSummary": "Default acquisition reads the configured Engati homepage and careers page with bounded manual anonymous GETs. Current relative careers handoff, native email, unfiltered visible openings list and empty state must reconcile across opening and closing. Contradictory native vacancies, filtered or hidden results fail closed. Fresh empty evidence covers the configured board only; company-wide totals are unknown. Explicit historical text callbacks remain isolated."
+}

@@ -78,56 +78,35 @@ test('BEO Software extracts public job cards from the verified first-party caree
   assert.deepEqual(beo.extractJobCards(careersHtml), [
     {
       title: 'Senior Full-Stack Node.js Developer',
-      location: 'Kochi, India',
+      location: 'Kochi',
       city: 'Kochi',
       postingDate: '2026-07-31',
       detailUrl: 'https://beo-software.in/careers-jobs-detail/senior-full-stack-nodejs-developer',
     },
     {
       title: 'Senior Full-Stack Developer',
-      location: 'Kochi, India',
+      location: 'Kochi',
       city: 'Kochi',
       postingDate: '2026-07-31',
       detailUrl: 'https://beo-software.in/careers-jobs-detail/senior-full-stack-developer-6',
     },
   ])
 
-  const jobs = await beo.createBeoSoftwareScraper().run({
+  await assert.rejects(beo.createBeoSoftwareScraper().run({
     fetchText: async () => careersHtml,
     now: () => '2026-07-18T00:00:00.000Z',
-  })
-
-  assert.equal(jobs.length, 2)
-  assert.deepEqual(
-    jobs.map((job) => [job.title, job.location, job.postingDate, job.applyUrl]),
-    [
-      [
-        'Senior Full-Stack Node.js Developer',
-        'Kochi, India',
-        '2026-07-31',
-        'https://beo-software.in/careers-jobs-detail/senior-full-stack-nodejs-developer',
-      ],
-      [
-        'Senior Full-Stack Developer',
-        'Kochi, India',
-        '2026-07-31',
-        'https://beo-software.in/careers-jobs-detail/senior-full-stack-developer-6',
-      ],
-    ],
-  )
+  }), /original HTTP Responses are required/)
 })
 
-test('BEO Software returns [] when the verified careers page is a subscription-only shell with no public job cards', async () => {
+test('BEO Software diagnoses the legacy subscription shell without treating a body-only callback as verified empty', async () => {
   const beo = await loadModule()
 
   assert.equal(beo.hasOfficialCareersSignal(subscriptionShellHtml), true)
   assert.equal(beo.hasVerifiedSubscriptionShell(subscriptionShellHtml), true)
   assert.deepEqual(beo.extractJobCards(subscriptionShellHtml), [])
 
-  const jobs = await beo.createBeoSoftwareScraper().run({
+  await assert.rejects(beo.createBeoSoftwareScraper().run({
     fetchText: async () => subscriptionShellHtml,
     now: () => '2026-08-01T00:00:00.000Z',
-  })
-
-  assert.deepEqual(jobs, [])
+  }), /original HTTP Responses are required/)
 })

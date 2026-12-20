@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {runCurrentPublication,holdLegacyPages} from './currentNative20261220.js'
+import {beginCurrentDeadline,captureEntryOptions,need} from './currentRead20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,9 +13,6 @@ export const CAREERS_URL = 'https://apisero.com/careers'
 export const JOBS_URL = 'https://apisero.com/jobs'
 export const ABOUT_URL = 'https://apisero.com/about-us/'
 export const PARENT_ABOUT_URL = 'https://www.nttdata.com/en-us/about-us/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const EXACT_PUBLIC_JOB_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -36,22 +35,6 @@ const EXACT_PUBLIC_JOB_PATTERNS = [
   /icims/i,
   /taleo/i,
 ]
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const decodeEntities = (value = '') =>
   String(value ?? '')
@@ -133,32 +116,40 @@ const assertVerifiedRedirectRoute = ({
 }
 
 export const createApiseroScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const entry=beginCurrentDeadline(),captured=captureEntryOptions(options,entry)
+    if(captured.fetchPage===undefined)return runCurrentPublication(captured,entry)
+    need(typeof captured.fetchPage==='function'&&!captured.fetchText&&!captured.fetchImpl,'explicit legacy diagnostic callback cannot mix current acquisition')
+    const {fetchPage,signal}=captured
     const homepage = await fetchPage(HOMEPAGE_URL)
+    signal?.throwIfAborted()
     assertVerifiedRedirectRoute({
       page: homepage,
       routeLabel: 'homepage route',
     })
 
     const careersPage = await fetchPage(CAREERS_URL)
+    signal?.throwIfAborted()
     assertVerifiedRedirectRoute({
       page: careersPage,
       routeLabel: 'careers route',
     })
 
     const jobsPage = await fetchPage(JOBS_URL)
+    signal?.throwIfAborted()
     assertVerifiedRedirectRoute({
       page: jobsPage,
       routeLabel: 'jobs route',
     })
 
     const aboutPage = await fetchPage(ABOUT_URL)
+    signal?.throwIfAborted()
     assertVerifiedRedirectRoute({
       page: aboutPage,
       routeLabel: 'about-us route',
     })
 
-    return []
+    return holdLegacyPages([homepage,careersPage,jobsPage,aboutPage])
   },
 })
 

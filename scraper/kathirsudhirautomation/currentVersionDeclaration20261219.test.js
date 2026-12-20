@@ -5,10 +5,10 @@ import test from 'node:test'
 import {run} from './script.js'
 import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
 globalThis.fetch=async()=>{throw Error('Uncaptured network forbidden')}
-const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/publisher-20261219.json.gz',import.meta.url))))
-const home=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/home-version-20261219.json.gz',import.meta.url))))
+const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/publisher-20261220.json.gz',import.meta.url))))
+const home=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-data/home-version-20261220.json.gz',import.meta.url))))
 const homeText=Buffer.from(home.bodyBase64,'base64').toString('utf8'),career=fixture.responses[1]
-const declared='https://www.kathirsudhirautomation.com/wp-content/litespeed/js/0b5300823a9b3a7247f1ffbca64a5ae4.js?ver=4239c'
+const declared=home.declared,version=new URL(declared).searchParams.get('ver')
 assert.ok(homeText.includes(declared))
 function transport(change=(_url,_count,text)=>text){
  const requests=[],occurrences=new Map()
@@ -39,7 +39,7 @@ for(const[name,replacement]of[
  ['duplicate version',declared+'&ver=2f92c'],
  ['fragment',declared+'#other'],
  ['missing version',declared.split('?')[0]],
- ['unreviewed version form',declared.replace('4239c','arbitrary')],
+ ['unreviewed version form',declared.replace(version,'arbitrary')],
 ])test('opaque version admission rejects '+name,async()=>{
  const io=transport((url,_count,text)=>url===home.url?text.replace(declared,replacement):text)
  await reject(run({requestIntervalMs:0,fetchImpl:io.fetch}));assert.equal(io.requests.length,1)
@@ -53,6 +53,6 @@ test('admitted opaque version does not relax the whole literal role programme',a
  await reject(run({requestIntervalMs:0,fetchImpl:io.fetch}));assert.equal(io.requests.length,2)
 })
 test('opening and closing retain exact full external declaration agreement',async()=>{
- const io=transport((url,count,text)=>url===home.url&&count===2?text.replace(declared,declared.replace('4239c','2f92c')):text)
+ const io=transport((url,count,text)=>url===home.url&&count===2?text.replace(declared,declared.replace(version,version==='2f92c'?'4239c':'2f92c')):text)
  await reject(run({requestIntervalMs:0,fetchImpl:io.fetch}));assert.equal(io.requests.length,4)
 })

@@ -1,0 +1,21 @@
+{
+  "source": "chakraventures",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "sourceListingComplete": false,
+  "listingComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "firstParty": false,
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "atsPlatform": "configured-parking-navigation-recruitment-unqualified",
+  "paginationStrategy": "configured-homepage-opening-and-closing-only;literal-successor-unqualified",
+  "extractionStrategy": "retain-full-current-navigation-document+complete-static-literal-declaration;no-guessed-careers-jobs-or-timeout-zero",
+  "parser": "current-publication-hold",
+  "verificationDisposition": "current-configured-navigation-only-employer-company-india-vacancy-scope-unknown",
+  "verifiedSurfaceSummary": "Current configured homepage returns a small literal /lander navigation document. Separate discovery observed that literal successor307 redirecting to a public GoDaddy domain-sale URL; no sale page was acquired. Current default observes only two homepage responses and does not replay discovery as current successor authority. Programmes are statically parsed, never executed; browser activation, employer identity, company/India inventory, vacancy criteria and countries remain unqualified. Historical repeated timeouts and parked-domain signals do not establish company zero. Generic fallback and cleanup remain disabled."
+}

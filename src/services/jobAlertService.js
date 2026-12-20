@@ -7,6 +7,7 @@ import User from "../models/User.js";
 import JobAlertDelivery from "../models/JobAlertDelivery.js";
 import { canUseTelegramAlerts } from "../utils/accessControl.js";
 import { isAggregateHiringSignalJob } from "../utils/jobListingEvidence.js";
+import { applicationRetryAt, isApplicationPromotionEligible } from "../utils/applicationAvailability.js";
 import { hasSavedFilters, jobMatchesSavedFilters } from "./jobFilterMatcher.js";
 import { normalizeProfilePreferenceFilters } from "../utils/profilePreferenceFilters.js";
 import { alertScheduleService } from "./alertScheduleService.js";
@@ -143,12 +144,22 @@ const processRecords = async (user, records) => {
       await JobAlertDelivery.updateMany(owned, { $set: retryUpdate("user_ineligible", 60 * 60_000) });
       continue;
     }
+    const heldIds = new Set();
+    for (const delivery of current) {
+      if (delivery.job?.status === 'active' && delivery.job.sourceAvailability?.state !== 'closed'
+        && !isApplicationPromotionEligible(delivery.job)) {
+        heldIds.add(String(delivery._id));
+        await JobAlertDelivery.updateOne({ ...owned, _id: delivery._id }, {
+          $set: retryUpdate('applications_unavailable', applicationRetryAt(delivery.job).getTime() - Date.now()),
+        });
+      }
+    }
     const filters = normalizeProfilePreferenceFilters(currentUser.profile?.telegramAlertFilters);
-    const matching = current.filter(({ job }) => job && hasSavedFilters(filters)
+    const matching = current.filter(({ job }) => job && hasSavedFilters(filters) && isApplicationPromotionEligible(job)
       && !isAggregateHiringSignalJob(job) && (!job.status || job.status === "active")
       && jobMatchesSavedFilters({ job, filters, userProfile: currentUser.profile }));
     const matchingIds = new Set(matching.map(({ _id }) => String(_id)));
-    const staleIds = claimed.map(({ delivery }) => delivery._id).filter((id) => !matchingIds.has(String(id)));
+    const staleIds = claimed.map(({ delivery }) => delivery._id).filter((id) => !matchingIds.has(String(id)) && !heldIds.has(String(id)));
     if (staleIds.length) await JobAlertDelivery.updateMany({ ...owned, _id: { $in: staleIds } }, { $set: {
       status: "skipped", reason: hasSavedFilters(filters) ? "filters_no_longer_match" : "filters_cleared",
       claimToken: null, claimExpiresAt: null,
@@ -223,6 +234,8 @@ export const findJobAlertRecipientPage = async ({ session, after, through, desce
 
 export const stageJobAlertDeliveries = async (jobs = [], { session, recipients } = {}) => {
   if (!Array.isArray(jobs) || !jobs.length) return [];
+  jobs = jobs.filter(job => isApplicationPromotionEligible(job));
+  if (!jobs.length) return [];
   const siteSettings = await getSiteSettings();
   let users = recipients;
   if (users === undefined) {

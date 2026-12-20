@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentObservations } from './currentNative20261220.js'
 
 import BEO_SOFTWARE_CATALOG from './catalog.js'
 
@@ -11,8 +11,6 @@ export const PROVIDER_METADATA = BEO_SOFTWARE_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -31,11 +29,6 @@ const extractFirst = (pattern, value) => {
   return match ? match[1] : null
 }
 
-const slugify = (value) => normalizeWhitespace(value)
-  .toLowerCase()
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/^-+|-+$/g, '')
-
 const toAbsoluteUrl = (value) => {
   try {
     return new URL(String(value ?? ''), CAREERS_URL).toString()
@@ -50,20 +43,12 @@ const toIsoDate = (value) => {
   return `${match[3]}-${match[2]}-${match[1]}`
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
 export const hasOfficialCareersSignal = (html = '') => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeWhitespace(rawHtml)
 
-  return /<title>\s*Discover Jobs/i.test(rawHtml)
+  return /<title>\s*Jobs at BEO Software [–-] Current Openings\s*<\/title>/i.test(rawHtml) && /https:\/\/beo-software\.in\/discover-jobs/.test(rawHtml)
+    || /<title>\s*Discover Jobs/i.test(rawHtml)
     && normalized.includes('Discover Jobs')
     && (
       /Location\s*:|Posted on/i.test(normalized)
@@ -95,7 +80,7 @@ export const extractJobCards = (html = '') => Array.from(
 
     return {
       title,
-      location: location ? `${location}, India` : null,
+      location: location || null,
       city: location,
       postingDate: toIsoDate(postedOn),
       detailUrl,
@@ -103,48 +88,7 @@ export const extractJobCards = (html = '') => Array.from(
   },
 ).filter((job) => job.title && job.detailUrl)
 
-export const createBeoSoftwareScraper = () => ({
-  async run({ fetchText = defaultFetchText, now = () => new Date().toISOString() } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
-
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Verified BEO Software careers page no longer matches the trusted first-party surface')
-    }
-
-    const cards = extractJobCards(careersHtml)
-    if (cards.length === 0) {
-      if (hasVerifiedSubscriptionShell(careersHtml)) {
-        return []
-      }
-
-      throw new Error('BEO Software official careers page exposes no structured public job cards')
-    }
-
-    return cards.map((card) => ({
-      title: card.title,
-      company: COMPANY,
-      department: null,
-      location: card.location,
-      city: card.city,
-      country: 'India',
-      jobId: slugify(card.title),
-      requisitionId: slugify(card.title),
-      sourceUrl: card.detailUrl,
-      applyUrl: card.detailUrl,
-      employmentType: null,
-      experienceRequired: null,
-      minimumQualification: null,
-      preferredQualification: null,
-      requiredSkills: [],
-      postingDate: card.postingDate,
-      closingDate: null,
-      jobDescription: null,
-      source: SOURCE,
-      link: card.detailUrl,
-      scrapedAt: now(),
-    }))
-  },
-})
+export const createBeoSoftwareScraper = () => ({ run: runCurrentObservations })
 
 export const run = async (options = {}) => createBeoSoftwareScraper().run(options)
 

@@ -13,6 +13,7 @@ import { filterIndiaJobs } from './indiaLocationFilter.js'
 import { extractionDetailHealth } from './extractionDetailHealth.js'
 import { sourceLifecycleCleanupForbidden } from './inventoryEvidence.js'
 import { normalizeEmployerDisclosures } from '../../src/utils/employerDisclosures.js'
+import { applicationAvailabilityPatch, applicationAvailabilityUpdate } from '../../src/utils/applicationAvailability.js'
 import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.js'
 import {
   formatStoredLocationLabel,
@@ -330,7 +331,7 @@ export const saveToDB = async (jobs, source, options = {}) => {
   const existingJobs = enrichedJobs.length === 0 || (rewriteMode === 'off' && !hasLiveDatabaseHandle())
     ? []
     : await JobModel.find(applicationIdentityLookup(normalizedJobs))
-      .select('fingerprint jobId requisitionId applicationUrlIsGeneric applyUrl sourceUrl city classification postClassification scrapedAt scrapedTimestamp title originalTitle company location salary description sourceDescription sourceContentHash sourceContentHashVersion descriptionFormat descriptionRewrite minimumQualification preferredQualification qualifications requirements responsibilities requiredSkills publicExperienceChecked sourceEmploymentType sourceExperienceRequired sourceNativeExperienceConflict employerExperienceLevel employerStreetAddress postedAt sortDate postedAtProvenance postedAtProvenanceValue eligibleBatches eligibleBatchRange eligibleBatchesProvenance batchEligibility jobType employmentType experienceRequired experienceRequiredProvenance experienceLevel seniority experienceYears experienceBucket experienceProfile sourceRemoteStatusUnresolved remoteStatus workArrangement')
+      .select('applicationAvailability fingerprint jobId requisitionId applicationUrlIsGeneric applyUrl sourceUrl city classification postClassification scrapedAt scrapedTimestamp title originalTitle company location salary description sourceDescription sourceContentHash sourceContentHashVersion descriptionFormat descriptionRewrite minimumQualification preferredQualification qualifications requirements responsibilities requiredSkills publicExperienceChecked sourceEmploymentType sourceExperienceRequired sourceNativeExperienceConflict employerExperienceLevel employerStreetAddress postedAt sortDate postedAtProvenance postedAtProvenanceValue eligibleBatches eligibleBatchRange eligibleBatchesProvenance batchEligibility jobType employmentType experienceRequired experienceRequiredProvenance experienceLevel seniority experienceYears experienceBucket experienceProfile sourceRemoteStatusUnresolved remoteStatus workArrangement')
       .lean().exec()
   const identities = coalesceApplicationIdentities(resolveApplicationIdentities(normalizedJobs, existingJobs))
   const existingByKey = new Map(identities.filter(identity => identity.previous).map(identity => [identity.fingerprint, identity.previous]))
@@ -399,6 +400,7 @@ export const saveToDB = async (jobs, source, options = {}) => {
 
   const observationInitializations = []
   const availabilityTransitions = []
+  const applicationTransitions = []
   const operations = jobsForPersistence.map((job, index) => {
     const normalizedJob = normalizeScrapedJob({ ...job,
       classification: job.preserveExistingSourceContent === true ? identities[index].previous?.classification : undefined,
@@ -506,6 +508,10 @@ export const saveToDB = async (jobs, source, options = {}) => {
           extractedAt: normalizedJob.extractedAt || now,
         }
 
+    const availabilityPatch = applicationAvailabilityPatch(normalizedJob, previous)
+    const applicationTransition = applicationAvailabilityUpdate(normalizedJob, { fingerprint, applyUrl, sourceUrl })
+    if (applicationTransition) applicationTransitions.push(applicationTransition)
+
     const batchPatch = batchRescrapePatch({ ...persistedJob, ...sourceContentUpdates }, existingByKey.get(fingerprint))
     const deferred = postScrapePersistencePatch({
       ...existingByKey.get(fingerprint), ...persistedJob, ...sourceContentUpdates, ...batchPatch,
@@ -577,7 +583,8 @@ export const saveToDB = async (jobs, source, options = {}) => {
           },
           // Insert-only fallback protects the first stored observation even if
           // another writer inserts or recovers a source date after our lookup.
-          ...(observationOnly && publicationDate.date || process.env.PIPELINE_ID ? { $setOnInsert: {
+          ...(observationOnly && publicationDate.date || process.env.PIPELINE_ID || availabilityPatch.applicationAvailability ? { $setOnInsert: {
+            ...availabilityPatch,
             ...(process.env.PIPELINE_ID ? { firstSeenPipelineId: process.env.PIPELINE_ID } : {}),
             ...(observationOnly && publicationDate.date ? {
               postedAt: publicationDate.date,
@@ -639,6 +646,12 @@ export const saveToDB = async (jobs, source, options = {}) => {
     result.inserted = bulkResult.upsertedCount ?? 0
     result.updated += bulkResult.modifiedCount ?? 0
 
+  }
+
+  if (hasLiveDatabaseHandle() && applicationTransitions.length > 0) {
+    await runStage(source, onStage, 'applicationAvailabilityTransitions',
+      () => JobModel.bulkWrite(applicationTransitions, { ordered: false, timestamps: false }),
+      { operations: applicationTransitions.length }, { signal })
   }
 
   if (hasLiveDatabaseHandle() && availabilityTransitions.length > 0) {

@@ -76,6 +76,17 @@ const SourceAvailabilitySchema = new Schema({
   evidenceSha256: String,
 }, { _id: false });
 
+const ApplicationAvailabilitySchema = new Schema({
+  url: String,
+  status: { type: String, enum: ['available', 'temporarily_unavailable', 'unverified', 'unavailable'], required: true },
+  reason: String,
+  reasonCode: String,
+  checkedAt: Date,
+  lastVerifiedAt: Date,
+  nextCheckAt: Date,
+  failureCount: { type: Number, min: 0, default: 0 },
+}, { _id: false });
+
 export const JobSchema = new Schema(
   {
     title: {
@@ -169,6 +180,7 @@ export const JobSchema = new Schema(
       },
     },
     applicationUrlIsGeneric: { type: Boolean, default: false },
+    applicationAvailability: { type: ApplicationAvailabilitySchema, default: undefined },
     companyCareerPage: {
       type: String,
       default: null,
@@ -337,6 +349,8 @@ JobSchema.set("toJSON", {
     return ret;
   },
 });
+
+JobSchema.index({ applyUrl: 1, status: 1, "applicationAvailability.nextCheckAt": 1 });
 
 const Job = model("Job", JobSchema);
 

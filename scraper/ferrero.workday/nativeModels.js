@@ -3,6 +3,8 @@ import {createHash} from 'node:crypto'
 import {parse} from 'acorn'
 import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 import {document as rawDocument} from '../../scraper-support/shared/rmkNativePairHtml.js'
+import {CURRENT_COUNTRY_FORM_ATTRIBUTES,qualifyCurrentCountryControls} from './currentCountryForm20261220.js'
+import {isCurrentServerContext,qualifyCurrentNativeEnvelope,sameCurrentOwner} from './currentServerModels20261220.js'
 export const HOME='https://www.ferrero.com/',HOME_FINAL=HOME+'int/en/',CAREERS='https://www.ferrerocareers.com/int/en/',JOBS=CAREERS+'jobs'
 export const PROFILE=JSON.parse(fs.readFileSync(new URL('./nativeProfile20261107.json',import.meta.url)))
 export const sha=b=>createHash('sha256').update(b).digest('hex')
@@ -39,11 +41,12 @@ export function readCareers(p){
 }
 export function readCountryForm(p){
  const d=page(p,JOBS),form=one(d.nodes(n=>n.tag==='form'&&n.attrs.id==='views-exposed-form-jobs-jobs'),'GET country form')
- need(same(form.attrs,PROFILE.countryFormAttributes),'Changed country GET form attributes')
+ const current=same(form.attrs,CURRENT_COUNTRY_FORM_ATTRIBUTES)
+ need(current||same(form.attrs,PROFILE.countryFormAttributes),'Changed country GET form attributes')
  need(!walk(form).some(n=>['select','textarea','button','form'].includes(n.tag)&&n!==form),'Unreviewed successful country GET control kind')
  const inputs=walk(form).filter(n=>n.tag==='input'),allowed=['class','data-bef-auto-submit-click','data-drupal-selector','type','id','value','placeholder','data-bef-auto-submit-exclude','name','size']
  for(const n of inputs)need(Object.keys(n.attrs).every(k=>allowed.includes(k))&&!n.inert,'Unreviewed country GET control authority/visibility')
- need(same(inputs.map(n=>({type:n.attrs.type||'text',name:n.attrs.name??null,value:n.attrs.value??null})),PROFILE.countryFormInputs),'Changed country GET controls')
+ need(current?qualifyCurrentCountryControls(form,inputs):same(inputs.map(n=>({type:n.attrs.type||'text',name:n.attrs.name??null,value:n.attrs.value??null})),PROFILE.countryFormInputs),'Changed country GET controls')
  const india=one(inputs.filter(n=>n.attrs.name==='country[India]'&&n.attrs.value==='India'),'India country checkbox')
  const url=new URL(form.attrs.action,JOBS)
  for(const n of inputs){if(!n.attrs.name||['submit','button','reset','file','image'].includes(n.attrs.type))continue;if(['checkbox','radio'].includes(n.attrs.type)&&n!==india)continue;url.searchParams.append(n.attrs.name,n.attrs.value||'')}
@@ -109,12 +112,15 @@ export function readFerreroRole(p,row,now){
  need(canonical.attrs.href===row.url&&!canonical.inert,'Native role canonical identity')
  const scripts=d.nodes(n=>n.tag==='script'),inline=scripts.filter(n=>!n.attrs.src),schemaNode=one(inline.filter(n=>n.attrs.type==='application/ld+json'),'own full schema'),settingsNode=one(inline.filter(n=>n.attrs['data-drupal-selector']==='drupal-settings-json'),'native renderer context')
  need(inline.length===2,'Unreviewed inline authority program')
- need(PROFILE.externalRoleProgramDeclarations.some(v=>same(v,scripts.filter(n=>n.attrs.src).map(n=>n.attrs))),'Unreviewed external program declaration')
- need(d.nodes(n=>n.tag==='style').every(n=>PROFILE.inlineStyleHashes.includes(sha(n.raw||''))),'Unreviewed native inline CSS authority')
- const context=strictJSON(settingsNode.raw);need(/^node\/[1-9]\d*$/.test(context.path?.currentPath)&&PROFILE.settingsLibraries.includes(context.ajaxPageState?.libraries),'Unreviewed native renderer path/library')
+ const context=strictJSON(settingsNode.raw),currentServer=isCurrentServerContext(context)
+ need(currentServer||PROFILE.externalRoleProgramDeclarations.some(v=>same(v,scripts.filter(n=>n.attrs.src).map(n=>n.attrs))),'Unreviewed external program declaration')
+ need(allRaw.filter(n=>n.tag==='style').every(n=>PROFILE.inlineStyleHashes.includes(sha(n.raw||''))),'Unreviewed native inline CSS authority')
+ need(/^node\/[1-9]\d*$/.test(context.path?.currentPath)&&(currentServer||PROFILE.settingsLibraries.includes(context.ajaxPageState?.libraries)),'Unreviewed native renderer path/library')
  const dialog='share-job-'+context.path.currentPath.slice(5)
- need(one(d.nodes(n=>n.tag==='button'&&d.hasClass(n,'page-share-button'),header),'share button').attrs['data-dialog-id']===dialog&&one(d.nodes(n=>n.attrs.role==='dialog',header),'share dialog').attrs.id===dialog,'Native renderer/own share-dialog identity conflict')
- const comparison=structuredClone(context);delete comparison.path.currentPath;delete comparison.ajaxPageState.libraries;need(PROFILE.settingsTemplates.some(v=>same(v,comparison)),'Unreviewed native renderer authority fields')
+ const shareButton=one(d.nodes(n=>n.tag==='button'&&d.hasClass(n,'page-share-button'),header),'share button'),shareDialog=one(d.nodes(n=>n.attrs.role==='dialog',header),'share dialog')
+ need(shareButton.attrs['data-dialog-id']===dialog&&shareDialog.attrs.id===dialog,'Native renderer/own share-dialog identity conflict')
+ const comparison=structuredClone(context);delete comparison.path.currentPath;if(comparison.ajaxPageState)delete comparison.ajaxPageState.libraries;need(currentServer||PROFILE.settingsTemplates.some(v=>same(v,comparison)),'Unreviewed native renderer authority fields')
+ const currentNativeContext=currentServer?qualifyCurrentNativeEnvelope(d,article,allRaw,scripts,need):null
  const graph=strictJSON(schemaNode.raw);fields(graph,['@context','@graph'],'schema envelope');need(graph['@context']==='https://schema.org'&&Array.isArray(graph['@graph'])&&graph['@graph'].length===2,'Unreviewed full schema envelope')
  const schema=one(graph['@graph'].filter(x=>x['@type']==='JobPosting'),'JobPosting'),web=one(graph['@graph'].filter(x=>x['@type']==='WebPage'),'WebPage')
  fields(schema,['@type','title','datePosted','employmentType','identifier','validThrough','hiringOrganization','jobLocation','description','industry'],'native JobPosting')
@@ -133,22 +139,22 @@ export function readFerreroRole(p,row,now){
  const apply=new URL(row.url).pathname+'/apply',applyNodes=d.nodes(n=>n.tag==='a'&&d.text(n)==='Apply now',article);need(applyNodes.length===2&&applyNodes.every(n=>n.attrs.href===apply),'Unbound native application URL');applyNodes.forEach(n=>hrefs.set(n,apply))
  for(const n of walk(article)){
   need(!n.inert&&!['script','style','template','noscript','iframe','meta','input'].includes(n.tag),'Hidden/extra native criteria authority node')
-  for(const[k,v]of Object.entries(n.attrs)){if(k==='href'){need(hrefs.has(n)||PROFILE.criteriaHrefValues.includes(v),'Unreviewed native criteria link');continue}need(PROFILE.articleAttributeValues[n.tag+'.'+k]?.includes(v),'Unreviewed native owner/criteria attribute '+k)}
+  for(const[k,v]of Object.entries(n.attrs)){if(k==='href'){need(hrefs.has(n)||PROFILE.criteriaHrefValues.includes(v),'Unreviewed native criteria link');continue}need(currentServer&&v===dialog&&(n===shareButton&&k==='data-dialog-id'||n===shareDialog&&k==='id')||PROFILE.articleAttributeValues[n.tag+'.'+k]?.includes(v),'Unreviewed native owner/criteria attribute '+k)}
  }
  const panels=children(body);need(PROFILE.panelSequences.some(v=>same(v,panels.map(n=>scalar(d,classOne(d,n,'ac-trigger'),'criterion heading')))),'Unreviewed complete criteria sections')
  let projected='';for(const n of panels){need(n.tag==='div'&&n.attrs.class==='ac'&&children(n).length===2,'Unreviewed authored criterion owner');const h=classOne(d,n,'ac-trigger'),b=classOne(d,n,'ac-panel');projected+=panelText(h)+panelText(b)}
  need(typeof schema.description==='string'&&schema.description.length>=150&&projected===schema.description,'Full authored criteria/schema byte projection conflict')
- fields(web,['@type','@id','breadcrumb','description'],'native WebPage');need(web['@id']===row.url&&typeof web.description==='string'&&schema.description.startsWith(web.description)&&PROFILE.webPageSummarySHA256s.includes(sha(web.description)),'Native WebPage criteria/identity conflict')
+ fields(web,['@type','@id','breadcrumb','description'],'native WebPage');need(web['@id']===row.url&&typeof web.description==='string'&&schema.description.startsWith(web.description)&&(currentServer||PROFILE.webPageSummarySHA256s.includes(sha(web.description))),'Native WebPage criteria/identity conflict')
  need(same(web.breadcrumb,{'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:CAREERS.slice(0,-1)},{'@type':'ListItem',position:2,name:'Jobs',item:JOBS},{'@type':'ListItem',position:3,name:row.title,item:row.url}]}),'Native breadcrumb authority conflict')
  const expectedMeta=[{charset:'utf-8'},{name:'description',content:'Apply today for the '+row.title+' position at Ferrero! Craft your career in a unique global company to make Ferrero brands even more extraordinary.'},{property:'og:site_name',content:'Global Ferrero Careers'},{property:'og:type',content:'article'},{property:'og:title',content:row.title+' | Ferrero Careers'},{property:'og:description',content:'Apply today for the '+row.title+' position at Ferrero! Craft your career in a unique global company to make Ferrero brands even more extraordinary.'},{name:'Generator',content:'Drupal 11 (https://www.drupal.org)'},{name:'MobileOptimized',content:'width'},{name:'HandheldFriendly',content:'true'},{name:'viewport',content:'width=device-width, initial-scale=1.0'}]
  const metas=allRaw.filter(n=>n.tag==='meta');need(same(metas.map(n=>n.attrs),expectedMeta)&&metas.every(n=>!n.inert),'Unreviewed head employer/country/criteria metadata')
- const owner=ownerSignature(article,body,scalars,hrefs);need(PROFILE.ownerStructures?.some(v=>same(v,owner)),'Unreviewed complete own-role structure/order')
+ const owner=ownerSignature(article,body,scalars,hrefs);need(currentServer?sameCurrentOwner(owner,PROFILE.ownerStructures,dialog):PROFILE.ownerStructures?.some(v=>same(v,owner)),'Unreviewed complete own-role structure/order')
  const globalEnvelopeSHA256=sha(JSON.stringify(roleEnvelopeSignature(d,article,schemaNode,settingsNode,metas,canonical)))
- need(PROFILE.roleEnvelopeSHA256s?.includes(globalEnvelopeSHA256),'Unreviewed complete raw head/global native owner envelope')
+ need(currentServer||PROFILE.roleEnvelopeSHA256s?.includes(globalEnvelopeSHA256),'Unreviewed complete raw head/global native owner envelope')
  date(schema.datePosted);date(schema.validThrough);const issues=[]
  if(Date.parse(schema.validThrough)<Date.parse(now))issues.push('native-validThrough-is-past')
  if(Date.parse(schema.validThrough)<Date.parse(schema.datePosted))issues.push('native-validThrough-precedes-posting')
  if(Date.parse(schema.datePosted)>Date.parse(now))issues.push('native-posting-is-future')
  const raw=rawDocument(p.html),slice=one(raw.nodes(n=>n.tag==='article'&&raw.hasClass(n,'node--view-mode-full')),'raw own role'),criteria=one(raw.nodes(n=>raw.hasClass(n,'job-posting__body'),slice),'raw full criteria')
- return{id:row.id,title:row.title,url:row.url,country:'India',nativeCountry:'IN',city:address.addressLocality,nativeRegion:place[2],workplaceType:place[3],employmentType:row.employment,category:row.category,schemaIdentifierIsCategory:true,schema,rawSchema:schemaNode.raw,webPageSchema:web,rendererContext:context,ownerStructure:owner,globalEnvelopeSHA256,criteriaText:projected,fullCriteriaHTML:raw.outer(criteria),wholeOwnArticleHTML:raw.outer(slice),applyUrl:new URL(apply,CAREERS).href,applicationVisited:false,activeApplyVerified:false,legalEmployer:null,modelComplete:true,issues,originalRawHTML:p.html,originalBodySHA256:sha(p.html)}
+ return{id:row.id,title:row.title,url:row.url,country:'India',nativeCountry:'IN',city:address.addressLocality,nativeRegion:place[2],workplaceType:place[3],employmentType:row.employment,category:row.category,schemaIdentifierIsCategory:true,schema,rawSchema:schemaNode.raw,webPageSchema:web,rendererContext:context,ownerStructure:owner,globalEnvelopeSHA256,criteriaText:projected,fullCriteriaHTML:raw.outer(criteria),wholeOwnArticleHTML:raw.outer(slice),applyUrl:new URL(apply,CAREERS).href,applicationVisited:false,activeApplyVerified:false,legalEmployer:null,modelComplete:true,...(currentServer?{modelScope:'complete-server-published-role',externalClientRuntimeReviewed:false,applicationProcess:{...currentNativeContext,html:raw.outer(one(raw.nodes(n=>n.attrs.id===currentNativeContext.id),'raw application process'))}}:{}),issues,originalRawHTML:p.html,originalBodySHA256:sha(p.html)}
 }

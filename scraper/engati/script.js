@@ -2,6 +2,8 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { beginCurrentDeadline, captureEntryOptions } from './currentRead20261220.js'
+import { runCurrentEmpty } from './currentEmpty20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -49,7 +51,7 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createEngatiScraper = () => ({
+const createHistoricalEngatiScraper = () => ({
   async run({ fetchText = defaultFetchText } = {}) {
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
@@ -62,6 +64,20 @@ export const createEngatiScraper = () => ({
     }
 
     return []
+  },
+})
+
+export const createEngatiScraper = () => ({
+  async run(options = {}) {
+    const entry = beginCurrentDeadline(), captured = captureEntryOptions(options, entry)
+    if (captured.fetchText !== undefined) {
+      if (typeof captured.fetchText !== 'function' || captured.fetchImpl !== undefined || captured.fetchPage !== undefined) {
+        throw new TypeError('Engati historical diagnostics require an isolated explicit text callback')
+      }
+      const jobs = await createHistoricalEngatiScraper().run(captured)
+      captured.signal?.throwIfAborted(); return jobs
+    }
+    return runCurrentEmpty(captured, entry)
   },
 })
 

@@ -14,6 +14,7 @@ import {
 
 import { FORD_INDIA_CATALOG } from './catalog.js'
 import {attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {captureFordEntry,runCurrentFord} from '../fordmotorpvtltd/currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -95,6 +96,9 @@ export const createFordIndiaScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run(options={}) {
+    const {entry,captured}=captureFordEntry(options,{maxPages,maxJobs})
+    if(!captured.fetchText&&!captured.fetchPage&&!captured.fetchJson)return runCurrentFord(captured,entry,{source:SOURCE,company:COMPANY})
+    if(captured.fetchImpl)throw new Error('Ford mixed current and legacy callbacks are unsupported')
     const {
     fetchPage = defaultFetchPage,
     fetchJson,
@@ -109,7 +113,7 @@ export const createFordIndiaScraper = ({
       throw new Error('Ford India verified Ford India careers page no longer matches the pinned public TalentBrew surface')
     }
 
-    const jobs = await createFordMotorPvtLtdScraper({ maxPages, maxJobs }).run({
+    const jobs = await createFordMotorPvtLtdScraper({ maxPages:captured.maxPages, maxJobs:captured.maxJobs }).run({
       ...options,
       fetchJson,
       fetchText,
@@ -121,7 +125,7 @@ export const createFordIndiaScraper = ({
   },
 })
 
-export const run = async (options = {}) => createFordIndiaScraper(options).run(options)
+export const run = async (options = {}) => createFordIndiaScraper().run(options)
 
 if (BASE_INDIA_FACET_ID !== INDIA_FACET_ID || BASE_RESULTS_POST_URL !== RESULTS_POST_URL) {
   throw new Error('Ford India wrapper metadata drifted from the verified Ford TalentBrew India contract')

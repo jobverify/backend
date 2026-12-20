@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import FEDORA_SOLUTIONS_CATALOG from './catalog.js'
+import { beginCurrentDeadline, captureEntryOptions, checkCurrentEntry } from './currentRead20261220.js'
+import { runCurrentPublication } from './currentPublication20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -50,7 +52,7 @@ export const pageExposesStructuredJobListings = (html = '') =>
   /\bjob-card\b/i.test(String(html ?? ''))
   || /<a[^>]+href=["'][^"']*\/careers\/[^"']+["'][^>]*>\s*Apply Now\s*<\/a>/i.test(String(html ?? ''))
 
-export const createFedoraSolutionsScraper = () => ({
+const createHistoricalFedoraSolutionsScraper = () => ({
   async run({ fetchText = defaultFetchText } = {}) {
     const careersHtml = await fetchText(OFFICIAL_CAREERS_URL)
     if (!hasOfficialFedoraCareersSignals(careersHtml)) {
@@ -66,6 +68,20 @@ export const createFedoraSolutionsScraper = () => ({
     }
 
     return []
+  },
+})
+
+export const createFedoraSolutionsScraper = () => ({
+  async run(options = {}) {
+    const entry = beginCurrentDeadline(), captured = captureEntryOptions(options, entry)
+    if (captured.fetchText !== undefined) {
+      if (typeof captured.fetchText !== 'function' || captured.fetchImpl !== undefined || captured.fetchPage !== undefined || captured.fetchJson !== undefined) {
+        throw new TypeError('Fedora Solutions historical diagnostics require an isolated explicit text callback')
+      }
+      const jobs = await createHistoricalFedoraSolutionsScraper().run(captured)
+      checkCurrentEntry(entry, captured.sourceTimeoutMs ?? 120000, captured.signal); return jobs
+    }
+    return runCurrentPublication(captured, entry)
   },
 })
 

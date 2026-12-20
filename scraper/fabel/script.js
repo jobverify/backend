@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { withRetry } from '../../scraper-support/utils/retry.js'
 
 import { FABEL_CATALOG } from './catalog.js'
+import { beginCurrentDeadline, captureEntryOptions } from './currentRead20261220.js'
+import { runCurrentPublication } from './currentPublication20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -148,7 +150,7 @@ export const isVerifiedMissingCareersRoute = (page = {}) =>
   && isOfficialDomainUrl(page.url)
   && !pageExposesPublicJobsSignal(page.html)
 
-export const createFabelScraper = () => ({
+const createHistoricalFabelScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (
@@ -175,6 +177,20 @@ export const createFabelScraper = () => ({
     }
 
     return []
+  },
+})
+
+export const createFabelScraper = () => ({
+  async run(options = {}) {
+    const entry = beginCurrentDeadline(), captured = captureEntryOptions(options, entry)
+    if (captured.fetchPage !== undefined) {
+      if (typeof captured.fetchPage !== 'function' || captured.fetchImpl !== undefined || captured.fetchText !== undefined) {
+        throw new TypeError('Fabel historical diagnostics require an isolated explicit page callback')
+      }
+      const jobs = await createHistoricalFabelScraper().run(captured)
+      captured.signal?.throwIfAborted(); return jobs
+    }
+    return runCurrentPublication(captured, entry)
   },
 })
 

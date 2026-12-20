@@ -1,0 +1,18 @@
+{
+  "source": "baseel",
+  "catalogOverride": true,
+  "authoritativeCurrentPublication": true,
+  "atsPlatform": "first-party-corporate-publication-unqualified",
+  "paginationStrategy": "two-configured-corporate-homepages-only",
+  "extractionStrategy": "bounded-native-corporate-observations;vacancy-inventory-unqualified",
+  "parser": "current-corporate-publication-hold",
+  "backfillMode": "live-parser",
+  "verifiedOn": null,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "companyGlobalTotal": null,
+  "companyIndiaTotal": null,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
+  "currentTransportScope": "Configured corporate pages are retained as incomplete observations. No guessed career routes, inferred India vacancy count or company-zero claim. Generic recovery cannot replace the source-owned current hold or rejection."
+}

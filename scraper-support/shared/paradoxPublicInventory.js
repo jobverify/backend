@@ -192,9 +192,12 @@ export const createParadoxPublicScraper = (source, options = {}) => {
   const profile = profiles[source]
   need(profile, 'unreviewed source profile')
   need(options && Object.getPrototypeOf(options) === Object.prototype
-    && Object.keys(options).every(key => key === 'partialInventoryComparison'), 'invalid comparison options')
+    && Object.keys(options).every(key => ['partialInventoryComparison', 'preservePartialOnNativeRootRedirect'].includes(key)), 'invalid comparison options')
   const comparison = options.partialInventoryComparison
   need(comparison === undefined || source === 'gevernova' && typeof comparison === 'function', 'invalid comparison source or function')
+  const preservePartialOnNativeRootRedirect = options.preservePartialOnNativeRootRedirect
+  need(preservePartialOnNativeRootRedirect === undefined || source === 'gevernova'
+    && preservePartialOnNativeRootRedirect === true, 'invalid native root redirect source or option')
   return {async run({fetchText = fetchNativeText, signal: callerSignal, maxPages = 10, maxJobs = 250,
     sourceTimeoutMs = 120000, now = new Date()} = {}) {
     const sourceStartedAt = comparison ? performance.now() : null
@@ -272,11 +275,11 @@ export const createParadoxPublicScraper = (source, options = {}) => {
       catch (error) {
         callerSignal?.throwIfAborted(); signal.throwIfAborted()
         const redirect = nativeRootRedirects.get(error)
-        // The current FedEx terminal page redirects to root while its earlier
-        // pages report one additional row. Recheck every accepted listing page
+        // Reviewed FedEx and opted-in GE Vernova pagination redirect to root
+        // despite a larger reported total. Recheck every accepted listing page
         // below and retain only already twice-qualified roles as a partial
         // observation. No root/alternate URL is followed, or zero inferred.
-        if (source !== 'fedex' || !pages.length || observed <= 0 || observed >= total
+        if (source !== 'fedex' && !preservePartialOnNativeRootRedirect || !pages.length || observed <= 0 || observed >= total
           || !redirect || redirect.requestedUrl !== url) throw error
         paginationStop = {reason: 'native-listing-redirected-to-root', ...redirect,
           reportedTotal: total, observedRecords: observed}

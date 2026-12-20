@@ -1,0 +1,7 @@
+# Exide Industries current publication
+
+The default registered path reads the exact corporate homepage, its declared Careers page and its declared Current Vacancy page twice. The live page contains a Civil Technical Lead card alongside obsolete empty-state HTML. The card is retained as a vacancy observation; Kolkata is not converted to India and `27 days ago` is not converted to an original posting date. No CV upload/application page is visited. Full criteria, role country and complete inventory remain unqualified; zero qualified jobs is a coverage gap, with cleanup disabled.
+
+An explicitly supplied historical `fetchPage` callback retains the July diagnostic contract. It is not evidence of current complete inventory. Mixed callback/original-Response transports reject. The unique source-only provider extension prevents generic fallback from replacing the reviewed current observation/hold.
+
+`fixtures/current-discovery-20261220.json.gz` contains three separately acquired genuine public discovery responses. Tests repeating these three are synthetic closing controls. `fixtures/current-complete-20261220.json.gz` contains the actual registered six-response opening/closing run and its 17-clock tape. Original packets, full own-field graph and exact replay are in `reports/scraper-fixes-20261220/exideindustries/`. The separate literal Naukri response was retained there as an unqualified consent/unrendered document; no remote scripts, application or further endpoint was read.

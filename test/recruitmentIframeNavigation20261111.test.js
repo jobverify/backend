@@ -10,7 +10,7 @@ const pages = new Map(fixture.responses.map(row => {
   assert.equal(createHash('sha256').update(row.html).digest('hex'), row.bodySHA256)
   return [row.requestedURL, { status: row.status, url: row.finalURL, html: row.html }]
 }))
-const providers = JSON.parse(readFileSync(new URL('../scraper-support/providers/providerExtensions/zz-297-remaining-recruitment-1033.json', import.meta.url)))
+const providers = JSON.parse(readFileSync(new URL('../scraper-support/providers/providerExtensions/zz-297-remaining-1033.json', import.meta.url)))
 
 test('current Qapita video and review embeds do not consume recruitment navigation requests', async t => {
   t.mock.method(globalThis, 'fetch', () => assert.fail('Captured tests forbid live HTTP'))
