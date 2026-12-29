@@ -95,6 +95,32 @@
       ],
       "targetId": "lever-jobs-container",
       "accountName": "verygoodsecurity",
+      "reviewedAlternates": [
+        {
+          "router": {
+            "scriptSpecifier": "/_nuxt/BuS1q367.js",
+            "scriptURL": "https://www.verygoodsecurity.com/_nuxt/BuS1q367.js",
+            "scriptSHA256": "c762cf64c9e89bf1a8d937a9c3ae3d127b5545ae4d1dd231e1bf2230424f4cdf",
+            "loaderName": "J"
+          },
+          "routes": [
+            {
+              "path": "/careers",
+              "name": "careers",
+              "componentSpecifier": "/_nuxt/Bhcw2BBd.js",
+              "scriptURL": "https://www.verygoodsecurity.com/_nuxt/Bhcw2BBd.js",
+              "scriptSHA256": "054961cd138860e5e20f9f616aa1ff2042a26e8f39e067c1a0d270d992ff9bd1"
+            },
+            {
+              "path": "/careers/engineering",
+              "name": "careers-engineering",
+              "componentSpecifier": "/_nuxt/sxT-Mrse.js",
+              "scriptURL": "https://www.verygoodsecurity.com/_nuxt/sxT-Mrse.js",
+              "scriptSHA256": "fed37ff736482e0eceb41f04257b5676f801d2229469446a8713c94efad0333f"
+            }
+          ]
+        }
+      ],
       "embed": {
         "scriptURL": "https://andreasmb.github.io/lever-jobs-embed/index.js",
         "scriptSHA256": "109f5cdda38ffc9ff61d1f8ab47e458ab97ff261547d0af43dac9993bc211d4e"

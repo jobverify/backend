@@ -17,6 +17,18 @@ const CAREERS_LANDING_HTML = `
 </html>
 `
 
+test('Nagarro landing qualification requires the current identity and active India and role links', async () => {
+  const { hasOfficialCareersLandingSignal } = await import('../../scraper/nagarro/script.js')
+  const current = '<html><head><title>Careers | Nagarro</title>'
+    + '<meta property="og:title" content="Careers | Nagarro">'
+    + '<link rel="canonical" href="https://www.nagarro.com/en/careers"></head>'
+    + '<body><h1>We create Momentum.</h1><a href="/en/careers/india?hsLang=en">India</a>'
+    + '<a href="/en/careers/job-search?expertise=engineering&amp;hsLang=en">Engineering</a></body></html>'
+  assert.equal(hasOfficialCareersLandingSignal(current), true)
+  assert.equal(hasOfficialCareersLandingSignal(current.replace('<a href="/en/careers/job-search', '<a hidden href="/en/careers/job-search')), false)
+  assert.equal(hasOfficialCareersLandingSignal(current.replace('https://www.nagarro.com/en/careers', 'https://other.example/en/careers')), false)
+})
+
 const JOB_SEARCH_HTML = `
 <!doctype html>
 <html lang="en">

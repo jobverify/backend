@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { buildScrapers } from '../providers/index.js'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
 const careersPageHtml = `
 <!doctype html>
@@ -59,7 +61,7 @@ const loadModule = async () => {
   }
 }
 
-test('Happay helpers stay pinned to the verified first-party careers and jobs pages from Sunday, August 2, 2026', async () => {
+test('Happay keeps its first-party URLs and historical text checks', async () => {
   const happay = await loadModule()
 
   assert.equal(happay.SOURCE, 'happay')
@@ -67,11 +69,47 @@ test('Happay helpers stay pinned to the verified first-party careers and jobs pa
   assert.equal(happay.CAREERS_URL, 'https://happay.com/careers/')
   assert.equal(happay.JOBS_PAGE_URL, 'https://happay.com/jobs/')
   assert.equal(happay.CONTACT_PAGE_URL, 'https://happay.com/contact-us/')
-  assert.equal(happay.VERIFIED_ON, '2026-07-17')
+  assert.equal(happay.VERIFIED_ON, '2026-12-29')
   assert.equal(happay.hasOfficialCareersSignal(careersPageHtml), true)
   assert.equal(happay.hasBrokenJobsShortcodeSignal(jobsPageHtml), true)
   assert.equal(happay.hasOfficialCareersContactSignal(contactPageHtml), true)
   assert.equal(happay.pageExposesStructuredJobListings(jobsPageHtml), false)
+})
+
+test('registered Happay reads only the current Careers and declared general hiring contact', async () => {
+  const happay = await loadModule()
+  const currentCareers = careersPageHtml.replace('</head>', `<link rel="canonical" href="${happay.CAREERS_URL}"></head>`)
+    .replace('</main>', `<a href="${happay.CONTACT_PAGE_URL}">Contact Us</a></main>`)
+  const currentContact = contactPageHtml.replace('<body>', `<head><title>Contact Us - Expense Management Software</title>
+    <link rel="canonical" href="${happay.CONTACT_PAGE_URL}"></head><body>`)
+    .replace('</main>', `<img alt="Happay-MMT Logo" src="/logo.png"><a href="${happay.CAREERS_URL}">Careers</a>
+    <a href="mailto:careers@happay.in">Hiring contact</a></main>`)
+  const calls = []
+  const result = await buildScrapers().find(item => item.name === 'happay').run({ async fetchImpl(url, init) {
+    calls.push([url, init.method, init.redirect, init.credentials])
+    const body = url === happay.CAREERS_URL ? currentCareers : currentContact
+    const response = new Response(body, { headers: { 'content-type': 'text/html' } })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } })
+  assert.deepEqual(calls, [happay.CAREERS_URL, happay.CONTACT_PAGE_URL].map(url => [url, 'GET', 'manual', 'omit']))
+  assert.deepEqual(result, [])
+  assert.equal(readInventoryEvidence(result).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(result).indiaFacetCount, null)
+  assert.equal(sourceLifecycleCleanupForbidden(result), true)
+})
+
+test('registered Happay stops on the original public Careers denial before Contact', async () => {
+  const { CAREERS_URL } = await loadModule()
+  const calls = []
+  const run = buildScrapers().find(item => item.name === 'happay').run({ async fetchImpl(url) {
+    calls.push(url)
+    const response = new Response(null, { status: 429 })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } })
+  await assert.rejects(run, error => error.httpStatus === 429 && error.failureKind === 'blocked_or_access_denied')
+  assert.deepEqual(calls, [CAREERS_URL])
 })
 
 test('Happay returns no jobs only while the verified first-party jobs page remains a non-listing shell', async () => {

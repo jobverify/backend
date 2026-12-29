@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {run} from './script.js'
+import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 export const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./test-inputs/current-native20261120.json.gz',import.meta.url))))
 export async function replay(options={},mutate=(row)=>row){
  const requests=[],originalFetch=globalThis.fetch
@@ -19,9 +20,11 @@ test('all current original fixture bodies retain their persisted integrity',()=>
 })
 test('registered current model retains four literal cards and location/title conflicts without company-zero',async()=>{
  const {jobs,error,requests}=await replay()
- assert.equal(jobs,undefined)
- assert.ok(error?.nativeCollectionEvidence,'typed native hold audit is required')
- const audit=error.nativeCollectionEvidence
+ assert.equal(error,undefined)
+ assert.deepEqual(jobs,[])
+ assert.ok(jobs.nativeCollectionEvidence,'typed native hold audit is required')
+ const audit=jobs.nativeCollectionEvidence
+ assert.equal(readInventoryEvidence(jobs).status,'coverage-gap')
  assert.equal(audit.source,'metricstream');assert.equal(audit.observedRecordCount,4);assert.equal(audit.indiaJobs,0)
  assert.equal(audit.companyIndiaTotal,null);assert.equal(audit.lifecycleCleanupAllowed,false);assert.equal(audit.closingReconciled,true)
  assert.equal(audit.records.find(r=>r.title==='Head of Services').hold,'listing_detail_country_conflict')

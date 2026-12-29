@@ -1,0 +1,20 @@
+{
+  "reviewedAt": "2026-12-29",
+  "homeSHA256": "4cf82c855ae09e6d79b3889e1f275a9cbd0b49ffab9ce5ae7a69184891cb68bd",
+  "mainURL": "https://www.logic-fruit.com/assets/index-DCUYfjOS.js",
+  "clientSHA256": "4df0f0d8bb110cb07c947deeb91b47e426354b4eb1a0db45dd7f1fffc2bf02a8",
+  "listingURL": "https://www.logic-fruit.com/career/jobs-current-opening/",
+  "stylesheets": [
+    {
+      "url": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap",
+      "bytes": 3991,
+      "sha256": "518ef9f4b8112e9cd8d91aed84b7200c16ff361882ee5775c743691897dd3a05"
+    },
+    {
+      "url": "https://www.logic-fruit.com/assets/index-Beph4yMq.css",
+      "bytes": 502832,
+      "sha256": "25ed8f19f04b7f6a53f2b6c03348707e442b30b0bbe0b69f91d032877b87b15e"
+    }
+  ],
+  "reviewQualification": "The current client preserves the reviewed listing and role renderer functions and public native API bindings. It declares the current Careers listing path and original role paths. The public routes retain the active SPA shell. Company scope and application backend qualification remain held."
+}

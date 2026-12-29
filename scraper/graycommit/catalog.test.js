@@ -8,19 +8,25 @@ test('Graycommit is registered against its official careers page', () => {
 
   assert.ok(provider)
   assert.equal(provider.companyName, 'Graycommit')
+  assert.equal(provider.officialBrandName, 'Graycommit')
   assert.equal(provider.companyCareerPage, 'https://www.graycommit.com/careers')
-  assert.equal(provider.atsPlatform, 'official-first-party-spa-no-public-careers')
-  assert.equal(provider.paginationStrategy, 'single-first-party-expo-shell+bundle-validation')
+  assert.equal(provider.homepageUrl, 'https://graycommit.com/')
+  assert.equal(provider.redirectHomepageUrl, 'https://www.graycommit.com/')
+  assert.equal(provider.countryFilter, 'India')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.paginationStrategy, 'verified-careers-redirect-plus-canonical-product-site')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-expo-shell+verified-no-public-careers-bundle-return-empty',
+    'exact-careers-redirect+verified-product-publisher+inventory-hold',
   )
   assert.equal(provider.companyDomain, 'graycommit.com')
-  assert.equal(provider.verifiedOn, '2026-08-07')
-  assert.equal(provider.verifiedPublicJobCount, 0)
-  assert.equal(provider.verifiedIndiaJobCount, 0)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, August 7, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /_expo\/static\/js\/web\/entry-/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedPublicJobCount, undefined)
+  assert.equal(provider.verifiedIndiaJobCount, undefined)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 307/i)
+  assert.match(provider.verifiedSurfaceSummary, /Ritlo Technologies Private Limited/i)
+  assert.match(provider.verifiedSurfaceSummary, /India and company-wide vacancy totals remain unknown/i)
   assert.equal(provider.parser, 'custom-script')
   assert.match(provider.modulePath, /graycommit[\\/]script\.js$/i)
 })

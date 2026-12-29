@@ -5,6 +5,8 @@ import { readNativeDocument, extractActiveDescription, decodeNativeEntities } fr
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { toPlainText } from '../../scraper-support/detailExtractors/shared.js'
 import { declaresCurrentOpenPositions, verifyCurrentPublisher } from './currentPublisher.js'
 import { collectCurrentNativeObservations } from './currentNative20261129.js'
@@ -155,7 +157,7 @@ const countryCode = value => {
   return !['ZZ', 'EU', 'EZ', 'UN', 'XA', 'XB', 'QO'].includes(code) && regionNames.of(code) !== code
     ? new Intl.Locale('und-' + code).region : null
 }
-const nativeCountry = record => {
+const declaredNativeCountry = record => {
   const code = countryCode(record.location?.country)
   if (!code) return null
   if (record.customField != null && !Array.isArray(record.customField)) return null
@@ -163,6 +165,12 @@ const nativeCountry = record => {
     if (countryCode(field.valueId) !== code || typeof field.valueLabel !== 'string'
       || norm(field.valueLabel) !== regionNames.of(code)) return null
   }
+  return code
+}
+
+const nativeCountry = record => {
+  const code = declaredNativeCountry(record)
+  if (!code) return null
   for (const field of ['fullLocation', 'address']) {
     const value = record.location?.[field]
     if (value == null) continue
@@ -176,6 +184,27 @@ const nativeCountry = record => {
   }
   return code
 }
+
+export const mountedNativeCountryEvidence = record => {
+  const primary = declaredNativeCountry(record)
+  const location = record.location
+  if (!primary || typeof location.fullLocation !== 'string') return null
+  const renderedLabels = location.fullLocation.split(',').map(norm).filter(label => label.length >= 3)
+  const rendered = renderedLabels.map(label => countryNames.get(label.toLowerCase()))
+  if (!rendered.includes(primary) || rendered.some(country => !country)) return null
+  const all = new Set(rendered)
+  for (const value of [location.city, location.address]) {
+    if (value == null) continue
+    if (typeof value !== 'string') return null
+    for (const label of value.split(',').map(norm).filter(label => label && label !== '.')) {
+      const additional = countryNames.get(label.toLowerCase()) ?? countryCode(label)
+      if (!additional) return null
+      all.add(additional)
+    }
+  }
+  return { primary, rendered: [...new Set(rendered)].sort(), countries: [...all].sort() }
+}
+
 const descriptionProjection = value => {
   const document = readVisibleNativeDocument(typeof value === 'string' ? value : '', { strict: true })
   const root = document.nodes(node => node.tag === 'root')[0]
@@ -220,22 +249,30 @@ export const createGcoreScraper = ({ maxJobs = null } = {}) => ({
         requestSignal.throwIfAborted()
         attemptSignal.throwIfAborted()
       }
+      const accept = json ? 'application/json' : url.endsWith('.js') ? 'application/javascript,text/javascript' : 'text/html'
+      let response
       try {
-        const response = await fetch(url, { method: 'GET', redirect: 'manual',
-          headers: { 'User-Agent': 'Mozilla/5.0', Accept: json ? 'application/json' : 'text/html',
-            ...(json && options.nativeLanguage === 'en' ? {'Accept-Language':'en'} : {}) }, signal: attemptSignal })
+        response = await fetch(url, { method: 'GET', redirect: 'manual', credentials: 'omit', signal: attemptSignal,
+          headers: { Accept: accept, ...(json && options.nativeLanguage === 'en' ? { 'Accept-Language': 'en' } : {}) } })
         checkAbort()
-        const text = await response.text()
-        checkAbort()
-        if (response.status !== 200 || /<title[^>]*>\s*(?:Just a moment|Access Denied|Forbidden|Attention Required)/i.test(text)) {
+        if (response.status !== 200 || isHttpAccessChallenge(response) || response.url && response.url !== url) {
           throw Object.assign(failure('public native access unavailable HTTP ' + response.status), { status: response.status })
         }
-        if (text.length > 4000000) throw failure('native response body limit exceeded')
-        const value = metadata ? {status:response.status,url:response.url,contentType:response.headers.get('content-type'),body:text}
-          : json ? JSON.parse(text) : text
+        if (Number(response.headers.get('content-length')) > 4000000) throw failure('native response body limit exceeded')
+        const text = await response.text()
         checkAbort()
-        return value
-      } catch (error) { checkAbort(); throw error }
+        if (Buffer.byteLength(text) > 4000000) throw failure('native response body limit exceeded')
+        if (/<title[^>]*>\s*(?:Just a moment|Access Denied|Forbidden|Attention Required)/i.test(text)) {
+          throw Object.assign(failure('public native access challenge'), { status: response.status })
+        }
+        return metadata ? { status: response.status, url: response.url, contentType: response.headers.get('content-type'), body: text }
+          : json ? JSON.parse(text) : text
+      } catch (error) {
+        checkAbort()
+        throw error
+      } finally {
+        if (response && !response.bodyUsed) void disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+      }
     }
     const textReader = fetchText || ((url, options) => defaultRead(url, options, false))
     const jsonReader = fetchJson || ((url, options) => defaultRead(url, options, true))
@@ -251,7 +288,7 @@ export const createGcoreScraper = ({ maxJobs = null } = {}) => ({
       readPage:url=>guarded(()=>pageReader(url,{signal:lifecycle})),verifyNavigation})),closing:null} : null
     if(currentPublisherProof?.opening.nativeObservationOnly){
       const result=await guarded(()=>collectCurrentNativeObservations({publisherProof:currentPublisherProof,textReader,pageReader,jsonReader,guarded,lifecycle,onAudit,
-        verifyNavigation,nativeCountry,assertUrls,publicReference,failure}))
+        verifyNavigation,nativeCountry,mountedNativeCountryEvidence,assertUrls,publicReference,failure}))
       observations.set(result.jobs,result.evidence)
       return result.jobs
     }

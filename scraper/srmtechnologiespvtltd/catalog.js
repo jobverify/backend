@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Wednesday, August 5, 2026 that https://www.srmtech.com/ is the live first-party SRM Technologies homepage, that its Careers With Us section now links Open Positions directly to the branded public Zoho Recruit board at https://careers.srmtech.com/jobs/Careers, and that the paired public jobs API at https://careers.srmtech.com/recruit/v2/public/Job_Openings?pagename=Careers&source=CareerSite is live with current India openings including IT Infrastructure (L2/Subject matter Expert) in Chennai, Linux Embedded Computer Vision Developer in Perungudi, and Cognos Senior Architect in Hyderabad. The legacy candidate portal route at https://careers.srmtech.com/candidateportal is still referenced by the Zoho board metadata, but public jobs are now enumerable from the live board and API.'
+  'On December 29, 2026 the first-party SRM Technologies homepage published View Open Roles to its branded Zoho board. The configured board and public API reconciled 25 role identities, including 17 with verified India details. One role has a worksite discrepancy between the card and API. Wider company totals remain unknown, and lifecycle cleanup is disabled.'
 
 export const SRM_TECHNOLOGIES_PVT_LTD_CATALOG = {
   source: 'srmtechnologiespvtltd',
@@ -19,13 +19,14 @@ export const SRM_TECHNOLOGIES_PVT_LTD_CATALOG = {
   companyDomain: 'srmtech.com',
   atsPlatform: 'zoho-recruit',
   countryFilter: 'India',
-  paginationStrategy: 'homepage-handoff-plus-single-zoho-public-api-request',
+  paginationStrategy: 'homepage-handoff+native-board-roster+closing-reconciliation',
   extractionStrategy:
-    'verified-homepage-open-positions-handoff+verified-zoho-board+public-job-openings-api+india-country-filter',
+    'verified-homepage-handoff+bound-zoho-roster+verified-india-role-details',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-05',
-  verifiedPublicPostingCount: 20,
+  authoritativeCurrentPublication: true,
+  verifiedOn: '2026-12-29',
+  verifiedPublicPostingCount: 25,
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'srmtechnologiespvtltd/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),

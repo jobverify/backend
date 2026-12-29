@@ -8,6 +8,8 @@ import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFir
 const SOURCE='kukufm'
 export const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,message)}
 export const sha=b=>createHash('sha256').update(b).digest('hex')
+export const modelSHA=value=>sha(JSON.stringify(value,(_key,node)=>node&&typeof node==='object'&&!Array.isArray(node)
+ ?Object.fromEntries(Object.keys(node).sort().map(key=>[key,node[key]])):node))
 export function createCurrentReader(options,admitted,{redirects={},maxReads=100,roleURL=()=>false,learnedURL=()=>false,entry}={}){
  const started=entryStarts.get(entry)??performance.now(),{caller,sourceMs,requestMs,interval,legacy,fetchImpl}=currentOptions(options,started)
  caller?.throwIfAborted();need(!legacy.some(Boolean),'unsupported metadata-free legacy callback')

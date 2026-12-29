@@ -9,6 +9,14 @@ import{disposeResponseBody}from'../../scraper-support/shared/responseBodyDisposa
 import{attachInventoryEvidence}from'../../scraper-support/utils/inventoryEvidence.js'
 import{attachSourceObservationEvidence}from'../../scraper-support/utils/sourceObservationEvidence.js'
 const entry='https://appinventiv.com/career/',profile=JSON.parse(fs.readFileSync(new URL('./currentPublic20261219.profile.json',import.meta.url)))
+const reviewedPrograms=[
+ profile.programs,
+ [
+  {...profile.programs[0],url:'https://appinventiv.com/wp-content/themes/twentynineteen-child/js/career_old.js?ver=1798457918'},
+  {url:'https://appinventiv.com/wp-content/themes/twentynineteen-child/js/career-apply.js?ver=1798457918',
+   bytes:24975,sha256:'33eacb397d22ab238ce134d0770eb7b17fd8ebbd7e4e15c8864321c98b5bd370'},
+ ],
+]
 const sha=v=>createHash('sha256').update(v).digest('hex'),cls=(n,c)=>(n.attrs.class||'').split(/\s+/).includes(c),norm=s=>s.replace(/\s+/g,' ').trim()
 const need=(ok,reason)=>{if(!ok)throw Object.assign(Error('AppInventiv current public contract: '+reason),{abortRetries:true,failureKind:'parser_or_contract_error',sourceScopeComplete:false,lifecycleCleanupAllowed:false})}
 function scoped(doc){
@@ -21,13 +29,16 @@ function authoredClientDeclarations(html,all,parents){
  // insufficient: configuration and clients must retain their executable HTML
  // declarations. Pin the original direct body context as well as namespace;
  // the lightweight shared tree does not model every MathML integration rule.
+ const ids=['careerjsold-js','career-apply-js-extra','career-apply-js']
+ const scripts=all.filter(n=>n.tag==='script'&&(ids.includes(n.attrs.id)||/\/career[^/]*\.js(?:\?|$)/.test(n.attrs.src||'')))
+ need(scripts.length===ids.length,'current authored client declarations changed')
+ const programs=reviewedPrograms.find(([modal,apply])=>scripts[0].attrs.src===modal.url&&scripts[2].attrs.src===apply.url)
+ need(programs,'authored executable script attributes changed')
  const expected=[
-  {id:'careerjsold-js',defer:'',src:profile.programs[0].url},
+  {id:'careerjsold-js',defer:'',src:programs[0].url},
   {id:'career-apply-js-extra'},
-  {id:'career-apply-js',defer:'',src:profile.programs[1].url},
+  {id:'career-apply-js',defer:'',src:programs[1].url},
  ]
- const scripts=all.filter(n=>n.tag==='script'&&(expected.some(e=>e.id===n.attrs.id)||/\/career[^/]*\.js(?:\?|$)/.test(n.attrs.src||'')))
- need(scripts.length===expected.length,'current authored client declarations changed')
  for(const [i,n]of scripts.entries()){
   const ancestors=[];for(let p=parents.get(n);p;p=parents.get(p))ancestors.unshift(p)
   need(!n.inert&&n.sourceNamespace==='html'&&isDeepStrictEqual(ancestors.map(p=>p.tag),['root','html','body'])&&ancestors.every(p=>!p.inert&&!p.nativeTagUnqualified&&(p.tag==='root'||p.sourceNamespace==='html')),'authored client is not in the reviewed active HTML body context')
@@ -37,7 +48,7 @@ function authoredClientDeclarations(html,all,parents){
   need(attributes.length===Object.keys(expected[i]).length&&new Set(attributes.map(([key])=>key)).size===attributes.length&&isDeepStrictEqual(Object.fromEntries(attributes),expected[i])&&isDeepStrictEqual(n.attrs,expected[i]),'authored executable script attributes changed')
   if(n.attrs.src)need(!n.raw.trim(),'external authored client contains unreviewed inline content')
  }
- return scripts[1]
+ return {configuration:scripts[1],programs}
 }
 function model(html){
  const doc=scoped(readVisibleNativeDocument(html,{strict:true})),canonical=doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical')
@@ -45,7 +56,7 @@ function model(html){
  const raw=readNativeDocument(html,{sourceRanges:true}),all=[],parents=new Map()
  const walk=(n,parent)=>{all.push(n);parents.set(n,parent);for(const child of n.children)if(typeof child!=='string')walk(child,n)}
  raw.nodes(n=>n.tag==='root').forEach(root=>walk(root,null))
- const configuration=authoredClientDeclarations(html,all,parents)
+ const {configuration,programs}=authoredClientDeclarations(html,all,parents)
  let ast;try{ast=parse(configuration.raw,{ecmaVersion:'latest'})}catch{need(false,'native application configuration changed')}
  const declaration=ast.body.length===1&&ast.body[0].type==='VariableDeclaration'&&ast.body[0].declarations.length===1?ast.body[0].declarations[0]:null
  need(declaration?.id.type==='Identifier'&&declaration.id.name==='appinCareerApply'&&declaration.init?.type==='ObjectExpression','native application configuration changed')
@@ -79,7 +90,7 @@ function model(html){
   need(description.length>=300&&metadata.length===3&&metadata.every(Boolean),'native full criteria or metadata unavailable')
   rows.push({id,title,location,metadata,description,applicationContext:{nativeJobId:id,title,modal:target}})
  }
- return{rows,application:{ajaxUrl:config.ajaxUrl,action:config.action}}
+ return{rows,programs,application:{ajaxUrl:config.ajaxUrl,action:config.action}}
 }
 function qualification(row){
  const text=[row.title,row.location,row.description].join('\n').normalize('NFKC')
@@ -96,7 +107,7 @@ export async function runCurrentAppInventivPublic(options={}){
  options.signal?.throwIfAborted();need(!options.fetchText&&!options.fetchPage&&!options.fetchJson,'complete native HTTP metadata required')
  const maxJobs=options.maxJobs??0,maxRequests=options.maxRequests??8
  need(Number.isSafeInteger(maxJobs)&&maxJobs>=0&&Number.isSafeInteger(maxRequests)&&maxRequests>0&&maxRequests<=128,'invalid caller limits')
- const kinds=new Map([[entry,'html'],...profile.programs.map(p=>[p.url,'js'])]),denied=new Set(),fetchImpl=options.fetchImpl||globalThis.fetch
+ const kinds=new Map([[entry,'html'],...reviewedPrograms.flat().map(p=>[p.url,'js'])]),denied=new Set(),fetchImpl=options.fetchImpl||globalThis.fetch
  const reader=createCorporateFeedReader('appinventivtechnologies',{signal:options.signal,sourceTimeoutMs:120000,maxRequests:Math.min(maxRequests,16),fetchImpl:async(url,init)=>{
   need(kinds.has(url)&&!denied.has(new URL(url).origin),'request outside authored public cohort');const r=await fetchImpl(url,{...init,redirect:'manual'})
   if(init.signal.aborted){await disposeResponseBody(r,{bestEffort:true});init.signal.throwIfAborted()}
@@ -104,7 +115,7 @@ export async function runCurrentAppInventivPublic(options={}){
   const mime=kinds.get(url)==='html'?/^text\/html(?:;|$)/i:/^(?:text|application)\/(?:java|ecma)script(?:;|$)/i
   if(r.status!==200||r.url!==url||!mime.test(r.headers.get('content-type')||'')){await disposeResponseBody(r,{bestEffort:true});need(false,'response status, origin/path or MIME changed')}return r
  }})
- const round=async()=>{const current=model((await reader.readPage(entry)).html);for(const p of profile.programs){const body=(await reader.readPage(p.url)).html;need(Buffer.byteLength(body)===p.bytes&&sha(body)===p.sha256,'complete authored career client changed')}return current}
+ const round=async()=>{const current=model((await reader.readPage(entry)).html);for(const p of current.programs){const body=(await reader.readPage(p.url)).html;need(Buffer.byteLength(body)===p.bytes&&sha(body)===p.sha256,'complete authored career client changed')}return current}
  const opening=await round(),closing=await round();need(isDeepStrictEqual(opening,closing),'closing native membership, full criteria or application context changed')
  const jobs=[],failures=[],stamp=(options.now||(()=>new Date().toISOString()))()
  for(const row of opening.rows){const reason=qualification(row);if(reason){failures.push({id:row.id,reason,nativeRecord:row});continue}

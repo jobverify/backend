@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 import {
   CAREERS_URL,
@@ -58,6 +60,25 @@ const missingRouteHtml = `
     <body><h1>404</h1><p>This page could not be found.</p></body>
   </html>
 `
+
+test('EazyDiner records the current canonical publisher and general resume intake', async () => {
+  const requested = []
+  const modernHome = homepageHtml
+    .replace('</head>', '<link rel="canonical" href="https://www.eazydiner.com/"></head>')
+    .replace('</body>', '<h3>Food trends (Blog)</h3><h3>Contact Us</h3></body>')
+  const jobs = await createEazyDinerScraper().run({
+    fetchPage: async url => {
+      requested.push(url)
+      return { status: 200, url, html: url === ROOT_URL ? modernHome : careersHtml }
+    },
+  })
+  assert.deepEqual(requested, [ROOT_URL, CAREERS_URL])
+  assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs)?.status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs)?.reportedTotal, null)
+  assert.equal(readSourceObservationEvidence(jobs, 'eazydiner')?.recordKind, 'hiring-signals')
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
 
 test('EazyDiner returns [] when the career page is still valid but sitemap.xml is the current 404 placeholder on Thursday, August 13, 2026', async () => {
   const requestedUrls = []

@@ -4,23 +4,27 @@ import test from 'node:test'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Wafer Space is registered as a verified redirect-plus-parent-handoff non-listing sentinel', () => {
+test('Wafer Space is registered with the declared ACL Digital India search and unknown employer scope', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'waferspace')
 
   assert.ok(provider, 'Expected Wafer Space provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Wafer Space')
   assert.equal(provider.companyCareerPage, 'https://waferspace.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-acl-digital-india-job-search')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-redirect-plus-missing-routes-plus-parent-careers-handoff-validation')
+  assert.equal(provider.paginationStrategy, 'exact-wafer-space-to-acl-and-declared-india-search')
   assert.equal(
     provider.extractionStrategy,
-    'verified-acl-redirect-target+verified-missing-first-party-routes+verified-generic-parent-careers-handoff-return-empty',
+    'current-acl-digital-india-search-wafer-space-employer-scope-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'waferspace.com')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.modulePath, /waferspace[\\/]script\.js$/i)
 })
 

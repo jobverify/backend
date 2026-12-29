@@ -19,6 +19,7 @@ import { recoverTailoredResumes } from './src/services/resumeTailoringService.js
 import { processAutoApplyQueue } from './src/services/autoApplyService.js';
 import { recoverJobAlertOutbox } from './src/services/jobAlertOutboxService.js';
 import { recoverTelegramChannelAlerts } from './src/services/telegramChannelService.js';
+import { recoverWhatsAppChannelPosts } from './src/services/whatsappChannelService.js';
 import { logOperationalError } from './src/utils/operationalLog.js';
 import { recheckApplicationAvailability } from './src/services/applicationAvailabilityService.js';
 import { initializeVerification } from './src/jobVerification/initialize.js';
@@ -73,6 +74,10 @@ async function main() {
       onError: error => logOperationalError('pipeline_recovery', error),
     })] : []),
     ...(!executionRunner ? [
+    createPeriodicTask(recoverWhatsAppChannelPosts, {
+      intervalMs: 60_000, runImmediately: true,
+      onError: error => logOperationalError('whatsapp_channel', error),
+    }),
     createPeriodicTask(recoverTelegramChannelAlerts, {
       intervalMs: 15_000, runImmediately: true,
       onError: error => logOperationalError('telegram_broadcast', error),

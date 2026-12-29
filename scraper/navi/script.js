@@ -8,6 +8,7 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 import {extractOfficialRecruitmentLinks} from '../../scripts/officialRecruitmentLinks.js'
 import {validateNativeInventory,validateNativeDetail} from './nativeContract.js'
 import {hydrateTurboHireJobs} from '../../scraper-support/utils/turboHireDetails.js'
+import {decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 import {createPublicTurboHireTransport} from '../../scraper-support/utils/turboHirePublicTransport.js'
 import {TURBOHIRE_CURRENT_PUBLIC_CLIENT} from '../../scraper-support/utils/turboHirePublicClient.js'
 import {isReviewedNaviClientURL,verifyNaviPublicClient} from './publicClient.js'
@@ -171,7 +172,7 @@ export const buildFilteredJobsRequestBody = () => JSON.stringify(LIVE_FILTER_BOD
 export const extractPublicJobs = (payload = {}) =>
   (Array.isArray(payload?.Result) ? payload.Result : [])
     .map((record) => {
-      const title = normalizeWhitespace(record?.JobTitle)
+      const title = decodeNativeEntities(record?.JobTitle).replace(/\s+/g, ' ').trim() || null
       const location = extractPrimaryLocation(record?.Location)
       const sourceUrl = buildPublicJobUrl(normalizeWhitespace(record?.JobIdObfuscated))
       const orgId = normalizeWhitespace(record?.OrgDetails?.OrgID)

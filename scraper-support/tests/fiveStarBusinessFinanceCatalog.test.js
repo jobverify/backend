@@ -43,6 +43,7 @@ test('Five Star Business Finance local catalog captures the verified first-party
     'Five-Star Business Finance Limited',
   )
   assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.adapter, 'script')
+  assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.homepageUrl, 'https://fivestargroup.in/')
   assert.equal(
     FIVE_STAR_BUSINESS_FINANCE_CATALOG.companyCareerPage,
@@ -57,15 +58,15 @@ test('Five Star Business Finance local catalog captures the verified first-party
   assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.countryFilter, 'India')
   assert.equal(
     FIVE_STAR_BUSINESS_FINANCE_CATALOG.paginationStrategy,
-    'homepage-plus-empty-careers-shell-validation',
+    'homepage-plus-reconciled-contact-careers-shell',
   )
   assert.equal(
     FIVE_STAR_BUSINESS_FINANCE_CATALOG.extractionStrategy,
-    'verified-homepage-careers-link+verified-careers-shell-without-public-jobs+return-empty',
+    'exact-first-party-contact-careers-shell-with-inventory-hold',
   )
   assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.parser, 'custom-script')
   assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.verifiedOn, '2026-12-29')
   assert.equal(FIVE_STAR_BUSINESS_FINANCE_CATALOG.dryRunFile, 'fivestarbusinessfinance/jobs.json')
   assert.match(
     FIVE_STAR_BUSINESS_FINANCE_CATALOG.verifiedSurfaceSummary,

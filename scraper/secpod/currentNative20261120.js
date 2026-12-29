@@ -9,14 +9,16 @@ import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEv
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const CAREERS = 'https://www.secpod.com/careers'
-const CLIENT = 'https://www.secpod.com/_next/static/chunks/1rlegxh7vrma8.js'
-const CLIENT_SHA = '7b822b19690ff082cea82a2911d19aa49fec282f558cbd4ef051cefa27b1d57b'
+const CLIENTS = new Map([
+  ['https://www.secpod.com/_next/static/chunks/1rlegxh7vrma8.js', '7b822b19690ff082cea82a2911d19aa49fec282f558cbd4ef051cefa27b1d57b'],
+  ['https://www.secpod.com/_next/static/chunks/3oi_mg2isf18a.js', '73e2d32bb1fd1216891f2887c1e0a9f77e5d91867e68e414be6630dc7c0b448a'],
+])
 const ROOT = 'https://secpod.keka.com/careers/'
 const IDENTIFIER = '8010166a-b48d-4997-9d93-64a354522150'
 const RENDERER = ROOT + 'api/embedjobs/js/' + IDENTIFIER
 const INFO = ROOT + 'api/organization/default/careerportalinfo'
 const ACTIVE = ROOT + 'api/embedjobs/default/active/' + IDENTIFIER
-const allowed = new Set([CAREERS, CLIENT, RENDERER, INFO, ACTIVE])
+const allowed = new Set([CAREERS, ...CLIENTS.keys(), RENDERER, INFO, ACTIVE])
 const sha = value => createHash('sha256').update(value).digest('hex')
 const contractError = message => Object.assign(Error('SecPod current recruitment: ' + message), {
   code: 'SECPOD_NATIVE_CONTRACT', abortRetries: true, failureKind: 'parser_or_contract_error',
@@ -36,19 +38,23 @@ const field = (node, key) => node?.type === 'ObjectExpression'
     && (property.key.name ?? property.key.value) === key).map(property => property.value) : []
 const one = (values, label) => { need(values.length === 1, 'missing or ambiguous ' + label); return values[0] }
 
-function declaration(html, client) {
-  const doc = readNativeDocument(html)
+function declaredClient(doc) {
   need(!doc.nodes(node => node.tag === 'base').length, 'unreviewed document base')
   need(doc.nodes(node => node.tag === 'title').some(node => /SecPod Careers/.test(node.raw || ''))
     && doc.nodes(node => node.tag === 'h1' && doc.text(node) === 'Shape the Future of Preventive Cybersecurity with SecPod').length === 1
     && doc.nodes(node => node.attrs.id === 'khembedjobs').length === 1, 'current corporate publisher or jobs mount changed')
-  need(doc.nodes(node => node.tag === 'script' && node.attrs.src
+  const clients = doc.nodes(node => node.tag === 'script' && node.attrs.src
     && !Object.hasOwn(node.attrs, 'nomodule') && /^(?:|module|(?:text|application)\/javascript)$/i.test(node.attrs.type || ''))
-    .some(node => new URL(node.attrs.src, CAREERS).href === CLIENT), 'current careers client is not actively declared')
+    .map(node => new URL(node.attrs.src, CAREERS).href).filter(url => CLIENTS.has(url))
+  need(clients.length === 1, 'current careers client is not actively declared or is ambiguous')
+  return clients[0]
+}
+
+function declaration(client, clientSHA) {
   // This is the reviewed active careers component (module 88793), not a
   // search for an ATS token in arbitrary downloaded JavaScript. A new build
   // needs review before it may delegate this publisher's acquisition.
-  need(sha(client) === CLIENT_SHA, 'reviewed careers client program changed')
+  need(sha(client) === clientSHA, 'reviewed careers client program changed')
   const candidates = [], renderers = []
   walk(parse(client, { ecmaVersion: 'latest' }), node => {
     if (node.type !== 'ObjectExpression') return
@@ -138,7 +144,8 @@ export async function runCurrentSecPod(options, legacy) {
   try {
     const page = await read(CAREERS, 'html'), doc = readNativeDocument(page)
     if (!doc.nodes(node => node.attrs.id === 'khembedjobs').length) return legacy(page)
-    declaration(page, await read(CLIENT, 'js'))
+    const clientURL = declaredClient(doc), clientSHA256 = CLIENTS.get(clientURL)
+    declaration(await read(clientURL, 'js'), clientSHA256)
     const renderer = await read(RENDERER, 'js')
     need(['api/organization/${portalName}/careerportalinfo', 'api/embedjobs/${portalName}/active/', 'khConfig.identifier', 'job.jobLocations', 'jobdetails/']
       .every(value => renderer.includes(value)), 'native Keka renderer contract changed')
@@ -180,8 +187,8 @@ export async function runCurrentSecPod(options, legacy) {
         jobDescription: row.description, sourceDescription: row.description, postingDate: row.publishedOn, postedAt: row.publishedOn,
         nativePublicationDate: row.publishedOn, nativeJobNumber: row.jobNumber ?? null, requisitionId: null,
         nativeSourceRecord: row, nativePublisherName: account.name, nativeHiringOrganization: null, legalEmployer: null,
-        nativeEmployerBinding: { method: 'current-corporate-client-keka-account', officialURL: CAREERS, clientURL: CLIENT,
-          clientSHA256: CLIENT_SHA, identifier: IDENTIFIER, portalPublisher: account.name, legalEmployer: null },
+        nativeEmployerBinding: { method: 'current-corporate-client-keka-account', officialURL: CAREERS, clientURL,
+          clientSHA256, identifier: IDENTIFIER, portalPublisher: account.name, legalEmployer: null },
         sourceDetailComplete: true, sourceDetailStatus: 'complete', sourceEmployerQualified: true,
         sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false, applicationVisited: false })
     }

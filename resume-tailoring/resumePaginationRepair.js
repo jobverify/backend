@@ -12,8 +12,11 @@ const paginationSchema = {
 };
 
 export function paginationRepairSchema(pagination, breakIds) {
+  if (Array.isArray(breakIds) && (breakIds.length > 128 || breakIds.some(id => !Number.isInteger(id) || id < 0 || id > 127))) throw resumeFailure('pagination_repair_invalid');
+  if (pagination?.exact === false || pagination?.targetPages === 1) {
+    return { ...paginationSchema, properties: { ...paginationSchema.properties, breakBefore: { type: 'null' } } };
+  }
   if (!Array.isArray(breakIds)) return paginationSchema;
-  if (breakIds.length > 128 || breakIds.some(id => !Number.isInteger(id) || id < 0 || id > 127)) throw resumeFailure('pagination_repair_invalid');
   const requiredBreak = pagination?.exact && pagination.targetPages === 2;
   if (requiredBreak && !breakIds.length) throw resumeFailure('pagination_repair_invalid');
   const integer = { type: 'integer', enum: breakIds };
@@ -37,7 +40,8 @@ export function buildPreservedPreparationPlan(layout, pagination) {
   if (!plan) return null;
   plan.prompt = plan.prompt.replace(/^Repair only[^\n]+\n/,
     `Choose the initial physical layout of a source-preserving Abey resume. Require ${pagination.exact ? 'exactly' : 'at most'} ${pagination.targetPages} pages.\n`)
-    + '\nThe source blocks and contact header are fixed and must remain unchanged. Choose compact spacing to avoid overflow; prefer a section boundary near the middle for two pages.';
+    + '\nThe source blocks and contact header are fixed and must remain unchanged. Choose compact spacing to avoid overflow. '
+    + (pagination.exact && pagination.targetPages === 2 ? 'Prefer a section boundary near the middle.' : 'Use natural flow without manual page breaks or extra page padding.');
   return plan;
 }
 const listStarts = new Map([['resumeSubHeadingListStart', 'heading'], ['resumeItemListStart', 'item']]);
@@ -100,7 +104,8 @@ function layoutTokens(body) {
 function compactOptions(options) {
   // enumitem applies the final key value. Retaining all original option bytes
   // protects labels and comments containing commas or spacing-looking text.
-  return (options ? `${options},` : '') + 'itemsep=0pt,parsep=0pt,topsep=0pt,partopsep=0pt';
+  const compact = 'itemsep=0pt,parsep=0pt,topsep=0pt,partopsep=0pt';
+  return options === compact || options.endsWith(`,${compact}`) ? options : (options ? `${options},` : '') + compact;
 }
 
 export function buildPaginationRepairPlan(latex, pagination, { pageCount } = {}) {
@@ -134,6 +139,10 @@ export function buildPaginationRepairPlan(latex, pagination, { pageCount } = {})
     } else if (command === 'resumeItemListStart') changes.push({ start: token.index, end: token.end,
       text: body.slice(token.index, token.end), compact: `\\resumeItemListStart${token.optionsPrefix}[${compactOptions(token.options)}]` });
   }
+  // Initial planning may already have applied every spacing reduction. Repeating
+  // that layout cannot fix measured overflow; leave the single repair available
+  // for narrative condensation (or bounded tailoring edits) instead.
+  if (pageCount > pagination.targetPages && changes.every(change => body.slice(change.start, change.end) === change.compact)) return null;
   // Spread a large catalog over the whole document; never expose candidate text.
   const selected = choices.length <= 128 ? choices : Array.from({ length: 128 }, (_, i) => choices[Math.round(i * (choices.length - 1) / 127)]);
   const candidates = selected.map((choice, id) => ({ ...choice, id }));
@@ -143,7 +152,7 @@ export function buildPaginationRepairPlan(latex, pagination, { pageCount } = {})
     + 'Return JSON with exactly two keys: spacing ("original" or "compact") and breakBefore (a listed integer ID or null). No LaTeX or candidate text.\n'
     + 'Compact removes excess positive vertical gaps and list spacing without changing words, fonts or margins. '
     + 'All old physical page breaks will be removed. For overflow choose compact. '
-    + (pagination.targetPages === 1 ? 'Use null for a one-page document. ' : pagination.exact
+    + (pagination.targetPages === 1 || pagination.exact === false ? 'Use null for natural flow without manual page breaks or extra page padding. ' : pagination.exact
       ? 'Choose one natural break near the middle so the existing content occupies both pages. ' : 'Use null to allow natural flow, or select one balanced break. ')
     + `Safe break choices (ID:type:approximate content position): ${measurements || 'none'}.`;
   return { body, changes, candidates, pagination, prompt };
@@ -156,7 +165,7 @@ export function applyPaginationRepair(plan, response) {
     || !['original', 'compact'].includes(choice.spacing)
     || !(choice.breakBefore === null || Number.isInteger(choice.breakBefore))) throw resumeFailure('pagination_repair_invalid');
   const candidate = plan.candidates.find(value => value.id === choice.breakBefore);
-  if ((choice.breakBefore !== null && !candidate) || (plan.pagination.targetPages === 1 && candidate)
+  if ((choice.breakBefore !== null && !candidate) || ((plan.pagination.targetPages === 1 || plan.pagination.exact === false) && candidate)
     || (plan.pagination.exact && plan.pagination.targetPages === 2 && !candidate)) throw resumeFailure('pagination_repair_invalid');
   const compact = choice.spacing === 'compact';
   const edits = plan.changes.map(change => ({ ...change, text: compact ? change.compact : change.text }));

@@ -4,11 +4,13 @@
   "authoritativeCurrentPublication": true,
   "sourceScopeComplete": false,
   "lifecycleCleanupAllowed": false,
-  "verifiedOn": null,
+  "verifiedOn": "2026-12-29",
+  "verifiedInventoryStatus": "coverage-gap",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
   "companyGlobalTotal": null,
   "companyIndiaTotal": null,
-  "verificationDisposition": "literal-configured-careers308-to-contact-publication-only;browser-vacancy-country-company-scope-unknown",
-  "currentTransportScope": "Configured careers.html308 literal Location /contact?tab=careers, opening and closing exact reviewed raw HTML. Four serial manual-redirect omitted-credential public GETs with1100ms default pacing. No browser programme execution, form submission, guessed API or complete inventory authority. Legacy explicit fetchText callbacks remain historical diagnostics; current holds/rejections cannot trigger generic recovery."
+  "verificationDisposition": "current-declared-careers-resume-intake-vacancy-scope-unverified",
+  "currentTransportScope": "The exact configured Careers route sends an HTTP 308 to the same-origin Careers tab. Both current page and authored Next.js script entities matched through closing. The statically reviewed client describes resume intake. Current India and wider vacancy counts remain unknown and cleanup is disabled.",
+  "currentExtractionEvidence": "reports/scraper-fixes-20261228/dineshchandra-registered-replay.json"
 }

@@ -1,7 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { ASHBY_JOBS_URL, hasCurrentAshbyPublisher, isPoshmarkAshbyRole, runCurrentAshby } from './ashbyCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -83,42 +85,56 @@ export const hasZeroJobsSignal = (html) => {
     && normalized?.includes('There are no current openings.')
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+const challengePage = /<title[^>]*>\s*(?:just a moment|access denied|attention required)|cf-chl-|sucuri_cloudproxy_js/i
+
+function createPublicReader(options) {
+  const fetchPublic = options.fetchImpl ?? (options.fetchPage ? null : globalThis.fetch)
+  const fetchImpl = fetchPublic && ((url, init) => fetchPublic(url, {
+    ...init, headers: { ...init.headers, 'User-Agent': USER_AGENT, Accept: url === ASHBY_JOBS_URL ? 'application/json'
+      : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+  }))
+  const reader = createCurrentNativeReader({ ...options, fetchImpl }, {
+    source: SOURCE, admitted: [[CAREERS_URL, 'html'], [GREENHOUSE_BOARD_URL, 'html'], [ASHBY_JOBS_URL, 'json']],
+    learnedURL: (url, kind) => kind === 'html' && isPoshmarkAshbyRole(url) })
+  return {
+    ...reader,
+    async read(url) {
+      const page = await reader.read(url)
+      if (url !== ASHBY_JOBS_URL && challengePage.test(page.body)) {
+        throw firstPartyFailure(SOURCE, 'Public careers access challenge', { status: page.status,
+          accessChallenge: true, failureKind: 'blocked_or_access_denied', upstreamOutage: true })
+      }
+      return page
+    },
+  }
+}
 
 export const createPoshmarkScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
-
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Poshmark careers page no longer matches the verified official careers surface')
-    }
-
-    const boardUrl = extractBoardUrl(careersHtml)
-    if (!boardUrl) {
-      if (hasUpgradeEmailHandoffSignal(careersHtml)) {
-        return []
+  async run(options = {}) {
+    const { fetchText, now = () => new Date().toISOString() } = options
+    const reader = fetchText ? null : createPublicReader(options)
+    const readText = fetchText ?? (async url => (await reader.read(url)).body)
+    try {
+      const careersHtml = await readText(CAREERS_URL)
+      if (hasCurrentAshbyPublisher(careersHtml)) {
+        if (!reader) throw firstPartyFailure(SOURCE, 'Original HTTP metadata is required for the current Ashby listing')
+        return await runCurrentAshby(reader, new Date(now()).toISOString())
+      }
+      if (!hasOfficialCareersSignal(careersHtml)) {
+        throw new Error('Poshmark careers page no longer matches the verified official careers surface')
       }
 
-      throw new Error('Poshmark careers page no longer links to the verified Greenhouse board')
-    }
-
-    if (boardUrl !== GREENHOUSE_BOARD_URL) {
-      throw new Error('Poshmark careers page no longer links to the verified Greenhouse board')
-    }
-
-    const boardHtml = await fetchText(GREENHOUSE_BOARD_URL)
-    if (!hasZeroJobsSignal(boardHtml)) {
-      throw new Error('Poshmark public jobs board now exposes openings or changed shape')
-    }
-
-    return []
+      const boardUrl = extractBoardUrl(careersHtml)
+      if (!boardUrl && hasUpgradeEmailHandoffSignal(careersHtml)) return []
+      if (boardUrl !== GREENHOUSE_BOARD_URL) {
+        throw new Error('Poshmark careers page no longer links to the verified Greenhouse board')
+      }
+      const boardHtml = await readText(GREENHOUSE_BOARD_URL)
+      if (!hasZeroJobsSignal(boardHtml)) {
+        throw new Error('Poshmark public jobs board now exposes openings or changed shape')
+      }
+      return []
+    } finally { reader?.close() }
   },
 })
 

@@ -26,8 +26,12 @@ export function createCurrentReader(source,initial,options={}){
    const response=await boundedDeclaredPublicRead(url,{request,signal,timeoutMs:requestMs,overflowError:failure('Streaming body limit'),fetchImpl:async(requested,init)=>{
     const response=await(options.fetchImpl??globalThis.fetch)(requested,{...init,credentials:'omit',cache:'no-store',headers:{...init.headers,...(request.method==='POST'?{'Content-Type':'application/json'}:{})}})
     try{
-     need(response?.url===requested&&response.redirected===false&&response.headers?.get&&(response.body||[301,302,303,307,308].includes(response.status)),'Original native Response identity unavailable')
-     if([202,401,402,403,406,407,429,451].includes(response.status)){const error=failure('Restricted origin HTTP '+response.status,{httpStatus:response.status});deniedOrigins.set(origin,error);throw error}
+     need(response?.url===requested&&response.redirected===false&&response.headers?.get,'Original native Response identity unavailable')
+     if([202,401,402,403,406,407,429,451].includes(response.status)){
+      Object.assign(receipt,{url:response.url,status:response.status,bodyComplete:false})
+      const error=failure('Restricted origin HTTP '+response.status,{httpStatus:response.status});deniedOrigins.set(origin,error);throw error
+     }
+     need(response.body||[301,302,303,307,308].includes(response.status),'Original native Response body unavailable')
      return response
     }catch(error){try{Promise.resolve(response?.body?.cancel(error)).catch(()=>{})}catch{}throw error}
    }})

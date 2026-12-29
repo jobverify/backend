@@ -17,11 +17,15 @@ test('Numeric Technologies is registered against the verified first-party US car
   assert.equal(provider.paginationStrategy, 'single-first-party-us-careers-page')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-page-sitemap-route+verified-first-party-us-careers-page+inline-public-openings+mailto-apply',
+    'verified-official-homepage+verified-page-sitemap-route+verified-first-party-us-careers-page+inline-public-notices',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'numerictech.com')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /numerictechnologies[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Numeric technologies'), false)
 })

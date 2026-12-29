@@ -45,6 +45,20 @@ test('LS Devices verifies the legal owner of the LifeSigns careers brand', () =>
   assert.equal(hasOfficialLegalIdentitySignal(legalHtml.replace('LS DEVICES PRIVATE LIMITED', 'OTHER COMPANY')), false)
 })
 
+test('LS Devices retains verified roles when the LifeSigns source holds another role’s worksite', async () => {
+  const jobs = await createLSDevicesScraper().run({
+    fetchText: async () => legalHtml,
+    fetchLifeSignsJobs: async () => attachInventoryEvidence([
+      lifeSignsJob, { ...lifeSignsJob, jobId: 'lifesigns-held-role', country: null, nativeGeographyQualified: false },
+    ], {
+      status: 'coverage-gap', surface: CAREERS_URL, firstParty: true, listingComplete: false,
+      reportedTotal: null, indiaFacetCount: null, lifecycleCleanupAllowed: false,
+    }),
+  })
+  assert.deepEqual(jobs.map(job => job.jobId), ['lsdevicespltd-lifesigns-junior-video-editor'])
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+})
+
 test('LS Devices maps current first-party LifeSigns roles to the exact company source', async () => {
   const urls = []
   const jobs = await createLSDevicesScraper().run({

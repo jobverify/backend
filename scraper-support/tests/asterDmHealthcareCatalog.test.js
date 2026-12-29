@@ -17,7 +17,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Aster DM Healthcare local catalog captures the verified first-party careers handoff to Oracle Cloud', async () => {
+test('Aster DM Healthcare local catalog captures the current group intake and historical Oracle scope', async () => {
   const { ASTER_DM_HEALTHCARE_CATALOG } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(ASTER_DM_HEALTHCARE_CATALOG)
 
@@ -49,24 +49,31 @@ test('Aster DM Healthcare local catalog captures the verified first-party career
   assert.equal(provider.siteNumber, 'CX')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'none')
+  assert.equal(provider.paginationStrategy, 'matched-official-homepage-and-group-careers-intake')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-first-party-careers-intake',
+    'bounded-legal-publisher-and-group-resume-declaration',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.verifiedOn, '2026-10-03')
   assert.match(provider.modulePath, /asterdmhealthcare[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /asterdmhealthcare[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /October 3, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.asterqualitycare\.com\/careers/i)
+  assert.equal(provider.lastPublisherReviewOn, '2026-12-29')
+  assert.equal(provider.verifiedLegalOrganizationName, 'Aster DM Quality Care Ltd.')
+  assert.deepEqual(provider.groupIntakeBrands, ['Aster','CARE','Evercare','KIMSHEALTH Bangladesh'])
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.historicalVerifiedSurfaceSummary, /October 3, 2026/i)
+  assert.match(provider.historicalVerifiedSurfaceSummary, /https:\/\/www\.asterqualitycare\.com\/careers/i)
   assert.match(
-    provider.verifiedSurfaceSummary,
+    provider.historicalVerifiedSurfaceSummary,
     /https:\/\/hcdt\.fa\.us2\.oraclecloud\.com\/hcmUI\/CandidateExperience\/en\/sites\/CX/i,
   )
-  assert.match(provider.verifiedSurfaceSummary, /2430 roles/i)
-  assert.match(provider.verifiedSurfaceSummary, /no public job listings or Oracle handoff/i)
+  assert.match(provider.historicalVerifiedSurfaceSummary, /2430 roles/i)
+  assert.match(provider.verifiedSurfaceSummary, /general resume intake/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Aster DM Healthcare'), false)
 })
 

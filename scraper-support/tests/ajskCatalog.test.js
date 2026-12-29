@@ -16,7 +16,7 @@ const loadProviderContract = async () => {
   }
 }
 
-test('AJSK provider contract captures the verified first-party no-public-careers surface', async () => {
+test('AJSK provider contract captures the verified publisher and scoped public Pages collection', async () => {
   const providerContract = await loadProviderContract()
   const provider = hydrateProviderCatalogEntry(providerContract)
 
@@ -24,12 +24,12 @@ test('AJSK provider contract captures the verified first-party no-public-careers
   assert.equal(provider.companyName, 'AJSK')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyCareerPage, 'https://www.ajsk.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-wordpress-brochure-with-unverified-vacancies')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-wordpress-pages-api-plus-missing-careers-routes')
+  assert.equal(provider.paginationStrategy, 'registered-homepage-and-declared-wordpress-pages')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-wordpress-pages-api+missing-careers-routes+no-public-job-signals',
+    'bounded-ajsk-publisher-and-complete-public-page-inventory',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
@@ -37,8 +37,14 @@ test('AJSK provider contract captures the verified first-party no-public-careers
   assert.equal(provider.verifiedOn, '2026-07-15')
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.ajsk\.com\//i)
   assert.match(provider.verifiedSurfaceSummary, /wp-json\/wp\/v2\/pages\?per_page=100/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /three published brochure pages/i)
   assert.match(provider.verifiedSurfaceSummary, /AJSK GmbH/i)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.observedWordPressPageCount, 3)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /ajsk[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /ajsk[\\/]jobs\.json$/i)
 })

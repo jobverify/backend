@@ -77,7 +77,6 @@ export const hasOfficialHomepageSignal = (html) => {
   return /<title>\s*(?:Court Click:\s*India's Smartest Case Tracking App for Lawyers and Litigants|Court Click \(CourtClick\)\s*-\s*Case Tracking App for India)\s*<\/title>/i.test(markup)
     && /<link[^>]+rel=["']canonical["'][^>]+href=["']https:\/\/www\.courtclick\.com\/?["']/i.test(markup)
     && /<meta[^>]+property=["']og:title["'][^>]+content=["'](?:Court Click\s*-\s*Legal Case Management App for Lawyers\s*&\s*Litigants|Court Click \(CourtClick\)\s*-\s*Case Tracking App for India)["']/i.test(markup)
-    && text.includes('manage your legal journey anytime, anywhere')
     && text.includes('court click is a modern legal-tech platform designed to simplify how people track & manage court cases')
     && text.includes('digilaw legal software pvt ltd. doing business as court click')
 }
@@ -128,7 +127,7 @@ export const createCourtclikScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
 
-    if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
+    if (homepage.status !== 200 || homepage.url !== HOMEPAGE_URL || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Courtclik verified official homepage no longer matches the verified first-party surface')
     }
 

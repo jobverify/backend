@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { normalizeScrapedJob } from '../../scraper-support/utils/normalizeScrapedJob.js'
+import { createCurrentNimbleWorkReader } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -14,40 +15,6 @@ export const CURRENT_OPENINGS_URL = 'https://www.nimblework.com/careers/current-
 
 const ATS_PLATFORM = 'official-company-careers'
 const APPLY_EMAIL = 'careers@nimblework.com'
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    return undefined
-  }
-
-  if (typeof AbortSignal?.timeout === 'function') {
-    return AbortSignal.timeout(timeoutMs)
-  }
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'User-Agent': USER_AGENT,
-    },
-    redirect: 'follow',
-    signal: createTimeoutSignal(45000),
-  })
-
-  return {
-    status: response.status,
-    url: response.url || url,
-    html: await response.text(),
-  }
-}
-
 const createFetchPageFromText = (fetchText) => async (url) => ({
   status: 200,
   url,
@@ -406,47 +373,35 @@ export const extractPublicJobs = (html) => {
 }
 
 export const createNimbleWorkScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchPage, fetchText, now: nowOverride } = {}) {
+  async run(options = {}) {
+    const { fetchPage, fetchText, now: nowOverride } = options
     const getNow = nowOverride || now
-    const effectiveFetchPage = typeof fetchPage === 'function'
-      ? fetchPage
-      : typeof fetchText === 'function'
-        ? createFetchPageFromText(fetchText)
-        : defaultFetchPage
+    const suppliedPage = typeof fetchPage === 'function' ? fetchPage : typeof fetchText === 'function' ? createFetchPageFromText(fetchText) : null
+    const reader = createCurrentNimbleWorkReader(options, { suppliedPage,
+      urls: [HOMEPAGE_URL, CAREERS_URL, CURRENT_OPENINGS_URL], openingsUrl: CURRENT_OPENINGS_URL })
+    const declares = (document, base, next) => document.nodes(node => node.tag === 'a' && node.attrs.href
+      && URL.canParse(node.attrs.href, base) && new URL(node.attrs.href, base).href === next).length > 0
 
-    const homepagePage = await effectiveFetchPage(HOMEPAGE_URL)
-    let careersPage = null
-    let currentOpeningsPage = null
-
-    if (hasVerifiedCloudflareChallengeSignal(homepagePage)) {
-      careersPage = await effectiveFetchPage(CAREERS_URL)
-      currentOpeningsPage = await effectiveFetchPage(CURRENT_OPENINGS_URL)
-
-      if (
-        hasVerifiedCloudflareChallengeSignal(careersPage)
-        && hasVerifiedCloudflareChallengeSignal(currentOpeningsPage)
-      ) {
-        return []
+    try {
+      const home = await reader.read(HOMEPAGE_URL)
+      if (!hasOfficialHomepageSignal(home.body) || !declares(home.document, HOMEPAGE_URL, CAREERS_URL)) {
+        throw reader.gap('Nimble Work verified official homepage no longer matches the known first-party surface')
       }
+      reader.confirmPublisher()
+      const careers = await reader.read(CAREERS_URL)
+      if (!hasOfficialCareersSignal(careers.body) || !declares(careers.document, CAREERS_URL, CURRENT_OPENINGS_URL)) {
+        throw reader.gap('Nimble Work verified first-party careers page no longer matches the known handoff surface')
+      }
+      const openings = await reader.read(CURRENT_OPENINGS_URL)
+      if (!hasOfficialCurrentOpeningsSignal(openings.body)) {
+        throw reader.gap('Nimble Work verified first-party current openings page no longer matches the known accordion listings surface')
+      }
+      return reader.finish(extractPublicJobs(openings.body).map(job => normalizeJobForProvider(job, { now: getNow })))
+    } catch (error) {
+      throw reader.failure(error)
+    } finally {
+      reader.close()
     }
-
-    if (!hasOfficialHomepageSignal(homepagePage.html)) {
-      throw new Error('Nimble Work, Inc verified official homepage no longer matches the known first-party surface')
-    }
-
-    careersPage ||= await effectiveFetchPage(CAREERS_URL)
-    if (!hasOfficialCareersSignal(careersPage.html)) {
-      throw new Error('Nimble Work, Inc verified first-party careers page no longer matches the known handoff surface')
-    }
-
-    currentOpeningsPage ||= await effectiveFetchPage(CURRENT_OPENINGS_URL)
-    if (!hasOfficialCurrentOpeningsSignal(currentOpeningsPage.html)) {
-      throw new Error('Nimble Work, Inc verified first-party current openings page no longer matches the known accordion listings surface')
-    }
-
-    return extractPublicJobs(currentOpeningsPage.html).map((job) => normalizeJobForProvider(job, {
-      now: getNow,
-    }))
   },
 })
 

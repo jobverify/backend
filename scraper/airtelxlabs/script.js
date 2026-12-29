@@ -1,7 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
+import { createFirstPartyDocumentReader, firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { AIRTEL_X_LABS_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -12,6 +16,7 @@ export const BRANDED_HOMEPAGE_URL = AIRTEL_X_LABS_CATALOG.brandedHomepageUrl
 export const CAREERS_HANDOFF_URL = AIRTEL_X_LABS_CATALOG.companyCareerPage
 export const GENERIC_AIRTEL_CAREERS_URL = AIRTEL_X_LABS_CATALOG.parentCareersPage
 export const VERIFIED_SURFACE_SUMMARY = AIRTEL_X_LABS_CATALOG.verifiedSurfaceSummary
+
 export const NO_PUBLIC_BRANDED_ROUTE_URLS = [
   'https://www.airtelxlabs.com/careers',
   'https://www.airtelxlabs.com/jobs',
@@ -21,151 +26,130 @@ export const GENERIC_XLABS_ROUTE_URLS = [
   'https://www.airtel.in/careers/airtelxlabs/openings',
 ]
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export const isMissingBrandedCareerRoute = (page) => Number(page?.status) === 404
 
-const normalizeWhitespace = (value) => String(value ?? '')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/gi, ' ')
-  .replace(/&#39;|&apos;|&rsquo;/gi, "'")
-  .replace(/&quot;/gi, '"')
-  .replace(/&amp;/gi, '&')
-  .replace(/\u00a0/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
-
-const defaultFetchPage = async (url, { signal } = {}) => {
-  signal?.throwIfAborted()
-  const response = await fetch(url, {
-    signal,
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-  signal?.throwIfAborted()
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const shouldUseBrowserFallback = (error) =>
-  /HTTP (?:403|429)\b|fetch failed|timed out|timeout|could not connect|und_err_connect_timeout/i
-    .test(String(error?.message ?? error ?? ''))
-
-const getFinalUrl = (page, fallbackUrl) => page?.url || page?.finalUrl || fallbackUrl
-
-export const hasBrandedHomepageSignal = (html) => {
-  const rawHtml = String(html ?? '')
-  const normalized = normalizeWhitespace(rawHtml)
-
-  return /<title>\s*airtelxlabs\s*<\/title>/i.test(rawHtml)
-    && /<frameset/i.test(rawHtml)
-    && /<frame[^>]+src=["']https:\/\/www\.airtel\.in\/careers\/airtelxlabs\/["']/i.test(rawHtml)
-    && /\bairtelxlabs\b/i.test(normalized)
+export const hasBrandedHomepageSignal = (html = '') => {
+  const document = readNativeDocument(html)
+  const { titles } = activeHead(html)
+  const frameSets = document.nodes(node => node.tag === 'frameset')
+  const frames = document.nodes(node => node.tag === 'frame' || node.tag === 'iframe')
+  return titles.length === 1 && titles[0].toLowerCase() === 'airtelxlabs' && frameSets.length === 1
+    && frames.length === 1 && frames[0].tag === 'frame' && frameSets[0].children.includes(frames[0])
+    && frames[0].attrs.src === CAREERS_HANDOFF_URL && !Object.hasOwn(frames[0].attrs, 'srcdoc')
+    && !document.nodes(node => node.tag === 'base').length
 }
 
 export const hasGenericAirtelCareersSignal = (html) => {
   const rawHtml = String(html ?? '')
-  const normalized = normalizeWhitespace(rawHtml)
-  const isFullAirtelCareersShell = /careers at airtel/i.test(normalized)
-    && /careersapi\.airtel\.com/i.test(rawHtml)
+  const text = rawHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  const { titles } = activeHead(rawHtml)
+  const fullShell = /careers at airtel/i.test(text) && /careersapi\.airtel\.com/i.test(rawHtml)
     && /airtel\.darwinbox\.in\/ms\/candidatev2\/main\/careers\/allJobs/i.test(rawHtml)
-  const isMinimalAirtelCareersShell = /You need to enable JavaScript to run this app\./i.test(normalized)
-
-  return /<title>\s*Airtel Careers\s*<\/title>/i.test(rawHtml)
-    && (isFullAirtelCareersShell || isMinimalAirtelCareersShell)
-    && !/\bAirtel X Labs\b/i.test(rawHtml)
-    && !/\bairtelxlabs\b/i.test(rawHtml)
+  const minimalShell = /You need to enable JavaScript to run this app\./i.test(text)
+  return titles.length === 1 && titles[0] === 'Airtel Careers' && (fullShell || minimalShell)
+    && !/\b(?:Airtel X Labs|airtelxlabs)\b/i.test(rawHtml)
 }
 
-export const isMissingBrandedCareerRoute = (page) => Number(page?.status) === 404
+const accessStatuses = new Set([401, 403, 406, 407, 423, 429, 451])
+const protectedLocation = /\/(?:authwall|checkpoint|login|sign-in|signin|sso)(?:[/?#]|$)/i
+const accessFailure = (url, status) => firstPartyFailure(SOURCE, 'Public careers access is restricted', {
+  requestedUrl: url, status, failureKind: 'blocked_or_access_denied', upstreamOutage: true,
+})
 
-const isGenericAirtelCareersHandoff = (page, fallbackUrl) =>
-  page?.status === 200
-  && getFinalUrl(page, fallbackUrl) === GENERIC_AIRTEL_CAREERS_URL
-  && hasGenericAirtelCareersSignal(page?.html)
+const guardPublicResponse = fetchImpl => async (url, init) => {
+  const response = await fetchImpl(url, init)
+  if (accessStatuses.has(response.status) || isHttpAccessChallenge(response)
+    || response.headers.get('x-vercel-mitigated') === 'challenge' || protectedLocation.test(response.headers.get('location') ?? '')) {
+    await disposeResponseBody(response, { signal: init.signal, bestEffort: true })
+    throw accessFailure(url, response.status)
+  }
+  return response
+}
+
+const requireBrandedHomepage = (page, html) => {
+  if (page?.status !== 200 || (page.url ?? page.finalUrl) !== BRANDED_HOMEPAGE_URL || !hasBrandedHomepageSignal(html)) {
+    throw firstPartyFailure(SOURCE, 'The verified branded homepage no longer matches the known public surface', {
+      failureKind: 'source_identity_unverified',
+    })
+  }
+}
+
+const requireGenericHandoff = (page, html) => {
+  if (page?.status !== 200 || (page.url ?? page.finalUrl) !== GENERIC_AIRTEL_CAREERS_URL || !hasGenericAirtelCareersSignal(html)) {
+    throw firstPartyFailure(SOURCE, 'The verified Airtel careers handoff no longer matches the known public surface', { failureKind: 'coverage_gap' })
+  }
+}
 
 export const createAirtelXLabsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, fetchBrowserPage, signal } = {}) {
-    signal?.throwIfAborted()
-    let browserSession = null
-
-    const getBrowserSession = async () => {
-      signal?.throwIfAborted()
-      if (!browserSession) {
-        browserSession = await createBrowserFetchSession({ userAgent: USER_AGENT, signal })
-      }
-
-      signal?.throwIfAborted()
-      return browserSession
-    }
-
-    const browserPageFetcher = fetchBrowserPage || (async (url, options = {}) => {
-      const session = await getBrowserSession()
-      return session.fetchPage(url, { ...options, signal })
+  async run(options = {}) {
+    const { fetchPage, fetchImpl, signal, now } = options
+    const legacyPage = Boolean(fetchPage && !fetchImpl)
+    const reader = legacyPage ? null : createFirstPartyDocumentReader({ ...options, fetchImpl: guardPublicResponse(fetchImpl ?? fetch) }, {
+      source: SOURCE, urls: [BRANDED_HOMEPAGE_URL, CAREERS_HANDOFF_URL, GENERIC_AIRTEL_CAREERS_URL],
+      redirects: { [CAREERS_HANDOFF_URL]: GENERIC_AIRTEL_CAREERS_URL },
     })
-
-    const readBrowser = async url => {
+    let requestedUrl = null
+    const read = async url => {
       signal?.throwIfAborted()
-      try {
-        const value = await browserPageFetcher(url, { signal })
-        signal?.throwIfAborted()
-        return value
-      } catch (error) {
-        signal?.throwIfAborted()
-        throw error
-      }
-    }
-    const fetchVerifiedPage = async (url) => {
+      requestedUrl = url
+      if (reader) return reader.read(url)
+      const page = await fetchPage(url, { signal })
       signal?.throwIfAborted()
-      let value
-      try {
-        value = await fetchPage(url, { signal })
-        signal?.throwIfAborted()
-      } catch (error) {
-        signal?.throwIfAborted()
-        if (!shouldUseBrowserFallback(error)) throw error
-        return readBrowser(url)
-      }
-      if ([403, 429].includes(Number(value?.status))) return readBrowser(url)
-      return value
+      if (accessStatuses.has(Number(page?.status))) throw accessFailure(url, Number(page.status))
+      return page
     }
-
+    const readChain = async () => {
+      const branded = await read(BRANDED_HOMEPAGE_URL)
+      requireBrandedHomepage(branded, branded.body)
+      const handoff = await read(CAREERS_HANDOFF_URL)
+      if (handoff.status !== 301 || handoff.declaredTarget !== GENERIC_AIRTEL_CAREERS_URL) {
+        throw firstPartyFailure(SOURCE, 'The exact registered careers redirect changed', { failureKind: 'coverage_gap' })
+      }
+      const parent = await read(handoff.declaredTarget)
+      requireGenericHandoff(parent, parent.body)
+      return { brandedHash: branded.sha256, parentHash: parent.sha256 }
+    }
     try {
-      const brandedHomepage = await fetchVerifiedPage(BRANDED_HOMEPAGE_URL)
-      if (brandedHomepage.status !== 200 || !hasBrandedHomepageSignal(brandedHomepage.html)) {
-        throw new Error('Airtel X Labs verified branded homepage no longer matches the known public surface')
-      }
-
-      const careersHandoff = await fetchVerifiedPage(CAREERS_HANDOFF_URL)
-      if (!isGenericAirtelCareersHandoff(careersHandoff, CAREERS_HANDOFF_URL)) {
-        throw new Error('Airtel X Labs verified Airtel careers handoff no longer matches the known public surface')
-      }
-
-      for (const routeUrl of NO_PUBLIC_BRANDED_ROUTE_URLS) {
-        const routePage = await fetchVerifiedPage(routeUrl)
-        if (!isMissingBrandedCareerRoute(routePage)) {
-          throw new Error(`Airtel X Labs verified missing branded route changed: ${routePage.url || routeUrl}`)
+      if (reader) {
+        const opening = await readChain()
+        const closing = await readChain()
+        if (opening.brandedHash !== closing.brandedHash || opening.parentHash !== closing.parentHash) {
+          throw firstPartyFailure(SOURCE, 'The opening and closing public declarations changed', { failureKind: 'coverage_gap' })
         }
+      } else {
+        const branded = await read(BRANDED_HOMEPAGE_URL)
+        requireBrandedHomepage(branded, branded?.html)
+        const handoff = await read(CAREERS_HANDOFF_URL)
+        requireGenericHandoff(handoff, handoff?.html)
       }
-
-      for (const routeUrl of GENERIC_XLABS_ROUTE_URLS) {
-        const routePage = await fetchVerifiedPage(routeUrl)
-        if (!isGenericAirtelCareersHandoff(routePage, routeUrl)) {
-          throw new Error('Airtel X Labs verified generic Airtel x-labs route no longer matches the known public surface')
-        }
+      const timestamp = typeof now === 'function' ? now() : now
+      signal?.throwIfAborted()
+      reader?.check()
+      const evidence = reader?.stats()
+      const jobs = attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: CAREERS_HANDOFF_URL, firstParty: false, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: evidence?.requests ?? 2, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: timestamp ?? new Date().toISOString(),
+        reason: 'The registered X Labs frame leads to the generic Airtel publisher. X Labs role authority and totals remain unknown.',
+      })
+      if (evidence) Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+        source: SOURCE, publicRequestReceipts: evidence.receipts, openingClosingMatched: true,
+        declaredRedirect: { requestedUrl: CAREERS_HANDOFF_URL, status: 301, target: GENERIC_AIRTEL_CAREERS_URL },
+        companyIndiaTotal: null, companyGlobalTotal: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      }, configurable: true })
+      return jobs
+    } catch (error) {
+      signal?.throwIfAborted()
+      const code = error?.code ?? error?.cause?.code
+      if (code === 'UND_ERR_CONNECT_TIMEOUT') {
+        throw firstPartyFailure(SOURCE, 'Exact careers connection timed out', {
+          cause: error, code, transportCode: code, requestedUrl, abortRetries: false,
+          failureKind: 'network_or_timeout', upstreamOutage: true, sourceScopeComplete: false,
+        })
       }
-
-      return []
+      throw error
     } finally {
-      try {
-        if (browserSession) await browserSession.close()
-      } finally { signal?.throwIfAborted() }
+      reader?.close()
     }
   },
 })

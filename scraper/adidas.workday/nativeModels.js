@@ -76,7 +76,10 @@ export function readListing(html,{offset=0}={}){
  const countLabel=one(d.nodes(n=>n.attrs.id==='search-result__count-number'),'observed search count').attrs['data-count-to']
  need(/^\d+$/.test(countLabel)&&Number(countLabel)<=500&&items.length===Math.min(20,Number(countLabel)-offset),'native page row/count/offset mismatch')
  const more=one(d.nodes(n=>n.attrs.id==='search-result__load-more'),'load more state')
- if(offset===0)need(cls(more,'is-invisible')===(Number(countLabel)<=20),'native declared load more state contradicts count')
+ // The server leaves this control visible at exactly one full 20-row page;
+ // the declared client can hide it once rows reach the count. Either state
+ // is valid only at that boundary; count/rows above govern pagination.
+ if(offset===0&&Number(countLabel)!==20)need(cls(more,'is-invisible')===(Number(countLabel)<20),'native declared load more state contradicts count')
  const rows=items.map(n=>{const a=one(all(n,x=>x.tag==='a'),'native role link');need(isRoleURL(a.attrs.href)&&cls(a,'job-list__brand--adidas'),'native own Adidas role link missing')
   const title=d.text(one(all(n,x=>x.tag==='h3'&&cls(x,'job-list__title')),'listing title')),facts=d.text(one(all(n,x=>cls(x,'job-list__facts')),'listing location/team'))
   const numberDate=d.text(one(all(n,x=>cls(x,'number-and-date')),'native date/number'));need(title&&facts&&numberDate,'blank native row')
@@ -98,7 +101,11 @@ export function readRole(html,row){
  const countryNode=one(all(shell,n=>n.attrs['data-careersite-propertyid']==='country'),'own country property'),countryParent=one(all(shell,n=>n.children.includes(countryNode)),'own country property parent')
  need(d.text(one(all(countryParent,n=>cls(n,'joblayouttoken-label')),'own country label'))==='Country/Region:','native country property label changed')
  need(fields.title===row.title&&fields.description.length>=750,'full own role criteria missing or mismatched')
- const headings=all(shell,n=>n.tag==='h1').map(n=>d.text(n));need(equivalent(headings,[row.title,'Job Title: '+row.title]),'visible own role title mismatch')
+ // Native description sections may use h1. Retain them as criteria while
+ // requiring exactly the two outer headings that declare this role's title.
+ const description=one(all(shell,n=>n.attrs['data-careersite-propertyid']==='description'),'own description property')
+ const criteriaHeadings=new Set(all(description,n=>n.tag==='h1'))
+ const headings=all(shell,n=>n.tag==='h1'&&!criteriaHeadings.has(n)).map(n=>d.text(n));need(equivalent(headings,[row.title,'Job Title: '+row.title]),'visible own role title mismatch')
  const culture=one(all(shell,n=>n.tag==='section'&&cls(n,'box-footer')),'own role brand statement'),diversity=one(all(shell,n=>n.tag==='section'&&cls(n,'box-diversity')),'own role employer statement')
  need(d.text(culture).startsWith('AT ADIDAS WE HAVE A WINNING CULTURE.')&&d.text(diversity).includes('At adidas, we strongly believe')&&d.text(diversity).includes('our employees'),'explicit own role employer witness missing')
  const publicPageID=new URL(canonical).pathname.match(/\/(\d+)\/$/)[1],links=all(shell,n=>n.tag==='a');need(links.length===2&&links.every(n=>d.text(n)==='Apply now »'&&n.attrs.href==='/talentcommunity/apply/'+publicPageID+'/?locale=en_US'),'native application declaration changed')

@@ -3,6 +3,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const fixturesDir = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -23,7 +24,7 @@ const loadGuviModule = async () => {
   }
 }
 
-test('GUVI sentinels recognize the verified homepage and zero-openings jobs shell', async () => {
+test('GUVI recognizes the verified historical homepage and jobs marketplace shell', async () => {
   const guvi = await loadGuviModule()
 
   assert.equal(guvi.SOURCE, 'guvi')
@@ -36,7 +37,7 @@ test('GUVI sentinels recognize the verified homepage and zero-openings jobs shel
   assert.equal(guvi.extractJobCards('<div class="row tests-list list"><a>Role</a></div>').length, 1)
 })
 
-test('GUVI returns no jobs only while the verified first-party zero-openings shell holds', async () => {
+test('GUVI preserves unknown employer totals from the verified historical marketplace shell', async () => {
   const guvi = await loadGuviModule()
   const requestedPages = []
 
@@ -66,6 +67,8 @@ test('GUVI returns no jobs only while the verified first-party zero-openings she
 
   assert.deepEqual(requestedPages, [guvi.HOMEPAGE_URL, guvi.JOBS_URL])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
 })
 
 test('GUVI fails closed when the homepage or jobs shell changes materially', async () => {
@@ -96,7 +99,7 @@ test('GUVI fails closed when the homepage or jobs shell changes materially', asy
           url,
           html: verifiedJobsShellHtml.replace(
             '<div class="row tests-list list">',
-            '<div class="row tests-list list"><a href=\"/jobs/sdet\">SDET</a>',
+            '<div class="row tests-list list"><a href="/jobs/sdet">SDET</a>',
           ),
         }
       },

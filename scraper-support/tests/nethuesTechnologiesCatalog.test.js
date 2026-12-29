@@ -23,12 +23,14 @@ test('Nethues Technologies provider metadata captures the verified inline openin
   assert.equal(provider.companyDomain, 'nethues.com')
   assert.equal(provider.atsPlatform, 'official-company-careers-page')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-inline-sections')
+  assert.equal(provider.paginationStrategy, 'matched-first-party-inline-role-reads')
   assert.equal(
     provider.extractionStrategy,
-    'verified-careers-page+openings-list+inline-job-details+first-party-apply-form',
+    'verified-careers-publisher+exact-inline-detail-bindings+original-publication-dates+shared-intake-declaration',
   )
-  assert.equal(provider.verifiedOn, '2026-07-18')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /nethuestechnologies[\\/]script\.js$/i)
   assert.match(provider.verifiedSurfaceSummary, /Full Stack Developer/i)
 })

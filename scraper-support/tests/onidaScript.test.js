@@ -78,7 +78,7 @@ test('Onida sentinel pins the verified homepage, Life@Onida page, and missing op
 
   assert.equal(onida.SOURCE, 'onida')
   assert.equal(onida.COMPANY, 'Onida')
-  assert.equal(onida.VERIFIED_AT, '2026-07-17')
+  assert.equal(onida.VERIFIED_AT, '2026-12-28')
   assert.equal(onida.HOMEPAGE_URL, 'https://onida.com/')
   assert.equal(onida.LIFE_AT_ONIDA_URL, 'https://onida.com/life-at-onida/')
   assert.deepEqual(onida.BLOCKED_CAREERS_ROUTE_URLS, [

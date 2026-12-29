@@ -2,7 +2,9 @@
   "listingStrategy": "jobs-api",
   "jobsApiUrl": "https://venaenergy.wd102.myworkdayjobs.com/wday/cxs/venaenergy/External/jobs",
   "detailUrlBase": "https://venaenergy.wd102.myworkdayjobs.com/External",
-  "locationCountry": "",
-  "searchText": "India",
-  "locationPattern": "india|karnataka|mumbai|pune|bangalore|bengaluru|hyderabad|gurgaon|gurugram"
+  "officialCareersUrl": "https://venagroup.com/careers/",
+  "inventoryScope": "complete-board-country-proof",
+  "retainProvenIndiaOnUnresolvedLocations": true,
+  "locationCountry": null,
+  "workdayMaxPages": 20
 }

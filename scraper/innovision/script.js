@@ -1,10 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { activeHead, decodeNativeEntities, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
-import { createFirstPartyDocumentReader } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { createFirstPartyDocumentReader, firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import { nativeCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
@@ -247,6 +249,43 @@ const normalizeScrapedAt = (value) => {
   return parsed.toISOString()
 }
 
+const getExactPublicPage = async (url, init, fetchImpl) => {
+  let response
+  try {
+    response = await fetchImpl(url, init)
+  } catch (error) {
+    if (!['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT'].includes(error.cause?.code ?? error.code)) throw error
+    await delay(500, undefined, { signal: init.signal })
+    response = await fetchImpl(url, init)
+  }
+  if (isHttpAccessChallenge(response) || response.headers.get('x-vercel-mitigated') === 'challenge'
+    || [401, 403, 406, 407, 423, 429, 451].includes(response.status)) {
+    void response.body?.cancel().catch(() => {})
+    throw firstPartyFailure(SOURCE, 'public careers access restricted', {
+      status: response.status, httpStatus: response.status, requestedUrl: url, responseUrl: response.url,
+      failureKind: 'blocked_or_access_denied', sourceScopeComplete: false,
+    })
+  }
+  return response
+}
+
+const readCurrentOpenings = async (reader) => {
+  const page = await reader.read(CAREERS_PAGE_URL)
+  const { titles } = activeHead(page.body)
+  if (titles.some(title => /^(?:Just a moment|Access Denied|Forbidden|Verify You Are Human|Attention Required)\b/i.test(title))) {
+    throw firstPartyFailure(SOURCE, 'public careers access restricted', {
+      status: page.status, httpStatus: page.status, requestedUrl: CAREERS_PAGE_URL, responseUrl: page.url,
+      failureKind: 'blocked_or_access_denied', sourceScopeComplete: false,
+    })
+  }
+  if (!hasOfficialCareersSignal({ ...page, html: page.body })) {
+    throw firstPartyFailure(SOURCE, 'verified careers page no longer matches the trusted public surface', {
+      failureKind: 'surface_drift_or_fail_closed', sourceScopeComplete: false,
+    })
+  }
+  return extractOpenings(page.body)
+}
+
 export const createInnovisionScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   now = () => new Date(),
@@ -256,7 +295,9 @@ export const createInnovisionScraper = ({
     if (limit !== null && (!Number.isSafeInteger(limit) || limit < 0)) throw new RangeError('Invalid Innovision result limit')
     // Historical fetchPage callbacks return HTML without complete transport
     // receipts. Preserve that seam as explicitly unverified legacy transport.
+    const nativeTransport = Boolean(options.fetchImpl || (!options.fetchPage && !options.fetchText))
     const reader = createFirstPartyDocumentReader({ ...options, fetchPage: undefined,
+      fetchImpl: nativeTransport ? (url, init) => getExactPublicPage(url, init, options.fetchImpl ?? fetch) : undefined,
       fetchText: options.fetchPage ? async (url, init) => {
         const page = await options.fetchPage(url, init)
         if (!hasOfficialCareersSignal(page)) throw new Error('The verified Innovision careers page no longer matches the trusted public surface')
@@ -264,9 +305,15 @@ export const createInnovisionScraper = ({
       } : options.fetchText,
     }, { source: SOURCE, urls: [CAREERS_PAGE_URL] })
     try {
-      const page = await reader.read(CAREERS_PAGE_URL)
-      if (!hasOfficialCareersSignal({ ...page, html: page.body })) throw new Error('The verified Innovision careers page no longer matches the trusted public surface')
-      const openings = extractOpenings(page.body)
+      const openings = await readCurrentOpenings(reader)
+      if (nativeTransport) {
+        const closing = await readCurrentOpenings(reader)
+        if (JSON.stringify(openings) !== JSON.stringify(closing)) {
+          throw firstPartyFailure(SOURCE, 'published opening cards changed during closing verification', {
+            failureKind: 'surface_drift_or_fail_closed', sourceScopeComplete: false,
+          })
+        }
+      }
       const scrapedAt = normalizeScrapedAt((options.now || now)())
       const jobs = (limit === null ? openings : openings.slice(0, limit)).map(job => ({
         ...job, source: SOURCE, link: job.applyUrl || job.sourceUrl, scrapedAt,
@@ -280,9 +327,9 @@ export const createInnovisionScraper = ({
         observedRecordCount: openings.length, observedVacancyCount: openings.length, sourceScopeComplete: false,
         companyGlobalTotal: null, companyIndiaTotal: null })
       return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: CAREERS_PAGE_URL,
-        firstParty: !reader.stats().receipts.some(receipt => receipt.legacyCallbackMetadataUnverified),
+        firstParty: nativeTransport,
         pagesFetched: reader.stats().requests, listingComplete: false, lifecycleCleanupAllowed: false,
-        reportedTotal: null, indiaFacetCount: null, verifiedAt: null,
+        reportedTotal: null, indiaFacetCount: null, verifiedAt: nativeTransport ? scrapedAt : null,
         reason: 'native-inline-role-metadata-only;full-criteria-and-company-scope-unverified;cleanup-forbidden' })
     } finally { reader.close() }
   },

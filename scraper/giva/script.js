@@ -1,5 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { GIVA_CATALOG, VERIFIED_SURFACE_SUMMARY } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,14 +13,10 @@ export const OFFICIAL_BRAND_NAME = 'GIVA Jewellery'
 export const HOMEPAGE_URL = 'https://www.giva.co/'
 export const CAREERS_URL = 'https://www.giva.co/pages/careers'
 export const COMPANY_DOMAIN = 'giva.co'
-export const ATS_PLATFORM = 'official-company-site-no-public-careers'
+export const ATS_PLATFORM = GIVA_CATALOG.atsPlatform
 export const COUNTRY_FILTER = 'India'
-export const VERIFIED_ON = '2026-07-16'
-export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on July 16, 2026 that the GIVA homepage still includes Quick links, Join Us, and Indiejewel Fashions Private Limited, and that the careers page remains a first-party shell with Why GIVA? and Hear from the #GemsofGIVA but no public job listings.'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export const VERIFIED_ON = GIVA_CATALOG.verifiedOn
+export { VERIFIED_SURFACE_SUMMARY }
 
 const PUBLIC_JOB_PATTERNS = [
   /\bapply now\b/i,
@@ -59,18 +59,6 @@ const extractTitle = (html) => normalizeWhitespace(
   String(html ?? '').match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1],
 )
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return response.text()
-}
-
 export const hasVerifiedGivaHomepageSignals = (html) => {
   const page = String(html ?? '')
   const normalized = normalizeWhitespace(page).toLowerCase()
@@ -100,8 +88,43 @@ export const hasPublicGivaJobSignals = (html) => {
   return PUBLIC_JOB_PATTERNS.some((pattern) => pattern.test(page) || pattern.test(normalized))
 }
 
+async function runCurrentGiva(options) {
+  const reader = createCurrentNativeReader(options, { source: SOURCE, requestLimit: 2,
+    admitted: [[CAREERS_URL, 'html'], [HOMEPAGE_URL, 'html']] })
+  const evidence = () => ({ source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    originalResponses: reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bytes, sha256 }) =>
+      ({ url: requestedUrl, finalUrl, status, bytes, sha256 })) })
+  const held = message => firstPartyFailure(SOURCE, message, { failureKind: 'coverage_gap', sourceScopeComplete: false })
+  try {
+    const careers = await reader.read(CAREERS_URL)
+    if (!hasVerifiedGivaCareersSignals(careers.body) || hasPublicGivaJobSignals(careers.body)) {
+      throw held('Current Careers publisher requires a new vacancy-scope verification')
+    }
+    const homepage = await reader.read(HOMEPAGE_URL)
+    if (!hasVerifiedGivaHomepageSignals(homepage.body) || hasPublicGivaJobSignals(homepage.body)) {
+      throw held('Current GIVA homepage requires a new vacancy-scope verification')
+    }
+    reader.check()
+    const jobs = []
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: evidence() })
+    return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: CAREERS_URL, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2,
+      verifiedAt: options.now?.() ?? new Date().toISOString(), reason: 'current-giva-careers-publisher-without-vacancy-inventory' })
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (error && typeof error === 'object' && Object.isExtensible(error)) {
+      Object.defineProperty(error, 'nativeCollectionEvidence', { configurable: true, value: evidence() })
+    }
+    throw error
+  } finally {
+    reader.close()
+  }
+}
+
 export const createGivaScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText) return runCurrentGiva(options)
+    const { fetchText } = options
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasVerifiedGivaHomepageSignals(homepageHtml)) {
       throw new Error('GIVA verified homepage no longer matches the known first-party surface')

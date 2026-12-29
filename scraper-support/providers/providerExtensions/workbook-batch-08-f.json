@@ -204,23 +204,6 @@
     "verifiedSurfaceSummary": "Workbook batch 08 exact-name sentinel for Bilt added on Wednesday, July 29, 2026. It intentionally returns zero jobs until a trustworthy public careers surface is verified for this exact company name."
   },
   {
-    "source": "blenheimchalcotindia",
-    "companyName": "Blenheim Chalcot India",
-    "adapter": "script",
-    "modulePath": "../workbookbatch08/failClosedSentinel.js",
-    "dryRunFile": "workbookbatch08/blenheimchalcotindia.jobs.json",
-    "atsPlatform": "workbook-exact-name-sentinel",
-    "countryFilter": "India",
-    "paginationStrategy": "none",
-    "extractionStrategy": "exact-name-batch-coverage-sentinel-return-empty-until-public-surface-is-verified",
-    "parser": "custom-script",
-    "normalizationProfile": "engineering-default",
-    "verifiedOn": "2026-07-29",
-    "verifiedPublicJobCount": 0,
-    "verifiedIndiaJobCount": 0,
-    "verifiedSurfaceSummary": "Workbook batch 08 exact-name sentinel for Blenheim Chalcot India added on Wednesday, July 29, 2026. It intentionally returns zero jobs until a trustworthy public careers surface is verified for this exact company name."
-  },
-  {
     "source": "bmcsoftware",
     "companyName": "Bmc Software",
     "adapter": "script",

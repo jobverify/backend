@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+
 const directBoardUrl =
   'https://career.hrone.cloud/career-portal?appId=D4IM8Pter1tGpvCi9qWp3h0li63WVYC-4Cbl_BKzuTL2vSHSOUvAJ4TORFt2EHbhhfmB9gSFEb8yxNeD80N5uO44aEac23GQDGWsG3B0ja3vDYvD5hSh4A9ODQxbmKVE&dc=mindbowser&rqt=UVozgs-AUV1ILPLBxDlf7A&cc=RmRTOEP811ZQ7X23qWFemnOjjDO74eWSy-tIBe7xALk'
 
@@ -62,7 +64,7 @@ const loadMindbowserModule = async () => {
   }
 }
 
-test('Mindbowser helpers stay pinned to the verified official careers handoff and opaque HROne shell', async () => {
+test('Mindbowser helpers retain the historical careers handoff and opaque HROne shell fixture contract', async () => {
   const mindbowser = await loadMindbowserModule()
 
   assert.equal(mindbowser.SOURCE, 'mindbowser')
@@ -128,7 +130,45 @@ test('Mindbowser helpers stay pinned to the verified official careers handoff an
   ])
 })
 
-test('Mindbowser run validates the official careers handoff and returns an honest empty result for the opaque HROne shell', async () => {
+test('the current Mindbowser path records the public HROne redirect without opening its body or destination', async () => {
+  const current = await import('../../scraper/mindbowser/currentHandoff20261229.js')
+  const script = await import('../../scraper/mindbowser/script.js')
+  const { CAREERS_URL, HRONE_SHORT_URL, HRONE_PORTAL_PATH } = current
+  const calls = []
+  let opened = 0
+  let cancelled = 0
+  const fixture = `<html><head><title>Careers - Healthcare Solutions | Mindbowser</title>
+    <link rel="canonical" href="${CAREERS_URL}"><meta property="og:url" content="${CAREERS_URL}"></head><body>
+    <a href="${HRONE_SHORT_URL}">Current Openings ↗</a><a href="mailto:ta@mindbowser.com">Talent Acquisition</a>
+    <script>const marker='/cdn-cgi/challenge-platform/scripts/jsd/main.js';</script></body></html>`
+  const jobs = await script.run({ async fetchImpl(url, init) {
+    calls.push(url)
+    assert.deepEqual([init.method, init.redirect, init.credentials, init.body], ['GET', 'manual', 'omit', undefined])
+    if (url === CAREERS_URL) {
+      return Object.defineProperty(new Response(fixture, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    }
+    assert.equal(url, HRONE_SHORT_URL)
+    return { status: 302, url, headers: new Headers({ location: `${HRONE_PORTAL_PATH}?appId=fixture-app&dc=mindbowser&rqt=fixture-request&cc=fixture-context` }), body: {
+      getReader() { opened++; throw Error('Routing response opened') },
+      cancel() { cancelled++ },
+    } }
+  } })
+  assert.deepEqual(calls, [CAREERS_URL, HRONE_SHORT_URL])
+  assert.deepEqual([opened, cancelled], [0, 1])
+  assert.equal(jobs.length, 0)
+  const audit = jobs.nativeCollectionEvidence
+  assert.equal(audit.receipts[1].status, 302)
+  assert.equal(audit.receipts[1].bodyComplete, false)
+  assert.deepEqual(audit.handoff, { portal: HRONE_PORTAL_PATH, namedTenant: 'mindbowser', queryParameterNames: ['appId', 'cc', 'dc', 'rqt'], destinationRequestSent: false })
+  assert(!JSON.stringify(audit).includes('fixture-request'))
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
+})
+
+test('Mindbowser historical replay validates the passed opaque shell fixture', async () => {
   const mindbowser = await loadMindbowserModule()
   const requestedUrls = []
 

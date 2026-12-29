@@ -1,8 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-import { hasCurrentSparxClient, runCurrentSparx } from './currentNative.js'
+import { hasCurrentSparxClient, runCurrentSparx, runHistoricalSparx } from './currentNative.js'
 
 import { SPARX_IT_SOLUTIONS_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
@@ -13,8 +12,7 @@ export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const APPLY_URL = 'mailto:talent@sparxitsolutions.com'
-
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
+const HISTORICAL_CAREERS_URL = PROVIDER_METADATA.historicalCareersUrl
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -31,15 +29,6 @@ const slugify = (value) => String(value ?? '')
   .replace(/&/g, ' and ')
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-+|-+$/g, '')
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 const getAccordionBlocks = (html = '') => String(html ?? '')
   .split(/<hr class="bottom-line">/i)
@@ -80,7 +69,7 @@ export const hasOfficialCareersSignal = (html = '') => {
     && /mailto:talent@sparxitsolutions\.com/i.test(String(html ?? ''))
 }
 
-export const extractJobCards = (html = '') => getAccordionBlocks(html)
+export const extractJobCards = (html = '', sourceUrl = CAREERS_URL) => getAccordionBlocks(html)
   .map((block) => {
     const normalized = normalizeWhitespace(block)
     const headerMatch = normalized.match(
@@ -107,7 +96,7 @@ export const extractJobCards = (html = '') => getAccordionBlocks(html)
       country: 'India',
       jobId: slugify(title),
       requisitionId: slugify(title),
-      sourceUrl: CAREERS_URL,
+      sourceUrl,
       applyUrl: applyMatch ? applyMatch[1] : APPLY_URL,
       employmentType: null,
       experienceRequired,
@@ -127,15 +116,18 @@ export const createSparxItSolutionsScraper = ({
   now: defaultNow = () => new Date().toISOString(),
 } = {}) => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
     const now = options.now || defaultNow
-    const careersHtml = await fetchText(CAREERS_URL)
-    if (hasCurrentSparxClient(careersHtml)) return runCurrentSparx({ ...options, now, maxJobs: options.maxJobs ?? maxJobs })
+    const nativeOptions = { ...options, now, maxJobs: options.maxJobs ?? maxJobs }
+    if (!options.fetchText) return runCurrentSparx(nativeOptions)
+
+    const careersHtml = await options.fetchText(HISTORICAL_CAREERS_URL)
+    if (hasCurrentSparxClient(careersHtml)) return runHistoricalSparx(nativeOptions)
+    if (options.fetchImpl) return runCurrentSparx(nativeOptions)
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified SPARX IT Solutions careers accordion changed materially')
     }
 
-    const jobs = extractJobCards(careersHtml)
+    const jobs = extractJobCards(careersHtml, HISTORICAL_CAREERS_URL)
     if (jobs.length === 0) {
       throw new Error('The verified SPARX IT Solutions careers accordion no longer exposes public role blocks')
     }
@@ -147,7 +139,7 @@ export const createSparxItSolutionsScraper = ({
       source: SOURCE,
       link: job.applyUrl || job.sourceUrl,
       scrapedAt: now(),
-      companyCareerPage: CAREERS_URL,
+      companyCareerPage: HISTORICAL_CAREERS_URL,
       companyDomain: PROVIDER_METADATA.companyDomain,
       atsPlatform: PROVIDER_METADATA.atsPlatform,
     }))

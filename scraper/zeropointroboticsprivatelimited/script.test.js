@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const loadModule = async () => {
   try {
@@ -78,55 +79,93 @@ test('Zeropoint Robotics Private Limited sentinel pins the verified HugeDomains 
   assert.equal(scraper.hasPublicJobsSignal(publicJobsHtml), true)
 })
 
-test('Zeropoint Robotics Private Limited sentinel returns [] only while every verified route stays on the same parked page', async () => {
+test('Zeropoint Robotics follows the exact declared sale profile and retains unknown vacancy coverage', async () => {
   const scraper = await loadModule()
   const requestedUrls = []
 
   const jobs = await scraper.createZeropointRoboticsScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
+      if (url === scraper.HOMEPAGE_URL) return { status: 302, url, location: parkedPage.url }
       return parkedPage
     },
   })
 
-  assert.deepEqual(requestedUrls, scraper.CHECKED_ROUTE_URLS)
+  assert.deepEqual(requestedUrls, [scraper.HOMEPAGE_URL, parkedPage.url])
   assert.deepEqual(jobs, [])
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.firstParty, false)
+  assert.equal(evidence.listingComplete, false)
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
 })
 
-test('Zeropoint Robotics Private Limited sentinel fails closed when any verified route drifts or exposes jobs', async () => {
+test('Zeropoint Robotics keeps changed first-party pages held without probing aliases', async () => {
   const scraper = await loadModule()
-
-  await assert.rejects(
-    scraper.createZeropointRoboticsScraper().run({
+  for (const html of ['<html><body><h1>Zeropoint Robotics</h1></body></html>', publicJobsHtml]) {
+    const requested = []
+    const jobs = await scraper.createZeropointRoboticsScraper().run({
       fetchPage: async (url) => {
-        if (url === scraper.CHECKED_ROUTE_URLS[0]) {
-          return {
-            status: 200,
-            url,
-            html: '<html><body><h1>Zeropoint Robotics</h1></body></html>',
-          }
-        }
-
-        return parkedPage
+        requested.push(url)
+        return { status: 200, url, html }
       },
-    }),
-    /verified parked-domain route changed materially/i,
-  )
+    })
+    assert.deepEqual(requested, [scraper.HOMEPAGE_URL])
+    assert.deepEqual(jobs, [])
+    assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  }
+})
 
-  await assert.rejects(
-    scraper.createZeropointRoboticsScraper().run({
+test('Zeropoint Robotics preserves an actual parking-page access denial and stops at that destination', async () => {
+  const scraper = await loadModule()
+  const requested = []
+  await assert.rejects(scraper.createZeropointRoboticsScraper().run({
+    fetchPage: async (url) => {
+      requested.push(url)
+      if (url === scraper.HOMEPAGE_URL) return { status: 302, url, location: parkedPage.url }
+      assert.equal(url, parkedPage.url)
+      return { status: 403, url, accessChallenge: true, html: '<title>Just a moment</title>' }
+    },
+  }), error => {
+    assert.equal(error.status, 403)
+    assert.equal(error.accessChallenge, true)
+    assert.equal(error.failureKind, 'blocked_or_access_denied')
+    assert.equal(error.upstreamOutage, true)
+    assert.equal(error.abortRetries, true)
+    assert.equal(error.inventoryEvidence.status, 'coverage-gap')
+    assert.equal(error.inventoryEvidence.reportedTotal, null)
+    assert.equal(error.inventoryEvidence.indiaFacetCount, null)
+    assert.equal(error.inventoryEvidence.lifecycleCleanupAllowed, false)
+    return true
+  })
+  assert.deepEqual(requested, [scraper.HOMEPAGE_URL, parkedPage.url])
+})
+
+test('Zeropoint Robotics keeps foreign and further redirects outside the exact route', async () => {
+  const scraper = await loadModule()
+  for (const initial of ['https://somewhere.example/', parkedPage.url]) {
+    const requested = []
+    const jobs = await scraper.createZeropointRoboticsScraper().run({
       fetchPage: async (url) => {
-        if (url === scraper.CHECKED_ROUTE_URLS[2]) {
-          return {
-            status: 200,
-            url,
-            html: publicJobsHtml,
-          }
-        }
-
-        return parkedPage
+        requested.push(url)
+        return { status: 302, url, location: url === scraper.HOMEPAGE_URL ? initial : 'https://somewhere.example/' }
       },
-    }),
-    /appears to expose public jobs/i,
-  )
+    })
+    assert.deepEqual(requested, initial === parkedPage.url ? [scraper.HOMEPAGE_URL, parkedPage.url] : [scraper.HOMEPAGE_URL])
+    assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  }
+})
+
+test('Zeropoint Robotics stops at a blocked initial response even if it supplies a broker link', async () => {
+  const scraper = await loadModule()
+  const requested = []
+  await assert.rejects(scraper.createZeropointRoboticsScraper().run({
+    fetchPage: async (url) => {
+      requested.push(url)
+      return { status: 429, url, location: parkedPage.url, retryAfter: '90' }
+    },
+  }), error => error.status === 429 && error.retryAfter === '90' && error.inventoryEvidence.lifecycleCleanupAllowed === false)
+  assert.deepEqual(requested, [scraper.HOMEPAGE_URL])
 })

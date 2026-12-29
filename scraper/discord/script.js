@@ -3,8 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import DISCORD_CATALOG from './catalog.js'
-import {qualifyDiscordIndiaZero} from './currentInventory.js'
+import {currentDiscordClient,qualifyDiscordIndiaZero} from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -346,7 +349,68 @@ export const createDiscordScraper = ({
   },
 })
 
-export const run = async (options = {}) => createDiscordScraper(options).run(options)
+async function runCurrentDiscord(options) {
+  let clientUrl = null
+  let nativeBound = false
+  const feeds = new Set(GREENHOUSE_BOARD_IDS.map(buildGreenhouseJobsApiUrl))
+  const reader = createCurrentNativeReader(options, { source: SOURCE, admitted: [[CAREERS_URL, 'html']],
+    learnedURL: (url, kind) => kind === 'javascript' ? url === clientUrl : kind === 'json' && nativeBound && feeds.has(url),
+  })
+  const requireCurrent = (condition, message) => {
+    if (!condition) throw Object.assign(new Error(`Discord current Careers: ${message}`), {
+      softFailure: true, abortRetries: true, failureKind: 'coverage_gap', lifecycleCleanupAllowed: false,
+    })
+  }
+  async function publisher() {
+    const page = await reader.read(CAREERS_URL)
+    requireCurrent(hasOfficialCareersPageSignal(page.body), 'publisher identity changed')
+    clientUrl = extractCareersScriptUrl(page.body)
+    reader.allow(clientUrl, 'javascript')
+    const script = await reader.read(clientUrl)
+    requireCurrent(currentDiscordClient(page.body, script.body), 'current public client does not declare the complete three-board inventory')
+    return { page, script }
+  }
+  try {
+    const opening = await publisher()
+    nativeBound = true
+    const jobs = await createDiscordScraper(options).run({ ...options,
+      fetchText: url => {
+        requireCurrent(url === CAREERS_URL || url === opening.script.url, 'extraction requested an undeclared publisher')
+        return url === CAREERS_URL ? opening.page.body : opening.script.body
+      },
+      fetchJson: async url => {
+        reader.allow(url, 'json')
+        return JSON.parse((await reader.read(url)).body)
+      },
+    })
+    const inventory = readInventoryEvidence(jobs)
+    if (inventory.listingComplete) {
+      const closing = await publisher()
+      requireCurrent(closing.script.url === opening.script.url && closing.script.sha256 === opening.script.sha256,
+        'closing publisher declaration or public client changed')
+    }
+    const audit = jobs.nativeCollectionEvidence
+    const observed = audit.globalJobCount ?? jobs.length
+    const observations = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: observed, observedVacancyCount: observed,
+      sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null }
+    const transport = reader.stats()
+    attachSourceObservationEvidence(jobs, observations)
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: { ...audit, ...observations, transport } })
+    return attachInventoryEvidence(jobs, { ...inventory, pagesFetched: transport.requests, lifecycleCleanupAllowed: false })
+  } catch (error) {
+    if (!options.signal?.aborted && error && typeof error === 'object' && Object.isExtensible(error)) {
+      error.nativeCollectionEvidence = { source: SOURCE, companyGlobalTotal: null, companyIndiaTotal: null,
+        sourceScopeComplete: false, lifecycleCleanupAllowed: false, transport: reader.stats() }
+    }
+    throw error
+  } finally {
+    reader.close()
+  }
+}
+
+export const run = async (options = {}) => options.fetchText || options.fetchJson
+  ? createDiscordScraper(options).run(options)
+  : runCurrentDiscord(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

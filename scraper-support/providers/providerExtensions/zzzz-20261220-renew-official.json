@@ -1,0 +1,33 @@
+[
+  {
+    "source": "renew",
+    "companyName": "ReNew",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../renew/script.js",
+    "companyCareerPage": "https://careers.renew.com/search/?createNewAlert=false&q=&locationsearch=",
+    "verifiedJobsSearchUrl": "https://careers.renew.com/search/?createNewAlert=false&q=&locationsearch=",
+    "primaryCareersUrl": "https://careers.renew.com/",
+    "companyDomain": "renew.com",
+    "atsPlatform": "successfactors",
+    "countryFilter": "India",
+    "paginationStrategy": "declared-native-client+two-full-role-rounds+final-native-census",
+    "extractionStrategy": "current-corporate-brand-authority+full-native-criteria+explicit-country+per-role-holds",
+    "verifiedOn": "2026-12-20",
+    "verifiedLiveActiveJobCount": null,
+    "verifiedLiveIndiaJobCount": null,
+    "verifiedSurfaceSummary": "Current first-party careers and rebranding evidence bind the official ReNew Jobs board. Both ReNew and ReNew Power name the same verified brand inventory; do not add their observations. Runtime enumerates the complete configured board and full native roles twice, then checks a final census. Original criteria, country and publication dates are retained. Missing criteria remain held; company-wide counts are unknown. No application visit or submission is performed.",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "inventoryVerification": {
+      "status": "coverage-gap",
+      "surface": "https://careers.renew.com/search/?createNewAlert=false&q=&locationsearch=",
+      "firstParty": true,
+      "listingComplete": false,
+      "lifecycleCleanupAllowed": false,
+      "reportedTotal": null,
+      "indiaFacetCount": null,
+      "reason": "Current runtime evidence is required; unresolved native criteria and unknown company scope cannot authorize cleanup."
+    }
+  }
+]

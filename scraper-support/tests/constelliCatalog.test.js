@@ -4,15 +4,22 @@ import test from 'node:test'
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('Constelli Signals Private Limited is registered with the official careers-page script provider', () => {
+test('Constelli Signals Private Limited is registered with its declared Keka board and scoped inventory metadata', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'constelli')
 
   assert.ok(provider)
   assert.equal(provider.companyName, 'Constelli Signals Private Limited')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.atsPlatform, 'official-company-careers')
+  assert.equal(provider.atsPlatform, 'keka-native-public-board')
   assert.equal(provider.companyCareerPage, 'https://www.constelli.com/careers/')
   assert.equal(provider.companyDomain, 'constelli.com')
+  assert.equal(provider.observedNativeBoardUrl, 'https://constelli.keka.com/careers/')
+  assert.equal(provider.observedActiveRoleCount, 22)
+  assert.equal(provider.observedNativeIndiaCandidateCount, 21)
+  assert.equal(provider.observedUnresolvedCountryRoleCount, 1)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
 })
 
 test('Constelli Signals Private Limited resolves in company coverage and exposes a runnable scraper', () => {

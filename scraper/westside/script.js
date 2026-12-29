@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runCurrentTrentNative } from '../trent.workday/currentNative20261207.js'
+import { runCurrentWestsideCorporate } from './currentCorporate.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -24,7 +24,7 @@ export const hasVerifiedOfficialSurface = (html = '') => {
 
 export const createWestsideScraper = () => ({
   async run(options = {}) {
-    return runCurrentTrentNative(options, SOURCE)
+    return runCurrentWestsideCorporate({ source: SOURCE, retail: FIRST_PARTY_ROOT_URL }, options)
   },
 })
 
@@ -38,6 +38,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false })
   }
 }

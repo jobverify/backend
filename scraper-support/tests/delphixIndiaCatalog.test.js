@@ -52,24 +52,24 @@ test('Delphix India local catalog captures the verified Delphix-to-Perforce care
   assert.equal(DELPHIX_INDIA_CATALOG.countryFilter, 'India')
   assert.equal(
     DELPHIX_INDIA_CATALOG.paginationStrategy,
-    'official-homepage-redirect-plus-careers-validation-plus-lever-api',
+    'matched-current-perforce-board-and-lever-feed-reads',
   )
   assert.equal(
     DELPHIX_INDIA_CATALOG.extractionStrategy,
-    'verified-delphix-homepage-redirect+verified-perforce-careers-page+verified-lever-board+lever-postings-api+board-api-zero-check+delphix-brand-filter+india-location-filter',
+    'official-perforce-product-and-careers-declarations+lever-post-identity+worksite-and-product-filter',
   )
   assert.equal(DELPHIX_INDIA_CATALOG.parser, 'custom-script')
   assert.equal(DELPHIX_INDIA_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(DELPHIX_INDIA_CATALOG.verifiedOn, '2026-10-03')
+  assert.equal(DELPHIX_INDIA_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(DELPHIX_INDIA_CATALOG.verifiedInventoryStatus, 'complete-configured-board')
+  assert.equal(DELPHIX_INDIA_CATALOG.sourceScopeComplete, false)
+  assert.equal(DELPHIX_INDIA_CATALOG.lifecycleCleanupAllowed, false)
+  assert.equal(DELPHIX_INDIA_CATALOG.verifiedPublicJobCount, null)
+  assert.equal(DELPHIX_INDIA_CATALOG.verifiedIndiaJobCount, null)
   assert.equal(DELPHIX_INDIA_CATALOG.verifiedSurfaceSummary, VERIFIED_SURFACE_SUMMARY)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.delphix\.com\//i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.perforce\.com\/products\/delphix/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.perforce\.com\/careers/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/jobs\.lever\.co\/perforce/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/api\.lever\.co\/v0\/postings\/perforce\?mode=json/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /\b0 Delphix India roles\b/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Pune, Maharashtra/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /no role is Delphix-branded/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /Perforce Careers declares the current Perforce Delphix product page/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /zero Delphix India roles/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /QAC, ALM, Puppet or Akana/i)
 })
 
 test('Delphix India local catalog hydrates into coverage without needing an alias entry', async () => {
@@ -103,6 +103,9 @@ test('buildScrapers and company coverage resolve Delphix India from the shared c
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Delphix India')
   assert.equal(provider.companyCareerPage, 'https://www.perforce.com/careers')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-configured-board')
+  assert.equal(provider.verifiedIndiaJobCount, null)
   assert.match(scraper.dryRunFile, /delphixindia[\\/]jobs\.json$/i)
 
   const report = generateCompanyCoverageReport({

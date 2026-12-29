@@ -79,169 +79,26 @@ test('Value Health Inc. sentinel pins the verified first-party parked-domain sur
   assert.equal(scraper.hasPublicJobsSignal(publicJobsHtml), true)
 })
 
-test('Value Health Inc. sentinel returns [] only while the verified first-party parked shell remains intact', async () => {
+test('Value Health Inc. verifies the declared parked lander and preserves unknown vacancy totals', async () => {
   const scraper = await loadModule()
   const requestedUrls = []
-
   const jobs = await scraper.createValueHealthIncScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
-
-      if (url === scraper.HOMEPAGE_URL || scraper.CHECKED_ROUTE_URLS.includes(url)) {
-        return {
-          status: 200,
-          url,
-          html: redirectShellHtml,
-          errorMessage: '',
-        }
-      }
-
-      if (url === scraper.SITEMAP_URL) {
-        return {
-          status: 200,
-          url,
-          html: sitemapXml,
-          errorMessage: '',
-        }
-      }
-
-      if (url === scraper.LANDER_URL) {
-        return {
-          status: 200,
-          url,
-          html: parkedLanderHtml,
-          errorMessage: '',
-        }
-      }
-
-      throw new Error(`Unexpected URL: ${url}`)
+      if (url === scraper.HOMEPAGE_URL) return { status: 200, url, html: redirectShellHtml }
+      if (url === scraper.LANDER_URL) return { status: 200, url, html: parkedLanderHtml }
+      throw Error('Unexpected Value Health request: ' + url)
     },
   })
-
-  assert.deepEqual(requestedUrls, [
-    scraper.HOMEPAGE_URL,
-    ...scraper.CHECKED_ROUTE_URLS,
-    scraper.SITEMAP_URL,
-    scraper.LANDER_URL,
-  ])
+  assert.deepEqual(requestedUrls, [scraper.HOMEPAGE_URL, scraper.LANDER_URL])
   assert.deepEqual(jobs, [])
 })
 
-test('Value Health Inc. sentinel fails closed when the first-party surface drifts or starts exposing jobs', async () => {
+test('Value Health Inc. holds an unrecognized start page or a changed lander', async () => {
   const scraper = await loadModule()
-
-  await assert.rejects(
-    scraper.createValueHealthIncScraper().run({
-      fetchPage: async (url) => {
-        if (url === scraper.HOMEPAGE_URL) {
-          return {
-            status: 200,
-            url,
-            html: '<html><body><h1>Value Health</h1></body></html>',
-            errorMessage: '',
-          }
-        }
-
-        throw new Error(`Unexpected URL: ${url}`)
-      },
-    }),
-    /verified redirect shell no longer matches/i,
-  )
-
-  await assert.rejects(
-    scraper.createValueHealthIncScraper().run({
-      fetchPage: async (url) => {
-        if (url === scraper.HOMEPAGE_URL || scraper.CHECKED_ROUTE_URLS.includes(url)) {
-          return {
-            status: 200,
-            url,
-            html: redirectShellHtml,
-            errorMessage: '',
-          }
-        }
-
-        if (url === scraper.SITEMAP_URL) {
-          return {
-            status: 200,
-            url,
-            html: `
-              <?xml version="1.0" encoding="UTF-8"?>
-              <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-                <url>
-                  <loc>https://valuehealth.com/jobs</loc>
-                </url>
-              </urlset>
-            `,
-            errorMessage: '',
-          }
-        }
-
-        if (url === scraper.LANDER_URL) {
-          return {
-            status: 200,
-            url,
-            html: parkedLanderHtml,
-            errorMessage: '',
-          }
-        }
-
-        throw new Error(`Unexpected URL: ${url}`)
-      },
-    }),
-    /verified sitemap surface changed/i,
-  )
-
-  await assert.rejects(
-    scraper.createValueHealthIncScraper().run({
-      fetchPage: async (url) => {
-        if (url === scraper.HOMEPAGE_URL) {
-          return {
-            status: 200,
-            url,
-            html: redirectShellHtml,
-            errorMessage: '',
-          }
-        }
-
-        if (url === scraper.CHECKED_ROUTE_URLS[0]) {
-          return {
-            status: 200,
-            url,
-            html: publicJobsHtml,
-            errorMessage: '',
-          }
-        }
-
-        if (scraper.CHECKED_ROUTE_URLS.includes(url)) {
-          return {
-            status: 200,
-            url,
-            html: redirectShellHtml,
-            errorMessage: '',
-          }
-        }
-
-        if (url === scraper.SITEMAP_URL) {
-          return {
-            status: 200,
-            url,
-            html: sitemapXml,
-            errorMessage: '',
-          }
-        }
-
-        if (url === scraper.LANDER_URL) {
-          return {
-            status: 200,
-            url,
-            html: parkedLanderHtml,
-            errorMessage: '',
-          }
-        }
-
-        throw new Error(`Unexpected URL: ${url}`)
-      },
-    }),
-    /checked first-party route changed|checked first-party route now exposes jobs/i,
-  )
+  await assert.rejects(scraper.run({ fetchPage: async url => ({ status: 200, url, html: publicJobsHtml }) }),
+    /verified redirect shell no longer matches/i)
+  await assert.rejects(scraper.run({ fetchPage: async url => ({
+    status: 200, url, html: url === scraper.HOMEPAGE_URL ? redirectShellHtml : publicJobsHtml,
+  }) }), /verified parked lander surface changed/i)
 })

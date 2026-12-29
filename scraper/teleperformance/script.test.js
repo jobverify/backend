@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readTeleperformanceIndiaPage } from './currentIndiaInventory.js'
 
 const loadModule = async () => import('./script.js')
 
@@ -72,4 +73,19 @@ test('Teleperformance run returns no jobs while the verified India shell exposes
     teleperformance.INDIA_CAREERS_URL,
   ])
   assert.deepEqual(jobs, [])
+})
+
+test('the accumulated India response must reconcile its full count and the same final page', () => {
+  const rows = Array.from({ length: 7 }, (_, index) =>
+    ({ country: 'India', source: 'Workday', url: 'https://example.test/role/' + index }))
+  const response = { paginaAtual: 1, registrosPorPagina: 6, totalRegistros: 7, countFirst: 7, resultado: rows }
+  assert.deepEqual(readTeleperformanceIndiaPage(JSON.stringify(response), 1, true, 7), { total: 7, rows })
+  assert.throws(() => readTeleperformanceIndiaPage(JSON.stringify(response), 1, false, 7), /stated records/)
+  assert.throws(() => readTeleperformanceIndiaPage(JSON.stringify(response), 1, true, 8), /total or page/)
+})
+
+test('an India-filtered result cannot establish work country for a contradictory row', () => {
+  const response = { paginaAtual: 0, registrosPorPagina: 6, totalRegistros: 1, countFirst: 1,
+    resultado: [{ country: 'Canada', source: 'Workday', url: 'https://example.test/role/1' }] }
+  assert.throws(() => readTeleperformanceIndiaPage(JSON.stringify(response), 0, false), /stated records/)
 })

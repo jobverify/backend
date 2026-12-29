@@ -142,6 +142,17 @@ function criteriaAgree(html,schema){
   return false
  }return authored.length>=200
 }
+function verifiedAuxiliaryInsights(insights){
+ const metrics=['skills','degrees','experience_years','seniority','titles'], groups=['companies','schools']
+ const required=[...metrics,...groups,'num_veterans'], allowed=[...required,'work_categories']
+ if(!object(insights)||!required.every(key=>Object.hasOwn(insights,key))||Object.keys(insights).some(key=>!allowed.includes(key)))return false
+ const count=value=>Number.isFinite(value)&&value>=0
+ const bucket=(key,validate)=>object(insights[key])&&Object.values(insights[key]).every(validate)
+ return (insights.num_veterans===null||count(insights.num_veterans))
+  &&metrics.every(key=>bucket(key,count))&&(!Object.hasOwn(insights,'work_categories')||bucket('work_categories',count))
+  &&groups.every(key=>bucket(key,value=>object(value)&&Object.keys(value).sort().join()==='count,logo,name'
+   &&count(value.count)&&text(value.name)&&(value.logo===null||typeof value.logo==='string')))
+}
 function roleOf(page,job,insights,row,renderer,now){
  need(rowURL(job)===rowURL(row)&&['name','posting_name','location','locations','department','business_unit','t_create','t_update','ats_job_id','display_job_id','id_locale','isPrivate']
   .every(k=>stable(job[k])===stable(row[k])),'native full role/listing identity changed')
@@ -169,9 +180,8 @@ function roleOf(page,job,insights,row,renderer,now){
  need(typeof job.job_description==='string'&&(extractActiveDescription(job.job_description)?.length||0)>=200
   &&typeof posting.description==='string'&&criteriaAgree(job.job_description,posting.description),'native/schema full authored criteria disagree')
  need(/Issued by\s*[–-]\s*HSBC Software Development India\s*$/u.test(extractActiveDescription(job.job_description)), 'native legal technology employer changed')
- const allowedInsights=['skills','companies','schools','degrees','experience_years','seniority','titles','num_veterans']
- need(object(insights)&&Object.keys(insights).length===allowedInsights.length&&insights.num_veterans===0
-  &&allowedInsights.filter(k=>k!=='num_veterans').every(k=>object(insights[k])&&Object.keys(insights[k]).length===0),'additional native insights require review')
+ // The public client uses this endpoint for aggregate previous-hire panels.
+ need(verifiedAuxiliaryInsights(insights),'additional native insights require review')
  need(object(job.preApplyInfoBanner)&&Object.keys(job.preApplyInfoBanner).length===0,'additional native pre-application criteria require review')
  const application=https(job.apply_redirect_url)
  need(application?.origin==='https://career2.successfactors.eu'&&application.pathname==='/careers'
@@ -192,7 +202,7 @@ export default async function run(options={}){
  const timer=setTimeout(()=>controller.abort(timeout),sourceTimeoutMs)
  const signal=caller?AbortSignal.any([caller,controller.signal]):controller.signal
  const check=()=>{caller?.throwIfAborted();if(performance.now()-started>=sourceTimeoutMs)controller.abort(timeout);signal.throwIfAborted()}
- const receipts=[];let requests=0
+ const receipts=[],observations=[],held=[];let requests=0
  const read=async url=>{
   check();need(++requests<=60,'native request budget reached')
   const packet=await boundedDeclaredPublicRead(url,{signal,fetchImpl:(target,init)=>(options.fetchImpl||globalThis.fetch)(target,{...init,credentials:'omit',headers:{Accept:'text/html,application/json,*/*','User-Agent':'Mozilla/5.0'}}),
@@ -211,7 +221,7 @@ export default async function run(options={}){
  // Unrelated browser bundle bytes do not determine those authored facts.
  await read(opening.rendererURL)
  const selectedPage=await read(SELECTED),selected=selectedOf(selectedPage,opening.rendererURL)
- const observations=[],staged=[],held=[]
+ const staged=[]
  for(const row of selected.model.positions){
   const record={originalListingRecord:structuredClone(row)};observations.push(record)
   if(!indiaRow(row)||row.department!=='Technology'||row.business_unit!=='GCIO'){held.push({id:row.id,reason:'explicit technology/country scope unresolved'});continue}
@@ -249,7 +259,8 @@ export default async function run(options={}){
  }catch(error){
   caller?.throwIfAborted()
   let failure=error;try{check()}catch(expired){failure=expired}
-  if(failure&&typeof failure==='object'&&Object.isExtensible(failure))failure.nativeCollectionEvidence={receipts,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null}
+  if(failure&&typeof failure==='object'&&Object.isExtensible(failure))failure.nativeCollectionEvidence={receipts,nativeRecords:observations,heldRecords:held,
+   sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null}
   throw failure
  }finally{clearTimeout(timer);controller.abort()}
 }

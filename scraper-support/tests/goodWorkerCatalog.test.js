@@ -30,7 +30,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('GoodWorker local catalog captures the verified first-party timeout-only surface without a trustworthy public jobs page', async () => {
+test('GoodWorker local catalog records the verified parking handoff and keeps the configured India scope', async () => {
   const { GOODWORKER_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const goodWorker = await loadScriptModule()
   const provider = buildCatalogReadyProvider(GOODWORKER_CATALOG)
@@ -48,20 +48,18 @@ test('GoodWorker local catalog captures the verified first-party timeout-only su
   ])
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-exact-name-first-party-timeout-routes-skip')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-exact-name-first-party-routes-timeout-without-public-jobs-return-empty',
-  )
+  assert.equal(provider.paginationStrategy, 'exact-configured-entries-plus-declared-parking-lander')
+  assert.equal(provider.extractionStrategy, 'parked-domain-lander')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'goodworker.in')
-  assert.equal(provider.verifiedOn, '2026-07-17')
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/goodworker\.in\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/goodworker\.in\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /timed out/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /GoDaddy parking template/i)
+  assert.match(provider.verifiedSurfaceSummary, /company-wide vacancy totals are unknown/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /goodworker[\\/]jobs\.json$/i)
 

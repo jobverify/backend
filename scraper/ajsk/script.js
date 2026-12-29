@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentAjsk } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -170,10 +171,9 @@ const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
 })
 
 export const createAJSKScraper = () => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchJson = defaultFetchJson,
-  } = {}) {
+  async run(options = {}) {
+    const { fetchPage = defaultFetchPage, fetchJson = defaultFetchJson } = options
+    if (options.fetchImpl || (!options.fetchPage && !options.fetchJson)) return runCurrentAjsk(options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('AJSK verified official homepage no longer matches the trusted first-party surface')

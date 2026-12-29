@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 import {
   CAREERS_URLS,
@@ -88,7 +89,7 @@ test('Code Nation sentinel pins the verified first-party zero-public-careers sur
   assert.equal(isVerifiedMissingCareersRoute(200, careers404Html), false)
 })
 
-test('Code Nation sentinel returns [] only while the verified homepage, sitemap, and missing careers routes stay unchanged', async () => {
+test('Code Nation preserves historical homepage, sitemap, and missing careers route checks', async () => {
   const requestedUrls = []
 
   const jobs = await createCodenationScraper().run({
@@ -117,6 +118,7 @@ test('Code Nation sentinel returns [] only while the verified homepage, sitemap,
     ...CAREERS_URLS,
   ])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
 })
 
 test('Code Nation sentinel fails closed when the homepage, sitemap, or careers routes drift into a jobs surface', async () => {

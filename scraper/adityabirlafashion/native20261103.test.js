@@ -3,7 +3,7 @@ import test from 'node:test'
 import fs from 'node:fs'
 import zlib from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { run } from './script.js'
+import { APPAREL_RETAIL_ENTRY_URL, run } from './script.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { gzipSha256, responseSha256 } from './test-data/manifest-20261103.js'
@@ -14,6 +14,8 @@ const pages = new Map(JSON.parse(zlib.gunzipSync(gzip)).map(row => {
   return [row.requestedUrl, { status: row.status, url: row.finalUrl, html: row.body }]
 }))
 const reader = mutate => async (url, options = {}) => {
+  // Supply the reviewed redirect for historical fixtures that start at the canonical sector page.
+  if (url === APPAREL_RETAIL_ENTRY_URL && !pages.has(url)) return { status: 308, url, location: '/fashion-retail', html: '' }
   assert.ok(pages.has(url), 'captured current protocol URL: ' + url)
   if (url.includes('/api/v3/jobs?')) assert.match(options.headers.Authorization, /^Bearer [\w.-]{32,}$/)
   return mutate?.(url, pages.get(url)) || pages.get(url)

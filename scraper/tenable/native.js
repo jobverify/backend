@@ -27,9 +27,10 @@ const nativeDate=value=>{
   const day=value.slice(0,10),date=new Date(day+'T00:00:00.000Z')
   return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day&&Number.isFinite(Date.parse(value))
 }
-const provider={source:'tenable',companyName:'Tenable',companyCareerPage:config.officialUrl,atsPlatform:'greenhouse',boardToken:config.boardToken,
+export const tenableNativeProvider={source:'tenable',companyName:'Tenable',companyCareerPage:config.officialUrl,atsPlatform:'greenhouse',boardToken:config.boardToken,
   sourceScopeComplete:false,runtimeInventoryVerification:{mode:'role-links-exact',boardUrl:'https://job-boards.greenhouse.io/'+config.boardToken,
     employerHandoffPages:[config.searchUrl]}}
+const provider=tenableNativeProvider
 
 function schemaReasons(value,schema,path='$',out=[]){
   const rule=schema[path],kind=type(value)
@@ -59,7 +60,7 @@ function metadataReasons(row){
   }
   return reasons
 }
-function advertisedRoles(html){
+export function advertisedRoles(html){
   const doc=readVisibleNativeDocument(html,{strict:true}),roles=[]
   for(const node of doc.nodes(n=>n.tag==='a'&&n.attrs.href)){
     let url;try{url=new URL(node.attrs.href,config.officialUrl)}catch{continue}
@@ -67,6 +68,30 @@ function advertisedRoles(html){
     if(['boards.greenhouse.io','job-boards.greenhouse.io'].includes(url.hostname)&&match&&url.protocol==='https:'&&!url.search&&!url.hash)roles.push({id:match[1],url:url.href})
   }
   return [...new Map(roles.map(role=>[role.id,role])).values()]
+}
+
+export function auditNativeRecords(payload,firstParty){
+  if(!payload||!Array.isArray(payload.jobs)||Object.keys(payload).sort().join(',')!=='jobs,meta'
+      ||!payload.meta||Object.keys(payload.meta).join(',')!=='total'
+      ||payload.meta.total!==payload.jobs.length)fail('incomplete unfiltered native board envelope')
+  const records=payload.jobs,prospectIds=greenhouseProspectPostIds(records,provider)
+  if(new Set(records.map(row=>row.id)).size!==records.length||records.some(row=>!Number.isSafeInteger(row.id)||row.id<=0||row.company_name!==config.companyName))fail('native identity or employer mismatch')
+  if(!firstParty||Object.keys(firstParty).sort().join(',')!=='filterFields,jobs'||!Array.isArray(firstParty.jobs)
+      ||!equal(firstParty.jobs.map(row=>row.id).sort(),records.map(row=>row.id).sort()))fail('first-party and complete native identities disagree')
+  const byId=new Map(firstParty.jobs.map(row=>[row.id,row])),assessments=new Map()
+  for(const row of records){
+    if(!isGreenhouseProspectPost(row)&&(!Number.isSafeInteger(row.internal_job_id)||row.internal_job_id<=0))fail('invalid native employment identity: '+row.id)
+    if(!nativeDate(row.first_published)||!nativeDate(row.updated_at))fail('invalid native date: '+row.id)
+    let roleUrl;try{roleUrl=new URL(row.absolute_url)}catch{fail('invalid native role URL: '+row.id)}
+    if(roleUrl.protocol!=='https:'||roleUrl.username||roleUrl.password||roleUrl.port||roleUrl.search||roleUrl.hash
+      ||!['boards.greenhouse.io','job-boards.greenhouse.io'].includes(roleUrl.hostname)||roleUrl.pathname!==`/tenableinc/jobs/${row.id}`
+      ||typeof row.title!=='string'||!row.title.trim())fail('invalid native role identity: '+row.id)
+    const projection=byId.get(row.id)
+    if(!equal(projection._raw,row)||projection.title!==row.title||projection.url!==row.absolute_url||projection.content!==row.content)fail('first-party original raw identity, criteria or metadata disagree: '+row.id)
+    const full=criteria(row),reasons=[...schemaReasons(row,config.recordSchema),...schemaReasons(projection,config.firstPartySchema),...metadataReasons(row),...full.reasons]
+    assessments.set(String(row.id),{projection,criteria:full,reasons})
+  }
+  return {records,prospectIds,assessments}
 }
 
 export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchJson,fetchPage,maxJobs,maxPages}={}){
@@ -169,25 +194,11 @@ export async function run({fetchImpl=fetch,signal,onAudit,fetchText,fetchJson,fe
       rawScopeSignatures:wholeDomSurfaces.map(({url,rawHiringScope})=>({url,sha256:hash(rawHiringScope)}))}
   }
   const openingEmployer=await employer(),openingPayload=await json(config.apiUrl),firstParty=await json(config.firstPartyApiUrl),offices=await json(config.officeUrl)
-  if(!openingPayload||!Array.isArray(openingPayload.jobs)||Object.keys(openingPayload).sort().join(',')!=='jobs,meta'
-      ||!openingPayload.meta||Object.keys(openingPayload.meta).join(',')!=='total'
-      ||openingPayload.meta.total!==openingPayload.jobs.length)fail('incomplete unfiltered native board envelope')
-  const records=openingPayload.jobs,prospectIds=greenhouseProspectPostIds(records,provider)
-  if(new Set(records.map(row=>row.id)).size!==records.length||records.some(row=>!Number.isSafeInteger(row.id)||row.id<=0||row.company_name!==config.companyName))fail('native identity or employer mismatch')
-  if(!firstParty||Object.keys(firstParty).sort().join(',')!=='filterFields,jobs'||!Array.isArray(firstParty.jobs)
-      ||!equal(firstParty.jobs.map(row=>row.id).sort(),records.map(row=>row.id).sort()))fail('first-party and complete native identities disagree')
+  const {records,prospectIds,assessments}=auditNativeRecords(openingPayload,firstParty)
   const criteriaById=new Map(),roleReasons=new Map()
   if(!equal(firstParty.filterFields,config.reviewedFirstPartyFilterFields))reasons.push('unreviewed-first-party-filter-field-contract')
   for(const row of records){
-    if(!isGreenhouseProspectPost(row)&&(!Number.isSafeInteger(row.internal_job_id)||row.internal_job_id<=0))fail('invalid native employment identity: '+row.id)
-    if(!nativeDate(row.first_published)||!nativeDate(row.updated_at))fail('invalid native date: '+row.id)
-    let roleUrl;try{roleUrl=new URL(row.absolute_url)}catch{fail('invalid native role URL: '+row.id)}
-    if(roleUrl.protocol!=='https:'||roleUrl.username||roleUrl.password||roleUrl.port||roleUrl.search||roleUrl.hash
-      ||!['boards.greenhouse.io','job-boards.greenhouse.io'].includes(roleUrl.hostname)||roleUrl.pathname!==`/tenableinc/jobs/${row.id}`
-      ||typeof row.title!=='string'||!row.title.trim())fail('invalid native role identity: '+row.id)
-    const fp=firstParty.jobs.find(fp=>fp.id===row.id)
-    if(!equal(fp._raw,row)||fp.title!==row.title||fp.url!==row.absolute_url||fp.content!==row.content)fail('first-party original raw identity, criteria or metadata disagree: '+row.id)
-    const full=criteria(row),unknown=[...schemaReasons(row,config.recordSchema),...schemaReasons(fp,config.firstPartySchema),...metadataReasons(row),...full.reasons]
+    const {projection:fp,criteria:full,reasons:unknown}=assessments.get(String(row.id))
     const {_raw,...projection}=fp
     if(hash(projection)!==config.reviewedFirstPartyProjection[String(row.id)])unknown.push('unreviewed-first-party-visible-projection')
     const geography={nativeLocationLabels:greenhouseLocationLabels(row),nativeCountryLabels:greenhouseCountryLabels(row),

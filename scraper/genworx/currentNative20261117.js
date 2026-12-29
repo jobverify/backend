@@ -14,7 +14,8 @@ const deployment20261125=JSON.parse(readFileSync(new URL('./currentProfile202611
 const deployment20261127=JSON.parse(readFileSync(new URL('./currentProfile20261127.json',import.meta.url),'utf8'))
 const deployment20261206=JSON.parse(readFileSync(new URL('./currentProfile20261206.json',import.meta.url),'utf8'))
 const deployment20261219=JSON.parse(readFileSync(new URL('./currentProfile20261219.json',import.meta.url),'utf8'))
-const primaryRevisions=[profile,deployment20261125,deployment20261219],nativeRevisions=[profile,currentRevision,deployment20261125,deployment20261127,deployment20261206,deployment20261219]
+const deployment20261228=JSON.parse(readFileSync(new URL('./currentProfile20261228.json',import.meta.url),'utf8'))
+const primaryRevisions=[profile,deployment20261125,deployment20261219],nativeRevisions=[profile,currentRevision,deployment20261125,deployment20261127,deployment20261206,deployment20261219,deployment20261228]
 const sha=s=>createHash('sha256').update(s).digest('hex'),norm=v=>String(v??'').replace(/\s+/g,' ').trim(),id=v=>typeof v==='string'&&/^\d{8,30}$/.test(v)
 // Inline rich-text spans can introduce a space before a heading's colon.
 // Keep all words and their boundaries, and retain both original descriptions.
@@ -191,7 +192,8 @@ export async function runCurrentGenworx(options={}){
    applicationURL.searchParams.set('pagename',models.meta.page_name);applicationURL.searchParams.set('source',models.meta.source);allowed.add(applicationURL.href)
    // The current pinned client applies layout rules only when this metadata
    // property exists. Preserve its genuine absence; never invent empty rules.
-   const form=application((await io.read(applicationURL.href,'json')).value,models.meta.webform_id,revision===deployment20261219),description=extractActiveDescription(detail.Job_Description)
+   const layoutRulesOptional=revision===deployment20261219||revision===deployment20261228
+   const form=application((await io.read(applicationURL.href,'json')).value,models.meta.webform_id,layoutRulesOptional),description=extractActiveDescription(detail.Job_Description)
    check(typeof description==='string'&&description.length>0,'full active rich native criteria')
    details.push({row:detail,meta:models.meta,pageJson:models.portalPageJson,moduleMeta:models.moduleMeta,application:form,applicationURL:applicationURL.href,requestedURL:url,
     criteriaTextMatches:criteriaComparisonText(row.Job_Description)===criteriaComparisonText(description),criteriaMarkupQualified:passiveRichCriteria(detail.Job_Description),description})

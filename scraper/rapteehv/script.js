@@ -1,9 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { createBrowserNetworkFallback } from '../../scraper-support/shared/browserNetworkFallback.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
-import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { runCurrentRaptee } from './currentNative20261117.js'
 
@@ -15,9 +13,6 @@ export const COMPANY = 'RAPTEE HV'
 export const CAREERS_URL = 'https://www.rapteehv.com/careers'
 export const EXTERNAL_HANDOFF_URL = 'https://raptee.keka.com/careers/'
 export const EXPECTED_IDENTIFIER = '3d03878f-6bf4-4fe3-9090-2989304de3b4'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value) => {
   if (value == null) return null
@@ -206,23 +201,18 @@ export const extractSearchResults = (payload, { domain } = {}) =>
     .map((job) => mapJob(job, { domain }))
     .filter(Boolean)
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: `${SOURCE}-html`,
-  timeoutMs: 15000,
-})
+const TRANSPORT_HOLDS = new Set([401, 402, 403, 406, 407, 429, 451, 999])
+const accessHeld = error => error?.failureKind === 'blocked_or_access_denied' || TRANSPORT_HOLDS.has(error?.status ?? error?.httpStatus)
 
-const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'application/json,text/plain,*/*',
-  },
-  label: `${SOURCE}-json`,
-  timeoutMs: 15000,
-})
+async function readHistorical(primary, alternate, url) {
+  if (typeof primary !== 'function' && typeof alternate !== 'function') throw new TypeError('Raptee historical replay requires an injected reader')
+  if (typeof primary !== 'function') return { data: await alternate(url), usedAlternate: true }
+  try { return { data: await primary(url), usedAlternate: false } }
+  catch (error) {
+    if (accessHeld(error) || typeof alternate !== 'function') throw error
+    return { data: await alternate(url), usedAlternate: true }
+  }
+}
 
 export const createRapteeHvScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
@@ -230,96 +220,42 @@ export const createRapteeHvScraper = ({
   async run(options = {}) {
     options.signal?.throwIfAborted()
     if (options.fetchImpl || !(options.fetchText || options.fetchJson || options.fetchBrowserText || options.fetchBrowserJson)) return runCurrentRaptee(options)
-    const {
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-    fetchBrowserText,
-    fetchBrowserJson,
-    now = () => new Date().toISOString(),
-    } = options
-    const browserFallback = createBrowserNetworkFallback({
-      fetchText,
-      fetchJson,
-      fetchBrowserText,
-      fetchBrowserJson,
-      userAgent: USER_AGENT,
-      browserSessionOptions: {
-        timeoutMs: 90000,
-        settleTimeMs: 12000,
-        ignoreHTTPSErrors: false,
-      },
-    })
-
-    try {
-      const loadVerifiedText = async (url, verifier) => {
-        let pageHtml
-        try {
-          pageHtml = await fetchText(url)
-        } catch {
-          pageHtml = await browserFallback.fetchTextInBrowser(url)
-        }
-        rejectNativeAccessDenial(pageHtml)
-
-        if (!verifier(pageHtml)) {
-          pageHtml = await browserFallback.fetchTextInBrowser(url)
-        }
-        rejectNativeAccessDenial(pageHtml)
-
-        return pageHtml
-      }
-
-      const officialCareersHtml = await loadVerifiedText(
-        CAREERS_URL,
-        (html) => hasOfficialCareersSignal(html) && extractExternalHandoffUrl(html) === EXTERNAL_HANDOFF_URL,
-      )
-
-      if (!hasOfficialCareersSignal(officialCareersHtml) || extractExternalHandoffUrl(officialCareersHtml) !== EXTERNAL_HANDOFF_URL) {
-        throw new Error('RAPTEE HV verified first-party careers handoff changed materially')
-      }
-
-      const kekaEntryHtml = await loadVerifiedText(
-        EXTERNAL_HANDOFF_URL,
-        (html) => Boolean(extractCareerConfig(html) || extractPortalDocumentUrl(html)),
-      )
-      let kekaCareersHtml = kekaEntryHtml
-      let careerConfig = extractCareerConfig(kekaCareersHtml)
-
-      if (!careerConfig) {
-        const portalDocumentUrl = extractPortalDocumentUrl(kekaEntryHtml)
-        if (!portalDocumentUrl) {
-          throw new Error('Unable to resolve RAPTEE HV portal document URL')
-        }
-
-        kekaCareersHtml = await loadVerifiedText(portalDocumentUrl, (html) => Boolean(extractCareerConfig(html)))
-        careerConfig = extractCareerConfig(kekaCareersHtml)
-      }
-
-      if (
-        !careerConfig
-        || careerConfig.identifier !== EXPECTED_IDENTIFIER
-        || careerConfig.domain !== EXTERNAL_HANDOFF_URL
-      ) {
-        throw new Error('Unable to resolve RAPTEE HV Keka embed configuration')
-      }
-
-      const activeJobsUrl = buildActiveJobsUrl(careerConfig)
-      if (!activeJobsUrl) {
-        throw new Error('Unable to build RAPTEE HV active jobs URL')
-      }
-
-      const jobs = extractSearchResults(await browserFallback.fetchJson(activeJobsUrl), careerConfig)
-      const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
-      const scrapedAt = now()
-
-      return selectedJobs.map((job) => ({
-        ...job,
-        source: SOURCE,
-        link: job.applyUrl || job.sourceUrl,
-        scrapedAt,
-      }))
-    } finally {
-      await browserFallback.close()
+    const { fetchText, fetchJson, fetchBrowserText, fetchBrowserJson, now = () => new Date().toISOString() } = options
+    const loadVerifiedText = async (url, verifier) => {
+      const { data, usedAlternate } = await readHistorical(fetchText, fetchBrowserText, url)
+      rejectNativeAccessDenial(data)
+      if (verifier(data) || usedAlternate || typeof fetchBrowserText !== 'function') return data
+      const next = await fetchBrowserText(url)
+      rejectNativeAccessDenial(next)
+      return next
     }
+
+    const officialCareersHtml = await loadVerifiedText(
+      CAREERS_URL,
+      html => hasOfficialCareersSignal(html) && extractExternalHandoffUrl(html) === EXTERNAL_HANDOFF_URL,
+    )
+    if (!hasOfficialCareersSignal(officialCareersHtml) || extractExternalHandoffUrl(officialCareersHtml) !== EXTERNAL_HANDOFF_URL) {
+      throw new Error('RAPTEE HV verified first-party careers handoff changed materially')
+    }
+    const kekaEntryHtml = await loadVerifiedText(EXTERNAL_HANDOFF_URL, html => Boolean(extractCareerConfig(html) || extractPortalDocumentUrl(html)))
+    let careerConfig = extractCareerConfig(kekaEntryHtml)
+    if (!careerConfig) {
+      const portalDocumentUrl = extractPortalDocumentUrl(kekaEntryHtml)
+      if (!portalDocumentUrl) throw new Error('Unable to resolve RAPTEE HV portal document URL')
+      const kekaCareersHtml = await loadVerifiedText(portalDocumentUrl, html => Boolean(extractCareerConfig(html)))
+      careerConfig = extractCareerConfig(kekaCareersHtml)
+    }
+    if (!careerConfig || careerConfig.identifier !== EXPECTED_IDENTIFIER || careerConfig.domain !== EXTERNAL_HANDOFF_URL) {
+      throw new Error('Unable to resolve RAPTEE HV Keka embed configuration')
+    }
+    const activeJobsUrl = buildActiveJobsUrl(careerConfig)
+    if (!activeJobsUrl) throw new Error('Unable to build RAPTEE HV active jobs URL')
+
+    const { data } = await readHistorical(fetchJson, fetchBrowserJson, activeJobsUrl)
+    const jobs = extractSearchResults(data, careerConfig)
+    const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
+    const scrapedAt = now()
+    return selectedJobs.map(job => ({ ...job, source: SOURCE, link: job.applyUrl || job.sourceUrl, scrapedAt }))
   },
 })
 

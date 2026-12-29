@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const homepageHtml = `
 <!doctype html>
@@ -85,6 +86,8 @@ test('iVistec Partners India Private Limited run stays fail-closed while the off
 
   assert.deepEqual(requestedUrls, [ivistec.HOMEPAGE_URL, ivistec.ABOUT_URL, ivistec.CONTACT_URL])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
 })
 
 test('iVistec Partners India Private Limited fails closed when a public careers route appears', async () => {
@@ -105,4 +108,46 @@ test('iVistec Partners India Private Limited fails closed when a public careers 
     }),
     /public careers surface/i,
   )
+})
+
+test('iVistec scopes the exact current Noida contact card to the Vistec Partners brand', async () => {
+  const ivistec = await loadModule()
+  const page = (title, heading, content = '') => `<title>${title}</title><h1>${heading}</h1>
+    <nav><a href="/Index.html">Home</a><a href="/About.html">About</a><a href="/Contact-Us.html">Contact Us</a></nav>${content}`
+  const home = page('Vistec Partners | AI-Powered Revenue Cycle &amp; Care Management',
+    'A Smarter Revenue Cycle Strategy for Your Practice Vistec Partners')
+  const about = page('About | Vistec Partners', 'About Vistec Partners', '<template><a href="/jobs">Jobs</a></template>')
+  const contact = page('Contact Us | Vistec Partners', 'Contact Us',
+    '<div class="office"><h3>Vistec Partners</h3><address>A-43, Ground Floor<br>Sector-63, NOIDA<br>UP 201301</address></div>')
+  const pages = new Map([[ivistec.HOMEPAGE_URL, home], [ivistec.ABOUT_URL, about], [ivistec.CONTACT_URL, contact]])
+  const jobs = await ivistec.run({ fetchText: async url => {
+    assert.ok(pages.has(url))
+    return pages.get(url)
+  } })
+  assert.equal(jobs.nativeCollectionEvidence.brandOfficeLocation, 'Noida, India')
+  assert.equal(jobs.nativeCollectionEvidence.legalEmployerVerified, false)
+  assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal, null)
+  assert.equal(ivistec.hasOfficialContactSignal(contact.replace('<h3>Vistec Partners</h3>', '<h3>Other Employer</h3>')), false)
+})
+
+test('iVistec cancels a header-declared challenge before reading the body or following navigation', async () => {
+  const ivistec = await loadModule()
+  const requests = []
+  let pulls = 0
+  let canceled = false
+  await assert.rejects(ivistec.run({ fetchImpl: async (url, options) => {
+    requests.push(url)
+    assert.equal(options.method, 'GET')
+    assert.equal(options.redirect, 'manual')
+    assert.equal(options.credentials, 'omit')
+    const body = new ReadableStream({
+      pull() { pulls += 1 },
+      cancel() { canceled = true },
+    }, { highWaterMark: 0 })
+    return Object.defineProperty(new Response(body, { status: 200, headers: { 'cf-mitigated': 'challenge' } }),
+      'url', { value: url })
+  } }), { failureKind: 'blocked_or_access_denied', abortRetries: true, status: 200, requestedUrl: ivistec.HOMEPAGE_URL })
+  assert.deepEqual(requests, [ivistec.HOMEPAGE_URL])
+  assert.equal(pulls, 0)
+  assert.equal(canceled, true)
 })

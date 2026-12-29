@@ -3,7 +3,8 @@ import {boundedDeclaredPublicGet} from '../../scraper-support/native-sources/bou
 import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
 
-const profile={"source":"Akbar Travels","redirects":[["https://www.akbartravels.com/","https://www.akbartravels.com/in"],["https://www.akbartravels.com/careers","https://www.akbartravels.com/in/careers"]],"allowed":["https://www.akbartravels.com/","https://www.akbartravels.com/in","https://www.akbartravels.com/careers","https://www.akbartravels.com/in/careers"]},redirects=new Map(profile.redirects),allowed=new Set(profile.allowed)
+const rootURL='https://www.akbartravels.com/'
+const profile={source:'Akbar Travels',redirects:[[rootURL,'https://www.akbartravels.com/in'],['https://www.akbartravels.com/careers','https://www.akbartravels.com/in/careers']],allowed:[rootURL,'https://www.akbartravels.com/in','https://www.akbartravels.com/careers','https://www.akbartravels.com/in/careers']},redirects=new Map(profile.redirects),allowed=new Set(profile.allowed)
 const timeout=()=>new DOMException(profile.source+' configured read deadline exceeded','TimeoutError')
 export function createConfiguredPublicRead(options={}){
  const caller=options.signal;caller?.throwIfAborted()
@@ -50,12 +51,14 @@ export function createConfiguredPublicRead(options={}){
       }
       const finalURL=take(()=>response.url),redirected=take(()=>response.redirected),stable={status,url:finalURL,headers:{get:key=>values.get(key)}}
       const location=values.get('location'),challenge=isHttpAccessChallenge(stable),receipt={url:requested,status,finalURL,redirected,headers:Object.fromEntries(entries),bodyNotRead:true}
-      const redirect=status===301&&redirects.get(requested)===location
+      const temporaryIndiaRedirect=status===302&&requested===rootURL&&location!==null&&URL.canParse(location,requested)
+       &&new URL(location,requested).href===redirects.get(requested)
+      const redirect=(status===301&&redirects.get(requested)===location)||temporaryIndiaRedirect
       if(status!==200&&!redirect||challenge){terminal=Object.assign(buildHttpError(stable,requested),{abortRetries:true,nativeResponseReceipt:receipt});throw terminal}
       terminal=undefined
       if(redirected!==false||finalURL!==requested)throw Error(profile.source+' unexpected automatic redirect or final URL')
       const mime=values.get('content-type')??''
-      if(!(kind==='json'?/(?:application|text)\/(?:[\w.+-]*\+)?json\b/i:/text\/html|application\/xhtml\+xml/i).test(mime))throw Error(profile.source+' unexpected configured response MIME')
+      if(!temporaryIndiaRedirect&&!(kind==='json'?/(?:application|text)\/(?:[\w.+-]*\+)?json\b/i:/text\/html|application\/xhtml\+xml/i).test(mime))throw Error(profile.source+' unexpected configured response MIME')
       check();return response
      }catch(error){admissionError=error;if(response)await dispose(response);caller?.throwIfAborted();if(terminal)throw terminal;check();throw error}
     }})
@@ -64,7 +67,7 @@ export function createConfiguredPublicRead(options={}){
     const receipt={url,status:packet.status,finalURL:packet.url,redirected:false,headers:Object.fromEntries(Object.entries(packet.headers).filter(([key])=>key.toLowerCase()!=='set-cookie')),bodyBase64:packet.bodyBase64,bytes:bytes.length};packets.push(receipt)
     if(/<title[^>]*>\s*(?:Just a moment|Attention Required|Access Denied|Forbidden|Robot Check|Security Verification|Verify you are human)|cf-chl-|\/cdn-cgi\/challenge-platform|id=["']challenge-form/i.test(text))throw Object.assign(Error(profile.source+' public access challenge'),{abortRetries:true,accessChallenge:true,status:packet.status,nativeResponseReceipt:receipt})
     check()
-    if(packet.status===301){url=redirects.get(url);continue}
+    if(packet.status===301||packet.status===302){url=redirects.get(url);continue}
     if(kind==='json'){let value;try{value=JSON.parse(text)}finally{check()}return value}
     return{status:packet.status,url:packet.url,html:text}
    }catch(error){caller?.throwIfAborted();if(terminal)throw terminal;if(admissionError){check();throw admissionError}check();throw error}

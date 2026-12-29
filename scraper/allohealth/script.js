@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentAlloHealth } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,9 +12,6 @@ export const ABOUT_URL = 'https://www.allohealth.com/about'
 export const CAREERS_URL = 'https://www.allohealth.com/careers'
 export const NON_WWW_CAREERS_URL = 'https://allohealth.com/careers'
 export const TEAM_FORM_URL = 'https://airtable.com/app3JO79fwEz4srgJ/shrD53PpCm2BKq5O9'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -39,22 +37,6 @@ const PUBLIC_JOB_PATTERNS = [
   /icims/i,
   /taleo/i,
 ]
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const normalizeWhitespace = (value = '') =>
   String(value ?? '')
@@ -160,7 +142,11 @@ const assertVerifiedPage = ({
 }
 
 export const createAllohealthScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run({ fetchPage, ...options } = {}) {
+    if (!fetchPage) {
+      return runCurrentAlloHealth({ home: HOMEPAGE_URL, about: ABOUT_URL, teamForm: TEAM_FORM_URL }, options)
+    }
+
     const homepage = await fetchPage(HOMEPAGE_URL)
     assertVerifiedPage({
       page: homepage,
@@ -201,6 +187,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false })
   }
 }

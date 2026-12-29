@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-22T03:00:22.655Z",
+  "requestedUrl": "https://binary.so/case",
+  "responseUrl": "https://binary.so/case",
+  "status": 200,
+  "statusText": "OK",
+  "redirected": false,
+  "headers": {
+    "age": "0",
+    "cache-control": "private, no-cache, no-store, max-age=0, must-revalidate",
+    "content-encoding": "br",
+    "content-type": "text/html; charset=utf-8",
+    "date": "Tue, 22 Dec 2026 03:00:33 GMT",
+    "document-policy": "js-profiling",
+    "link": "</_next/static/immutable/media/basiersquare_medium_webfont-s.p.1z9c33ocejirf.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\"",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "server": "Vercel",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "transfer-encoding": "chunked",
+    "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "x-content-type-options": "nosniff",
+    "x-dns-prefetch-control": "on",
+    "x-frame-options": "SAMEORIGIN",
+    "x-matched-path": "/[id]",
+    "x-pathname": "/case",
+    "x-powered-by": "Next.js",
+    "x-vercel-cache": "MISS",
+    "x-vercel-id": "bom1::bom1::8r869-1797908433296-42af33f20b22",
+    "x-xss-protection": "1; mode=block"
+  }
+}

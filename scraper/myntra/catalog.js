@@ -9,7 +9,7 @@ export const MYNTRA_CATALOG = {
   officialBrandName: 'Myntra',
   adapter: 'script',
   modulePath: path.resolve(currentDir, 'script.js'),
-  homepageUrl: 'https://www.myntra.com/',
+  homepageUrl: 'https://life.myntra.com/',
   officialCareersLandingUrl: 'https://careers.myntra.com/',
   companyCareerPage: 'https://jobs.myntra.com/home',
   workspaceBootstrapUrl: 'https://io.spire2grow.com/ies/v1/p/workspaceId?domain=jobs.myntra.com',
@@ -31,7 +31,7 @@ export const MYNTRA_CATALOG = {
     httpProofSha256: '6fa59b55f5d636f9ebc0188d7b6112ffbe6dc370dfcaef12b6f0643f7491f670',
   },
   extractionStrategy:
-    'verified-homepage-careers-link+verified-first-party-jobs-portal+public-v1-p-workspace-bootstrap+public-requisition-search',
+    'verified-employer-home-careers-link+verified-first-party-jobs-portal+public-v1-p-workspace-bootstrap+public-requisition-search',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'myntra.com',

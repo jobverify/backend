@@ -937,7 +937,21 @@
       "boardToken": "grafanalabs",
       "locationPattern": "india|bengaluru|bangalore|hyderabad|pune|mumbai|gurugram|gurgaon|noida|delhi|chennai|remote india"
     },
-    "verifiedSurfaceSummary": "Verified on Saturday, July 25, 2026 that https://grafana.com/careers/ is the live first-party Grafana Labs careers page, that it visibly promotes \"Explore open roles\", and that it hands candidates to the official Greenhouse board at https://job-boards.greenhouse.io/grafanalabs. The public Greenhouse jobs API at https://boards-api.greenhouse.io/v1/boards/grafanalabs/jobs?content=true was reachable and returned 131 live Grafana Labs openings on the verified date, but none matched India location signals; the only APAC listings observed were Japan (Remote) and Singapore (Remote). This provider therefore uses the trusted first-party Greenhouse feed and currently returns a verified zero-openings result for India."
+    "verifiedOn": "2026-12-29",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedInventoryStatus": "unverified",
+    "zeroResultPolicy": "evidence-required",
+    "bindingEvidence": {
+      "verified": true,
+      "checkedAt": "2026-12-29T07:33:39.993Z",
+      "officialURL": "https://grafana.com/careers/",
+      "httpStatus": 200,
+      "matchedLinks": ["https://job-boards.greenhouse.io/grafanalabs?pg=careers&plcmt=footer-btn-1"],
+      "bindingMethod": "official-careers-published-board-link"
+    },
+    "verifiedSurfaceSummary": "The December 29 Grafana Labs Careers response declares the exact public Greenhouse board. The published board and both native feed requests from the scraper environment timed out before an HTTP response. Current verified vacancy totals and India scope remain unknown.",
+    "verificationNotes": "An independent public board view displayed 92 entries and exposed the first 50 listings. Full native inventory and location reconciliation remain unverified."
   },
   {
     "source": "groww",
@@ -1168,8 +1182,15 @@
       "boardToken": "planetscale",
       "locationPattern": "india|bengaluru|bangalore|hyderabad|pune|mumbai|gurugram|gurgaon|noida|delhi|chennai|remote india|remote - india"
     },
-    "verifiedOn": "2026-07-25",
-    "verifiedSurfaceSummary": "Verified on Saturday, July 25, 2026 that https://planetscale.com/careers was the live first-party PlanetScale careers page, that its Current openings section linked candidates to the official Greenhouse board under https://job-boards.greenhouse.io/planetscale, and that the public Greenhouse jobs API at https://boards-api.greenhouse.io/v1/boards/planetscale/jobs?content=true was the trusted machine-readable source for those openings. The verified first-party page listed roles including Software Engineer - PlanetScale Postgres (Remote), Solutions Engineer (Remote - EMEA, Remote - NA), and Enterprise Support Engineer (Remote - NA, APAC, EMEA), with zero India openings on the verified date."
+    "verifiedOn": "2026-12-29",
+    "verifiedInventoryStatus": "complete-configured-board",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "authoritativeCurrentPublication": true,
+    "verifiedSurfaceSummary": "The current PlanetScale Careers cards match six Greenhouse roles. Five are explicitly in the United States. The remaining role specifies EMEA and North America in its Careers card, office assignments and own public role page. The configured board verified zero India vacancies. Wider company totals remain unknown.",
+    "currentExtractionEvidence": "reports/scraper-fixes-20261228/planetscale-registered-replay.json"
   },
   {
     "source": "qualcomm",

@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readEightfoldLocationScope } from '../../scraper-support/apiPortal/eightfoldLocations.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, composeAbortSignals, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { readLifeSignsNativePublicationDate } from './nativePublicationDate20261107.js'
 import { readLifeSignsNativeRoleCountry } from './nativeRoleCountry20261107.js'
@@ -75,13 +77,29 @@ const extractSnapshotLinks = (html = '') => [...String(html ?? '').matchAll(
   .map((match) => normalizeWhitespace(match[2]))
   .filter(Boolean)
 
-const defaultFetchPageSnapshot = async (url) => {
-  const response = await fetch(url, {
-    headers: DEFAULT_HEADERS,
-    redirect: 'follow',
-  })
+const fetchPublicLifeSignsResponse = async (fetchImpl, signal, url, options = {}) => {
+  const requestSignal = composeAbortSignals(signal, AbortSignal.timeout(20000))
+  requestSignal.throwIfAborted()
+  const response = await fetchImpl(url, { ...options, credentials: 'omit', redirect: 'manual', signal: requestSignal })
+  if (isHttpAccessChallenge(response) || [401, 403, 405, 406, 407, 429, 451].includes(response.status)
+    || response.status >= 300 && response.status < 400 || response.url && response.url !== url) {
+    const error = buildHttpError(response, url)
+    error.abortRetries = true
+    await disposeResponseBody(response, { bestEffort: true })
+    throw error
+  }
+  return response
+}
+
+const defaultFetchPageSnapshot = async (url, fetchPublic) => {
+  const response = await fetchPublic(url, { method: 'GET', headers: DEFAULT_HEADERS })
   const finalUrl = response.url || url
   const html = await response.text()
+  if (/<title>\s*(?:Just a moment|Access denied)/i.test(html)) {
+    throw Object.assign(Error('LifeSigns public page presented an access challenge'), {
+      abortRetries: true, accessChallenge: true, softFailure: true, failureKind: 'blocked_or_access_denied',
+    })
+  }
 
   return {
     status: response.status,
@@ -252,10 +270,11 @@ export const extractVerifiedOpenRoles = (careersSnapshot, roleItems, roleSnapsho
 }
 
 export const createLifeSignsScraper = () => ({
-  async run({ fetchPageSnapshot = defaultFetchPageSnapshot, fetchRoleItems = fetchOpenRoles } = {}) {
+  async run({ fetchPageSnapshot, fetchRoleItems, fetchImpl = globalThis.fetch, signal } = {}) {
+    const fetchPublic = (url, init) => fetchPublicLifeSignsResponse(fetchImpl, signal, url, init)
     let pagesFetched = 0
     const readPageSnapshot = async url => {
-      const snapshot = await fetchPageSnapshot(url)
+      const snapshot = fetchPageSnapshot ? await fetchPageSnapshot(url) : await defaultFetchPageSnapshot(url, fetchPublic)
       pagesFetched += 1
       return snapshot
     }
@@ -268,16 +287,15 @@ export const createLifeSignsScraper = () => ({
     if (!hasOfficialCareersSignal(careersSnapshot)) {
       throw new Error('LifeSigns careers page no longer matches the verified official public surface')
     }
-    const roleItems = await fetchRoleItems()
+    const roleItems = fetchRoleItems ? await fetchRoleItems() : await fetchOpenRoles(fetchPublic)
     if (!Array.isArray(roleItems)) throw new Error('LifeSigns public role feed is missing')
-    const roleSnapshots = Object.fromEntries(
-      await Promise.all(
-        roleItems.map(async (item) => {
-          const pathname = `/careers/${item.data?.slug}/`
-          return [pathname, await readPageSnapshot(buildRoleUrl(pathname))]
-        }),
-      ),
-    )
+    const roleSnapshots = {}
+    for (const item of roleItems) {
+      const slug = item?.data?.slug
+      if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue
+      const pathname = `/careers/${slug}/`
+      roleSnapshots[pathname] = await readPageSnapshot(buildRoleUrl(pathname))
+    }
     const jobs = extractVerifiedOpenRoles(careersSnapshot, roleItems, roleSnapshots)
     const scrapedAt = new Date().toISOString()
 
@@ -310,6 +328,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false })
   }
 }

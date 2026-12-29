@@ -37,6 +37,15 @@ const careersShellHtml = `
 </html>
 `
 
+const currentHomepageHtml = `
+<!doctype html>
+<html><head>
+<title>Explore Best Car, Bike, Truck &amp; Pickup Tyres | MRF Tyres</title>
+<link rel="canonical" href="https://www.mrftyres.com/">
+<script type="application/ld+json">{"@type":"Corporation","name":"MRF Tyres","legalName":"MRF Limited","url":"https://www.mrftyres.com/"}</script>
+</head><body><nav><a href="https://mrfconnect.mrfindia.net">Careers</a></nav></body></html>
+`
+
 const samplePayload = [
   {
     campusLinkId: 18,
@@ -265,4 +274,49 @@ test('MRF scraper fails closed when the verified homepage, careers redirect, or 
     }),
     /verified public careers api/i,
   )
+})
+
+test('MRF recognizes the new active publisher only with its canonical, legal identity and Careers link', async () => {
+  const mrf = await loadMrfModule()
+  assert.equal(mrf.hasOfficialHomepageSignal(currentHomepageHtml), true)
+  for (const changed of [
+    currentHomepageHtml.replace('rel="canonical" href="https://www.mrftyres.com/"', 'rel="canonical" href="https://example.com/"'),
+    currentHomepageHtml.replace('"legalName":"MRF Limited"', '"legalName":"Unrelated Limited"'),
+    currentHomepageHtml.replace('<nav>', '<nav hidden>'),
+    currentHomepageHtml.replace('https://mrfconnect.mrfindia.net', 'https://example.com/'),
+  ]) {
+    assert.notEqual(changed, currentHomepageHtml)
+    assert.equal(mrf.hasOfficialHomepageSignal(changed), false)
+  }
+})
+
+test('MRF does not invoke the historical feed from the new publisher when its reviewed portal changes', async () => {
+  const mrf = await loadMrfModule()
+  const requests = []
+  await assert.rejects(mrf.run({
+    fetchPage: async (url, { manualRedirect } = {}) => {
+      requests.push(url)
+      if (url === mrf.HOMEPAGE_URL) return { status: 200, url, html: currentHomepageHtml }
+      assert.equal(url, mrf.CAREERS_PORTAL_URL)
+      assert.equal(manualRedirect, true)
+      return { status: 200, url, html: careersShellHtml }
+    },
+    fetchJson: async () => assert.fail('Legacy recruitment query after current portal drift'),
+  }), /reviewed current careers program changed/)
+  assert.deepEqual(requests, [mrf.HOMEPAGE_URL, mrf.CAREERS_PORTAL_URL])
+})
+
+test('MRF preserves a terminal access response on the current recruiting handoff', async () => {
+  const mrf = await loadMrfModule()
+  const requests = []
+  await assert.rejects(mrf.run({
+    fetchPage: async url => {
+      requests.push(url)
+      return url === mrf.HOMEPAGE_URL
+        ? { status: 200, url, html: currentHomepageHtml }
+        : { status: 403, url, html: '' }
+    },
+    fetchJson: async () => assert.fail('Legacy recruitment query after terminal access'),
+  }), error => error.status === 403 && error.abortRetries && error.lifecycleCleanupAllowed === false)
+  assert.deepEqual(requests, [mrf.HOMEPAGE_URL, mrf.CAREERS_PORTAL_URL])
 })

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const officialCareersHtml = `
 <!doctype html>
@@ -81,6 +82,14 @@ const loadNiceIndiaModule = async () => {
     assert.fail('Expected NICE India scraper module at ../../scraper/niceindia/script.js')
   }
 }
+
+const currentCareersHtml = officialCareersHtml
+  .replace('<title>Careers at NiCE</title>',
+    '<title>Careers at NiCE | NiCE</title><link rel="canonical" href="https://www.nice.com/careers/apply">')
+  .replace('<label for="search-jobs">Search Jobs</label>', '<input placeholder="Search Jobs" name="q">')
+  .replace('<div>India - Pune</div>',
+    '<select name="location" id="filterLocation"><option selected value="India - Pune">India - Pune</option></select>')
+  .replaceAll('>Apply</a>', '><p>India - Pune</p></a>')
 
 test('NICE India helpers stay pinned to the verified first-party careers page and Greenhouse jobs API contract', async () => {
   const niceIndia = await loadNiceIndiaModule()
@@ -202,4 +211,73 @@ test('NICE India fails closed when the official careers page drifts or the Green
     }),
     /verified company identity/i,
   )
+})
+
+test('NICE India validates the current canonical publisher, selected Pune control and active role links', async () => {
+  const niceIndia = await loadNiceIndiaModule()
+  assert.equal(niceIndia.hasOfficialCareersSignal(currentCareersHtml), true)
+  for (const changed of [
+    currentCareersHtml.replace('www.nice.com/careers/apply', 'www.nice.com/careers'),
+    currentCareersHtml.replace('option selected', 'option'),
+    currentCareersHtml.replaceAll('<p>India - Pune</p>', '<p>Multiple locations</p>'),
+    currentCareersHtml.replaceAll('<article>', '<article hidden>'),
+    currentCareersHtml.replaceAll('gh_jid=4861487101', 'gh_jid=4913142101'),
+  ]) assert.equal(niceIndia.hasOfficialCareersSignal(changed), false)
+
+  const jobs = await niceIndia.createNiceIndiaScraper({ maxJobs: 1 }).run({
+    fetchText: async () => currentCareersHtml,
+    fetchJson: async () => greenhousePayload,
+    now: () => '2026-12-28T00:00:00Z',
+  })
+  assert.equal(jobs.length, 1)
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.reason, 'nice-pune-publisher-and-greenhouse-rosters-differ')
+  assert.equal(evidence.listingComplete, false)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
+  assert.equal(evidence.indiaFacetCount, null)
+})
+
+test('NICE India location needs role-owned country evidence and generic labels cannot supply a Pune city', async () => {
+  const niceIndia = await loadNiceIndiaModule()
+  const sample = greenhousePayload.jobs[0]
+  const jobs = niceIndia.extractIndiaJobsFromGreenhousePayload({
+    jobs: [
+      ...['Remote', 'Multiple locations', 'USA - Remote', 'India - Pune / USA - Remote', 'Pune'].map(name =>
+        ({ ...sample, location: { name } })),
+      { ...sample, location: null },
+      { ...sample, location: { name: 'India' } },
+      { ...sample, location: { name: 'India - Remote' } },
+      { ...sample, location: { name: 'Mumbai, India' } },
+    ],
+  })
+  assert.deepEqual(jobs.map(({ location, city, country }) => [location, city, country]), [
+    ['India', null, 'India'],
+    ['India - Remote', null, 'India'],
+    ['Mumbai, India', 'Mumbai', 'India'],
+  ])
+  assert.equal(niceIndia.normalizeGreenhouseJobUrl(sample.absolute_url.replace('https:', 'http:'), sample.id), null)
+  assert.equal(niceIndia.normalizeGreenhouseJobUrl(sample.absolute_url.replace('gh_jid=4861487101', 'gh_jid=4913142101'), sample.id), null)
+})
+
+test('NICE India stops after the configured publisher returns throttling or an access challenge', async (t) => {
+  const niceIndia = await loadNiceIndiaModule()
+  const calls = []
+  let status, headers
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push(url)
+    assert.equal(options.method, 'GET')
+    assert.equal(options.redirect, 'manual')
+    assert.equal(options.credentials, 'omit')
+    return new Response('Unavailable', { status, headers })
+  })
+  for (const condition of [
+    { status: 429, headers: { 'retry-after': '30' } },
+    { status: 403, headers: {} },
+    { status: 200, headers: { 'cf-mitigated': 'challenge' } },
+  ]) {
+    ({ status, headers } = condition)
+    await assert.rejects(niceIndia.run(), error => error.abortRetries === true
+      && (error.status ?? error.cause?.status) === status)
+  }
+  assert.deepEqual(calls, Array(3).fill(niceIndia.CAREERS_URL))
 })

@@ -148,9 +148,9 @@ export const createNetcoreCloudScraper = () => ({
     } else { verifyLegacyPresentation(presentation); presentationProfile = 'legacy-identity-only' }
     const board = await pageAt(CAREERS_URL)
     verifyBoard(board)
+    const nativeReadProfile = await verifyNativeReadPrograms(board, CAREERS_URL, pageAt)
     const tenant = await jsonAt(TENANT_API_URL)
     verifyTenant(tenant)
-    await verifyNativeReadPrograms(board, CAREERS_URL, pageAt)
     const listBody = { source: 'careers', code: '', filterByBuId: -1 }
     const openingInventory = await jsonAt(LISTING_API_URL, postOptions(listBody, signal))
     const rows = validateInventory(openingInventory)
@@ -177,7 +177,7 @@ export const createNetcoreCloudScraper = () => ({
     const audit = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: rows.length, observedVacancyCount: rows.length,
       sourceScopeComplete: false, lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null,
       inventoryComplete: false, detailComplete: false, applicationAuthority: false, criterionRenderingQualified: false,
-      presentationProfile, observations, openingInventory, closingInventory, tenantRecord: tenant, closingTenantRecord: closingTenant,
+      presentationProfile, nativeReadProfile, observations, openingInventory, closingInventory, tenantRecord: tenant, closingTenantRecord: closingTenant,
       closingDetailReadsPerformed: false, reasons: [...reasons] }
     Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
     if (typeof onRecords === 'function') await onRecords(structuredClone(observations))

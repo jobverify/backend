@@ -26,6 +26,10 @@ export const ATS_ROOT='https://mcb.keka.com/careers/'
 export const IDENTIFIER='209582f5-2061-48a9-8889-d5d389ef7194'
 export const EMPLOYER='MyClassboard Educational Solutions Pvt Ltd'
 export const APPLICATION_CLIENT='https://cdn.keka.com/careers/v/2026/scripts/app/app.min.js'
+export const EMBED_CLIENT=ATS_ROOT+'api/embedjobs/js/'+IDENTIFIER
+export const ACTIVE_FEED=ATS_ROOT+'api/embedjobs/default/active/'+IDENTIFIER
+const HOME_TITLE='MyClassBoard – ERP, CRM and LMS, one powerful platform'
+const CAREERS_TITLE='Careers at MCB: build careers that shape education| MyClassBoard'
 
 // Keka's active array contains both hydrated locations and older references to
 // those same tenant locations. Resolve only exact native IDs AND exact labels;
@@ -51,22 +55,44 @@ export function buildLocationCountryReferences(rows) {
  }
  for(const [id,group] of groups){
   if(group.signatures.size!==1||group.signatures.has(null)||group.states.size>1||group.countries.size!==1||!group.countries.has('India'))continue
-  references.set(id,{locationId:id,signature:[...group.signatures][0],countryCode:'IN',countryName:'India',referenceJobIds:[...new Set(group.referenceJobIds)],sourceUrl:ATS_ROOT+'api/embedjobs/default/active/'+IDENTIFIER,field:'jobLocations[].countryCode+countryName'})
+  references.set(id,{locationId:id,signature:[...group.signatures][0],countryCode:'IN',countryName:'India',referenceJobIds:[...new Set(group.referenceJobIds)],sourceUrl:ACTIVE_FEED,field:'jobLocations[].countryCode+countryName'})
  }
  return references
 }
 
-export function parseCorporate(home,careers) {
+function hasPublisher(doc,url,title){
+ const canonical=doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical')
+ const names=doc.nodes(n=>n.tag==='meta'&&n.attrs.property==='og:site_name')
+ const titles=doc.nodes(n=>n.tag==='meta'&&n.attrs.property==='og:title')
+ return canonical.length===1&&canonical[0].attrs.href===url&&names.length===1&&names[0].attrs.content==='MyClassBoard'
+  &&titles.length===1&&titles[0].attrs.content===title
+}
+
+export function readCorporatePublication(home,careers) {
  const h=activeDocument(home), c=activeDocument(careers)
- if(!h.nodes(n=>n.tag==='meta'&&n.attrs.property==='og:title'&&/MyClassboard/i.test(n.attrs.content)).length
-  ||!h.nodes(n=>n.tag==='a'&&n.attrs['aria-label']==='support@myclassboard.in').length
-  ||!h.nodes(n=>n.tag==='a'&&new URL(n.attrs.href||'#',CORPORATE_HOME).href===CORPORATE_CAREERS&&h.text(n)==='Careers').length) throw Error('Corporate MyClassboard identity or careers handoff changed')
- const links=c.nodes(n=>n.tag==='a'&&/^https:\/\/mcb\.keka\.com\/careers\/jobdetails\/[1-9]\d*$/.test(n.attrs.href||''))
- if(!c.text(c.root).includes('Open Positions')||!links.length)throw Error('Native corporate role inventory unavailable')
+ const current=hasPublisher(h,CORPORATE_HOME,HOME_TITLE)
+ const legacy=h.nodes(n=>n.tag==='meta'&&n.attrs.property==='og:title'&&/MyClassboard/i.test(n.attrs.content)).length>0
+  &&h.nodes(n=>n.tag==='a'&&n.attrs['aria-label']==='support@myclassboard.in').length>0
+ const declaration=h.nodes(n=>n.tag==='a'&&URL.canParse(n.attrs.href,CORPORATE_HOME)
+  &&new URL(n.attrs.href,CORPORATE_HOME).href===CORPORATE_CAREERS&&h.text(n)==='Careers')
+ if(!(current||legacy)||!declaration.length)throw Error('Corporate MyClassboard identity or careers handoff changed')
+ let scope=c.root
+ if(current){
+  const listings=c.nodes(n=>n.tag==='section'&&n.attrs.id==='jobs')
+  if(!hasPublisher(c,CORPORATE_CAREERS,CAREERS_TITLE)||listings.length!==1
+   ||c.nodes(n=>n.tag==='h2'&&c.text(n)==='Find your next chapter.',listings[0]).length!==1){
+   throw Error('Current corporate publisher or positions section changed')
+  }
+  scope=listings[0]
+ }else if(!c.text(c.root).includes('Open Positions'))throw Error('Native corporate role inventory unavailable')
+ const links=c.nodes(n=>n.tag==='a'&&/^https:\/\/mcb\.keka\.com\/careers\/jobdetails\/[1-9]\d*$/.test(n.attrs.href||''),scope)
+ if(!links.length)throw Error('Native corporate role inventory unavailable')
  const rows=links.map(n=>({id:n.attrs.href.split('/').at(-1),sourceUrl:n.attrs.href,title:c.text(c.nodes(x=>/^h[1-6]$/.test(x.tag),n)[0])||null,cardText:c.text(n)}))
  if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!r.title))throw Error('Corporate role identity is missing or duplicate')
- return rows
+ return {rows,current}
 }
+
+export const parseCorporate=(home,careers)=>readCorporatePublication(home,careers).rows
 
 export function verifyDetail(html,row) {
  const d=activeDocument(html),id=String(row.id)

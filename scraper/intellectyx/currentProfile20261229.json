@@ -1,0 +1,47 @@
+{
+  "source": "intellectyx",
+  "documents": [
+    {
+      "url": "https://www.intellectyx.com/",
+      "bytes": 269671,
+      "sha256": "bffe8dc28047967b62ecb2d8c42f57e96b25a89061e835b57830a17f58ffdf2a",
+      "kind": "html"
+    },
+    {
+      "url": "https://www.intellectyx.com/careers/",
+      "bytes": 174989,
+      "sha256": "725dae734c77761a4c817a40993eb2d8fcb9467f8aa910b083888e86870b30e6",
+      "kind": "html"
+    },
+    {
+      "url": "https://www.intellectyx.com/wp-content/themes/intellectyx/css/ix-style.min.css?x77114&ver=1797419498",
+      "bytes": 543970,
+      "sha256": "4dad4a5eaa0d1c162dcd7776560d4179db06781dc3046fa159b1c69d1b96cd4a",
+      "kind": "stylesheet"
+    },
+    {
+      "url": "https://www.intellectyx.com/wp-content/plugins/js_composer/assets/css/js_composer.min.css?x77114&ver=9.2",
+      "bytes": 452219,
+      "sha256": "0ef03047d66198abafe9ca034fada8d4f2fd6b0a76104f502248a490f57340c9",
+      "kind": "stylesheet"
+    },
+    {
+      "url": "https://ingest.promptwatch.com/js/client.min.js",
+      "bytes": 4961,
+      "sha256": "c49a7227e11e50103d268c488cad001182890bec53e1ebcdc75ba65e58496421",
+      "kind": "javascript"
+    },
+    {
+      "url": "https://www.intellectyx.com/wp-content/cache/minify/b00a0.js?x77114",
+      "bytes": 155798,
+      "sha256": "21d012fb37d149f9beada00fe0f77a4793cd5d1e4a5ef20b74ea82511f004463",
+      "kind": "javascript"
+    },
+    {
+      "url": "https://www.intellectyx.com/wp-content/cache/minify/1615d.js?x77114",
+      "bytes": 7462,
+      "sha256": "1632d2af4c7a54f873e4cf415c19d8b9282db268c8fe7d92e159c7c7675e6fdf",
+      "kind": "javascript"
+    }
+  ]
+}

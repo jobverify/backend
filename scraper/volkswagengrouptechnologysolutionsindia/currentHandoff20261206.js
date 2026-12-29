@@ -24,6 +24,22 @@ const OTHER_EMPLOYERS=new Set([
  'Volkswagen Group Singapore Pte Ltd','Volkswagen Group of America, Inc.','Volkswagen Renting, Unipessoal Lda.',
  'Volkswagen US-Holding, Inc.','Volkswagen of Mexico, S.A. de C.V.','Škoda Auto',
 ])
+// These employers were distinguished in both native listing passes by their
+// exact employer field, branded channel, and published workplace country.
+const OTHER_EMPLOYER_MARKETS = new Map([
+ ['Automobili Lamborghini S.p.A.', { path: '/Lamborghini/job/', country: 'IT' }],
+ ['Volkswagen Group Services, Poland', { path: '/Volkswagen-Group-Services/job/', country: 'PL' }],
+ ['Porsche Inter Auto S d.o.o.', { path: '/Porsche-Holding-Serbia/job/', country: 'RS' }],
+ ['SIVA Serviços – Assessoria Financeira e Administrativa, S.A.', { path: '/Porsche_Holding_Portugal/job/', country: 'PT' }],
+ ['Porsche Leasing d.o.o. Podgorica', { path: '/PHS-Montenegro/job/', country: 'ME' }],
+])
+function isOtherEmployer(job) {
+ if (OTHER_EMPLOYERS.has(job.employer)) return true
+ const market = OTHER_EMPLOYER_MARKETS.get(job.employer)
+ if (!market) return false
+ const country = /^[^,]+, ([A-Z]{2})(?:, [A-Z0-9-]+)?$/.exec(job.location)?.[1]
+ return country === market.country && new URL(job.url).pathname.startsWith(market.path)
+}
 export function readCurrentEmployerHandoff(html){
  const d=readNativeDocument(html),buttons=d.nodes(n=>n.tag==='button'&&!Object.hasOwn(n.attrs,'disabled')&&n.attrs['aria-disabled']!=='true'&&n.attrs.id==='portalway'&&n.attrs['data-bs-target']==='#sapPortalModal'&&n.attrs['data-bs-toggle']==='modal')
  need(buttons.length===1&&d.text(buttons[0])==='APPLY FOR JOB OPPORTUNITIES','Active employer careers control changed')
@@ -98,7 +114,7 @@ export async function runCurrentHandoff(options={}){
  const total=opening[0].page.total,jobs=opening.flatMap(p=>p.page.jobs)
  need(opening.length===opening[0].page.pages&&jobs.length===total&&new Set(jobs.map(j=>j.id)).size===total,'Current global pagination/identity gap')
  for(const entry of opening){const response=await read(entry.url);need(response.status===200,'Closing listing unavailable');const closing=readCurrentGroupPage(response.body,entry.url);need(isDeepStrictEqual(closing,entry.page),'Closing inventory differs')}
- const unqualified=jobs.filter(j=>!OTHER_EMPLOYERS.has(j.employer))
+ const unqualified=jobs.filter(job=>!isOtherEmployer(job))
  need(unqualified.length===0,'Target or unreviewed employer vacancies require current country/detail qualification: '+[...new Set(unqualified.map(j=>j.employer))].join('; '))
  Object.assign(audit,{globalUniqueJobs:jobs.length,globalReportedTotal:total,pages:opening.length,openingClosingMatched:true,excludedEmployerNames:[...new Set(jobs.map(j=>j.employer))],targetEmployerJobs:0,complete:true,lifecycleCleanupAllowed:true})
  const output=[];Object.defineProperty(output,'nativeCollectionEvidence',{value:audit,configurable:true})

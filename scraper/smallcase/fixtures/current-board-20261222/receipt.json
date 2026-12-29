@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-22T03:00:23.258Z",
+  "requestedUrl": "https://binary.so/case",
+  "responseUrl": "https://binary.so/case",
+  "status": 200,
+  "httpStatus": 200,
+  "bodyComplete": true,
+  "bodyBytes": 96738,
+  "bodySHA256": "a2311a08af695ce338396cc01d1c4b499820ffff9c9ac1fb1cb9ec7628779c9e",
+  "elapsedMs": 1009.5155,
+  "instrumentedFetchInvocations": 1,
+  "physicalWireRequestCount": null,
+  "retries": 0,
+  "followedRedirects": 0,
+  "outcome": "captured",
+  "error": null,
+  "sourceIdentityQualified": false,
+  "jobsAssessed": false,
+  "sourceScopeAssessed": false
+}

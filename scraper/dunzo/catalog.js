@@ -42,7 +42,14 @@ const LEGACY_DUNZO_CATALOG = {
   modulePath: path.resolve(currentDir, 'script.js'),
 }
 
-export const DUNZO_CATALOG = nativeGetMetadata('dunzo', LEGACY_DUNZO_CATALOG)
+export const DUNZO_CATALOG = {
+  ...nativeGetMetadata('dunzo', LEGACY_DUNZO_CATALOG),
+  verifiedInventoryStatus: 'coverage-gap',
+  lastPublisherReviewOn: '2026-12-29',
+  paginationStrategy: 'exact-public-board-before-native-discovery',
+  extractionStrategy: 'bounded-public-board-with-terminal-access-status',
+  verifiedSurfaceSummary: 'The configured Workable board returned HTTP 200 with an access challenge on December 29, 2026. The official hostnames resolve only to loopback. The current board response leaves publisher authority and India and company-wide vacancy totals unknown. Cleanup is disabled.',
+}
 export const VERIFIED_SURFACE_SUMMARY = DUNZO_CATALOG.verifiedSurfaceSummary
 
 export default DUNZO_CATALOG

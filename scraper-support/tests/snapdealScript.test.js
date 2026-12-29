@@ -140,7 +140,7 @@ const loadModule = async () => {
   }
 }
 
-test('Snapdeal pins the verified first-party LinkedIn handoff and public jobs surface', async () => {
+test('Snapdeal historical parsers recognize the verified LinkedIn handoff and India jobs', async () => {
   const snapdeal = await loadModule()
 
   assert.equal(snapdeal.SOURCE, 'snapdeal')
@@ -149,8 +149,8 @@ test('Snapdeal pins the verified first-party LinkedIn handoff and public jobs su
   assert.equal(snapdeal.OFFICIAL_CAREERS_URL, 'https://www.snapdeal.com/')
   assert.equal(snapdeal.OFFICIAL_ABOUT_URL, 'https://www.snapdeal.com/page/about-us')
   assert.equal(snapdeal.OFFICIAL_CAREERS_HANDOFF_URL, LINKEDIN_COMPANY_PAGE_URL)
-  assert.equal(snapdeal.LINKEDIN_WORLDWIDE_JOBS_URL, LINKEDIN_WORLDWIDE_JOBS_URL)
-  assert.equal(snapdeal.LINKEDIN_PUBLIC_JOBS_URL, LINKEDIN_PUBLIC_JOBS_URL)
+  assert.equal(snapdeal.HISTORICAL_LINKEDIN_WORLDWIDE_JOBS_URL, LINKEDIN_WORLDWIDE_JOBS_URL)
+  assert.equal(snapdeal.HISTORICAL_LINKEDIN_PUBLIC_JOBS_URL, LINKEDIN_PUBLIC_JOBS_URL)
   assert.equal(
     snapdeal.extractLinkedInCompanyPageUrl(OFFICIAL_HOME_HTML),
     LINKEDIN_COMPANY_PAGE_URL,
@@ -249,11 +249,11 @@ test('Snapdeal pins the verified first-party LinkedIn handoff and public jobs su
   )
 })
 
-test('Snapdeal run validates the official LinkedIn handoff before mapping India jobs', async () => {
-  const { createSnapdealScraper } = await loadModule()
+test('Snapdeal historical replay validates the official LinkedIn handoff before mapping India jobs', async () => {
+  const { createHistoricalSnapdealReplay } = await loadModule()
   const requestedPages = []
   const requestedTexts = []
-  const scraper = createSnapdealScraper({
+  const scraper = createHistoricalSnapdealReplay({
     maxJobs: 1,
     now: () => FIXED_SCRAPED_AT,
   })
@@ -322,9 +322,9 @@ test('Snapdeal run validates the official LinkedIn handoff before mapping India 
   ])
 })
 
-test('Snapdeal fails closed when the verified first-party careers handoff drifts', async () => {
-  const { createSnapdealScraper } = await loadModule()
-  const scraper = createSnapdealScraper({
+test('Snapdeal historical replay fails closed when the verified first-party careers handoff drifts', async () => {
+  const { createHistoricalSnapdealReplay } = await loadModule()
+  const scraper = createHistoricalSnapdealReplay({
     now: () => FIXED_SCRAPED_AT,
   })
 

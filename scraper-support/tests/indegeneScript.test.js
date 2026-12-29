@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+
 const loadIndegeneModule = async () => {
   try {
     return await import('../../scraper/indegene/script.js')
@@ -14,7 +16,7 @@ const buildSearchPayload = (...responses) => ({
   jobSearchResult: responses.map((response) => ({ response })),
 })
 
-test('Indegene scraper stays pinned to the live public SuccessFactors jobs API contract', async () => {
+test('Indegene retains the historical SuccessFactors parser contract for injected responses', async () => {
   const indegene = await loadIndegeneModule()
 
   assert.equal(indegene.CAREERS_ROOT, 'https://careers.indegene.com/')
@@ -47,7 +49,7 @@ test('Indegene scraper stays pinned to the live public SuccessFactors jobs API c
   )
 })
 
-test('extractSearchResults parses the current SuccessFactors payload, keeps India roles, and maps state codes when the live API exposes them', async () => {
+test('extractSearchResults parses SuccessFactors fixtures, retains India roles, and maps available state codes', async () => {
   const indegene = await loadIndegeneModule()
 
   const jobs = indegene.extractSearchResults(buildSearchPayload(
@@ -126,7 +128,7 @@ test('extractSearchResults parses the current SuccessFactors payload, keeps Indi
   })
 })
 
-test('run pages through the public jobs API, dedupes repeated India requisitions, and decorates runner metadata with a stable timestamp', async () => {
+test('run pages through injected historical search responses, dedupes India requisitions, and preserves timestamps', async () => {
   const indegene = await loadIndegeneModule()
   const requestedPayloads = []
   const scrapedAt = new Date('2026-07-09T12:34:56.000Z')
@@ -241,4 +243,52 @@ test('run pages through the public jobs API, dedupes repeated India requisitions
   assert.equal(jobs[1].state, 'Karnataka')
   assert.equal(jobs[1].jobId, '12984')
   assert.equal(jobs[1].publicExperienceChecked, true)
+})
+
+test('default Indegene reads the four declared public views and leaves vacancy totals unknown', async () => {
+  const indegene = await loadIndegeneModule()
+  const home = indegene.CAREERS_ROOT
+  const search = `${home}search/`
+  const corporate = 'https://www.indegene.com/careers'
+  const openRoles = `${search}?q=&locationsearch=&`
+  const navigation = `<a href="${corporate}">Careers</a>`
+  const pages = new Map([
+    [home, `<title>Indegene | Careers</title><body>${navigation}<a href="/search/">Accessible Job Search</a>
+      <a href="https://career44.sapsf.com/career?company=indegenepr&amp;requestParams=fixture">Click for Future Jobs</a></body>`],
+    [search, `<title>Indegene Private limited Jobs</title><link rel="canonical" href="${search}"><body>${navigation}</body>`],
+    [corporate, `<title>Careers | Indegene</title><link rel="canonical" href="${corporate}"><meta property="og:site_name" content="Indegene"><body>${navigation}
+      <a href="${openRoles.replaceAll('&', '&amp;')}">Explore Open Roles</a></body>`],
+    [openRoles, `<title>Indegene Private limited Jobs</title><link rel="canonical" href="${search}"><body>${navigation}</body>`],
+  ])
+  const calls = []
+  const jobs = await indegene.run({
+    async fetchImpl(url, init) {
+      calls.push(url)
+      assert(pages.has(url))
+      assert.deepEqual([init.method, init.credentials, init.redirect, init.body], ['GET', 'omit', 'manual', undefined])
+      const headers = new Headers(init.headers)
+      assert.equal(headers.has('cookie') || headers.has('x-csrf-token') || headers.has('authorization'), false)
+      return Object.defineProperty(new Response(`<html>${pages.get(url)}</html>`, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+
+  assert.deepEqual(calls, [home, search, corporate, openRoles])
+  assert.equal(jobs.length, 0)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.publishers.length, 4)
+  assert.equal(jobs.nativeCollectionEvidence.publishers[0].futureInterestDeclared, true)
+  assert.equal(jobs.nativeCollectionEvidence.publishers[2].openRolesDeclared, true)
+})
+
+test('historical parsing requires both injected callbacks and never falls back to a live session', async () => {
+  const indegene = await loadIndegeneModule()
+  let requested = false
+  await assert.rejects(indegene.run({
+    async fetchSearchPageSession() { requested = true },
+    async fetchImpl() { requested = true },
+  }), /both injected callbacks/)
+  assert.equal(requested, false)
 })

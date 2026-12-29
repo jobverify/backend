@@ -30,7 +30,7 @@ const loadScraperModule = async () => {
   }
 }
 
-test('Oxyzo local catalog captures the verified first-party careers board and pagination state', async () => {
+test('Oxyzo local catalog captures the current corporate publisher and unresolved recruitment scope', async () => {
   const { OXYZO_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const oxyzo = await loadScraperModule()
   const provider = hydrateProviderCatalogEntry(OXYZO_CATALOG)
@@ -40,35 +40,34 @@ test('Oxyzo local catalog captures the verified first-party careers board and pa
   assert.equal(provider.companyName, 'Oxyzo')
   assert.equal(provider.officialBrandName, 'Oxyzo Financial Services Ltd')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.homepageUrl, 'https://www.oxyzocareers.in/')
-  assert.equal(provider.companyCareerPage, 'https://www.oxyzocareers.in/')
-  assert.equal(provider.officialCareersPageUrl, 'https://www.oxyzocareers.in/categories')
+  assert.equal(provider.homepageUrl, 'https://www.oxyzo.in/')
+  assert.equal(provider.companyCareerPage, 'https://www.oxyzo.in/')
+  assert.equal(provider.officialCareersPageUrl, null)
+  assert.equal(provider.historicalCareersPageUrl, 'https://www.oxyzocareers.in/')
   assert.equal(provider.jobPagePrefix, 'https://www.oxyzocareers.in/jobs/')
   assert.equal(provider.paginationQueryParam, 'comp-lyh6vd88_page')
   assert.equal(provider.companyDomain, 'oxyzo.in')
-  assert.equal(provider.atsPlatform, 'official-current-declared-careers-http404-unavailable')
+  assert.equal(provider.atsPlatform, 'official-current-corporate-careers-declaration-unavailable')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'own-corporate-publisher-and-exact-declared-careers-target-metadata-first',
+    'first-party-homepage-and-declared-about-with-closing-homepage',
   )
   assert.equal(
     provider.extractionStrategy,
-    'current-legal-corporate-publisher+active-declared-careers-target-http404-preserved+no-native-inventory-or-company-zero-proof',
+    'matched-corporate-publisher+literal-about-page+declared-hiring-scope-unresolved',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /oxyzo[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.oxyzocareers\.in\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.oxyzocareers\.in\/categories/i)
-  assert.match(provider.verifiedSurfaceSummary, /pages 1 through 4/i)
-  assert.match(provider.verifiedSurfaceSummary, /page 5/i)
-  assert.match(provider.verifiedSurfaceSummary, /\b11\b/i)
-  assert.match(provider.verifiedSurfaceSummary, /Area Sales Manager - SME Lending/i)
-  assert.match(provider.verifiedSurfaceSummary, /Business Development Manager/i)
+  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.oxyzo\.in\/about\/company/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Oxyzo'), false)
 
   assert.equal(oxyzo.PROVIDER_METADATA.source, OXYZO_CATALOG.source)
@@ -98,7 +97,7 @@ test('getScraperCatalog exposes Oxyzo as a runnable shared provider without alia
   assert.ok(provider)
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Oxyzo')
-  assert.equal(provider.companyCareerPage, 'https://www.oxyzocareers.in/')
+  assert.equal(provider.companyCareerPage, 'https://www.oxyzo.in/')
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Oxyzo'), false)
 
   const report = generateCompanyCoverageReport({
@@ -122,9 +121,9 @@ test('Oxyzo hydrated local catalog stays script-runner compatible for central re
 
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Oxyzo')
-  assert.equal(provider.companyCareerPage, 'https://www.oxyzocareers.in/')
+  assert.equal(provider.companyCareerPage, 'https://www.oxyzo.in/')
   assert.equal(provider.companyDomain, 'oxyzo.in')
-  assert.equal(provider.atsPlatform, 'official-current-declared-careers-http404-unavailable')
+  assert.equal(provider.atsPlatform, 'official-current-corporate-careers-declaration-unavailable')
   assert.match(provider.modulePath, /oxyzo[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /oxyzo[\\/]jobs\.json$/i)
   assert.equal(typeof module.run, 'function')

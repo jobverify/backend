@@ -12,15 +12,15 @@ export const GOODWORKER_CATALOG = {
   companyCareerPage: 'https://goodworker.in/careers',
   atsPlatform: 'official-company-site-no-public-careers',
   countryFilter: 'India',
-  paginationStrategy: 'verified-exact-name-first-party-timeout-routes-skip',
-  extractionStrategy:
-    'verified-exact-name-first-party-routes-timeout-without-public-jobs-return-empty',
+  paginationStrategy: 'exact-configured-entries-plus-declared-parking-lander',
+  extractionStrategy: 'parked-domain-lander',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'goodworker.in',
-  verifiedOn: '2026-07-17',
+  authoritativeCurrentPublication: true,
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary:
-    'Verified on Friday, July 17, 2026 that direct first-party probes to https://goodworker.in/ and https://goodworker.in/careers timed out instead of exposing a trustworthy public GoodWorker jobs surface, so there was no trustworthy public jobs surface and no exact-name first-party careers contract could be verified.',
+    'On December 29, 2026, https://goodworker.in/ and https://goodworker.in/careers served identical HTTP 200 entry pages declaring the same site’s /lander route. The declared document matched the GoDaddy parking template. Current GoodWorker hiring authority and India and company-wide vacancy totals are unknown.',
   firstPartyTimeoutUrls: [
     'https://goodworker.in/',
     'https://goodworker.in/careers',

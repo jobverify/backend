@@ -6,6 +6,7 @@ import {nativeText,nativeLines,comparable,clean} from '../../scraper-support/nat
 import {readOwnedCurrentDocument,readOriginalNativeCriteria} from '../../scraper-support/native-sources/currentNativeCriteria20261106.js'
 import {collectCurrentOriginalRecords,canonicalNativeRecord} from '../../scraper-support/native-sources/collectCurrentOriginalRecords20261106.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import {readLiteralModel} from '../../scraper-support/native-sources/literalModel.js'
 
 export const CAREERS_URL='https://www.goodnotes.com/careers',BOARD_URL='https://job-boards.greenhouse.io/goodnotes'
 const boardRoute='routes/$url_token',detailRoute='routes/$url_token_.jobs_.$job_post_id'
@@ -20,6 +21,31 @@ const reviewedPrograms=[
  {environment:'b74587220172d8e2cff164d662b93e4963a4c2d3dd8a01f61dbe5e076d2950f4',board:'99b41ce0befdeff58b717776d49c5cfe80b93c4539d1ac244b11baf91ab68011',detail:'bc25c4f35faef51b08e6a8e142dc9086de217518b4fe376cca65c4a8f46d8481'},
  {environment:'80fd5fa812addf10b504b259cfdd1c56d86bdd40d8fa53d500005bd42621f6a5',board:'1ec5a746b9c73f232a2e87ab52811de6c797086bcaf882e706ecda2f330d920d',detail:'eb06c07dee038a93e3dc6cbff4a7c39021d4aa7cf62f6ae608d1f23131082c6a'},
 ]
+const currentProgram = {
+ environment: '624622338e20fd78992bc96496c66440c77f5a31ee389d1792ba7c46ab776f80',
+ board: 'ff0618fe8246f6328447d43c3cb7c27c50b6e9e710a89ea6f42e3e0e6f673988',
+ detail: '0305d00440c42064dc2b0875aaa72913e1026212138f3dbe0646cca0e85c96fd',
+}
+const browserIntegrationFields = [
+ 'LOCATION_CONTROL_API_KEY', 'ROLLBAR_POST_CLIENT_ITEM_TOKEN', 'GOOGLE_PICKER_DEVELOPER_KEY',
+ 'GOOGLE_PICKER_CLIENT_ID', 'DROPBOX_CHOOSER_API_KEY', 'GOOGLE_RECAPTCHA_INVISIBLE_KEY',
+]
+
+function environmentModelSHA(source) {
+ const prefix = 'window.ENV = '
+ const statement = source.trim()
+ if (!statement.startsWith(prefix) || statement.length > 16384) return null
+ let environment
+ try { environment = readLiteralModel(statement.slice(prefix.length).replace(/;$/, '')).value }
+ catch { return null }
+ if (!environment || typeof environment !== 'object' || Array.isArray(environment)
+  || !browserIntegrationFields.every(field => typeof environment[field] === 'string')) return null
+
+ // The static SSR reader uses the deployment and job models. The browser
+ // integrations carry independent client configuration strings.
+ for (const field of browserIntegrationFields) environment[field] = '[client configuration redacted]'
+ return sha(JSON.stringify(environment))
+}
 
 export function readCurrentGoodnotesCorporate(html){
  const owned=readOwnedCurrentDocument(html,{failure,title:'Careers at Goodnotes: Join Our Team',canonical:CAREERS_URL})
@@ -47,7 +73,8 @@ function readOriginalSSR(html,detail=false){
  const owned=readOwnedCurrentDocument(html,{failure,title:expectedTitle,canonical,eventPrograms:[]}),scripts=owned.nodes.filter(node=>node.tag==='script')
  need(scripts.length===4&&scripts.every(node=>owned.body.children.includes(node)&&!node.inert&&!node.attrs.src),'Native Greenhouse program ownership changed')
  need(scripts.slice(0,3).every(node=>Object.keys(node.attrs).length===0)&&JSON.stringify(scripts[3].attrs)===JSON.stringify({type:'module',async:''}),'Native Greenhouse program declarations changed')
- const reviewed=reviewedPrograms.find(program=>program.environment===sha(scripts[1].raw))
+ const reviewed = reviewedPrograms.find(program => program.environment === sha(scripts[1].raw))
+  ?? (environmentModelSHA(scripts[1].raw) === currentProgram.environment ? currentProgram : null)
  need(sha(scripts[0].raw)==='82a0347349654ed2e47c9310918775b144d9da4367eae0f8634c74504a071097'&&reviewed,'Native supporting program requires review')
  need(scripts[2].raw===unowned[0].raw&&sha(scripts[3].raw)===reviewed[detail?'detail':'board'],'Native Greenhouse renderer requires review')
  return {route,root,owned}
@@ -66,6 +93,38 @@ export function readCurrentGoodnotesBoard(html){
  }
  return {records:posts.data,meta:{board:route.board,count:posts.count,page:posts.page,total:posts.total,totalPages:posts.total_pages}}
 }
+
+function readRoleCriteria(post, description) {
+ const original = readOriginalNativeCriteria([post.introduction, post.content, post.conclusion].join('\n'), failure)
+ const visibleLines = nativeLines(description), rendered = comparable(visibleLines.join('\n'))
+ const changed = 'Rendered native criteria differ from full original role data'
+ need(original.sourceDetailComplete, changed)
+ if (rendered === comparable(original.jobDescription)) return original
+
+ const payBlocks = description.children.filter(node => typeof node !== 'string' && node.tag === 'div' && hasClass(node, 'job__pay-ranges'))
+ const ranges = post.pay_ranges
+ need(payBlocks.length === 1 && Array.isArray(ranges) && ranges.length > 0 && ranges.length <= 10, changed)
+ const payRows = payBlocks[0].children.filter(node => typeof node !== 'string')
+ need(payRows.length === ranges.length && payRows.every(row => row.tag === 'div' && hasClass(row, 'pay-range')), changed)
+ const payChanged = 'Rendered native pay ranges differ from full original role data'
+ const usd = /^\$\d{1,3}(?:,\d{3}){0,2}(?:\.\d{2})?$/
+ const amount = value => Number(value.replace(/[$,]/g, ''))
+ const payLines = ranges.flatMap((range, index) => {
+  need(range && typeof range.title === 'string' && clean(range.title) && range.description === ''
+   && range.currency_type === 'USD' && typeof range.min === 'string' && typeof range.max === 'string'
+   && usd.test(range.min) && usd.test(range.max) && amount(range.min) <= amount(range.max), payChanged)
+  const lines = [range.title, `${range.min} - ${range.max} ${range.currency_type}`]
+  need(comparable(nativeLines(payRows[index]).join('\n')) === comparable(lines.join('\n')), payChanged)
+  return lines
+ })
+ const opening = readOriginalNativeCriteria([post.introduction, post.content].join('\n'), failure).sourceDescriptionLines
+ const ending = readOriginalNativeCriteria(post.conclusion, failure).sourceDescriptionLines
+ need(rendered === comparable([...opening, ...payLines, ...ending].join('\n')), changed)
+ const text = visibleLines.join('\n')
+ return { ...original, jobDescription: text, sourceDescription: text, sourceDescriptionLines: visibleLines,
+  sourceCriteriaPresentation: 'complete-original-role-criteria-with-matching-rendered-pay-ranges;application-activation-unverified' }
+}
+
 export function readCurrentGoodnotesDetail(html,record){
  const {route,owned}=readOriginalSSR(html,true),post=route.jobPost
  need(route.urlToken==='goodnotes'&&route.jobPostId===String(record.id)&&post&&post.post_type==='job_post'&&post.company_name==='Goodnotes'&&post.redirect_to===null,'Native role employer, identity or redirect changed')
@@ -74,9 +133,7 @@ export function readCurrentGoodnotesDetail(html,record){
  const visible=readVisibleNativeDocument(html,{strict:true}),headings=visible.nodes(node=>node.tag==='h1'),descriptions=visible.nodes(node=>node.tag==='div'&&hasClass(node,'job__description'))
  need(headings.length===1&&clean(nativeText(headings[0]))===clean(record.title),'Owned visible role title changed')
  need(descriptions.length===1&&owned.nodes.filter(node=>node.tag==='div'&&hasClass(node,'job__description')).length===1,'Owned visible role description is ambiguous')
- const combined=[post.introduction,post.content,post.conclusion].join('\n'),criteria=readOriginalNativeCriteria(combined,failure)
- need(criteria.sourceDetailComplete&&comparable(nativeLines(descriptions[0]).join('\n'))===comparable(criteria.jobDescription),'Rendered native criteria differ from full original role data')
- return {post,criteria}
+ return {post,criteria:readRoleCriteria(post,descriptions[0])}
 }
 const nativeCountry=location=>location==='Singapore'?'Singapore':/\(UK\)$/.test(location)?'United Kingdom':null
 export function normalizeCurrentGoodnotesRecord(record,opening){

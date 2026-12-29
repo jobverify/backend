@@ -5,7 +5,7 @@
   "adapter": "script",
   "modulePath": "../../scraper/abmknowledgeware/script.js",
   "dryRunFile": "abmknowledgeware/jobs.json",
-  "companyCareerPage": "https://abmindia.com/home/abm_career",
+  "companyCareerPage": "https://www.abmindia.com/#careers",
   "companyDomain": "abmindia.com",
   "homepageUrl": "https://www.abmindia.com/",
   "atsPlatform": "official-company-careers-cv-intake",
@@ -28,6 +28,6 @@
   "sitemapCareerRouteUrls": [],
   "careerAliasRouteUrls": [],
   "noPublicJobRouteUrls": [],
-  "verifiedSurfaceSummary": "ABM Knowledgeware current https://abmindia.com/home/abm_career publishes general resume email intake. The known public surface does not establish an enumerable native vacancy inventory or a verified zero. Runtime observations preserve first-party hiring signals, closing changes and possible new role handoffs without inferring vacancies, descriptions or countries.",
+  "verifiedSurfaceSummary": "ABM Knowledgeware's current corporate homepage declares a Career section with a general candidate profile and resume upload. Matching opening and closing publisher and client reads retain the intake as a hiring signal. Vacancy counts, role criteria, and work countries remain unknown.",
   "catalogOverride": true
 }

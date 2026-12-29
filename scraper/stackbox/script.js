@@ -1,3 +1,9 @@
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 export const SOURCE = 'stackbox'
 export const COMPANY = 'Stackbox'
 export const HOMEPAGE_URL = 'https://www.stackbox.xyz/'
@@ -65,26 +71,64 @@ export const isVerifiedBrokenCompanyRoute = (page = {}, requestedUrl = CAREERS_U
     && MOVED_PAGE_COPY_PATTERN.test(text)
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
+const fail = (message, fields) => firstPartyFailure(SOURCE, message, {
+  sourceScopeComplete: false, failureKind: 'coverage_gap', ...fields,
+})
+
+const requestPage = (url, { fetchImpl, signal }) => fetchImpl(url, {
     headers: {
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'User-Agent': 'Mozilla/5.0 (compatible; Jobverify/1.0)',
     },
-    redirect: 'follow',
-  })
+    redirect: 'manual',
+    credentials: 'omit',
+    signal,
+})
 
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
+const hasKnownCompanyRedirect = (response) => [301, 302, 307, 308].includes(response.status)
+  && response.url === CAREERS_URL
+  && !isHttpAccessChallenge(response)
+  && [BROKEN_ROUTE_URL, new URL(BROKEN_ROUTE_URL).pathname].includes(response.headers.get('location'))
+
+const defaultFetchPage = async (url, { fetchImpl = fetch, signal: caller } = {}) => {
+  const deadline = AbortSignal.timeout(15000)
+  const signal = caller ? AbortSignal.any([caller, deadline]) : deadline
+  let response = await requestPage(url, { fetchImpl, signal })
+  let requested = url
+  if (url === CAREERS_URL && hasKnownCompanyRedirect(response)) {
+    disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    signal.throwIfAborted()
+    requested = BROKEN_ROUTE_URL
+    response = await requestPage(requested, { fetchImpl, signal })
   }
+  const { status, url: observed, headers } = response
+  try {
+    const brandedMissingRoute = requested === BROKEN_ROUTE_URL && observed === requested
+      && status === 404 && !isHttpAccessChallenge(response)
+    if (!brandedMissingRoute) {
+      await requireNativeHttpResponse({ status, url: observed, headers }, requested,
+        { context: 'Stackbox public company response', signal, callerSignal: caller ?? null })
+    }
+    if (!/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(headers.get('content-type') ?? '')) {
+      throw fail('Unexpected public company document MIME', { httpStatus: status, responseUrl: observed })
+    }
+  } catch (error) {
+    disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    throw error
+  }
+  const html = await response.text()
+  signal.throwIfAborted()
+  if (/<title[^>]*>\s*(?:just a moment|access denied|verify you are human)\b|<form\b[^>]*\bid=["']challenge-form["']/i.test(html)) {
+    throw fail('Public company response is an access challenge', { httpStatus: status, responseUrl: observed,
+      accessChallenge: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied' })
+  }
+  return { status, url: observed, html }
 }
 
 export const createStackboxScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, fetchHtml } = {}) {
+  async run({ fetchPage, fetchHtml, fetchImpl, signal } = {}) {
     const getPage =
-      typeof fetchHtml === 'function'
+      !fetchImpl && typeof fetchHtml === 'function'
         ? async (url) => {
             const html = await fetchHtml(url)
             if (url === CAREERS_URL) {
@@ -101,23 +145,31 @@ export const createStackboxScraper = () => ({
               html,
             }
           }
-        : fetchPage
+        : !fetchImpl && fetchPage ? fetchPage : url => defaultFetchPage(url, { fetchImpl, signal })
 
+    signal?.throwIfAborted()
     const homepage = await getPage(HOMEPAGE_URL)
+    if (!fetchImpl && (fetchPage || fetchHtml)) {
+      await requireNativeHttpResponse({ status: Number(homepage.status), url: resolvePageUrl(homepage, HOMEPAGE_URL),
+        headers: new Headers(homepage.headers) }, HOMEPAGE_URL, { context: 'Stackbox injected company response', signal })
+    }
     if (!hasVerifiedHomepage(homepage.html)) {
-      throw new Error(
-        'Stackbox verified homepage no longer matches the trusted public brand surface.',
-      )
+      throw fail('Verified homepage no longer matches the trusted public brand surface',
+        { httpStatus: homepage.status, responseUrl: homepage.url })
     }
 
+    signal?.throwIfAborted()
     const brokenCompanyRoute = await getPage(CAREERS_URL)
     if (!isVerifiedBrokenCompanyRoute(brokenCompanyRoute, CAREERS_URL)) {
-      throw new Error(
-        'Stackbox legacy company route no longer matches the verified branded 404 surface.',
-      )
+      throw fail('Legacy company route no longer matches the verified branded 404 surface',
+        { httpStatus: brokenCompanyRoute.status, responseUrl: brokenCompanyRoute.url })
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: CAREERS_URL, firstParty: Boolean(fetchImpl) || !fetchHtml, listingComplete: false,
+      lifecycleCleanupAllowed: false, pagesFetched: 2, verifiedAt: new Date().toISOString(),
+      reason: 'verified-company-context-and-unavailable-historical-route',
+    })
   },
 })
 

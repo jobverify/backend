@@ -6,7 +6,7 @@ const schema = new Schema({
   platform: { type: String, enum: ['linkedin', 'instagram'], required: true, immutable: true },
   destination: { type: String, required: true, immutable: true }, accountRevision: Number,
   status: { type: String, enum: ['queued', 'processing', 'submitted', 'published', 'failed', 'uncertain', 'cancelled', 'missed', 'needs_review'], default: 'queued' },
-  slot: Date, reserved: { type: Boolean, default: false },
+  slot: Date, reserved: { type: Boolean, default: false }, queueSeenAt: Date,
   snapshot: { type: Schema.Types.Mixed, required: true },
   phase: { type: String, default: 'prepare' }, providerState: { type: Schema.Types.Mixed, default: () => ({}), select: false },
   providerId: String, permalink: String, publishedAt: Date, publishStartedAt: Date,

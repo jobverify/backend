@@ -8,6 +8,7 @@ export const FLYWEIS_TECHNOLOGY_CATALOG = {
   companyName: 'Flyweis Technology',
   officialBrandName: 'Flyweis Technology',
   adapter: 'script',
+  authoritativeCurrentPublication: true,
   homepageUrl: 'https://www.flyweis.technology/',
   companyCareerPage: 'https://flyweis.technology/careers',
   atsPlatform: 'first-party-server-rendered-careers',
@@ -17,12 +18,14 @@ export const FLYWEIS_TECHNOLOGY_CATALOG = {
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'flyweis.technology',
-  verifiedOn: '2026-11-15',
+  verifiedOn: '2026-12-29',
+  companyIndiaTotal: null,
+  companyGlobalTotal: null,
   sourceScopeComplete: false,
   lifecycleCleanupAllowed: false,
   zeroJobEvidencePolicy: 'required',
   verifiedSurfaceSummary:
-    'Current official homepage links its native careers board. Individually verified own canonical roles retain the entire visible role article, native employer and typed country, reviewed CSS, and independent full-role, membership and corporate handoff closing reads. Whole-company scope and cleanup remain unqualified; empty results do not certify zero.',
+    'The official homepage declares its native careers board and registered bare-domain canonical. Both published hosts delivered matching bytes for the three ordered stylesheets. The current registered check reconciled six Noida, India role records with their full criteria and closing roster. Company-wide vacancy totals remain unknown and cleanup is disabled.',
   modulePath: path.resolve(currentDir, 'script.js'),
 }
 

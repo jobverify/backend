@@ -9,27 +9,20 @@ const SOURCE = 'zeropointroboticsprivatelimited'
 const COMPANY = 'Zeropoint Robotics Private Limited'
 const HOMEPAGE_URL = 'http://zeropointrobotics.com/'
 
-test('Zeropoint Robotics Private Limited is registered as a verified HugeDomains sentinel without aliases', () => {
+test('Zeropoint Robotics Private Limited uses its single configured homepage and terminal redirect hold', () => {
   const provider = getScraperCatalog().find((item) => item.source === SOURCE)
 
   assert.ok(provider, 'Expected Zeropoint Robotics Private Limited provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, COMPANY)
   assert.equal(provider.companyCareerPage, HOMEPAGE_URL)
-  assert.deepEqual(provider.alternateCareerPages, [
-    'http://www.zeropointrobotics.com/',
-    'http://zeropointrobotics.com/careers',
-    'http://www.zeropointrobotics.com/careers',
-    'http://zeropointrobotics.com/jobs',
-    'http://www.zeropointrobotics.com/jobs',
-  ])
+  assert.equal(provider.alternateCareerPages?.length ?? 0, 0)
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-www-homepage-plus-careers-and-jobs-route-parked-domain-validation')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-hugedomains-parked-homepage+verified-hugedomains-parked-www-homepage+verified-hugedomains-parked-careers-and-jobs-routes-return-empty',
-  )
+  assert.equal(provider.paginationStrategy, 'single-configured-homepage-with-declared-redirect')
+  assert.equal(provider.extractionStrategy, 'exact-homepage+declared-parking-redirect+inventory-hold')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 403 with an access challenge/)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'zeropointrobotics.com')

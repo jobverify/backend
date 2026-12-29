@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfficialAtsRecoveryScraper } from '../../scraper-support/utils/officialAtsRecovery.js'
+import { runDockerBoard } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const provider = {
@@ -16,7 +17,8 @@ export const SOURCE = provider.source
 export const COMPANY = provider.companyName
 export const CAREERS_URL = provider.companyCareerPage
 export const DISPOSITION = 'runtime-official-ats-recovery'
-export const run = options => createOfficialAtsRecoveryScraper(provider).run(options)
+export const run = (options = {}) => options.fetchPage || options.fetchJson
+  ? createOfficialAtsRecoveryScraper(provider).run(options) : runDockerBoard(provider, options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

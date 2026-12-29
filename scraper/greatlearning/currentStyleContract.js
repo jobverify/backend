@@ -68,6 +68,16 @@ export const INLINE_STYLE_CONTRACT={
 // adjusts banner dimensions. Careers, role, ancestry and external CSS inputs
 // remain exact. Admit this whole seven-style tuple, never arbitrary CSS.
 export const CURRENT_HOME_STYLE_CONTRACT=Object.freeze(INLINE_STYLE_CONTRACT.home.map((sha256,index)=>index===2?'7df11394350dbe5da8ef50cd62f9bceddb19779500ee3e3c4a39de42270b0433':sha256))
+// December 28 review of the original homepage, careers and role HTML. The
+// shared block contains only font-face rules. The homepage layout changes
+// affect its promotional banner and program cards. Admit whole tuples only.
+const DECEMBER_FONT_STYLES='27daf40f25a511b3dc78c51e8fdbc3c6627d94d87789c546377ce0a7452951ad'
+const decemberStyles=(styles,layout=styles[2])=>Object.freeze([styles[0],DECEMBER_FONT_STYLES,layout,...styles.slice(3)])
+export const DECEMBER_INLINE_STYLE_CONTRACT=Object.freeze({
+  home:decemberStyles(CURRENT_INLINE_STYLE_CONTRACT.home,'05726c4e4f9dc7a58d0120e74143724da0fcbb6a5abd0f0d0c224ba198636e5b'),
+  careers:decemberStyles(CURRENT_INLINE_STYLE_CONTRACT.careers),
+  role:decemberStyles(CURRENT_INLINE_STYLE_CONTRACT.role),
+})
 export const STYLESHEET_DECLARATIONS={
   "home": [
     {

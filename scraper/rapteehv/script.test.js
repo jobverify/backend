@@ -67,6 +67,15 @@ const kekaWrapperHtml = `
   </html>
 `
 
+test('RAPTEE HV preserves a typed access denial in the historical injected reader', async () => {
+  const raptee = await loadModule()
+  const denied = Object.assign(new Error('Native publisher denied the read'), { status: 403 })
+  await assert.rejects(raptee.run({
+    fetchText: async () => { throw denied },
+    fetchBrowserText: async () => assert.fail('No alternate reader after a native access denial'),
+  }), error => error === denied)
+})
+
 test('RAPTEE HV validates the verified first-party handoff and Keka config', async () => {
   const raptee = await loadModule()
   assert.ok(raptee, 'RAPTEE HV scraper module should load')

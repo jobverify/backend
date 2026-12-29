@@ -292,22 +292,44 @@ export const createProgressSoftwareScraper = () => ({
         if (!openings.length || !openings.every(link => {
           try { return urlKey(new URL(link.attrs.href, CAREERS_HOME_URL).href) === urlKey(OPEN_POSITIONS_URL) } catch { return false }
         })) throw new Error('Progress Software active openings handoff changed')
-        const inventory = parseNativeListing(await request(OPEN_POSITIONS_URL)), records = []
+        const inventory = parseNativeListing(await request(OPEN_POSITIONS_URL)), records = [], individualDetailHolds = []
         for (let index = 0; index < inventory.records.length; index += 4) {
           const batch = await Promise.allSettled(inventory.records.slice(index, index + 4).map(async row => {
-            const job = parseNativeDetail(await request(row.detailUrl), row)
-            return { ...job, requisitionId: null, sourceNativePostingId: job.jobId }
+            // Acquisition stays outside this catch: denial, transport failures,
+            // cancellation and malformed document envelopes remain terminal.
+            const html = await request(row.detailUrl)
+            try {
+              const job = parseNativeDetail(html, row)
+              return { record: { ...job, requisitionId: null, sourceNativePostingId: job.jobId } }
+            } catch (error) {
+              if (!(error instanceof Error) || !error.message.startsWith('Progress Software native inventory: ')) throw error
+              // A verified native row may have an individually contradictory or
+              // incomplete detail. Keep its exact evidence without assigning a
+              // verified country or discarding independently complete siblings.
+              return { hold: { source: SOURCE, recordKind: 'native-detail-contract-hold',
+                title: row.title, jobId: row.jobId, nativeListingId: row.nativeId, sourceUrl: row.detailUrl,
+                country: null, nativeListingCountry: row.country, sourceCountryVerified: false,
+                sourceDetailComplete: false, sourceListingComplete: false, sourceScopeComplete: false,
+                lifecycleCleanupAllowed: false, reason: error.message,
+                nativeListing: structuredClone(row), nativeDetailHTML: html } }
+            }
           }))
-          for (const result of batch) { if (result.status === 'rejected') throw result.reason; records.push(result.value) }
+          for (const result of batch) {
+            if (result.status === 'rejected') throw result.reason
+            if (result.value.hold) individualDetailHolds.push(result.value.hold)
+            else records.push(result.value.record)
+          }
         }
         combined.throwIfAborted()
         const jobs = records.filter(job => job.country === 'India'), checkedAt = now()
-        if (jobs.length !== inventory.indiaCount) throw new Error('Progress Software native India facet/detail counts disagree')
+        const heldIndiaRows = individualDetailHolds.filter(hold => hold.nativeListingCountry === 'India').length
+        if (jobs.length + heldIndiaRows !== inventory.indiaCount || records.length + individualDetailHolds.length !== inventory.records.length)
+          throw new Error('Progress Software native India facet/detail counts disagree')
         if (!Number.isFinite(Date.parse(checkedAt))) throw new Error('Progress Software invalid check time')
         const observed = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: inventory.records.length,
           observedVacancyCount: inventory.records.length, sourceScopeComplete: false,
           companyGlobalTotal: null, companyIndiaTotal: null }
-        const audit = { ...observed, records, documents, closingReconciled: false,
+        const audit = { ...observed, records, individualDetailHolds, documents, closingReconciled: false,
           originalMetadataReaderUsed: fetchText === defaultFetchText, lifecycleCleanupAllowed: false,
           browserRenderingQualified: false, applicationQualified: false }
         await onAudit?.(structuredClone(audit))

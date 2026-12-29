@@ -177,6 +177,8 @@ export function currentAtosHeaders(headers){
  const nonce=cspNonce(headers)
  return Object.fromEntries(HEADER_NAMES.map(name=>[name,name==='content-security-policy'&&nonce?cspBoundaryWhitespace(headers[name].replace("'nonce-"+nonce+"'","'nonce-CURRENT_CORPORATE_NONCE'")):headers[name]??null]))
 }
+const matchesAtosHeaders=(context,contract)=>same(context,contract.headerContext)
+ || (contract.additionalHeaderContexts??[]).some(reviewed=>same(context,reviewed))
 
 // Publisher identity and jobs delegation do not supersede authored hiring
 // authority. Bind the complete original authority model separately from the
@@ -441,7 +443,7 @@ export async function runCurrentAtos(options={}){
  const deployments=[originalProfile],currentProfileURL=new URL('./currentProfile20261207.json',import.meta.url)
  if(fs.existsSync(currentProfileURL))deployments.push(JSON.parse(fs.readFileSync(currentProfileURL,'utf8')))
  need(deployments.every(deployment=>deployment.source==='atos'&&deployment.company==='Atos'&&deployment.root===originalProfile.root),'current source profile unavailable')
- let profile=originalProfile,rootProfileSelected=false
+ let profile=originalProfile,openingRootHeaderContext=null
  const currentRoles=JSON.parse(fs.readFileSync(new URL('./currentRoleContracts20261121.json',import.meta.url),'utf8'))
  need(currentRoles.source==='atos'&&currentRoles.contract==='exact-current-selected-row-and-original-complete-role-publication'&&Array.isArray(currentRoles.roles),'current reviewed row contracts unavailable')
  options.signal?.throwIfAborted()
@@ -467,13 +469,15 @@ export async function runCurrentAtos(options={}){
   const bytes=Buffer.from(p.bodyBase64,'base64')
   receipts.push({requestedURL:url,request:{...request,...(token?{anonymousDeclaredCSRF:token}:{})},...p,bytes:bytes.length,sha256:currentAtosSHA(bytes)})
   need(p.status===expected.status&&p.url===expected.finalURL,'current native HTTP status/final URL changed')
-  if(!rootProfileSelected&&url===originalProfile.root){
+  const headerContext=currentAtosHeaders(p.headers)
+  if(!openingRootHeaderContext&&url===originalProfile.root){
    const matches=deployments.filter(deployment=>{const contract=deployment.responseContracts[url]
-    return p.status===contract.status&&p.url===contract.finalURL&&same(currentAtosHeaders(p.headers),contract.headerContext)})
+    return p.status===contract.status&&p.url===contract.finalURL&&matchesAtosHeaders(headerContext,contract)})
    need(matches.length===1,'native effective header/navigation/MIME/CSP context changed')
-   profile=matches[0];rootProfileSelected=true;expected=profile.responseContracts[url]
+   profile=matches[0];openingRootHeaderContext=headerContext;expected=profile.responseContracts[url]
   }
-  need(same(currentAtosHeaders(p.headers),expected.headerContext),'native effective header/navigation/MIME/CSP context changed')
+  need(matchesAtosHeaders(headerContext,expected)&& (url!==originalProfile.root||same(headerContext,openingRootHeaderContext)),
+   'native effective header/navigation/MIME/CSP context changed')
   let html;try{html=new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{throw failure('original native UTF8 bytes unavailable')}
   return{html,headers:p.headers,url:p.url,status:p.status}
  }

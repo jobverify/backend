@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-21T04:58:19.246Z",
+  "url": "https://www.c5i.ai/careers/",
+  "status": 200,
+  "bodyBytes": 262876,
+  "bodySHA256": "8278897d9362f63ee539e28fc7204a3074f431e862795e07eddf44312edb7ced",
+  "gzipSHA256": "f4459db0835a5b5778be2d979b7354fced97be035c9338dae7cba01046027ee9",
+  "original": "reports/scraper-fixes-20261220-latest/course5i-native-20261221/configured-2026-12-21T04-58-15.614Z/body.bin",
+  "scope": "One genuine public publisher body. No legal, inventory or role response was acquired in this capture. Mutations and downstream responses in currentCountry20261221.test.js are explicitly synthetic controls."
+}

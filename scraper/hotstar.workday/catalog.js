@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Monday, August 17, 2026 that https://www.hotstar.com/ still resolves to the official JioHotstar homepage, that https://www.jiostar.com/ currently returns the live JioStar corporate page with a public Workday careers handoff to https://jiostar.wd102.myworkdayjobs.com/JioStar, and that the public JioStar Workday board at https://jiostar.wd102.myworkdayjobs.com/JioStar remains live. Verified that the public Workday jobs API at https://jiostar.wd102.myworkdayjobs.com/wday/cxs/jiostar/JioStar/jobs returns 96 keyword matches when queried with searchText=JioHotstar, including https://jiostar.wd102.myworkdayjobs.com/JioStar/job/Bengaluru---EGL/Senior-Director---Marketing--JioHotstar--South-_JR12076 and its public apply URL. Also verified that legacy tech-jobs.hotstar.com is not a trustworthy active public board.'
+  'Verified on December 29, 2026 that https://www.hotstar.com/ redirects to the JioHotstar India landing and the JioStar portfolio confirms the brand and declares https://jiostar.wd102.myworkdayjobs.com/JioStar. The public JioHotstar keyword inventory reconciled 119 records across six opening and six closing pages. Native details qualify 115 India roles and the publication filters retain 41. Four details lack sufficient ownership evidence. Company-wide vacancy totals remain unknown.'
 
 export const HOTSTAR_CATALOG = {
   source: 'hotstar',
@@ -19,9 +19,9 @@ export const HOTSTAR_CATALOG = {
   jobsApiUrl: 'https://jiostar.wd102.myworkdayjobs.com/wday/cxs/jiostar/JioStar/jobs',
   verifiedKeyword: 'JioHotstar',
   verifiedJobUrl:
-    'https://jiostar.wd102.myworkdayjobs.com/JioStar/job/Bengaluru---EGL/Senior-Director---Marketing--JioHotstar--South-_JR12076',
+    'https://jiostar.wd102.myworkdayjobs.com/JioStar/job/Bengaluru/Staff-UXR_JR10255',
   verifiedApplyUrl:
-    'https://jiostar.wd102.myworkdayjobs.com/JioStar/job/Bengaluru---EGL/Senior-Director---Marketing--JioHotstar--South-_JR12076/apply',
+    'https://jiostar.wd102.myworkdayjobs.com/JioStar/job/Bengaluru/Staff-UXR_JR10255/apply',
   companyDomain: 'hotstar.com',
   atsPlatform: 'workday',
   countryFilter: 'India',
@@ -30,7 +30,8 @@ export const HOTSTAR_CATALOG = {
     'verified-hotstar-brand-homepage+verified-live-jiostar-page+verified-workday-board+keyworded-workday-jobs-api',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-17',
+  authoritativeCurrentPublication: true,
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

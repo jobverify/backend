@@ -21,6 +21,8 @@ const reviewedNovember9Evening = JSON.parse(fs.readFileSync(new URL('./reviewedN
 const reviewedNovember10 = JSON.parse(fs.readFileSync(new URL('./reviewedNative20261110.json', import.meta.url), 'utf8'))
 const reviewedNovember16 = JSON.parse(fs.readFileSync(new URL('./reviewedNative20261116.json', import.meta.url), 'utf8'))
 const reviewedData = JSON.parse(fs.readFileSync(new URL('./reviewedData20261121.json', import.meta.url), 'utf8'))
+const reviewedDecemberData = JSON.parse(fs.readFileSync(new URL('./reviewedData20261229.json', import.meta.url), 'utf8'))
+const reviewedDataDeployments = [reviewedData, {...reviewedData,...reviewedDecemberData}]
 const reviewedDeployments = [reviewed, reviewedCurrent, reviewedNovember6, reviewedNovember6Evening, reviewedNovember9, reviewedNovember9Evening, reviewedNovember10, reviewedNovember16]
 // The current board still declares this public alias. November 10 original
 // manual GETs proved the exact publisher redirect and the full font-only CSS
@@ -226,7 +228,7 @@ const validateFeedShape = (payload, review, countryMap = countries) => {
       &&!ids.has(String(item.serverId))&&Boolean(ids.add(String(item.serverId)))),'unknown nested filter identity/criteria')
     if(name==='countries')requireProof(group.every(item=>countryMap.has(item.value)),'unresolved typed native filter country')
   }
-  if(review.version)requireProof(hash(stable(payload.jobOpeningMetadata))===openingMetadataSha256,'unreviewed native filter/opening metadata or geographic scope')
+ if(review.version)requireProof(hash(stable(payload.jobOpeningMetadata))===(review.openingMetadataSha256??openingMetadataSha256),'unreviewed native filter/opening metadata or geographic scope')
   requireProof(new Set(payload.jobAdDetails.map(row=>row?.id)).size===payload.jobAdDetails.length,'duplicate native role identity')
 }
 const inspectFeedContent = (payload, review, noteGap) => {
@@ -506,14 +508,22 @@ const inventory=(receipts,firstParty=false,reason='Snowplow native incomplete')=
 const currentDataCorporateProfile = body => {
  if(typeof body!=='string')return null
  const bodySHA256=hash(body)
- return [reviewedData.requests[0],...(reviewedData.additionalCorporateProfiles??[])].find(profile=>profile.bodySHA256===bodySHA256)??null
+ for(const dataReview of reviewedDataDeployments){
+  const corporateProfile=[dataReview.requests[0],...(dataReview.additionalCorporateProfiles??[])].find(profile=>profile.bodySHA256===bodySHA256)
+  if(corporateProfile)return {corporateProfile,dataReview}
+ }
+ return null
 }
 
-const readCurrentSnowplowData = async(settings, firstCorporate, mode) => {
- const resources=reviewedData.requests,ids=['corporate','entry','main','runtime','routes','site','feed']
- const corporateProfile=currentDataCorporateProfile(firstCorporate?.body)
- requireProof(corporateProfile,'current native DATA complete corporate profile requires review')
+const readCurrentSnowplowData = async(settings, firstCorporate, mode, {corporateProfile,dataReview}) => {
+ const resources=dataReview.requests,ids=['corporate','entry','main','runtime','routes','site','feed']
  requireProof(resources.length===ids.length&&resources.every((row,index)=>row.id===ids[index]),'current native DATA profile structure changed')
+ const closingIds=dataReview.closingRequestIds??ids
+ const closingResources=resources.filter(row=>closingIds.includes(row.id))
+ requireProof(stable(closingResources.map(row=>row.id))===stable(closingIds)
+  &&(closingIds.length===ids.length||stable(closingIds)===stable(['corporate','entry','site','feed'])),'current native DATA closing profile structure changed')
+ const requiredReads=resources.length+closingResources.length
+ const displayedReads=requiredReads===14?'fourteen':requiredReads
  const audit={source:'snowplow',status:'partial',nativeDataOnly:true,nativeInventoryCount:null,
   currentCorporateProfileSHA256:corporateProfile.bodySHA256,
   rawOpeningSite:null,rawClosingSite:null,rawOpeningFeed:null,rawClosingFeed:null,
@@ -530,11 +540,15 @@ const readCurrentSnowplowData = async(settings, firstCorporate, mode) => {
   const expected=resource.id==='corporate'?corporateProfile:resource
   const response=phase==='opening'&&resource.id==='corporate'?firstCorporate:await settings.fetchPage(resource.requestUrl,
    {method:'GET',headers:{Accept:json?'application/json':'*/*',...(json?{companyIdentifier:'snowplow'}:{})},signal:settings.signal})
+  const accessChallenge=['cf-mitigated','x-amzn-waf-action'].some(key=>response?.headers?.[key]?.toLowerCase()==='challenge')
+  if(accessChallenge||[401,402,403,406,407,429,451].includes(response?.status))throw Object.assign(Error('Snowplow current native DATA access held: '+resource.id),{
+   status:response?.status,accessChallenge,failureKind:'blocked_or_access_denied',softFailure:true,upstreamOutage:true,
+  })
   requireProof(response?.status===200&&response.url===resource.requestUrl&&response.bodyComplete===true
    &&response.contentType===expected.contentType&&typeof response.body==='string'
    &&Buffer.byteLength(response.body)===expected.bodyBytes&&hash(response.body)===expected.bodySHA256,
   'current native DATA '+phase+' original response requires review: '+resource.id)
-  if(resource.id==='entry')requireProof(response.headers?.['content-security-policy']===reviewedData.entryCSP,
+  if(resource.id==='entry')requireProof(response.headers?.['content-security-policy']===dataReview.entryCSP,
    'current native DATA entry security policy requires review')
   if(phase==='opening')openingBodies.set(resource.id,response.body)
   else requireProof(response.body===openingBodies.get(resource.id),'current native DATA closing channel changed: '+resource.id)
@@ -542,8 +556,8 @@ const readCurrentSnowplowData = async(settings, firstCorporate, mode) => {
  }
  const first=await read(resources[0],'opening')
  mode.onHome?.()
- if(settings.maxPages!==null&&settings.maxPages<14)throw failure('Current Snowplow DATA needs fourteen observations','SNOWPLOW_PAGE_BUDGET')
- if(settings.maxRequests<14)throw failure('Current Snowplow DATA needs fourteen observations','SNOWPLOW_REQUEST_BUDGET')
+ if(settings.maxPages!==null&&settings.maxPages<requiredReads)throw failure(`Current Snowplow DATA needs ${displayedReads} observations`,'SNOWPLOW_PAGE_BUDGET')
+ if(settings.maxRequests<requiredReads)throw failure(`Current Snowplow DATA needs ${displayedReads} observations`,'SNOWPLOW_REQUEST_BUDGET')
  const visible=readVisibleNativeDocument(first,{strict:true})
  requireProof(visible.nodes(node=>node.tag==='a'&&node.attrs.href===resources[1].requestUrl).length===1,
   'current native DATA published role entry missing or ambiguous')
@@ -562,7 +576,7 @@ const readCurrentSnowplowData = async(settings, firstCorporate, mode) => {
    const field=name=>{const cells=nodes.filter(node=>document.hasClass(node,name));requireProof(cells.length===1,'current native DATA corporate field missing');return document.text(cells[0])}
    const nativeLocation=raw.site===raw.country?raw.country:raw.site+', '+raw.country,corporateLocation=card.attrs['data-l']
    if(corporateLocation!==nativeLocation){
-    const known=reviewedData.countryConflicts.find(item=>item.jobId===raw.id)
+    const known=dataReview.countryConflicts.find(item=>item.jobId===raw.id)
     requireProof(known&&known.rawCountry===raw.country&&known.rawSite===raw.site&&known.corporateLocation===corporateLocation
      &&raw.postingLocations.some(location=>location.country===known.postingCountry),'current native DATA corporate/native geography changed')
     noteGap('corporate-native-country-disagreement:'+raw.id)
@@ -575,7 +589,7 @@ const readCurrentSnowplowData = async(settings, firstCorporate, mode) => {
  }
  for(const phase of ['opening','closing']){
   let corporate=first
-  for(const resource of resources){
+  for(const resource of phase==='opening'?resources:closingResources){
    if(phase==='opening'&&resource.id==='corporate')continue
    const value=await read(resource,phase)
    if(resource.id==='corporate')corporate=value
@@ -586,10 +600,10 @@ const readCurrentSnowplowData = async(settings, firstCorporate, mode) => {
     audit[phase==='opening'?'rawOpeningSite':'rawClosingSite']=value
    }
    if(resource.id==='feed'){
-    validateFeedShape(value,reviewedData,currentCountries)
+    validateFeedShape(value,dataReview,currentCountries)
     const rows=value.jobAdDetails.map(raw=>{
      requireProof(raw.hideLocationInformation===null,'current native DATA native location visibility changed')
-     const proof=validateRow(raw,reviewedData,noteGap,currentCountries)
+     const proof=validateRow(raw,dataReview,noteGap,currentCountries)
      requireProof(proof.reviewedCriteria,'current native DATA complete original criteria changed')
      return proof
     })
@@ -613,7 +627,9 @@ const readCurrentSnowplowData = async(settings, firstCorporate, mode) => {
  audit.nativeDataClosingReconciled=true
  audit.reviewedNativeDataRecordCount=audit.nativeInventoryCount
  for(const observation of audit.nativeDataObservations)observation.nativeDataClosingReconciled=true
- const jobs=attachSourceObservationEvidence(attachInventoryEvidence([],inventory([],true,'snowplow-current-native-DATA-partial;application-renderer-company-and-India-scope-unresolved')),
+ const jobs=attachSourceObservationEvidence(attachInventoryEvidence([],{
+  ...inventory([],true,'snowplow-current-native-DATA-partial;application-renderer-company-and-India-scope-unresolved'),lifecycleCleanupAllowed:false,
+ }),
   {source:'snowplow',recordKind:'vacancy-rows',observedRecordCount:audit.nativeInventoryCount,observedVacancyCount:audit.nativeInventoryCount,sourceScopeComplete:false})
  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:'snowplow',nativeDataOnly:true,nativeInventoryCount:audit.nativeInventoryCount,
    currentCorporateProfileSHA256:corporateProfile.bodySHA256,
@@ -648,8 +664,9 @@ export const createCurrentSnowplowScraper=(defaults={})=>({async run(options={})
    const firstCorporate=await fetchPage(NATIVE_CONFIG.careers,{method:'GET',headers:{Accept:'text/html'},signal:control.signal})
    const mode={onFeed:value=>{feedFacts=value},onHome:()=>{homeQualified=true},onCorporateDOMEquivalent:proof=>{corporateDOMEquivalences.push(proof)}}
    const common={...settings,signal:control.signal,onAudit:value=>{audit=value},now:()=>{control.check();const value=(settings.now??(()=>new Date().toISOString()))();control.check();return value}}
-   if(currentDataCorporateProfile(firstCorporate?.body))
-    result=await readCurrentSnowplowData({...common,fetchPage},firstCorporate,mode)
+   const dataProfile=currentDataCorporateProfile(firstCorporate?.body)
+   if(dataProfile)
+    result=await readCurrentSnowplowData({...common,fetchPage},firstCorporate,mode,dataProfile)
    else{
     let replayed=false
     const legacyFetch=async(url,init)=>{if(!replayed&&url===NATIVE_CONFIG.careers){replayed=true;return firstCorporate}return fetchPage(url,init)}
@@ -665,7 +682,7 @@ export const createCurrentSnowplowScraper=(defaults={})=>({async run(options={})
   if(failureObserved){
    const originalCode=errorValue(firstError,'code'),code=typeof originalCode==='string'&&originalCode.startsWith('SNOWPLOW_')&&originalCode!=='SNOWPLOW_NATIVE_UNREVIEWED'?originalCode:'SNOWPLOW_NATIVE_INCOMPLETE'
    const error=Object.assign(Error(safeFailure(firstError).message??'Snowplow native collection incomplete'),{name:'SnowplowNativeIncompleteError',code,cause:firstError,source:'snowplow',abortRetries:true,sourceScopeComplete:false,sourceListingComplete:false,retainedNativeResponses:receipts,nativeEvidence:audit,inventoryEvidence:inventory(receipts,homeQualified,'first-primary-failure;company-scope-unresolved')})
-   for(const key of ['status','failureKind','softFailure','upstreamOutage']){const value=errorValue(firstError,key);if(value!==undefined)error[key]=value}
+   for(const key of ['status','accessChallenge','failureKind','softFailure','upstreamOutage']){const value=errorValue(firstError,key);if(value!==undefined)error[key]=value}
    const returnedStatus=receipts.at(-1)?.response.status
    if(error.status===undefined&&Number.isInteger(returnedStatus)&&returnedStatus!==200)error.status=returnedStatus
    if([401,403,429,451].includes(error.status))Object.assign(error,{failureKind:'blocked_or_access_denied',softFailure:true,upstreamOutage:true})

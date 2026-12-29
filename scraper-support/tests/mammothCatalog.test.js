@@ -18,7 +18,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Mammoth local catalog captures the verified first-party no-public-jobs surface', async () => {
+test('Mammoth local catalog records the verified careers redirect and unknown vacancy scope', async () => {
   const {
     MAMMOTH_CATALOG,
     default: defaultCatalog,
@@ -32,24 +32,27 @@ test('Mammoth local catalog captures the verified first-party no-public-jobs sur
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyCareerPage, 'https://mammoth.io/')
   assert.equal(provider.companyDomain, 'mammoth.io')
-  assert.equal(provider.officialAboutUrl, 'https://mammoth.io/about-us/')
+  assert.equal(provider.officialAboutUrl, 'https://mammoth.io/about/')
+  assert.equal(provider.historicalCareersUrl, 'https://mammoth.io/careers')
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'homepage-plus-about-plus-common-careers-route-404-validation',
+    'verified-homepage-plus-current-careers-redirect',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-about-page+verified-missing-common-careers-routes-return-empty',
+    'verified-first-party-homepage+declared-about-redirect+scoped-coverage-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-16')
-  assert.match(provider.verifiedSurfaceSummary, /Thursday, July 16, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/mammoth\.io\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/mammoth\.io\/about-us\//i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 308 to \/careers\//)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 301 to \/about\//)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/)
   assert.equal(provider.modulePath, mammothModulePath)
   assert.match(provider.dryRunFile, /mammoth[\\/]jobs\.json$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Mammoth'), false)

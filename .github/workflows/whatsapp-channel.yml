@@ -1,0 +1,63 @@
+name: Jobverify WhatsApp Channel
+run-name: 'WhatsApp Channel #${{ github.run_number }}'
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish today to the configured Channel (false runs a preview)'
+        type: boolean
+        default: false
+  schedule:
+    # 18:07 Asia/Kolkata. Repository switches below keep this off by default.
+    - cron: '37 12 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jobverify-whatsapp-channel
+  cancel-in-progress: false
+
+jobs:
+  channel:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' ||
+        (vars.WHATSAPP_CHANNEL_ACTIONS_ENABLED == 'true' && vars.WHATSAPP_CHANNEL_PUBLISH_ENABLED == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NODE_ENV: production
+      GOWA_BASE_URL: http://127.0.0.1:3000
+      GOWA_DEVICE_ID: ${{ vars.GOWA_DEVICE_ID }}
+      WHATSAPP_CHANNEL_ID: ${{ vars.WHATSAPP_CHANNEL_ID }}
+      WHATSAPP_CHANNEL_PUBLISH_ENABLED: ${{ vars.WHATSAPP_CHANNEL_PUBLISH_ENABLED }}
+      WHATSAPP_CHANNEL_MODE: ${{ (github.event_name == 'schedule' || inputs.publish) && 'publish' || 'preview' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Start the temporary GOWA container
+        run: node scripts/whatsapp-channel-gowa.js start
+        env:
+          GOWA_DB_URI: ${{ secrets.GOWA_DB_URI }}
+          GOWA_BASIC_AUTH: ${{ secrets.GOWA_BASIC_AUTH }}
+      - name: Wait for the paired device
+        run: node scripts/whatsapp-channel-gowa.js check
+        env:
+          GOWA_BASIC_AUTH: ${{ secrets.GOWA_BASIC_AUTH }}
+      - name: Preview or publish the canonical digest
+        run: node scripts/whatsapp-channel-actions.js
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          GOWA_BASIC_AUTH: ${{ secrets.GOWA_BASIC_AUTH }}
+          FRONTEND_ORIGIN: https://jobverify.in
+      - name: Disconnect without logging out and remove the container
+        if: ${{ always() }}
+        run: node scripts/whatsapp-channel-gowa.js stop

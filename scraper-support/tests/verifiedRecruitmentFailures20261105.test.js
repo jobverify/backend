@@ -84,6 +84,50 @@ test('a successful entry beside a denied entry keeps the unresolved source as a 
   assert.match(error.message, /HTTP 403/)
 })
 
+test('an explicit challenge on a bound Workday India listing survives a successful opening inventory', async () => {
+  const board = 'https://diagnosticfixtures.wd5.myworkdayjobs.com/External'
+  const listing = 'https://diagnosticfixtures.wd5.myworkdayjobs.com/wday/cxs/diagnosticfixtures/External/jobs'
+  const calls = []
+  let denialBodyReads = 0
+  const scraper = createVerifiedRecruitmentScraper({ ...config, preferIndiaInventory: true })
+  await assert.rejects(scraper.run({ maxRequests: 5, async fetchImpl(url, init) {
+    calls.push(url)
+    let response
+    if (url === config.companyCareerPage) {
+      response = new Response(`<title>Example Diagnostics Careers</title><a href="${board}">Search open jobs</a>`,
+        { headers: { 'content-type': 'text/html' } })
+    } else {
+      assert.equal(url, listing)
+      assert.equal(init.method, 'POST')
+      const query = JSON.parse(init.body)
+      if (calls.length === 2) {
+        assert.deepEqual(query.appliedFacets, {})
+        response = new Response(JSON.stringify({ total: 1, jobPostings: [
+          { title: 'Data Engineer', externalPath: '/job/Bengaluru/Data-Engineer_R1', locationsText: 'Bengaluru', bulletFields: ['R1'] },
+        ], facets: [{ facetParameter: 'locationCountry', values: [{ descriptor: 'India', id: 'india-fixture', count: 1 }] }] }),
+        { headers: { 'content-type': 'application/json' } })
+      } else {
+        assert.deepEqual(query.appliedFacets, { locationCountry: ['india-fixture'] })
+        const body = new ReadableStream({ pull(controller) { denialBodyReads++; controller.close() } }, { highWaterMark: 0 })
+        response = new Response(body, { status: 429, headers: { 'cf-mitigated': 'challenge' } })
+      }
+    }
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } }), error => {
+    assert.equal(error.failureKind, 'blocked_or_access_denied')
+    assert.equal(error.httpStatus, 429)
+    assert.equal(error.responseUrl, listing)
+    assert.equal(error.accessChallenge, true)
+    assert.equal(error.lifecycleCleanupAllowed, false)
+    assert.equal(error.recruitmentObservations.nativeInventoryReads.length, 1)
+    assert.deepEqual(error.recruitmentObservations.receipts.map(row => row.status), [200, 200, 429])
+    return true
+  })
+  assert.deepEqual(calls, [config.companyCareerPage, listing, listing])
+  assert.equal(denialBodyReads, 0)
+})
+
 test('a qualified role beside an optional denied page stays useful and incomplete', async () => {
   const roleURL = 'https://example-diagnostics.test/careers/jobs/native-role'
   const deniedURL = 'https://example-diagnostics.test/careers/jobs/unavailable-role'

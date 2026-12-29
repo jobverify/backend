@@ -1,6 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'winresearchcentre'
@@ -14,9 +18,6 @@ export const NO_PUBLIC_JOB_ROUTE_URLS = [
   'https://www.winresearchcentre.in/jobs',
   'https://www.winresearchcentre.in/join-us',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -59,22 +60,6 @@ const isFirstPartyUrl = (value) => {
     return hostname === 'winresearchcentre.in' || hostname === 'www.winresearchcentre.in'
   } catch {
     return false
-  }
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
   }
 }
 
@@ -145,8 +130,51 @@ export const isVerifiedMissingRoute = (page = {}) => {
     && !hasPublicJobsSignal(html)
 }
 
+const coverageError = (message) => Object.assign(Error(message), {
+  failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+})
+
+const currentPublisher = async ({ fetchImpl, signal }) => {
+  const read = async (url) => {
+    const page = await fetchTextWithRetry(url, {
+      fetchImpl, signal, attempts: 1, timeoutMs: 15000, redirect: 'manual', credentials: 'omit',
+      includeResponseMetadata: true,
+    })
+    const document = readNativeDocument(page.html)
+    const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+    if (page.status !== 200 || page.url !== url || canonicals.length !== 1 || canonicals[0].attrs.href !== url) {
+      throw coverageError(`Win Research Centre verified native document changed: ${url}`)
+    }
+    return { document, html: page.html }
+  }
+
+  const { document, html } = await read(HOMEPAGE_URL)
+  const titles = activeHead(html).titles
+  const branded = titles.length === 1 && titles[0].endsWith('| Win Research Centre | Win Research Centre, WRC')
+    && document.nodes(node => /^h[1-3]$/.test(node.tag)).some(node => document.text(node) === 'WIN RESEARCH CENTRE')
+  const link = document.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string')
+    .find(node => document.text(node).trim().toLowerCase() === 'careers' && URL.canParse(node.attrs.href, HOMEPAGE_URL)
+      && new URL(node.attrs.href, HOMEPAGE_URL).href === CAREERS_URL)
+  if (!branded || !link || hasPublicJobsSignal(html)) {
+    throw coverageError('Win Research Centre verified homepage identity or careers declaration changed')
+  }
+
+  const careers = await read(CAREERS_URL)
+  if (!hasOfficialCareersSignal(careers.html) || hasPublicJobsSignal(careers.html)) {
+    throw coverageError('Win Research Centre verified training and contact surface changed')
+  }
+
+  return attachInventoryEvidence([], {
+    status: 'coverage-gap', surface: CAREERS_URL, firstParty: true, listingComplete: false,
+    lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+    verifiedAt: new Date().toISOString(), reason: 'win-research-centre-training-and-contact-surface',
+  })
+}
+
 export const createWinResearchCentreScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run({ fetchPage, ...options } = {}) {
+    if (!fetchPage) return currentPublisher(options)
+
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !isFirstPartyUrl(homepage.url) || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Win Research Centre verified official homepage no longer matches the known first-party surface')

@@ -43,17 +43,21 @@ test('Nektar AI catalog captures the verified first-party careers redirect and C
   )
   assert.equal(provider.atsPlatform, 'official-careers-coda-public-document')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'first-party-careers-redirect-plus-coda-surface-validation')
+  assert.equal(provider.paginationStrategy, 'exact-careers-coda-superhuman-handoffs')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-coda-handoff+no-public-listings-discovery-only-return-empty',
+    'current-open-roles-document-discovery-scope-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-09-13')
-  assert.match(provider.verifiedSurfaceSummary, /September 13, 2026/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /culture and contact copy/i)
-  assert.match(provider.verifiedSurfaceSummary, /discovery-only evidence, not an authoritative empty-opening statement/i)
+  assert.match(provider.verifiedSurfaceSummary, /current vacancy totals remain unknown/i)
+  assert.equal(provider.currentOpenRolesUrl, 'https://docs.superhuman.com/@anusha-laksh/open-roles-for-website-publication')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.verifiedSurfaceSummary, /docs\.superhuman\.com/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /nektarai[\\/]jobs\.json$/i)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import {
   CAREER_PAGE_URL,
   CAREERS_PAGE_URL,
@@ -117,4 +118,27 @@ test('run throws when a checked careers route stops being a verified 404 page', 
     }),
     /Aliens Group public careers surface changed/i,
   )
+})
+
+test('current Aliens Group runner preserves the publisher scope when dormant recruitment links are present', async () => {
+  const calls = []
+  const html = `<html><head><title>Aliens Group</title><link rel="canonical" href="https://www.aliensgroup.in">
+    <meta property="og:url" content="https://www.aliensgroup.in"><meta property="og:site_name" content="Aliens Group"></head>
+    <body><h1>Our Projects</h1><h2>About Aliens Group</h2><p>Hyderabad properties</p><a href="/contactus">Contact us</a>
+    <template><a href="/careers">Careers</a></template></body></html>`
+  const jobs = await createAliensGroupScraper().run({
+    async fetchImpl(url, init) {
+      calls.push(url)
+      assert.equal(init.credentials, 'omit')
+      return Object.defineProperty(new Response(html, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+  const inventory = readInventoryEvidence(jobs)
+  assert.deepEqual(calls, [HOMEPAGE_URL])
+  assert.deepEqual(jobs, [])
+  assert.equal(jobs.nativeCollectionEvidence.publisher.recruitmentDeclared, false)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
 })

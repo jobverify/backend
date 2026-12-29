@@ -7,6 +7,12 @@ import {scriptKind} from './currentScriptKind20261120.js'
 import {reviewedTemplateContract as reviewed} from './currentTemplateContract20261127.js'
 import {currentAssetCohort} from './currentAssetCohort20261206.js'
 import {currentDeployment20261219} from './currentDeployment20261219.js'
+import {currentWebflowBootstrap} from './currentWebflowBootstrap20261226.js'
+
+const currentDeployment = {
+ ...currentDeployment20261219,
+ externalScripts: currentDeployment20261219.externalScripts.map(currentWebflowBootstrap),
+}
 import {browserContextNodes} from './currentExecutionContext20261219.js'
 
 const functions=new Set(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'])
@@ -205,7 +211,7 @@ export function qualifyCurrentTemplateConsumer(page,at,listingURL,proxyURL,{prog
  // record rewrites, unknown callbacks, hidden CSS and script declaration drift.
  need(sha(canonical(p.tree))===reviewed.clientAstSha256,'current template programme needs a new semantic review')
  const programmeShapes=programs.map(q=>({ast:sha(canonical(q.tree)),attrs:ordered(q.script.originalNode.attrs)}))
- let cohorts=[reviewed,{...reviewed,...currentAssetCohort},currentDeployment20261219].filter(cohort=>isDeepStrictEqual(programmeShapes,cohort.programs))
+ let cohorts=[reviewed,{...reviewed,...currentAssetCohort},currentDeployment20261219,currentDeployment].filter(cohort=>isDeepStrictEqual(programmeShapes,cohort.programs))
  need(cohorts.length>0,'current template active inline browser dependency cohort differs')
  const browserNodes=browserContextNodes(page.d.root)
  const styles=browserNodes.filter(n=>n.tag==='style').map(n=>({attrs:ordered(n.attrs),sha256:sha(n.raw??'')}))

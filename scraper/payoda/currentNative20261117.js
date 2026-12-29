@@ -9,6 +9,8 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const SOURCE='payoda',HOME='https://www.payoda.com/',CAREERS=HOME+'careers'
+const WEBFLOW_CAREERS_TITLE = "Come build what's next | Payoda"
+const WEBFLOW_SITE = '6b0e727f6ba8bdcc68066bc8'
 const RENDERER_SHA='44961a8c65d0b32da4e4c9cf0ae277e6575f50a05795a1468793a2b5dc8e8705'
 const ROLE_PROGRAM_SHA='4b1e1b4e3077419820b3dc867ff9c9550349bd021422fed36cc6032d91b05257'
 const clone=value=>JSON.parse(JSON.stringify(value)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),sha=value=>createHash('sha256').update(value).digest('hex')
@@ -44,6 +46,65 @@ export function readCurrentPayodaRoles(program){
  need(roles.every(row=>row&&typeof row.title==='string'&&row.title.trim()&&typeof row.location==='string'&&typeof row.summary==='string'&&Array.isArray(row.points)&&row.points.every(point=>typeof point==='string')&&typeof row.looking==='string'),'Incomplete native role data')
  return roles
 }
+
+function verifyWebflowPage(html, doc, { pageId, title, url }) {
+ const publisher = one(doc.nodes(node => node.tag === 'html'), 'Webflow publisher page')
+ need(publisher.attrs['data-wf-domain'] === 'www.payoda.com'
+  && publisher.attrs['data-wf-site'] === WEBFLOW_SITE
+  && publisher.attrs['data-wf-page'] === pageId
+  && !doc.nodes(node => node.tag === 'base').length, 'Current Webflow employer identity changed')
+ const head = activeHead(html)
+ const socialTitles = head.metas.filter(meta => meta.property === 'og:title').map(meta => meta.content)
+ const canonical = doc.nodes(node => node.tag === 'link' && node.attrs.rel?.split(/\s+/).includes('canonical'))
+ need(same(head.titles, [title]) && same(socialTitles, [title]) && canonical.length <= 1
+  && canonical.every(node => node.attrs.href === url), 'Current Webflow publisher title or canonical changed')
+}
+
+function readWebflowApplicationLinks(doc, body, title) {
+ const links = doc.nodes(node => node.tag === 'a' && node.attrs.href, body)
+ const destinations = [
+  ['Open in Gmail', 'https://mail.google.com', '/mail/', 'su'],
+  ['Open in Outlook', 'https://outlook.office.com', '/mail/deeplink/compose', 'subject'],
+ ]
+ need(links.length === destinations.length, 'Current Webflow role email controls changed')
+ return destinations.map(([label, origin, path, subjectKey]) => {
+  const link = one(links.filter(node => doc.text(node) === label), 'role email control')
+  let target
+  try { target = new URL(link.attrs.href) } catch { need(false, 'Invalid Webflow role email declaration') }
+  need(target.origin === origin && target.pathname === path && !target.username && !target.password && !target.hash
+   && same(target.searchParams.getAll('to'), ['joinus@payoda.com'])
+   && same(target.searchParams.getAll(subjectKey), ['Application: ' + title]), 'Current Webflow role email identity changed')
+  return { label, href: link.attrs.href }
+ })
+}
+
+function readWebflowCareers(homepageHTML, nativeCareerHTML, homeDoc, doc) {
+ verifyWebflowPage(homepageHTML, homeDoc, { pageId: '6b0e72816ba8bdcc68066bcb', title: 'Payoda | Your enterprise AI partner has arrived', url: HOME })
+ verifyWebflowPage(nativeCareerHTML, doc, { pageId: '6b17bda0496940b314bbb442', title: WEBFLOW_CAREERS_TITLE, url: CAREERS })
+ const main = one(doc.nodes(node => node.tag === 'main'), 'Webflow careers main')
+ const region = one(doc.nodes(node => node.tag === 'section' && node.attrs.id === 'roles', main), 'Webflow open roles section')
+ need(doc.text(one(doc.nodes(node => node.tag === 'h2', region), 'Webflow role heading')) === 'Open roles.'
+  && !doc.nodes(node => ['script','iframe','form','object','embed'].includes(node.tag), region).length,
+ 'Current Webflow role section changed')
+ const details = doc.nodes(node => node.tag === 'details', region)
+ need(details.length > 0 && details.length <= 100 && details.every(node => doc.hasClass(node, 'pyr-role')),
+  'Current Webflow authored role cohort unavailable')
+ const roles = details.map((node, index) => {
+  const summary = one(doc.nodes(child => child.tag === 'summary', node), 'Webflow role summary')
+  const title = doc.text(one(doc.nodes(child => doc.hasClass(child, 'za1'), summary), 'Webflow role title'))
+  const ordinal = doc.text(one(doc.nodes(child => doc.hasClass(child, 'zdc'), summary), 'Webflow role ordinal'))
+  const body = one(doc.nodes(child => doc.hasClass(child, 'pyr-body'), node), 'Webflow role body')
+  const criteria = doc.text(one(doc.nodes(child => doc.hasClass(child, 'pyr-sum'), body), 'Webflow role criteria'))
+  need(title && criteria && ordinal === String(index+1).padStart(2,'0'), 'Current Webflow role title, criteria or order changed')
+  return { title, applicationDeclarations: readWebflowApplicationLinks(doc, body, title),
+   authoredCriteriaText: doc.text(body), nativeRoleModel: clone(node) }
+ })
+ need(new Set(roles.map(role => role.title)).size === roles.length, 'Duplicate Webflow role titles')
+ return { homepageHTML, nativeCareerHTML, wholeCareerModel: clone(region), programs: [], roles, nativeFlightRecords: [],
+  corporateHandoffs: homeDoc.nodes(node => node.tag === 'a' && node.attrs.href === '/careers').map(node => ({ attrs: node.attrs, text: homeDoc.text(node) })),
+  publisherFormat: 'webflow-authored-role-details', renderedClientBehaviorQualified: false }
+}
+
 export async function runCurrentPayoda(options={}){
  options.signal?.throwIfAborted();need(options.maxJobs==null,'A cap cannot certify the observed native cohort')
  const reader=createCurrentNativeReader(options,{source:SOURCE,admitted:[[HOME,'html'],[CAREERS,'html']],learnedURL:(url,kind)=>kind==='javascript'&&nativeClientURL(url)===url})
@@ -51,6 +112,7 @@ export async function runCurrentPayoda(options={}){
  async function authority(){
   const home=await reader.read(HOME),homeDoc=readNativeDocument(home.body),careers=await reader.read(CAREERS),doc=readNativeDocument(careers.body)
   need(activeHead(home.body).titles.length===1&&activeHead(home.body).titles[0].includes('Payoda')&&homeDoc.nodes(node=>node.tag==='a'&&node.attrs.href==='/careers').length>0&&homeDoc.nodes(node=>node.tag==='img'&&node.attrs.alt==='Payoda').length>0,'Native corporate employer/careers handoff changed')
+  if (same(activeHead(careers.body).titles, [WEBFLOW_CAREERS_TITLE])) return readWebflowCareers(home.body, careers.body, homeDoc, doc)
   need(same(activeHead(careers.body).titles,['Careers · Payoda'])&&one(doc.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical'),'careers canonical').attrs.href===CAREERS,'Native careers employer identity changed')
   const records=readLiteralFlightRecords(careers.body);need(records?.size>0,'Missing current native route models')
   const imports=[...records.values()].filter(record=>/^I\[6914,/.test(record.raw)).map(record=>readLiteralModel(record.raw.slice(1)).value)

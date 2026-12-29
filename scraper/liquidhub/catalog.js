@@ -23,6 +23,12 @@ export const LIQUIDHUB_CATALOG = {
   normalizationProfile: 'engineering-default',
   verifiedOn: '2026-07-18',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
+  currentPublisherVerifiedOn: '2026-12-28',
+  currentPublisherStatus: 'advertising-landing-vacancy-inventory-unavailable',
+  authoritativeCurrentPublication: true,
+  zeroResultPolicy: 'evidence-required',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   dryRunFile: 'liquidhub/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

@@ -6,6 +6,7 @@ import REDDIT_CATALOG from './catalog.js'
 import {retainRedditNativeRecords} from './nativeRecords.js'
 import {createPublishingGapAtsScraper} from '../../scraper-support/utils/publishingGapAts.js'
 import {attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import { collectRedditBoard, normalizeRedditWhitespace as normalizeWhitespace } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -20,18 +21,6 @@ export const CAREERS_PAGE_URL = REDDIT_CATALOG.companyCareerPage
 export const GREENHOUSE_BOARD_URL = REDDIT_CATALOG.greenhouseBoardUrl
 export const GREENHOUSE_JOBS_API_URL = REDDIT_CATALOG.greenhouseJobsApiUrl
 export const extractNativeJobsFromGreenhousePayload = retainRedditNativeRecords
-
-const normalizeWhitespace = (value) => {
-  if (value == null) return null
-
-  const normalized = String(value)
-    .replace(/\u00a0/g, ' ')
-    .replace(/[\u2012\u2013\u2014\u2015]/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  return normalized || null
-}
 
 const normalizeText = (value) => normalizeWhitespace(
   String(value ?? '')
@@ -130,20 +119,22 @@ export const createRedditScraper = ({
   now: defaultNow = () => new Date().toISOString(),
 } = {}) => ({
   async run({
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
+    fetchText,
+    fetchJson,
+    fetchImpl,
     now = defaultNow,
     signal,
     onAudit,
   } = {}) {
     signal?.throwIfAborted()
-    const careersHtml = await fetchText(CAREERS_PAGE_URL)
-    signal?.throwIfAborted()
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Verified official Reddit careers page changed materially')
+    const current = fetchText || fetchJson ? null : await collectRedditBoard({ fetchImpl, signal })
+    if (!current) {
+      const careersHtml = await (fetchText || defaultFetchText)(CAREERS_PAGE_URL)
+      signal?.throwIfAborted()
+      if (!hasOfficialCareersSignal(careersHtml)) throw new Error('Verified official Reddit careers page changed materially')
     }
 
-    const payload=await fetchJson(GREENHOUSE_JOBS_API_URL)
+    const payload = current?.payload ?? await (fetchJson || defaultFetchJson)(GREENHOUSE_JOBS_API_URL)
     signal?.throwIfAborted()
     const nativeRecords=retainRedditNativeRecords(payload,{scrapedAt:now()})
     const nativeById=new Map(nativeRecords.map(row=>[row.jobId,row]))
@@ -152,15 +143,34 @@ export const createRedditScraper = ({
     const strong=await createPublishingGapAtsScraper({...REDDIT_CATALOG,boardToken:'reddit',sourceScopeComplete:false,lifecycleCleanupAllowed:false}).run({fetchJson:async url=>{if(url!==GREENHOUSE_JOBS_API_URL)throw Error('Unexpected Reddit native endpoint');return payload},signal})
     signal?.throwIfAborted()
     const strongestEngineEvidence=readInventoryEvidence(strong)
-    const jobs=strong.map(job=>{
+    const currentIndia = current ? new Set(current.qualified.filter(role => role.countries.includes('India')).map(role => String(role.id))) : null
+    const selected = currentIndia ? strong.filter(job => currentIndia.has(String(job.jobId))) : strong
+    const jobs=selected.map(job=>{
       const native=nativeById.get(String(job.jobId));if(!native)throw Error('Reddit strongest engine returned unknown native identity')
       // Enrichment fields cannot overwrite engine country, location, identity,
       // detail flags, normalized dates, content provenance or employment type.
       const {sourceFirstPublished,sourceUpdatedAt,sourceEmploymentCriteria,sourceNativeMetadata,sourceNativeRecord,sourceNativeContent,sourceNativeRequisitionId,sourceCriteriaIssues,sourceCriteriaReviewComplete,legalHiringEmployer,sourcePublisher}=native
       return {...job,sourceFirstPublished,sourceUpdatedAt,sourceEmploymentCriteria,sourceNativeMetadata,sourceNativeRecord,sourceNativeContent,sourceNativeRequisitionId,sourceCriteriaIssues,sourceCriteriaReviewComplete,legalHiringEmployer,sourcePublisher,sourceScopeComplete:false,lifecycleCleanupAllowed:false}
     })
-    const audit={source:SOURCE,productionWrites:false,currentLiveQualification:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,authoritativeSourceTotal:null,authoritativeIndiaFacetCount:null,originalNativePayload:structuredClone(payload),nativeRecords,strongestEngineEvidence,observedNativeBoardCount:payload.jobs.length,missingProofs:['current corporate activation and hiring-channel scope','all native role country alternatives and full detail schema','fresh opening/closing global cohort'],noClosingCaptureClaimed:true}
-    Object.defineProperty(jobs,'sourceAudit',{value:audit});onAudit?.(structuredClone(audit));signal?.throwIfAborted()
+    const mappedIndiaCount = currentIndia?.size
+    const verifiedBoard = Boolean(current && current.qualified.every(role => role.countries.length) && mappedIndiaCount === jobs.length)
+    const audit = { source: SOURCE, productionWrites: false, currentLiveQualification: verifiedBoard && !fetchImpl,
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false, authoritativeSourceTotal: null, authoritativeIndiaFacetCount: null,
+      originalNativePayload: structuredClone(payload), nativeRecords, strongestEngineEvidence, observedNativeBoardCount: payload.jobs.length,
+      missingProofs: current ? ['wider employer hiring-channel scope', ...(verifiedBoard ? [] : ['all current role country alternatives and India-role extraction'])]
+        : ['current corporate activation and hiring-channel scope', 'all native role country alternatives and full detail schema', 'fresh opening/closing global cohort'],
+      noClosingCaptureClaimed: !current, ...(current ? { currentBoard: { qualified: current.qualified, observedCards: current.observedCards,
+        verifiedScope: verifiedBoard, companyGlobalTotal: null, companyIndiaTotal: null } } : {}),
+    }
+    Object.defineProperty(jobs,'sourceAudit',{value:audit})
+    await onAudit?.(structuredClone(audit))
+    signal?.throwIfAborted()
+    if (current) return attachInventoryEvidence(jobs, { status: verifiedBoard ? 'complete-inventory' : 'coverage-gap',
+      firstParty: true, listingComplete: verifiedBoard, lifecycleCleanupAllowed: false, surface: GREENHOUSE_JOBS_API_URL,
+      pagesFetched: current.pagesFetched, reportedTotal: payload.jobs.length, indiaFacetCount: verifiedBoard ? mappedIndiaCount : null,
+      verifiedAt: new Date(now()).toISOString(), reason: verifiedBoard
+        ? 'Matched current Reddit publisher worksite cards and the complete native roster through closing.'
+        : 'The current Reddit roster reconciles but country scope or India-role extraction is incomplete.' })
     return attachInventoryEvidence(jobs,{...strongestEngineEvidence,status:'discovery-only',listingComplete:false,reportedTotal:null,indiaFacetCount:null,reason:'reddit-native-criteria-retained-source-scope-unresolved:'+strongestEngineEvidence.reason})
   },
 })

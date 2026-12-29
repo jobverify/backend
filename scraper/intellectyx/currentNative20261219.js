@@ -4,7 +4,8 @@ import {activeHead,readNativeDocument} from '../../scraper-support/utils/activeN
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createCurrentReader,need,beginCurrentDeadline} from './currentRead20261219.js'
-const profile=JSON.parse(readFileSync(new URL('./currentProfile20261219.json',import.meta.url)))
+const profiles=['./currentProfile20261219.json','./currentProfile20261229.json']
+ .map(name=>JSON.parse(readFileSync(new URL(name,import.meta.url))))
 const HOME='https://www.intellectyx.com/',CAREERS=HOME+'careers/'
 const holds=['generic-resume-intake-does-not-establish-current-vacancies','whole-browser-programme-dependency-rendering-and-company-scope-unqualified']
 function publisher(html,index){
@@ -23,12 +24,16 @@ function intake(doc){
  return {nativeId:null,recordKind:'general-resume-intake',sourceURL:CAREERS,recipient:'recruitment@intellectyx.com',anchorAttributes:anchors[0].attrs,anchorText:doc.text(anchors[0]),actualVacancyIdentityQualified:false,country:null,jobDescription:null,sourceDetailComplete:false,holds}
 }
 export async function runCurrentIntellectyx(options={},entry=beginCurrentDeadline()){
- const io=createCurrentReader(options,profile.documents.map(p=>[p.url,p.kind]),{maxReads:14,entry});let completionReady=false
+ const admitted=profiles.flatMap(profile=>profile.documents.map(p=>[p.url,p.kind]))
+ const io=createCurrentReader(options,admitted,{maxReads:14,entry});let completionReady=false,selected
  try{
   const acquire=async()=>{
    const originals=[];let intakeForm
-   for(const [index,p]of profile.documents.entries()){
-    const page=await io.read(p.url);need(page.sha256===p.sha256,'current complete publisher/programme/style profile changed')
+   const first=await io.read(HOME),profile=profiles.find(value=>value.documents[0].sha256===first.sha256)
+   need(profile&&(!selected||selected===profile),'current complete publisher/programme/style profile changed')
+   selected=profile
+   for(const [index,p]of selected.documents.entries()){
+    const page=index===0?first:await io.read(p.url);need(page.sha256===p.sha256,'current complete publisher/programme/style profile changed')
     if(index<2){const doc=publisher(page.text,index);if(index===1)intakeForm=intake(doc)}
     originals.push({url:p.url,body:page.text})
    }

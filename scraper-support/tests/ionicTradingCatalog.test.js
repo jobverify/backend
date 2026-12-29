@@ -12,7 +12,7 @@ const loadIonicTradingCatalog = async () => {
   }
 }
 
-test('Ionic Trading catalog metadata captures the verified homepage-only no-jobs surface', async () => {
+test('Ionic Trading catalog separates historical product navigation from vacancy evidence', async () => {
   const { IONIC_TRADING_CATALOG } = await loadIonicTradingCatalog()
   const provider = hydrateProviderCatalogEntry(IONIC_TRADING_CATALOG)
 
@@ -24,17 +24,21 @@ test('Ionic Trading catalog metadata captures the verified homepage-only no-jobs
   assert.equal(provider.documentationUrl, 'https://dev.api.ionic.trade/docs')
   assert.equal(provider.officialBrandName, 'Ionic')
   assert.equal(provider.productTagline, 'Solana Trading Infrastructure')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-company-site-unresolved-listing-contract')
   assert.equal(provider.countryFilter, 'Global')
-  assert.equal(provider.paginationStrategy, 'verified-homepage-plus-adjacent-route-validation')
+  assert.equal(provider.paginationStrategy, 'verified-first-party-homepage-only')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-homepage-without-linked-public-careers+adjacent-routes-non-jobs-or-all-routes-unreachable-return-empty',
+    'verified-product-navigation-and-unknown-vacancy-inventory',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'ionic.trade')
-  assert.equal(provider.verifiedOn, '2026-08-07')
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.deepEqual(provider.adjacentRouteUrls, [
     'https://ionic.trade/about',
     'https://ionic.trade/careers',
@@ -43,12 +47,10 @@ test('Ionic Trading catalog metadata captures the verified homepage-only no-jobs
   ])
   assert.match(provider.modulePath, /ionictrading[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /ionictrading[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, August 7, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/ionic\.trade\//i)
-  assert.match(provider.verifiedSurfaceSummary, /documentation navigation/i)
-  assert.match(provider.verifiedSurfaceSummary, /Ionic marketing surface/i)
-  assert.match(provider.verifiedSurfaceSummary, /authoritative empty result/i)
-  assert.match(provider.verifiedSurfaceSummary, /unreachable/i)
+  assert.match(provider.verifiedSurfaceSummary, /timed out/i)
+  assert.match(provider.verifiedSurfaceSummary, /historical Ionic marketing page/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
 })
 
 test('Ionic Trading exact-name backlog rows resolve from local provider metadata without shared registry edits', async () => {

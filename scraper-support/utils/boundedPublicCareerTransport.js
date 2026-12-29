@@ -16,7 +16,9 @@ export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchIm
   let count = 0
   const fail = (message, status) => Object.assign(Error(source + ' public read: ' + message), { publicReadFailure: true, status })
   const read = async (url, options = {}, kind = 'html') => {
-    const json = kind === 'json', script = kind === 'js'
+    const json = kind === 'json', jsonText = kind === 'json-text', script = kind === 'js'
+    const accept = json ? 'application/json' : jsonText ? 'application/json,text/html,application/xhtml+xml'
+      : script ? 'application/javascript' : 'text/html,application/xhtml+xml'
     signal.throwIfAborted()
     const target = new URL(url), method = options.method || 'GET'
     if (target.protocol !== 'https:' || target.username || target.password || target.port
@@ -60,7 +62,7 @@ export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchIm
           return value
         }
         response = await fetchImpl(url, { ...options, method, signal: requestSignal,
-          headers: options.headers || { Accept: json ? 'application/json' : script ? 'application/javascript' : 'text/html,application/xhtml+xml' },
+          headers: options.headers || { Accept: accept },
           credentials: 'omit', redirect: 'manual' })
         requestSignal.throwIfAborted()
         const challenge = isHttpAccessChallenge(response)
@@ -72,8 +74,11 @@ export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchIm
         }
         if ((response.url || url) !== url) throw fail('unexpected final URL')
         const mime = response.headers.get('content-type') || ''
-        if (!(json ? /(?:application|text)\/(?:[\w.+-]*\+)?json\b/i : script ? /(?:application|text)\/(?:x-)?(?:java|ecma)script/i : /text\/html|application\/xhtml\+xml/i).test(mime))
-          throw fail('unexpected response MIME')
+        const jsonMime = /(?:application|text)\/(?:[\w.+-]*\+)?json\b/i.test(mime)
+        const htmlMime = /text\/html|application\/xhtml\+xml/i.test(mime)
+        const acceptedMime = script ? /(?:application|text)\/(?:x-)?(?:java|ecma)script/i.test(mime)
+          : ((json || jsonText) && jsonMime) || (!json && htmlMime)
+        if (!acceptedMime) throw fail('unexpected response MIME')
         const body = response.body
         if (typeof body?.getReader === 'function') reader = body.getReader()
         else iterator = body?.[Symbol.asyncIterator]?.()
@@ -121,5 +126,7 @@ export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchIm
   }
   return { signal, fetchText: (url, options) => read(url, options, 'html'),
     fetchScript: (url, options) => read(url, options, 'js'),
+    // Keep native JSON bytes available for sources with a reviewed legacy HTML MIME.
+    fetchJsonText: (url, options) => read(url, options, 'json-text'),
     fetchJson: (url, options) => read(url, options, 'json'), close: () => { clearTimeout(timer); controller.abort() } }
 }

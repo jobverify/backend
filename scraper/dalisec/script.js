@@ -1,7 +1,10 @@
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 import DALISEC_CATALOG from './catalog.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -17,6 +20,13 @@ export const NO_PUBLIC_CAREERS_ROUTE_URLS = [...PROVIDER_METADATA.checkedCareers
 export const UNTRUSTWORTHY_EDGE_ERROR_STATUS_CODE = 526
 
 const PLACEHOLDER_SITEMAP_LOC = 'https://www.yourdomain.tld/sitemap-0.xml'
+const CURRENT_APP_PATH = '/app-4b6e2083b35fabe63f6c.js'
+const CURRENT_APP_SHA256 = 'e933ca9080bb134aba7d1c557aa59a84ea4dda2f1220233e995597696b842c16'
+const CURRENT_SCRIPT_PATHS = [
+  '/webpack-runtime-1622bb7006c1f07fd046.js',
+  '/framework-c6eecd1e83ede56753f8.js',
+  CURRENT_APP_PATH,
+]
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
@@ -238,6 +248,31 @@ export const isVerifiedMissingCareersRoute = (page = {}, homepageScriptPaths = [
     && !hasPublicJobsSignal(rawHtml)
 }
 
+const hasCurrentHomepageSignal = (html) => {
+  const document = readNativeDocument(html)
+  const { titles, metas } = activeHead(html)
+  const ownScripts = document.nodes(node => node.tag === 'script' && node.attrs.src)
+    .map(node => toAbsoluteUrl(node.attrs.src))
+    .filter(url => isFirstPartyUrl(url))
+    .map(url => url.origin === new URL(HOMEPAGE_URL).origin ? url.pathname + url.search : url.href)
+  return titles.length === 1 && titles[0] === 'Dalisec'
+    && metas.filter(meta => meta.name === 'generator' && meta.content === 'Gatsby 5.13.5').length === 1
+    && sameScriptPathSet(ownScripts, CURRENT_SCRIPT_PATHS)
+    && document.nodes(node => node.tag === 'link' && node.attrs.rel === 'sitemap'
+      && toAbsoluteUrl(node.attrs.href)?.href === SITEMAP_URL).length === 1
+}
+
+const buildCurrentPublisherEvidence = () => attachInventoryEvidence([], {
+  status: 'coverage-gap',
+  surface: HOMEPAGE_URL,
+  firstParty: true,
+  listingComplete: false,
+  pagesFetched: 3,
+  lifecycleCleanupAllowed: false,
+  verifiedAt: new Date().toISOString(),
+  reason: 'current-gatsby-marketing-publisher-and-placeholder-sitemap-without-declared-vacancy-inventory',
+})
+
 export const createDalisecScraper = () => ({
   async run({
     fetchPage = defaultFetchPage,
@@ -247,7 +282,8 @@ export const createDalisecScraper = () => ({
     if (isVerifiedCloudflareEdgeErrorPage(homepage)) {
       return []
     }
-    if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
+    const currentHomepage = homepage.url === HOMEPAGE_URL && hasCurrentHomepageSignal(homepage.html)
+    if (homepage.status !== 200 || (!currentHomepage && !hasOfficialHomepageSignal(homepage.html))) {
       throw new Error('Dalisec verified official homepage no longer matches the known first-party surface')
     }
     if (hasFirstPartyCareerLikeLink(homepage.html)) {
@@ -258,8 +294,19 @@ export const createDalisecScraper = () => ({
     }
 
     const sitemap = await fetchPage(SITEMAP_URL)
-    if (sitemap.status !== 200 || !isVerifiedPlaceholderSitemap(sitemap.html)) {
+    if (sitemap.status !== 200 || (currentHomepage && sitemap.url !== SITEMAP_URL) || !isVerifiedPlaceholderSitemap(sitemap.html)) {
       throw new Error('Dalisec placeholder sitemap no longer matches the known first-party no-public-careers surface')
+    }
+
+    if (currentHomepage) {
+      const appUrl = new URL(CURRENT_APP_PATH, HOMEPAGE_URL).href
+      const app = await fetchPage(appUrl)
+      if (app.status !== 200 || app.url !== appUrl || typeof app.html !== 'string'
+        || createHash('sha256').update(app.html).digest('hex') !== CURRENT_APP_SHA256
+        || !hasVerifiedBundleSignal(app.html) || hasBundleJobsSignal(app.html)) {
+        throw new Error('Dalisec current app declaration or public recruiting scope changed')
+      }
+      return buildCurrentPublisherEvidence()
     }
 
     const homepageScriptPaths = extractFirstPartyScriptPaths(homepage.html)

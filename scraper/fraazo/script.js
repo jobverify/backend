@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { withUnverifiedPublicSurface } from '../../scraper-support/utils/unverifiedPublicSurface.js'
 import { FRAAZO_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -12,6 +14,7 @@ export const OFFICIAL_BRAND_NAME = PROVIDER_METADATA.officialBrandName
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
+export const LANDING_URL = PROVIDER_METADATA.landingUrl
 export const WWW_HOMEPAGE_URL = PROVIDER_METADATA.wwwHomepageUrl
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const WWW_CAREERS_URL = PROVIDER_METADATA.wwwCareerPageUrl
@@ -50,8 +53,8 @@ export const DISCOVERY_ROUTE_URLS = [
   WWW_SITEMAP_URL,
 ]
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+const HOMEPAGE_SHA256 = '6dc9c7fc93bb488bb0520a6c780a8d3c0fb5486a4711aca49b4c53fac7393023'
+const LANDING_SHA256 = '2ef8261abea30f7f17a68fe51d24cff053463bcc0f389f395ec01fbc00fc6438'
 
 const normalizeUrl = (value) => {
   try {
@@ -86,84 +89,30 @@ export const isVerifiedTimeoutResult = (result = {}, requestedUrl = '') => {
   return combined.includes('timeout') || combined.includes('aborted')
 }
 
-const normalizeWhitespace = (value) => String(value ?? '')
-  .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-  .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
-
-export const isVerifiedReachableNoJobsResult = (result = {}) => {
-  if (result?.ok !== true || !Number.isInteger(result?.status)) return false
-
-  const html = String(result?.html ?? '')
-  const text = normalizeWhitespace(html)
-  if (text === '') return true
-
-  if (/^User-agent:\s*\*/i.test(text) && /\bSitemap:\s*\/sitemap\.xml/i.test(text)) {
-    return !/\b(careers?|jobs?|openings?|join-us|work-with-us)\b/i.test(text)
-  }
-
-  if (/https:\/\/(?:www\.)?fraazo\.com\/lander/i.test(text)) {
-    return !/\b(careers?|jobs?|openings?|join-us|work-with-us)\b/i.test(text)
-  }
-
-  return /<urlset\b/i.test(html)
-    && /https:\/\/fraazo\.com\/lander/i.test(html)
-    && !/\b(careers?|jobs?|openings?|join-us|work-with-us)\b/i.test(text)
-}
-
-const defaultFetchPage = async (url) => {
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'user-agent': USER_AGENT,
-        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(10000),
-    })
-
-    return {
-      ok: true,
-      status: response.status,
-      url: response.url,
-      html: await response.text(),
-    }
-  } catch (error) {
-    return {
-      ok: false,
-      url,
-      errorName: error?.name ?? 'Error',
-      errorMessage: error?.message ?? String(error),
-      causeName: error?.cause?.constructor?.name ?? null,
-      causeMessage: error?.cause?.message ?? null,
-    }
-  }
-}
-
-const assertTimeoutRoutes = (results, routeUrls, routeLabel) => {
-  for (const routeUrl of routeUrls) {
-    const result = results.get(routeUrl)
-
-    if (!isVerifiedTimeoutResult(result, routeUrl) && !isVerifiedReachableNoJobsResult(result)) {
-      throw new Error(`Fraazo ${routeLabel} changed materially or became reachable: ${routeUrl}`)
-    }
-  }
-}
-
 export const createFraazoScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const resultEntries = await Promise.all(
-      TIMEOUT_PROBE_URLS.map(async (url) => [url, await fetchPage(url)]),
-    )
-    const results = new Map(resultEntries)
+  async run({ fetchPage, ...options } = {}) {
+    return withUnverifiedPublicSurface({
+      source: SOURCE, urls: [HOMEPAGE_URL, LANDING_URL], options, injected: fetchPage,
+    }, async ({ read, fail, responses }) => {
+      // The reviewed homepage contains the literal same-origin landing declaration.
+      for (const [url, label, sha256] of [[HOMEPAGE_URL, 'homepage', HOMEPAGE_SHA256], [LANDING_URL, 'landing page', LANDING_SHA256]]) {
+        const page = await read(url)
+        if (isHttpAccessChallenge({ headers: new Headers(page.headers) })) {
+          throw Object.assign(fail('Fraazo public response reports an access challenge', {
+            status: page.status, failureKind: 'blocked_or_access_denied',
+          }), { upstreamOutage: true, accessChallenge: true })
+        }
+        if (responses.at(-1).sha256 !== sha256) {
+          throw fail('Fraazo ' + label + ' requires a current publisher review', { failureKind: 'source_identity_unverified' })
+        }
+      }
 
-    assertTimeoutRoutes(results, HOMEPAGE_ROUTE_URLS, 'homepage route')
-    assertTimeoutRoutes(results, CAREERS_ROUTE_URLS, 'careers route')
-    assertTimeoutRoutes(results, DISCOVERY_ROUTE_URLS, 'discovery route')
-
-    return []
+      const error = fail('Fraazo configured domain serves a parking page. Vacancy inventory remains unknown', {
+        status: 200, failureKind: 'upstream_unavailable',
+      })
+      error.upstreamOutage = true
+      throw error
+    })
   },
 })
 

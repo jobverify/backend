@@ -1,17 +1,51 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
 import { run } from './script.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
-const original = JSON.parse(fs.readFileSync(new URL('./fixtures/native-packet.json', import.meta.url)))
-const now = original.records.at(-1).receivedAt
-const listURL = board => `https://boards-api.greenhouse.io/v1/boards/${board}/jobs?content=true`
-const detailURL = id => `https://boards-api.greenhouse.io/v1/boards/blenheimchalcotindia/jobs/${id}?questions=false`
-const uk = 'blenheimchalcot', india = 'blenheimchalcotindia'
+const board = 'blenheimchalcot'
+const retiredBoard = 'blenheimchalcotindia'
+const company = 'Blenheim Chalcot'
+const api = 'https://boards-api.greenhouse.io/v1/boards'
+const careersURL = 'https://blenheimchalcot.com/careers'
+const moduleURL = 'https://blenheimchalcot.com/hubfs/hub_generated/module_assets/example/module_Job_Listings.min.js'
+const now = '2026-10-22T09:00:00Z'
+const listURL = `${api}/${board}/jobs?content=true`
+const detailURL = id => `${api}/${board}/jobs/${id}?questions=false`
+
+function posting(id, business = company, office = 'Mumbai, India') {
+  return {
+    id,
+    internal_job_id: id + 100,
+    requisition_id: String(id),
+    absolute_url: `https://job-boards.greenhouse.io/${board}/jobs/${id}`,
+    company_name: company,
+    title: 'Software Engineer',
+    location: { name: 'Mumbai, India' },
+    offices: [{ location: office }],
+    metadata: [{ name: 'Business', value: business }],
+    content: '<p>The role supports a software team in Mumbai. Key responsibilities include building and maintaining services, improving internal documentation, reviewing changes with teammates, and supporting production systems. Join our growing team at Agilisys to improve how we deliver projects.</p>',
+    first_published: '2026-03-10T09:58:31-04:00',
+    updated_at: '2026-09-15T06:04:16-04:00',
+  }
+}
+
+function fixture() {
+  const jobs = [
+    posting(7699027), posting(6944022), posting(8068992, 'Fospha'),
+    posting(8007068, company, 'London, United Kingdom'),
+  ]
+  return new Map([
+    [careersURL, `<script src="${moduleURL}"></script>`],
+    [moduleURL, `const primary = "${listURL}"; const india = "${api}/${retiredBoard}/jobs?content=true";`],
+    [`${api}/${board}`, { name: company }],
+    [listURL, { jobs: structuredClone(jobs), meta: { total: jobs.length } }],
+    ...jobs.map(job => [detailURL(job.id), job]),
+  ])
+}
+
 function harness(change = () => {}) {
-  const records = structuredClone(original.records)
-  const bodies = new Map(records.map(r => [r.requestedURL, /json/.test(r.headers['content-type']) ? JSON.parse(r.body) : r.body]))
+  const bodies = fixture()
   change(bodies)
   const calls = []
   const fetchValue = async (url, options = {}) => {
@@ -24,16 +58,18 @@ function harness(change = () => {}) {
   }
   return { calls, run: () => run({ fetchJson: fetchValue, fetchText: fetchValue, now }) }
 }
-test('observed complete two-board inventory retains five unconflicted India JDs and exact native publication', async () => {
+test('retains eligible primary-board roles without fetching the advertised India board', async () => {
   const h = harness(), jobs = await h.run()
-  assert.equal(jobs.length, 5)
-  assert.ok(h.calls.includes(listURL(uk)) && h.calls.includes(listURL(india)))
+  assert.equal(jobs.length, 3)
+  assert.ok(h.calls.includes(listURL))
+  assert.ok(h.calls.every(url => !url.includes(retiredBoard)))
   assert.ok(!jobs.some(j => j.jobId === 8007068))
   const packaging = jobs.find(j => j.jobId === 7699027)
   assert.equal(packaging.postingDate, '2026-03-10T09:58:31-04:00')
   assert.equal(packaging.nativeUpdatedAt, '2026-09-15T06:04:16-04:00')
   assert.equal(packaging.nativeCreatedAt, null)
-  assert.equal(packaging.company, 'Blenheim Chalcot India')
+  assert.equal(packaging.company, company)
+  assert.ok(jobs.every(job => job.nativeBoard === board))
   assert.equal(packaging.nativeLegalEmployer, null)
   assert.ok(packaging.nativePortfolioAssignments.some(a => a.name === 'Agilisys'))
   assert.equal(packaging.scrapedAt, now)
@@ -44,7 +80,7 @@ test('observed complete two-board inventory retains five unconflicted India JDs 
   const evidence = readInventoryEvidence(jobs)
   assert.equal(evidence.listingComplete, false)
   assert.match(evidence.reason, /country-conflict/)
-  assert.equal(evidence.reportedTotal, 19)
+  assert.equal(evidence.reportedTotal, 4)
 })
 test('missing publication stays unknown; timestamp precision and raw update stay separate', async () => {
   const jobs = await harness(b => { delete b.get(detailURL(7699027)).first_published; b.get(detailURL(7699027)).application_deadline = '2026-12-03T20:15:30Z' }).run()
@@ -64,58 +100,45 @@ for (const field of ['first_published','application_deadline']) test(`rejects ma
 for (const content of ['', '<p> </p>', '<p>About Blenheim Chalcot. We build ventures.</p>', 'Machine Learning placeholder description']) test(`rejects missing or non-role content: ${content.slice(0,22)}`, async () => {
   await assert.rejects(harness(b => { b.get(detailURL(7699027)).content=content }).run(), /description|content/i)
 })
-for (const board of [uk,india]) {
-  test(`rejects ${board} upstream failure without partial success`, async () => { await assert.rejects(harness(b=>b.set(listURL(board),new Error('upstream HTTP 503'))).run(), /503/) })
-  test(`rejects ${board} advertised total mismatch and continuation`, async () => {
-    await assert.rejects(harness(b => { b.get(listURL(board)).meta.total++ }).run(), /total|count|incomplete/i)
-    await assert.rejects(harness(b => { b.get(listURL(board)).meta.next='page2' }).run(), /pagination|continuation/i)
-  })
-}
+test(`rejects primary board upstream failure without partial success`, async () => { await assert.rejects(harness(b=>b.set(listURL,new Error('upstream HTTP 503'))).run(), /503/) })
+test(`rejects primary board advertised total mismatch and continuation`, async () => {
+  await assert.rejects(harness(b => { b.get(listURL).meta.total++ }).run(), /total|count|incomplete/i)
+  await assert.rejects(harness(b => { b.get(listURL).meta.next='page2' }).run(), /pagination|continuation/i)
+})
 test('native errors with stale valid job fields are rejected', async () => { await assert.rejects(harness(b => { b.get(detailURL(7699027)).success=false }).run(), /upstream|error/i) })
 test('listing company label cannot conflict with the verified native board', async()=>{
-  await assert.rejects(harness(b=>{b.get(listURL(india)).jobs[0].company_name='Unrelated'}).run(), /company|identity/i)
+  await assert.rejects(harness(b=>{b.get(listURL).jobs[0].company_name='Unrelated'}).run(), /company|identity/i)
 })
 test('same internal requisition preserves distinct public posting IDs', async () => {
-  const jobs=await harness(b=>{for(const id of [7699027,6944022]) {const l=b.get(listURL(india)).jobs.find(j=>j.id===id),d=b.get(detailURL(id)); l.internal_job_id=d.internal_job_id=3384222;l.requisition_id=d.requisition_id='1469'}}).run()
+  const jobs=await harness(b=>{for(const id of [7699027,6944022]) {const l=b.get(listURL).jobs.find(j=>j.id===id),d=b.get(detailURL(id)); l.internal_job_id=d.internal_job_id=3384222;l.requisition_id=d.requisition_id='1469'}}).run()
   assert.ok(jobs.some(j=>j.jobId===7699027) && jobs.some(j=>j.jobId===6944022))
 })
 test('duplicate identical public postings deduplicate; conflicting postings fail', async () => {
-  const mutation = b=>{const l=b.get(listURL(india));l.jobs.push(structuredClone(l.jobs[0]));l.meta.total++}
-  assert.equal((await harness(mutation).run()).length,5)
-  await assert.rejects(harness(b=>{mutation(b);b.get(listURL(india)).jobs.at(-1).title='different'}).run(), /duplicate|identity/i)
+  const mutation = b=>{const l=b.get(listURL);l.jobs.push(structuredClone(l.jobs[0]));l.meta.total++}
+  assert.equal((await harness(mutation).run()).length,3)
+  await assert.rejects(harness(b=>{mutation(b);b.get(listURL).jobs.at(-1).title='different'}).run(), /duplicate|identity/i)
 })
 test('additional foreign office cannot become India through provider default', async () => {
-  const jobs=await harness(b=>{b.get(listURL(india)).jobs.find(j=>j.id===7699027).offices.push({id:99,name:'Foreign office',location:'Toronto, Canada'})}).run()
+  const jobs=await harness(b=>{b.get(listURL).jobs.find(j=>j.id===7699027).offices.push({id:99,name:'Foreign office',location:'Toronto, Canada'})}).run()
   assert.ok(!jobs.some(j=>j.jobId===7699027))
   assert.equal(readInventoryEvidence(jobs).listingComplete,false)
 })
-test('empty bounded boards never certify whole-company zero', async () => {
-  const jobs=await harness(b=>{for(const board of [uk,india])b.set(listURL(board),{jobs:[],meta:{total:0}})}).run()
+test('an empty primary board never certifies whole-company zero', async () => {
+  const jobs=await harness(b=>{b.set(listURL,{jobs:[],meta:{total:0}})}).run()
   assert.equal(jobs.length,0)
   assert.notEqual(readInventoryEvidence(jobs).status,'verified-empty')
-})
-test('India roles advertised on the primary board also hydrate with its own exact native company and portal ID', async () => {
-  const jobs=await harness(b=>{
-    const d=structuredClone(b.get(detailURL(7699027)))
-    d.id=9000001;d.company_name='Blenheim Chalcot';d.absolute_url='https://job-boards.greenhouse.io/blenheimchalcot/jobs/9000001'
-    const l=b.get(listURL(uk));l.jobs.push(structuredClone(d));l.meta.total++
-    b.set('https://boards-api.greenhouse.io/v1/boards/blenheimchalcot/jobs/9000001?questions=false',d)
-  }).run()
-  assert.equal(jobs.length,6)
-  const job=jobs.find(j=>j.jobId===9000001)
-  assert.equal(job.nativeBoard,uk)
-  assert.equal(job.company,'Blenheim Chalcot')
 })
 for(const field of ['active','published','is_published']) test(`rejects native ${field}=false with stale public fields`, async()=>{
   await assert.rejects(harness(b=>{b.get(detailURL(7699027))[field]=false}).run(), /public|visibility|status/i)
 })
 test('closure rejects listings that change after successful detail retrieval', async()=>{
-  const h=harness(); let once=false
-  const packet=structuredClone(original.records),bodies=new Map(packet.map(r=>[r.requestedURL,/json/.test(r.headers['content-type'])?JSON.parse(r.body):r.body]))
-  const get=async url=>{const v=structuredClone(bodies.get(url));if(url===listURL(india)){if(once)v.jobs[0].title+=' changed';once=true}return v}
+  let once=false
+  const bodies=fixture()
+  const get=async url=>{const v=structuredClone(bodies.get(url));if(url===listURL){if(once)v.jobs[0].title+=' changed';once=true}return v}
   await assert.rejects(run({fetchJson:get,fetchText:get,now}), /changed|identity/i)
 })
 test('changed official corporate module and board label reject stale mappings', async () => {
-  await assert.rejects(harness(b=>b.set('https://blenheimchalcot.com/careers','<html>No module</html>')).run(), /official|module|handoff/i)
-  await assert.rejects(harness(b=>b.get('https://boards-api.greenhouse.io/v1/boards/blenheimchalcotindia').name='Unrelated').run(), /board|company/i)
+  await assert.rejects(harness(b=>b.set(careersURL,'<html>No module</html>')).run(), /official|module|handoff/i)
+  await assert.rejects(harness(b=>b.set(moduleURL, `const india = "${api}/${retiredBoard}/jobs?content=true";`)).run(), /official module board handoff changed/)
+  await assert.rejects(harness(b=>b.get(`${api}/${board}`).name='Unrelated').run(), /board|company/i)
 })

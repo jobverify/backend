@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { BHASH_SOFTWARE_LABS_CATALOG } from './catalog.js'
+import { runCurrentBhash } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,25 +12,6 @@ export const COMPANY = PROVIDER_METADATA.companyName
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 export const hasOfficialHomepageSignal = (html = '') => {
   const page = String(html ?? '')
@@ -49,7 +31,9 @@ export const hasMissingCareersRouteSignal = (html = '') => {
 }
 
 export const createBhashSoftwareLabsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const {fetchPage}=options
+    if(!fetchPage||options.fetchImpl)return runCurrentBhash(options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Bhash Software Labs homepage no longer matches the verified first-party surface')

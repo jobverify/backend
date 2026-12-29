@@ -2,13 +2,17 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'dukaan'
 export const COMPANY = 'Dukaan'
-export const VERIFIED_ON = '2026-08-02'
+export const VERIFIED_ON = '2026-12-29'
 export const HOMEPAGE_URL = 'https://mydukaan.io/about-us'
+export const CURRENT_HOMEPAGE_URL = 'https://mydukaan.io/'
+export const CURRENT_ABOUT_URL = 'https://mydukaan.io/about'
 export const CAREERS_URL = 'https://wellfound.com/company/dukaan-app/jobs'
 export const LEGACY_CAREERS_URL = 'https://angel.co/company/dukaan-app/jobs'
 
@@ -26,15 +30,17 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
+const defaultFetchText = (url, { signal, fetchImpl = globalThis.fetch } = {}) => fetchTextWithRetry(url, {
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   },
   label: SOURCE,
+  attempts: 1,
   timeoutMs: 20000,
   signal,
   includeResponseMetadata: true,
+  fetchImpl: (request, options) => fetchImpl(request, { ...options, redirect: 'manual', credentials: 'omit' }),
 })
 
 const waitForRead = (operation, signal) => new Promise((resolve, reject) => {
@@ -72,12 +78,41 @@ export const hasEmptyJobsSurfaceSignal = (html = '') => {
     && /Dukaan\s+hasn't\s+added\s+any\s+jobs\s+yet/i.test(text)
 }
 
+function currentPublisherPage(html, url, title) {
+  const document = readNativeDocument(html)
+  const titles = activeHead(html).titles
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const canonical = canonicals[0]?.attrs.href
+  if (titles.length !== 1 || titles[0] !== title || canonicals.length !== 1
+      || !canonical || !URL.canParse(canonical) || new URL(canonical).href !== url
+      || document.nodes(node => node.tag === 'base').length) {
+    throw Error('Dukaan current publisher title or canonical changed')
+  }
+  return document
+}
+
+function activeLinks(document, base) {
+  return document.nodes(node => node.tag === 'a' && node.attrs.href && URL.canParse(node.attrs.href, base))
+    .map(node => ({ url: new URL(node.attrs.href, base), label: document.text(node) }))
+}
+
+function hasHiringDeclaration(document, url) {
+  return activeLinks(document, url).some(link =>
+    /(?:^|\.)(?:wellfound\.com|angel\.co)$/.test(link.url.hostname)
+    || /\/(?:jobs?|career[s]?|hiring|openings|apply)(?:\/|$)/i.test(link.url.pathname)
+    || /\b(?:careers|open roles|open positions|view jobs|join the team|apply now)\b/i.test(link.label))
+    || document.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json'
+      && /\bJobPosting\b/.test(node.raw || '')).length > 0
+}
+
 export const createDukaanScraper = () => ({
   async run(options = {}) {
     const caller = options.signal
     caller?.throwIfAborted()
     try {
-    const fetchText = options.fetchText ?? defaultFetchText
+    const injectedFetchText = options.fetchText
+    caller?.throwIfAborted()
+    const fetchText = injectedFetchText ?? ((url, { signal }) => defaultFetchText(url, { signal, fetchImpl: options.fetchImpl }))
     caller?.throwIfAborted()
     const signal = caller ? AbortSignal.any([caller, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000)
     const read = async url => {
@@ -99,6 +134,20 @@ export const createDukaanScraper = () => ({
       const html = typeof page === 'string' ? page : page?.html
       if (typeof html !== 'string') throw Error('Dukaan incomplete public native response')
       return html
+    }
+    if (injectedFetchText == null) {
+      const home = currentPublisherPage(await read(CURRENT_HOMEPAGE_URL), CURRENT_HOMEPAGE_URL, 'Dukaan — Your Online Store in Seconds')
+      if (!activeLinks(home, CURRENT_HOMEPAGE_URL).some(link => link.url.href === CURRENT_ABOUT_URL && /^About(?:\s|$)/.test(link.label))) {
+        throw Error('Dukaan current About declaration changed')
+      }
+      const about = currentPublisherPage(await read(CURRENT_ABOUT_URL), CURRENT_ABOUT_URL, 'About — Dukaan')
+      signal.throwIfAborted()
+      const hiring = hasHiringDeclaration(home, CURRENT_HOMEPAGE_URL) || hasHiringDeclaration(about, CURRENT_ABOUT_URL)
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: CURRENT_ABOUT_URL, firstParty: true, listingComplete: false,
+        pagesFetched: 2, reportedTotal: null, indiaFacetCount: null, verifiedAt: new Date().toISOString(),
+        reason: hiring ? 'dukaan-current-hiring-declaration-requires-review' : 'dukaan-current-publisher-handoff-unavailable',
+      })
     }
     const homepageHtml = await read(HOMEPAGE_URL)
     if (!hasOfficialCareersHandoffSignal(homepageHtml)) {

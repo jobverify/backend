@@ -35,20 +35,20 @@ test('Amazon Pay provider metadata captures the verified first-party Amazon Jobs
   )
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'amazon-jobs-search-json-offset')
+  assert.equal(provider.paginationStrategy, 'verified-amazon-jobs-entry-and-legacy-json-offset')
   assert.equal(
     provider.extractionStrategy,
-    'verified-amazon-jobs-search-page+amazon-jobs-search-json+amazon-pay-signal-filter',
+    'exact-amazon-pay-india-search-with-reviewed-atoz-coverage-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'amazon.jobs')
-  assert.equal(provider.verifiedOn, '2026-07-15')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.modulePath, /amazonpay[\\/]script\.js$/i)
-  assert.match(provider.verifiedSurfaceSummary, /July 15, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /amazon\.jobs\/en\/search\?base_query=Amazon%20Pay/i)
-  assert.match(provider.verifiedSurfaceSummary, /amazon\.jobs\/en\/search\.json/i)
-  assert.match(provider.verifiedSurfaceSummary, /Business Analyst, Amazon Pay/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /Amazon Pay India search redirects to Amazon A to Z/i)
+  assert.match(provider.verifiedSurfaceSummary, /original-URL fragment/i)
+  assert.match(provider.verifiedSurfaceSummary, /no verified active India filter/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Amazon Pay'), false)
 })
 

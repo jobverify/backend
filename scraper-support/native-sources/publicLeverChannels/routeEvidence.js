@@ -5,11 +5,17 @@ const activeScript=node=>node.tag==='script'&&!Object.hasOwn(node.attrs,'nomodul
  &&['','module','text/javascript','application/javascript'].includes((node.attrs.type||'').trim().toLowerCase())
 const original=page=>page?.usable&&page.transportQualified&&typeof page.bodyBase64==='string'&&typeof page.originalText==='string'
 export const currentNuxtRoutes=async(profile,pages,load,allowedURLs,result)=>{
- const declaration=profile.declaration,router=declaration.router,assets=[],routes=[]
- requireNative(pages.length===declaration.routes.length,'current native route chain changed')
+ const declaration=profile.declaration,assets=[],routes=[]
+ const opening=readNativeDocument(pages[0]?.originalText||'')
+ const reviewed=[declaration,...(declaration.reviewedAlternates||[])]
+ const active=reviewed.filter(deployment=>opening.nodes(node=>activeScript(node)&&node.attrs.src===deployment.router.scriptSpecifier).length>0)
+ requireNative(active.length===1,'current native router has no unique reviewed deployment')
+ const {router,routes:expectedRoutes}=active[0]
+ const loader=router.loaderName||'q'
+ requireNative(pages.length===expectedRoutes.length,'current native route chain changed')
  let routerPage
  for(const [index,page]of pages.entries()){
-  const route=declaration.routes[index],doc=readNativeDocument(page.originalText),url=new URL(page.url)
+  const route=expectedRoutes[index],doc=index===0?opening:readNativeDocument(page.originalText),url=new URL(page.url)
   requireNative(url.pathname===route.path,'current native route path changed')
   requireNative(doc.nodes(n=>activeScript(n)&&n.attrs.src===router.scriptSpecifier).length===1,'active current native router changed')
   requireNative(doc.nodes(n=>n.tag==='link'&&(n.attrs.rel||'').split(/\s+/).includes('modulepreload')&&n.attrs.href===route.componentSpecifier).length===1,'current route component preload changed')
@@ -18,7 +24,7 @@ export const currentNuxtRoutes=async(profile,pages,load,allowedURLs,result)=>{
   if(!routerPage){allowedURLs.add(router.scriptURL);routerPage=await load(router.scriptURL);assets.push(routerPage)}
   requireNative(original(routerPage)&&routerPage.bodySHA256===router.scriptSHA256,'current original router bytes changed')
   const name=new URL(route.scriptURL).pathname.split('/').at(-1)
-  requireNative(routerPage.originalText.includes('name:`'+route.name+'`,path:`'+route.path+'`,component:()=>q(()=>import(`./'+name+'`)'),'current router/component ownership changed')
+  requireNative(routerPage.originalText.includes('name:`'+route.name+'`,path:`'+route.path+'`,component:()=>'+loader+'(()=>import(`./'+name+'`)'),'current router/component ownership changed')
   allowedURLs.add(route.scriptURL);const component=await load(route.scriptURL);assets.push(component)
   requireNative(original(component)&&component.bodySHA256===route.scriptSHA256,'current original route component changed')
   requireNative(component.originalText.includes('accountName:`'+declaration.accountName+'`')&&component.originalText.includes(declaration.embed.scriptURL),'current route native account/embed declaration changed')

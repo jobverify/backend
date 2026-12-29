@@ -56,6 +56,45 @@ const missingCareersRouteHtml = `
 </html>
 `
 
+const registrarExpiryHtml = `
+<!doctype html><html><body>
+<img src="logo.svg" alt="Namecheap Logo">
+<h2>Domain registration has expired.</h2>
+<h3>Renewal instructions</h3>
+<a href="https://www.namecheap.com/support/knowledgebase/article.aspx/239/2201/how-can-i-renew-my-domain/?ref=parking">Renewal help</a>
+<a href="https://ap.www.namecheap.com/?ref=parking">Renew this domain</a>
+</body></html>
+`
+
+test('Aadinath Consultancy ends acquisition after the active registrar expiry notice', async () => {
+  const aadinath = await loadAadinathModule()
+  const requests = []
+  await assert.rejects(aadinath.run({ fetchPage: async url => {
+    requests.push(url)
+    return { status: 200, url, html: registrarExpiryHtml }
+  } }), error => error.code === 'AADINATH_DOMAIN_REGISTRATION_EXPIRED'
+    && error.failureKind === 'upstream_unavailable' && error.upstreamOutage && error.abortRetries
+    && error.status === 200 && error.lifecycleCleanupAllowed === false
+    && error.inventoryEvidence.status === 'coverage-gap' && error.inventoryEvidence.firstParty === false
+    && error.inventoryEvidence.reportedTotal === null)
+  assert.deepEqual(requests, [aadinath.HOMEPAGE_URL])
+})
+
+test('Aadinath Consultancy requires the active registrar template on the exact configured homepage', async () => {
+  const aadinath = await loadAadinathModule()
+  const original = { status: 200, url: aadinath.HOMEPAGE_URL, html: registrarExpiryHtml }
+  for (const page of [
+    { ...original, url: 'https://example.com/' },
+    { ...original, html: registrarExpiryHtml.replace('<h2>', '<h2 hidden>') },
+    { ...original, html: registrarExpiryHtml.replace('www.namecheap.com/support', 'www.namecheap.com.example.invalid/support') },
+  ]) {
+    await assert.rejects(aadinath.run({ fetchPage: async url => {
+      assert.equal(url, aadinath.HOMEPAGE_URL)
+      return page
+    } }), /verified official homepage no longer matches/)
+  }
+})
+
 test('Aadinath Consultancy sentinel targets the verified first-party autoindex homepage and missing careers routes', async () => {
   const aadinath = await loadAadinathModule()
 

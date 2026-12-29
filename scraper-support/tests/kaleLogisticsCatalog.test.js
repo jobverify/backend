@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const loadCatalogModule = async () => {
   try {
@@ -41,17 +41,23 @@ test('Kale Logistics local catalog captures the verified first-party Darwinbox h
   assert.equal(KALE_LOGISTICS_CATALOG.darwinboxCompanyId, 'main')
   assert.equal(KALE_LOGISTICS_CATALOG.atsPlatform, 'darwinbox')
   assert.equal(KALE_LOGISTICS_CATALOG.countryFilter, 'India')
-  assert.equal(KALE_LOGISTICS_CATALOG.paginationStrategy, 'browser-session-darwinbox-pagination')
-  assert.equal(KALE_LOGISTICS_CATALOG.extractionStrategy, 'official-careers-page+darwinbox-listing-api')
+  assert.equal(KALE_LOGISTICS_CATALOG.paginationStrategy, 'bounded-official-handoff')
+  assert.equal(KALE_LOGISTICS_CATALOG.extractionStrategy, 'verified-official-handoff+terminal-native-response')
   assert.equal(KALE_LOGISTICS_CATALOG.parser, 'custom-script')
   assert.equal(KALE_LOGISTICS_CATALOG.normalizationProfile, 'engineering-default')
   assert.equal(KALE_LOGISTICS_CATALOG.companyDomain, 'kalelogistics.com')
-  assert.equal(KALE_LOGISTICS_CATALOG.verifiedOn, '2026-07-16')
-  assert.equal(KALE_LOGISTICS_CATALOG.verifiedPublicPostingCount, 2)
+  assert.equal(KALE_LOGISTICS_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(KALE_LOGISTICS_CATALOG.verifiedPublicPostingCount, null)
   assert.match(KALE_LOGISTICS_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.kalelogistics\.com\/careers/i)
   assert.match(KALE_LOGISTICS_CATALOG.verifiedSurfaceSummary, /https:\/\/kale\.darwinbox\.in\/ms\/candidatev2\/main\/careers\/home/i)
-  assert.match(KALE_LOGISTICS_CATALOG.verifiedSurfaceSummary, /Cloudflare/i)
-  assert.match(KALE_LOGISTICS_CATALOG.verifiedSurfaceSummary, /2 India jobs/i)
+  assert.match(KALE_LOGISTICS_CATALOG.verifiedSurfaceSummary, /HTTP 200 with an access-challenge script/i)
+
+  const registered = getScraperCatalog().find(entry => entry.source === 'kalelogistics')
+  assert.equal(registered.officialCareersHandoffUrl, KALE_LOGISTICS_CATALOG.officialCareersHandoffUrl)
+  assert.equal(registered.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(registered.verifiedPublicJobCount, null)
+  assert.equal(registered.verifiedIndiaJobCount, null)
+  assert.equal(registered.lifecycleCleanupAllowed, false)
 
   assert.equal(provider.source, 'kalelogistics')
   assert.equal(provider.companyName, 'Kale Logistics')

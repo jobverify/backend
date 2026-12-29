@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { BHARAT_FIH_CATALOG } from './catalog.js'
+import { runCurrentBharatFih } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -20,9 +21,6 @@ export const FIRST_PARTY_ROUTE_URLS = [
 export const DARWINBOX_JOBS_URL = PROVIDER_METADATA.darwinboxJobsUrl
 export const DARWINBOX_SHELL_ROUTE_URLS = PROVIDER_METADATA.darwinboxShellRouteUrls
 export const DARWINBOX_LISTING_API_URL = PROVIDER_METADATA.darwinboxListingApiUrl
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -131,66 +129,10 @@ export const hasInvalidDarwinboxSubdomainSignal = ({ status, body } = {}) => {
     && normalized.includes('bharatfih')
 }
 
-const defaultProbeOfficialRoute = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const defaultProbeListingApi = async (url) => {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json,text/plain,*/*',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      companyId: 'main',
-      sort_option: 'new',
-      limit: 10,
-      page: 1,
-    }),
-  })
-
-  return {
-    status: response.status,
-    body: await response.text(),
-  }
-}
-
 export const createBharatFihScraper = () => ({
-  async run({
-    probeOfficialRoute = defaultProbeOfficialRoute,
-    fetchPage = defaultFetchPage,
-    probeListingApi = defaultProbeListingApi,
-  } = {}) {
+  async run(options = {}) {
+    const {probeOfficialRoute,fetchPage,probeListingApi}=options
+    if(options.fetchImpl||![probeOfficialRoute,fetchPage,probeListingApi].every(callback=>typeof callback==='function'))return runCurrentBharatFih(options)
     for (const routeUrl of FIRST_PARTY_ROUTE_URLS) {
       let sawVerifiedTlsFailure = false
 

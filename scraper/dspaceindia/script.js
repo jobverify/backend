@@ -1,9 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createFirstPartyDocumentReader, firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
 import { nativeCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
-import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import DSPACE_INDIA_CATALOG from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -19,10 +21,9 @@ export const INDIA_LOCATION_FILTER_TERM = PROVIDER_METADATA.indiaLocationFilterT
 export const APPLICATION_EMAIL = PROVIDER_METADATA.applicationEmail
 export const COMPANY_DOMAIN = PROVIDER_METADATA.companyDomain
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
 const JOBS_BASE_URL = `https://www.${COMPANY_DOMAIN}`
+const INDIA_CAREERS_URL = PROVIDER_METADATA.indiaCareersUrl
+const ACCESS_PAGE = /<(?:title|h1)\b[^>]*>\s*(?:access denied|request blocked|attention required|just a moment|forbidden|sign in|log in)|cf-chl-|\/cdn-cgi\/challenge-platform|datadome\.co\/captcha|id=["']challenge-form/i
 
 const normalizeWhitespace = (value) => {
   if (value == null) return null
@@ -72,31 +73,21 @@ const stripTags = (value) =>
       .replace(/<[^>]+>/g, ' '),
   )
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
-const extractJsonAttribute = (html, attributeName) => {
-  const match = new RegExp(
-    `${escapeRegex(attributeName)}\\s*=\\s*'(?<json>[\\s\\S]*?)'`,
-    'i',
-  ).exec(String(html ?? ''))
-
-  if (!match?.groups?.json) {
+const extractJsonAttribute = (document, attributeName) => {
+  const carriers = document.nodes(node => Object.hasOwn(node.attrs, attributeName))
+  if (carriers.length !== 1 || !carriers[0].attrs[attributeName]) {
     throw new Error(`dSpace India verified current positions page no longer exposes ${attributeName}`)
   }
 
-  const decoded = decodeRepeatedHtmlEntities(match.groups.json)
-
+  const nativeValue = carriers[0].attrs[attributeName]
   try {
-    return JSON.parse(decoded)
+    return JSON.parse(nativeValue)
   } catch {
-    throw new Error(`dSpace India verified current positions page no longer exposes parseable ${attributeName}`)
+    try {
+      return JSON.parse(decodeRepeatedHtmlEntities(nativeValue))
+    } catch {
+      throw new Error(`dSpace India verified current positions page no longer exposes parseable ${attributeName}`)
+    }
   }
 }
 
@@ -215,23 +206,23 @@ export const hasVerifiedCurrentPositionsSignal = (html) => {
     && /term-ort-1031/i.test(page)
 }
 
-export const extractIndiaJobsFromListingHtml = (
-  html,
-  {
-    scrapedAt = new Date().toISOString(),
-  } = {},
-) => {
+function readPositionsPublication(html) {
   if (!hasVerifiedCurrentPositionsSignal(html)) {
     throw new Error('dSpace India verified current positions page no longer matches the official first-party surface')
   }
 
-  const filterSections = extractJsonAttribute(html, ':filter-sections')
-  const resultsData = extractJsonAttribute(html, ':results-data')
+  const document = readNativeDocument(html)
+  const filterSections = extractJsonAttribute(document, ':filter-sections')
+  const resultsData = extractJsonAttribute(document, ':results-data')
 
   if (!Array.isArray(resultsData)) {
     throw new Error('dSpace India verified current positions page no longer exposes the expected results array')
   }
 
+  return { filterSections, resultsData }
+}
+
+function extractIndiaJobs({ filterSections, resultsData }, scrapedAt) {
   const countryFilterTerm = findCountryFilterTerm(filterSections)
   findLocationFilterTerm(filterSections)
 
@@ -285,6 +276,10 @@ export const extractIndiaJobsFromListingHtml = (
       }
     })
 }
+
+export const extractIndiaJobsFromListingHtml = (html, { scrapedAt = new Date().toISOString() } = {}) => (
+  extractIndiaJobs(readPositionsPublication(html), scrapedAt)
+)
 
 export const extractJobPostingJsonLd = (html) => {
   const scripts = readNativeDocument(html).nodes(node => node.tag === 'script'
@@ -406,13 +401,149 @@ export const extractJobDetail = (
   }
 }
 
+const currentFailure = (message, fields = {}) => firstPartyFailure(SOURCE, message, {
+  source: SOURCE,
+  code: 'DSPACE_INDIA_PUBLICATION_GAP',
+  failureKind: 'surface_drift_or_fail_closed',
+  sourceScopeComplete: false,
+  ...fields,
+})
+
+function inspectCareerDeclarations(body) {
+  const document = readNativeDocument(body)
+  const declared = (expected, label) => document.nodes(node => node.tag === 'a' && node.attrs.href
+    && URL.canParse(node.attrs.href, CAREERS_LANDING_URL) && new URL(node.attrs.href, CAREERS_LANDING_URL).href === expected
+    && label.test(document.text(node))).length > 0
+  return hasOfficialCareersLandingSignal(body)
+    && declared(CURRENT_POSITIONS_URL, /\bCurrent Positions\b/i)
+    && declared(INDIA_CAREERS_URL, /\bCareer in India\b/i)
+}
+
+function safeRoleUrl(value) {
+  if (!URL.canParse(value)) return false
+  const target = new URL(value)
+  return `${target.origin}${target.pathname}` === CURRENT_POSITIONS_URL && !target.username && !target.password && !target.hash
+    && target.searchParams.size === 3 && target.searchParams.get('fuseaction') === 'einzel'
+    && /^\d{1,8}$/.test(target.searchParams.get('jid') ?? '') && Boolean(normalizeWhitespace(target.searchParams.get('t')))
+}
+
+async function runCurrentPublication(options, maxJobs, now) {
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch
+  const observations = new Map()
+  const roles = []
+  let firstParty = false
+  let boardRows = null
+  let indiaRows = null
+  const io = createFirstPartyDocumentReader({
+    ...options,
+    sourceTimeoutMs: options.sourceTimeoutMs ?? 90000,
+    async fetchImpl(url, init) {
+      const response = await fetchImpl(url, { ...init, headers: { ...init.headers, Accept: 'text/html' } })
+      observations.set(url, { status: response.status, finalUrl: response.url, retryAfter: response.headers.get('retry-after') })
+      await requireNativeHttpResponse(response, url, {
+        context: 'dSPACE first-party public careers', signal: init.signal, callerSignal: options.signal ?? null,
+      })
+      return response
+    },
+  }, { source: SOURCE, urls: [CAREERS_LANDING_URL, CURRENT_POSITIONS_URL, INDIA_CAREERS_URL], roleURL: safeRoleUrl })
+
+  const inventory = (requests, reason) => normalizeInventoryEvidence({
+    status: 'coverage-gap', surface: CURRENT_POSITIONS_URL, firstParty,
+    listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: requests,
+    reportedTotal: null, indiaFacetCount: null, reason,
+  })
+  const audit = () => {
+    const stats = io.stats()
+    return {
+      source: SOURCE,
+      companyIndiaTotal: null, companyGlobalTotal: null, lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+      observedBoardRows: boardRows, observedIndiaListingRows: indiaRows, roleEvidence: [...roles],
+      ...stats, receipts: stats.receipts.map(receipt => ({ ...receipt, ...observations.get(receipt.requestedUrl) })),
+    }
+  }
+  const read = async (url, title) => {
+    const { body } = await io.read(url)
+    if (ACCESS_PAGE.test(body)) {
+      throw currentFailure('dSPACE public publisher returned an HTTP 200 access challenge', {
+        status: 200, httpStatus: 200, requestedUrl: url, responseUrl: url,
+        accessChallenge: true, failureKind: 'blocked_or_access_denied',
+      })
+    }
+    const { titles } = activeHead(body)
+    if (titles.length !== 1 || titles[0] !== title) throw currentFailure('dSPACE official document title changed', { requestedUrl: url })
+    return body
+  }
+
+  try {
+    const landing = await read(CAREERS_LANDING_URL, 'Career - dSPACE')
+    if (!inspectCareerDeclarations(landing)) throw currentFailure('dSPACE current positions or India Careers declaration changed')
+    firstParty = true
+    const board = await read(CURRENT_POSITIONS_URL, 'Current Positions - dSPACE')
+    const publication = readPositionsPublication(board)
+    const scrapedAt = now()
+    const listings = extractIndiaJobs(publication, scrapedAt)
+    boardRows = publication.resultsData.length
+    indiaRows = listings.length
+    const indiaCareers = await read(INDIA_CAREERS_URL, 'Career in India - dSPACE')
+    const indiaDocument = readNativeDocument(indiaCareers)
+    const localEmployer = indiaDocument.nodes(node => ['p', 'li'].includes(node.tag)).some(node => {
+      const text = indiaDocument.text(node)
+      return /dSPACE India Software & Technologies\s*\(Trivandrum\)/i.test(text) && text.toLowerCase().includes(APPLICATION_EMAIL)
+    })
+    if (!localEmployer) throw currentFailure('dSPACE current India employer declaration changed')
+
+    const jobs = []
+    const ids = new Set()
+    for (const listing of listings) {
+      const url = new URL(listing.sourceUrl)
+      if (!safeRoleUrl(url.href) || ids.has(listing.jobId) || normalizeWhitespace(url.searchParams.get('t')) !== listing.title) {
+        throw currentFailure('dSPACE authored India detail link or requisition changed')
+      }
+      ids.add(listing.jobId)
+      io.allowRole(url.href)
+      const detail = await read(url.href, 'Current Positions - dSPACE')
+      const role = extractJobDetail(detail, listing, { scrapedAt })
+      const identifier = normalizeWhitespace(role.nativeSourceRecord.identifier?.value)
+      if (identifier !== listing.jobId && identifier !== listing.requisitionId) {
+        throw currentFailure('dSPACE native role identifier changed', { requestedUrl: url.href })
+      }
+      roles.push({ id: listing.jobId, requisitionId: listing.requisitionId, listingLocation: listing.location,
+        nativeWorkLocations: role.nativeLocationEvidence.addresses.map(address => ({
+          city: address.addressLocality ?? null, region: address.addressRegion ?? null, country: address.addressCountry ?? null,
+        })), workCountryConflict: role.sourceNativeCountryConflict, workCountryQualified: role.country === 'India',
+      })
+      if (role.country === 'India') jobs.push(role)
+    }
+
+    const output = Number.isFinite(maxJobs) ? jobs.slice(0, maxJobs) : jobs
+    const evidence = audit()
+    attachInventoryEvidence(output, inventory(evidence.requests, 'dSPACE’s public board and role work-country evidence leave company-wide vacancy counts unverified.'))
+    Object.defineProperty(output, 'nativeCollectionEvidence', { value: evidence, configurable: true })
+    return output
+  } catch (cause) {
+    options.signal?.throwIfAborted()
+    const error = cause instanceof Error ? cause : currentFailure('dSPACE public careers reader failed')
+    const transportCode = error.cause?.code ?? (error.code === 'DSPACE_INDIA_PUBLICATION_GAP' ? null : error.code)
+    const evidence = audit()
+    Object.assign(error, {
+      abortRetries: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      ...(error.httpStatus == null && (transportCode || error.name === 'TimeoutError') ? {
+        softFailure: true, failureKind: 'network_or_timeout', ...(transportCode ? { transportCode } : {}),
+      } : {}),
+      inventoryEvidence: inventory(evidence.requests, error.message), nativeCollectionEvidence: evidence,
+    })
+    throw error
+  } finally {
+    io.close()
+  }
+}
+
 export const createDSpaceIndiaScraper = ({
   maxJobs = null,
 } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-    now = () => new Date().toISOString(),
-  } = {}) {
+  async run(options = {}) {
+    const { fetchText, now = () => new Date().toISOString() } = options
+    if (!fetchText || options.fetchImpl) return runCurrentPublication(options, maxJobs, now)
     const careersLandingHtml = await fetchText(CAREERS_LANDING_URL)
     if (!hasOfficialCareersLandingSignal(careersLandingHtml)) {
       throw new Error('dSpace India verified dSPACE careers landing page no longer matches the official first-party surface')

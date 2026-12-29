@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const parkedHomepageHtml = `
 <html>
@@ -101,7 +102,7 @@ const loadKarvyModule = async () => {
   }
 }
 
-test('Karvy sentinel helpers stay pinned to the verified inactive exact-name domain and stale legacy careers contract', async () => {
+test('Karvy recognizes the historical publisher and resume-only signals', async () => {
   const karvy = await loadKarvyModule()
 
   assert.equal(karvy.SOURCE, 'karvy')
@@ -114,7 +115,7 @@ test('Karvy sentinel helpers stay pinned to the verified inactive exact-name dom
   ])
   assert.equal(karvy.LEGACY_HOMEPAGE_URL, 'https://www.karvyonline.com/')
   assert.equal(karvy.CAREERS_URL, 'https://www.karvyonline.com/join-us/career/')
-  assert.equal(karvy.hasParkedHomepageSignal(parkedHomepageHtml), true)
+  assert.equal(karvy.hasParkedHomepageSignal(parkedHomepageHtml), false)
   assert.equal(karvy.hasOfficialLegacyRootSignal(officialLegacyRootHtml), true)
   assert.equal(karvy.hasStaleCareerPageSignal(staleCareerPageHtml), true)
   assert.equal(karvy.hasCloudflareTimeoutSignal(cloudflareTimeoutHtml), true)
@@ -152,268 +153,82 @@ const parkedLanderHtml = `
 </html>
 `
 
-test('Karvy recognizes the current legacy redirect-shell and parked-lander contract from Thursday, August 13, 2026', async () => {
+test('Karvy recognizes the historical redirect shell and parking lander', async () => {
   const karvy = await loadKarvyModule()
 
-  assert.equal(karvy.PROVIDER_METADATA.verifiedOn, '2026-08-13')
+  assert.equal(karvy.PROVIDER_METADATA.verifiedOn, '2026-12-28')
   assert.equal(karvy.hasRedirectToLanderSignal(redirectShellHtml), true)
   assert.equal(karvy.hasParkedLanderSignal(parkedLanderHtml), true)
 })
 
-test('Karvy returns [] when the current legacy routes redirect into the parked lander instead of exposing public jobs', async () => {
+const replay = (karvy, pages) => {
+  const calls = []
+  const acquire = () => karvy.run({ fetchPage: async url => {
+    calls.push(url)
+    assert.ok(pages.has(url))
+    return { url, finalUrl: url, ...pages.get(url) }
+  } })
+  return { calls, acquire }
+}
+
+test('Karvy reports parking after the known homepage declaration and lander', async () => {
   const karvy = await loadKarvyModule()
-  const requestedUrls = []
-
-  const jobs = await karvy.createKarvyScraper().run({
-    fetchPage: async (url) => {
-      requestedUrls.push(url)
-
-      if (karvy.PARKED_HOMEPAGE_URLS.includes(url)) {
-        return {
-          status: 200,
-          url,
-          finalUrl: 'https://karvy.com/',
-          html: parkedHomepageHtml,
-        }
-      }
-
-      if (url === karvy.LEGACY_HOMEPAGE_URL || url === karvy.CAREERS_URL) {
-        return {
-          status: 200,
-          url,
-          finalUrl: url,
-          html: redirectShellHtml,
-        }
-      }
-
-      if (url === karvy.LANDER_URL) {
-        return {
-          status: 200,
-          url,
-          finalUrl: url,
-          html: parkedLanderHtml,
-        }
-      }
-
-      throw new Error(`Unexpected URL: ${url}`)
-    },
-  })
-
-  assert.deepEqual(requestedUrls, [
-    ...karvy.PARKED_HOMEPAGE_URLS,
-    karvy.LEGACY_HOMEPAGE_URL,
-    karvy.CAREERS_URL,
-    karvy.LANDER_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  const { calls, acquire } = replay(karvy, new Map([
+    [karvy.LEGACY_HOMEPAGE_URL, { status: 200, html: redirectShellHtml }],
+    [karvy.LANDER_URL, { status: 200, html: parkedLanderHtml }],
+  ]))
+  await assert.rejects(acquire(), error => error.failureKind === 'upstream_unavailable'
+    && error.abortRetries === true && error.inventoryEvidence.reportedTotal === null)
+  assert.deepEqual(calls, [karvy.LEGACY_HOMEPAGE_URL, karvy.LANDER_URL])
 })
 
-test('Karvy returns [] when the exact-name domain stays parked and the legacy site returns Cloudflare 522', async () => {
+test('Karvy reports a Cloudflare timeout as an unavailable publisher', async () => {
   const karvy = await loadKarvyModule()
-  const requestedUrls = []
-
-  const jobs = await karvy.createKarvyScraper().run({
-    fetchPage: async (url) => {
-      requestedUrls.push(url)
-
-      if (karvy.PARKED_HOMEPAGE_URLS.includes(url)) {
-        return {
-          status: 200,
-          url,
-          finalUrl: 'https://karvy.com/',
-          html: parkedHomepageHtml,
-        }
-      }
-
-      if (url === karvy.LEGACY_HOMEPAGE_URL) {
-        return {
-          status: 522,
-          url,
-          finalUrl: url,
-          html: cloudflareTimeoutHtml,
-        }
-      }
-
-      throw new Error(`Unexpected URL: ${url}`)
-    },
-  })
-
-  assert.deepEqual(requestedUrls, [
-    ...karvy.PARKED_HOMEPAGE_URLS,
-    karvy.LEGACY_HOMEPAGE_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  const { calls, acquire } = replay(karvy, new Map([[karvy.LEGACY_HOMEPAGE_URL, { status: 522, html: cloudflareTimeoutHtml }]]))
+  await assert.rejects(acquire(), error => error.status === 522
+    && error.failureKind === 'network_or_timeout' && error.inventoryEvidence.reportedTotal === null)
+  assert.deepEqual(calls, [karvy.LEGACY_HOMEPAGE_URL])
 })
 
-test('Karvy reports a typed upstream failure when the legacy homepage appears compromised', async () => {
+test('Karvy holds a compromised legacy homepage', async () => {
   const karvy = await loadKarvyModule()
-  const requestedUrls = []
-
-  await assert.rejects(
-    karvy.createKarvyScraper().run({
-      fetchPage: async (url) => {
-        requestedUrls.push(url)
-
-        if (karvy.PARKED_HOMEPAGE_URLS.includes(url)) {
-          return {
-            status: 200,
-            url,
-            finalUrl: 'https://karvy.com/',
-            html: parkedHomepageHtml,
-          }
-        }
-
-        if (url === karvy.LEGACY_HOMEPAGE_URL) {
-          return {
-            status: 200,
-            url,
-            finalUrl: url,
-            html: compromisedLegacyRootHtml,
-          }
-        }
-
-        throw new Error(`Unexpected URL: ${url}`)
-      },
-    }),
-    (error) => error.softFailure === true
-      && error.failureKind === 'upstream_unavailable'
-      && /legacy homepage appears compromised/i.test(error.message),
-  )
-
-  assert.deepEqual(requestedUrls, [
-    ...karvy.PARKED_HOMEPAGE_URLS,
-    karvy.LEGACY_HOMEPAGE_URL,
-  ])
+  const { calls, acquire } = replay(karvy, new Map([
+    [karvy.LEGACY_HOMEPAGE_URL, { status: 200, html: compromisedLegacyRootHtml }],
+  ]))
+  await assert.rejects(acquire(), error => error.failureKind === 'upstream_unavailable'
+    && /legacy homepage appears compromised/i.test(error.message))
+  assert.deepEqual(calls, [karvy.LEGACY_HOMEPAGE_URL])
 })
 
-test('Karvy returns [] only while the verified exact-name domain stays inactive and the linked legacy careers page remains resume-only', async () => {
+test('Karvy preserves the declared resume-only intake as an unknown vacancy inventory', async () => {
   const karvy = await loadKarvyModule()
-  const requestedUrls = []
-
-  const jobs = await karvy.createKarvyScraper().run({
-    fetchPage: async (url) => {
-      requestedUrls.push(url)
-
-      if (karvy.PARKED_HOMEPAGE_URLS.includes(url)) {
-        return {
-          status: 403,
-          url,
-          finalUrl: url,
-          html: parkedHomepageHtml,
-        }
-      }
-
-      if (url === karvy.LEGACY_HOMEPAGE_URL) {
-        return {
-          status: 200,
-          url,
-          finalUrl: url,
-          html: officialLegacyRootHtml,
-        }
-      }
-
-      if (url === karvy.CAREERS_URL) {
-        return {
-          status: 200,
-          url,
-          finalUrl: url,
-          html: staleCareerPageHtml,
-        }
-      }
-
-      throw new Error(`Unexpected URL: ${url}`)
-    },
-  })
-
-  assert.deepEqual(requestedUrls, [
-    ...karvy.PARKED_HOMEPAGE_URLS,
-    karvy.LEGACY_HOMEPAGE_URL,
-    karvy.CAREERS_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  const declaredUrl = 'https://www.karvyonline.com/join-us/career'
+  const { calls, acquire } = replay(karvy, new Map([
+    [karvy.LEGACY_HOMEPAGE_URL, { status: 200, html: officialLegacyRootHtml }],
+    [declaredUrl, { status: 200, html: staleCareerPageHtml }],
+  ]))
+  const jobs = await acquire()
+  const evidence = readInventoryEvidence(jobs)
+  assert.deepEqual(calls, [karvy.LEGACY_HOMEPAGE_URL, declaredUrl])
+  assert.equal(jobs.length, 0)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.surface, declaredUrl)
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
 })
 
-test('Karvy fails closed when the inactive exact-name domain or stale no-public-careers contract changes', async () => {
+test('Karvy holds an unfamiliar homepage or changed employer careers page for review', async () => {
   const karvy = await loadKarvyModule()
-
-  await assert.rejects(
-    karvy.createKarvyScraper().run({
-      fetchPage: async (url) => {
-        if (karvy.PARKED_HOMEPAGE_URLS.includes(url)) {
-          return {
-            status: 200,
-            url,
-            finalUrl: url,
-            html: publicJobsHtml,
-          }
-        }
-
-        throw new Error(`Unexpected URL: ${url}`)
-      },
-    }),
-    /parked exact-name domain/i,
-  )
-
-  await assert.rejects(
-    karvy.createKarvyScraper().run({
-      fetchPage: async (url) => {
-        if (karvy.PARKED_HOMEPAGE_URLS.includes(url)) {
-          return {
-            status: 403,
-            url,
-            finalUrl: url,
-            html: parkedHomepageHtml,
-          }
-        }
-
-        if (url === karvy.LEGACY_HOMEPAGE_URL) {
-          return {
-            status: 200,
-            url,
-            finalUrl: url,
-            html: '<html><head><title>Karvy</title></head><body>Corporate homepage</body></html>',
-          }
-        }
-
-        throw new Error(`Unexpected URL: ${url}`)
-      },
-    }),
-    /legacy homepage/i,
-  )
-
-  await assert.rejects(
-    karvy.createKarvyScraper().run({
-      fetchPage: async (url) => {
-        if (karvy.PARKED_HOMEPAGE_URLS.includes(url)) {
-          return {
-            status: 403,
-            url,
-            finalUrl: url,
-            html: parkedHomepageHtml,
-          }
-        }
-
-        if (url === karvy.LEGACY_HOMEPAGE_URL) {
-          return {
-            status: 200,
-            url,
-            finalUrl: url,
-            html: officialLegacyRootHtml,
-          }
-        }
-
-        if (url === karvy.CAREERS_URL) {
-          return {
-            status: 200,
-            url,
-            finalUrl: url,
-            html: publicJobsHtml,
-          }
-        }
-
-        throw new Error(`Unexpected URL: ${url}`)
-      },
-    }),
-    /stale career page|public job/i,
-  )
+  const homeReview = replay(karvy, new Map([
+    [karvy.LEGACY_HOMEPAGE_URL, { status: 200, html: '<html><title>Karvy</title><h1>Unreviewed site</h1></html>' }],
+  ]))
+  await assert.rejects(homeReview.acquire(), error => error.failureKind === 'source_identity_unverified')
+  assert.deepEqual(homeReview.calls, [karvy.LEGACY_HOMEPAGE_URL])
+  const declaredUrl = 'https://www.karvyonline.com/join-us/career'
+  const careerReview = replay(karvy, new Map([
+    [karvy.LEGACY_HOMEPAGE_URL, { status: 200, html: officialLegacyRootHtml }],
+    [declaredUrl, { status: 200, html: publicJobsHtml }],
+  ]))
+  await assert.rejects(careerReview.acquire(), error => error.failureKind === 'source_identity_unverified')
+  assert.deepEqual(careerReview.calls, [karvy.LEGACY_HOMEPAGE_URL, declaredUrl])
 })

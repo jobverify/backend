@@ -2,16 +2,10 @@ import { extractLinkedinJobCards } from '../../scraper-support/utils/linkedinJob
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
-
 import { SNAPDEAL_CATALOG } from './catalog.js'
+import { runCurrentSnapdealLinkedIn } from './currentLinkedIn.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const config = loadConfig(currentDir)
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 export const SOURCE = SNAPDEAL_CATALOG.source
 export const COMPANY_NAME = SNAPDEAL_CATALOG.companyName
@@ -21,7 +15,8 @@ export const OFFICIAL_ABOUT_URL = SNAPDEAL_CATALOG.officialAboutPageUrl
 export const OFFICIAL_CAREERS_HANDOFF_URL = SNAPDEAL_CATALOG.officialCareersHandoffUrl
 export const LINKEDIN_COMPANY_PAGE_URL = SNAPDEAL_CATALOG.linkedinCompanyPageUrl
 export const LINKEDIN_WORLDWIDE_JOBS_URL = SNAPDEAL_CATALOG.linkedinWorldwideJobsUrl
-export const LINKEDIN_PUBLIC_JOBS_URL = SNAPDEAL_CATALOG.publicLinkedInJobsUrl
+export const HISTORICAL_LINKEDIN_WORLDWIDE_JOBS_URL = 'https://www.linkedin.com/jobs/snapdeal-jobs-worldwide?f_C=2100709'
+export const HISTORICAL_LINKEDIN_PUBLIC_JOBS_URL = 'https://www.linkedin.com/jobs/search/?f_C=2100709&geoId=102713980'
 export const VERIFIED_ON = SNAPDEAL_CATALOG.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = SNAPDEAL_CATALOG.verifiedSurfaceSummary
 export const PROVIDER_METADATA = SNAPDEAL_CATALOG
@@ -109,7 +104,7 @@ const normalizeLinkedInWorldwideJobsUrl = (value) => {
     return null
   }
 
-  return LINKEDIN_WORLDWIDE_JOBS_URL
+  return HISTORICAL_LINKEDIN_WORLDWIDE_JOBS_URL
 }
 
 export const extractLinkedInCompanyPageUrl = (html = '') => {
@@ -163,7 +158,7 @@ export const hasVerifiedLinkedInCompanySignal = ({ url, html } = {}) => {
     && title === 'snapdeal | linkedin'
     && normalizedHtml.includes('urn:li:organization:2100709')
     && normalizedHtml.includes('snapdeal.com')
-    && extractLinkedInWorldwideJobsUrl(html) === LINKEDIN_WORLDWIDE_JOBS_URL
+    && extractLinkedInWorldwideJobsUrl(html) === HISTORICAL_LINKEDIN_WORLDWIDE_JOBS_URL
 }
 
 export const hasPublicLinkedInJobsSignal = (html = '') => {
@@ -290,44 +285,15 @@ export const extractJobDetail = (html = '') => {
   }
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  attempts: 1,
-  label: 'snapdeal-linkedin',
-  timeoutMs: 15000,
-})
-
 const shouldIgnoreLinkedInDetailError = (error) =>
   /HTTP 429\b|fetch failed|timed out|timeout|could not connect|und_err_connect_timeout|econnreset|unable to/i
     .test(String(error?.message ?? error ?? ''))
 
-export const createSnapdealScraper = ({
-  maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
+export const createHistoricalSnapdealReplay = ({
+  maxJobs = null,
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchText = defaultFetchText,
-  } = {}) {
+  async run({ fetchPage, fetchText }) {
     const homepage = await fetchPage(OFFICIAL_CAREERS_URL)
     if (homepage.status !== 200 || !hasOfficialSnapdealHomepageSignal(homepage.html)) {
       throw new Error('Snapdeal verified official homepage careers handoff changed materially')
@@ -346,7 +312,7 @@ export const createSnapdealScraper = ({
       throw new Error('Snapdeal verified LinkedIn company page changed materially')
     }
 
-    const listingsHtml = await fetchText(LINKEDIN_PUBLIC_JOBS_URL)
+    const listingsHtml = await fetchText(HISTORICAL_LINKEDIN_PUBLIC_JOBS_URL)
     const listings = extractSearchResults(listingsHtml)
     if (!hasPublicLinkedInJobsSignal(listingsHtml) && listings.length === 0) {
       throw new Error('Snapdeal public LinkedIn jobs surface changed materially')
@@ -380,6 +346,10 @@ export const createSnapdealScraper = ({
       scrapedAt,
     }))
   },
+})
+
+export const createSnapdealScraper = ({ now = () => new Date().toISOString() } = {}) => ({
+  run: ({ fetchImpl, signal } = {}) => runCurrentSnapdealLinkedIn({ fetchImpl, signal, now }),
 })
 
 export const run = async (options = {}) => createSnapdealScraper(options).run(options)

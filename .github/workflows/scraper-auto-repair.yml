@@ -1,0 +1,274 @@
+name: Jobverify Scraper Auto Repair
+run-name: 'Scraper repair #${{ github.run_number }}'
+
+on:
+  workflow_run:
+    workflows: ['Jobverify Scraper Cron']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jobverify-scraper-auto-repair
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == github.event.repository.default_branch &&
+      github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      has_work: ${{ steps.plan.outputs.has_work }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      source_sha: ${{ steps.plan.outputs.source_sha }}
+      ai_enabled: ${{ steps.gate.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Check activation
+        id: gate
+        env:
+          ENABLED: ${{ vars.SCRAPER_AUTO_REPAIR_ENABLED }}
+          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$ENABLED" = true ] && [ "$HAS_KEY" = true ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'AI repair is inactive. Set OPENAI_API_KEY and SCRAPER_AUTO_REPAIR_ENABLED=true to generate repair PRs.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Collect exact-run diagnostics and build bounded queue
+        id: plan
+        run: node scripts/scraperRepair.js plan --output .cache/scraper-repair-plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPAIR_MAX_GROUPS: ${{ vars.SCRAPER_REPAIR_MAX_GROUPS || '2' }}
+          REPAIR_MAX_SOURCES_PER_GROUP: ${{ vars.SCRAPER_REPAIR_MAX_SOURCES_PER_GROUP || '2' }}
+          REPAIR_MAX_DAILY_RUNS: ${{ vars.SCRAPER_REPAIR_MAX_DAILY_RUNS || '2' }}
+          REPAIR_COOLDOWN_HOURS: ${{ vars.SCRAPER_REPAIR_COOLDOWN_HOURS || '72' }}
+      - name: Retain triage and provenance
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scraper-repair-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .cache/scraper-repair-plan/plan.json
+            .cache/scraper-repair-plan/queue.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+  prepare:
+    needs: plan
+    if: needs.plan.outputs.has_work == 'true' && needs.plan.outputs.ai_enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+        working-directory: trusted
+      - run: npm ci --ignore-scripts
+        working-directory: candidate
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: plan
+      - run: docker pull node:24.14.0-bookworm-slim
+      - name: Capture trusted baseline and verify offline reproduction
+        env:
+          GROUP_ID: ${{ matrix.id }}
+        run: node trusted/scripts/scraperRepair.js prepare --plan plan --group "$GROUP_ID" --repo candidate --output evidence
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scraper-repair-evidence-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  repair:
+    needs: [plan, prepare]
+    if: needs.plan.outputs.has_work == 'true' && needs.plan.outputs.ai_enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+        working-directory: trusted
+      - run: npm ci --ignore-scripts
+        working-directory: candidate
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: plan
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-evidence-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: candidate/repair-evidence
+      - name: Generate bounded source-local patch
+        uses: openai/codex-action@v1
+        timeout-minutes: 20
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: trusted/.github/codex/prompts/scraper-repair.md
+          working-directory: ${{ github.workspace }}/candidate
+          model: ${{ vars.SCRAPER_REPAIR_MODEL }}
+          effort: medium
+          sandbox: workspace-write
+          safety-strategy: drop-sudo
+          allow-bots: 'true'
+          codex-args: '["--ephemeral"]'
+      # After Codex, serialize only; no candidate code or tests execute here.
+      - name: Enforce patch policy and export diff
+        env:
+          GROUP_ID: ${{ matrix.id }}
+        run: node trusted/scripts/scraperRepair.js export --plan plan --group "$GROUP_ID" --repo candidate --output patch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scraper-repair-patch-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: patch/
+          if-no-files-found: error
+          retention-days: 14
+
+  validate:
+    needs: [plan, repair]
+    if: needs.plan.outputs.has_work == 'true' && needs.plan.outputs.ai_enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+        working-directory: trusted
+      - run: npm ci --ignore-scripts
+        working-directory: candidate
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: plan
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-evidence-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-patch-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: patch
+      - run: docker pull node:24.14.0-bookworm-slim
+      - name: Build trusted test runtime with MongoDB shared libraries
+        run: docker build --tag jobverify-scraper-repair-tests:node24-mongo8.2.6 --file trusted/scripts/scraper-repair/Dockerfile.tests trusted/scripts/scraper-repair
+      - name: Provision the isolated test MongoDB binary from trusted code
+        run: |
+          mkdir -p mongo-binaries
+          chmod 777 mongo-binaries
+          docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,noexec,nosuid,size=128m \
+            --workdir /app --env MONGOMS_DOWNLOAD_DIR=/mongo-binaries --env MONGOMS_VERSION=8.2.6 \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/trusted,target=/app,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/mongo-binaries,target=/mongo-binaries" \
+            jobverify-scraper-repair-tests:node24-mongo8.2.6 node scripts/provisionTestMongo.js
+      - name: Validate patch with immutable tests and network-disabled dry runs
+        env:
+          GROUP_ID: ${{ matrix.id }}
+        run: node trusted/scripts/scraperRepair.js validate --plan plan --group "$GROUP_ID" --repo candidate --evidence evidence --patch patch --mongo mongo-binaries --output validated
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scraper-repair-validated-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: validated/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [plan, validate]
+    if: needs.plan.outputs.has_work == 'true' && needs.plan.outputs.ai_enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: plan
+      - uses: actions/download-artifact@v7
+        with:
+          name: scraper-repair-validated-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: validated
+      - name: Publish draft PR through Git data API without executing candidate code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GROUP_ID: ${{ matrix.id }}
+        run: node scripts/scraperRepair.js publish --plan plan --group "$GROUP_ID" --validated validated

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on July 16, 2026 that https://hoonartek.com/company/career/ is the live first-party Hoonartek careers page, that it embeds a public SenseHQ postings call to https://hoonartek.sensehq.com/careers/api/postings, and that the public SenseHQ detail API at https://hoonartek.sensehq.com/careers/api/postings/{id} is live for individual roles. The verified postings API currently returns 58 public postings and 9 India roles. Verified sample India role: Azure Data Engineer in Pune, India at https://hoonartek.sensehq.com/careers/jobs/55244.'
+  "Hoonartek's official https://hoonartek.com/company/career/ declares https://hoonartek.sensehq.com/careers/api/postings. Its public SenseHQ board at https://hoonartek.sensehq.com/careers and the role pages disclose server-rendered role and office information. The configured board contained 24 postings on December 29, 2026, and 21 roles had compatible India worksite evidence. Two verified India roles had blank descriptions, two Remote roles lacked a country, and one posting listed a US worksite alongside an India office. Company-wide vacancy totals are unknown."
 
 export const HOONARTEK_CATALOG = {
   source: 'hoonartek',
@@ -14,20 +14,21 @@ export const HOONARTEK_CATALOG = {
   dryRunFile: 'hoonartek/jobs.json',
   companyCareerPage: 'https://hoonartek.com/company/career/',
   officialJobsApiUrl: 'https://hoonartek.sensehq.com/careers/api/postings',
+  publicJobBoardUrl: 'https://hoonartek.sensehq.com/careers',
   publicJobDetailBaseUrl: 'https://hoonartek.sensehq.com/careers/jobs/',
   publicJobDetailApiBaseUrl: 'https://hoonartek.sensehq.com/careers/api/postings/',
   atsPlatform: 'sensehq',
   countryFilter: 'India',
-  paginationStrategy: 'single-public-postings-api-with-per-job-detail-fetch',
-  extractionStrategy:
-    'verified-first-party-careers-page+embedded-sensehq-postings-api+public-sensehq-detail-api+india-office-country-filter',
+  paginationStrategy: 'sensehq-public-board-pagination-with-closing-roster',
+  extractionStrategy: 'official-careers-delegation+public-sensehq-board-and-role-data+native-india-worksite',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'hoonartek.com',
-  verifiedOn: '2026-07-16',
-  verifiedPublicPostingCount: 58,
-  verifiedIndiaRoleCount: 9,
-  verifiedSampleJobUrl: 'https://hoonartek.sensehq.com/careers/jobs/55244',
+  authoritativeCurrentPublication: true,
+  verifiedOn: '2026-12-29',
+  verifiedPublicPostingCount: 24,
+  verifiedIndiaRoleCount: 21,
+  verifiedSampleJobUrl: 'https://hoonartek.sensehq.com/careers/jobs/55510',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   modulePath: path.resolve(currentDir, 'script.js'),
 }

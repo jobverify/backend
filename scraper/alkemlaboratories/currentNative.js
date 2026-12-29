@@ -12,6 +12,9 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 // Exact original base/script declarations in both retained current native
 // contexts, including all external attributes and complete inline body hashes.
 const CURRENT_CARRIERS='8edbc18c2fe3d57dec15073cae836f1ecb5965ca3f06af1ad50450667577f7f4'
+const publicProfiles=[{main:reviewed.publicClientContract.main,employerRouter:{moduleId:3902}},
+ ...reviewed.additionalPublicClientContracts.flatMap(profile=>[profile,
+  ...(profile.additionalFiniteMains??[]).map(finiteMain=>({...profile,finiteMain}))])]
 function carrierFingerprint(document){
  const declarations=[]
  const visit=node=>{
@@ -62,11 +65,10 @@ export async function runCurrentAlkem(options={}){
    check(!native.scripts.some(s=>s.attrs.type==='application/ld+json'&&/JobPosting/.test(s.body)),'native structured public roles contradict an unreviewed empty shell')
    const main=core.find(s=>shape(s)==='main'),runtime=core.find(s=>shape(s)==='runtime-main')
    const mainBody=await scope.read(main.url.href,{phase,kind:'javascript',retainBody:false}),publicMain=inspectPublicMain(mainBody)
-   const profiles=[{main:reviewed.publicClientContract.main,employerRouter:{moduleId:3902}},...reviewed.additionalPublicClientContracts]
-   const profile=profiles.find(candidate=>same(publicMain,candidate.main)&&(!candidate.finiteMain||sha(mainBody)===candidate.finiteMain.sha256&&Buffer.byteLength(mainBody)===candidate.finiteMain.bytes))
+   const profile=publicProfiles.find(candidate=>same(publicMain,candidate.main)&&(!candidate.finiteMain||sha(mainBody)===candidate.finiteMain.sha256&&Buffer.byteLength(mainBody)===candidate.finiteMain.bytes))
    if(profile?.finiteMain){
     const original=readNativeDocument(board,{sourceRanges:true}),bases=original.nodes(n=>n.tag==='base')
-    check(carrierFingerprint(original)===CURRENT_CARRIERS,'current native base/program declaration context changed')
+    check(carrierFingerprint(original)===(profile.finiteMain.carrierSHA256??CURRENT_CARRIERS),'current native base/program declaration context changed')
     check(bases.length===0||bases.length===1&&['/',origin+'/'].includes(bases[0].attrs.href),'current native document base changed')
     for(const script of core){const nodes=original.nodes(n=>n.tag==='script'&&n.attrs.src===script.attrs.src);check(nodes.length===1&&nodes[0].sourceNamespace==='html'&&same(nodes[0].attrs,{src:script.attrs.src}),'original current native executable carrier changed')}
    }

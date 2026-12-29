@@ -30,7 +30,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Plivo local catalog captures the verified first-party jobs shell and live empty Lever contract', async () => {
+test('Plivo local catalog captures the current publisher and unavailable Lever handoff', async () => {
   const { PLIVO_CATALOG } = await loadCatalogModule()
   const plivo = await loadScriptModule()
   const provider = hydrateProviderCatalogEntry(PLIVO_CATALOG)
@@ -44,27 +44,25 @@ test('Plivo local catalog captures the verified first-party jobs shell and live 
   assert.equal(provider.companyDomain, 'plivo.com')
   assert.equal(provider.officialLeverBoardUrl, 'https://jobs.lever.co/plivo')
   assert.equal(provider.leverApiUrl, 'https://api.lever.co/v0/postings/plivo?mode=json')
-  assert.equal(provider.verifiedPublicJobCount, 0)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
   assert.equal(provider.atsPlatform, 'lever')
   assert.equal(provider.countryFilter, 'Global')
   assert.equal(provider.paginationStrategy, 'official-jobs-shell-validation-plus-lever-api')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-jobs-page+verified-jobs-bundle-lever-fetch+empty-lever-api+allow-missing-lever-board',
+    'verified-first-party-jobs-page+reviewed-jobs-component+exact-declared-lever-feed',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-07')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, plivoModulePath)
   assert.match(provider.dryRunFile, /plivo[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, August 7, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.plivo\.com\/jobs\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/jobs\.lever\.co\/plivo/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/api\.lever\.co\/v0\/postings\/plivo\?mode=json/i)
-  assert.match(provider.verifiedSurfaceSummary, /JobsPage\.DH20V3RG\.js/i)
-  assert.match(provider.verifiedSurfaceSummary, /404 error/i)
-  assert.match(provider.verifiedSurfaceSummary, /03 open positions/i)
-  assert.match(provider.verifiedSurfaceSummary, /0 public postings|returned \[\]/i)
+  assert.match(provider.verifiedSurfaceSummary, /JobsPage\.DSExquZU\.js/i)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 404/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Plivo'), false)
 
   assert.equal(plivo.PROVIDER_METADATA.source, PLIVO_CATALOG.source)

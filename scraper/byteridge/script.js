@@ -1,4 +1,4 @@
-import { runNativeByteridge } from './nativeRun.js'
+import { runPublicByteridge } from './publicInventory20261220.js'
 
 export const CAREER_PAGE_URL = 'https://byteridge.com/careers/'
 
@@ -9,6 +9,6 @@ export const extractOpenings = (html) => {
   return []
 }
 
-export const createByteridgeScraper = (defaults = {}) => ({ run: (options = {}) => runNativeByteridge({...defaults,...options}) })
+export const createByteridgeScraper = (defaults = {}) => ({ run: (options = {}) => runPublicByteridge({...defaults,...options}) })
 
 export const run = async (options = {}) => createByteridgeScraper().run(options)

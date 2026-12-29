@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { disposeResponseBody, disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
 import { readNativeDocument, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 import { normalizeNativeAttributeBoundaries } from '../../scraper-support/utils/nativeHtmlAttributes.js'
 import { nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
@@ -52,6 +53,16 @@ const DEPLOYMENTS = {
     island: '6d5483887c15ed003c7cb9673b3ab8885f91c78d6cf279f5c4882473ed244c3d',
     components: '4512c3f62ebd1b7bf3063ee822a462fa78972f118ef5b5a91dff20db5d19c8a3',
   },
+  // December's renderer still performs the exact anonymous Greenhouse GET
+  // and supplies the returned jobs array to CareersHubIsland.
+  '6d057715834a359ee09c7f5671bbfbcdd9b49d3ebb9f9a8e4fe919ba39cb5357': {
+    index: 'fdc36eea0bb8b98fcd0179bb3f5829f9978085c67e2d58b67040697c2e8b3553',
+    island: 'fe4c8abb489f07b0d559e54943e3a0c675c1c537093297bde27c5ee164c4089a',
+    components: '67e6d6a055f77c2452b8eb473f6a54f2c069b593f622040db20e834c39875e73',
+    feedBinding: 'Bn',
+    exportBinding: 'L(Jn)',
+    publicGet: true,
+  },
 }
 const sha = value => createHash('sha256').update(value).digest('hex')
 const stable = value => JSON.stringify(value, (_, item) => item && typeof item === 'object' && !Array.isArray(item)
@@ -59,6 +70,7 @@ const stable = value => JSON.stringify(value, (_, item) => item && typeof item =
 const need = (condition, reason) => {
   if (!condition) throw Object.assign(Error('Calendly current Astro inventory: ' + reason), {
     softFailure: true, abortRetries: true, failureKind: 'coverage_gap',
+    sourceScopeComplete: false, lifecycleCleanupAllowed: false,
   })
 }
 const one = (nodes, reason) => { need(nodes.length === 1, reason); return nodes[0] }
@@ -352,24 +364,22 @@ export async function runCurrentCalendlyAstro({ fetchImpl = globalThis.fetch, si
   const deadline = signal ? AbortSignal.any([signal, AbortSignal.timeout(120000)]) : AbortSignal.timeout(120000)
   const read = async (url, kind = 'html', closing = false) => {
     deadline.throwIfAborted(); need(receipts.length < 52, 'finite current source request budget reached')
-    const response = await fetchImpl(url, { method: 'GET', credentials: 'omit', redirect: 'error', cache: 'no-store',
-      signal: AbortSignal.any([deadline, AbortSignal.timeout(20000)]), headers: {
+    const requestSignal = AbortSignal.any([deadline, AbortSignal.timeout(20000)])
+    const response = await fetchImpl(url, { method: 'GET', credentials: 'omit', redirect: 'manual', cache: 'no-store',
+      signal: requestSignal, headers: {
         Accept: kind === 'json' ? 'application/json' : kind === 'js' ? 'application/javascript' : 'text/html',
         'User-Agent': 'Mozilla/5.0 (compatible; Jobverify current careers inventory check)',
       } })
-    deadline.throwIfAborted()
-    if (response.status !== 200) throw Object.assign(Error('Calendly current native HTTP ' + response.status), {
-      status: response.status, softFailure: true, abortRetries: true,
-      failureKind: [401, 403, 429, 451].includes(response.status) ? 'blocked_or_access_denied' : 'coverage_gap',
-    })
-    need(response.url === url, 'native public response identity changed')
     const contentType = response.headers.get('content-type') || ''
-    need((kind === 'json' ? /^(?:application|text)\/json\b/i : kind === 'js'
-      ? /^(?:application|text)\/(?:java|ecma|x-java)script\b/i : /^text\/html\b/i).test(contentType), 'native public content type changed')
     try {
+      await requireNativeHttpResponse({ status: response.status, url: response.url, headers: response.headers }, url,
+        { context: 'Calendly current native response', signal: requestSignal, callerSignal: signal ?? null })
+      requestSignal.throwIfAborted()
+      need((kind === 'json' ? /^(?:application|text)\/json\b/i : kind === 'js'
+        ? /^(?:application|text)\/(?:java|ecma|x-java)script\b/i : /^text\/html\b/i).test(contentType), 'native public content type changed')
       need(Number(response.headers.get('content-length') || 0) <= 4000000, 'native response byte budget reached')
     } catch (error) {
-      await disposeResponseBody(response, { signal, bestEffort: true })
+      disposeResponseBody(response, { signal: requestSignal, bestEffort: true }).catch(() => {})
       throw error
     }
     const reader = response.body.getReader(), chunks = []; let length = 0
@@ -390,21 +400,32 @@ export async function runCurrentCalendlyAstro({ fetchImpl = globalThis.fetch, si
     deadline.throwIfAborted()
     const body = Buffer.concat(chunks).toString('utf8')
     receipts.push({ url, phase: closing ? 'closing' : 'opening', status: response.status, contentType, bytes: length, sha256: sha(body) })
+    if (kind === 'html' && /<title[^>]*>\s*(?:just a moment|access denied|verify you are human)\b|<form\b[^>]*\bid=["']challenge-form["']/i.test(body)) {
+      throw Object.assign(Error('Calendly current native access challenge'), {
+        httpStatus: response.status, responseUrl: response.url, softFailure: true, abortRetries: true,
+        failureKind: 'blocked_or_access_denied', accessChallenge: true, upstreamOutage: true,
+        lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+      })
+    }
     if (kind !== 'json') return body
     try { return JSON.parse(body) } catch { need(false, 'invalid native JSON inventory') }
   }
   const publisher = publisherProgram(await read(CAREERS)), scripts = []
+  const deployment = DEPLOYMENTS[publisher.signatureSHA256]
   const readRenderer = async (url, kind) => {
     const body = await read(url, 'js')
-    need(sha(body) === DEPLOYMENTS[publisher.signatureSHA256][kind], 'current declared renderer/client requires review')
+    need(sha(body) === deployment[kind], 'current declared renderer/client requires review')
     scripts.push({ url, kind, sha256: sha(body) }); return body
   }
   const index = await readRenderer(publisher.indexURL, 'index')
   const imports = [...index.matchAll(/from"(\.\/islands\.[a-z\d_-]+\.js)"/gi)]
   need(imports.length === 1 && index.includes('u as Y') && index.includes('Y as CareersHubIsland'), 'current declared renderer export data flow changed')
   const islandURL = new URL(imports[0][1], publisher.indexURL).href, island = await readRenderer(islandURL, 'island')
-  need(island.includes('Vn=`' + FEED + '`') && island.includes('return t.jobs') && island.includes('ai=I(Yn)')
-    && island.includes('ai as u'), 'current native renderer account/feed data flow changed')
+  const { feedBinding = 'Vn', exportBinding = 'I(Yn)', publicGet = false } = deployment
+  need(island.includes(feedBinding + '=`' + FEED + '`')
+    && island.includes('return t.jobs') && island.includes('ai=' + exportBinding) && island.includes('ai as u')
+    && (!publicGet || island.includes('fetch(' + feedBinding + ',{method:`GET`')),
+  'current native renderer account/feed data flow changed')
   const componentImports = [...island.matchAll(/from"(\.\/src\.[a-z\d_-]+\.js)"/gi)]
   need(componentImports.length === 1, 'current declared full careers renderer dependency changed')
   await readRenderer(new URL(componentImports[0][1], islandURL).href, 'components')

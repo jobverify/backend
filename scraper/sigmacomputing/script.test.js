@@ -59,6 +59,22 @@ test('Sigma Computing constants and official careers page validation match the v
   )
 })
 
+test('Sigma Computing accepts the current role section linked by View open roles', () => {
+  const current = careersHtml.replace('<head>', `<head><link rel="canonical" href="${CAREERS_URL}">`)
+    .replace('<button>View open positions</button>', '<a href="#careers"><span>View open roles</span></a>')
+    .replace('<section>', '<div id="careers">').replace('</section>', '</div>')
+    .replace('<h2>Open Roles</h2>', '<h2>Open roles</h2>')
+  assert.equal(hasOfficialCareersPageSignal(current), true)
+  for (const altered of [
+    current.replace('href="#careers"', 'href="https://example.org/#careers"'),
+    current.replace('id="careers"', 'id="career-news"'),
+    current.replace('id="careers"', 'id="careers" hidden'),
+    current.replaceAll('/sigmacomputing/jobs/', '/another-employer/jobs/'),
+    current.replace(CAREERS_URL, 'https://example.org/company/careers'),
+    current.replace('<h2>Open roles</h2>', '<h2>Other opportunities</h2>'),
+  ]) assert.equal(hasOfficialCareersPageSignal(altered), false)
+})
+
 test('Sigma Computing Greenhouse extraction keeps only India jobs and maps canonical detail URLs', () => {
   const payload = {
     jobs: [

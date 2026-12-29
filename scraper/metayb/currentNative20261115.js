@@ -3,14 +3,23 @@ import {createHash} from 'node:crypto'
 import {types} from 'node:util'
 import {setTimeout as delay} from 'node:timers/promises'
 import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
+import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
 import {eightfoldDocument,parseEightfoldJson} from '../../scraper-support/utils/recruitmentEightfoldData.js'
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
 import {extractActiveDescription,decodeNativeEntities,readNativeAttributeTokens} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const scope=JSON.parse(fs.readFileSync(new URL('./currentScope20261115.json',import.meta.url)))
 const U=scope.urls,SOURCE='metayb',sha=value=>createHash('sha256').update(value).digest('hex')
+const corporateProfiles=new Map([
+ [scope.exactCurrentBodies[U.home],{entry:U.entry,entrySHA256:scope.exactCurrentBodies[U.entry],boardSHA256:scope.exactCurrentBodies[U.board]}],
+ ['51d793c13a0dc50f55071704b14fe74cfe4a62d9ec05a2c2e979bdfe1167c5a0',{
+  entry:'https://metayb.ai/assets/index-CW0h0V7R.js',entrySHA256:'676dc029fec0fd9447e3074b35d8c2efc2b5d603a8c41efe5d76b90f0c506b5e',
+  boardSHA256:'68854cafe5a9051e4aca56b60a32e7c1d86fdd304ab0752fd86f52ba7d68f1d1'}],
+])
+const accessStatuses=new Set([401,402,403,406,407,429,451])
 const norm=value=>decodeNativeEntities(String(value)).normalize('NFC').replace(/\s+/g,' ').trim()
 const text=value=>typeof value==='string'&&value.trim().length>0
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value
@@ -48,14 +57,14 @@ function nativeRole(row,now){
  need(!unavailable.test(criteria),'native role explicitly closed or unavailable')
  return criteria
 }
-function corporate(html){
+function corporate(html,entry){
  const {document,entries}=eightfoldDocument(html),root=entries[0].node
  const schemas=entries.filter(({node})=>node.tag==='script'&&node.attrs.type==='application/ld+json').map(({node})=>parseEightfoldJson(node.raw))
  const organizations=schemas.flatMap(value=>value['@context']==='https://schema.org'&&Array.isArray(value['@graph'])?value['@graph'].filter(row=>row['@type']==='Organization'):[])
  need(organizations.length===1&&organizations[0]['@id']==='https://metayb.ai/#organization'&&organizations[0].name==='Metayb'&&organizations[0].url===U.home
   &&Array.isArray(organizations[0].sameAs)&&organizations[0].sameAs.includes(scope.linkedIn),'current corporate publisher/social identity missing or ambiguous')
  const mounts=entries.filter(({node})=>node.attrs.id==='root'),scripts=document.nodes(node=>node.tag==='script'&&node.attrs.type==='module')
- need(mounts.length===1&&!mounts[0].node.inert&&mounts[0].ancestors.some(node=>node.tag==='body')&&scripts.length===1&&new URL(scripts[0].attrs.src,U.home).href===U.entry,'current corporate renderer or mount changed')
+ need(mounts.length===1&&!mounts[0].node.inert&&mounts[0].ancestors.some(node=>node.tag==='body')&&scripts.length===1&&new URL(scripts[0].attrs.src,U.home).href===entry,'current corporate renderer or mount changed')
  need(root&&!root.inert,'current corporate context unavailable')
 }
 function publishedResources(page){
@@ -120,36 +129,61 @@ export async function runCurrentMetayb(options={}){
  const now=typeof options.now==='function'?options.now():new Date().toISOString();need(Number.isFinite(Date.parse(now)),'invalid current observation clock')
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(problem('source deadline exceeded','network_or_timeout')),sourceTimeoutMs),signal=options.signal?AbortSignal.any([options.signal,controller.signal]):controller.signal
  const allowed=new Set(Object.values(U)),receipts=[],nativeRows=[],closingSnapshots=[],holds=[],staged=[],returned=[],lastRead=new Map(),resourceBodies=new Map()
- let totalBytes=0,requests=0,nativeIndiaCandidateCount=0,publisher
+ let totalBytes=0,requests=0,nativeIndiaCandidateCount=0,publisher,corporateProfile
  const audit=()=>({source:SOURCE,observedAt:now,recordKind:'vacancy-rows',observedRecordCount:nativeRows.length,observedVacancyCount:nativeRows.length,nativeRows,
   nativeIndiaCandidateCount,closingNativeSnapshots:closingSnapshots,holds,returnedIndiaJobs:returned.length,publicRequestReceipts:receipts,
   sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,corporateUIQualified:false,sourceRenderedApplicationQualified:false,
   reason:'current-corporate-declared-own-Keka-account-and-full-native-India-models+full-public-criteria+fresh-closing;company-inventory-scope-unverified'})
- const read=async(url,kind,expectedMime)=>{
+ const read=async(url,kind,expectedMime,expectedSHA256=scope.exactCurrentBodies[url])=>{
   signal.throwIfAborted();need(allowed.has(url)&&++requests<=maxRequests,'unbound endpoint or current read cap')
   const origin=new URL(url).origin,wait=Math.max(0,requestIntervalMs-(performance.now()-(lastRead.get(origin)??-Infinity)))
   if(wait)await delay(wait,undefined,{signal});lastRead.set(origin,performance.now())
+  let challenge=false
   const fetchImpl=async(value,init)=>{
    const response=await(options.fetchImpl||globalThis.fetch)(value,{...init,cache:'no-store',credentials:'omit',headers:{'User-Agent':'Mozilla/5.0',Accept:kind==='json'?'application/json':kind==='css'?'text/css':kind==='javascript'?'application/javascript':'text/html'}})
+   challenge=isHttpAccessChallenge(response)
+   if(response.status!==200||challenge||response.url!==url){
+    void disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+    return{status:response.status,url:response.url,headers:response.headers,body:null}
+   }
    let bytes=0
    const body=response.body===null?null:{cancel:reason=>response.body.cancel(reason),getReader(){const reader=response.body.getReader();return{
     async read(){const part=await reader.read();if(!part.done){need(types.isUint8Array(part.value),'native byte stream type changed');need(part.value.byteLength<=4000000-bytes&&part.value.byteLength<=24000000-totalBytes,'native streaming byte cap');bytes+=part.value.byteLength;totalBytes+=part.value.byteLength}return part},cancel:reason=>reader.cancel(reason),releaseLock:()=>reader.releaseLock()}}}
    return{status:response.status,url:response.url,headers:response.headers,body}
   }
   const packet=await boundedDeclaredPublicRead(url,{fetchImpl,signal,timeoutMs:15000,overflowError:problem('native streaming byte cap')}),bytes=Buffer.from(packet.bodyBase64,'base64'),body=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)
-  receipts.push({url,finalURL:packet.url,status:packet.status,headers:packet.headers,bytes:bytes.length,sha256:sha(bytes),checkedAt:new Date().toISOString()})
-  if(packet.status!==200)throw problem('native HTTP '+packet.status,[401,403,429,451].includes(packet.status)?'blocked_or_access_denied':'upstream_unavailable')
+  const headers=Object.fromEntries(['content-type','location','retry-after','cf-mitigated'].filter(name=>packet.headers[name]).map(name=>[name,packet.headers[name]]))
+  receipts.push({url,finalURL:packet.url,status:packet.status,headers,bytes:bytes.length,sha256:sha(bytes),checkedAt:new Date().toISOString()})
+  if(packet.status!==200||challenge)throw Object.assign(problem('native HTTP '+packet.status,accessStatuses.has(packet.status)||challenge?'blocked_or_access_denied':'upstream_unavailable'),
+   {status:packet.status,accessChallenge:challenge})
   need(packet.url===url,'native final URL identity changed')
+  if(kind==='html'&&/<title[^>]*>\s*(?:just a moment|access denied|request blocked|attention required|sign in)|\b(?:_cf_chl_opt|challenge-running|challenge-form)\b/i.test(body.slice(0,18000))){
+   throw Object.assign(problem('native access challenge','blocked_or_access_denied'),{status:packet.status,accessChallenge:true})
+  }
   const mime=kind==='json'?/^application\/json\b/i:kind==='css'?/^text\/css\b/i:kind==='javascript'?(url===U.renderer?/^text\/js\b/i:/^(?:text|application)\/javascript\b/i):/^text\/html\b/i
   need(expectedMime?(packet.headers['content-type']||'').split(';')[0].trim().toLowerCase()===expectedMime:mime.test(packet.headers['content-type']||''),'native MIME changed at '+url)
-  if(scope.exactCurrentBodies[url])need(sha(bytes)===scope.exactCurrentBodies[url],'reviewed whole current publisher/client/account context changed')
+  if(expectedSHA256)need(sha(bytes)===expectedSHA256,'reviewed whole current publisher/client/account context changed')
   return body
  }
- const context=async closing=>{
-  const urls=closing?[U.account,U.renderer,U.portal,U.board,U.entry,U.home]:[U.home,U.entry,U.board,U.portal,U.renderer,U.account]
-  for(const url of urls){const body=await read(url,[U.entry,U.renderer].includes(url)?'javascript':url===U.account?'json':'html')
-   if(url===U.home)corporate(body)
+ const tenantContext=async closing=>{
+  const urls=closing?[U.account,U.renderer,U.portal,U.board]:[U.board,U.portal,U.renderer,U.account]
+  for(const url of urls){const body=await read(url,url===U.renderer?'javascript':url===U.account?'json':'html',undefined,
+    url===U.board?corporateProfile.boardSHA256:scope.exactCurrentBodies[url])
    if(url===U.account){const value=parseEightfoldJson(body);account(value);if(!closing)publisher=value}
+  }
+ }
+ const context=async closing=>{
+  if(closing){
+   await tenantContext(true)
+   await read(corporateProfile.entry,'javascript',undefined,corporateProfile.entrySHA256)
+  }
+  const home=await read(U.home,'html',undefined,null),profile=corporateProfiles.get(sha(home))
+  need(profile&&(!closing||profile===corporateProfile),'reviewed whole current publisher/client/account context changed')
+  corporate(home,profile.entry)
+  if(!closing){
+   corporateProfile=profile;allowed.add(profile.entry)
+   await read(profile.entry,'javascript',undefined,profile.entrySHA256)
+   await tenantContext(false)
   }
  }
  const resources=async closing=>{

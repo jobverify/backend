@@ -2,6 +2,7 @@ import {CORPORATE,BOARD,API,CONTROLLER,MAIN,TEMPLATE,verifyAeriesBinding,readAer
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {aeriesUnfilteredRequestBody,inspectAeriesEmptyRound} from './currentEmpty20261207.js'
+import {AERIES_ZOHO_BOARD,hasAeriesZohoHandoff,runAeriesCurrentZoho} from './currentZoho20261229.js'
 import {createHash} from 'node:crypto'
 const check=(ok,message)=>{if(!ok)throw new Error('Aeries current native inventory: '+message)}
 export async function runNativeAeries(options={}){
@@ -15,11 +16,34 @@ export async function runNativeAeries(options={}){
  async function bounded(fn){abort();let listener;try{return await Promise.race([Promise.resolve().then(()=>{abort();return fn()}),new Promise((_,reject)=>{listener=()=>reject(signal.reason);signal.addEventListener('abort',listener,{once:true})})])}finally{signal.removeEventListener('abort',listener);abort()}}
  function readBody(response,kind){const method=response[kind];abort();return Reflect.apply(method,response,[])}
  const receipts=[];let retainEmptyReceipts=true
- async function get(url,requestBody){const method=requestBody?'POST':'GET';const response=await bounded(()=>fetchImpl(url,{signal,redirect:'manual',credentials:'omit',method,headers:{Accept:'text/html,application/json,application/javascript',...(requestBody?{'Content-Type':'application/json;charset=UTF-8'}:{})},...(requestBody?{body:requestBody}:{})}));check(response.status===200&&response.url===url,'Native HTTP status or URL changed');const text=await bounded(()=>readBody(response,'text'));check(typeof text==='string'&&text.length<8000000,'Native response exceeds bounded content contract');if(retainEmptyReceipts)receipts.push({requestedUrl:url,url:response.url,method,requestBody:requestBody??null,status:response.status,decodedTextSHA256:createHash('sha256').update(text).digest('hex'),bodyText:text});return text}
+ const denied=(url,status)=>Object.assign(new Error('Aeries public recruitment access blocked'),{
+  failureKind:'blocked_or_access_denied',abortRetries:true,requestedUrl:url,status,lifecycleCleanupAllowed:false,
+ })
+ async function get(url,requestBody){
+  const method=requestBody?'POST':'GET'
+  const response=await bounded(()=>fetchImpl(url,{signal,redirect:'manual',credentials:'omit',method,
+   headers:{Accept:'text/html,application/json,application/javascript',...(requestBody?{'Content-Type':'application/json;charset=UTF-8'}:{})},
+   ...(requestBody?{body:requestBody}:{})}))
+  if([401,403,406,407,429,451].includes(response.status)||response.headers?.get?.('cf-mitigated')==='challenge'
+   ||response.headers?.get?.('x-amzn-waf-action')==='challenge')throw denied(url,response.status)
+  check(response.status===200&&response.url===url,'Native HTTP status or URL changed')
+  const text=await bounded(()=>readBody(response,'text'))
+  check(typeof text==='string'&&text.length<8000000,'Native response exceeds bounded content contract')
+  if(/<title[^>]*>\s*(?:Just a moment|Access Denied|Forbidden)\b|\bcf-chl-|\bchallenge-platform\b/i.test(text))throw denied(url,response.status)
+  if(retainEmptyReceipts)receipts.push({requestedUrl:url,url:response.url,method,requestBody:requestBody??null,
+   status:response.status,decodedTextSHA256:createHash('sha256').update(text).digest('hex'),bodyText:text})
+  return text
+ }
  async function payload(){try{return JSON.parse(await get(API,aeriesUnfilteredRequestBody))}catch(error){abort();throw new Error('Aeries native listing failed: '+error.message,{cause:error})}}
- async function authority(){return{corporate:await get(CORPORATE),board:await get(BOARD),controller:await get(CONTROLLER),main:await get(MAIN),template:await get(TEMPLATE)}}
+ async function authority(corporate){return{corporate:corporate??await get(CORPORATE),board:await get(BOARD),controller:await get(CONTROLLER),main:await get(MAIN),template:await get(TEMPLATE)}}
  try{
-  const openingAuthority=await authority(),{corporate,board,controller:controllerCode,main,template}=openingAuthority
+  const openingCorporate=await get(CORPORATE)
+  if(hasAeriesZohoHandoff(openingCorporate)){
+   retainEmptyReceipts=false;receipts.length=0
+   return await runAeriesCurrentZoho({fetchImpl,signal,now:new Date(now).toISOString(),cap})
+  }
+  check(!openingCorporate.includes(AERIES_ZOHO_BOARD),'Current Zoho handoff requires the verified corporate publisher')
+  const openingAuthority=await authority(openingCorporate),{corporate,board,controller:controllerCode,main,template}=openingAuthority
   verifyAeriesBinding(corporate,board,controllerCode,main,template)
   const initial=await payload()
   if(initial?.d===''){

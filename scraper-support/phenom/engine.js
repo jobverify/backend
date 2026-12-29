@@ -437,6 +437,13 @@ const slugifyTitle = (title) => normalizeWhitespace(title)
   .replace(/-+/g, '-')
   .replace(/^-|-$/g, '') || null
 
+const titleFormattingKey = value => {
+  const text = normalizeWhitespace(value)?.normalize('NFC').toLowerCase()
+  const tokens = text?.match(/[\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}\s]/gu) ?? []
+  return JSON.stringify(tokens.filter((token, index) => token !== '-'
+    || /^\d+$/.test(tokens[index - 1] ?? '') && /^\d+$/.test(tokens[index + 1] ?? '')))
+}
+
 export const createPhenomScraper = ({
   companyName,
   source,
@@ -446,6 +453,7 @@ export const createPhenomScraper = ({
   listingPredicate,
   scraperDir,
   targetCountry = 'India',
+  confirmUnlocatedListingCountry,
   defaultDetailEnrichmentBudgetMs = null,
   defaultDetailConcurrency = 1,
   nativeConcatenatedStateCountry = false,
@@ -469,6 +477,7 @@ export const createPhenomScraper = ({
   nativeIsoAlpha3CountryCodes = false,
   nativeBoundModelTitlePreference = false,
   nativeReviewedTitleBindings = [],
+  nativePostingTitleFormattingEmployers = [],
   useJobSequenceForDetailUrl = false,
   numberedOfficeLocations = null,
 }) => {
@@ -490,8 +499,16 @@ export const createPhenomScraper = ({
       || !Number.isFinite(Date.parse(binding.observedAt))) throw new Error('Phenom reviewed title binding has invalid provenance')
     return binding
   })
-  const reviewedTitlePolicyKey = nativeDetailReceiptKey('phenom-reviewed-title-policy-v1',
+  const boundTitlePolicyKey = nativeDetailReceiptKey('phenom-reviewed-title-policy-v1',
     nativeBoundModelTitlePreference === true, reviewedTitleBindings)
+  if (!Array.isArray(nativePostingTitleFormattingEmployers) || nativePostingTitleFormattingEmployers.length > 4
+    || nativePostingTitleFormattingEmployers.some(name => typeof name !== 'string' || !name.trim() || name.length > 160)) {
+    throw new Error('Phenom reviewed posting titles require bounded employer names')
+  }
+  const formattingEmployers = new Set(nativePostingTitleFormattingEmployers)
+  const reviewedTitlePolicyKey = formattingEmployers.size
+    ? nativeDetailReceiptKey('phenom-reviewed-posting-title-formatting-v1', boundTitlePolicyKey, [...formattingEmployers])
+    : boundTitlePolicyKey
   // Additional city names are source-owned, reviewed literal equivalences.
   // They never provide a country/state or relax the redundant-office checks.
   if (typeof nativeReviewedIndiaCityAliases !== 'boolean') {
@@ -1250,7 +1267,17 @@ export const createPhenomScraper = ({
           seenRawIds.add(rawId)
           added += 1
           const scope = resolveListingScope(raw)
-          if (scope.unknown) uncertainScope = true
+          if (scope.unknown) {
+            let confirmedCountry
+            if (!scope.target && typeof confirmUnlocatedListingCountry === 'function') {
+              const detailUrl = buildJobDetailUrl(raw)
+              confirmedCountry = await confirmUnlocatedListingCountry(raw, {
+                detailUrl,
+                readDetail: () => requestWithSignal(getPage, detailUrl, listingSignal),
+              })
+            }
+            if (countryIsUnknown(confirmedCountry) || countryMatchesTarget(confirmedCountry)) uncertainScope = true
+          }
           // HPE's country-filtered search can return a foreign primary with
           // postal-only secondary labels. The facet and coordinates cannot
           // certify India. Keep a bounded, explicitly requested candidate for
@@ -1560,11 +1587,19 @@ export const createPhenomScraper = ({
               && (cached ? cached.payload.nativeModelPreferred === true && cached.payload.reviewedTitleBindingSha256 === reviewedTitleBindingSha256
                 && hasSubstantiveNativeDescription(cached.payload.detail?.jobDescription)
                 : hasSubstantiveNativeDescription(structured.ml_Description))
+            const sameFormattedPostingTitle = formattingEmployers.has(normalizeWhitespace(posting?.hiringOrganization?.name))
+              && typeof posting.title === 'string' && posting.title.length <= 512
+              && normalizeWhitespace(structured?.jobId) === listing.jobId
+              && (structured?.reqId == null
+                ? listing.requisitionId === listing.jobId
+                : normalizeWhitespace(structured.reqId) === listing.requisitionId)
+              && normalizeWhitespace(structured?.title) === listing.title && matchingNativeSequence
+              && canonical === listing.sourceUrl && titleFormattingKey(posting.title) === titleFormattingKey(listing.title)
             if ((identifiers.length ? !identifiers.every(id => expectedIds.includes(id))
               : !posting || canonical !== listing.sourceUrl)
               || postingId && !expectedIds.includes(postingId)
               || structured?.title != null && (typeof structured.title !== 'string' || normalizeWhitespace(structured.title) !== listing.title)
-              || posting?.title && normalizeWhitespace(posting.title) !== listing.title && !nativeModelPreferred
+              || posting?.title && normalizeWhitespace(posting.title) !== listing.title && !nativeModelPreferred && !sameFormattedPostingTitle
               || structured?.applyUrl != null && (typeof structured.applyUrl !== 'string'
                 || normalizeWhitespace(structured.applyUrl) !== (listing.applyUrl || listing.sourceUrl)) && !ownedObservedApply
               || listingSequence && structured?.jobSeqNo != null && !matchingNativeSequence

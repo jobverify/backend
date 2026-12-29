@@ -23,7 +23,14 @@ const PROVIDER_METADATA_HISTORICAL = {
   "originalDryRunFile": null
 }
 
-const PROVIDER_METADATA = publicLeverMetadata(PUBLIC_LEVER_PROFILES.verygoodsecurityindia, PROVIDER_METADATA_HISTORICAL)
+const PROVIDER_METADATA = {
+  ...publicLeverMetadata(PUBLIC_LEVER_PROFILES.verygoodsecurityindia, PROVIDER_METADATA_HISTORICAL),
+  verifiedOn: '2026-12-29',
+  verifiedInventoryStatus: 'complete-configured-board',
+  authoritativeCurrentPublication: true,
+  boardIdentityVerified: true,
+  verifiedSurfaceSummary: 'The current VGS Careers and Engineering renderers declare the verygoodsecurity Lever account. The visible board and both native feeds reconcile 14 roles across five explicit countries. The configured board verified zero India vacancies. Wider totals remain unknown and cleanup is disabled.',
+}
 
 export default PROVIDER_METADATA
 export { PROVIDER_METADATA }

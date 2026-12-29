@@ -15,17 +15,22 @@ export const PLIVO_CATALOG = {
   companyDomain: 'plivo.com',
   officialLeverBoardUrl: 'https://jobs.lever.co/plivo',
   leverApiUrl: 'https://api.lever.co/v0/postings/plivo?mode=json',
-  verifiedPublicJobCount: 0,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
   atsPlatform: 'lever',
   countryFilter: 'Global',
   paginationStrategy: 'official-jobs-shell-validation-plus-lever-api',
   extractionStrategy:
-    'verified-first-party-jobs-page+verified-jobs-bundle-lever-fetch+empty-lever-api+allow-missing-lever-board',
+    'verified-first-party-jobs-page+reviewed-jobs-component+exact-declared-lever-feed',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-07',
+  verifiedOn: '2026-12-29',
+  verifiedInventoryStatus: 'coverage-gap',
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Friday, August 7, 2026 that https://www.plivo.com/jobs/ is still the live official Plivo jobs page, that its current Astro JobsPage client bundle at https://www.plivo.com/_astro/JobsPage.DH20V3RG.js still fetches the public Lever API at https://api.lever.co/v0/postings/plivo?mode=json, and that the live Lever API returned [] on the verified date. Also verified that the legacy public Lever board URL https://jobs.lever.co/plivo now resolves to a Lever-branded 404 page titled "Not found - 404 error" instead of the earlier empty-board layout, while the first-party Plivo page still renders stale "03 open positions" shell copy with no public job records.',
+    'Plivo Jobs declares the reviewed Astro JobsPage.DSExquZU.js component. Its exact declared Lever feed and the configured Lever board both returned HTTP 404. The public publisher and account are verified, vacancy totals remain unknown, and cleanup is disabled.',
 }
 
 export default PLIVO_CATALOG

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { assessSoftFailureAcquisition } from '../../scripts/softFailureAssessment20261113.mjs'
+import { createCatalogScraper, getScraperCatalog } from '../providers/index.js'
+
 const loadChetuModule = async () => {
   try {
     return await import('../../scraper/chetu/script.js')
@@ -212,6 +215,25 @@ test('Chetu run uses the verified careers session and first-party feed to normal
   assert.equal(jobs[1].department, 'Operations')
   assert.equal(jobs[1].applyUrl, chetu.CAREERS_URL)
   assert.ok(jobs.every((job) => job.country === 'India'))
+})
+
+test('Chetu registered empty India result preserves unknown inventory and disables cleanup', async () => {
+  const provider = getScraperCatalog().find((entry) => entry.source === 'chetu')
+  const jobs = await createCatalogScraper(provider).run({
+    fetchSessionPage: async () => ({ html: careersHtml, cookieHeader: 'fixture-session=offline' }),
+    fetchJson: async () => ({ data: [] }),
+  })
+  const assessment = assessSoftFailureAcquisition(provider, jobs)
+
+  assert.equal(jobs.length, 0)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(assessment.inventoryEvidence.status, 'coverage-gap')
+  assert.equal(assessment.inventoryEvidence.listingComplete, false)
+  assert.equal(assessment.inventoryEvidence.reportedTotal, null)
+  assert.equal(assessment.inventoryEvidence.indiaFacetCount, null)
+  assert.equal(assessment.zeroJobEvidence, 'coverage-gap')
+  assert.equal(assessment.cleanupOptions.replaceExisting, false)
 })
 
 test('Chetu fails closed when the verified careers shell or CSRF token changes', async () => {

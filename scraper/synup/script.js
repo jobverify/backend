@@ -1,5 +1,8 @@
 import {createHash} from 'node:crypto'
 import {document} from '../../scraper-support/shared/rmkNativePairHtml.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
+import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {normalizeInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 export const CAREERS_URL = 'https://synup.com/careers'
@@ -19,9 +22,14 @@ export const run = async ({fetchImpl=globalThis.fetch,signal,timeoutMs=30000,now
   let firstParty=false,delegatedEmployerUrl=null,linkedEmployerEvidence=null,timer,listener
   const gap=(reason,cause)=>Object.assign(new Error('Synup coverage gap: '+reason,{cause}),{
     code:'SYNUP_COVERAGE_GAP',reason,retainedResponses,delegatedEmployerUrl,linkedEmployerEvidence,
+    softFailure:true,abortRetries:true,failureKind:cause?.failureKind??'coverage_gap',
+    ...(cause?.httpStatus!=null?{httpStatus:cause.httpStatus,responseUrl:cause.responseUrl}:{}),
+    ...(cause?.accessChallenge===true?{accessChallenge:true}:{}),
+    ...(cause?.upstreamOutage===true?{upstreamOutage:true}:{}),
     sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
     inventoryEvidence:normalizeInventoryEvidence({status:'coverage-gap',surface:CAREERS_URL,firstParty,
-      listingComplete:false,pagesFetched:retainedResponses.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:now(),reason}),
+      listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:retainedResponses.length,
+      reportedTotal:null,indiaFacetCount:null,verifiedAt:now(),reason}),
   })
   if(!Number.isFinite(timeoutMs)||timeoutMs<1||timeoutMs>120000)throw gap('Invalid aggregate deadline')
   const controller=new AbortController(),combined=signal?AbortSignal.any([signal,controller.signal]):controller.signal
@@ -30,17 +38,45 @@ export const run = async ({fetchImpl=globalThis.fetch,signal,timeoutMs=30000,now
     combined.addEventListener('abort',listener,{once:true})
     timer=setTimeout(()=>controller.abort(gap('Official careers aggregate deadline exceeded')),timeoutMs)
   })
-  const read=async url=>{
+  const read=async (url,{declaredRedirect=false}={})=>{
     combined.throwIfAborted()
-    const response=await fetchImpl(url,{signal:combined,redirect:'manual',headers:{Accept:'text/html','User-Agent':'Mozilla/5.0'}})
+    const response=await fetchImpl(url,{signal:combined,redirect:'manual',credentials:'omit',
+      headers:{Accept:'text/html','User-Agent':'Mozilla/5.0'}})
     combined.throwIfAborted()
-    if(response?.url!==url)throw gap('Native final URL identity changed')
+    const receipt={url,finalUrl:response?.url,status:response?.status,bodyComplete:false}
+    retainedResponses.push(receipt)
+    if(declaredRedirect&&receipt.finalUrl===url&&receipt.status===301&&!isHttpAccessChallenge(response)
+      &&response.headers?.get?.('location')===PROFILE_URL){
+      disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+      receipt.declaredTarget=PROFILE_URL
+      return null
+    }
+    try{
+      await requireNativeHttpResponse({status:receipt.status,url:receipt.finalUrl,headers:response?.headers},url,
+        {context:'Synup public recruiting response',signal:combined,callerSignal:signal??null})
+    }catch(cause){
+      disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+      throw gap('Original public recruiting response was unavailable',cause)
+    }
+    if(declaredRedirect){
+      disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+      throw gap('Published Jobs link no longer declares the verified company profile')
+    }
+    const contentType=response.headers?.get?.('content-type')
+    if(contentType&&!/^text\/html(?:;|$)/i.test(contentType)
+      ||Number(response.headers?.get?.('content-length')??0)>5000000){
+      disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+      throw gap('Native response content type or size changed')
+    }
     const body=await response.text()
     combined.throwIfAborted()
     if(typeof body!=='string'||Buffer.byteLength(body)>5000000)throw gap('Native response unavailable or oversized')
-    retainedResponses.push({url,finalUrl:response.url,status:response.status,body,
-      bodySHA256:createHash('sha256').update(body).digest('hex')})
-    if(response.status!==200)throw gap('Native HTTP '+response.status)
+    Object.assign(receipt,{bytes:Buffer.byteLength(body),bodySHA256:createHash('sha256').update(body).digest('hex'),bodyComplete:true})
+    if(/<title[^>]*>\s*(?:just a moment|access denied|verify you are human|sign in\s*\|\s*linkedin)\b|<form\b[^>]*\bid=["']challenge-form["']/i.test(body)){
+      throw gap('Public recruiting response contains an access challenge',{
+        httpStatus:receipt.status,responseUrl:receipt.finalUrl,failureKind:'blocked_or_access_denied',accessChallenge:true,upstreamOutage:true,
+      })
+    }
     return body
   }
   const active=body=>{
@@ -64,8 +100,11 @@ export const run = async ({fetchImpl=globalThis.fetch,signal,timeoutMs=30000,now
     const handoffs=doc.nodes(n=>n.tag==='a'&&doc.text(n)===HANDOFF_CTA)
     if(handoffs.length!==2||handoffs.some(n=>n.attrs.href!==EMPLOYER_URL))throw gap('Official recruiting delegation changed')
     delegatedEmployerUrl=EMPLOYER_URL
+    await read(EMPLOYER_URL,{declaredRedirect:true})
     const company=active(await read(PROFILE_URL))
+    const profileCanonical=company.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical')
     if(company.nodes(n=>n.tag==='h1'&&company.text(n)==='Synup').length!==1
+      ||profileCanonical.length!==1||profileCanonical[0].attrs.href!==PROFILE_URL
       ||company.nodes(n=>n.attrs['data-semaphore-content-urn']==='urn:li:organization:9322483').length!==1)throw gap('Delegated employer identity changed')
     const backlinks=company.nodes(n=>n.tag==='a'&&n.attrs['data-tracking-control-name']==='about_website').filter(n=>{
       try{const redirect=new URL(n.attrs.href),target=new URL(redirect.searchParams.get('url'))
@@ -74,14 +113,13 @@ export const run = async ({fetchImpl=globalThis.fetch,signal,timeoutMs=30000,now
       }catch{return false}
     })
     if(backlinks.length!==1)throw gap('Delegated employer website changed')
-    const listing=active(await read(INDIA_SEARCH_URL))
-    if(listing.nodes(n=>n.tag==='input'&&n.attrs.name==='f_C'&&n.attrs.value==='9322483'&&Object.hasOwn(n.attrs,'checked')).length!==1
-      ||listing.nodes(n=>n.tag==='h1'&&listing.text(n)==='We couldn\u2019t find a match for Jobs jobs in India').length!==1
-      ||listing.nodes(n=>listing.hasClass(n,'job-search-card')).length)throw gap('Delegated India listing populated or changed; full inventory requires review')
-    const guest=await read(INDIA_GUEST_URL)
-    if(guest.replace(/<!doctype html\s*>/ig,'').replace(/<!--[\s\S]*?-->/g,'').trim()!=='')throw gap('Guest India listing disagrees with no-match search')
-    linkedEmployerEvidence={organizationId:'9322483',observedIndiaSearchEmpty:true,scope:INDIA_SEARCH_URL,wholeCompanyInventoryVerified:false}
-    throw gap('Current employer-filtered India search has no matches; whole-company inventory, country totals and historical post activity remain unverified')
+    linkedEmployerEvidence={organizationId:'9322483',profileUrl:PROFILE_URL,wholeCompanyInventoryVerified:false}
+    if(company.nodes(n=>company.hasClass(n,'job-search-card')
+      ||n.tag==='a'&&/\/jobs\/view\//i.test(n.attrs.href??'')
+      ||n.tag==='script'&&n.attrs.type==='application/ld+json'&&/"@type"\s*:\s*"JobPosting"/.test(company.inner(n))).length){
+      throw gap('Published company profile now displays native vacancy information requiring review')
+    }
+    throw gap('The published Jobs link resolves to the verified company profile without a current vacancy inventory')
   }
   try{return await Promise.race([inspect(),interrupted])}
   catch(error){

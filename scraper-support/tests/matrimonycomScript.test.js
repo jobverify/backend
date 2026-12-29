@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+const historicalPortal = 'https://matrimonycareers.peoplestrong.com/'
 const careersPageHtml = `
 <!doctype html>
 <html lang="en">
@@ -74,18 +75,20 @@ test('Matrimony.com scraper exports the verified first-party PeopleStrong handof
   assert.equal(matrimonycom.SOURCE, 'matrimonycom')
   assert.equal(matrimonycom.COMPANY, 'Matrimony.com')
   assert.equal(matrimonycom.OFFICIAL_BRAND_NAME, 'Matrimony.com Limited')
-  assert.equal(matrimonycom.VERIFIED_ON, '2026-07-16')
+  assert.equal(matrimonycom.VERIFIED_ON, '2026-12-29')
   assert.equal(matrimonycom.CAREERS_PAGE_URL, 'https://www.matrimony.com/careers')
   assert.equal(matrimonycom.PORTAL_ORIGIN, 'https://matrimonycareers.peoplestrong.com')
-  assert.equal(matrimonycom.JOB_LISTINGS_URL, 'https://matrimonycareers.peoplestrong.com/')
+  assert.equal(matrimonycom.JOB_LISTINGS_URL, 'https://matrimonycareers.peoplestrong.com/portal/job/joblist')
   assert.equal(
     matrimonycom.buildApiUrl(),
     'https://matrimonycareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20',
   )
   assert.equal(
     matrimonycom.extractPeopleStrongHandoffUrl(careersPageHtml),
-    'https://matrimonycareers.peoplestrong.com/',
+    historicalPortal,
   )
+  assert.equal(matrimonycom.extractPeopleStrongHandoffUrl(careersPageHtml.replaceAll(historicalPortal, matrimonycom.JOB_LISTINGS_URL)),
+    matrimonycom.JOB_LISTINGS_URL)
   assert.equal(matrimonycom.hasOfficialCareersPageSignal(careersPageHtml), true)
   assert.equal(matrimonycom.hasPublicPortalShell(portalShellHtml), true)
   assert.equal(
@@ -93,7 +96,7 @@ test('Matrimony.com scraper exports the verified first-party PeopleStrong handof
     'https://matrimonycareers.peoplestrong.com/job/detail/MCL%2FAGM-N%2F1720028',
   )
   assert.equal(matrimonycom.buildPublicHeaders().Origin, 'https://matrimonycareers.peoplestrong.com')
-  assert.equal(matrimonycom.buildPublicHeaders().Referer, 'https://matrimonycareers.peoplestrong.com/')
+  assert.equal(matrimonycom.buildPublicHeaders().Referer, matrimonycom.JOB_LISTINGS_URL)
 })
 
 test('extractSearchResults maps live Matrimony.com PeopleStrong fields into the shared shape', async () => {
@@ -138,7 +141,7 @@ test('run verifies the official Matrimony.com careers page, PeopleStrong shell, 
         return { status: 200, url, html: careersPageHtml }
       }
 
-      if (url === matrimonycom.JOB_LISTINGS_URL) {
+      if (url === historicalPortal) {
         return { status: 200, url, html: portalShellHtml }
       }
 
@@ -152,12 +155,12 @@ test('run verifies the official Matrimony.com careers page, PeopleStrong shell, 
 
   assert.deepEqual(pageRequests, [
     matrimonycom.CAREERS_PAGE_URL,
-    matrimonycom.JOB_LISTINGS_URL,
+    historicalPortal,
   ])
   assert.equal(apiRequests.length, 1)
   assert.equal(apiRequests[0].url, matrimonycom.buildApiUrl())
   assert.equal(apiRequests[0].options.method, 'POST')
-  assert.deepEqual(apiRequests[0].options.headers, matrimonycom.buildPublicHeaders())
+  assert.deepEqual(apiRequests[0].options.headers, matrimonycom.buildPublicHeaders(historicalPortal))
   assert.equal(apiRequests[0].options.body, JSON.stringify(matrimonycom.DEFAULT_SEARCH_BODY))
   assert.equal(jobs.length, 1)
   assert.equal(jobs[0].jobId, 'MCL/AGM-N/1720028')
@@ -189,7 +192,7 @@ test('Matrimony.com fails closed when the verified handoff or public portal shel
           return { status: 200, url, html: careersPageHtml }
         }
 
-        if (url === matrimonycom.JOB_LISTINGS_URL) {
+        if (url === historicalPortal) {
           return { status: 200, url, html: '<html><head><title>Placeholder</title></head><body>broken</body></html>' }
         }
 

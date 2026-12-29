@@ -10,6 +10,8 @@ import {need,sha} from './currentRead20261219.js'
 import profile from './currentProfile20261219.json' with {type:'json'}
 export const SOURCE='infocuspinnovations',COMPANY='InfoCusp Innovations'
 export const HOME=profile.documents[0].url,CAREERS=profile.documents[1].url,BOARD=profile.documents[2].url,CLIENT=profile.documents[3].url
+export const NATIVE_CONSUMER_DOCUMENTS=Object.freeze([profile.documents[3],...profile.additionalNativeConsumers])
+const consumerPath=/^https:\/\/static\.zohocdn\.com\/recruit\/javascript\/career-website-common\.[a-f0-9]+\.js(?:[?#].*)?$/
 const fail=message=>firstPartyFailure(SOURCE,message),clean=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const all=node=>[node,...node.children.filter(c=>typeof c!=='string').flatMap(all)]
 const elements=node=>node.children.filter(c=>typeof c!=='string')
@@ -80,7 +82,9 @@ export function readCurrentBoard(html){
  need(isDeepStrictEqual(models.pageJson,profile.staticModels.pageJson)&&isDeepStrictEqual(models.moduleMeta,profile.staticModels.moduleMeta),'native full schema or rendering configuration changed')
  const titles=doc.nodes(n=>n.tag==='title');need(titles.length===1&&titles[0].raw==='Jobs at PeoplePlus','native presentation conflict changed and requires review')
  const brand=one(doc.nodes(n=>n.tag==='meta'&&n.attrs.property==='og:site_name'),'native employer metadata');need(brand.attrs.content===profile.employer.company_name,'native employer metadata changed')
- const client=one(doc.nodes(n=>n.tag==='script'&&n.attrs.src===CLIENT),'native consumer client');need(!Object.hasOwn(client.attrs,'nomodule')&&client.attrs.type==='text/javascript','native consumer client context changed')
+ const client=one(doc.nodes(n=>n.tag==='script'&&consumerPath.test(n.attrs.src??'')),'native consumer client')
+ need(!Object.hasOwn(client.attrs,'nomodule')&&client.attrs.type==='text/javascript'
+  &&NATIVE_CONSUMER_DOCUMENTS.some(p=>p.url===client.attrs.src),'native consumer client context changed')
  const inline=doc.nodes(n=>n.tag==='script'&&!n.attrs.src),bindings=[];let calls=0
  for(const script of inline){
   const ast=parse(script.raw??'',{ecmaVersion:'latest'})

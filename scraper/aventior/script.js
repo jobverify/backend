@@ -1,7 +1,9 @@
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readCurrentAventiorPublisher } from './currentPublisher.js'
 
 export const SOURCE = 'aventior'
 export const COMPANY = 'Aventior'
+// These exports describe the original LinkedIn discovery evidence.
 export const VERIFIED_ON = '2026-08-01'
 export const CAREERS_URL = 'https://www.aventior.com/careers'
 export const LINKEDIN_COMPANY_PAGE_URL = 'https://www.linkedin.com/company/aventior/'
@@ -11,8 +13,6 @@ export const DISPOSITION =
   'verified-first-party-careers-page-plus-linkedin-company-validation-and-public-jobs-search'
 export const VERIFIED_SURFACE_SUMMARY =
   "Verified on Saturday, August 1, 2026 that https://www.aventior.com/careers was the live Aventior careers page, that its Follow Us link still handed applicants to the public LinkedIn company page at https://www.linkedin.com/company/aventior/, and that the public LinkedIn jobs search at https://www.linkedin.com/jobs/aventior-jobs-worldwide?f_C=27234995 remained the matching company search surface even though the company page no longer rendered the older See jobs button. The current public jobs search returned 0 Aventior jobs in Worldwide, so this scraper validates those verified surfaces and writes an empty result set when no India jobs are publicly exposed."
-
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify/1.0)'
 
 const REQUIRED_CAREERS_SURFACE_PATTERNS = [
   /\bCareers At Aventior\b/i,
@@ -486,21 +486,6 @@ const assertVerifiedCompanyJobsHandoff = (html = '', pageUrl = LINKEDIN_COMPANY_
   throw new Error('Aventior LinkedIn company page no longer matches the expected public jobs contract.')
 }
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  if (url === LINKEDIN_COMPANY_JOBS_URL && !hasVerifiedCompanySearchUrl(response.url)) {
-    throw new Error('Aventior public LinkedIn search left its verified employer-filtered URL: ' + response.url)
-  }
-  return response.text()
-}
-
 const mergeListingWithDetail = (listing, detail = {}) => ({
   ...listing,
   ...Object.fromEntries(
@@ -509,7 +494,19 @@ const mergeListingWithDetail = (listing, detail = {}) => ({
 })
 
 export const createAventiorScraper = ({ maxJobs = null } = {}) => ({
-  async run({ fetchText = defaultFetchText, now = () => new Date().toISOString() } = {}) {
+  async run({ fetchText, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    if (!fetchText) {
+      const current = await readCurrentAventiorPublisher({ careersUrl: CAREERS_URL, fetchImpl, signal })
+      assertNoUnexpectedFirstPartyJobsSurface(current.html, CAREERS_URL)
+      const jobs = attachInventoryEvidence([], { status: 'coverage-gap', surface: CAREERS_URL, firstParty: true,
+        listingComplete: false, pagesFetched: 1, reportedTotal: null, indiaFacetCount: null, verifiedAt: now(),
+        lifecycleCleanupAllowed: false, reason: 'The Aventior Careers page has social profile links and no verified recruiting inventory',
+      })
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { source: SOURCE, publisher: CAREERS_URL,
+        responses: [current.receipt], socialProfileLabels: current.socialLabels, companyIndiaTotal: null, companyGlobalTotal: null,
+        sourceScopeComplete: false, lifecycleCleanupAllowed: false } })
+      return jobs
+    }
     const careersHtml = await fetchText(CAREERS_URL)
 
     assertVerifiedOfficialCareersSurface(careersHtml)

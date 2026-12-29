@@ -10,6 +10,7 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const official='https://www.gitbook.com/careers',feed='https://api.ashbyhq.com/posting-api/job-board/GitBook'
+const upcomingRoles='New roles for 2027 coming soon'
 const norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const equal=(left,right)=>JSON.stringify(left)===JSON.stringify(right)
@@ -87,15 +88,42 @@ const nativeApp=(html,bootstrapSha256s)=>{
  return{app,schema:schemas[0]}
 }
 
+function employerLinks(doc,pageUrl){
+ return doc.nodes(node=>['a','area'].includes(node.tag)&&node.attrs.href).map(node=>{
+  try{return{url:new URL(node.attrs.href,pageUrl),text:doc.text(node)}}catch{return null}
+ }).filter(Boolean)
+}
+
+function upcomingPublication(page){
+ if(page?.status!==200||page.url!==official||typeof page.html!=='string'
+  ||!equal(activeHead(page.html).titles,['GitBook Careers']))return null
+ const doc=readVisibleNativeDocument(page.html,{strict:true})
+ const canonical=doc.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical')
+ const notice=doc.nodes(node=>/^h[1-6]$/.test(node.tag)&&doc.text(node)===upcomingRoles)
+ if(canonical.length!==1||canonical[0].attrs.href!==official||notice.length!==1
+  ||doc.nodes(node=>['base','form','iframe'].includes(node.tag)).length)return null
+ const active=readNativeDocument(page.html)
+ const anotherHiringLink=employerLinks(active,page.url).some(({url,text})=>
+  url.href!==official&&(url.hostname==='jobs.ashbyhq.com'
+   ||/\/(?:careers|jobs?|apply|hiring|positions)(?:\/|$)/i.test(url.pathname)
+   ||/\b(?:open roles|open positions|apply now|view jobs|see openings)\b/i.test(text)))
+ const posting=active.nodes(node=>node.tag==='script'&&node.attrs.type==='application/ld+json'
+  &&/\bJobPosting\b/.test(node.raw||''))
+ if(anotherHiringLink||posting.length)return null
+ return{notice:upcomingRoles,bodySha256:sha(page.html)}
+}
+
 async function inspectEmployer(page,fetchProgram,signal){
  if(page?.status!==200||page.url!==official||typeof page.html!=='string'||!page.html.trim()
   ||!activeHead(page.html).titles.some(title=>/GitBook Careers/i.test(title)))fail('employer response unavailable')
- const doc=readNativeDocument(page.html),links=doc.nodes(node=>['a','area'].includes(node.tag)&&node.attrs.href).map(node=>{
-  try{return{url:new URL(node.attrs.href,page.url),text:doc.text(node)}}catch{return null}
- }).filter(Boolean)
+ const doc=readNativeDocument(page.html),links=employerLinks(doc,page.url)
  const ids=[...new Set(links.flatMap(({url})=>url.origin==='https://jobs.ashbyhq.com'&&!url.search&&!url.hash
   ?url.pathname.match(/^\/GitBook\/([a-z\d-]+)(?:\/application)?$/i)?.slice(1)||[]:[]))].sort()
- if(!ids.length)fail('active employer role handoff unavailable')
+ if(!ids.length){
+  const pending=upcomingPublication(page)
+  if(pending)return pending
+  fail('active employer role handoff unavailable')
+ }
  const scope=captureActiveHiringScope(page.html,page.url)
  const profile=reviewedProfiles.find(value=>value.scope?equal(scope,value.scope):sha(JSON.stringify(scope))===value.scopeSha256)
  if(!profile)fail('employer declaration scope changed; binding unavailable')
@@ -195,6 +223,16 @@ async function inspectRole(row,fetchPage,signal,bootstrapSha256s){
 export async function runCurrentGitBook({fetchPage,fetchProgram,fetchJson,mapJobs,now,onAudit,signal}){
  signal?.throwIfAborted()
  const openingPage=await fetchPage(official,{signal}),employer=await inspectEmployer(openingPage,fetchProgram,signal)
+ if(employer.notice){
+  const closingPage=await fetchPage(official,{signal});signal?.throwIfAborted()
+  const closing=upcomingPublication(closingPage)
+  if(!closing||closing.notice!==employer.notice)fail('current careers announcement changed during closing')
+  onAudit?.({source:'gitbook',surface:official,employerOpening:employer,employerClosing:closing,
+   sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null})
+  signal?.throwIfAborted()
+  return attachInventoryEvidence([],{status:'coverage-gap',surface:official,firstParty:true,listingComplete:false,
+   pagesFetched:2,reportedTotal:null,indiaFacetCount:null,verifiedAt:now(),reason:'official-careers-announces-upcoming-roles'})
+ }
  const provider={source:'gitbook',companyName:'GitBook',atsPlatform:'ashby',boardToken:'GitBook',sourceScopeComplete:false}
  const validator=createPublishingGapAtsScraper(provider)
  const opening=await fetchJson(feed,{signal});await validator.run({fetchJson:async()=>opening,signal})

@@ -10,6 +10,7 @@ const SOURCE = 'omegahealthcaremanagementservices'
 const COMPANY = 'Omega Healthcare Management Services'
 const LEGAL_ENTITY = 'Omega Healthcare Management Services Private Limited'
 const INDIA = 'https://www.omegahms.com/careers-india/'
+export const CURRENT_INDIA_CAREERS_URL = 'https://www.omegahms.com/careers/india'
 const ORIGIN = 'https://omegacareers.peoplestrong.com'
 const CHANNEL = ORIGIN + '/job/joblist'
 const API = ORIGIN + '/api/cp/rest/altone/cp/'
@@ -139,15 +140,26 @@ export const discoverPeopleStrongIndiaChannel = html => {
       if ((attrs.rel || '').toLowerCase().split(/\s+/).includes('canonical')) canonicals.push(attrs.href)
     }
   }
-  need(same(canonicals, [INDIA]), 'corporate canonical authority changed')
+  const isCurrent = same(canonicals, [CURRENT_INDIA_CAREERS_URL])
+  need(isCurrent || same(canonicals, [INDIA]), 'corporate canonical authority changed')
   const doc = readNativeDocument(html)
   const title = doc.nodes(n => n.tag === 'title')
-  need(title.length === 1 && decodeNativeEntities(title[0].raw || '').trim() === 'Careers \u2013 Omega Healthcare', 'corporate title authority changed')
+  const expectedTitle = isCurrent ? 'India Careers \u2014 Omega Healthcare' : 'Careers \u2013 Omega Healthcare'
+  need(title.length === 1 && decodeNativeEntities(title[0].raw || '').trim() === expectedTitle, 'corporate title authority changed')
   const links = doc.nodes(n => n.tag === 'a' && /Search Open Positions/i.test(doc.text(n)))
   need(links.length === 1 && links[0].attrs.href === CHANNEL, 'active India CTA handoff authority changed')
   const containsCTA = node => node === links[0] || (node.children || []).some(child => typeof child === 'object' && containsCTA(child))
   for (const ancestor of doc.nodes(containsCTA)) need(!Object.keys(ancestor.attrs || {}).some(key => /^on/i.test(key)), 'native CTA ancestor inline event authority changed')
-  return { corporateUrl: INDIA, channelUrl: CHANNEL, nativeOrigin: ORIGIN }
+  return { corporateUrl: isCurrent ? CURRENT_INDIA_CAREERS_URL : INDIA, channelUrl: CHANNEL, nativeOrigin: ORIGIN }
+}
+
+export const hasPeopleStrongPublicJobsShell = html => {
+  const doc = readNativeDocument(html)
+  const bases = doc.nodes(node => node.tag === 'base')
+  const clients = doc.nodes(node => node.tag === 'script' && node.attrs.type === 'module'
+    && /^\/?main-[A-Z0-9]+\.js$/.test(node.attrs.src || ''))
+  return bases.length === 1 && bases[0].attrs.href === '/' && clients.length === 1
+    && doc.nodes(node => node.tag === 'app-root').length === 1
 }
 
 const codeId = code => { need(typeof code === 'string' && /^OMH\/[A-Z0-9-]+\/[1-9][0-9]*$/.test(code), 'native identity code'); return code.split('/').at(-1) }
@@ -432,13 +444,14 @@ export const runPeopleStrongIndia = async context => {
     audit.native.closing.heldRoles = closingHolds
   }
   for (const [index, job] of jobs.entries()) {
+    job.companyCareerPage = channel.corporateUrl
     job.sourceNativePublicState.closingVerified = true
     job.nativeCollectionEvidence = index === 0 ? audit : { source: SOURCE, sourceScopeComplete: false, fullEvidenceOnFirstRole: jobs[0].jobId }
   }
   Object.defineProperty(jobs, Symbol.for('jobverify.omega-inventory'), { value: audit })
   attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', sourceScopeComplete: false, observedRecordCount: openingListing.records.length,
     observedVacancyCount: openingListing.records.length, companyGlobalTotal: null, companyIndiaTotal: null })
-  attachInventoryEvidence(jobs, { status: 'discovery-only', surface: INDIA, firstParty: true, listingComplete: false, pagesFetched: openingListing.pages.length + closingListing.pages.length,
+  attachInventoryEvidence(jobs, { status: 'discovery-only', surface: channel.corporateUrl, firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: openingListing.pages.length + closingListing.pages.length,
     reportedTotal: null, indiaFacetCount: null, verifiedAt: now(), reason: 'company-scope-unverified;granular-native-facts;full-workplace-and-experience-projection-unresolved' })
   check(); return jobs
 }

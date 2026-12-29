@@ -2,6 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import EAZY_DINER_CATALOG from './catalog.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -124,10 +127,53 @@ export const isKnownMissingJobRoute = (page = {}, requestedUrl) =>
   && (page?.url || requestedUrl) === requestedUrl
   && !hasPublicJobListingSignal(page?.html)
 
+const hasCurrentHomepageSignal = html => {
+  const document = readNativeDocument(html)
+  const { titles } = activeHead(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const headings = document.nodes(node => /^h[1-6]$/.test(node.tag)).map(document.text)
+  return titles.length === 1 && titles[0] === 'Find the Best Restaurants with Great Deals | Eazydiner'
+    && canonicals.length === 1 && canonicals[0].attrs.href === ROOT_URL
+    && headings.includes('Food trends (Blog)') && headings.includes('Contact Us')
+    && document.nodes(node => node.tag === 'a' && document.text(node) === 'Career')
+      .some(node => URL.canParse(node.attrs.href, ROOT_URL) && new URL(node.attrs.href, ROOT_URL).href === CAREERS_URL)
+}
+
+const hasActiveResumeLink = html => {
+  const document = readNativeDocument(html)
+  const email = EAZY_DINER_CATALOG.verifiedResumeDropEmail
+  return document.nodes(node => node.tag === 'a' && node.attrs.href === 'mailto:' + email
+    && document.text(node) === email).length === 1
+}
+
+const buildResumeIntakeEvidence = () => {
+  const jobs = attachInventoryEvidence([], {
+    status: 'coverage-gap',
+    surface: CAREERS_URL,
+    firstParty: true,
+    listingComplete: false,
+    pagesFetched: 2,
+    lifecycleCleanupAllowed: false,
+    verifiedAt: new Date().toISOString(),
+    reason: 'current-employer-careers-page-declares-general-email-resume-intake',
+  })
+  attachSourceObservationEvidence(jobs, {
+    source: SOURCE,
+    recordKind: 'hiring-signals',
+    observedRecordCount: 1,
+    observedVacancyCount: 0,
+    sourceScopeComplete: false,
+    companyGlobalTotal: null,
+    companyIndiaTotal: null,
+  })
+  return jobs
+}
+
 export const createEazyDinerScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(ROOT_URL)
-    if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
+    const currentHomepage = homepage.url === ROOT_URL && hasCurrentHomepageSignal(homepage.html)
+    if (homepage.status !== 200 || (!currentHomepage && !hasOfficialHomepageSignal(homepage.html))) {
       throw new Error('EazyDiner verified homepage no longer matches the known public surface')
     }
 
@@ -142,6 +188,11 @@ export const createEazyDinerScraper = () => ({
 
     if (!hasResumeDropCareersSignal(careersPage.html)) {
       throw new Error('EazyDiner verified career page no longer matches the known public surface')
+    }
+
+    if (currentHomepage) {
+      if (!hasActiveResumeLink(careersPage.html)) throw new Error('EazyDiner current general resume contact changed')
+      return buildResumeIntakeEvidence()
     }
 
     const robotsPage = await fetchPage(ROBOTS_URL)

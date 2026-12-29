@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {types} from 'node:util'
 import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const HOME = 'https://recruit.accelerationrobotics.in/'
@@ -156,9 +157,15 @@ export const runAccelerationRoboticsCurrentRead = async (options={}) => {
         page={url:response?.url,status:response?.status,headers:headers(response?.headers),sourceRequestedAt:row.observedRequestedAt}
       }
       request.check();remember(page,row)
+      if(response&&isHttpAccessChallenge(response)){
+        held.add(new URL(HOME).hostname);audit.heldHosts=[...held]
+        throw failure('original public response reports an access challenge',{status:row.status,headers:row.headers,originalResponse:page,
+          accessChallenge:true,failureKind:'blocked_or_access_denied'})
+      }
       const httpError=Number.isInteger(row.status)&&row.status>=100&&row.status<=599&&row.status!==200
         ?failure('original public HTTP '+row.status,{status:row.status,headers:row.headers,originalResponse:page,
           failureKind:denied(row.status)?'blocked_or_access_denied':'source_inventory_unavailable'}):null
+      if(response&&denied(row.status))throw httpError
       let bytes
       try {
         if(response){

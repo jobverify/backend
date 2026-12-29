@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { MCAFEE_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -25,35 +28,52 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
+const accessStatuses = new Set([401, 403, 406, 407, 423, 429, 451])
+const protectedLocation = /\/(?:authwall|checkpoint|login|sign-in|signin|sso)(?:[/?#]|$)/i
+const readPublicResponse = async (url, headers, { fetchImpl = fetch, signal } = {}) => {
+  signal?.throwIfAborted()
+  const response = await fetchImpl(url, { signal, method: 'GET', credentials: 'omit', redirect: 'manual', headers })
+  signal?.throwIfAborted()
+  if (accessStatuses.has(response.status) || isHttpAccessChallenge(response)
+    || response.headers.get('x-vercel-mitigated') === 'challenge' || protectedLocation.test(response.headers.get('location') ?? '')) {
+    await disposeResponseBody(response, { signal, bestEffort: true })
+    throw firstPartyFailure(SOURCE, 'Public careers access is restricted', {
+      status: response.status, requestedUrl: url, failureKind: 'blocked_or_access_denied', upstreamOutage: true,
+    })
+  }
+  return response
+}
+
+const defaultFetchPage = async (url, options) => {
+  const response = await readPublicResponse(url, {
+    'User-Agent': USER_AGENT,
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  }, options)
+  const expectedStatus = url === SEARCH_RESULTS_URL ? 404 : 200
+  const expected = response.status === expectedStatus && response.url === url
+  if (!expected) await disposeResponseBody(response, { signal: options.signal, bestEffort: true })
 
   return {
     status: response.status,
     url: response.url,
-    html: await response.text(),
+    html: expected ? await response.text() : null,
   }
 }
 
-const defaultFetchJson = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json,text/plain,*/*',
-      Referer: JOBS_PAGE_URL,
-      'X-Requested-With': 'XMLHttpRequest',
-    },
-  })
+const defaultFetchJson = async (url, options) => {
+  const response = await readPublicResponse(url, {
+    'User-Agent': USER_AGENT,
+    Accept: 'application/json,text/plain,*/*',
+    Referer: JOBS_PAGE_URL,
+    'X-Requested-With': 'XMLHttpRequest',
+  }, options)
+  const expected = response.status === 200 && response.url === url
+  if (!expected) await disposeResponseBody(response, { signal: options.signal, bestEffort: true })
 
   return {
     status: response.status,
     url: response.url,
-    json: await response.json(),
+    json: expected ? await response.json() : null,
   }
 }
 
@@ -150,26 +170,52 @@ export const hasMcAfeeJobsApiSignal = (payload = {}) => {
 }
 
 export const createMcAfeeScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, fetchJson = defaultFetchJson } = {}) {
-    const joinPage = await fetchPage(JOIN_URL)
-    const jobsPage = await fetchPage(JOBS_PAGE_URL)
-    const searchPage = await fetchPage(SEARCH_RESULTS_URL)
-    const jobsApiPage = await fetchJson(`${JOBS_API_URL}?country=India&limit=100`)
+  async run({ fetchPage, fetchJson, fetchImpl, signal } = {}) {
+    const publicResponses = []
+    const read = async (url, injected, defaultRead) => {
+      signal?.throwIfAborted()
+      try {
+        const page = await (injected ?? defaultRead)(url, { signal, fetchImpl })
+        signal?.throwIfAborted()
+        publicResponses.push({ requestedUrl: url, finalUrl: page.url, status: page.status })
+        return page
+      } catch (error) {
+        signal?.throwIfAborted()
+        const code = injected ? null : error?.code ?? error?.cause?.code
+        if (code !== 'UND_ERR_CONNECT_TIMEOUT') throw error
+        throw firstPartyFailure(SOURCE, 'Exact public recruiting connection timed out', {
+          cause: error, code, transportCode: code, requestedUrl: url, abortRetries: false, upstreamOutage: true,
+          failureKind: 'network_or_timeout', sourceScopeComplete: false,
+          sourceAudit: {
+            source: SOURCE, publicResponses, transportFailure: { requestedUrl: url, code },
+            sourceScopeComplete: false, lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null,
+          },
+        })
+      }
+    }
+    const invalid = (page, url, message) => firstPartyFailure(SOURCE, message, {
+      status: page.status, requestedUrl: url, failureKind: 'coverage_gap',
+    })
 
-    if (joinPage.status !== 200 || !hasJoinShellSignal(joinPage.html)) {
-      throw new Error('McAfee join page no longer matches the verified careers shell')
+    const joinPage = await read(JOIN_URL, fetchPage, defaultFetchPage)
+    if (joinPage.status !== 200 || joinPage.url !== JOIN_URL || !hasJoinShellSignal(joinPage.html)) {
+      throw invalid(joinPage, JOIN_URL, 'McAfee join page no longer matches the verified careers shell')
     }
 
-    if (jobsPage.status !== 200 || !hasJobsPageSignal(jobsPage.html)) {
-      throw new Error('McAfee jobs page no longer matches the verified public search surface')
+    const jobsPage = await read(JOBS_PAGE_URL, fetchPage, defaultFetchPage)
+    if (jobsPage.status !== 200 || jobsPage.url !== JOBS_PAGE_URL || !hasJobsPageSignal(jobsPage.html)) {
+      throw invalid(jobsPage, JOBS_PAGE_URL, 'McAfee jobs page no longer matches the verified public search surface')
     }
 
-    if (!hasNonEnumerableSearchShellSignal(searchPage)) {
-      throw new Error('McAfee legacy search shell changed materially')
+    const searchPage = await read(SEARCH_RESULTS_URL, fetchPage, defaultFetchPage)
+    if (searchPage.url !== SEARCH_RESULTS_URL || !hasNonEnumerableSearchShellSignal(searchPage)) {
+      throw invalid(searchPage, SEARCH_RESULTS_URL, 'McAfee legacy search shell changed materially')
     }
 
-    if (jobsApiPage.status !== 200 || !hasMcAfeeJobsApiSignal(jobsApiPage.json)) {
-      throw new Error('McAfee public jobs API no longer matches the verified India inventory contract')
+    const apiUrl = `${JOBS_API_URL}?country=India&limit=100`
+    const jobsApiPage = await read(apiUrl, fetchJson, defaultFetchJson)
+    if (jobsApiPage.status !== 200 || jobsApiPage.url !== apiUrl || !hasMcAfeeJobsApiSignal(jobsApiPage.json)) {
+      throw invalid(jobsApiPage, apiUrl, 'McAfee public jobs API no longer matches the verified India inventory contract')
     }
 
     return jobsApiPage.json.jobs

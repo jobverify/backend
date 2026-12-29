@@ -1,10 +1,14 @@
 import { decodeHTML } from 'entities'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { recognizedNativeCountry } from './countryIdentity.js'
 
 export const ENGLISH_INVENTORY_URL = 'https://careers.societegenerale.com/en/Technical/all-job-offers'
 export const FRENCH_INVENTORY_URL = 'https://careers.societegenerale.com/fr/Technical/toutes-les-offres'
 const ORIGIN = 'https://careers.societegenerale.com'
+const ORACLE_APPLICATION_ORIGIN = 'https://fa-erng-saasfaprod1.fa.ocs.oraclecloud.com'
+const numericRoleId = id => /^[1-9]\d*$/.test(id || '')
+const nativeRoleId = id => /^[A-Z0-9]{5,}$/.test(id || '') || numericRoleId(id)
 const text = value => decodeHTML(String(value ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
 const compact = value => text(value).replace(/\s/g, '')
 const attrs = value => Object.fromEntries([...String(value).matchAll(/([\w:-]+)\s*=\s*(["'])([\s\S]*?)\2/g)].map(m => [m[1], decodeHTML(m[3])]))
@@ -50,7 +54,7 @@ const nativeCards = (html, locale, issues) => [...html.matchAll(/<div\s+data-off
   let url
   try { url = new URL(anchorAttributes.href, ORIGIN) } catch { /* Reconciliation records the missing card. */ }
   const id = attributes['data-offer-id']
-  if (!/^[A-Z0-9]{5,}$/.test(id || '') || !url || url.origin !== ORIGIN || url.search || url.hash
+  if (!nativeRoleId(id) || !url || url.origin !== ORIGIN || url.search || url.hash
     || !(locale === 'en' ? url.pathname.startsWith('/en/job-offers/') : url.pathname.startsWith('/offres-d-emploi/'))
     || !url.pathname.endsWith(`-${id}-${locale}`) || !text(anchor?.[2]) || labels.length !== 3 || labels.some(label => !label)) {
     issues.add(`native-${locale}-card-identity-or-fields-unresolved`)
@@ -88,7 +92,7 @@ const reconcile = pages => {
   let unresolvedCountryRecords = 0
   for (const [id, role] of entries) {
     const labels = filters?.refLocation?.id?.[role?.country]
-    if (!/^[A-Z0-9]{5,}$/.test(id) || !object(role) || Object.keys(role).sort().join(',') !== 'city,country,region'
+    if (!nativeRoleId(id) || !object(role) || Object.keys(role).sort().join(',') !== 'city,country,region'
       || !['city','country','region'].every(key => typeof role[key] === 'string')
       || !/^[A-Z]{3}$/.test(role.country) || !text(labels?.en) || !text(labels?.fr)) {
       issues.add('native-country-or-location-model-unresolved')
@@ -157,6 +161,18 @@ const reconcile = pages => {
 const isoDate = value => /^\d{4}[-/]\d{2}[-/]\d{2}/.test(String(value)) ? String(value).slice(0,10).replaceAll('/', '-') : null
 const employment = value => ({ STANDARD:'Full-time', TEMPORARY_WORK:'Contract', EXPERIENCED:'Contract', APPRENTICESHIP:'Internship', GRADUATE_JOB:'Internship', SUMMER_JOB:'Internship', INTERNSHIP:'Internship', COOPERATIVE:'Internship' })[value] || null
 
+const oracleApplication = (apply, card, html) => {
+  if (!numericRoleId(card.id) || card.locale !== 'en' || apply.origin !== ORACLE_APPLICATION_ORIGIN
+    || apply.username || apply.password || apply.hash || apply.pathname !== `/hcmUI/CandidateExperience/en/sites/CX_1/job/${card.id}/`
+    || apply.searchParams.size !== 2 || apply.searchParams.get('utm_medium') !== 'jobshare'
+    || apply.searchParams.get('utm_source') !== 'External Job Share') return false
+
+  const document = readNativeDocument(html)
+  const anchors = document.nodes(node => node.tag === 'a' && document.hasClass(node, 'btnApply') && document.text(node) === 'Apply')
+  return anchors.length > 0 && anchors.every(node => node.attrs.href === apply.href
+    && !Object.hasOwn(node.attrs, 'disabled') && node.attrs['aria-disabled'] !== 'true')
+}
+
 const ownedDetail = (page, card, inventory) => {
   if (page.status !== 200 || page.url !== card.url || metaUrl(page.html) !== card.url) throw new Error('detail-response-or-surface-ownership-unverified')
   const posts = []
@@ -194,11 +210,14 @@ const ownedDetail = (page, card, inventory) => {
   if (comparable !== compact(post.description)) throw new Error('detail-full-description-model-unreconciled')
   let apply
   try { apply = new URL(values.taleo_url) } catch { throw new Error('detail-apply-identity-unresolved') }
-  if (apply.protocol !== 'https:' || apply.hostname !== 'socgen.taleo.net' || !apply.pathname.startsWith('/careersection/') || apply.searchParams.get('job') !== card.id) throw new Error('detail-apply-identity-unresolved')
+  const taleoApplication = apply.protocol === 'https:' && apply.hostname === 'socgen.taleo.net'
+    && apply.pathname.startsWith('/careersection/') && apply.searchParams.get('job') === card.id
+  if (!taleoApplication && !oracleApplication(apply, card, page.html)) throw new Error('detail-apply-identity-unresolved')
   const contract = inventory.filters.refContrat.id[values.contract_type_id]?.[card.locale]
   if (contract !== card.contract || text(post.employmentType) !== contract || isoDate(values.publication_date) !== isoDate(post.datePosted)) throw new Error('detail-native-fields-unreconciled')
   return { title, company:'Societe Generale', department:card.department, location:city ? `${city}, India` : 'India', city, country:'India',
     jobId:card.id, requisitionId:card.id, sourceUrl:card.url, applyUrl:apply.href, link:apply.href,
+    atsPlatform:taleoApplication ? 'oracle-taleo' : 'oracle-cloud',
     employmentType:employment(values.contract_type_id), experienceRequired:null,
     minimumQualification:bySection.get('job-detail-profile'), preferredQualification:null, requiredSkills:[],
     postingDate:isoDate(post.datePosted), closingDate:null, jobDescription:description,

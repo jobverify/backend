@@ -104,7 +104,7 @@ test('DaMENSCH helper signals stay pinned to the verified official surfaces from
 
   assert.equal(damensch.SOURCE, 'damensch')
   assert.equal(damensch.COMPANY, 'DaMENSCH')
-  assert.equal(damensch.VERIFIED_ON, '2026-07-30')
+  assert.equal(damensch.VERIFIED_ON, '2026-12-29')
   assert.equal(damensch.HOMEPAGE_URL, 'https://www.damensch.com/')
   assert.equal(damensch.ABOUT_URL, 'https://www.damensch.com/about-us')
   assert.equal(damensch.CAREERS_URL, 'https://www.damensch.com/careers')

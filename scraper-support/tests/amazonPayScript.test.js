@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const loadAmazonPayModule = async () => {
   try {
@@ -41,13 +42,13 @@ const readJsonFixture = (name) => JSON.parse(
   readFileSync(path.join(fixturesDir, name), 'utf8'),
 )
 
-test('Amazon Pay scraper constants stay pinned to the verified first-party Amazon Jobs surface from July 15, 2026', async () => {
+test('Amazon Pay scraper constants stay pinned to the configured Amazon Pay India query', async () => {
   const amazonPay = await loadAmazonPayModule()
 
   assert.equal(amazonPay.SOURCE, 'amazonpay')
   assert.equal(amazonPay.COMPANY, 'Amazon Pay')
   assert.equal(amazonPay.OFFICIAL_BRAND_NAME, 'Amazon Pay')
-  assert.equal(amazonPay.VERIFIED_ON, '2026-07-15')
+  assert.equal(amazonPay.VERIFIED_ON, '2026-12-29')
   assert.equal(
     amazonPay.SEARCH_PAGE_URL,
     'https://www.amazon.jobs/en/search?base_query=Amazon%20Pay&normalized_country_code%5B%5D=IND',
@@ -80,6 +81,52 @@ test('Amazon Pay scraper constants stay pinned to the verified first-party Amazo
     }),
     false,
   )
+})
+
+const currentAtoZLocation = (legacyUrl) =>
+  'https://atoz.amazon/en-us/jobs/search?q=Amazon%20Pay#origurl=' + encodeURIComponent(legacyUrl)
+
+function redirectTransport(location, extraHeaders = {}) {
+  const calls = []
+  return { calls, requestIntervalMs: 0, fetchImpl: async (url, init) => {
+    calls.push(url)
+    assert.equal(init.method, 'GET')
+    assert.equal(init.redirect, 'manual')
+    assert.equal(init.credentials, 'omit')
+    const headers = { 'content-type': 'application/json', location, ...extraHeaders }
+    return Object.defineProperty(new Response(null, { status: 301, headers }), 'url', { value: url })
+  } }
+}
+
+test('the verified Amazon Pay AtoZ handoff preserves the 301 as a coverage hold without acquiring AtoZ or JSON', async () => {
+  const { run, SEARCH_PAGE_URL } = await loadAmazonPayModule()
+  const location = currentAtoZLocation(SEARCH_PAGE_URL)
+  const transport = redirectTransport(location)
+  const jobs = await run(transport)
+  assert.deepEqual(transport.calls, [SEARCH_PAGE_URL])
+  assert.deepEqual(jobs, [])
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.pagesFetched, 1)
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
+  const audit = jobs.nativeCollectionEvidence
+  assert.equal(audit.companyIndiaTotal, null)
+  assert.equal(audit.companyGlobalTotal, null)
+  assert.equal(audit.nativeResponseReceipt.status, 301)
+  assert.equal(audit.nativeResponseReceipt.headers.location, location)
+  assert.equal(audit.nativeResponseReceipt.bodyNotRead, true)
+})
+
+test('other query redirects and a challenge at the reviewed Location remain terminal', async () => {
+  const { run, SEARCH_PAGE_URL } = await loadAmazonPayModule()
+  const changed = redirectTransport(currentAtoZLocation(SEARCH_PAGE_URL.replace('=IND', '=USA')))
+  await assert.rejects(run(changed), { status: 301, abortRetries: true })
+  assert.deepEqual(changed.calls, [SEARCH_PAGE_URL])
+  const challenged = redirectTransport(currentAtoZLocation(SEARCH_PAGE_URL), { 'x-amzn-waf-action': 'challenge' })
+  await assert.rejects(run(challenged), { status: 301, abortRetries: true, accessChallenge: true })
+  assert.deepEqual(challenged.calls, [SEARCH_PAGE_URL])
 })
 
 test('extractAmazonPayResults keeps only Amazon Pay jobs from the verified Amazon Jobs search JSON response', async () => {

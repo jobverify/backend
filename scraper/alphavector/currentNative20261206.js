@@ -6,8 +6,13 @@ import { buildHttpError } from '../../scraper-support/utils/fetch.js'
 const HOME = 'https://www.outdoors91.com/'
 const TERMS = HOME + 'terms'
 const PAGE = HOME + 'career'
-const CSS = HOME + 'public/build/91/web/css/bundle.css?id=798'
-const CLIENT = HOME + 'public/build/91/web/js/bundle-min.js?id=823'
+const STYLESHEET = HOME + 'public/build/91/web/css/bundle.css'
+const ACCORDION = HOME + 'public/build/91/web/js/bundle-min.js'
+// Both published pairs serve the same reviewed stylesheet and controller.
+const PRESENTATIONS = [
+  { stylesheet: STYLESHEET + '?id=798', controller: ACCORDION + '?id=823' },
+  { stylesheet: STYLESHEET + '?id=799', controller: ACCORDION + '?id=824' },
+]
 const CSS_SHA = '5d1d537d5331e053829cfaba3c03a2951ae973b7654c76078471ec2ef93c5ffb'
 const CLIENT_SHA = 'f59a03b6340a6159cdd477802c18b84148e6a2bdb8e4cc7b2ad7601eb587b2ed'
 const EMPLOYER = 'Alphavector (India) Pvt. Ltd'
@@ -55,8 +60,12 @@ function careerPublisher(html) {
   current(doc.nodes(n => n.tag === 'main' && n.attrs.id === 'careerMain' && !hidden(n)).length === 1, 'active career main is missing')
   current(doc.nodes(n => n.tag === 'h1' && doc.text(n) === 'Join our Team' && !hidden(n)).length === 1, 'active recruitment heading missing')
   current(frames(root) === 0 && activeRecruitmentNavigationDeclarations(html).length === 0, 'additional recruitment frame or navigation leaves scope unqualified')
-  current(doc.nodes(n => n.tag === 'link' && n.attrs.href === CSS && n.attrs.rel === 'preload' && n.attrs.as === 'style' && n.attrs.onload === "this.onload=null;this.rel='stylesheet'").length === 1, 'current presentation stylesheet declaration changed')
-  current(doc.nodes(n => n.tag === 'script' && n.attrs.src === CLIENT).length === 1, 'current accordion controller declaration changed')
+  const stylesheets = doc.nodes(n => n.tag === 'link' && n.attrs.rel === 'preload' && n.attrs.as === 'style'
+    && n.attrs.onload === "this.onload=null;this.rel='stylesheet'" && PRESENTATIONS.some(profile => n.attrs.href === profile.stylesheet))
+  current(stylesheets.length === 1, 'current presentation stylesheet declaration changed')
+  const presentation = PRESENTATIONS.find(profile => profile.stylesheet === stylesheets[0].attrs.href)
+  const controllers = doc.nodes(n => n.tag === 'script' && PRESENTATIONS.some(profile => n.attrs.src === profile.controller))
+  current(controllers.length === 1 && controllers[0].attrs.src === presentation.controller, 'current accordion controller declaration changed')
   current(doc.nodes(n => n.tag === 'a' && n.attrs.href === TERMS && !hidden(n)).length > 0, 'current careers page does not declare employer ownership')
   for (const node of doc.nodes(n => n.tag === 'a' && n.attrs.href && !hidden(n))) {
     const href = new URL(node.attrs.href, PAGE), label = doc.text(node)
@@ -64,11 +73,10 @@ function careerPublisher(html) {
       current([PAGE, PAGE + '#jobapply', 'mailto:jobs@outdoors91.com'].includes(href.href), 'additional public recruitment handoff leaves scope unqualified: ' + href.href)
     }
   }
-  return ctx
+  return { ...ctx, presentation }
 }
 
-function inventory(html, maxRoles) {
-  const ctx = careerPublisher(html), { doc, inside, hidden, rawText, descendants } = ctx
+function inventory({ doc, inside, hidden, rawText, descendants }, maxRoles) {
   const main = doc.nodes(n => n.tag === 'main' && n.attrs.id === 'careerMain')[0]
   const sections = doc.nodes(n => n.tag === 'section' && inside(n, main) && doc.hasClass(n, 'formSec') && !hidden(n))
   current(sections.length === 1 && descendants(sections[0]).filter(n => n.tag === 'h2' && doc.text(n) === 'Current Openings').length === 1, 'active current-opening inventory section missing')
@@ -132,12 +140,12 @@ export async function runCurrentAlphavector({ fetchImpl = globalThis.fetch, sign
   }
   home(await read(HOME))
   const office = ownership(await read(TERMS)), openingHTML = await read(PAGE)
-  careerPublisher(openingHTML)
-  current(sha(await read(CSS)) === CSS_SHA, 'unreviewed presentation stylesheet')
-  current(sha(await read(CLIENT)) === CLIENT_SHA, 'unreviewed native accordion controller')
+  const openingPublisher = careerPublisher(openingHTML)
+  current(sha(await read(openingPublisher.presentation.stylesheet)) === CSS_SHA, 'unreviewed presentation stylesheet')
+  current(sha(await read(openingPublisher.presentation.controller)) === CLIENT_SHA, 'unreviewed native accordion controller')
   // This controller expands only the next accordion panel. It neither reveals
   // the CSS-hidden Product Designer container nor loads job inventory.
-  const opening = inventory(openingHTML, roleLimit)
+  const opening = inventory(openingPublisher, roleLimit)
   for (const row of opening.rows) {
     try {
       const job = qualifiedRole(row, office)
@@ -146,7 +154,9 @@ export async function runCurrentAlphavector({ fetchImpl = globalThis.fetch, sign
       jobs.push(job)
     } catch (error) { heldRecords.push({ title: row.title, location: row.location, sourceNativeCountry: null, reason: error.message }) }
   }
-  const closing = inventory(await read(PAGE), roleLimit)
+  const closingPublisher = careerPublisher(await read(PAGE))
+  current(closingPublisher.presentation === openingPublisher.presentation, 'closing publisher presentation changed')
+  const closing = inventory(closingPublisher, roleLimit)
   current(JSON.stringify(opening) === JSON.stringify(closing), 'closing native inventory changed')
   if (jobLimit && jobs.length > jobLimit) for (const job of jobs.splice(jobLimit)) heldRecords.push({ title: job.title, location: job.location, reason: 'source-result-bound-reached' })
   const complete = heldRecords.length === 0

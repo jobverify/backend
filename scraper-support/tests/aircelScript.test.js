@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const homepageHtml = `
 <!doctype html>
@@ -86,7 +87,7 @@ test('Aircel scraper constants stay pinned to the verified first-party no-public
     'https://aircel.com/robots.txt',
     'https://aircel.com/sitemap.xml',
   ])
-  assert.match(aircel.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(aircel.VERIFIED_SURFACE_SUMMARY, /NCLT disclosure reference/i)
   assert.equal(aircel.hasOfficialHomepageSignal(homepageHtml), true)
   assert.equal(aircel.hasOfficialHomepageSignal(currentHomepageHtml), true)
   assert.equal(aircel.hasOfficialHomepageSignal(liveMinimalHomepageHtml), true)
@@ -102,6 +103,25 @@ test('Aircel scraper constants stay pinned to the verified first-party no-public
     }),
     true,
   )
+})
+
+test('Aircel current runner treats the image map as a disclosure declaration and keeps vacancy totals unknown', async () => {
+  const aircel = await loadAircelModule()
+  const calls = []
+  const jobs = await aircel.createAircelScraper().run({
+    async fetchImpl(url) {
+      calls.push(url)
+      return Object.defineProperty(new Response(liveMinimalHomepageHtml, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+  const inventory = readInventoryEvidence(jobs)
+  assert.deepEqual(calls, [aircel.HOMEPAGE_URL])
+  assert.equal(jobs.nativeCollectionEvidence.publisher.disclosureImageMapArea, true)
+  assert.equal(jobs.nativeCollectionEvidence.publisher.disclosureRequests, 0)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
 })
 
 test('Aircel returns [] only while the verified first-party surface exposes no public jobs board', async () => {

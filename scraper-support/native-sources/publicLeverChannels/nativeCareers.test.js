@@ -54,10 +54,10 @@ test('Ionic failed proxy is retained as unavailable selected channel without an 
  assert.equal(audit.sourceScopeComplete,false);assert.equal(audit.authoritativeSourceTotal,null)
  assert.equal(readInventoryEvidence(jobs).listingComplete,false)
 })
-test('registered metadata removes stale dates/counts and keeps the actual configured country scopes',()=>{
+test('registered metadata retains current verification and the actual configured country scopes',()=>{
  for(const [source,scope]of [['netomi','Global'],['ionic','Global'],['verygoodsecurityindia','India']]){
   const provider=getScraperCatalog().find(p=>p.source===source);assert.ok(provider)
-  assert.equal(provider.countryFilter,scope);assert.equal(provider.verifiedOn,null)
+  assert.equal(provider.countryFilter,scope);assert.equal(provider.verifiedOn,source==='verygoodsecurityindia'?'2026-12-29':null)
   assert.equal(provider.verifiedPublicJobCount,null);assert.equal(provider.verifiedIndiaJobCount,null)
   assert.equal(provider.sourceScopeComplete,false);assert.equal(provider.lifecycleCleanupAllowed,false)
  }

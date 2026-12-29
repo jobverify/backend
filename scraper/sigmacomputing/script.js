@@ -44,9 +44,8 @@ const normalizeWhitespace = (value) => {
 }
 
 const decodeHtml = (value) => normalizeWhitespace(value)
-const advertisedRoleIds = html => {
-  const document = readNativeDocument(html)
-  return [...new Set(document.nodes(node => node.tag === 'a' && node.attrs.href).flatMap(node => {
+const advertisedRoleIds = (document, section) => {
+  return [...new Set(document.nodes(node => node.tag === 'a' && node.attrs.href, section).flatMap(node => {
     try { const url = new URL(node.attrs.href, CAREERS_URL); return url.origin === 'https://job-boards.greenhouse.io' ? url.pathname.match(/^\/sigmacomputing\/jobs\/(\d+)\/?$/)?.slice(1) || [] : [] } catch { return [] }
   }))].sort()
 }
@@ -103,10 +102,21 @@ export const hasOfficialCareersPageSignal = (html = '') => {
   const page = String(html ?? '')
   const normalized = normalizeWhitespace(page) || ''
 
-  return /<title>\s*Careers and Open Positions\s*\|\s*Sigma\s*<\/title>/i.test(page)
-    && normalized.includes('Careers at Sigma')
-    && normalized.includes('View open positions')
-    && /job-boards\.greenhouse\.io\/sigmacomputing\/jobs\//i.test(page)
+  if (!/<title>\s*Careers and Open Positions\s*\|\s*Sigma\s*<\/title>/i.test(page)
+    || !normalized.includes('Careers at Sigma')
+    || !/job-boards\.greenhouse\.io\/sigmacomputing\/jobs\//i.test(page)) return false
+  if (normalized.includes('View open positions')) return true
+
+  const document = readNativeDocument(page)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const sections = document.nodes(node => node.attrs.id === 'careers')
+  const actions = document.nodes(node => node.tag === 'a' && node.attrs.href === '#careers'
+    && document.text(node) === 'View open roles')
+  if (canonicals.length !== 1 || canonicals[0].attrs.href !== CAREERS_URL || sections.length !== 1
+    || sections[0].tag !== 'div' || actions.length !== 1) return false
+  return document.nodes(node => node.tag === 'h1' && document.text(node) === 'Careers at Sigma').length === 1
+    && document.nodes(node => node.tag === 'h2' && document.text(node) === 'Open roles', sections[0]).length === 1
+    && advertisedRoleIds(document, sections[0]).length > 0
 }
 
 export const extractIndiaJobsFromGreenhousePayload = (payload,{scrapedAt=new Date().toISOString()}={}) =>
@@ -145,9 +155,8 @@ export const createSigmaComputingScraper = () => ({
     const nativeRecords=retainSigmaNativeRecords(payload,{scrapedAt:now()}),nativeById=new Map(nativeRecords.map(row=>[row.jobId,row]))
     // Preserve the previous source's advertised-role reconciliation diagnostic.
     // It does not prove that the publisher's scripts/styles/hiring scope closes.
-    const document=readNativeDocument(careersHtml),employerAdvertisedRoleIds=[...new Set(document.nodes(node=>node.tag==='a'&&node.attrs.href).flatMap(node=>{
-      try{const url=new URL(node.attrs.href,CAREERS_URL);return url.origin==='https://job-boards.greenhouse.io'?url.pathname.match(/^\/sigmacomputing\/jobs\/(\d+)\/?$/)?.slice(1)||[]:[]}catch{return []}
-    }))].sort(),unreconciledEmployerRoleIds=employerAdvertisedRoleIds.filter(id=>!nativeById.has(id))
+    const employerAdvertisedRoleIds=advertisedRoleIds(readNativeDocument(careersHtml))
+    const unreconciledEmployerRoleIds=employerAdvertisedRoleIds.filter(id=>!nativeById.has(id))
     // Pass the original COMPLETE envelope to the CURRENT strongest GH engine.
     // Enrichment never replaces its country/detail/identity/date/content proof.
     const strongFactory=createPublishingGapAtsScraper({...PROVIDER_METADATA,boardToken:'sigmacomputing',sourceScopeComplete:false,lifecycleCleanupAllowed:false})
@@ -183,7 +192,7 @@ export const createSigmaComputingScraper = () => ({
       finalNativePayload=await fetchJson(buildGreenhouseJobsApiUrl(),{signal});signal.throwIfAborted()
       retainSigmaNativeRecords(finalNativePayload,{scrapedAt:now()})
       await strongFactory.run({fetchJson:async()=>finalNativePayload,signal})
-      closingInventoryStable=JSON.stringify(payload)===JSON.stringify(closingNativePayload)&&JSON.stringify(closingNativePayload)===JSON.stringify(finalNativePayload)&&JSON.stringify(employerAdvertisedRoleIds)===JSON.stringify(advertisedRoleIds(closingCareers))
+      closingInventoryStable=JSON.stringify(payload)===JSON.stringify(closingNativePayload)&&JSON.stringify(closingNativePayload)===JSON.stringify(finalNativePayload)&&JSON.stringify(employerAdvertisedRoleIds)===JSON.stringify(advertisedRoleIds(readNativeDocument(closingCareers)))
       const current=new Map(finalNativePayload.jobs.map(row=>[String(row.id),row]))
       jobs=jobs.filter(job=>!changedWorksiteCountryRoleIds.includes(String(job.jobId))&&JSON.stringify(current.get(String(job.jobId)))===JSON.stringify(nativeById.get(String(job.jobId))?.sourceNativeRecord)&&nativeDetails.byId.get(String(job.jobId))?.snapshot===closingNativeDetails.byId.get(String(job.jobId))?.snapshot)
     }catch(error){signal?.throwIfAborted();closingFailure=error.message;jobs=[]}

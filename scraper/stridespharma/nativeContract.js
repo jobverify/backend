@@ -74,7 +74,7 @@ const geography=(row,detail)=>{
  const detailWorksite=text(detail.Joblocation)
  const suppliedCountries=[row,detail].flatMap(record=>Object.entries(record).filter(([key])=>/^(?:country|country_name|country_code|countrycode|location_country)$/i.test(key)).map(([,v])=>text(v))).filter(Boolean)
  const explicitIndia=parts.length===4&&parts[0].startsWith('Strides-')&&parts[1]===city&&parts[2]
-  &&/^India(?:\s*\([A-Za-z0-9 _-]{1,40}\))?$/.test(parts[3])&&!hasForeign(label)&&!hasForeign(city)
+  &&/^India(?:\s*\((?:[A-Za-z0-9 _-]{1,40}|R&D)\))?$/.test(parts[3])&&!hasForeign(label)&&!hasForeign(city)
   &&(!detailWorksite||detailWorksite===label)&&suppliedCountries.every(v=>/^(?:India|IN|IND)$/i.test(v))
  return {country:explicitIndia?'India':null,location:label||city||null,city:city.split(',')[0]||null,unresolved:!explicitIndia}
 }

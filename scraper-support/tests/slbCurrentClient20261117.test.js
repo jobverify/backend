@@ -37,7 +37,7 @@ test('SLB current original differs only by the exact search-state assignment rel
  assert.equal(readSlbSearchConfiguration(oldHTML,old).organizationId,readSlbSearchConfiguration(html,client).organizationId)
 })
 
-test('SLB current search program must match its exact declared versioned URL and whole body',()=>{
+test('SLB current search program requires an active numeric cache version and the reviewed whole body',()=>{
  const old=original.requests.find(row=>row.requestedURL===SLB_CLIENT).text
  assert.throws(()=>readSlbSearchConfiguration(html,old),/search client/)
  const changed=html.replace('/static/js/js-atomic-job-listing-search.js?639304140100000000','/static/js/js-atomic-job-listing-search.js?unreviewed')
@@ -52,6 +52,21 @@ test('SLB finite whole-client variants reject extra statements and country/sourc
  for(const edited of [client+';globalThis.unreviewed=true',client.replace('f-country-job','f-other-country-job'),client.replace('jobSource=document.querySelector("#searchsource")','jobSource=document.querySelector("#other-source")')]){
   assert.notEqual(edited,client)
   assert.throws(()=>readSlbSearchConfiguration(html,edited),/current published search client changed/)
+ }
+})
+
+test('SLB accepts the observed current cache version when the client bytes still match', () => {
+ const version = SLB_CLIENT + '?639325997420000000'
+ const declaration = url => new URL(url).pathname + new URL(url).search
+ const rotated = html.replace(declaration(CURRENT_CLIENT), declaration(version))
+ assert.notEqual(rotated, html)
+ const config = readSlbSearchConfiguration(rotated, client)
+ assert.equal(config.organizationId, 'schlumbergerproduction0cs2zrh7')
+ assert.equal(config.source, 'ATS_Jobs_Source - Prod')
+ assert.throws(() => readSlbSearchConfiguration(rotated, client + '\n// different original'), /search client changed/)
+ for (const suffix of ['&extra=1', '#fragment', '0']) {
+  const changed = rotated.replace(declaration(version), declaration(version) + suffix)
+  assert.throws(() => readSlbSearchConfiguration(changed, client), /search client URL changed/)
  }
 })
 

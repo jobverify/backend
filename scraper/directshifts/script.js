@@ -227,7 +227,7 @@ const formatExperienceYears = (minimum, maximum = null, suffix = '') => {
   return `${minimum}${suffix} years`
 }
 
-const extractExperienceRequired = (jobDescription) => {
+export const extractExperienceRequired = (jobDescription) => {
   const text = normalizeWhitespace(jobDescription)
   if (!text) return null
 

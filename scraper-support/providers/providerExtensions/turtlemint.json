@@ -14,10 +14,13 @@
   "extractionStrategy": "fresh-first-party-careers-empty-state+closed-active-employer-module+email-only-recruiting-contact+reject-new-native-handoffs",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-10-23",
+  "verifiedOn": "2026-12-29",
+  "verifiedAt": "2026-12-29T06:54:26.854Z",
   "verifiedPublicJobCount": 0,
   "verifiedIndiaJobCount": 0,
+  "verifiedInventoryStatus": "verified-empty",
+  "lifecycleCleanupAllowed": false,
   "officialCareersPageUrl": "https://www.turtlemint.com/careers/",
-  "verifiedSurfaceSummary": "Verified on 2026-10-23 that https://www.turtlemint.com/careers/ explicitly states There are no active openings at the moment in a closed visible employer careers module, offering only careers@turtlemint.com. Every run checks current HTTP/final URL, canonical and native WebPage identity, complete HTML and careers module, active empty text and unchanged email-only contact. Hidden, inert or content-visibility-hidden empty messages cannot certify zero. New job content, native JobPosting, recruiting CTAs including opaque providers and metadata, forms/inputs/iframes or unreviewed client resources fail closed. Verification is current-run evidence, with bounded aggregate cancellation and no import side effects.",
+  "verifiedSurfaceSummary": "On December 29, 2026 the exact Turtlemint Careers page confirmed zero active openings in two matching public responses. Its careers module offers an employer recruitment email contact and the current Google Analytics resources were reviewed. Zero applies to the verified Careers page. Wider company vacancy totals remain unknown, and cleanup is disabled.",
   "inventoryVerificationPolicy": "live-parser-evidence-required"
 }

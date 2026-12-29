@@ -1,3 +1,4 @@
+import {normalizeHomeLoanMetadata} from './currentHomeData20261222.js'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {isDeepStrictEqual as same} from 'node:util'
@@ -44,14 +45,21 @@ const description=value=>{
 function context(doc,kind){
  const nodes=descendants(doc.nodes(n=>n.tag==='root')[0])
  need(!nodes.some(n=>n.tag==='base'||n.tag==='meta'&&/refresh/i.test(n.attrs['http-equiv']??'')||Object.keys(n.attrs).some(k=>/^on/i.test(k))||['src','href','action','formaction'].some(k=>/^\s*(?:javascript|vbscript):/i.test(n.attrs[k]??''))),'unreviewed active native declaration')
- const scripts=[]
- for(const n of nodes.filter(n=>n.tag==='script')){
+ const scripts=[],scriptNodes=nodes.filter(n=>n.tag==='script')
+ for(const n of scriptNodes){
   if((n.raw??'').includes('self.__next_f')){need(kind!=='home'&&same(n.attrs,{})&&!n.inert&&!n.inactive,'inactive/changed Flight declaration');literalFlight(n.raw);continue}
   const model=n.attrs.type==='application/ld+json'?readLiteralModel(n.raw).value:null
   scripts.push({attrs:n.attrs,...(model?.['@type']==='JobPosting'?{roleSchema:true}:{sha256:sha(n.raw??'')})})
  }
  const frames=nodes.filter(n=>['iframe','object','embed','form'].includes(n.tag)).map(n=>({tag:n.tag,attrs:n.attrs}))
- need(profile[kind].some(p=>same(p,{scripts,frames})),'unreviewed native script/frame declaration cohort')
+ if(!profile[kind].some(p=>same(p,{scripts,frames}))){
+  if(kind==='home'){
+   const data=one(scriptNodes.filter(n=>n.attrs.id==='__NEXT_DATA__'),'current About literal-data declaration')
+   need(same(data.attrs,{id:'__NEXT_DATA__',type:'application/json'})&&!data.inert&&!data.inactive,'current About literal data is inactive or changed')
+   scripts[scriptNodes.indexOf(data)]={attrs:data.attrs,homeLoanMetadataSHA256:normalizeHomeLoanMetadata(data.raw)}
+  }
+  need(profile[kind].some(p=>same(p,{scripts,frames})),'unreviewed native script/frame declaration cohort')
+ }
  return nodes
 }
 function head(doc,title,url){

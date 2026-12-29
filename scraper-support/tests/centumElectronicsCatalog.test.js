@@ -23,7 +23,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('getScraperCatalog includes Centum Electronics as a verified broken-handoff sentinel', async () => {
+test('getScraperCatalog includes the verified Centum Electronics publisher and declared India handoff', async () => {
   const centumCatalog = await loadCatalogModule()
   const centum = await loadScriptModule()
   const provider = getScraperCatalog().find((item) => item.source === 'centumelectronics')
@@ -34,22 +34,30 @@ test('getScraperCatalog includes Centum Electronics as a verified broken-handoff
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyCareerPage, 'https://www.centumelectronics.com/')
   assert.equal(provider.companyDomain, 'centumelectronics.com')
-  assert.equal(provider.atsPlatform, 'official-homepage-with-broken-india-careers-handoff')
+  assert.equal(provider.atsPlatform, 'official-homepage-with-http-india-careers-handoff')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-homepage-plus-unresolved-first-party-india-careers-host-and-common-route-validation',
+    'registered-official-homepage-only',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-centum-homepage+unresolved-first-party-india-careers-host-return-empty',
+    'verified-centum-employer-and-http-india-handoff-coverage-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.match(provider.modulePath, /centumelectronics[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /centumelectronics[\\/]jobs\.json$/i)
   assert.equal(centum.VERIFIED_ON, '2026-07-14')
-  assert.match(centum.VERIFIED_SURFACE_SUMMARY, /did not resolve publicly/i)
+  assert.match(centum.VERIFIED_SURFACE_SUMMARY, /A and AAAA lookups both returned ENOTFOUND/i)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.observedOfficialLegalName, 'Centum Electronics Limited')
+  assert.equal(provider.observedIndiaCareersHandoffUrl, 'http://careers.centumelectronics.com/')
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.historicalVerifiedSurfaceSummary, /did not resolve publicly/i)
   assert.equal(centumCatalog.CENTUM_ELECTRONICS_CATALOG.source, provider.source)
   assert.equal(centumCatalog.CENTUM_ELECTRONICS_CATALOG.companyName, provider.companyName)
   assert.equal(centumCatalog.CENTUM_ELECTRONICS_CATALOG.companyCareerPage, provider.companyCareerPage)

@@ -10,16 +10,23 @@ export const APPCINO_TECHNOLOGIES_CATALOG = {
   adapter: 'script',
   modulePath: path.resolve(currentDir, 'script.js'),
   companyCareerPage: 'https://xebia.com/careers/',
+  parentAcquisitionURL: 'https://xebia.com/news/global-it-consultancy-firm-xebia-group-acquires-appcino/',
   companyDomain: 'xebia.com',
-  atsPlatform: 'parent-company-careers-hub-no-appcino-inventory',
+  atsPlatform: 'parent-company-careers-hub',
   countryFilter: 'India',
-  paginationStrategy: 'single-parent-careers-hub-sentinel',
-  extractionStrategy: 'appcino-acquisition-verification+parent-careers-hub-detection+fail-closed-sentinel',
+  paginationStrategy: 'paired-parent-careers-and-acquisition',
+  extractionStrategy: 'verified-xebia-publisher+appcino-acquisition+scoped-coverage-gap',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-29',
+  authoritativeCurrentPublication: true,
+  zeroResultPolicy: 'coverage-gap',
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that Xebia publicly identifies Appcino as part of Xebia and routes recruiting through the general Xebia careers hub at https://xebia.com/careers/, but that public hub does not expose a trustworthy Appcino-specific jobs inventory. The local scraper therefore fails closed until Appcino or Xebia publishes company-attributable openings for this brand.',
+    'Xebia’s official announcement confirms the Appcino acquisition. Its current Careers page provides parent-company recruiting context. Current Appcino vacancy totals for India and globally remain unknown and cleanup is disabled.',
 }
 
 export default APPCINO_TECHNOLOGIES_CATALOG

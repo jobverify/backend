@@ -5,23 +5,27 @@ import companyAliases from '../providers/companyAliases.json' with { type: 'json
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('Hanu is registered as a verified first-party redirect-only zero-job scraper without aliases', () => {
+test('Hanu is registered with the declared Insight India recruiting scope and unknown Hanu inventory', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'hanu')
 
   assert.ok(provider, 'Expected Hanu provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Hanu')
   assert.equal(provider.companyCareerPage, 'https://www.hanu.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-insight-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-redirect-plus-common-careers-route-redirect-validation')
+  assert.equal(provider.paginationStrategy, 'exact-hanu-insight-handoff-and-declared-india-careers')
   assert.equal(
     provider.extractionStrategy,
-    'verified-hanu-homepage-redirect-plus-redirect-only-first-party-careers-routes-return-empty',
+    'current-insight-recruiting-publisher-hanu-employer-scope-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'hanu.com')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.modulePath, /hanu[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Hanu'), false)
 })

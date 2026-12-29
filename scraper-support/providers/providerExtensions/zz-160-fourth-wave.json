@@ -29,7 +29,7 @@
     "sourceScopeComplete": false,
     "paginationStrategy": "complete-native-board-and-embed-opening-closing-reconciliation",
     "extractionStrategy": "actual-google-sites-controller-frame-binding+native-keka-full-records+all-visible-details+explicit-country-evidence+partial-source-scope",
-    "verifiedOn": "2026-10-30",
-    "verifiedSurfaceSummary": "The current registered implementation validates the active official Google Sites embed and its actual controller/frame bridge to the branded Keka portal, without executing publisher JavaScript. Original board and embedded inventories, role details and all location alternatives are reconciled. Missing geography, legitimately absent native location IDs and description-versus-structured-location discrepancies are preserved. This remains a partial source recovery with unknown India coverage and lifecycle cleanup disabled."
+    "verifiedOn": "2026-12-29",
+    "verifiedSurfaceSummary": "On December 29, 2026, two exact observed Google Sites releases and the shared public bridge verified the registered Kidvento Keka publisher. The 82 retained HTTP 200 responses include 28 matching opening and closing native roles and 28 matching detail pairs. Eight India roles have complete criteria. Six title exclusions and two age exclusions left zero eligible roles. Country, schema and conflicting workplace holds remain scoped to the affected records. Company-wide inventory and total India coverage remain unknown, with lifecycle cleanup disabled."
   }
 ]

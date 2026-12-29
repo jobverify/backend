@@ -15,6 +15,10 @@ const CLIENTS=new Map([
  ['/wp-content/plugins/cws/js/cws.js','883693179f4dc74da4baf5f0e2609eed9d3da6f007774cd17d6aae941bb984ef'],
  ['/wp-content/plugins/cws/js/cws.jobs.js','7ec3673d074ac665ccc04ac18b12481600a5165d5eb3ebaea8c8e66e3bd37b9e'],
 ])
+const currentJobsClient = {
+ url: HOME + 'wp-content/plugins/cws/js/cws.jobs.js?ver=4.5.4-319',
+ sha256: '91573d995bc2f00d04f8c894400e6d51b763b8386fde2db0688d374fad083a98',
+}
 const failure=message=>Object.assign(Error('DXC current CWS publication: '+message),{softFailure:true,abortRetries:true,failureKind:'parser_or_contract_error',lifecycleCleanupAllowed:false})
 const need=(ok,message)=>{if(!ok)throw failure(message)},one=(values,label)=>{need(values.length===1,'Missing/ambiguous '+label);return values[0]},norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 const plain=html=>{const d=readNativeDocument(html);return authoredNativeLines(d.nodes(n=>n.tag==='root')[0]).map(norm).filter(Boolean)}
@@ -134,7 +138,13 @@ export async function runCurrentCws(options={}){
  const io=createCurrentReader(SOURCE,[HOME],options),read=async(url,mime='html')=>{io.allow(url);const p=await io.read(url,mime);audit.originalResponses.push({requestedUrl:url,...p.receipt,originalBody:p.body});return p.body}
  try{
   readCwsHome(await read(HOME));const contract=readCwsContract(await read(SEARCH));audit.currentContract=contract
-  for(const url of contract.clients){const body=await read(url,'javascript');need(createHash('sha256').update(body).digest('hex')===CLIENTS.get(new URL(url).pathname),'Loaded native CWS query client changed; review required')}
+  for (const url of contract.clients) {
+   const body = await read(url, 'javascript')
+   const digest = createHash('sha256').update(body).digest('hex')
+   const historical = digest === CLIENTS.get(new URL(url).pathname)
+   const reviewedCurrent = url === currentJobsClient.url && digest === currentJobsClient.sha256
+   need(historical || reviewedCurrent, 'Loaded native CWS query client changed; review required')
+  }
   const global=readCwsPage(await read(cwsQuery(contract,1,false),'json'));audit.companyGlobalTotal=global.totalHits;audit.companyIndiaTotal=global.indiaCount
   const pageCount=Math.max(1,Math.ceil(global.indiaCount/10)),count=Math.min(pageCount,maxPages,40),opening=[],closing=[]
   for(let i=0;i<count;i++){const offset=i*10+1,p=readCwsPage(await read(cwsQuery(contract,offset),'json'),{india:true,offset});need(p.totalHits===global.indiaCount,'Opening India count changed');opening.push(p)}

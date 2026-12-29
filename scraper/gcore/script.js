@@ -11,9 +11,9 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = "gcore"
 export const COMPANY = "Gcore"
 export const CAREERS_URL = 'https://gcore.com/careers'
-export const DISPOSITION = 'native-smartrecruiters-board-observation'
-export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Current Gcore careers Toggle-menu/About Open positions control binds the exact Gcore SmartRecruiters board and reciprocal careers page. Native listing/detail/closing reads preserve role identity, explicit typed country and raw employer content. Identity-bound India vacancies with missing native criteria remain partial; complete details require visible original criteria. Company totals and scope remain unresolved.'
+export const DISPOSITION = 'current-declared-native-inventory'
+export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
 export const run = async (options = {}) => createGcoreScraper(options).run(options)
 

@@ -17,7 +17,7 @@ import {
   run,
 } from '../../scraper/codenation/script.js'
 
-test('getScraperCatalog includes Code Nation as a verified first-party no-public-jobs sentinel', () => {
+test('getScraperCatalog registers the verified Code Nation publisher and employer coverage policy', () => {
   const provider = getScraperCatalog().find((item) => item.source === SOURCE)
 
   assert.ok(provider)
@@ -26,11 +26,12 @@ test('getScraperCatalog includes Code Nation as a verified first-party no-public
   assert.equal(provider.companyCareerPage, HOMEPAGE_URL)
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage+sitemap+404-careers-routes-validation')
+  assert.equal(provider.paginationStrategy, 'verified-publisher-homepage-and-sitemap')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-sitemap+verified-missing-careers-routes-return-empty',
+    'verified-agency-publisher-employer-coverage-gap',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'codenation.com')

@@ -1,7 +1,9 @@
 import { parse } from 'acorn'
 import { createHash } from 'node:crypto'
-import { readNativeDocument, extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { inspectBceRoleCriteria, requireBceDataRecord, sameBceRecord } from './roleEvidence20261220.js'
 
 export const BCE_CAREERS = 'https://bceglobaltech.com/career'
 export const BCE_LISTING = 'https://uh2nqa8l04.execute-api.ca-central-1.amazonaws.com/prod/joblist'
@@ -98,6 +100,7 @@ export const unwrapBceNativeListing = payload => {
   if (!body || !Array.isArray(body.jobs) || Object.keys(body).some(k => k !== 'jobs')) fail('corporate jobs array/continuation changed')
   const records = new Map()
   for (const row of body.jobs) {
+    requireBceDataRecord(row, 'corporate')
     if (typeof row.jobOpeningId !== 'string' || !/^\d{8,30}$/.test(row.jobOpeningId) || !clean(row.jobTitle) || !clean(row.jobId)
       || typeof row.status !== 'string' || records.has(row.jobOpeningId)) fail('invalid/duplicate corporate role identity')
     nativeRoleUrl(row.jobUrl, row.jobOpeningId, true)
@@ -128,6 +131,7 @@ const rows = data => {
   if (!Array.isArray(data) || data.length > 500) fail('native record array unavailable or exceeds budget')
   const result = new Map()
   for (const row of data) {
+    requireBceDataRecord(row, 'native listing')
     if (typeof row?.id !== 'string' || !/^\d{8,30}$/.test(row.id) || !clean(row.Posting_Title) || typeof row.Publish !== 'boolean'
       || typeof row.Is_Locked !== 'boolean' || result.has(row.id)) fail('invalid/duplicate native role state')
     result.set(row.id, row)
@@ -145,10 +149,8 @@ const envelope = payload => {
   }
   return payload.data
 }
-const roleState = r => [r.id || r.jobOpeningId, r.Posting_Title || r.jobTitle, r.Publish ?? r.status, r.Is_Locked,
-  r.Date_Opened || r.effectiveFrom, r.Location, r.Country, r.State, r.Remote_Job, r.Job_Location,
-  r.additionalLocations, r.Entity, r.location, r.jobId, r.$url || r.jobUrl]
-const signature = records => JSON.stringify([...records.values()].map(roleState).sort((a, b) => a[0].localeCompare(b[0])))
+const sameRecords = (first, second) => first.size === second.size
+  && [...first].every(([id, row]) => second.has(id) && sameBceRecord(row, second.get(id)))
 const defaultPage = async (url, { signal, headers = {} } = {}) => {
   const response = await fetch(url, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(25000)]),
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)', ...headers } })
@@ -183,7 +185,7 @@ export const createBceNativeInventoryScraper = (defaults = {}) => ({
     if (scripts.length !== 1) fail('current active first-party careers bundle unavailable')
     const bundleUrl = scripts[0].href, bundle = await pageAt(bundleUrl), contract = inspectBceClient(bundle)
     const headers = { Accept: 'application/json,text/plain,*/*', authorizationToken: contract.token }
-    const initialCorporate = unwrapBceNativeListing(await jsonAt(BCE_LISTING, headers))
+    const initialCorporate = unwrapBceNativeListing(await jsonAt(BCE_LISTING, headers)), nativeSnapshots = []
     const snapshot = async () => {
       const board = readNativeDocument(await pageAt(BOARD))
       const hidden = id => {
@@ -206,76 +208,172 @@ export const createBceNativeInventoryScraper = (defaults = {}) => ({
             || JSON.stringify(row[field]) === JSON.stringify(other[field]))
       })
       if (!agree) reasons.add('native-board-api-state-not-reconciled')
+      nativeSnapshots.push({ employerMetadata: meta, embeddedRecords: [...embedded.values()], apiRecords: [...records.values()] })
       return records
     }
-    const initial = await snapshot(), jobs = [], active = [...initial.values()].filter(r => r.Publish && !r.Is_Locked)
+    const initial = await snapshot(), initialEmbedded = new Map(nativeSnapshots[0].embeddedRecords.map(row => [row.id, row]))
+    const active = [...initial.values()].filter(r => r.Publish && !r.Is_Locked)
     if ([...initialCorporate.keys()].some(id => !initial.has(id)) || active.some(r => !initialCorporate.has(r.id))) reasons.add('corporate-native-role-inventories-differ')
     // The current client also advertises a separate static category inventory.
     // Its role scope and the native lifecycle contract are not proven here.
     reasons.add('additional-client-inventory-and-lifecycle-scope-unproven')
-    let next = 0
-    const results = await Promise.allSettled(Array.from({ length: concurrency }, async () => {
-      try {
-        while (next < active.length) {
-          const row = active[next++], corporate = initialCorporate.get(row.id)
-          nativeRoleUrl(row.$url, row.id)
-          let payload
-          try { payload = await jsonAt(`${API}/${row.id}${QUERY}`) }
-          catch (error) { signal.throwIfAborted(); reasons.add(`native-detail-unavailable:${row.id}`); continue }
-          const detailRows = envelope(payload), detail = detailRows[0]
-          if (detailRows.length !== 1 || detail?.id !== row.id || clean(detail.Posting_Title) !== clean(row.Posting_Title)
-            || (corporate && clean(corporate.jobTitle) !== clean(row.Posting_Title))) fail('native listing/detail role identity changed')
-          const application = nativeRoleUrl(detail.$appy_url, row.id, true)
-          if (detail.Publish !== true || detail.Is_Locked !== false) { reasons.add('native-role-state-changed'); continue }
-          for (const field of ['Location', 'Country', 'State', 'Entity']) {
-            if (detail[field] != null && typeof detail[field] !== 'string') fail('malformed native geography or entity')
-          }
-          if (detail.Remote_Job != null && typeof detail.Remote_Job !== 'boolean') fail('malformed native remote state')
-          for (const field of ['Job_Location', 'additionalLocations']) {
-            if (detail[field] != null && (!Array.isArray(detail[field]) || detail[field].some(v => typeof v !== 'string'))) fail('malformed native additional offices')
-          }
-          if (detail.Entity != null && ![LEGAL_EMPLOYER, 'BCE Global Tech'].includes(clean(detail.Entity))) {
-            reasons.add(`native-employer-entity-unresolved:${row.id}`); continue
-          }
-          const city = clean(detail.Location), country = clean(detail.Country)
-          const explicitIndia = ['India', 'IN', 'IND'].includes(country), knownOffice = ['Bengaluru', 'Bangalore'].includes(city)
-          if (!city || (country && !explicitIndia) || (!explicitIndia && !knownOffice)
-            || (detail.Remote_Job === true && !explicitIndia) || (detail.Job_Location?.length || detail.additionalLocations?.length)) {
-            reasons.add(`native-office-scope-unresolved:${row.id}`); continue
-          }
-          const state = clean(detail.State) || (knownOffice ? 'Karnataka' : null)
-          const description = extractActiveDescription(detail.Job_Description)
-          if (!description) { reasons.add(`full-native-description-unavailable:${row.id}`); continue }
-          const postingDate = isoDate(detail.Date_Opened)
-          if (postingDate !== isoDate(row.Date_Opened, true)) { reasons.add('native-publication-date-changed'); continue }
-          jobs.push({ source: 'bceglobaltech', company: 'BCE Global Tech', nativeLegalEmployer: LEGAL_EMPLOYER,
-            jobId: row.id, requisitionId: corporate?.jobId || row.id, title: detail.Posting_Title,
-            location: [city, state, 'India'].filter(Boolean).join(', '), city, state, country: 'India',
-            countryEvidence: explicitIndia ? { field: 'Country', value: detail.Country, surface: `${API}/${row.id}${QUERY}` }
-              : { ...contract.office, surface: bundleUrl, sha256: digest(bundle) },
-            sourceUrl: row.$url, applyUrl: application, link: application,
-            sourceDescription: description, jobDescription: description, nativeDescriptionSHA256: digest(detail.Job_Description),
-            postingDate, nativeDateOpened: detail.Date_Opened, closingDate: null,
-            nativeEffectiveFrom: corporate?.effectiveFrom || null, nativeEffectiveTo: corporate?.effectiveTo || null,
-            experienceRequired: clean(detail.Work_Experience) || null, employmentType: clean(detail.Job_Type) || null,
-            department: corporate?.jobCategory || null, requiredSkills: [],
-            companyDomain: 'bceglobaltech.com', companyCareerPage: BCE_CAREERS, atsPlatform: 'zoho-recruit-api',
-            sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false, scrapedAt: new Date(now()).toISOString() })
-        }
-      } catch (error) { controller.abort(error); throw error }
-    }))
-    const failure = results.find(r => r.status === 'rejected'); if (failure) throw failure.reason
+    const observations = active.map(row => ({ id: row.id, openingListing: row, openingEmbedded: initialEmbedded.get(row.id) ?? null,
+      openingCorporate: initialCorporate.get(row.id) ?? null, openingDetail: null, closingDetail: null,
+      closingListing: null, closingEmbedded: null, closingCorporate: null, job: null, holds: [] }))
+    const admitted = new Set(active.map(row => row.id))
+    const hold = (observation, reason) => {
+      if (!observation.holds.includes(reason)) observation.holds.push(reason)
+      reasons.add(`${reason}:${observation.id}`)
+    }
+    const inspectEmbedded = (observation, phase, listing, detail, corporate) => {
+      const embedded = observation[`${phase}Embedded`]
+      if (!embedded) { hold(observation, `${phase}-embedded-listing-missing`); return }
+      if (clean(embedded.Posting_Title) !== clean(listing.Posting_Title)
+        || clean(embedded.Posting_Title) !== clean(detail.Posting_Title)
+        || embedded.Job_Opening_Name != null && clean(embedded.Job_Opening_Name) !== clean(detail.Posting_Title)) {
+        hold(observation, `${phase}-embedded-title-conflict`)
+      }
+      if (embedded.Publish !== listing.Publish || embedded.Is_Locked !== listing.Is_Locked) hold(observation, `${phase}-embedded-role-state-conflict`)
+      const criteria = inspectBceRoleCriteria({ listing: embedded, detail, corporate })
+      observation[`${phase}EmbeddedCriteria`] = criteria
+      // Only the embedded listing's own criteria are attributed to this check.
+      // Native-detail and corporate guards are independently applied below.
+      for (const reason of criteria.holds.filter(value => value.startsWith('native-listing'))) hold(observation, `${phase}-embedded-${reason}`)
+      if (!criteria.listingDescription) hold(observation, `${phase}-embedded-description-unavailable`)
+      for (const field of ['Work_Experience', 'Job_Type']) {
+        if (!clean(embedded[field])) hold(observation, `${phase}-embedded-criteria-unavailable:${field}`)
+      }
+      for (const field of ['Location', 'Country', 'State', 'Entity', 'Job_Location', 'additionalLocations']) {
+        if (embedded[field] != null && !sameBceRecord(embedded[field], detail[field])) hold(observation, `${phase}-embedded-scope-conflict:${field}`)
+      }
+      if (embedded.Remote_Job != null && typeof embedded.Remote_Job !== 'boolean'
+        || embedded.Remote_Job === true && detail.Remote_Job !== true
+        || embedded.Remote_Job != null && detail.Remote_Job != null && embedded.Remote_Job !== detail.Remote_Job) {
+        hold(observation, `${phase}-embedded-remote-scope-unresolved`)
+      }
+    }
+    for (const observation of observations) if (!observation.openingEmbedded) hold(observation, 'opening-embedded-listing-missing')
+    // A corporate-only publication is still an observed vacancy. It is not an
+    // authority to construct another detail URL or a qualified native job.
+    for (const corporate of initialCorporate.values()) {
+      if (corporate.status === 'Published' && !admitted.has(corporate.jobOpeningId)) {
+        const observation = { id: corporate.jobOpeningId, openingListing: initial.get(corporate.jobOpeningId) ?? null,
+          openingEmbedded: initialEmbedded.get(corporate.jobOpeningId) ?? null,
+          openingCorporate: corporate, openingDetail: null, closingDetail: null, closingListing: null,
+          closingEmbedded: null, closingCorporate: null, job: null, holds: [] }
+        hold(observation, 'native-active-listing-unavailable'); observations.push(observation)
+      }
+    }
+    const readDetail = async (observation, phase) => {
+      const row = observation.openingListing, corporate = observation.openingCorporate
+      nativeRoleUrl(row.$url, row.id)
+      let payload
+      try { payload = await jsonAt(`${API}/${row.id}${QUERY}`) }
+      catch (error) {
+        signal.throwIfAborted(); hold(observation, `${phase}-native-detail-unavailable`)
+        observation[`${phase}DetailFailure`] = { name: error?.name ?? null, message: error?.message ?? String(error) }
+        return
+      }
+      const detailRows = envelope(payload), detail = detailRows[0]
+      if (detailRows.length !== 1) fail('native listing/detail role identity changed')
+      requireBceDataRecord(detail, 'native detail')
+      observation[`${phase}Detail`] = detail
+      if (detail.id !== row.id || clean(detail.Posting_Title) !== clean(row.Posting_Title)) fail('native listing/detail role identity changed')
+      const application = nativeRoleUrl(detail.$appy_url, row.id, true)
+      if (detail.Publish !== true || detail.Is_Locked !== false) hold(observation, `${phase}-native-role-state-changed`)
+      for (const field of ['Location', 'Country', 'State', 'Entity']) {
+        if (detail[field] != null && typeof detail[field] !== 'string') fail('malformed native geography or entity')
+      }
+      if (detail.Remote_Job != null && typeof detail.Remote_Job !== 'boolean') fail('malformed native remote state')
+      for (const field of ['Job_Location', 'additionalLocations']) {
+        if (detail[field] != null && (!Array.isArray(detail[field]) || detail[field].some(value => typeof value !== 'string'))) fail('malformed native additional offices')
+      }
+      if (detail.Entity != null && ![LEGAL_EMPLOYER, 'BCE Global Tech'].includes(clean(detail.Entity))) hold(observation, `${phase}-native-employer-entity-unresolved`)
+      if (phase === 'closing') return
+
+      if (corporate && clean(corporate.jobTitle) !== clean(row.Posting_Title)) hold(observation, 'corporate-native-title-conflict')
+      if (corporate && corporate.status !== 'Published') hold(observation, 'corporate-publication-state-unresolved')
+      const city = clean(detail.Location) || null, rawCountry = clean(detail.Country), state = clean(detail.State) || null
+      const explicitIndia = ['India', 'IN', 'IND'].includes(rawCountry), country = explicitIndia ? 'India' : rawCountry || null
+      if (!rawCountry) hold(observation, 'native-country-unresolved')
+      else if (!explicitIndia) hold(observation, 'native-country-not-India')
+      if (!city || (detail.Remote_Job === true && !explicitIndia) || detail.Job_Location?.length || detail.additionalLocations?.length) hold(observation, 'native-office-scope-unresolved')
+      for (const field of ['Location', 'Country', 'State', 'Entity', 'Remote_Job', 'Job_Location', 'additionalLocations']) {
+        if (row[field] != null && detail[field] != null && !sameBceRecord(row[field], detail[field])) hold(observation, `native-listing-detail-scope-conflict:${field}`)
+      }
+      const criteria = inspectBceRoleCriteria({ listing: row, detail, corporate })
+      observation.openingCriteria = criteria
+      for (const reason of criteria.holds) hold(observation, reason)
+      inspectEmbedded(observation, 'opening', row, detail, corporate)
+      const postingDate = isoDate(detail.Date_Opened)
+      if (postingDate !== isoDate(row.Date_Opened, true)) hold(observation, 'native-publication-date-changed')
+      observation.job = { source: 'bceglobaltech', company: 'BCE Global Tech', nativeLegalEmployer: LEGAL_EMPLOYER,
+        jobId: row.id, requisitionId: corporate?.jobId || row.id, title: detail.Posting_Title,
+        location: [city, state, country].filter(Boolean).join(', ') || null, city, state, country,
+        countryEvidence: rawCountry ? { field: 'Country', value: detail.Country, surface: `${API}/${row.id}${QUERY}` } : null,
+        sourceUrl: row.$url, applyUrl: application, link: application,
+        sourceDescription: criteria.nativeDescription, jobDescription: criteria.nativeDescription,
+        sourceRawDescriptionHtml: detail.Job_Description, sourceCorporateRawDescriptionHtml: corporate?.jobDescription ?? null,
+        sourceCorporateDescription: criteria.corporateDescription, sourceNativeWorkProfile: corporate?.workProfile ?? null,
+        sourceNativeRecord: detail, sourceCorporateRecord: corporate, sourceListingRecord: row,
+        nativeDescriptionSHA256: typeof detail.Job_Description === 'string' ? digest(detail.Job_Description) : null,
+        postingDate, nativeDateOpened: detail.Date_Opened, closingDate: null,
+        nativeEffectiveFrom: corporate?.effectiveFrom || null, nativeEffectiveTo: corporate?.effectiveTo || null,
+        experienceRequired: clean(detail.Work_Experience) || null, employmentType: clean(detail.Job_Type) || null,
+        department: corporate?.jobCategory || null, requiredSkills: [],
+        companyDomain: 'bceglobaltech.com', companyCareerPage: BCE_CAREERS, atsPlatform: 'zoho-recruit-api',
+        sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false, scrapedAt: new Date(now()).toISOString() }
+    }
+    const detailPass = async phase => {
+      const queue = observations.filter(row => admitted.has(row.id) && (phase === 'opening' || row.openingDetail))
+      let next = 0
+      const results = await Promise.allSettled(Array.from({ length: concurrency }, async () => {
+        try {
+          while (next < queue.length) { signal.throwIfAborted(); await readDetail(queue[next++], phase) }
+        } catch (error) { controller.abort(error); throw error }
+      }))
+      const failure = results.find(result => result.status === 'rejected')
+      if (failure) { settings.signal?.throwIfAborted(); throw failure.reason }
+    }
+    await detailPass('opening')
+    await detailPass('closing')
     const closingCorporate = unwrapBceNativeListing(await jsonAt(BCE_LISTING, headers)), closing = await snapshot()
-    if (signature(initial) !== signature(closing) || signature(initialCorporate) !== signature(closingCorporate)) reasons.add('closing-inventory-state-not-reconciled')
-    const healthy = jobs.filter(job => closing.get(job.jobId)?.Publish === true && closing.get(job.jobId)?.Is_Locked === false
-      && JSON.stringify(roleState(initial.get(job.jobId))) === JSON.stringify(roleState(closing.get(job.jobId)))
-      && (!initialCorporate.has(job.jobId) || (closingCorporate.get(job.jobId)?.status === 'Published'
-        && JSON.stringify(roleState(initialCorporate.get(job.jobId))) === JSON.stringify(roleState(closingCorporate.get(job.jobId))))))
-      .sort((a, b) => [...initial.keys()].indexOf(a.jobId) - [...initial.keys()].indexOf(b.jobId))
+    const closingEmbedded = new Map(nativeSnapshots.at(-1).embeddedRecords.map(row => [row.id, row]))
+    if (!sameRecords(initial, closing) || !sameRecords(initialCorporate, closingCorporate)) reasons.add('closing-inventory-state-not-reconciled')
+    for (const observation of observations) {
+      observation.closingListing = closing.get(observation.id) ?? null
+      observation.closingEmbedded = closingEmbedded.get(observation.id) ?? null
+      observation.closingCorporate = closingCorporate.get(observation.id) ?? null
+      if (!observation.closingEmbedded) hold(observation, 'closing-embedded-listing-missing')
+      if (!observation.closingListing) hold(observation, 'closing-native-listing-missing')
+      else if (!sameBceRecord(observation.openingListing, observation.closingListing)) hold(observation, 'closing-native-listing-changed')
+      if (!observation.closingCorporate) hold(observation, 'closing-corporate-record-missing')
+      else if (!sameBceRecord(observation.openingCorporate, observation.closingCorporate)) hold(observation, 'closing-corporate-record-changed')
+      if (observation.openingDetail && !observation.closingDetail) hold(observation, 'closing-native-detail-unavailable')
+      else if (observation.openingDetail && !sameBceRecord(observation.openingDetail, observation.closingDetail)) hold(observation, 'closing-native-detail-changed')
+      if (observation.closingDetail) {
+        const criteria = inspectBceRoleCriteria({ listing: observation.closingListing ?? observation.openingListing,
+          detail: observation.closingDetail, corporate: observation.closingCorporate })
+        observation.closingCriteria = criteria
+        for (const reason of criteria.holds) hold(observation, `closing-${reason}`)
+        inspectEmbedded(observation, 'closing', observation.closingListing ?? observation.openingListing,
+          observation.closingDetail, observation.closingCorporate)
+      }
+    }
+    const healthy = observations.filter(row => row.job?.country === 'India' && row.holds.length === 0).map(row => row.job)
     const selected = maxJobs ? healthy.slice(0, maxJobs) : healthy
     if (selected.length !== healthy.length) reasons.add('source-job-limit')
-    return attachInventoryEvidence(selected, { status: 'discovery-only', surface: BCE_LISTING, firstParty: true,
-      listingComplete: false, pagesFetched: requests, reportedTotal: closing.size, indiaFacetCount: null,
+    attachInventoryEvidence(selected, { status: 'discovery-only', surface: BCE_LISTING, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: requests, reportedTotal: closing.size, indiaFacetCount: null,
       verifiedAt: new Date(now()).toISOString(), reason: `bce-native-incomplete:${[...reasons].join(';')}` })
+    const audit = { source: 'bceglobaltech', recordKind: 'vacancy-rows', observedRecordCount: observations.length,
+      observedVacancyCount: observations.length, companyGlobalTotal: null, companyIndiaTotal: null,
+      sourceScopeComplete: false, listingComplete: false, lifecycleCleanupAllowed: false, partial: true,
+      observations, nativeSnapshots, openingCorporateRecords: [...initialCorporate.values()], closingCorporateRecords: [...closingCorporate.values()],
+      publisherEvidence: { bundleUrl, bundleSHA256: digest(bundle), legalEmployer: LEGAL_EMPLOYER, office: contract.office,
+        scope: 'Employer authority only; not role-country evidence' }, reasons: [...reasons], pagesFetched: requests }
+    attachSourceObservationEvidence(selected, audit)
+    Object.defineProperty(selected, 'nativeCollectionEvidence', { value: audit, configurable: true })
+    return selected
   },
 })

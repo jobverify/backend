@@ -4,7 +4,9 @@ import {readNativeDocument,activeHead} from '../../scraper-support/utils/activeN
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createCurrentReader,need} from './currentRead20261117.js'
-const HOME='https://www.proptiger.com/careers',ORIGIN='https://www.proptiger.com',profile=JSON.parse(readFileSync(new URL('./reviewedCurrent20261117.json',import.meta.url))),holds=['native-configured-empty-openings-model-and-general-intake-are-not-company-wide-zero-proof','departments-and-locations-are-native-form-filter-preferences-not-vacancies-or-countries','whole-company-country-full-role-criteria-and-application-scopes-unqualified']
+const HOME='https://www.proptiger.com/careers',ORIGIN='https://www.proptiger.com'
+const profiles = ['./reviewedCurrent20261117.json', './reviewedCurrent20261229.json'].map(file => JSON.parse(readFileSync(new URL(file, import.meta.url))))
+const holds=['native-configured-empty-openings-model-and-general-intake-are-not-company-wide-zero-proof','departments-and-locations-are-native-form-filter-preferences-not-vacancies-or-countries','whole-company-country-full-role-criteria-and-application-scopes-unqualified']
 const one=(rows,label)=>{need(rows.length===1,'expected unique '+label);return rows[0]}
 const stringList=(value,label)=>{need(Array.isArray(value)&&value.length<=100&&value.every(s=>typeof s==='string'&&s.length>0&&s.length<=200)&&new Set(value).size===value.length,'native '+label+' list changed');return value}
 // Hidden native form controls are retained as original form data only. They
@@ -29,11 +31,30 @@ export function parseCurrentPropTiger(html){
  return {nativeOpenRoles:{...roles,binding},nativeGeneralForm:{...form,binding:formBinding},fullFlightStream:stream,originalForm:structuredClone(nativeForm),records:[{nativeId:'career-form',recordKind:'general-intake',sourceUrl:HOME+'#career-form',country:null,city:null,location:null,sourceDescription:doc.text(nativeForm),sourceDetailComplete:false,sourceEmployerQualified:false,sourceApplicationQualified:false,originalModel:structuredClone(nativeForm)}]}
 }
 export async function runCurrentPropTiger(options={}){
- const io=createCurrentReader(options,[[HOME,'html'],...profile.documents.map(p=>[p.url,'js'])],{maxReads:28})
+ const assets = profiles.flatMap(profile => profile.documents.map(programme => [programme.url, 'js']))
+ const maxReads = 2 * (1 + Math.max(...profiles.map(profile => profile.documents.length)))
+ const io=createCurrentReader(options,[[HOME,'html'],...assets],{maxReads})
  try{
-  const acquire=async()=>{const page=await io.read(HOME),doc=readNativeDocument(page.text);need(isDeepStrictEqual(activeHead(page.text).titles,['Careers - Proptiger.com'])&&doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'&&n.attrs.href===HOME).length===1&&doc.nodes(n=>n.tag==='h1'&&doc.text(n)==='Build your Career at PropTiger').length===1&&doc.nodes(n=>n.tag==='body').map(doc.text).join(' ').includes('PropTiger Marketing Services Private Limited.'),'current careers/legal publisher identity changed');const declared=doc.nodes(n=>n.tag==='script'&&n.attrs.src).map(n=>new URL(n.attrs.src,ORIGIN).href);need(isDeepStrictEqual(declared,profile.documents.map(p=>p.url)),'complete current declared programme cohort changed');const model=parseCurrentPropTiger(page.text),programmes=[];for(const p of profile.documents){const original=await io.read(p.url);need(original.sha256===p.sha256,'complete reviewed native programme changed');programmes.push({url:p.url,body:original.text})}return {page:{url:HOME,body:page.text},model,programmes}}
-  const opening=await acquire(),closing=await acquire();need(isDeepStrictEqual(opening,closing),'whole raw native careers/programme/model/form closing changed');io.check()
+  const acquire = async expectedProfile => {
+   const page = await io.read(HOME), doc = readNativeDocument(page.text)
+   need(isDeepStrictEqual(activeHead(page.text).titles,['Careers - Proptiger.com'])
+    && doc.nodes(n => n.tag === 'link' && n.attrs.rel === 'canonical' && n.attrs.href === HOME).length === 1
+    && doc.nodes(n => n.tag === 'h1' && doc.text(n) === 'Build your Career at PropTiger').length === 1
+    && doc.nodes(n => n.tag === 'body').map(doc.text).join(' ').includes('PropTiger Marketing Services Private Limited.'), 'current careers/legal publisher identity changed')
+   const declared = doc.nodes(n => n.tag === 'script' && n.attrs.src).map(n => new URL(n.attrs.src,ORIGIN).href)
+   const matches = profile => isDeepStrictEqual(declared, profile.documents.map(programme => programme.url))
+   const profile = expectedProfile ?? profiles.find(matches)
+   need(profile && matches(profile), 'complete current declared programme cohort changed')
+   const model = parseCurrentPropTiger(page.text), programmes = []
+   for (const programme of profile.documents) {
+    const original = await io.read(programme.url)
+    need(original.sha256 === programme.sha256, 'complete reviewed native programme changed')
+    programmes.push({ url: programme.url, body: original.text })
+   }
+   return {page:{url:HOME,body:page.text},profile,model,programmes}
+  }
+  const opening=await acquire(),closing=await acquire(opening.profile);need(isDeepStrictEqual(opening,closing),'whole raw native careers/programme/model/form closing changed');io.check()
   const counts={source:'proptiger',recordKind:'hiring-signals',observedRecordCount:1,observedVacancyCount:0,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null},jobs=attachInventoryEvidence([],{status:'discovery-only',surface:HOME,firstParty:true,listingComplete:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,lifecycleCleanupAllowed:false,verifiedAt:new Date().toISOString(),reason:holds.join('; ')})
-  attachSourceObservationEvidence(jobs,counts);Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...counts,lifecycleCleanupAllowed:false,fullNativeClosingEqual:true,nativeOpenRoles:opening.model.nativeOpenRoles,records:opening.model.records,originalModels:{opening,closing},holds,acquisition:io.stats()},configurable:true});io.check();return jobs
+  attachSourceObservationEvidence(jobs,counts);Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...counts,lifecycleCleanupAllowed:false,fullNativeClosingEqual:true,reviewedProgrammeProfileOn:opening.profile.reviewedOn,nativeOpenRoles:opening.model.nativeOpenRoles,records:opening.model.records,originalModels:{opening,closing},holds,acquisition:io.stats()},configurable:true});io.check();return jobs
  }finally{io.close()}
 }

@@ -1,6 +1,6 @@
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { HOMEPAGE_URL, runCurrentAeroin } from './currentPublisher20261229.js'
 
-export const HOMEPAGE_URL = 'https://www.aeroin.space/'
+export { HOMEPAGE_URL }
 
 const OFFICIAL_TITLE_PATTERN = /<title>\s*Aeroin\s+SpaceTech\s+Private\s+Limited\s*<\/title>/i
 const OFFICIAL_BRAND_PATTERN = /Aeroin\s+SpaceTech/i
@@ -19,17 +19,10 @@ export const hasOfficialSiteSignal = (html) => {
 
 export const pageExposesPublicJobListings = (html) => PUBLIC_LISTING_PATTERN.test(String(html ?? ''))
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: 'aeroinspacetech',
-  timeoutMs: 15000,
-})
-
 export const createAeroinSpaceTechScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const {fetchText}=options
+    if(!fetchText||options.fetchImpl)return runCurrentAeroin(options)
     const homepageHtml = await fetchText(HOMEPAGE_URL)
 
     if (!hasOfficialSiteSignal(homepageHtml)) {

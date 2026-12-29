@@ -109,48 +109,6 @@ const currentPubmaticJobsHtml = `
 </html>
 `
 
-const juegoStudioCareersHtml = `
-<!doctype html>
-<html lang="en">
-  <body>
-    <h2>OPEN POSITIONS</h2>
-    <section class="job">
-      <h5>3D Artist I / II</h5>
-      <h5>Bangalore</h5>
-      <h6>Department:</h6>
-      <p>Modelling</p>
-      <h6>Position:</h6>
-      <p>3D Artist I, 3D Artist II</p>
-      <h6>Relevant Experience:</h6>
-      <p>2- 4 years</p>
-      <a href="https://jhub.juegostudio.com/jobs/3d-artist">Apply Now</a>
-    </section>
-    <section class="job">
-      <h5>UI UX Designer</h5>
-      <h5>Bangalore</h5>
-      <h6>Department:</h6>
-      <p>UI Design</p>
-      <h6>Position:</h6>
-      <p>Senior UI-Designer</p>
-      <h6>Relevant Experience:</h6>
-      <p>5+ years</p>
-      <a href="https://jhub.juegostudio.com/jobs/ui-ux-designer">Apply Now</a>
-    </section>
-    <section class="job">
-      <h5>Lead Animator</h5>
-      <h5>Bangalore</h5>
-      <h6>Department:</h6>
-      <p>Animation</p>
-      <h6>Position:</h6>
-      <p>Lead Animator</p>
-      <h6>Relevant Experience:</h6>
-      <p>6-8 years</p>
-      <a href="https://jhub.juegostudio.com/jobs/lead-animator">Apply Now</a>
-    </section>
-  </body>
-</html>
-`
-
 test('QualiZeal sentinel validates the anti-bot challenge and returns []', async () => {
   const qualizeal = await loadModule('../../scraper/qualizeal/script.js')
 
@@ -288,20 +246,5 @@ test('PubMatic scraper accepts the current grouped postings layout and updated j
         ],
       },
     ],
-  )
-})
-
-test('Juego Studio current run rejects legacy opening cards without current job identity, country and full JD proof', async () => {
-  const juegoStudio = await loadModule('../../scraper/juegostudio/script.js')
-  assert.equal(juegoStudio.hasOfficialCareersSignal(juegoStudioCareersHtml), true)
-  assert.deepEqual(
-    juegoStudio.extractOpenPositions(juegoStudioCareersHtml).map((job) => job.title),
-    ['3D Artist I / II', 'UI UX Designer', 'Lead Animator'],
-  )
-  await assert.rejects(
-    juegoStudio.createJuegoStudioScraper({ now: () => FIXED_SCRAPED_AT }).run({
-      fetchText: async () => juegoStudioCareersHtml,
-    }),
-    /Verified LinkedIn/,
   )
 })

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readNativeDocument, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
+import { activeHead, readNativeDocument, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { visibleDocument, visibleText } from './nativeVisibility.js'
 
@@ -29,7 +29,14 @@ export const extractJobsApiUrl=html=>{
  return nodes.length===1?absolute(nodes[0].attrs['data-url']):null
 }
 export const hasOfficialCareerLandingSignal=html=>{const d=visibleDocument(html);return d.nodes(n=>n.tag==='title'&&clean(n.raw)==='Career | Valtech').length===1&&d.nodes(n=>n.tag==='h1'&&d.text(n)==='Wanted: Innovators, Thinkers, Doers').length===1&&d.nodes(n=>n.tag==='a'&&absolute(n.attrs.href)===J).length>0}
-export const hasOfficialJobsPageSignal=html=>{const d=visibleDocument(html);return d.nodes(n=>n.tag==='title'&&clean(n.raw)==='Jobs | Valtech').length===1&&extractJobsApiUrl(html)===JOBS_API_URL}
+export const hasOfficialJobsPageSignal=html=>{
+ const {titles}=activeHead(html)
+ if(titles.length!==1||extractJobsApiUrl(html)!==JOBS_API_URL)return false
+ const [title]=titles
+ if(title==='Jobs | Valtech')return true
+ const canonical=visibleDocument(html).nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical')
+ return title==='Joblist | Valtech'&&canonical.length===1&&canonical[0].attrs.href===JOBS_URL
+}
 export const extractJobListingsFromApi=input=>{
  const payload=decodeCorporatePayload(input),tags=payload.filters?.find(value=>value.value==='country')?.tags||[]
  return (payload.list||[]).map(item=>{const codes=[...new Set((item.tags||[]).flatMap(tag=>tags.filter(t=>t.value===tag).map(t=>country(t.text))).filter(Boolean))];return {...item,sourceUrl:absolute(item.url),location:(item.offices||[]).join(' / ')||null,country:codes.length===1&&codes[0]==='IN'?'India':null,requisitionId:null}})

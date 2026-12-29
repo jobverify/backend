@@ -55,8 +55,10 @@ test('Tata Neu deadline cancels a pending body reader',async()=>{
 
 test('Tata Neu never falls back to an unbounded text response',async()=>{let read=false,cancelled=false;await assert.rejects(run({fetchImpl:async()=>({status:200,url,body:{cancel(){cancelled=true}},text(){read=true;return 'unbounded'}})}),{code:'TATANEU_COVERAGE_GAP'});assert.equal(read,false);assert.equal(cancelled,true)})
 
-const rows=['linkedin-pages','form-api-pages'].flatMap(file=>JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/'+file+'.json.gz',import.meta.url)))))
-const replay=mutate=>async url=>{const row=rows.find(r=>r.url===url);assert.ok(row,'Unexpected URL '+url);return response(mutate?mutate(row):row.body,row.status,row.finalUrl)}
+const replay=mutate=>{
+ const rows=['linkedin-pages','form-api-pages'].flatMap(file=>JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/'+file+'.json.gz',import.meta.url)))))
+ return async url=>{const row=rows.find(r=>r.url===url);assert.ok(row,'Unexpected URL '+url);return response(mutate?mutate(row):row.body,row.status,row.finalUrl)}
+}
 test('Tata Neu replays native employer responses and preserves unknown brand inventory',async()=>{
  for(const execute of [options=>run(options),options=>createTataNeuScraper(options).run()]){
   const jobs=await execute({fetchImpl:replay()});assert.equal(jobs.length,0)

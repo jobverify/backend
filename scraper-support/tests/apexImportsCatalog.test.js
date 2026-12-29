@@ -37,6 +37,7 @@ test('Apex Imports local catalog captures the verified moved homepage and missin
   assert.equal(APEX_IMPORTS_CATALOG.source, 'apeximports')
   assert.equal(APEX_IMPORTS_CATALOG.companyName, 'Apex Imports')
   assert.equal(APEX_IMPORTS_CATALOG.adapter, 'script')
+  assert.equal(APEX_IMPORTS_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(APEX_IMPORTS_CATALOG.companyCareerPage, 'https://www.apeximports.com/')
   assert.equal(APEX_IMPORTS_CATALOG.homepageUrl, 'https://www.apeximports.com/')
   assert.equal(APEX_IMPORTS_CATALOG.robotsTxtUrl, 'https://www.apeximports.com/robots.txt')
@@ -44,20 +45,20 @@ test('Apex Imports local catalog captures the verified moved homepage and missin
   assert.equal(APEX_IMPORTS_CATALOG.companyDomain, 'apeximports.com')
   assert.equal(
     APEX_IMPORTS_CATALOG.atsPlatform,
-    'official-company-site-no-public-careers',
+    'official-company-site-unresolved',
   )
   assert.equal(APEX_IMPORTS_CATALOG.countryFilter, 'India')
   assert.equal(
     APEX_IMPORTS_CATALOG.paginationStrategy,
-    'verified-moved-homepage-plus-robots-plus-missing-careers-route-validation',
+    'registered-employer-redirect',
   )
   assert.equal(
     APEX_IMPORTS_CATALOG.extractionStrategy,
-    'verified-moved-homepage+verified-robots-txt+verified-missing-careers-and-sitemap-routes-return-empty',
+    'verified-registered-redirect-coverage-gap',
   )
   assert.equal(APEX_IMPORTS_CATALOG.parser, 'custom-script')
   assert.equal(APEX_IMPORTS_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(APEX_IMPORTS_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(APEX_IMPORTS_CATALOG.verifiedOn, '2026-12-29')
   assert.equal(APEX_IMPORTS_CATALOG.modulePath, scriptModulePath)
   assert.deepEqual(APEX_IMPORTS_CATALOG.careersRouteUrls, [
     'https://www.apeximports.com/careers',
@@ -67,9 +68,8 @@ test('Apex Imports local catalog captures the verified moved homepage and missin
     'https://www.apeximports.com/work-with-us',
     'https://www.apeximports.com/openings',
   ])
-  assert.match(APEX_IMPORTS_CATALOG.verifiedSurfaceSummary, /Hanna Imports/i)
-  assert.match(APEX_IMPORTS_CATALOG.verifiedSurfaceSummary, /Sanford Imports/i)
-  assert.match(APEX_IMPORTS_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(APEX_IMPORTS_CATALOG.verifiedSurfaceSummary, /HANNA INFINITI of Apex/i)
+  assert.match(APEX_IMPORTS_CATALOG.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
 
   assert.equal(apex.PROVIDER_METADATA.source, APEX_IMPORTS_CATALOG.source)
   assert.equal(apex.PROVIDER_METADATA.companyName, APEX_IMPORTS_CATALOG.companyName)

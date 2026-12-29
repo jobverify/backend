@@ -51,3 +51,13 @@ test('scraper workflow bounds the job and per-source public enrichment budgets',
   assert.match(workflow, /PUBLIC_EXPERIENCE_FETCH_TIMEOUT_MS:\s*['"]15000['"]/)
   assert.match(workflow, /PDF_TEXT_EXTRACTION_TIMEOUT_MS:\s*['"]30000['"]/)
 })
+
+test('scraper auto-repair supplies compatible Codex action inputs', () => {
+  const workflow = readFileSync(path.join(repoRoot, '.github/workflows/scraper-auto-repair.yml'), 'utf8')
+  const codexStep = workflow.split('- name: Generate bounded source-local patch')[1]?.split(/\r?\n      - /)[0] || ''
+
+  assert.match(codexStep, /^ +allow-bots: 'true'\s*$/m)
+  assert.match(codexStep, /^ +working-directory: \$\{\{ github\.workspace \}\}\/candidate\s*$/m)
+  assert.match(codexStep, /^ +safety-strategy: drop-sudo\s*$/m)
+  assert.doesNotMatch(codexStep, /^ +codex-args:.*(?:"--cd"|--ignore-user-config)/m)
+})

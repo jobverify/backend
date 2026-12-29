@@ -7,6 +7,10 @@ export const ROOT_URL='https://ciinfotech.net/'
 export const LISTING_URL='https://ciinfotech.net/apply-at-ci-infotech/'
 export const ROLE_URL='https://ciinfotech.net/jobs/hiring-for-corporate-enterprise-sales-manager/'
 export const CLIENT_URL='https://ciinfotech.net/wp-content/cache/wpo-minify/1795757489/assets/wpo-minify-footer-jobwp-front1792646789.min.js'
+export const REVIEWED_JOBWP_CLIENT_URLS = Object.freeze([
+  CLIENT_URL,
+  'https://ciinfotech.net/wp-content/cache/wpo-minify/1798177840/assets/wpo-minify-footer-jobwp-front1792646789.min.js',
+])
 const CLIENT_SHA256='8c9376883b8fc60e040218b7808d936454d4b564f58d6c7aa397eecade4c2625'
 const BRAND='C I INfo Tech',TITLE='Hiring for Corporate / Enterprise Sales Manager'
 const requireProof=(ok,reason)=>{if(!ok)throw Error('CI Infotech current native contract: '+reason)}
@@ -66,12 +70,12 @@ export function listing(page){
   const link=one(doc.nodes(n=>n.tag==='a'&&cls(n,'jobwp-job-title-a'),wrapper),'native role link changed')
   requireProof(link.attrs.href===ROLE_URL&&doc.text(link)===TITLE,'native role title/URL changed')
   const clients=doc.nodes(n=>n.tag==='script'&&n.attrs.src?.includes('jobwp-front'))
-  requireProof(clients.length===1&&clients[0].attrs.src===CLIENT_URL,'native whole client URL changed')
+  requireProof(clients.length===1&&REVIEWED_JOBWP_CLIENT_URLS.includes(clients[0].attrs.src),'native whole client URL changed')
   return{nativeTitle:TITLE,nativeRoleUrl:link.attrs.href,nativeClientUrl:clients[0].attrs.src,observedNativeRoleCount:1}
 }
 
 export function client(page){
-  requireProof(page.url===CLIENT_URL&&Buffer.byteLength(page.body)===3014&&sha(page.body)===CLIENT_SHA256,'whole current native client changed')
+  requireProof(REVIEWED_JOBWP_CLIENT_URLS.includes(page.url)&&Buffer.byteLength(page.body)===3014&&sha(page.body)===CLIENT_SHA256,'whole current native client changed')
   const tree=parse(page.body,{ecmaVersion:'latest',sourceType:'script'}),call=tree.body[0]?.expression;let count=0
   const walk=n=>{if(!n||typeof n!=='object')return;if(n.type)count++;for(const value of Object.values(n)){if(Array.isArray(value))for(const child of value)walk(child);else if(value&&typeof value==='object')walk(value)}}
   walk(tree)

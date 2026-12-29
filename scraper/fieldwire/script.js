@@ -1,18 +1,20 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createPublishingGapAtsScraper } from '../../scraper-support/utils/publishingGapAts.js'
+import { CAREERS_URL, runFieldwire } from './currentCareers.js'
+
+export { CAREERS_URL }
+export const LEGACY_ROLE_URL = 'https://www.fieldwire.com/job/8814802002/'
 
 export const PROVIDER_METADATA = {
   "source": "fieldwire",
   "companyName": "Fieldwire",
   "atsPlatform": "greenhouse",
   "boardToken": "fieldwire",
-  "companyCareerPage": "https://www.fieldwire.com/job/8814802002/"
+  "companyCareerPage": CAREERS_URL
 }
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
-export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-export const run = (options = {}) => createPublishingGapAtsScraper(PROVIDER_METADATA).run(options)
+export const run = (options = {}) => runFieldwire(PROVIDER_METADATA, options)
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

@@ -1,0 +1,6 @@
+FROM node:24.14.0-bookworm-slim
+
+# MongoMemoryServer's pinned Debian binary needs these runtime libraries.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates libcurl4 libgssapi-krb5-2 libssl3 \
+    && rm -rf /var/lib/apt/lists/*

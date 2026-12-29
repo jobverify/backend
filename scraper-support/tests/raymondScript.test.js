@@ -63,17 +63,6 @@ const samplePayload = {
   solrSearch: false,
 }
 
-const emptyPayload = {
-  totalRecords: 0,
-  response: [],
-  messageCode: {
-    code: 200,
-    messages: 'success',
-  },
-  campusHiring: 0,
-  solrSearch: false,
-}
-
 const loadRaymondModule = async () => {
   try {
     return await import('../../scraper/raymond/script.js')
@@ -144,64 +133,31 @@ test('extractSearchResults maps public Raymond PeopleStrong listing fields', asy
   })
 })
 
-test('run verifies the known Raymond handoff before replaying the public PeopleStrong API', async () => {
+test('Raymond rejects callbacks that lack original HTTP metadata before any request', async t => {
   const raymond = await loadRaymondModule()
-  const pageRequests = []
-  const bundleRequests = []
-  const apiRequests = []
-
-  const jobs = await raymond.createRaymondScraper().run({
-    fetchPage: async (url) => {
-      pageRequests.push(url)
-
-      if (url === raymond.CAREERS_PAGE_URL) {
-        return { status: 200, url, html: careersShellHtml }
-      }
-
-      if (url === raymond.JOB_LISTINGS_URL) {
-        return { status: 200, url, html: portalShellHtml }
-      }
-
-      throw new Error(`Unexpected Raymond page URL: ${url}`)
-    },
-    fetchText: async (url) => {
-      bundleRequests.push(url)
-      assert.equal(url, 'https://www.raymond.in/static/js/main.99151cf2.js')
-      return bundleSnippet
-    },
-    fetchJson: async (url, options = {}) => {
-      apiRequests.push({ url, options })
-      return emptyPayload
-    },
-  })
-
-  assert.deepEqual(pageRequests, [
-    raymond.CAREERS_PAGE_URL,
-    raymond.JOB_LISTINGS_URL,
-  ])
-  assert.deepEqual(bundleRequests, ['https://www.raymond.in/static/js/main.99151cf2.js'])
-  assert.equal(apiRequests.length, 1)
-  assert.equal(apiRequests[0].url, raymond.buildApiUrl())
-  assert.equal(apiRequests[0].options.method, 'POST')
-  assert.equal(apiRequests[0].options.body, JSON.stringify(raymond.DEFAULT_SEARCH_BODY))
-  assert.equal(apiRequests[0].options.headers.Origin, 'https://raymondcareers.peoplestrong.com')
-  assert.deepEqual(jobs, [])
+  const unexpectedRead = async () => assert.fail('Unexpected native read')
+  t.mock.method(globalThis, 'fetch', unexpectedRead)
+  await assert.rejects(raymond.createRaymondScraper().run({ fetchPage: unexpectedRead, fetchText: unexpectedRead, fetchJson: unexpectedRead }),
+    /Original HTTP status and URL are required/)
 })
 
 test('Raymond scraper fails closed when the verified Apply Now handoff disappears', async () => {
   const raymond = await loadRaymondModule()
+  const bundleUrl = 'https://www.raymond.in/static/js/main.99151cf2.js'
+  const calls = []
 
   await assert.rejects(
     raymond.createRaymondScraper().run({
-      fetchPage: async (url) => {
-        if (url === raymond.CAREERS_PAGE_URL) {
-          return { status: 200, url, html: careersShellHtml }
-        }
-
-        throw new Error(`Unexpected Raymond page URL: ${url}`)
+      fetchImpl: async (url) => {
+        calls.push(url)
+        assert([raymond.CAREERS_PAGE_URL, bundleUrl].includes(url))
+        const companyPage = url === raymond.CAREERS_PAGE_URL
+        const body = companyPage ? careersShellHtml : 'const career = [{question:"Apply Now",cta:"https://example.com/jobs",ctaName:"Apply Now"}];'
+        const response = new Response(body, { headers: { 'Content-Type': companyPage ? 'text/html' : 'application/javascript' } })
+        return Object.defineProperty(response, 'url', { value: url })
       },
-      fetchText: async () => bundleSnippet.replace('https://raymondcareers.peoplestrong.com/', 'https://example.com/jobs'),
     }),
-    /known Apply Now handoff/i,
+    /Current active corporate Apply Now delegation changed/,
   )
+  assert.deepEqual(calls, [raymond.CAREERS_PAGE_URL, bundleUrl])
 })

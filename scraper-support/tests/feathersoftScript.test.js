@@ -1,14 +1,5 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const fixturesDir = path.resolve(currentDir, '../../scraper/feathersoft/fixtures')
-
-const loadFixture = (name) =>
-  readFileSync(path.join(fixturesDir, name), 'utf8')
 
 const loadFeathersoftModule = async () => {
   try {
@@ -18,9 +9,12 @@ const loadFeathersoftModule = async () => {
   }
 }
 
-const homepageHtml = loadFixture('homepage.html')
-const emptyCareersHtml = loadFixture('careers-empty.html')
-const careersWithPublicJobsHtml = loadFixture('careers-with-public-jobs.html')
+const homepageHtml = `<p>Feathersoft is now offering data engineering analytics, digital transformation, cloud services and managed IT services.</p>
+  <a href="https://www.feathersoft.com/careers/">Careers</a>`
+const emptyCareersHtml = `<title>Find authentic jobs at Feathersoft career apply online</title>
+  <p>We appreciate your interest in exploring career opportunities with us.</p><p>Currently we have the following openings.</p>
+  <h3>Jobs and Career at Feathersoft</h3><p>Let's connect. Thank you for your time and interest.</p>`
+const careersWithPublicJobsHtml = `${emptyCareersHtml}<a href="/careers/senior-data-engineer/">Senior Data Engineer</a>`
 
 test('Feathersoft validates the verified homepage handoff and empty first-party careers shell', async () => {
   const feathersoft = await loadFeathersoftModule()

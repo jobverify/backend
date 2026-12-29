@@ -13,11 +13,13 @@ const SOURCE='kumaransystems',OFFICIAL='https://kumaran.com/careers/',ROOT='http
 const BOARD=ROOT+'/jobs/Careers',API=ROOT+'/recruit/v2/public/Job_Openings',LIST=API+'?source=CareerSite&pagename=Careers'
 const COMPONENT='https://kumaran.com/_astro/Careers.j26F8CzW.js'
 const CURRENT_COMPONENT='https://kumaran.com/_astro/Careers.pBQTnVGU.js'
+const DECEMBER_28_COMPONENT='https://kumaran.com/_astro/Careers.Ddc1Sx3z.js'
 const EMBED='https://static.zohocdn.com/recruit/embed_careers_site/javascript/v1.1/embed_jobs.js'
 const hashes={
  [OFFICIAL]:'72635f2d8d4e16ed628eb1ca9147979a3d004348bd9edb8b65468ec2702e10af',
  [COMPONENT]:'cb2af185ceb139efa158d3a07dca9c7ac52eb1b9c4ce7a45cddd62af33f8d789',
  [CURRENT_COMPONENT]:'3e9af068ad4c5e8ada3073151046941b001ce89a22901cd3359ef24d9929eafa',
+ [DECEMBER_28_COMPONENT]:'85e5fdeff63b1588bb4eb7b72606a0f03e42065703a870935c1728e93544be66',
  [EMBED]:'854825e083f61b7d9e413473a57be237bc6d54b615b4317ac9f754e596696c5f',
 }
 // November 29 changes the stylesheet filename. December 6 also adds the declared
@@ -27,11 +29,15 @@ const hashes={
 // in the Careers program. Its complete widget configuration and all remaining
 // program bytes are unchanged. Each original publisher binds its own program;
 // profiles qualify configured public inventory, not company-wide totals.
+// December 28 changes four declared build filenames and two Careers import
+// filenames. Independent captures satisfy the existing complete fingerprints
+// with those specific names restored for comparison.
 const publisherProfiles=new Map([
  [hashes[OFFICIAL],COMPONENT],
  ['b07981821197343f08c34fda3f18b1fc08587520aa373ef3526c9065408541b3',COMPONENT],
  ['acd689184e2e0a0b2f7ff288ec2104795118745cfe3ecc0b2dbde1d8dab6597c',COMPONENT],
  ['3c9c276496f8f4b68693ebfa95f68ffff1af8106181114186a813b50f42c0a1a',CURRENT_COMPONENT],
+ ['8efda5bbb4123655e0113dc8105caac0bf92e5891e910770db9743426847d5c7',DECEMBER_28_COMPONENT],
 ])
 const config={source:SOURCE,company:'Kumaran Systems',companyDomain:'kumaran.com',boardUrl:BOARD,
  orgId:'31840000000127009',pageId:'31840000000127273',nativeCompany:'Kumaran Systems'}
@@ -106,7 +112,7 @@ export async function runCurrentKumaran(options={}){
  need(options.maxJobs==null&&options.maxPages==null,'native inventory caps unsupported')
  const owner=new AbortController(),signal=options.signal?AbortSignal.any([owner.signal,options.signal]):owner.signal
  const io=createBoundedPublicCareerTransport({...options,signal,source:SOURCE,allowedURL:(url,method)=>method==='GET'&&(
-  [OFFICIAL,COMPONENT,CURRENT_COMPONENT,EMBED,BOARD,LIST].includes(url)||new RegExp('^'+API.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/[0-9]{8,30}\\?source=CareerSite&pagename=Careers$').test(url))})
+  [OFFICIAL,COMPONENT,CURRENT_COMPONENT,DECEMBER_28_COMPONENT,EMBED,BOARD,LIST].includes(url)||new RegExp('^'+API.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/[0-9]{8,30}\\?source=CareerSite&pagename=Careers$').test(url))})
  const originals=[],jsonReads=new Map(),heldRecords=[],coverageIssues=[]
  let complete=false,nativeInventoryEvidence=null,rss=null,boardReads=0
  const audit=()=>({source:SOURCE,originalResponses:originals,rawNativeOpeningInventory:jsonReads.get(LIST)?.[0]??null,

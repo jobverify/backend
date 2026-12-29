@@ -21,6 +21,12 @@ test('NimbleWork is registered against its verified first-party current openings
     'verified-official-homepage+verified-first-party-careers-page+verified-current-openings-accordion-listings',
   )
   assert.equal(provider.parser, 'custom-script')
+  assert.equal(provider.historicalAccessHttpStatus, 403)
+  assert.equal(provider.historicalAccessVerification, 'stored-cloudflare-challenge-fixture')
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /nimblework[\\/]script\.js$/i)
 
   assert.equal(companyAliases['Nimble Work, Inc'], 'nimblework')

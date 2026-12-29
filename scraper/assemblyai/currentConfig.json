@@ -3,7 +3,7 @@
   "companyName": "AssemblyAI",
   "officialUrl": "https://www.assemblyai.com/careers",
   "mode": "role-links-exact",
-  "reviewedCorporateScopeSha256": "75bea1e01f154bd0c529a23ecc086bcad67e7c988669e0897b07fa8579854232",
+  "reviewedCorporateScopeSha256": "f4bd4a1a1d4dbe396fbb54bf279e06d85aeb7f2daee57dfda8f21ce528a38043",
   "reviewedRecordKeys": [
     "absolute_url",
     "ai_disclaimer",
@@ -13,6 +13,7 @@
     "content",
     "data_compliance",
     "departments",
+    "education",
     "first_published",
     "id",
     "include_ai_disclaimer",
@@ -39,6 +40,7 @@
         "content",
         "data_compliance",
         "departments",
+        "education",
         "first_published",
         "id",
         "include_ai_disclaimer",
@@ -217,6 +219,13 @@
       "keys": [],
       "requiredKeys": []
     },
+    "$.education": {
+      "types": [
+        "string"
+      ],
+      "keys": [],
+      "requiredKeys": []
+    },
     "$.first_published": {
       "types": [
         "string"
@@ -340,7 +349,8 @@
     },
     "$.offices[].location": {
       "types": [
-        "null"
+        "null",
+        "string"
       ],
       "keys": [],
       "requiredKeys": []

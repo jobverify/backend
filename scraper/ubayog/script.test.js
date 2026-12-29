@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const homepageHtml = `
 <!doctype html>
 <html lang="en">
@@ -107,6 +109,14 @@ const liveJobsHtml = `
 </html>
 `
 
+const currentHomepageHtml = homepageHtml.replace('Turn your unused things into income', "Turn what's idle into income")
+const currentAboutHtml = `<head><title>About Ubayog | Ubayog</title><link rel="canonical" href="https://ubayog.com/about"></head><body>
+  <h1>India's <span>AI-Powered Resource Marketplace</span>.</h1>
+  <p>Ubayog is operated by Loveall Innovations Pvt Ltd, building in India.</p></body>`
+const currentContactHtml = `<head><title>Contact Us | Ubayog</title><link rel="canonical" href="https://ubayog.com/contact"></head><body>
+  <h1>Let's <span>Connect</span></h1><a href="mailto:support@ubayog.com">support@ubayog.com</a>
+  <footer>Loveall Innovations Pvt Ltd</footer></body>`
+
 const loadModule = async () => {
   try {
     return await import('./script.js')
@@ -123,19 +133,12 @@ test('Ubayog sentinel recognizes the verified first-party non-listing surfaces',
   assert.equal(ubayog.HOMEPAGE_URL, 'https://ubayog.com/')
   assert.equal(ubayog.ABOUT_URL, 'https://ubayog.com/about')
   assert.equal(ubayog.CONTACT_URL, 'https://ubayog.com/contact')
-  assert.deepEqual(ubayog.NON_LISTING_ROUTE_URLS, [
-    'https://ubayog.com/careers',
-    'https://ubayog.com/career',
-    'https://ubayog.com/jobs',
-    'https://ubayog.com/hiring',
-    'https://ubayog.com/join-us',
-    'https://ubayog.com/openings',
-    'https://ubayog.com/work-with-us',
-  ])
-
   assert.equal(ubayog.hasOfficialHomepageSignal(homepageHtml), true)
+  assert.equal(ubayog.hasOfficialHomepageSignal(currentHomepageHtml), true)
   assert.equal(ubayog.hasOfficialAboutSignal(aboutHtml), true)
+  assert.equal(ubayog.hasOfficialAboutSignal(currentAboutHtml), true)
   assert.equal(ubayog.hasOfficialContactSignal(contactHtml), true)
+  assert.equal(ubayog.hasOfficialContactSignal(currentContactHtml), true)
   assert.equal(ubayog.hasVerifiedNotFoundSignal(route404Html), true)
   assert.equal(ubayog.hasUnexpectedPublicJobsSignal(homepageHtml), false)
   assert.equal(ubayog.hasUnexpectedPublicJobsSignal(aboutHtml), false)
@@ -143,31 +146,19 @@ test('Ubayog sentinel recognizes the verified first-party non-listing surfaces',
   assert.equal(ubayog.hasUnexpectedPublicJobsSignal(route404Html), false)
 })
 
-test('Ubayog sentinel returns no jobs only while the verified official non-listing surface remains unchanged', async () => {
+test('Ubayog verifies declared company pages and keeps vacancy coverage unknown', async () => {
   const ubayog = await loadModule()
   const requestedUrls = []
 
   const jobs = await ubayog.createUbayogScraper().run({
-    fetchPage: async (url) => {
+    fetchImpl: async (url, init) => {
       requestedUrls.push(url)
-
-      if (url === ubayog.HOMEPAGE_URL) {
-        return { status: 200, url, html: homepageHtml }
-      }
-
-      if (url === ubayog.ABOUT_URL) {
-        return { status: 200, url, html: aboutHtml }
-      }
-
-      if (url === ubayog.CONTACT_URL) {
-        return { status: 200, url, html: contactHtml }
-      }
-
-      if (ubayog.NON_LISTING_ROUTE_URLS.includes(url)) {
-        return { status: 404, url, html: route404Html }
-      }
-
-      throw new Error(`Unexpected page URL: ${url}`)
+      assert.equal(init.method, 'GET')
+      assert.equal(init.redirect, 'manual')
+      assert.equal(init.credentials, 'omit')
+      const pages = { [ubayog.HOMEPAGE_URL]: currentHomepageHtml, [ubayog.ABOUT_URL]: currentAboutHtml, [ubayog.CONTACT_URL]: currentContactHtml }
+      assert.ok(Object.hasOwn(pages, url))
+      return Object.defineProperty(new Response(pages[url]), 'url', { value: url })
     },
   })
 
@@ -175,9 +166,15 @@ test('Ubayog sentinel returns no jobs only while the verified official non-listi
     ubayog.HOMEPAGE_URL,
     ubayog.ABOUT_URL,
     ubayog.CONTACT_URL,
-    ...ubayog.NON_LISTING_ROUTE_URLS,
   ])
-  assert.deepEqual(jobs, [])
+  assert.equal(jobs.length, 0)
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal, null)
+  assert.equal(jobs.nativeCollectionEvidence.companyGlobalTotal, null)
 })
 
 test('Ubayog sentinel fails closed when the verified non-listing surface drifts', async () => {
@@ -204,25 +201,13 @@ test('Ubayog sentinel fails closed when the verified non-listing surface drifts'
         }
 
         if (url === ubayog.ABOUT_URL) {
-          return { status: 200, url, html: aboutHtml }
-        }
-
-        if (url === ubayog.CONTACT_URL) {
-          return { status: 200, url, html: contactHtml }
-        }
-
-        if (url === ubayog.NON_LISTING_ROUTE_URLS[0]) {
           return { status: 200, url, html: liveJobsHtml }
-        }
-
-        if (ubayog.NON_LISTING_ROUTE_URLS.slice(1).includes(url)) {
-          return { status: 404, url, html: route404Html }
         }
 
         throw new Error(`Unexpected page URL: ${url}`)
       },
     }),
-    /non-listing route/i,
+    /verified official about page/i,
   )
 
   await assert.rejects(
@@ -243,17 +228,35 @@ test('Ubayog sentinel fails closed when the verified non-listing surface drifts'
           }
         }
 
-        if (url === ubayog.CONTACT_URL) {
-          return { status: 200, url, html: contactHtml }
-        }
-
-        if (ubayog.NON_LISTING_ROUTE_URLS.includes(url)) {
-          return { status: 404, url, html: route404Html }
-        }
-
         throw new Error(`Unexpected page URL: ${url}`)
       },
     }),
     /about page|public jobs/i,
   )
+})
+
+test('Ubayog follows only active company information links on the verified publisher', async () => {
+  const ubayog = await loadModule()
+  const masked = currentHomepageHtml.replace('<a href="/contact">', '<a hidden href="/contact">')
+  const urls = []
+  const jobs = await ubayog.run({ fetchPage: async url => {
+    urls.push(url)
+    return { status: 200, url, html: url === ubayog.HOMEPAGE_URL ? masked : currentAboutHtml }
+  } })
+  assert.deepEqual(urls, [ubayog.HOMEPAGE_URL, ubayog.ABOUT_URL])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+})
+
+test('Ubayog stops its declared route chain at a real challenge or redirect', async () => {
+  const ubayog = await loadModule()
+  for (const page of [{ status: 403 }, { status: 200, accessChallenge: true }, { status: 301 }]) {
+    const urls = []
+    await assert.rejects(ubayog.run({ fetchPage: async url => {
+      urls.push(url)
+      if (url === ubayog.HOMEPAGE_URL) return { status: 200, url, html: currentHomepageHtml }
+      return { ...page, url, html: currentAboutHtml }
+    } }), error => error.abortRetries === true && error.lifecycleCleanupAllowed === false
+      && error.failureKind === (page.status === 301 ? 'surface_drift_or_fail_closed' : 'blocked_or_access_denied'))
+    assert.deepEqual(urls, [ubayog.HOMEPAGE_URL, ubayog.ABOUT_URL])
+  }
 })

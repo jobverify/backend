@@ -2,6 +2,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { activeHead, extractActiveDescription, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { nativeCountryName, nativeDate } from '../../scraper-support/shared/nativeJobPosting.js'
+import { readPantheonPublisherIdentity, readPantheonStructuredData } from './publisherIdentity.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -236,15 +240,76 @@ const validateOfficialCutshortContext = (data) => {
     && linkedin === normalizeUrl(LINKEDIN_COMPANY_URL)
 }
 
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
-  signal,
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+const defaultFetchText = async (url, { signal } = {}) => {
+  let result
+  try {
+    result = await fetchTextWithRetry(url, {
+      signal,
+      method: 'GET',
+      credentials: 'omit',
+      redirect: 'manual',
+      includeResponseMetadata: true,
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+      label: SOURCE,
+      attempts: 1,
+      timeoutMs: 15000,
+    })
+  } catch (error) {
+    signal?.throwIfAborted()
+    if ((error?.status ?? error?.cause?.status) === 429) error.abortRetries = true
+    throw error
+  }
+  if (result.status !== 200 || result.url !== url) throw new Error('Pantheon Digital public read returned an unexpected URL or status')
+  return result.html
+}
+
+function assertPublicPage(html) {
+  if (activeHead(html).titles.some(title => /^(?:Access Denied|Just a Moment|Attention Required|Request Unsuccessful)\b/i.test(title))) {
+    throw Object.assign(new Error('Pantheon Digital public publisher returned an access restriction'), {
+      abortRetries: true, failureKind: 'blocked_or_access_denied', softFailure: true, upstreamOutage: true,
+    })
+  }
+}
+
+function qualifyCurrentJob(job, row, html, scrapedAt) {
+  const document = readNativeDocument(html)
+  const canonical = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const postings = readPantheonStructuredData(document).filter(value => value?.['@type'] === 'JobPosting')
+  if (canonical.length !== 1 || canonical[0].attrs.href !== job.sourceUrl || postings.length !== 1) return null
+
+  const posting = postings[0]
+  const organization = posting.hiringOrganization
+  if (posting.identifier?.value !== job.jobId || normalizeWhitespace(posting.title) !== job.title
+    || normalizeWhitespace(organization?.name).toLowerCase() !== 'pantheon digital'
+    || !toArray(organization?.sameAs).includes(CUTSHORT_COMPANY_URL)) return null
+
+  const locations = Array.isArray(posting.jobLocation) ? posting.jobLocation : [posting.jobLocation]
+  const matchingAddress = locations.some(location => nativeCountryName(location?.address?.addressCountry) === 'India'
+    && normalizeWhitespace(location?.address?.addressLocality).toLowerCase() === job.city.toLowerCase())
+  if (!matchingAddress) return null
+
+  const description = extractActiveDescription(posting.description)
+  if (!description || description.length < 100 || description !== extractActiveDescription(row.sanitizedComment)) return null
+
+  const posted = nativeDate(posting.datePosted, { required: true })
+  const closing = nativeDate(posting.validThrough)
+  if (closing.iso && (closing.iso < posted.iso || Date.parse(closing.iso) <= Date.parse(scrapedAt))) return null
+  return {
+    ...job,
+    requisitionId: null,
+    postingDate: posted.raw,
+    closingDate: closing.raw,
+    sourceClosingDateIsExact: closing.exact,
+    sourceDescription: description,
+    jobDescription: description,
+    sourceDetailComplete: true,
+    sourceScopeComplete: false,
+    lifecycleCleanupAllowed: false,
+  }
+}
 
 export const createPantheonDigitalScraper = () => ({
   async run({
@@ -253,24 +318,37 @@ export const createPantheonDigitalScraper = () => ({
     signal,
   } = {}) {
     signal?.throwIfAborted()
-    const read = async url => { signal?.throwIfAborted(); const value = await fetchText(url, { signal }); signal?.throwIfAborted(); return value }
+    const read = async url => {
+      signal?.throwIfAborted()
+      const value = await fetchText(url, { signal })
+      signal?.throwIfAborted()
+      assertPublicPage(value)
+      return value
+    }
     const homepageHtml = await read(HOMEPAGE_URL)
-    if (!hasOfficialHomepageSignal(homepageHtml)) {
+    const historicalPublisher = hasOfficialHomepageSignal(homepageHtml)
+    const currentPublisher = historicalPublisher ? null : readPantheonPublisherIdentity(homepageHtml, HOMEPAGE_URL)
+    if (!historicalPublisher && !currentPublisher?.declaresAbout) {
       throw new Error('Pantheon Digital verified homepage no longer matches the trusted first-party surface')
     }
 
     const aboutHtml = await read(ABOUT_URL)
-    if (!hasOfficialAboutSignal(aboutHtml)) {
-      throw new Error('Pantheon Digital verified about page no longer matches the trusted first-party surface')
+    if (currentPublisher) {
+      const about = readPantheonPublisherIdentity(aboutHtml, ABOUT_URL)
+      if (!about || about.identifier !== currentPublisher.identifier) {
+        throw new Error('Pantheon Digital verified about page no longer matches the trusted first-party surface')
+      }
+    } else {
+      if (!hasOfficialAboutSignal(aboutHtml)) {
+        throw new Error('Pantheon Digital verified about page no longer matches the trusted first-party surface')
+      }
+      const contactHtml = await read(CONTACT_URL)
+      if (!hasOfficialContactSignal(contactHtml)) {
+        throw new Error('Pantheon Digital verified contact page no longer matches the trusted first-party surface')
+      }
+      await assertMissingRoute(read, CAREERS_URL)
+      await assertMissingRoute(read, JOBS_URL)
     }
-
-    const contactHtml = await read(CONTACT_URL)
-    if (!hasOfficialContactSignal(contactHtml)) {
-      throw new Error('Pantheon Digital verified contact page no longer matches the trusted first-party surface')
-    }
-
-    await assertMissingRoute(read, CAREERS_URL)
-    await assertMissingRoute(read, JOBS_URL)
 
     const cutshortHtml = await read(CUTSHORT_COMPANY_URL)
     if (!hasOfficialCutshortSignal(cutshortHtml)) {
@@ -295,9 +373,30 @@ export const createPantheonDigitalScraper = () => ({
       const url = new URL(job.publicUrl), applyUrl = new URL(job.authApplyUrl || job.publicUrl)
       if (url.origin !== 'https://cutshort.io' || !url.pathname.startsWith('/job/') || applyUrl.origin !== 'https://cutshort.io' || (applyUrl.pathname !== url.pathname && applyUrl.pathname !== '/profile/view/j/' + job._id)) throw new Error('Pantheon mismatched public job URL identity')
     }
-    const jobs = inventory.jobs.map(job => normalizeJob(job, now())).filter(Boolean)
-
-    return jobs
+    if (!currentPublisher) return inventory.jobs.map(job => normalizeJob(job, now())).filter(Boolean)
+    const scrapedAt = now()
+    const jobs = []
+    for (const row of inventory.jobs) {
+      const listing = normalizeJob(row, scrapedAt)
+      if (!listing) continue
+      const publicUrl = new URL(listing.sourceUrl)
+      if (publicUrl.search || publicUrl.hash || publicUrl.username || publicUrl.password || publicUrl.port
+        || !/^\/job\/[^/]+$/.test(publicUrl.pathname)) continue
+      const current = qualifyCurrentJob(listing, row, await read(publicUrl.href), scrapedAt)
+      if (current) jobs.push(current)
+    }
+    return attachInventoryEvidence(jobs, {
+      status: 'coverage-gap',
+      surface: CUTSHORT_COMPANY_URL,
+      firstParty: false,
+      listingComplete: false,
+      lifecycleCleanupAllowed: false,
+      pagesFetched: 1,
+      reportedTotal: null,
+      indiaFacetCount: null,
+      verifiedAt: scrapedAt,
+      reason: 'Pantheon employer and configured Cutshort listing verified. Company-wide vacancy coverage is unknown.',
+    })
   },
 })
 

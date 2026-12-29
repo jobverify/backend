@@ -13,6 +13,13 @@
     "parser": "custom-script",
     "normalizationProfile": "engineering-default",
     "zeroResultPolicy": "evidence-required",
+    "verifiedOn": "2026-12-29",
+    "verifiedAt": "2026-12-29T06:48:50.776Z",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedQualifiedIndiaJobCount": 11,
+    "verifiedInventoryStatus": "coverage-gap",
+    "verifiedSurfaceSummary": "On December 29, 2026 Trimble's reviewed Careers publisher declared its current Paradox jobs board. Opening and closing matched 176 native listings across 18 pages. Eleven India roles passed the full public detail checks. One additional Hyderabad candidate has an unresolved Workday application URL. Authoritative India and company-wide totals remain unknown, and cleanup is disabled.",
     "sourceScopeComplete": false,
     "lifecycleCleanupAllowed": false,
     "catalogOverride": true

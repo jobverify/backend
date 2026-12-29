@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
 const officialCareersHtml = `
   <main>
@@ -35,7 +36,7 @@ const officialCareersHtml = `
   </main>
 `
 
-test('HyperVerge maps official India job cards into runner-ready records', async () => {
+test('HyperVerge retains supplied cards as observations while individual role details are unverified', async () => {
   const hyperverge = await import('../../scraper/hyperverge/script.js')
   const requestedUrls = []
 
@@ -49,22 +50,22 @@ test('HyperVerge maps official India job cards into runner-ready records', async
   })
 
   assert.deepEqual(requestedUrls, [hyperverge.CAREERS_URL])
-  assert.equal(jobs.length, 3)
-  assert.deepEqual(jobs.map((job) => job.title), [
+  assert.deepEqual(jobs, [])
+  const { positions } = jobs.nativeCollectionEvidence
+  assert.equal(positions.length, 3)
+  assert.deepEqual(positions.map((position) => position.title), [
     'Full Stack Engineer',
     'Lead - Machine Learning (NLP)',
     'Product Support/Technical Intern',
   ])
-  assert.equal(jobs[0].company, 'HyperVerge')
-  assert.equal(jobs[0].location, 'Bengaluru, India')
-  assert.equal(jobs[1].location, 'Bangalore, India')
-  assert.equal(jobs[2].employmentType, 'Intern')
-  assert.equal(jobs[0].applyUrl, 'https://www.linkedin.com/jobs/view/123')
-  assert.equal(jobs[1].applyUrl, 'https://docs.google.com/forms/d/e/example/viewform')
-  assert.equal(jobs[0].source, 'hyperverge')
-  assert.equal(jobs[0].country, 'India')
-  assert.equal(jobs[0].link, jobs[0].applyUrl)
-  assert.match(jobs[0].scrapedAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(positions[0].authoredWorksite, 'Bengaluru')
+  assert.equal(positions[1].authoredWorksite, 'Bangalore')
+  assert.equal(positions[2].employmentType, 'Intern')
+  assert.equal(positions[0].declaration.url, 'https://www.linkedin.com/jobs/view/123')
+  assert.equal(positions[1].declaration.url, 'https://docs.google.com/forms/d/e/example/viewform')
+  assert(positions.every(position => position.sourceDetailComplete === false && position.applicationUrlQualified === false))
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 test('HyperVerge refuses to scrape when the official careers surface changes', async () => {

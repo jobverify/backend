@@ -1,13 +1,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import provider from './catalog.js'
 import { runCurrentKluePublicFeed } from './currentPublicFeed.js'
 
 export const SOURCE = "klue"
 export const COMPANY = "Klue"
 export const CAREERS_URL = "https://klue.com/careers"
 export const DISPOSITION = 'runtime-verified-recruitment'
-export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Current public careers widget, declared renderer and complete native feed are revalidated on every run.'
+export const VERIFIED_ON = provider.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY = provider.verifiedSurfaceSummary
 export const run = options => runCurrentKluePublicFeed(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -1331,6 +1331,7 @@ export function createVerifiedRecruitmentScraper(config) {
       } catch (error) { problem('native-phenom-india-search',error) }
     }
 
+    const workdayListingChallenges = []
     for (const board of boards.values()) {
       if (config.nativeOracleCandidateSite && (board.kind !== 'oracle' || board.url !== config.nativeOracleCandidateSite
         || board.bindingEvidence?.bindingMethod !== 'runtime-current-careers-publisher-declaration')) continue
@@ -1340,6 +1341,7 @@ export function createVerifiedRecruitmentScraper(config) {
       signal.throwIfAborted()
       if (observed.requestCount >= maxRequests) break
       const jobsBeforeBoard=jobs.length
+      let workdayListingUrl
       try {
         if (board.kind === 'darwinbox') {
           await readDarwinboxRecruitment(board, { config, readPage: read,
@@ -1536,8 +1538,11 @@ export function createVerifiedRecruitmentScraper(config) {
           permit(prefix); permit(prefix + '/jobs', ['POST']); permit(board.url)
           let offset = 0, total = null, inspected = 0; const paths = new Map(),pageSnapshots=[],nativeUids=new Set(),nativeRequisitions=new Set()
           let appliedFacets = {}, searchText = ''
-          const inventory = () => readJson(prefix + '/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ appliedFacets, limit: 20, offset, searchText }) })
+          const inventory = () => {
+            workdayListingUrl = prefix + '/jobs'
+            return readJson(workdayListingUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ appliedFacets, limit: 20, offset, searchText }) })
+          }
           let firstPage
           try { firstPage = await inventory() }
           catch (error) {
@@ -1766,6 +1771,12 @@ export function createVerifiedRecruitmentScraper(config) {
         }
       } catch (error) {
         if(board.kind==='workday'&&config.reconcileWorkdayNativeContext===true || board.kind==='oracle'&&config.nativeOracleCandidateSite)jobs.splice(jobsBeforeBoard)
+        if (workdayListingUrl && board.bindingEvidence?.verified === true && error.accessChallenge === true
+          && error.requestUrl === workdayListingUrl) {
+          const challenge = receipts.findLast(row => row.requestedURL === workdayListingUrl
+            && row.finalURL === workdayListingUrl && row.accessChallenge === true)
+          if (challenge) workdayListingChallenges.push(challenge)
+        }
         problem('native-' + board.kind, error)
       }
     }
@@ -1784,11 +1795,20 @@ export function createVerifiedRecruitmentScraper(config) {
     const reviewedOracleFailure = config.nativeOracleCandidateSite && failures.some(row =>
       ['current-publisher-declaration','native-oracle'].includes(row.stage))
     if (reviewedOracleFailure) { jobs.splice(0); observed.returnedIndiaJobs = 0 }
-    if (reviewedOracleFailure || !jobs.length && observed.nativeRecords === 0 && !observed.nativeInventoryReads.length) {
+    const allNativeListingsChallenged = workdayListingChallenges.length > 0 && workdayListingChallenges.length === boards.size
+    if (reviewedOracleFailure || !jobs.length && (allNativeListingsChallenged
+      || observed.nativeRecords === 0 && !observed.nativeInventoryReads.length)) {
       if (!boards.size && receipts.some(row => row.status === 200 && row.format === 'page')) observed.unresolved.push('current-native-recruitment-contract-not-discovered')
       const error = Object.assign(new Error(`[${config.source}] Current verified recruitment inventory is unavailable`),
         { softFailure: true, upstreamOutage: false, abortRetries: true, failureKind: 'coverage_gap', recruitmentObservations: observed })
       addFailureDiagnostics(error, failureCauses, failures, receipts)
+      if (allNativeListingsChallenged) {
+        Object.assign(error, { failureKind: 'blocked_or_access_denied', upstreamOutage: true, accessChallenge: true,
+          sourceScopeComplete: false, lifecycleCleanupAllowed: false })
+        const first = workdayListingChallenges[0]
+        if (workdayListingChallenges.every(row => row.status === first.status)) error.status = error.httpStatus = first.status
+        if (workdayListingChallenges.length === 1) error.responseUrl = first.finalURL
+      }
       options.signal?.throwIfAborted()
       throw error
     }

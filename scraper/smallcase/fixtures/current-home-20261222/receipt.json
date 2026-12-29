@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-22T02:14:41.609Z",
+  "requestedUrl": "https://www.smallcase.com/about",
+  "responseUrl": "https://www.smallcase.com/about",
+  "status": 200,
+  "httpStatus": 200,
+  "bodyComplete": true,
+  "bodyBytes": 126616,
+  "bodySHA256": "f50b729589b5eca83b6e6aec8bdfe3040636046a870b9630c0ca0ffeef43911c",
+  "elapsedMs": 387.9979000000003,
+  "instrumentedFetchInvocations": 1,
+  "physicalWireRequestCount": null,
+  "retries": 0,
+  "followedRedirects": 0,
+  "outcome": "captured",
+  "error": null,
+  "sourceIdentityQualified": false,
+  "jobsAssessed": false,
+  "sourceScopeAssessed": false
+}

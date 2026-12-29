@@ -18,10 +18,45 @@ const roleURL=url=>{if(!safe(url))return false;const u=new URL(url);return u.ori
 const doc=html=>{const d=readNativeDocument(html);need(!d.nodes(n=>n.tag==='base'||n.tag==='meta'&&/refresh/i.test(n.attrs['http-equiv']??'')).length,'native page base/refresh changed');return d}
 const positiveFlags=['isPublished','published','isActive','active','canApply'],negativeFlags=['isClosed','closed','isArchived','archived','isExpired','expired'],statuses=['status','jobStatus','postingStatus','publicationStatus','requisitionStatus','availabilityStatus']
 function authoredWorkplaceCountry(value){const text=norm(value),whole=nativeLocationCountryName(text);if(whole)return whole;const words=text.split(/\s+/);for(let size=1;size<=Math.min(4,words.length);size++){const suffix=words.slice(-size).join(' ');if(suffix.length<=2)continue;const country=nativeCountryName(suffix);if(country)return country}return null}
+function selectedIndiaCountryFacet(document, scope, filter) {
+ const applied=document.nodes(node=>node.tag==='button'&&node.attrs['data-facet-type']==='2',scope)
+ need(applied.length===1&&!disabled(applied[0]),'native selected India country facet unavailable')
+ const button=applied[0],label=norm(document.text(button)),declared=norm(button.attrs['data-facet-display'])
+ if(label==='India'&&declared==='Country: India')return applied
+
+ const inputs=document.nodes(node=>node.tag==='input'&&node.attrs.type==='checkbox'&&node.attrs['data-facet-type']==='2'
+  &&Object.hasOwn(node.attrs,'checked')&&!disabled(node),filter)
+ need(label==='Country: India'&&(!declared||declared==='Country: India')&&button.attrs['aria-label']==='Remove Country: India Filter'
+  &&/^\d+$/.test(button.attrs['data-id']??'')&&inputs.length===1&&inputs[0].attrs['data-id']===button.attrs['data-id']
+  &&inputs[0].attrs['data-display']==='India','native selected India country facet unavailable')
+ return applied
+}
+
+function renderedSearchRows(document, list) {
+ const parents=new Map()
+ for(const node of document.nodes(()=>true,list))for(const child of node.children)if(typeof child!=='string')parents.set(child,node)
+ return document.nodes(node=>node.tag==='a'&&node.attrs['data-job-id'],list).map(anchor=>{
+  const url=new URL(anchor.attrs.href,C.origin).href,id=anchor.attrs['data-job-id']
+  const historicTitle=document.nodes(node=>node.tag==='h2',anchor)
+  let card=anchor,heading
+  if(historicTitle.length)heading=one(historicTitle,'role card title')
+  else{
+   heading=parents.get(anchor);card=parents.get(heading)
+   need(cls(anchor,'search-results-list__job-link')&&anchor.attrs.id==='job-'+id&&heading?.tag==='h3'
+    &&cls(heading,'search-results-list__job-title')&&card?.tag==='div'&&cls(card,'search-results-list__content')
+    &&document.nodes(node=>node.tag==='a'&&node.attrs['data-job-id'],card).length===1
+    &&document.text(anchor)===document.text(heading),'native current role card title unavailable')
+  }
+  const title=document.text(heading)
+  need(roleURL(url)&&new URL(url).pathname.split('/').at(-1)===id&&/^\d+$/.test(id)&&title&&!disabled(anchor),
+   'native rendered title/public-ID/organization binding changed')
+  return{id,title,url,nativeCard:structuredClone(card),nativeCardText:document.text(card),nativeLocationLabels:document.nodes(node=>cls(node,'job-location'),card).map(document.text)}
+ })
+}
 export function currentNativeSearchPage(html){
  const d=doc(html),scope=one(d.nodes(n=>n.attrs.id==='search-results'),'result scope'),filter=one(d.nodes(n=>n.attrs.id==='search-filters'),'filter scope'),list=one(d.nodes(n=>n.attrs.id==='search-results-list',scope),'result cards'),number=k=>/^\d+$/.test(scope.attrs[k]??'')?Number(scope.attrs[k]):NaN
- const applied=d.nodes(n=>n.tag==='button'&&n.attrs['data-facet-type']==='2',scope);need(applied.length===1&&norm(d.text(applied[0]))==='India'&&norm(applied[0].attrs['data-facet-display'])==='Country: India','native selected India country facet unavailable')
- const rows=d.nodes(n=>n.tag==='a'&&n.attrs['data-job-id'],list).map(n=>{const url=new URL(n.attrs.href,C.origin).href,id=n.attrs['data-job-id'],title=d.text(one(d.nodes(n=>n.tag==='h2',n),'role card title'));need(roleURL(url)&&new URL(url).pathname.split('/').at(-1)===id&&/^\d+$/.test(id)&&title&&!disabled(n),'native rendered title/public-ID/organization binding changed');return{id,title,url,nativeCard:structuredClone(n),nativeCardText:d.text(n),nativeLocationLabels:d.nodes(n=>cls(n,'job-location'),n).map(d.text)}})
+ const applied=selectedIndiaCountryFacet(d,scope,filter)
+ const rows=renderedSearchRows(d,list)
  const currentPage=number('data-current-page'),totalPages=number('data-total-pages'),reportedJobs=number('data-total-job-results'),recordsPerPage=number('data-records-per-page')
  need(Number.isSafeInteger(currentPage)&&currentPage>=1&&Number.isSafeInteger(totalPages)&&totalPages>=currentPage&&totalPages<=40&&Number.isSafeInteger(reportedJobs)&&reportedJobs>=rows.length&&reportedJobs<=1000&&Number.isSafeInteger(recordsPerPage)&&recordsPerPage>0&&rows.length<=recordsPerPage&&new Set(rows.map(r=>r.id)).size===rows.length,'native page count/identity contract changed')
  return{d,scope,filter,rows,currentPage,totalPages,reportedJobs,recordsPerPage,model:{resultAttributes:scope.attrs,filterAttributes:filter.attrs,appliedCountry:applied.map(n=>({attributes:n.attrs,text:d.text(n)})),rows}}
@@ -84,7 +119,19 @@ function projectRole(row,opening,closing,at){
 export async function runCurrentNative(options={}){
  const maxJobs=cap(options.maxJobs,'job'),maxPages=cap(options.maxPages,'page'),allowed=new Set([C.home,C.seed,...PROGRAMS,...(C.overview?[C.overview]:[])]),io=createCurrentReader(options,(url,kind)=>allowed.has(url)&&(kind==='javascript'?PROGRAMS.includes(url):kind==='json'?new URL(url).origin===C.origin&&new URL(url).pathname==='/search-jobs/results':kind==='html'&&[C.origin,new URL(C.home).origin].includes(new URL(url).origin))),clock=typeof options.now==='function'?options.now:()=>new Date().toISOString()
  let audit={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:0,observedVacancyCount:0,nativeObservedRecords:0,qualifiedIndiaRecords:0,heldRecords:[],optionalEnrichmentUnavailable:[],publicationClosingReconciled:false,fullPublicModelsClosingReconciled:false,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,applicationInteractions:0,publisherProgramsExecuted:false}
- const finish=jobs=>{attachInventoryEvidence(jobs,{status:'coverage-gap',surface:C.seed,firstParty:io.stats().requests>0,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:clock(),reason:maxJobs===0||maxPages===0?'caller-zero-cap-no-empty-inventory-proof':'current-native-country-filtered-GET-pagination-closes-before-isolated-role-enrichment;explicit-per-role-employer-country-application-models-known-criteria-and-dates-retained;company-inventory-and-cleanup-unqualified'});attachSourceObservationEvidence(jobs,audit);Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...audit,transport:io.stats()},configurable:true});return jobs}
+ const finish=jobs=>{
+  const transport=io.stats()
+  const complete=audit.publicationClosingReconciled&&audit.configuredCountryFacetPaginationComplete===true
+   &&audit.observedRecordCount>0&&audit.qualifiedIndiaRecords===audit.observedRecordCount&&jobs.length===audit.observedRecordCount
+   &&audit.heldRecords.length===0&&audit.optionalEnrichmentUnavailable.length===0
+  const heldReason=maxJobs===0||maxPages===0?'caller-zero-cap-no-empty-inventory-proof':'current-native-country-filtered-GET-pagination-closes-before-isolated-role-enrichment;explicit-per-role-employer-country-application-models-known-criteria-and-dates-retained;company-inventory-and-cleanup-unqualified'
+  attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:C.seed,firstParty:transport.requests>0,
+   listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:transport.requests,reportedTotal:complete?audit.observedRecordCount:null,
+   indiaFacetCount:complete?jobs.length:null,verifiedAt:clock(),reason:complete?'Current configured Comcast India search and role worksites verified.':heldReason})
+  attachSourceObservationEvidence(jobs,audit)
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...audit,configuredIndiaInventoryComplete:complete,transport},configurable:true})
+  return jobs
+ }
  try{
   if(maxJobs===0||maxPages===0)return finish([])
   need(Number.isFinite(Date.parse(clock())),'invalid observation clock')

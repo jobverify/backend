@@ -1,16 +1,19 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'zivame'
 export const COMPANY = 'Zivame'
-export const VERIFIED_ON = '2026-08-13'
+export const VERIFIED_ON = '2026-12-29'
 export const HOMEPAGE_URL = 'https://www.zivame.com/'
 export const CAREERS_URL = 'https://www.zivame.com/careers'
 export const LEGACY_CAREERS_URL = 'https://careers.zivame.com/'
-
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /\bcurrent openings\b/i,
@@ -70,47 +73,6 @@ const stripTags = (value = '') =>
       .replace(/<[^>]+>/g, ' '),
   )
 
-const collectErrorMessages = (error) => {
-  const messages = []
-  const seen = new Set()
-  let current = error
-
-  while (current && !seen.has(current)) {
-    seen.add(current)
-    messages.push(String(current?.message ?? current ?? ''))
-    current = current?.cause
-  }
-
-  return messages.filter(Boolean)
-}
-
-const defaultFetchPage = async (url) => {
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(15000),
-    })
-
-    return {
-      status: response.status,
-      url: response.url || url,
-      html: await response.text(),
-      errorMessage: '',
-    }
-  } catch (error) {
-    return {
-      status: 'ERROR',
-      url,
-      html: '',
-      errorMessage: collectErrorMessages(error).join(' | '),
-    }
-  }
-}
-
 export const hasPublicJobsSignal = (html = '') =>
   PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
 
@@ -154,39 +116,74 @@ export const isUnavailableLegacyCareersHost = (page = {}) =>
   String(page.status) === 'ERROR'
   && hasDnsResolutionFailure(page.errorMessage)
 
+const fail = (message, fields) => firstPartyFailure(SOURCE, message, {
+  sourceScopeComplete: false, failureKind: 'coverage_gap', ...fields,
+})
+
+function adaptPageCallback(fetchPage) {
+  return async (url, init) => {
+    const page = await fetchPage(url, init)
+    const status = Number(page?.status)
+    if (!Number.isInteger(status) || status < 200 || status > 599) {
+      throw fail('Injected publisher transport failed', { failureKind: 'network_or_timeout' })
+    }
+    const headers = new Headers(page.headers)
+    if (!headers.has('content-type')) headers.set('content-type', 'text/html')
+    const readable = status === 200 && !isHttpAccessChallenge({ headers })
+    const response = new Response(readable ? page.body ?? page.html ?? null : null,
+      { status, headers })
+    Object.defineProperty(response, 'url', { value: page.finalUrl ?? page.url })
+    return response
+  }
+}
+
+function requireReadable(page) {
+  if (!hasCloudflareChallengeSignal(page.body)) return
+  throw fail('Public publisher returned an access challenge', { httpStatus: page.status, responseUrl: page.url,
+    accessChallenge: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied' })
+}
+
 export const createZivameScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
-    const homepageIsOfficial = hasOfficialHomepageSignal(homepage.html)
-    const homepageIsBlocked = isBlockedHomepageRoute(homepage)
-
-    if (!homepageIsOfficial && !homepageIsBlocked) {
-      throw new Error('Zivame homepage no longer matches the verified official or blocked first-party state')
-    }
-
-    if (homepageIsOfficial && hasPublicJobsSignal(homepage.html)) {
-      throw new Error('Zivame homepage now appears to expose public jobs')
-    }
-
-    const careersPage = await fetchPage(CAREERS_URL)
-    if (!isBlockedCareersRoute(careersPage)) {
-      if (Number(careersPage.status) === 200 && hasPublicJobsSignal(careersPage.html)) {
-        throw new Error('Zivame official careers route now appears to expose public jobs')
+  async run(options = {}) {
+    const legacyCallback = !options.fetchImpl && typeof options.fetchPage === 'function'
+    const reader = createCurrentNativeReader(legacyCallback ? { ...options, fetchImpl: adaptPageCallback(options.fetchPage) } : options, {
+      source: SOURCE,
+      admitted: [[HOMEPAGE_URL, 'html'], [CAREERS_URL, 'html']],
+    })
+    const audit = () => ({
+      source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      originalResponses: reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bodyComplete, bytes, sha256 }) =>
+        ({ requestedUrl, finalUrl, status, bodyComplete, bytes, sha256 })),
+      ...(legacyCallback ? { legacyCallbackMetadataUnverified: true } : {}),
+    })
+    try {
+      const homepage = await reader.read(HOMEPAGE_URL)
+      requireReadable(homepage)
+      const doc = readNativeDocument(homepage.body)
+      if (!hasOfficialHomepageSignal(homepage.body) || !doc.nodes(node => node.tag === 'a'
+        && ['/careers', CAREERS_URL].includes(node.attrs.href) && /^Careers$/i.test(doc.text(node))).length) {
+        throw fail('Homepage no longer matches the verified official recruiting declaration')
       }
-
-      throw new Error('Zivame official careers route no longer matches the verified blocked first-party state')
-    }
-
-    const legacyCareersPage = await fetchPage(LEGACY_CAREERS_URL)
-    if (!isUnavailableLegacyCareersHost(legacyCareersPage)) {
-      if (Number(legacyCareersPage.status) === 200 && hasPublicJobsSignal(legacyCareersPage.html)) {
-        throw new Error('Zivame legacy careers host now appears to expose public jobs')
+      if (hasPublicJobsSignal(homepage.body)) throw fail('Homepage now appears to expose public jobs')
+      const careers = await reader.read(CAREERS_URL)
+      requireReadable(careers)
+      if (hasPublicJobsSignal(careers.body)) throw fail('Official careers route now appears to expose public jobs')
+      const jobs = attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: CAREERS_URL, firstParty: !legacyCallback, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: 2, verifiedAt: new Date().toISOString(),
+        reason: 'public-careers-response-without-verified-vacancy-inventory',
+      })
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit(), configurable: true })
+      return jobs
+    } catch (error) {
+      options.signal?.throwIfAborted()
+      if (error && typeof error === 'object' && Object.isExtensible(error)) {
+        Object.defineProperty(error, 'nativeCollectionEvidence', { value: audit(), configurable: true })
       }
-
-      throw new Error('Zivame legacy careers host no longer matches the verified unavailable state')
+      throw error
+    } finally {
+      reader.close()
     }
-
-    return []
   },
 })
 

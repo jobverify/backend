@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { NATIVE_INDIA_LOCATION, qualifiedGreenhouseWorksites } from './greenhouseLocations.js'
 
-const US_STATES = Object.freeze({
+export const US_STATES = Object.freeze({
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
   CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
   HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky',

@@ -26,7 +26,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Saarthi local catalog captures the verified first-party marketplace-only exact-name surface without alias churn', async () => {
+test('Saarthi local catalog records the current campus programme and marketplace with unknown vacancy scope', async () => {
   const { SAARTHI_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const saarthi = await loadScriptModule()
   const provider = hydrateProviderCatalogEntry(SAARTHI_CATALOG)
@@ -36,27 +36,30 @@ test('Saarthi local catalog captures the verified first-party marketplace-only e
   assert.equal(provider.companyName, 'Saarthi')
   assert.equal(provider.officialBrandName, 'Saarthi')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.homepageUrl, 'https://www.joinsaarthi.com/')
+  assert.equal(provider.homepageUrl, 'https://joinsaarthi.com/')
   assert.equal(provider.companyCareerPage, 'https://joinsaarthi.com/about')
-  assert.equal(provider.publicMarketplaceUrl, 'https://www.joinsaarthi.com/')
+  assert.equal(provider.publicMarketplaceUrl, 'https://joinsaarthi.com/')
   assert.equal(provider.companyDomain, 'joinsaarthi.com')
   assert.equal(provider.atsPlatform, 'current-own-general-campus-programme-and-third-party-marketplace')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'current-own-about-campus-programme-and-whole-marketplace-models-opening-closing')
+  assert.equal(provider.paginationStrategy, 'paired-about-marketplace-and-campus-programme')
   assert.equal(
     provider.extractionStrategy,
-    'whole-native-campus-ambassador-invitation-and-third-party-job-models+exact-role-employer-country-application-and-company-scope-unqualified',
+    'reviewed-campus-programme-and-marketplace-employer-scope',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.lastPublisherReviewOn, '2026-12-29')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedInventoryStatus, 'discovery-only')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /saarthi[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/joinsaarthi\.com\/about/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.joinsaarthi\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /tracks 15,000\+ companies every day/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy exact-name Saarthi careers surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /campus programme/i)
+  assert.match(provider.verifiedSurfaceSummary, /Jobs from other employers appear in the marketplace/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Saarthi'), false)
 
   assert.equal(saarthi.PROVIDER_METADATA.source, SAARTHI_CATALOG.source)

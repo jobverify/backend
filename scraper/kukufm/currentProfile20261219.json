@@ -3,6 +3,15 @@
   "corporate": {
     "url": "https://kukuapp.in/careers/open-roles/",
     "sha256": "344c62f45a8e2fe4506554136f572c3f250266c95394b3e03665bd57198ad467",
+    "alternateDeployments": [
+      {
+        "sha256": "bb9760299335f26b24abc2046f0a6ce22d41c3d154ee65d2ccca6e37bdc64cbc",
+        "iframeProgramme": {
+          "url": "https://kukuapp.in/_next/static/chunks/app/careers/open-roles/page-f81e67a1629a609c.js",
+          "sha256": "cff30ac2f7a81f93fc53d8bb235cf66b835b83ddd70aa08ef982f1250fb6c3d3"
+        }
+      }
+    ],
     "head": {
       "titles": [
         "Open Roles - Kuku FM | Kuku"

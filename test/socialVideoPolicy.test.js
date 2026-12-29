@@ -109,8 +109,8 @@ test('MP4 parser derives the encoding from actual bytes and rejects structural a
   for (const mutation of mutations) assert.throws(() => policy.validateVideoArtifact('video', mutation, 'video/mp4'), /MP4/);
 });
 test('invalid preferences cannot silently broaden an administrator selection', () => {
-  for (const filters of [{ unknown: ['x'] }, { company: 'Acme' }, { company: [1] }, { company: ['x'.repeat(81)] }, { company: Array(21).fill('Acme') }, { jobType: ['Unknown'] }, { workArrangement: ['Teleport'] }, { roleDomain: ['Anything'] }, { datePostedDays: ['nonsense'] }, { experienceYear: {} }, { experienceYear: '16' }, { sortBy: 'other' }]) {
-    assert.throws(() => policy.normalizeVideoPreferences({ enabled: true, matchAll: true, filters }), /filter|value|type|year|mode|domain|sort/i);
+  for (const filters of [{ unknown: ['x'] }, { company: 'Acme' }, { company: [1] }, { company: ['x'.repeat(81)] }, { company: Array(21).fill('Acme') }, { jobType: ['Unknown'] }, { workArrangement: ['Teleport'] }, { roleDomain: ['Anything'] }, { datePostedDays: ['nonsense'] }, { experienceYear: {} }, { experienceYear: '11' }, { experienceYear: '16' }, { experienceYear: 'nonsense' }, { sortBy: 'other' }]) {
+    assert.throws(() => policy.normalizeVideoPreferences({ enabled: true, matchAll: true, filters }), /filter|value|type|year|mode|domain|sort/i, JSON.stringify(filters));
   }
 });
 test('portrait JPEG header forgery without quantization, Huffman tables or encoded scans is rejected', () => {

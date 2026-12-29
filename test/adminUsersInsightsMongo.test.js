@@ -136,7 +136,7 @@ test('admin account insights and directory use whole-base, bounded UTC data', { 
     assert.equal(data.generatedAt, '2026-12-05T12:00:00.000Z');
     assert.deepEqual(data.period, { start: '2026-11-29T00:00:00.000Z', end: '2026-12-05T12:00:00.000Z',
       previousStart: '2026-11-22T00:00:00.000Z', previousEnd: '2026-11-28T12:00:00.000Z' });
-    assert.deepEqual(data.summary, { total: 9, enabled: 8, deactivated: 1, verified: 4, onboarded: 4,
+    assert.deepEqual(data.summary, { total: 9, enabled: 8, deactivated: 1, verified: 4, onboarded: 6,
       telegramLinked: 1, resumeEnabled: 3, premium: 3, expiringSoon: 2, newUsers: 3, previousNewUsers: 2,
       signedIn: 3, engagedUsers: 2, previousEngagedUsers: 2, applyClicks: 4 });
     assert.deepEqual(data.growth.map(row => row.count), [1, 0, 0, 0, 0, 1, 1]);
@@ -187,8 +187,8 @@ test('admin account insights and directory use whole-base, bounded UTC data', { 
   await t.test('filters legacy states and effective plans consistently with summary metrics', async () => {
     for (const [query, expected] of [
       ['status=deactivated', [8]], ['status=active', [1, 2, 3, 4, 5, 6, 7, 9]],
-      ['verified=false', [4, 5, 6, 7, 9]], ['onboarding=complete', [1, 2, 5, 8]],
-      ['onboarding=incomplete', [3, 4, 6, 7, 9]], ['activity=recent&days=7', [2, 3, 8]],
+      ['verified=false', [4, 5, 6, 7, 9]], ['onboarding=complete', [2, 3, 4, 5, 6, 8]],
+      ['onboarding=incomplete', [1, 7, 9]], ['activity=recent&days=7', [2, 3, 8]],
       ['activity=dormant&days=7', [5]], ['activity=never', [1, 6, 7, 9]],
       ['plan=premium', [2, 3, 4]], ['plan=expiring', [2, 3]], ['plan=expired', [5, 6]],
       ['plan=free', [1, 7, 8, 9]], ['plan=monthly', [2]], ['plan=semester', [3]], ['plan=yearly', [4]],
@@ -207,6 +207,18 @@ test('admin account insights and directory use whole-base, bounded UTC data', { 
   await t.test('member role filtering includes missing and null legacy roles without including administrators', async () => {
     assert.deepEqual(await listIds('role=user'), [2, 3, 4, 5, 6, 7, 8, 9]);
     assert.deepEqual(await listIds('role=admin'), [1]);
+  });
+
+  await t.test('directory and detail derive onboarding from academic fields instead of stale completion flags', async () => {
+    const directory = await request('/users?limit=50');
+    assert.equal(directory.status, 200);
+    for (const [number, complete] of [[1, false], [2, true], [3, true], [4, true], [6, true], [7, false], [9, false]]) {
+      assert.equal(directory.body.data.find(row => row.id === String(id(number))).onboardingCompleted, complete);
+      const detail = await request(`/users/${id(number)}`);
+      assert.equal(detail.status, 200);
+      assert.equal(detail.body.data.onboardingCompleted, complete);
+    }
+    assert.equal(Object.hasOwn(await User.collection.findOne({ _id: id(3) }), 'onboardingCompleted'), false);
   });
 
   await t.test('directory and detail responses normalize legacy member roles without changing stored accounts', async () => {

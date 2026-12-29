@@ -1,22 +1,29 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfficialAtsRecoveryScraper } from '../../scraper-support/utils/officialAtsRecovery.js'
+import { PROVIDER_METADATA as provider } from './catalog.js'
+import { CAREERS_URL, FEED_URL, runCurrentCobalt } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const provider = {
-  "source": "cobalt",
-  "companyName": "Cobalt",
-  "companyDomain": "cobalt.io",
-  "companyCareerPage": "https://www.cobalt.io/life",
-  "sourceScopeComplete": false,
-  "officialHomepageUrl": "https://cobalt.io/"
-}
 
 export const SOURCE = provider.source
 export const COMPANY = provider.companyName
-export const CAREERS_URL = provider.companyCareerPage
+export { CAREERS_URL }
 export const DISPOSITION = 'runtime-official-ats-recovery'
-export const run = options => createOfficialAtsRecoveryScraper(provider).run(options)
+export const run = (options = {}) => {
+  const recovery = createOfficialAtsRecoveryScraper(provider)
+  if (options.fetchPage || options.fetchJson) return recovery.run(options)
+  return runCurrentCobalt(options, ({ employer, feed, signal }) => recovery.run({ signal,
+    fetchPage: async url => {
+      if (url !== CAREERS_URL) throw Error('Cobalt publisher route is outside the retained response')
+      return { url, status: 200, html: employer }
+    },
+    fetchJson: async url => {
+      if (url !== FEED_URL) throw Error('Cobalt board route is outside the retained response')
+      return feed
+    },
+  }))
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

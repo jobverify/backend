@@ -7,13 +7,20 @@ import {attachInventoryEvidence,readInventoryEvidence} from '../../scraper-suppo
 export const CURRENT_HEADOUT_CLIENT='https://assets.headout.com/hobrandpages/_next/static/chunks/app/careers/page-ca49d493ce1106d7.js'
 const ROUTE_CLIENT='https://assets.headout.com/hobrandpages/_next/static/chunks/14738-819489188d7a4ba4.js'
 const CLIENT_CONTRACTS=[
+ {client:'https://assets.headout.com/hobrandpages/_next/static/chunks/app/careers/page-92dcf415f9bb8d8f.js',
+  clientSHA256:'982b075ae5ad6105bac23a3dc9bf8df9f021f4f78861188a6aba7b6a3e214958',
+  routeClient:'https://assets.headout.com/hobrandpages/_next/static/chunks/73256-fe3969b23f0183f6.js',
+  routeSHA256:'61166d0f949b5d4913e1f16d6faeb56ce138a96be2d4f2fe3e482524e689e180',
+  httpClient:'https://assets.headout.com/hobrandpages/_next/static/chunks/56859-57f96655d950bf51.js',
+  httpSHA256:'2491b3ee99ac047e66a3f428c787092033103e8a3b0a1bb6d5dcc0b6425e9790',
+  carrierSHA256:'248c380bf31b6e34e363f4474c83509daecc4b507317433b2e1fbbc3c1931483'},
  {client:'https://assets.headout.com/hobrandpages/_next/static/chunks/app/careers/page-9403eee8cf2dead2.js',
   clientSHA256:'6a5db5dade8a64954d2294df9ad2d0ea7c50f134ee46c178cf8ee037baa89370',
   routeClient:'https://assets.headout.com/hobrandpages/_next/static/chunks/15759-61a76e5c9193156c.js',
   routeSHA256:'fdcd073f8b9857e607dc2c782a6a37b9f7722a8e04a4a49701b074c3a0795f5a',
   httpClient:'https://assets.headout.com/hobrandpages/_next/static/chunks/56859-57f96655d950bf51.js',
   httpSHA256:'2491b3ee99ac047e66a3f428c787092033103e8a3b0a1bb6d5dcc0b6425e9790',
-  current20261218:true,carrierSHA256:'97f7a97a8a34691865eb16724e1ee5ad8ea9088e63cb10f58f8b21e1f44f4855'},
+  carrierSHA256:'97f7a97a8a34691865eb16724e1ee5ad8ea9088e63cb10f58f8b21e1f44f4855'},
  {client:CURRENT_HEADOUT_CLIENT,clientSHA256:'34afeb68012af3d67ac7deb102eee769a68859ff5a376ab7eaf05d10faf94998',
   routeClient:ROUTE_CLIENT,routeSHA256:'5e873050f8e9fd728c1a239c0a0dc32dd2c0ffc0c7e0375f3daddccc8b98952d'},
  {client:'https://assets.headout.com/hobrandpages/_next/static/chunks/app/careers/page-d59c407845719081.js',
@@ -29,7 +36,7 @@ const sha=value=>createHash('sha256').update(value).digest('hex')
 const need=(ok,message)=>{if(!ok)throw Error('Headout current Ashby: '+message)}
 const canonical=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item)
 const normalized=rows=>canonical([...rows].sort((a,b)=>String(a.id??a.url).localeCompare(String(b.id??b.url))))
-// Whole original declaration context for the finite December18 deployment.
+// Whole original declaration context for the reviewed current deployments.
 // Walk hidden ancestors too: browser script/base authority is not visibility.
 const carrierFingerprint=html=>{
  const doc=readNativeDocument(html,{sourceRanges:true}),declarations=[]
@@ -51,7 +58,7 @@ const declaration=html=>{
  const matches=CLIENT_CONTRACTS.filter(contract=>advertised(contract.client)>0)
  need(matches.length===1,'current advertised jobs client handoff changed')
  const contract=matches[0]
- if(contract.current20261218)need(carrierFingerprint(html)===contract.carrierSHA256,'original browser-active base/program declaration context changed')
+ if(contract.carrierSHA256)need(carrierFingerprint(html)===contract.carrierSHA256,'original browser-active base/program declaration context changed')
  for(const url of [contract.client,contract.routeClient,contract.httpClient].filter(Boolean))need(advertised(url)===1,'current advertised jobs client handoff changed')
  return contract
 }
@@ -134,17 +141,18 @@ const scopedPayload=payload=>{
 }
 
 export async function runCurrentHeadout({careersHtml,fetchText,fetchJson,signal,maxJobs=null,now=()=>new Date().toISOString(),check=()=>signal?.throwIfAborted()}){
- const contract=declaration(careersHtml),observedAt=contract.current20261218?new Date(now()).toISOString():null
+ const contract=declaration(careersHtml),pairedPrograms=Boolean(contract.carrierSHA256)
+ const observedAt=pairedPrograms?new Date(now()).toISOString():null
  check()
- // The first complete program calls /api/open-roles/ through module 91408.Q;
- // the second declares that helper's exact /brand-pages prefix. Both are data.
+ // The careers program supplies /api/open-roles/ to its declared helper.
+ // The helper adds the exact /brand-pages prefix.
  need(sha(await fetchText(contract.client))===contract.clientSHA256,'unreviewed jobs client contract')
  need(sha(await fetchText(contract.routeClient))===contract.routeSHA256,'unreviewed publisher route client contract')
  if(contract.httpClient)need(sha(await fetchText(contract.httpClient))===contract.httpSHA256,'unreviewed HTTP client contract')
  const publisher=roles(await fetchJson(PUBLISHER,{signal})),payload=await fetchJson(NATIVE,{signal})
  reconcile(publisher,payload)
  check()
- const qualified=contract.current20261218?qualifyCurrentRecords(publisher,payload,check):null
+ const qualified=pairedPrograms?qualifyCurrentRecords(publisher,payload,check):null
  const mappingPayload=qualified?{...payload,jobs:payload.jobs.filter(row=>qualified.criteria.has(row.id))}:payload
  const jobs=await createPublishingGapAtsScraper({source:'headout',companyName:'Headout',companyDomain:'headout.com',
   companyCareerPage:CAREERS,atsPlatform:'ashby',boardToken:'headout',sourceScopeComplete:false}).run({signal,
@@ -154,7 +162,7 @@ export async function runCurrentHeadout({careersHtml,fetchText,fetchJson,signal,
  reconcile(closingPublisher,closingNative)
  need(normalized(publisher)===normalized(closingPublisher)&&normalized(payload.jobs)===normalized(closingNative.jobs),'public roles changed during extraction')
  need(declaration(await fetchText(CAREERS))===contract,'advertised jobs client changed during extraction')
- if(contract.current20261218){
+ if(pairedPrograms){
   need(sha(await fetchText(contract.client))===contract.clientSHA256,'unreviewed jobs client contract at closing')
   need(sha(await fetchText(contract.routeClient))===contract.routeSHA256,'unreviewed publisher route client contract at closing')
   need(sha(await fetchText(contract.httpClient))===contract.httpSHA256,'unreviewed HTTP client contract at closing')
@@ -162,10 +170,10 @@ export async function runCurrentHeadout({careersHtml,fetchText,fetchJson,signal,
  const evidence=readInventoryEvidence(jobs),audit={...jobs.nativeCollectionEvidence,nativeRecords:structuredClone(payload.jobs),nativePayload:structuredClone(payload),publisherRoles:publisher,
   publisherUrl:PUBLISHER,...(qualified?{heldRecords:qualified.heldRecords}:{}),currentDeclaredBoard:'headout',closingReconciled:true,sourceCompanyWideScopeComplete:false,lifecycleCleanupAllowed:false}
  const selected=Number.isFinite(maxJobs)?jobs.slice(0,maxJobs):jobs
- for(const job of selected)Object.assign(job,{...(contract.current20261218?{scrapedAt:observedAt,...qualified.criteria.get(job.jobId)}:{}),atsPlatform:'ashby',sourceDetailComplete:true,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,
-  ...((contract.current20261218||job.sourceNativeCountryEvidence)?{nativeSourceRecord:structuredClone(payload.jobs.find(row=>row.id===job.jobId))}:{})})
+ for(const job of selected)Object.assign(job,{...(pairedPrograms?{scrapedAt:observedAt,...qualified.criteria.get(job.jobId)}:{}),atsPlatform:'ashby',sourceDetailComplete:true,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,
+  ...((pairedPrograms||job.sourceNativeCountryEvidence)?{nativeSourceRecord:structuredClone(payload.jobs.find(row=>row.id===job.jobId))}:{})})
  Object.defineProperty(selected,'nativeCollectionEvidence',{value:audit,configurable:true})
- attachInventoryEvidence(selected,{...evidence,...(contract.current20261218?{verifiedAt:observedAt,reportedTotal:payload.jobs.length,...(qualified.heldRecords.length?{indiaFacetCount:null}:{})}:{}),status:'coverage-gap',listingComplete:false,lifecycleCleanupAllowed:false,
+ attachInventoryEvidence(selected,{...evidence,...(pairedPrograms?{verifiedAt:observedAt,reportedTotal:payload.jobs.length,...(qualified.heldRecords.length?{indiaFacetCount:null}:{})}:{}),status:'coverage-gap',listingComplete:false,lifecycleCleanupAllowed:false,
   reason:(evidence?.reason||'')+';current-first-party-publisher-and-native-Ashby-identity-reconciled;company-scope-unproved'+(qualified?.heldRecords.length?';native-records-held-for-full-criteria-or-contract-disagreement='+qualified.heldRecords.length:'')+(selected.length!==jobs.length?';caller-cap':'')})
  check();return selected
 }

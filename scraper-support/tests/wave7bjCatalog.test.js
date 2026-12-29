@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -148,7 +148,7 @@ test('Maven Wave Partners local catalog captures the linked unfiltered native Jo
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('Vertex Global Services local catalog captures the contradictory careers copy fail-closed contract', async () => {
+test('Vertex Global Services local and registered catalogs retain its generic first-party CV intake', async () => {
   const { constant, defaultExport } = await loadCatalog(
     '../../scraper/vertexglobalservices/catalog.js',
     'VERTEX_GLOBAL_SERVICES_CATALOG',
@@ -163,19 +163,24 @@ test('Vertex Global Services local catalog captures the contradictory careers co
   assert.equal(provider.homepageUrl, 'https://vertexglobalservices.com/')
   assert.equal(provider.companyCareerPage, 'https://vertexglobalservices.com/about/careers/')
   assert.equal(provider.companyDomain, 'vertexglobalservices.com')
-  assert.equal(provider.atsPlatform, 'first-party-careers-page-with-contradictory-third-party-copy')
+  assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'fail-closed-sentinel')
+  assert.equal(provider.paginationStrategy, 'first-party-careers-intake')
   assert.equal(
     provider.extractionStrategy,
-    'verified-careers-page+contradictory-finovate-execor-copy+untrustworthy-open-positions+fail-closed-sentinel',
+    'verified-careers-publisher+responsive-template-exclusion+generic-cv-intake',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.verifiedSurfaceSummary, /Team Unstoppables/i)
   assert.match(provider.verifiedSurfaceSummary, /Finovate/i)
-  assert.match(provider.verifiedSurfaceSummary, /execor/i)
+  assert.match(provider.verifiedSurfaceSummary, /generic CV intake/i)
+  const effective = getScraperCatalog().find(row => row.source === provider.source)
+  for (const field of ['companyCareerPage', 'atsPlatform', 'authoritativeCurrentPublication',
+    'companyIndiaTotal', 'companyGlobalTotal', 'lifecycleCleanupAllowed']) {
+    assert.equal(effective[field], provider[field], field)
+  }
 
   assertCatalogMatchesBacklogRow({
     provider,

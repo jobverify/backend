@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFileSync } from 'node:fs'
+import { CONTROL_JOB_ID, makeNativeControls } from './testControl.js'
 
 const loadZeeModule = async () => {
   try {
@@ -224,6 +224,7 @@ test('extractSearchResults keeps only open India jobs from the Zee SenseHQ listi
     totalPages: 2,
     hasNext: true,
   })
+  assert.deepEqual(zee.extractSearchResults(LISTING_PAGE_2_HTML).map(job => job.jobId), ['2004'])
 })
 
 test('run verifies current corporate and native role identities and decorates shared runner fields', async () => {
@@ -231,7 +232,7 @@ test('run verifies current corporate and native role identities and decorates sh
   assert.ok(zee, 'Expected Zee Entertainment Enterprises scraper module at ./script.js')
 
   const requests = []
-  const native = name => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)))
+  const native = makeNativeControls()
   const encode = data => `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
   const jobs = await zee.createZeeEntertainmentEnterprisesScraper().run({
     now: () => '2026-10-21T00:00:00.000Z',
@@ -240,8 +241,8 @@ test('run verifies current corporate and native role identities and decorates sh
 
       if (url === zee.ABOUT_URL) return OFFICIAL_ABOUT_HTML
       if (url === zee.CAREERS_URL) return OFFICIAL_CAREERS_HTML
-      if (url === zee.buildListingUrl()) return encode(native('native-listing'))
-      if (url === zee.buildJobUrl('5831')) return encode(native('native-detail'))
+      if (url === zee.buildListingUrl()) return encode(native.listing)
+      if (url === zee.buildJobUrl(CONTROL_JOB_ID)) return encode(native.detail)
 
       throw new Error(`Unexpected Zee URL: ${url}`)
     },
@@ -252,7 +253,7 @@ test('run verifies current corporate and native role identities and decorates sh
     zee.CAREERS_URL,
     zee.buildListingUrl(),
     zee.buildListingUrl(),
-    zee.buildJobUrl('5831'),
+    zee.buildJobUrl(CONTROL_JOB_ID),
   ])
   assert.equal(jobs.length, 1)
   assert.equal(jobs[0].source, 'zeeentertainmententerprises')

@@ -4,15 +4,16 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {spawnSync} from 'node:child_process'
-import {run} from './script.js'
+import {EMPLOYER_URL,PROFILE_URL,run} from './script.js'
 
 const captured=JSON.parse(readFileSync(new URL('./fixtures/official-careers.json',import.meta.url)))
 const company=JSON.parse(readFileSync(new URL('./fixtures/native-company.json',import.meta.url)))
 const native=JSON.parse(readFileSync(new URL('./fixtures/native-jobs.json',import.meta.url)))
+const handoff={url:EMPLOYER_URL,finalUrl:EMPLOYER_URL,status:301,headers:{location:PROFILE_URL}}
 const replay=(body=captured.body,mutate=r=>r)=>async url=>{
-  const found=url===captured.url?{...captured,body}:[company,...native].find(r=>r.url===url)
+  const found=url===captured.url?{...captured,body}:[handoff,company].find(r=>r.url===url)
   assert.ok(found,'Uncaptured '+url)
-  const r=mutate({...found});return {status:r.status,url:r.finalUrl,text:async()=>r.body}
+  const r=mutate({...found});return {status:r.status,url:r.finalUrl,headers:new Headers(r.headers),text:async()=>r.body}
 }
 const unknown=e=>e.code==='SYNUP_COVERAGE_GAP'&&e.inventoryEvidence.reportedTotal===null
   &&e.inventoryEvidence.indiaFacetCount===null&&e.inventoryEvidence.listingComplete===false
@@ -22,11 +23,11 @@ test('Synup performs current official handoff discovery instead of unconditional
   await assert.rejects(run({fetchImpl:replay()}),e=>{
     assert.ok(unknown(e));assert.equal(e.inventoryEvidence.firstParty,true)
     assert.equal(e.delegatedEmployerUrl,'https://www.linkedin.com/company/synup/jobs/')
-    assert.equal(e.retainedResponses.length,4)
+    assert.equal(e.retainedResponses.length,3)
     assert.equal(e.linkedEmployerEvidence.organizationId,'9322483')
-    assert.equal(e.linkedEmployerEvidence.observedIndiaSearchEmpty,true)
+    assert.equal(e.linkedEmployerEvidence.profileUrl,PROFILE_URL)
     assert.equal(e.linkedEmployerEvidence.wholeCompanyInventoryVerified,false)
-    assert.equal(e.retainedResponses[0].body,captured.body)
+    assert.equal(e.retainedResponses[0].bodySHA256,createHash('sha256').update(captured.body).digest('hex'))
     assert.match(e.retainedResponses[0].bodySHA256,/^[a-f0-9]{64}$/)
     return true
   })
@@ -72,9 +73,8 @@ test('Synup rejects final URL changes before reading untrusted body',async()=>{
 
 for(const [name,mutate] of [
   ['changed organization',r=>({...r,body:r.url===company.url?r.body.replaceAll('organization:9322483','organization:999'):r.body})],
-  ['unselected employer filter',r=>({...r,body:r.url===native[0].url?r.body.replaceAll('checked','unchecked'):r.body})],
-  ['changed no-match heading',r=>({...r,body:r.url===native[0].url?r.body.replace('Jobs jobs in India','Jobs jobs in Singapore'):r.body})],
-  ['guest populated after no-match',r=>({...r,body:r.url===native[1].url?'<li>new job</li>':r.body})],
+  ['changed profile canonical',r=>({...r,body:r.url===company.url?r.body.replace(PROFILE_URL,'https://www.linkedin.com/company/other'):r.body})],
+  ['changed employer redirect',r=>({...r,headers:r.url===EMPLOYER_URL?{location:'https://www.linkedin.com/company/other'}:r.headers})],
 ])test('Synup refuses '+name+' as scoped empty evidence',async()=>{
   await assert.rejects(run({fetchImpl:replay(captured.body,mutate)}),e=>unknown(e)&&!e.linkedEmployerEvidence)
 })

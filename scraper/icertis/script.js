@@ -2,6 +2,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { collectOracleRequisitionJobs } from '../../scraper-support/utils/oracleRequisitionInventory.js'
+import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
+import { nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 import { ICERTIS_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -144,20 +151,11 @@ const normalizeRemoteStatus = (value) => {
 }
 
 const isIndiaJob = (record = {}) => {
-  const country = normalizeWhitespace(record.PrimaryLocationCountry)?.toUpperCase()
-  const primaryLocation = normalizeWhitespace(record.PrimaryLocation)
-  const secondaryLocations = Array.isArray(record?.secondaryLocations)
-    ? record.secondaryLocations
-      .map((location) => normalizeWhitespace(location?.Name))
-      .filter(Boolean)
-    : []
-
-  return (
-    country === 'IN'
-    || /(?:^|,)\s*india\s*$/i.test(primaryLocation || '')
-    || secondaryLocations.some((location) => /(?:^|,)\s*india\s*$/i.test(location))
-    || false
-  )
+  const locations = [{ code: record.PrimaryLocationCountry, name: record.PrimaryLocation }]
+  if (Array.isArray(record.secondaryLocations)) locations.push(...record.secondaryLocations.map(location => ({
+    code: location?.CountryCode, name: location?.Name || location?.LocationName,
+  })))
+  return locations.some(location => nativeCountryName(location.code) === 'India' || nativeLocationCountryName(location.name) === 'India')
 }
 
 const toListing = (record = {}) => {
@@ -227,6 +225,12 @@ export const buildJobDetailUrl = (jobId) =>
 
 export const buildJobDetailApiUrl = (jobId) =>
   `${DETAIL_API_BASE_URL}?expand=all&onlyData=true&finder=ById;Id=%22${normalizeWhitespace(jobId) || ''}%22,siteNumber=${SITE_NUMBER}`
+
+export const buildCurrentBoardSearchUrl = ({ page = 0 } = {}) =>
+  `${LISTING_API_BASE_URL}?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber=${CANDIDATE_EXPERIENCE_SHELL_SITE_NUMBER},limit=${DEFAULT_LIMIT},offset=${page * DEFAULT_LIMIT}`
+
+export const buildCurrentBoardDetailUrl = (jobId) =>
+  `${DETAIL_API_BASE_URL}?expand=all&onlyData=true&finder=ById;Id=%22${jobId}%22,siteNumber=${CANDIDATE_EXPERIENCE_SHELL_SITE_NUMBER}`
 
 export const extractSearchResults = (payload) => getRequisitionList(payload)
   .filter((record) => isIndiaJob(record))
@@ -362,7 +366,96 @@ export const createIcertisScraper = ({
   },
 })
 
-export const run = async (options = {}) => createIcertisScraper(options).run()
+async function runCurrentBoard(options) {
+  const nativeStop = new AbortController()
+  const signal = options.signal ? AbortSignal.any([options.signal, nativeStop.signal]) : nativeStop.signal
+  const listingUrls = new Set(), detailUrls = new Set(), observed = new Map()
+  const reader = createCurrentNativeReader({ ...options, signal }, { source: SOURCE,
+    admitted: [[OFFICIAL_CAREERS_URL, 'html'], [CANDIDATE_EXPERIENCE_URL, 'html']],
+    learnedURL: (url, kind) => kind === 'json' && (listingUrls.has(url) || detailUrls.has(url)),
+  })
+  const scope = () => ({ source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: observed.size,
+    observedVacancyCount: observed.size, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+    lifecycleCleanupAllowed: false, transport: reader.stats() })
+  const requireCurrent = (condition, message) => {
+    if (!condition) throw Object.assign(new Error(`Icertis current Oracle board: ${message}`), {
+      failureKind: 'upstream_contract_changed', softFailure: true, abortRetries: true,
+    })
+  }
+  const verifyPublisher = async () => {
+    const { body: corporate } = await reader.read(OFFICIAL_CAREERS_URL)
+    const visible = readVisibleNativeDocument(corporate, { strict: true })
+    const handoffs = visible.nodes(node => node.tag === 'a' && visible.text(node) === 'Explore Open Roles')
+    requireCurrent(hasOfficialCareersSignal(corporate) && handoffs.length > 0
+      && handoffs.every(node => node.attrs.href === CANDIDATE_EXPERIENCE_URL), 'active employer declaration changed')
+    const { body: shell } = await reader.read(CANDIDATE_EXPERIENCE_URL)
+    const document = readNativeDocument(shell)
+    const bases = document.nodes(node => node.tag === 'base' && !node.inert)
+    requireCurrent(hasOfficialCandidateExperienceSignal(shell) && bases.length === 1
+      && bases[0].attrs['data-sitenumber'] === CANDIDATE_EXPERIENCE_SHELL_SITE_NUMBER
+      && bases[0].attrs['data-apibaseurl'] === `https://${WORKSPACE_DOMAIN}:443`, 'active native Oracle tenant changed')
+  }
+  const fetchJson = async url => {
+    reader.allow(url, 'json')
+    let page
+    try {
+      page = await reader.read(url)
+    } catch (error) {
+      if ([401, 403, 429, 451].includes(error.httpStatus) || error.failureKind === 'blocked_or_access_denied') nativeStop.abort(error)
+      throw error
+    }
+    const payload = JSON.parse(page.body)
+    if (listingUrls.has(url)) {
+      const inventory = payload?.items?.[0]
+      requireCurrent(inventory?.SiteNumber === CANDIDATE_EXPERIENCE_SHELL_SITE_NUMBER && Array.isArray(inventory.requisitionList)
+        && payload.hasMore === false && ['Location', 'LocationId', 'Keyword', 'SelectedLocationsFacet', 'SelectedWorkLocationsFacet',
+          'WorkLocationCountryCode', 'OrganizationId'].every(field => inventory[field] == null), 'native index is filtered or belongs to another site')
+      for (const record of inventory.requisitionList) {
+        if (!/^\d{1,32}$/.test(String(record?.Id ?? ''))) continue
+        detailUrls.add(buildCurrentBoardDetailUrl(record.Id))
+        observed.set(String(record.Id), record)
+      }
+    }
+    return payload
+  }
+  try {
+    await verifyPublisher()
+    const jobs = await collectOracleRequisitionJobs({ source: SOURCE, siteNumber: CANDIDATE_EXPERIENCE_SHELL_SITE_NUMBER,
+      buildSearchUrl: page => {
+        const url = buildCurrentBoardSearchUrl(page)
+        listingUrls.add(url)
+        return url
+      },
+      buildJobDetailApiUrl: buildCurrentBoardDetailUrl, extractSearchResults, extractJobDetail, fetchJson,
+      maxPages: options.maxPages, maxJobs: options.maxJobs || null, signal })
+    await verifyPublisher()
+    const evidence = readInventoryEvidence(jobs)
+    const countryComplete = Number.isSafeInteger(evidence.indiaFacetCount)
+      && [...observed.values()].every(row => Array.isArray(row.secondaryLocations))
+    const detailsComplete = jobs.every(job => job.sourceDetailComplete)
+    const complete = countryComplete && detailsComplete
+    for (const job of jobs) Object.assign(job, { siteNumber: CANDIDATE_EXPERIENCE_SHELL_SITE_NUMBER,
+      sourceScopeComplete: false, sourceCompanyWideScopeComplete: false, lifecycleCleanupAllowed: false })
+    const audit = scope()
+    attachSourceObservationEvidence(jobs, audit)
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+    attachInventoryEvidence(jobs, { ...evidence, listingComplete: complete, lifecycleCleanupAllowed: false,
+      status: complete ? (evidence.reportedTotal === 0 ? 'verified-empty' : 'complete-inventory') : 'coverage-gap',
+      indiaFacetCount: complete ? evidence.indiaFacetCount : null,
+      reason: complete ? 'current-publisher-and-unfiltered-native-board-reconciled' : detailsComplete
+        ? 'native-roster-or-country-scope-unreconciled' : 'native-role-details-unreconciled' })
+    return jobs
+  } catch (error) {
+    if (!options.signal?.aborted && error && typeof error === 'object' && Object.isExtensible(error)) error.nativeCollectionEvidence = scope()
+    throw error
+  } finally {
+    reader.close()
+  }
+}
+
+export const run = async (options = {}) => options.fetchText || options.fetchJson
+  ? createIcertisScraper(options).run()
+  : runCurrentBoard(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

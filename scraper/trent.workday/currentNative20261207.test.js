@@ -3,8 +3,7 @@ import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import test from 'node:test'
 import {run} from './script.js'
-import {run as runWestside} from '../westside/script.js'
-import {trentDigest} from './currentNative20261207.js'
+import {runCurrentTrentNative, trentDigest} from './currentNative20261207.js'
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createCatalogScraper, getScraperCatalog} from '../../scraper-support/providers/index.js'
@@ -15,6 +14,7 @@ const profile = JSON.parse(fs.readFileSync(new URL('./currentProfile20261207.jso
 const engineer = 'https://careers.trentlimited.com/job/Mumbai-Data-Engineer-Maha/55823244/'
 const expectedSequence = [...profile.corporatePages.filter(page => page.url !== 'https://www.westside.com/').map(page => page.url), profile.board,
   profile.search, ...profile.rows.map(row => row.url)]
+const runWestside = options => runCurrentTrentNative(options, 'westside')
 
 test('Trent does not depend on the Westside retail transport', async () => {
   const current = reader({transform: packet => packet.url === 'https://www.westside.com/'
@@ -175,33 +175,32 @@ test('Westside preserves parent observations without substituting Common roles o
   assert.equal(readSourceObservationEvidence(jobs, 'westside').observedVacancyCount, 0)
 })
 
-for (const source of ['trent', 'westside']) {
-  test('registered ' + source + ' preserves the current source contract', async () => {
-    const entry = getScraperCatalog().find(row => row.source === source)
-    assert.equal(entry.authoritativeCurrentPublication, true)
-    assert.equal(entry.sourceScopeComplete, false)
-    assert.equal(entry.lifecycleCleanupAllowed, false)
-    assert.equal(entry.verifiedPublicJobCount, null)
-    const jobs = await reader({runner: options => createCatalogScraper(entry).run(options)}).run()
-    const audit = jobs.nativeCollectionEvidence
-    assert.equal(jobs.length, source === 'trent' ? 3 : 0)
-    assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
-    assert.equal(audit.source, source)
-    assert.equal(audit.completeRoleModels.length, 7)
-    assert.equal(audit.heldRows.length, source === 'trent' ? 4 : 7)
-    assert.equal(audit.completeNativeRows.length, 7)
-    assert.equal(audit.openingClosingReconciled, true)
-    assert.equal(audit.physicalPageReceipts.length, source === 'trent' ? 22 : 24)
-    assert.equal(readSourceObservationEvidence(jobs, source).observedRecordCount, 7)
-  })
-  test('registered ' + source + ' cannot replace native rejection with generic recovery', async () => {
-    const entry = getScraperCatalog().find(row => row.source === source)
-    const current = reader({runner: options => createCatalogScraper(entry).run(options), transform: packet =>
-      packet.url === profile.board ? editBody(packet, 'ssoCompanyId', 'unreviewedCompanyId') : packet})
-    await assert.rejects(current.run(), /native account or anonymous state changed/)
-    assert.equal(current.attempts.length, source === 'trent' ? 3 : 4)
-  })
-}
+test('registered Trent preserves the current source contract', async () => {
+  const entry = getScraperCatalog().find(row => row.source === 'trent')
+  assert.equal(entry.authoritativeCurrentPublication, true)
+  assert.equal(entry.sourceScopeComplete, false)
+  assert.equal(entry.lifecycleCleanupAllowed, false)
+  assert.equal(entry.verifiedPublicJobCount, null)
+  const jobs = await reader({runner: options => createCatalogScraper(entry).run(options)}).run()
+  const audit = jobs.nativeCollectionEvidence
+  assert.equal(jobs.length, 3)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(audit.source, 'trent')
+  assert.equal(audit.completeRoleModels.length, 7)
+  assert.equal(audit.heldRows.length, 4)
+  assert.equal(audit.completeNativeRows.length, 7)
+  assert.equal(audit.openingClosingReconciled, true)
+  assert.equal(audit.physicalPageReceipts.length, 22)
+  assert.equal(readSourceObservationEvidence(jobs, 'trent').observedRecordCount, 7)
+})
+
+test('registered Trent cannot replace native rejection with generic recovery', async () => {
+  const entry = getScraperCatalog().find(row => row.source === 'trent')
+  const current = reader({runner: options => createCatalogScraper(entry).run(options), transform: packet =>
+    packet.url === profile.board ? editBody(packet, 'ssoCompanyId', 'unreviewedCompanyId') : packet})
+  await assert.rejects(current.run(), /native account or anonymous state changed/)
+  assert.equal(current.attempts.length, 3)
+})
 
 for (const [name, needle, replacement] of [
   ['country carrier', 'itemprop="addressCountry"', 'itemprop="unqualifiedCountry"'],

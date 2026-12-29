@@ -1,181 +1,69 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const loadModule = async () => {
-  try {
-    return await import('./script.js')
-  } catch {
-    return null
-  }
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../../scraper-support/utils/inventoryEvidence.js'
+import { roleDetailUrl, rolePageUrl } from './currentSanity.js'
+import { COMPANY, createYanmarScraper, hasOfficialHomepageSignal, hasOfficialJobsSignal, HOMEPAGE_URL, JOBS_URL, SOURCE } from './script.js'
+
+const publisher = (url, title, content) => [
+  '<!doctype html><html lang="en"><head><title>' + title + '</title>',
+  '<link rel="canonical" href="' + url + '"><meta property="og:site_name" content="YANMAR">',
+  '</head><body>', content,
+  '<footer class="Footer"><p>Copyright YANMAR HOLDINGS CO., LTD.</p></footer></body></html>',
+].join('')
+
+const homepage = publisher(HOMEPAGE_URL, 'YANMAR', '<a href="/global/career/jobs/">Search Jobs</a>')
+const mount = '<div class="partial-components:jobs"></div>'
+const jobsShell = publisher(JOBS_URL, 'Search Jobs｜Career｜YANMAR', '<main id="content-container">'
+  + mount + '</main><script src="/ltc/assets-v2/js/c320600ef3/partial-components.js"></script>')
+
+const reply = (url, html, status = 200) => {
+  const response = new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8' } })
+  Object.defineProperty(response, 'url', { value: url })
+  return response
 }
 
-const homepageHtml = `
-  <!doctype html>
-  <html lang="en">
-    <body>
-      <main>
-        <h1>YANMAR</h1>
-        <p>Our Philosophy</p>
-        <p>YANMAR GREEN CHALLENGE 2050</p>
-        <a href="https://www.yanmar.com/global/about/">About Us</a>
-        <a href="https://www.yanmar.com/global/career/jobs/">Search Jobs</a>
-      </main>
-      <footer>Copyright © YANMAR HOLDINGS CO., LTD. All rights reserved.</footer>
-    </body>
-  </html>
-`
-
-const aboutHtml = `
-  <!doctype html>
-  <html lang="en">
-    <body>
-      <main>
-        <h1>About Us</h1>
-        <h2>Engineering a Better Society</h2>
-        <p>Our brand statement, “A SUSTAINABLE FUTURE,” encapsulates our goal of realizing a sustainable society where people coexist with nature.</p>
-        <p>Group Companies (Worldwide)</p>
-      </main>
-      <footer>Copyright © YANMAR HOLDINGS CO., LTD. All rights reserved.</footer>
-    </body>
-  </html>
-`
-
-const careersHtml = `
-  <!doctype html>
-  <html lang="en">
-    <body>
-      <main>
-        <h1>Career</h1>
-        <p>Discover a world of career possibilities at Yanmar Group.</p>
-        <p>Message from CHRO</p>
-        <a href="https://www.yanmar.com/global/career/jobs/">Search Jobs</a>
-      </main>
-      <footer>Copyright © YANMAR HOLDINGS CO., LTD. All rights reserved.</footer>
-    </body>
-  </html>
-`
-
-const jobsHtml = `
-  <!doctype html>
-  <html lang="en">
-    <body>
-      <main>
-        <h1>Search Jobs</h1>
-        <p>Find Your Career Opportunity</p>
-        <nav>
-          <a href="https://www.yanmar.com/global/career/">Career</a>
-          <a href="https://www.yanmar.com/global/career/jobs/">Search Jobs</a>
-        </nav>
-      </main>
-      <footer>Copyright © YANMAR HOLDINGS CO., LTD. All rights reserved.</footer>
-    </body>
-  </html>
-`
-
-const contactHtml = `
-  <!doctype html>
-  <html lang="en">
-    <body>
-      <main>
-        <h2>Dealer Locator</h2>
-        <p>For products, parts, service and more, please contact your nearest YANMAR dealer.</p>
-        <h2>FAQ</h2>
-        <h2>Contact Form</h2>
-        <p>Fields marked Required must be filled in. Then click "Confirm" to register your inquiry.</p>
-        <p>Company Company Name</p>
-        <p>Phone Required OK</p>
-      </main>
-      <footer>Copyright © YANMAR HOLDINGS CO., LTD. All rights reserved.</footer>
-    </body>
-  </html>
-`
-
-test('YANMAR sentinel validates the verified homepage, about, career, jobs, and contact pages without a public jobs surface', async () => {
-  const yanmar = await loadModule()
-  assert.ok(yanmar, 'YANMAR scraper module should load')
-
-  assert.equal(yanmar.SOURCE, 'yanmar')
-  assert.equal(yanmar.COMPANY, 'YANMAR')
-  assert.equal(yanmar.HOMEPAGE_URL, 'https://www.yanmar.com/global/')
-  assert.equal(yanmar.ABOUT_URL, 'https://www.yanmar.com/global/about/')
-  assert.equal(yanmar.CAREERS_URL, 'https://www.yanmar.com/global/career/')
-  assert.equal(yanmar.JOBS_URL, 'https://www.yanmar.com/global/career/jobs/')
-  assert.equal(yanmar.CONTACT_URL, 'https://www.yanmar.com/global/support/contact/form/')
-  assert.equal(yanmar.hasOfficialHomepageSignal(homepageHtml), true)
-  assert.equal(yanmar.hasOfficialAboutSignal(aboutHtml), true)
-  assert.equal(yanmar.hasOfficialCareersSignal(careersHtml), true)
-  assert.equal(yanmar.hasOfficialJobsSignal(jobsHtml), true)
-  assert.equal(yanmar.hasOfficialContactSignal(contactHtml), true)
-  assert.equal(yanmar.hasPublicJobsSignal(jobsHtml), false)
+test('YANMAR qualifies the current canonical homepage and exact JobsApp declaration', () => {
+  assert.equal(SOURCE, 'yanmar')
+  assert.equal(COMPANY, 'YANMAR')
+  assert.equal(hasOfficialHomepageSignal(homepage), true)
+  assert.equal(hasOfficialHomepageSignal(homepage.replace('/global/career/jobs/', 'https://example.test/jobs/')), false)
+  assert.equal(hasOfficialJobsSignal(jobsShell), true)
+  assert.equal(hasOfficialJobsSignal(jobsShell.replace(mount, '<template>' + mount + '</template>')), false)
 })
 
-test('YANMAR run returns an empty list while Search Jobs exposes no public job records or apply surface', async () => {
-  const yanmar = await loadModule()
-  assert.ok(yanmar, 'YANMAR scraper module should load')
-
-  const requestedUrls = []
-  const jobs = await yanmar.createYanmarScraper().run({
-    fetchPage: async (url) => {
-      requestedUrls.push(url)
-      if (url === yanmar.HOMEPAGE_URL) return { status: 200, url, html: homepageHtml }
-      if (url === yanmar.ABOUT_URL) return { status: 200, url, html: aboutHtml }
-      if (url === yanmar.CAREERS_URL) return { status: 200, url, html: careersHtml }
-      if (url === yanmar.JOBS_URL) return { status: 200, url, html: jobsHtml }
-      if (url === yanmar.CONTACT_URL) return { status: 200, url, html: contactHtml }
-      throw new Error(`Unexpected YANMAR URL: ${url}`)
-    },
-  })
-
-  assert.deepEqual(requestedUrls, [
-    'https://www.yanmar.com/global/',
-    'https://www.yanmar.com/global/about/',
-    'https://www.yanmar.com/global/career/',
-    'https://www.yanmar.com/global/career/jobs/',
-    'https://www.yanmar.com/global/support/contact/form/',
-  ])
-  assert.deepEqual(jobs, [])
+test('YANMAR requires its canonical global publisher before reading the job search', async () => {
+  const seen = []
+  const jobs = await createYanmarScraper().run({ fetchImpl: async url => {
+    seen.push(url)
+    return reply(url, homepage.replace('YANMAR HOLDINGS CO., LTD.', 'Unknown employer'))
+  } })
+  assert.deepEqual(seen, [HOMEPAGE_URL])
+  assert.equal(jobs.length, 0)
+  assert.equal(readInventoryEvidence(jobs).reason, 'yanmar-canonical-publisher-or-jobs-component-unverified')
+  assert.equal(jobs.nativeCollectionEvidence.publisherVerified, false)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
-test('YANMAR fails closed when a trusted page changes materially or the jobs page starts exposing public job links', async () => {
-  const yanmar = await loadModule()
-  assert.ok(yanmar, 'YANMAR scraper module should load')
+test('YANMAR stops at a terminal Search Jobs access response before reading client or application URLs', async () => {
+  const seen = []
+  const jobs = await createYanmarScraper().run({ fetchImpl: async (url, init) => {
+    seen.push(url)
+    assert.equal(init.redirect, 'manual')
+    assert.equal(init.credentials, 'omit')
+    return url === JOBS_URL ? reply(url, null, 429) : reply(url, homepage)
+  } })
+  assert.deepEqual(seen, [HOMEPAGE_URL, JOBS_URL])
+  assert.equal(jobs.length, 0)
+  assert.equal(readInventoryEvidence(jobs).reason, 'yanmar-public-access-boundary')
+  assert.equal(jobs.nativeCollectionEvidence.terminal.status, 429)
+  assert.equal(jobs.nativeCollectionEvidence.boardIndiaTotal, null)
+})
 
-  await assert.rejects(
-    yanmar.createYanmarScraper().run({
-      fetchPage: async () => ({ status: 200, url: 'https://www.yanmar.com/global/', html: '<html><body><h1>Unexpected homepage</h1></body></html>' }),
-    }),
-    /verified official homepage/i,
-  )
-
-  await assert.rejects(
-    yanmar.createYanmarScraper().run({
-      fetchPage: async (url) => {
-        if (url === yanmar.HOMEPAGE_URL) return { status: 200, url, html: homepageHtml }
-        if (url === yanmar.ABOUT_URL) return { status: 200, url, html: aboutHtml }
-        if (url === yanmar.CAREERS_URL) return { status: 200, url, html: careersHtml }
-        return { status: 200, url, html: '<html><body><h1>Unexpected jobs page</h1></body></html>' }
-      },
-    }),
-    /verified jobs page/i,
-  )
-
-  await assert.rejects(
-    yanmar.createYanmarScraper().run({
-      fetchPage: async (url) => {
-        if (url === yanmar.HOMEPAGE_URL) return { status: 200, url, html: homepageHtml }
-        if (url === yanmar.ABOUT_URL) return { status: 200, url, html: aboutHtml }
-        if (url === yanmar.CAREERS_URL) return { status: 200, url, html: careersHtml }
-        if (url === yanmar.CONTACT_URL) return { status: 200, url, html: contactHtml }
-        return {
-          status: 200,
-          url,
-          html: jobsHtml.replace(
-            '</main>',
-            '<a href="https://jobs.jobvite.com/yanmar/job/o123">Apply Now</a></main>',
-          ),
-        }
-      },
-    }),
-    /now appears to expose a direct public jobs surface/i,
-  )
+test('YANMAR preserves a literal nested role path and rejects synthetic article query aliases', () => {
+  const slug = 'engineer/sr-engineer-transmission-design'
+  assert.equal(rolePageUrl(slug), JOBS_URL + slug + '/')
+  assert.throws(() => rolePageUrl('../about'), /Invalid YANMAR native role slug/)
+  assert.throws(() => roleDetailUrl(['_id'], slug), /cannot bind this exact native slug/)
+  assert.throws(() => roleDetailUrl(['_id'], 'detail'), /cannot bind this exact native slug/)
 })

@@ -25,7 +25,7 @@ const loadFraazoModule = async () => {
   }
 }
 
-test('Fraazo local catalog captures the verified timeout-only first-party surface', async () => {
+test('Fraazo local catalog records the available parking surface and unknown employer inventory', async () => {
   const { FRAAZO_CATALOG } = await loadCatalogModule()
   const fraazo = await loadFraazoModule()
 
@@ -34,6 +34,7 @@ test('Fraazo local catalog captures the verified timeout-only first-party surfac
   assert.equal(FRAAZO_CATALOG.officialBrandName, 'Fraazo')
   assert.equal(FRAAZO_CATALOG.adapter, 'script')
   assert.equal(FRAAZO_CATALOG.homepageUrl, 'https://fraazo.com/')
+  assert.equal(FRAAZO_CATALOG.landingUrl, 'https://fraazo.com/lander')
   assert.equal(FRAAZO_CATALOG.wwwHomepageUrl, 'https://www.fraazo.com/')
   assert.equal(FRAAZO_CATALOG.companyCareerPage, 'https://fraazo.com/careers')
   assert.equal(FRAAZO_CATALOG.wwwCareerPageUrl, 'https://www.fraazo.com/careers')
@@ -63,29 +64,29 @@ test('Fraazo local catalog captures the verified timeout-only first-party surfac
     'https://fraazo.com/sitemap.xml',
     'https://www.fraazo.com/sitemap.xml',
   ])
-  assert.equal(FRAAZO_CATALOG.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(FRAAZO_CATALOG.atsPlatform, 'official-company-site-unresolved-listing-contract')
   assert.equal(FRAAZO_CATALOG.companyDomain, 'fraazo.com')
   assert.equal(FRAAZO_CATALOG.countryFilter, 'India')
   assert.equal(
     FRAAZO_CATALOG.paginationStrategy,
-    'verified-first-party-home-careers-and-discovery-route-timeout-validation',
+    'verified-homepage-and-declared-landing-page',
   )
   assert.equal(
     FRAAZO_CATALOG.extractionStrategy,
-    'verified-homepage-timeouts+verified-careers-route-timeouts+verified-robots-and-sitemap-timeouts-return-empty',
+    'reviewed-homepage-handoff+reviewed-parking-shell+unknown-vacancy-inventory',
   )
   assert.equal(FRAAZO_CATALOG.parser, 'custom-script')
   assert.equal(FRAAZO_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(FRAAZO_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(FRAAZO_CATALOG.verifiedOn, '2026-12-28')
+  assert.equal(FRAAZO_CATALOG.authoritativeCurrentPublication, true)
+  assert.equal(FRAAZO_CATALOG.zeroResultPolicy, 'evidence-required')
+  assert.equal(FRAAZO_CATALOG.sourceScopeComplete, false)
+  assert.equal(FRAAZO_CATALOG.lifecycleCleanupAllowed, false)
   assert.equal(FRAAZO_CATALOG.dryRunFile, 'fraazo/jobs.json')
   assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /https:\/\/fraazo\.com\//i)
-  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.fraazo\.com\//i)
-  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /https:\/\/fraazo\.com\/careers/i)
-  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /https:\/\/fraazo\.com\/jobs/i)
-  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /https:\/\/fraazo\.com\/robots\.txt/i)
-  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /https:\/\/fraazo\.com\/sitemap\.xml/i)
-  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /timed out/i)
-  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /https:\/\/fraazo\.com\/lander/i)
+  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /landing page is a parking shell/i)
+  assert.match(FRAAZO_CATALOG.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
   assert.equal(FRAAZO_CATALOG.modulePath, fraazoModulePath)
 
   assert.equal(fraazo.PROVIDER_METADATA.source, FRAAZO_CATALOG.source)

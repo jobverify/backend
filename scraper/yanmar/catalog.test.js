@@ -4,26 +4,26 @@ import test from 'node:test'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('YANMAR is registered as a verified first-party non-listing careers sentinel', () => {
+test('YANMAR registers the published global JobsApp data delegation and distinct board scope', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'yanmar')
 
   assert.ok(provider)
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'YANMAR')
   assert.equal(provider.companyCareerPage, 'https://www.yanmar.com/global/career/jobs/')
-  assert.equal(provider.atsPlatform, 'official-company-careers-nonlisting')
+  assert.equal(provider.atsPlatform, 'first-party-sanity-jobs-board')
   assert.equal(provider.countryFilter, 'Global')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-about-career-jobs-and-contact-validation')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-homepage+verified-about-page+verified-career-page+verified-jobs-page+verified-contact-page+no-public-job-records-return-empty',
-  )
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.paginationStrategy, 'native-sanity-country-facets-and-pages')
+  assert.equal(provider.extractionStrategy, 'verified-first-party-jobsapp+published-sanity-queries+role-article-reconciliation')
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.match(provider.verifiedSurfaceSummary, /16 total rows, four India rows and zero Japan rows/)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.companyDomain, 'yanmar.com')
   assert.match(provider.modulePath, /yanmar[\\/]script\.js$/i)
 })
 
-test('YANMAR resolves through company coverage to the exact-name sentinel provider', () => {
+test('YANMAR resolves through company coverage to the exact-name provider', () => {
   const report = generateCompanyCoverageReport({
     csvText: 'YANMAR,\n',
     catalog: getScraperCatalog(),

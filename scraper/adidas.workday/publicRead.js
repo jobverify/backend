@@ -11,21 +11,31 @@ const readIO=async operation=>{try{return await operation()}catch(error){
  throw error
 }}
 export function createAdidasPublicRead(options,receipts){
- const interval=options.minIntervalMs??1000
- need(Number.isSafeInteger(interval)&&interval>=0&&interval<=5000&&(interval>=1000||typeof options.fetchImpl==='function'),'invalid source pacing')
+ const interval=options.minIntervalMs??1100
+ need(Number.isSafeInteger(interval)&&interval>=0&&interval<=5000&&(interval>=1100||typeof options.fetchImpl==='function'),'invalid source pacing')
  const controller=new AbortController(),signal=options.signal?AbortSignal.any([options.signal,controller.signal]):controller.signal
  const deadline=setTimeout(()=>controller.abort(deadlineError('Adidas source deadline',180000)),180000),fetchImpl=options.fetchImpl||globalThis.fetch
  const allowed=new Set([CAREERS]),cancel=value=>{try{Promise.resolve(value?.cancel()).catch(()=>{})}catch{}}
- let total=0,last=0,stopped=false
+ let total=0,last=-Infinity,stopped=false
  const read=async(url,{continueAfterUnavailable=false}={})=>{
   signal.throwIfAborted();need(!stopped&&allowed.has(url)&&receipts.length<64,'stopped source, unreviewed URL or request bound')
-  const waiting=interval-(Date.now()-last);if(waiting>0)await delay(waiting,undefined,{signal});signal.throwIfAborted();last=Date.now()
+  // Recheck elapsed monotonic time after every wake; the margin also protects
+  // observers that record dispatch timestamps at whole-millisecond precision.
+  for(;;){
+   const waiting=(interval?interval+1:0)-(performance.now()-last)
+   if(waiting<=0)break
+   try{await delay(Math.ceil(waiting),undefined,{signal})}catch(error){
+    if(signal.aborted){if(!options.signal?.aborted&&signal.reason?.code==='ETIMEDOUT')markTransportFailure(signal.reason);signal.throwIfAborted()}
+    throw error
+   }
+  }
+  signal.throwIfAborted()
   const local=new AbortController(),combined=AbortSignal.any([signal,local.signal]);let response,reader,listener
   const timer=setTimeout(()=>local.abort(deadlineError('Adidas request deadline',20000,url)),20000)
   const interrupted=new Promise((_,reject)=>{listener=()=>reject(combined.reason);combined.addEventListener('abort',listener,{once:true});if(combined.aborted)listener()})
   try{return await Promise.race([(async()=>{
    const js=isClientURL(url)
-   response=await readIO(()=>fetchImpl(url,{method:'GET',credentials:'omit',redirect:'manual',headers:{Accept:js?'application/javascript':'text/html'},signal:combined}))
+   response=await readIO(()=>{last=performance.now();return fetchImpl(url,{method:'GET',credentials:'omit',redirect:'manual',headers:{Accept:js?'application/javascript':'text/html'},signal:combined})})
    if(combined.aborted){cancel(response.body);combined.throwIfAborted()}
    need(response.url===url,'observed HTTP URL changed')
    const receipt={url,method:'GET',kind:js?'javascript':'html',status:response.status,bodySHA256:null,httpMetadataVerified:true};receipts.push(receipt)

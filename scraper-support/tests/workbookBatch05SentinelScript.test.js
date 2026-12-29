@@ -74,8 +74,9 @@ const NON_GENERIC_PROVIDER_SOURCES = new Set([
 ])
 
 const EXPECTED_VERIFIED_ON_BY_SOURCE = {
+  stackbox: '2026-12-29',
   supergaming: '2026-10-23',
-  synup: '2026-10-23',
+  synup: '2026-12-29',
   trigyn: '2026-10-23',
   wati: '2026-10-23',
   verygoodsecurityindia: '2026-09-13',

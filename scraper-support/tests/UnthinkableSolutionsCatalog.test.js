@@ -11,7 +11,7 @@ const modulePath = path.resolve(currentDir, '../../scraper/unthinkablesolutions/
 
 const loadCatalogModule = async () => import('../../scraper/unthinkablesolutions/catalog.js')
 
-test('Unthinkable Solutions local catalog captures the verified careers shell without structured vacancies', async () => {
+test('Unthinkable Solutions local catalog identifies the verified public Locomo feed', async () => {
   const { UNTHINKABLE_SOLUTIONS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(UNTHINKABLE_SOLUTIONS_CATALOG)
   const module = await import(pathToFileURL(provider.modulePath).href)
@@ -19,12 +19,14 @@ test('Unthinkable Solutions local catalog captures the verified careers shell wi
   assert.equal(defaultCatalog, UNTHINKABLE_SOLUTIONS_CATALOG)
   assert.equal(provider.source, 'unthinkablesolutions')
   assert.equal(provider.companyName, 'Unthinkable Solutions')
-  assert.equal(provider.companyCareerPage, 'https://www.unthinkable.co/career/')
+  assert.equal(provider.companyCareerPage, 'https://www.unthinkable.co/careers')
   assert.equal(provider.companyDomain, 'unthinkable.co')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'locomo')
+  assert.equal(provider.countryFilter, 'India')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Open Vacancies/i)
-  assert.match(provider.verifiedSurfaceSummary, /Build Your Career with Us/i)
+  assert.match(provider.verifiedSurfaceSummary, /same-origin Locomo vacancy list/i)
+  assert.match(provider.verifiedSurfaceSummary, /company-wide inventory remains unverified/i)
   assert.equal(typeof module.run, 'function')
 })
 

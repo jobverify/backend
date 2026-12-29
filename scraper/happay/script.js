@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
 import { HAPPAY_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runCurrentHappay } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,9 +15,6 @@ export const CONTACT_PAGE_URL = PROVIDER_METADATA.contactPageUrl
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
   .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -28,15 +24,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialCareersSignal = (html = '') => {
   const page = String(html ?? '')
@@ -83,9 +70,9 @@ export const pageExposesStructuredJobListings = (html = '') =>
   || /href=["'][^"']*\/jobs\/[^"']+["'][^>]*>\s*(?:apply now|view job|job details)/i.test(String(html ?? ''))
 
 export const createHappayScraper = () => ({
-  async run({
-    fetchText = defaultFetchText,
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText) return runCurrentHappay(options)
+    const { fetchText } = options
     const careersHtml = await fetchText(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified Happay careers page no longer matches the trusted first-party surface')

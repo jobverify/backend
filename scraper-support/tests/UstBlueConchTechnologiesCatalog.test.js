@@ -11,7 +11,7 @@ const loadProviderModule = async () => {
   }
 }
 
-test('UST BlueConch Technologies provider captures the Cloudflare-blocked UST fail-closed contract', async () => {
+test('UST BlueConch Technologies provider records the official brand route and scoped coverage hold', async () => {
   const { provider, default: defaultProvider } = await loadProviderModule()
 
   assert.equal(defaultProvider, provider)
@@ -25,21 +25,26 @@ test('UST BlueConch Technologies provider captures the Cloudflare-blocked UST fa
     'https://www.ust.com/en/who-we-are/ust-newsroom/ust-blueconch-wins-excellence-award-for-best-security-practices-in-it-ites-sector',
   )
   assert.equal(provider.companyDomain, 'ust.com')
-  assert.equal(provider.atsPlatform, 'cloudflare-blocked-parent-company-pages')
+  assert.equal(provider.blueconchBrandUrl, 'https://www.ust.com/blueconch')
+  assert.equal(provider.productEngineeringUrl, 'https://www.ust.com/en/engineering/product-engineering')
+  assert.equal(provider.atsPlatform, 'generic-parent-company-careers-page')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'blueconch-reference-plus-parent-careers-cloudflare-block-validation',
+    'verified-blueconch-reference-and-first-party-engineering-redirects',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-ust-blueconch-reference-route+verified-parent-careers-route+cloudflare-blocked-no-blueconch-public-jobs-return-empty',
+    'verified-blueconch-reference+ust-engineering-handoff+scoped-vacancy-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-04')
-  assert.match(provider.verifiedSurfaceSummary, /Cloudflare block surface/i)
-  assert.match(provider.verifiedSurfaceSummary, /no BlueConch-specific public jobs inventory/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /five first-party redirects/i)
+  assert.match(provider.verifiedSurfaceSummary, /BlueConch vacancy totals remain unknown/i)
   assert.match(provider.modulePath, /ustblueconchtechnologies[\\/]script\.js$/i)
 })
 

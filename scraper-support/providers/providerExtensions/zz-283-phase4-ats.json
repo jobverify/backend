@@ -9,10 +9,27 @@
     "paginationStrategy": "complete-native-list-and-department-count-final-recheck",
     "extractionStrategy": "current-official-proxy-binding+exact-gem-native-employer-posting-and-location-identities+explicit-india-details+final-native-inventory-recheck",
     "zeroResultPolicy": "evidence-required",
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "officialBindingVerifiedAt": "2026-12-29T09:21:30.723Z",
+    "verifiedOn": "2026-12-29",
+    "verifiedAt": "2026-12-29T09:24:26.304Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "remediationStatus": "native-india-extractor-current-source-trial-validated",
-    "currentExtractionEvidence": "scraper/accellor/phase4-evidence.json"
+    "verifiedInventoryStatus": "observed-configured-roster-partial",
+    "bindingEvidence": {
+      "verified": true,
+      "checkedAt": "2026-12-29T09:21:30.723Z",
+      "officialURL": "https://www.accellor.com/who-we-are/careers",
+      "httpStatus": 200,
+      "matchedLinks": ["https://workable-proxy-lyart.vercel.app/api/gem-jobs"],
+      "bindingMethod": "official-careers-active-public-job-list-read",
+      "evidenceOrigin": "source-native-public-response"
+    },
+    "verifiedSurfaceSummary": "Accellor Careers declares its public proxy, which matches 15 configured Gem posting IDs across both native roster reads. Four India roles have full native details. Abu Dhabi and Dubai are typed United Arab Emirates worksites. The independent New York City count still disagrees with the observed roster. Company and India totals remain unknown and lifecycle cleanup is disabled.",
+    "remediationStatus": "current-configured-roster-and-india-role-details-reconciled",
+    "currentExtractionEvidence": "reports/scraper-fixes-20261228/accellor-registered-replay.json"
   },
   {
     "source": "affirm",
@@ -27,8 +44,14 @@
     "zeroResultPolicy": "evidence-required",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "remediationStatus": "native-extractor-current-complete-zero-india-feed-trial-validated",
-    "currentExtractionEvidence": "scraper/affirm/phase4-evidence.json"
+    "verifiedOn": "2026-12-29",
+    "verifiedInventoryStatus": "complete-configured-board",
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "remediationStatus": "current-configured-native-board-country-scope-verified",
+    "verifiedSurfaceSummary": "The active Affirm Careers component declares the Affirm Greenhouse list. The declared list and two complete native roster and role reads reconcile 197 postings with explicit worksites in five countries. The configured board verified zero India vacancies. Wider totals remain unknown and cleanup is disabled.",
+    "currentExtractionEvidence": "reports/scraper-fixes-20261228/affirm-registered-replay.json"
   },
   {
     "source": "aembit",

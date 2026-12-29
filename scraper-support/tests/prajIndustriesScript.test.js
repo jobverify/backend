@@ -80,7 +80,7 @@ test('Praj Industries scraper constants stay pinned to the verified first-party 
   assert.equal(praj.SOURCE, 'prajindustries')
   assert.equal(praj.COMPANY, 'Praj Industries')
   assert.equal(praj.OFFICIAL_BRAND_NAME, 'Praj Industries')
-  assert.equal(praj.VERIFIED_ON, '2026-08-14')
+  assert.equal(praj.VERIFIED_ON, '2026-12-28')
   assert.equal(praj.OFFICIAL_CAREERS_URL, 'https://www.praj.net/careers/')
   assert.equal(praj.DARWINBOX_HANDOFF_URL, 'https://praj.darwinbox.in/ms/candidate/careers')
   assert.equal(praj.DARWINBOX_ORIGIN, 'https://praj.darwinbox.in')

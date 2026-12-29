@@ -4,7 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import ORBITOUCH_CATALOG from './catalog.js'
+import reviewedPagination from './reviewedPagination.json' with { type: 'json' }
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -18,6 +22,7 @@ export const SUBMIT_CV_URL = PROVIDER_METADATA.submitCvUrl
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 
 const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
+const CURRENT_BOARD_TITLE = 'Jobs (List) | OrbiTouch HR'
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&nbsp;/gi, ' ')
@@ -85,12 +90,13 @@ const getJobIdFromUrl = (url) => {
 }
 
 const normalizeTitleKey = (value) => normalizeWhitespace(value)?.toLowerCase() || null
+const isExactRoleUrl = (url) => /^https:\/\/www\.orbitouch-hr\.com\/jobs\/[A-Za-z0-9()%_-]+$/.test(url)
 
 export const hasOfficialJobsBoardSignal = (html = '') => {
   const page = String(html ?? '')
   const text = normalizeWhitespace(page)
 
-  return /<title>\s*Jobs \(List\) \| orbitouch-hr\s*<\/title>/i.test(page)
+  return Boolean(currentBoardSnapshot(page)) || /<title>\s*Jobs \(List\) \| orbitouch-hr\s*<\/title>/i.test(page)
     && text.includes('Job Listings')
     && text.includes('Number of jobs found')
     && text.includes('OrbiTouch Outsourcing Private Limited')
@@ -184,21 +190,133 @@ export const extractJobDetail = (html = '', listing = {}) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
+const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   },
   label: 'orbitouch-html',
   timeoutMs: 15000,
+  redirect: 'manual',
+  signal,
 })
+
+const currentPublisherDocument = (html, url) => {
+  const doc = readNativeDocument(html)
+  const canonical = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const publisher = doc.nodes(node => node.tag === 'meta' && node.attrs.property === 'og:site_name')
+  return canonical.length === 1 && canonical[0].attrs.href === url
+    && publisher.length === 1 && publisher[0].attrs.content === 'OrbiTouch HR' ? doc : null
+}
+
+const currentBoardSnapshot = (html) => {
+  const doc = currentPublisherDocument(html, JOBS_URL)
+  const { titles: headTitles } = activeHead(html)
+  if (!doc || headTitles.length !== 1 || headTitles[0] !== CURRENT_BOARD_TITLE
+    || doc.nodes(node => node.tag === 'h1' && doc.text(node) === 'Job Listings').length !== 1) return null
+
+  const counts = doc.nodes(node => node.attrs.id === 'comp-lxtz5j1h1').map(node => doc.text(node))
+  const warmup = doc.nodes(node => node.tag === 'script' && node.attrs.id === 'wix-warmup-data'
+    && node.attrs.type === 'application/json')
+  if (counts.length !== 1 || !/^[1-9]\d{0,2}$/.test(counts[0]) || warmup.length !== 1) return null
+  const reportedTotal = Number(counts[0])
+  const titles = extractAllJobTitles(warmup[0].raw).map(normalizeTitleKey)
+  const cards = extractVisibleListings(html)
+  const liveLinks = new Set(doc.nodes(node => node.tag === 'a' && doc.text(node) === 'View Job').map(node => node.attrs.href))
+  if (titles.length !== reportedTotal || titles.some(title => !title) || new Set(titles).size !== titles.length
+    || !cards.length || cards.length > 50 || cards.length !== liveLinks.size
+    || new Set(cards.map(card => card.jobId)).size !== cards.length
+    || cards.some(card => !liveLinks.has(card.sourceUrl) || !titles.includes(normalizeTitleKey(card.title))
+      || !isExactRoleUrl(card.sourceUrl))) return null
+
+  // Follow verified second-page links only while their titles remain active in the current Wix board.
+  const visibleTitles = new Set(cards.map(card => normalizeTitleKey(card.title)))
+  const visibleUrls = new Set(cards.map(card => card.sourceUrl))
+  if (visibleTitles.size !== cards.length) return null
+  for (const role of reviewedPagination.roles) {
+    const title = normalizeTitleKey(role.title)
+    if (!titles.includes(title) || visibleTitles.has(title) || visibleUrls.has(role.sourceUrl) || !isExactRoleUrl(role.sourceUrl)) continue
+    const jobId = getJobIdFromUrl(role.sourceUrl)
+    cards.push({ title: role.title, location: role.location, sourceUrl: role.sourceUrl,
+      applyUrl: role.sourceUrl, jobId, requisitionId: jobId })
+  }
+
+  const structured = doc.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json')
+  // The current board publishes an expired posting even though its SEO object contains invalid JSON.
+  // A matching old claim holds that title until the employer reconciles its own evidence.
+  const datedClaims = structured.map(node => node.raw).filter(value => /"@type"\s*:\s*"JobPosting"/.test(value))
+    .map(value => ({
+      title: normalizeTitleKey(value.match(/"title"\s*:\s*"([^"\\]+)"/)?.[1]),
+      validThrough: value.match(/"validThrough"\s*:\s*"(\d{4}-\d{2}-\d{2})"/)?.[1] ?? null,
+    })).filter(claim => claim.title && claim.validThrough)
+
+  return { reportedTotal, titles: titles.sort(), cards, datedClaims }
+}
+
+const currentRole = (html, card) => {
+  const doc = currentPublisherDocument(html, card.sourceUrl)
+  const { titles } = activeHead(html)
+  if (!doc || titles.length !== 1 || normalizeTitleKey(titles[0]) !== normalizeTitleKey(card.title)
+    || doc.nodes(node => node.tag === 'h1' && normalizeTitleKey(doc.text(node)) === normalizeTitleKey(card.title)).length !== 1
+    || !doc.nodes(node => node.tag === 'a' && doc.text(node) === 'Apply Now'
+      && /^mailto:hello@orbitouch-hr\.com(?:\?|$)/i.test(node.attrs.href ?? '')).length) return null
+  const detail = extractJobDetail(html, card)
+  return detail.location === card.location && /,\s*India$/i.test(card.location)
+    && detail.jobDescription?.length >= 100 ? { ...detail, sourceDetailComplete: true } : null
+}
+
+const checkedPage = (html) => {
+  if (/<title>\s*(?:just a moment|access denied)|cf-chl-|challenge-platform|verify you are human/i.test(html)) {
+    throw Object.assign(Error('OrbiTouch public page presented an access challenge'), {
+      status: 403, failureKind: 'blocked_or_access_denied', softFailure: true, abortRetries: true, lifecycleCleanupAllowed: false,
+    })
+  }
+  return html
+}
+
+const currentCoverageError = (message) => Object.assign(Error(message), {
+  failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+})
+
+const runCurrentBoard = async (html, read, maxJobs, now) => {
+  const opening = currentBoardSnapshot(html)
+  if (!opening) throw currentCoverageError('OrbiTouch current public jobs listing did not match the reviewed publisher')
+
+  const jobs = []
+  const scrapedAt = now()
+  for (const card of opening.cards) {
+    let detail
+    try {
+      detail = currentRole(await read(card.sourceUrl), card)
+    } catch (error) {
+      if ([404, 410].includes(error?.status)) continue
+      throw error
+    }
+    if (!detail || opening.datedClaims.some(claim => claim.title === normalizeTitleKey(card.title)
+      && Date.parse(claim.validThrough + 'T23:59:59.999Z') < Date.parse(scrapedAt))) continue
+    jobs.push({ ...detail, source: SOURCE, link: detail.applyUrl, scrapedAt, sourceListingComplete: false })
+    if (maxJobs && jobs.length >= maxJobs) break
+  }
+
+  const closing = currentBoardSnapshot(await read(JOBS_URL))
+  if (JSON.stringify(closing) !== JSON.stringify(opening)) {
+    throw currentCoverageError('OrbiTouch current public jobs listing changed during verification')
+  }
+  attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: opening.cards.length,
+    observedVacancyCount: opening.cards.length, sourceScopeComplete: false })
+  return attachInventoryEvidence(jobs, { status: 'discovery-only', surface: JOBS_URL, firstParty: true,
+    listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 1, reportedTotal: opening.reportedTotal,
+    indiaFacetCount: null, verifiedAt: scrapedAt, reason: 'orbitouch-only-directly-published-verified-role-links' })
+}
 
 export const createOrbiTouchScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   now: defaultNow = () => new Date().toISOString(),
 } = {}) => ({
-  async run({ fetchText = defaultFetchText, now = defaultNow } = {}) {
-    const listHtml = await fetchText(JOBS_URL)
+  async run({ fetchText = defaultFetchText, now = defaultNow, signal } = {}) {
+    const read = async (url) => checkedPage(await fetchText(url, { signal }))
+    const listHtml = await read(JOBS_URL)
+    if (activeHead(listHtml).titles.includes(CURRENT_BOARD_TITLE)) return runCurrentBoard(listHtml, read, maxJobs, now)
     if (!hasOfficialJobsBoardSignal(listHtml)) {
       throw new Error('OrbiTouch verified official jobs board no longer matches the trusted first-party surface')
     }
@@ -237,7 +355,7 @@ export const createOrbiTouchScraper = ({
       if (!listing.jobId || seenJobIds.has(listing.jobId)) continue
       seenJobIds.add(listing.jobId)
 
-      const detailHtml = await fetchText(listing.sourceUrl)
+      const detailHtml = await read(listing.sourceUrl)
       const detail = extractJobDetail(detailHtml, listing)
 
       jobs.push({

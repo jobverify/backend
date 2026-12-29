@@ -11,7 +11,7 @@ const profile=JSON.parse(readFileSync(new URL('./currentProfile20261117.json',im
 const canonicalProfile=JSON.parse(readFileSync(new URL('./currentProfile20261219.json',import.meta.url),'utf8'))
 export async function runCurrentContlo(options={}){
  options.signal?.throwIfAborted();const allowed=new Set([...profile.corporate.map(p=>p.url),...profile.clients.map(p=>p.url),...canonicalProfile.corporateDependencies.map(p=>p.url),...canonicalProfile.nativeDependencies.map(p=>p.url),profile.api]),io=currentTransport({...options,label:'Contlo',allowedURL:url=>allowed.has(url)}),verifiedAt=new Date().toISOString()
- let selectedCorporate=null
+ let selectedCorporate=null,selectedEmbedProgram=null
  try{const acquire=async()=>{
    const first=await io.read(profile.corporate[0].url),versions=[profile.corporate,...(profile.corporateVersions||[]).map(version=>version.corporate),canonicalProfile.corporate]
    const coherent=versions.find(version=>version[0].sha256===first.bodySHA256&&version[0].bytes===first.bodyBytes)
@@ -22,7 +22,12 @@ export async function runCurrentContlo(options={}){
     else{const carrier=d.nodes(n=>n.tag==='div'&&n.attrs['data-outrely-jobs']);check(carrier.length===1&&carrier[0].attrs['data-outrely-jobs']==='contlo'&&!carrier[0].attrs['data-department']&&!carrier[0].attrs['data-limit'],'unique active whole native workspace embed without filtering')}
    }
    if(currentCanonical)for(const dependency of canonicalProfile.corporateDependencies){const p=await io.read(dependency.url,dependency.kind);check(p.bodySHA256===dependency.sha256&&p.bodyBytes===dependency.bytes,'whole current corporate declared dependency')}
-   for(const client of profile.clients.slice(0,2)){const p=await io.read(client.url,'js');check(p.bodySHA256===client.sha256&&p.bodyBytes===client.bytes,'whole reviewed current corporate/native embed program')}
+   for(const [index,client] of profile.clients.slice(0,2).entries()){
+    const p=await io.read(client.url,'js'),variants=[client,...(currentCanonical&&index===1?canonicalProfile.embedProgramVersions||[]:[])]
+    const matched=variants.find(expected=>expected.url===p.url&&p.bodySHA256===expected.sha256&&p.bodyBytes===expected.bytes)
+    check(matched&&(index!==1||!selectedEmbedProgram||selectedEmbedProgram===matched),'whole reviewed current corporate/native embed program')
+    if(index===1)selectedEmbedProgram=matched
+   }
    const native=await io.read(profile.api,'json'),payload=native.value
    check(payload&&payload.organization==='Contlo'&&payload.workspace==='contlo'&&payload.careersUrl==='https://contlo.outrely.com/careers'&&Array.isArray(payload.jobs)&&payload.jobs.length<=100&&equal(Object.keys(payload).sort(),profile.payloadKeys),'native full inventory/employer/workspace model')
    const ids=new Set(),details=[],failures=[];for(const row of payload.jobs){const match=typeof row.url==='string'&&row.url.match(/^https:\/\/contlo\.outrely\.com\/apply\/([a-f0-9]{24})$/)

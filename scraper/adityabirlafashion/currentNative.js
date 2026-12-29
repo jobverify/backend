@@ -7,10 +7,15 @@ import { attachSourceObservationEvidence } from '../../scraper-support/utils/sou
 const ORIGIN = 'https://careers.adityabirla.com'
 const proof = (value, message) => { if (!value) throw new Error('ABFRL native: ' + message) }
 const signature = rows => createHash('sha256').update(JSON.stringify(rows)).digest('hex')
-const binding = row => [row.legalEmployer, row.legalEmployerName, row.companyName].some(value =>
-  typeof value === 'string' && /^(?:ABFRL|Aditya Birla Fashion (?:and|&) Retail (?:Limited|Ltd\.?))$/i.test(value.trim()))
+const binding = row => {
+  const legalNames = [row.legalEmployer, row.legalEmployerName].filter(value => value != null && !(typeof value === 'string' && !value.trim()))
+  const names = legalNames.length ? legalNames : [row.companyName]
+  return names.every(value => typeof value === 'string' && /^(?:ABFRL|Aditya Birla Fashion (?:and|&) Retail (?:Limited|Ltd\.?))$/i.test(value.trim()))
+    ? names[0].trim()
+    : null
+}
 
-export async function readFashionNative({ read, searchHtml, sectorHtml, storeManagerStatus, signal, now = () => new Date().toISOString(), maxJobs = Infinity, onAudit }) {
+export async function readFashionNative({ read, searchHtml, sectorHtml, storeManagerStatus, publisherPageReads = 4, signal, now = () => new Date().toISOString(), maxJobs = Infinity, onAudit }) {
   const tokens = new Set(publicPayloads(searchHtml).flatMap(value => [...value.matchAll(/"token":"([\w.-]{32,4096})"/g)].map(match => match[1])))
   proof(tokens.size === 1, 'current anonymous public recruiting protocol unavailable; an SSR zero is not vacancy evidence')
   const doc = document(sectorHtml), clients = doc.nodes(node => node.tag === 'script' && /^\/_next\/static\/chunks\/app\/(?:%5Bbusiness%5D|\[business\])\/page-[\w-]+\.js$/.test(node.attrs.src || ''))
@@ -41,7 +46,7 @@ export async function readFashionNative({ read, searchHtml, sectorHtml, storeMan
   const records = await traverse(), closing = await traverse(), closingMatches = signature(records) === signature(closing)
   const bound = records.filter(binding), unbound = records.filter(row => !binding(row))
   const mapped = bound.map(row => ({ ...mapBirlaRole(row), source: 'adityabirlafashion', company: 'Aditya Birla Fashion', companyDomain: 'abfrl.com',
-    companyCareerPage: 'https://www.abfrl.com/careers/', legalEmployer: row.legalEmployer || row.legalEmployerName || row.companyName }))
+    companyCareerPage: 'https://www.abfrl.com/careers/', legalEmployer: binding(row) }))
   const jobs = mapped.filter(row => row.country === 'India' && row.sourceDetailComplete).slice(0, maxJobs)
   const reasons = ['current-sector-label-does-not-prove-whole-ABFRL-employer-inventory']
   if (unbound.length) reasons.push('native-sector-employer-unbound-including-transferred-brand-hierarchies')
@@ -50,7 +55,7 @@ export async function readFashionNative({ read, searchHtml, sectorHtml, storeMan
   if (mapped.some(row => !row.sourceDetailComplete)) reasons.push('native-public-criteria-rendering-incomplete')
   if (mapped.some(row => !row.country)) reasons.push('native-country-unresolved')
   const stamp = now(), evidence = { status: 'coverage-gap', surface: ORIGIN + '/fashion-retail', firstParty: true,
-    listingComplete: false, reportedTotal: null, indiaFacetCount: null, pagesFetched: pagesFetched + 4, verifiedAt: stamp, reason: reasons.join(';') }
+    listingComplete: false, reportedTotal: null, indiaFacetCount: null, pagesFetched: pagesFetched + publisherPageReads, verifiedAt: stamp, reason: reasons.join(';') }
   for (const job of jobs) job.scrapedAt = stamp
   attachInventoryEvidence(jobs, evidence)
   attachSourceObservationEvidence(jobs, { source: 'adityabirlafashion', recordKind: bound.length ? 'mixed' : 'hiring-signals',

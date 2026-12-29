@@ -28,9 +28,15 @@ test('Eastern Software Solutions Pvt. Ltd catalog captures the verified first-pa
   const { EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG } = await loadCatalog()
 
   assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.source, 'easternsoftwaresolutionspvtltd')
-  assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.companyCareerPage, 'https://www.essindia.com/careers.php')
+  assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.homepageUrl, 'https://essindia.com/')
+  assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.companyCareerPage, 'https://essindia.com/careers')
+  assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.nativeListingUrl, 'https://essindia.com/api/careers')
   assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.atsPlatform, 'official-company-site-job-list')
-  assert.match(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.verifiedSurfaceSummary, /Sales Executive/i)
+  assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.authoritativeCurrentPublication, true)
+  assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.sourceScopeComplete, false)
+  assert.equal(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.lifecycleCleanupAllowed, false)
+  assert.match(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.verifiedSurfaceSummary, /four active positions/i)
+  assert.match(EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG.verifiedSurfaceSummary, /Chennai, Kerala/i)
 })
 
 test('Eastern Software Solutions Pvt. Ltd extracts the first-party job list card', async () => {

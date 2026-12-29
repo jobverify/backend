@@ -70,6 +70,20 @@ test('LiquidHub returns [] only while the exact-name root stays a generic Capgem
   assert.deepEqual(jobs, [])
 })
 
+test('LiquidHub follows the verified exact redirect when the transport uses manual redirects', async () => {
+  const liquidhub = await loadModule()
+  const requestedUrls = []
+  const jobs = await liquidhub.createLiquidHubScraper().run({
+    fetchPage: async url => {
+      requestedUrls.push(url)
+      if (url === liquidhub.ROOT_URL) return { status: 302, url, headers: { location: liquidhub.REDIRECTED_HOMEPAGE_URL } }
+      return { status: 200, url, html: REDIRECTED_CAPGEMINI_HTML }
+    },
+  })
+  assert.deepEqual(requestedUrls, [liquidhub.ROOT_URL, liquidhub.REDIRECTED_HOMEPAGE_URL])
+  assert.deepEqual(jobs, [])
+})
+
 test('LiquidHub fails closed when the verified redirect drifts or the exact-name domain starts exposing public jobs', async () => {
   const liquidhub = await loadModule()
 

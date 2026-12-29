@@ -13,9 +13,12 @@ export const CATALOG = {
   "zeroResultPolicy": "evidence-required",
   "paginationStrategy": "whole-public-widget-feed+native-board+closing-all-role-reconciliation",
   "extractionStrategy": "verified-employer-widget+native-full-role-documents+explicit-work-country+publication-and-application-identity",
-  "verifiedOn": "2026-10-26",
+  "verifiedOn": "2026-12-29",
+  "verifiedAt": "2026-12-29T06:22:39.855Z",
   "verifiedPublicPostingCount": null,
   "verifiedIndiaRoleCount": null,
-  "verifiedSurfaceSummary": "Current normal public Bito careers navigation activates its declared Rocket/Freshteam widget and renders the first widget on all four breakpoints. Read the entire public native jobs feed, corresponding native board and all full public role documents twice before caps. Verify employer, native numeric/opaque identity, full description, actual datePosted and application form; do not substitute internal created_at or use posting IDs as requisitions. Current one remote role has explicit preferred USA locations while its structured job country and office say India; retain this conflict and partial inventory rather than inventing an India vacancy or certifying India absence. Unknown fields/countries, additional hiring scopes, client drift, expiry and closing changes retain partial scope."
+  "verifiedInventoryStatus": "coverage-gap",
+  "verificationDisposition": "current-employer-widget-with-unavailable-native-tenant",
+  "verifiedSurfaceSummary": "On December 29, 2026 Bito's Careers page still declared its verified Freshteam widget. Its exact public feed and board returned the same Freshteam tenant-unavailable HTML with HTTP 200. The publisher supplied no replacement hiring scope. Current India and company-wide vacancy totals remain unknown, and cleanup is disabled."
 }
 export default CATALOG

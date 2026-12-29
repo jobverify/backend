@@ -1,5 +1,6 @@
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { hasClass, normalize, readHtml } from './nativeHtml.js'
+import { createNativeSessionReader } from './nativeSession20261220.js'
 
 export const COMPANY_CAREERS_URL = 'https://www.excelacom.com/careers.html'
 export const BOARD_URL = 'https://phg.tbe.taleo.net/phg02/ats/careers/v2/searchResults?org=EXCELACOM&cws=38'
@@ -42,10 +43,6 @@ const roleId = value => {
   return id
 }
 
-const defaultFetchText = async (url, options = {}) => {
-  const response = await fetch(url, { method: 'GET', redirect: 'manual', headers: { Accept: 'text/html,application/xhtml+xml' }, signal: options.signal || AbortSignal.timeout(45000) })
-  return { status: response.status, url: response.url, body: await response.text() }
-}
 const requestHtml = async (url, fetchText, options) => {
   // No retry and no fallback after any denial or unexpected response.
   const result = await fetchText(url, { method: 'GET', signal: options.signal })
@@ -93,11 +90,46 @@ export const parseOfficialBinding = html => {
   return { careersUrl: COMPANY_CAREERS_URL, boardEntryUrl: bound[0].url, extraChannels: [...new Set(extraChannels)] }
 }
 
-export const parseNativeListing = html => {
-  const d = readHtml(html), scope = one(d.nodes(n => n.attrs.id === 'oracletaleocwsv2-wrapper'), 'native board scope')
-  const count = normalize(d.text(one(d.nodes(n => hasClass(n, 'oracletaleocwsv2-panel-number'), scope), 'Positions Matched count')))
-  need(/^\d+$/.test(count), 'invalid native matched count')
+const sessionPageUrl = (value, offset) => {
+  const url = new URL(value, BOARD_URL), query = url.searchParams
+  need(url.origin === 'https://phg.tbe.taleo.net' && !url.username && !url.password && !url.hash
+    && url.pathname === '/phg02/ats/careers/v2/searchResults', 'native continuation identity mismatch')
+  const names = ['next', 'rowFrom', 'act', 'sortColumn', 'sortOrder', 'currentTime']
+  need([...query].length === names.length && names.every(name => query.getAll(name).length === 1)
+    && query.get('next') === '' && ['act', 'sortColumn', 'sortOrder'].every(name => query.get(name) === 'null')
+    && /^[1-9]\d*$/.test(query.get('rowFrom') || '') && Number.isSafeInteger(offset) && offset > 0
+    && Number(query.get('rowFrom')) === offset && /^\d{13}$/.test(query.get('currentTime') || ''),
+  'native continuation query or offset changed')
+  return url.href
+}
+
+export const parseNativeListing = (html, context = {}) => {
+  const d = readHtml(html), wrappers = d.nodes(n => n.attrs.id === 'oracletaleocwsv2-wrapper')
+  const priorCount = context.priorCount ?? 0
+  need(Number.isSafeInteger(priorCount) && priorCount >= 0, 'invalid preceding native count')
+  const continuation = Boolean(context.requestedUrl && new URL(context.requestedUrl).searchParams.has('next'))
+  let scope, count
+  if (continuation) {
+    sessionPageUrl(context.requestedUrl, priorCount)
+    need(Number.isSafeInteger(context.reportedTotal) && context.reportedTotal > priorCount, 'native continuation lacks proven matched count')
+    need(wrappers.length === 0 && d.nodes(n => hasClass(n, 'oracletaleocwsv2-panel-number')).length === 0,
+      'native continuation is not the declared fragment')
+    scope = d.root; count = context.reportedTotal
+  } else {
+    scope = one(wrappers, 'native board scope')
+    const label = normalize(d.text(one(d.nodes(n => hasClass(n, 'oracletaleocwsv2-panel-number'), scope), 'Positions Matched count')))
+    need(/^\d+$/.test(label), 'invalid native matched count')
+    count = Number(label)
+  }
+  need(Number.isSafeInteger(count) && count >= 0, 'invalid native matched count')
   const jobs = d.nodes(n => n.tag === 'a' && hasClass(n, 'viewJobLink'), scope).map(n => {
+    if (continuation) {
+      let accordion = false
+      for (let parent = n.parent; parent && parent !== scope; parent = parent.parent) {
+        if (hasClass(parent, 'oracletaleocwsv2-accordion')) accordion = true
+      }
+      need(accordion, 'native continuation role lies outside its card')
+    }
     const sourceUrl = nativeUrl(n.attrs.href, { pathName: 'viewRequisition' }), jobId = roleId(sourceUrl), title = normalize(d.text(n))
     need(title, 'empty native listing title')
     return { jobId, title, sourceUrl }
@@ -105,9 +137,17 @@ export const parseNativeListing = html => {
   need(new Set(jobs.map(job => job.jobId)).size === jobs.length, 'duplicate listing posting identity')
   const next = d.nodes(n => n.tag === 'a' && n.attrs.href && n.attrs['aria-disabled'] !== 'true' && !Object.hasOwn(n.attrs, 'disabled') && !hasClass(n, 'disabled'), scope)
     .filter(n => n.attrs.rel?.split(/\s+/).includes('next') || /^(?:next(?:\s+page)?|[>»›]+)$/i.test(normalize(n.attrs['aria-label'] || d.text(n))))
-    .map(n => nativeUrl(n.attrs.href, { pathName: 'searchResults' }))
+    .map(n => {
+      const url = new URL(n.attrs.href, BOARD_URL)
+      if (!url.searchParams.has('next')) return nativeUrl(url.href, { pathName: 'searchResults' })
+      need(hasClass(n, 'jscroll-next'), 'native continuation is not the declared jscroll control')
+      return sessionPageUrl(url.href, priorCount + jobs.length)
+    })
   need(new Set(next).size <= 1, 'ambiguous native next-page control')
-  return { jobs, reportedTotal: Number(count), nextUrl: next[0] || null }
+  const observed = priorCount + jobs.length
+  need(observed <= count && (!continuation || jobs.length > 0), 'native continuation count overflow or empty page')
+  need(next.length ? observed < count : observed === count, 'terminal native count or next-page control mismatch')
+  return { jobs, reportedTotal: count, nextUrl: next[0] || null }
 }
 
 const enumerate = async (startUrl, fetchText, options) => {
@@ -116,10 +156,11 @@ const enumerate = async (startUrl, fetchText, options) => {
   while (url) {
     need(!visited.has(url) && visited.size < 1000, 'pagination cycle or excessive page count')
     visited.add(url)
-    const page = parseNativeListing(await requestHtml(url, fetchText, options))
+    const page = parseNativeListing(await requestHtml(url, fetchText, options), { requestedUrl: url, priorCount: jobs.length, reportedTotal })
     reportedTotal ??= page.reportedTotal
     need(page.reportedTotal === reportedTotal, 'native inventory total changed during pagination')
     jobs.push(...page.jobs)
+    need(new Set(jobs.map(job => job.jobId)).size === jobs.length, 'duplicate native identity across pages')
     pages.push({ url, ids: page.jobs.map(job => job.jobId) })
     url = page.nextUrl
   }
@@ -245,14 +286,14 @@ export const filterIndiaJobs = jobs => jobs.filter(isIndiaJob)
 
 export const createExcelacomScraper = ({ maxJobs = null, now = () => new Date() } = {}) => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
+    const fetchText = options.fetchText || createNativeSessionReader()
     const binding = parseOfficialBinding(await requestHtml(COMPANY_CAREERS_URL, fetchText, options))
     const search = readHtml(await requestHtml(binding.boardEntryUrl, fetchText, options))
     const form = one(search.nodes(n => n.tag === 'form' && n.attrs.id === 'TBE_theForm'), 'advertised native search form')
     const startUrl = nativeUrl(form.attrs.action, { pathName: 'searchResults' })
     need(startUrl === BOARD_URL && form.attrs.method?.toLowerCase() === 'post', 'unexpected native search contract')
-    // Fresh anonymous GET of the advertised results action carries no filters or
-    // cookies; candidate forms and application endpoints are never requested.
+    // The advertised results action has no filters. Its literal continuation
+    // uses only the anonymous session issued to this run by the public board.
     const opening = await enumerate(startUrl, fetchText, options), allJobs = []
     for (const row of opening.jobs) allJobs.push(parseNativeDetail(await requestHtml(row.sourceUrl, fetchText, options), row))
     const closing = await enumerate(startUrl, fetchText, options)

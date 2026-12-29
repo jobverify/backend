@@ -8,7 +8,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('Haveloc is registered as a verified no-public-careers sentinel without alias churn', () => {
+test('Haveloc registers the campus placement product and preserves the employer identity', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'haveloc')
 
   assert.ok(provider, 'Expected Haveloc provider to be registered in customProviders.json')
@@ -17,11 +17,12 @@ test('Haveloc is registered as a verified no-public-careers sentinel without ali
   assert.equal(provider.companyCareerPage, 'https://haveloc.com/')
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-common-careers-route-validation')
+  assert.equal(provider.paginationStrategy, 'verified-campus-homepage-client-and-student-product')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage-plus-missing-first-party-careers-routes-return-empty',
+    'verified-campus-placement-product-employer-coverage-gap',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'haveloc.com')

@@ -5,6 +5,7 @@
   "scraperRetryAttempts": 1,
   "scraperTimeoutMs": 30000,
   "verifiedOn": null,
+  "verifiedInventoryStatus": "coverage-gap",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
   "companyGlobalTotal": null,
@@ -19,6 +20,6 @@
   "parkedDomainRedirectUrl": null,
   "atsPlatform": "configured-domain-redirect-employer-inventory-unqualified",
   "paginationStrategy": "one-configured-HTTPS-manual-response-then-stop",
-  "extractionStrategy": "retain-configured-redirect-status-location-and-unread-entity-boundary;no-domain-sale-followup-or-old-route-probes",
-  "verifiedSurfaceSummary": "The current configured https://fanclash.com/ response is an HTTP302 to a third-party domain-sale listing. Its entity is not read and its destination is not visited. This does not establish current employer identity, vacancy inventory, country, criteria, company-zero or cleanup authority. Default acquisition stops after one manual anonymous configured GET, including TLS/socket/denial boundaries. Historical explicit callback diagnostics remain isolated; generic/explicit recovery and stale guessed routes do not run."
+  "extractionStrategy": "retain-exact-domain-sale-redirect-as-coverage-gap",
+  "verifiedSurfaceSummary": "On December 29, 2026 the exact configured https://fanclash.com/ returned HTTP 302 to the Atom domain-sale listing at https://www.atom.com/name/FanClash. The registered source retains the status and Location as a coverage gap after one anonymous manual GET, with the redirect entity unread and destination unvisited. Current employer identity, India role evidence, vacancy totals and cleanup authority remain unverified."
 }

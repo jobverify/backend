@@ -14,6 +14,9 @@ test('getScraperCatalog includes the Tally Solutions script provider with offici
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.match(provider.companyCareerPage, /tallysolutions\.com\/careers\/opportunities/i)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
 })
 
 test('buildScrapers exposes a runnable Tally Solutions scraper without changing the runner contract', () => {

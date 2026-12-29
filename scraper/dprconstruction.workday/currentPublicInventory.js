@@ -7,9 +7,19 @@ import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisp
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const source='dprconstruction',career='https://www.dpr.com/company/careers',root='https://careers.dpr.com/',board=root+'careers'
-const clientURL=root+'gen/js/pcsxPwa.22337689ec41e1e8.js'
-const clientHash='151db9b39217169b43a82d105ed8c24e0057913d4fdd7d72189dbab6cdc90d29'
-const configHash='9528423df824382374986776415b18c3b39b66688c1dfc48b621daf30a28d19f'
+const deployments=[{
+ clientURL:root+'gen/js/pcsxPwa.22337689ec41e1e8.js',
+ clientHash:'151db9b39217169b43a82d105ed8c24e0057913d4fdd7d72189dbab6cdc90d29',
+ configHash:'9528423df824382374986776415b18c3b39b66688c1dfc48b621daf30a28d19f',
+ searchDeclaration:'"/api/pcsx/search?domain=".concat(c,"&query=").concat(r,"&location=").concat(n,"&start=").concat(i)',
+ lifecycleCleanupAllowed:true,
+},{
+ clientURL:root+'gen/js/pcsxPwa.00cc1be7ba6d641b.js',
+ clientHash:'3bc9d8136851c8d41865ffc326605ef0bd4459a0a3064a196bdc698e760a1b81',
+ configHash:'b7ab56bd9f76b2f605bf04544b221992be5ec722c622d423dea061aa7b51e945',
+ searchDeclaration:'"/api/pcsx/search?domain=".concat(u,"&query=").concat(r,"&location=").concat(n,"&start=").concat(i)',
+ lifecycleCleanupAllowed:false,
+}]
 const countryNames={'United States of America':'US',USA:'US',Germany:'DE',Switzerland:'CH',India:'IN'}
 const check=(ok,message)=>{if(!ok)throw Error('[dprconstruction] '+message)}
 const one=(items,label)=>{check(items.length===1,'one current '+label+' required');return items[0]}
@@ -48,16 +58,19 @@ export const readCurrentDprConfiguration=html=>{
  check(node.tag==='code'&&!blocked&&node.children.every(child=>typeof child==='string'),'native client data carrier is not the declared body text contract')
  const data=JSON.parse(decodeNativeEntities(node.children.join(''))),config=data.configs?.pcsxConfig
  check(data.domain==='dpr.com'&&config?.enabled===true&&config.branding?.companyName==='DPR Construction','native employer/domain binding changed')
- check(hash(JSON.stringify(config))===configHash,'current public search/configuration contract changed')
+ const deployment=deployments.find(item=>item.configHash===hash(JSON.stringify(config)))
+ check(deployment,'current public search/configuration contract changed')
+ const {clientURL,clientHash,configHash}=deployment
  const client=one(doc.nodes(item=>item.tag==='script'&&/pcsxPwa/.test(item.attrs.src||'')),'declared public PCSx client')
  check(new URL(client.attrs.src,board).href===clientURL,'declared public client route changed')
  return {domain:data.domain,companyName:config.branding.companyName,clientURL,clientHash,configHash,
   publicFilter:config.searchConfig.basePositionFq,autoLocationFilter:config.searchConfig.locationSearch.autoFillLocationConfig.enabled}
 }
-export const verifyCurrentDprClient=client=>{
- check(hash(client)===clientHash,'current public PCSx client contract changed')
+export const verifyCurrentDprClient=(client,configuration)=>{
+ const digest=hash(client),deployment=deployments.find(item=>item.clientHash===digest&&(!configuration||item.clientHash===configuration.clientHash))
+ check(deployment,'current public PCSx client contract changed')
  check(client.includes('JSON.parse((null==(n=document.getElementById("pcsx-data"))?void 0:n.textContent)||"{}")')
-  &&client.includes('f="/api/pcsx/search?domain=".concat(c,"&query=").concat(r,"&location=").concat(n,"&start=").concat(i)')
+  &&client.includes(deployment.searchDeclaration)
   &&client.includes('this.start=0,this.num=10'),'reviewed public client data/search/pagination declaration missing')
 }
 const endpoint=start=>root+`api/pcsx/search?domain=dpr.com&query=&location=&start=${start}&`
@@ -110,7 +123,7 @@ export const readCurrentDprRoleCountry=(payload,html,expected)=>{
   nativeEmployer:'DPR Construction',nativeDetailURL:detailURL(expected.id),nativeRoleURL:expected.sourceUrl}}
 }
 export const runCurrentDprInventory=async(options={})=>{
- const observedAt=new Date(typeof options.now==='function'?options.now():new Date()).toISOString(),receipts=[],records=[],allowed=new Set([career,board,clientURL]),pages=[]
+ const observedAt=new Date(typeof options.now==='function'?options.now():new Date()).toISOString(),receipts=[],records=[],allowed=new Set([career,board]),pages=[]
  let nativeListingReadComplete=false,total=null,binding,configuration
  const transport=createBoundedPublicCareerTransport({...options,source,timeoutMs:options.sourceTimeoutMs??180000,allowedURL:(url,method)=>method==='GET'&&allowed.has(url)})
  const audit=()=>({source,observedAt,records,nativePublicRecordCount:total,nativeExtractedRecordCount:records.length,nativeListingReadComplete,
@@ -138,7 +151,7 @@ export const runCurrentDprInventory=async(options={})=>{
   binding=readCurrentDprBinding(await read(career))
   await verifyRoot()
   configuration=readCurrentDprConfiguration(await read(board))
-  verifyCurrentDprClient(await read(clientURL,'script'))
+  verifyCurrentDprClient(await read(configuration.clientURL,'script'),configuration)
   for(let start=0;total===null||start<total;start+=10){
    const page=readCurrentDprPage(await read(endpoint(start),'json'),start,total??undefined)
    total=page.total;pages.push({start,...page});records.push(...page.records)
@@ -168,9 +181,9 @@ export const runCurrentDprInventory=async(options={})=>{
    const closingDetail=readCurrentDprRoleCountry(await read(detailURL(original.id),'json'),await read(original.sourceUrl),original)
    check(equal(closingDetail,records.find(row=>row.id===original.id)),'closing native role country detail changed')
   }
-  const jobs=[]
-  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...audit(),publicInventoryComplete:true,sourceScopeComplete:true,countryScopeComplete:true,lifecycleCleanupAllowed:true,currentIndiaRecordCount:0},configurable:true})
-  return attachInventoryEvidence(jobs,{status:'complete-inventory',surface:board,firstParty:true,listingComplete:true,lifecycleCleanupAllowed:true,reportedTotal:total,indiaFacetCount:0,pagesFetched:receipts.length,verifiedAt:observedAt,
+  const jobs=[],lifecycleCleanupAllowed=deployments.find(item=>item.clientHash===configuration.clientHash).lifecycleCleanupAllowed
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...audit(),publicInventoryComplete:true,sourceScopeComplete:true,countryScopeComplete:true,lifecycleCleanupAllowed,currentIndiaRecordCount:0},configurable:true})
+  return attachInventoryEvidence(jobs,{status:'complete-inventory',surface:board,firstParty:true,listingComplete:true,lifecycleCleanupAllowed,reportedTotal:total,indiaFacetCount:0,pagesFetched:receipts.length,verifiedAt:observedAt,
    reason:'complete-declared-unfiltered-public-pagination-all-location-countries-and-stable-closing'})
  }catch(error){error.nativeCollectionEvidence=audit();error.recruitmentObservations={source,observedAt,nativeRecords:records.length,returnedIndiaJobs:0,sourceScopeComplete:false,lifecycleCleanupAllowed:false,requestCount:receipts.length,
   unresolved:[error.message],receipts,failures:[]};throw error}

@@ -35,11 +35,13 @@ test('RBL Bank local catalog captures the verified official PeopleStrong handoff
   assert.equal(provider.jobListingsUrl, 'https://rblcareers.peoplestrong.com/')
   assert.equal(
     provider.jobsApiUrl,
-    'https://rblcareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20',
+    'https://rblcareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45',
   )
   assert.equal(provider.atsPlatform, 'peoplestrong')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.verifiedPublicJobCount, 4)
+  assert.equal(provider.verifiedPublicJobCount, 1)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.paginationStrategy, 'official-careers-page-plus-peoplestrong-offset-limit-api')
   assert.equal(
     provider.extractionStrategy,
@@ -48,18 +50,18 @@ test('RBL Bank local catalog captures the verified official PeopleStrong handoff
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'rblcareers.peoplestrong.com')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.dryRunFile, /rblbank[\\/]jobs\.json$/i)
   assert.match(provider.modulePath, /rblbank[\\/]script\.js$/i)
   assert.equal(provider.modulePath, rblbankModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.rbl\.bank\.in\/careers/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/rblcareers\.peoplestrong\.com\//i)
   assert.match(
     provider.verifiedSurfaceSummary,
-    /api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=20/i,
+    /api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=45/i,
   )
-  assert.match(provider.verifiedSurfaceSummary, /4 public jobs/i)
+  assert.match(provider.verifiedSurfaceSummary, /one public role/i)
 })
 
 test('RBL Bank exact backlog row matches directly from the local catalog without aliases', async () => {

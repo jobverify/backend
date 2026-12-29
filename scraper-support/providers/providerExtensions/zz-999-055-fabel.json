@@ -10,8 +10,10 @@
   "listingComplete": false,
   "lifecycleCleanupAllowed": false,
   "verifiedOn": null,
+  "verifiedInventoryStatus": "coverage-gap",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
+  "verifiedGlobalJobCount": null,
   "companyGlobalTotal": null,
   "companyIndiaTotal": null,
   "atsPlatform": "configured-corporate-publication-recruitment-unqualified",
@@ -19,5 +21,7 @@
   "extractionStrategy": "retain-full-original-corporate-html-and-contact-identity;unqualified-recruiting-navigation-held",
   "parser": "current-publication-hold",
   "verificationDisposition": "current-corporate-identity-observed-native-vacancy-and-company-india-scope-unknown",
-  "verifiedSurfaceSummary": "Current configured Fabel Services homepage publishes the existing legal name, title, corporate email and telephone with a New Delhi contact address. The current default observes full opening/closing homepage responses with manual anonymous bounded GETs and no guessed career routes. No visible recruiting link or native vacancy list was observed in the actual initial capture. No publisher programme or form is executed. Corporate navigation, absent extracted vacancies and July missing-route history do not establish company zero, vacancy criteria, explicit role countries or complete hiring scope. Company totals remain unknown, lifecycle cleanup and generic fallback are disabled. Explicit historical page callbacks remain isolated diagnostics."
+  "verifiedSurfaceSummary": "The December 29 registered homepage checks returned byte-identical opening and closing pages. The current Fabel Services Private Limited legal identity and New Delhi contact address matched. The homepage publishes corporate contact information and has no visible recruiting declaration or native vacancy list. India and company vacancy totals remain unknown, with lifecycle cleanup disabled.",
+  "currentTransportCheckedAt": "2026-12-29T13:10:53.220Z",
+  "currentExtractionEvidence": "reports/scraper-fixes-20261228/fabel-registered-public-verification.json"
 }

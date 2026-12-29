@@ -10,7 +10,37 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 
 const profile=JSON.parse(readFileSync(new URL('./currentProfile20261129.json',import.meta.url),'utf8'))
 const currentProfile=JSON.parse(readFileSync(new URL('./currentProfile20261219.json',import.meta.url),'utf8'))
-const reviewedProfiles=[profile,currentProfile]
+// December 28 replaced one listing renderer and two stylesheets. The original
+// query and request modules remain byte-identical.
+const priorListingPath=new URL(currentProfile.listingProgramURL).pathname
+const currentListingPath='/_next/static/chunks/0bepvbb8xvflo.js'
+const currentListingAsset={url:currentProfile.origin+currentListingPath,kind:'js',bytes:26198,
+ sha256:'f687ce2440298210ea93f1399a3a7c5c84ac6165fa9b88e039075c38ddc43f03'}
+const currentAssets=new Map([
+ [priorListingPath,currentListingAsset],
+ ['/_next/static/chunks/2jct32mkzgbv2.css',{url:currentProfile.origin+'/_next/static/chunks/36_1crl6dg4sl.css',
+  kind:'css',bytes:125726,sha256:'bb9a1a77eadec4c2349a5c43fa1475ff8891d4dc60745c74c3fe0a6c44db92b8'}],
+ ['/_next/static/chunks/3fumk05f1oy65.css',{url:currentProfile.origin+'/_next/static/chunks/0jwr_k15wkm3h.css',
+  kind:'css',bytes:29507,sha256:'ae64a448e4939cc305b41f3166d19ec3fe067dce2ed6fbfb00e1c974e679df57'}],
+])
+const currentDeployment={
+ ...currentProfile,
+ reviewedAt:'2026-12-28T18:26:26.654Z',
+ listingProgramURL:currentListingAsset.url,
+ assets:currentProfile.assets.map(asset=>currentAssets.get(new URL(asset.url).pathname)??asset),
+ plan:{
+  ...currentProfile.plan,
+  scripts:currentProfile.plan.scripts.map(script=>script.src===priorListingPath?{...script,src:currentListingPath}:script),
+  styles:currentProfile.plan.styles.map(style=>currentAssets.has(style.href)
+   ?{...style,href:new URL(currentAssets.get(style.href).url).pathname}:style),
+  imports:currentProfile.plan.imports.map(entry=>entry[0]===66308
+   ?[entry[0],entry[1].map(path=>path===priorListingPath?currentListingPath:path),...entry.slice(2)]
+   :entry),
+  flightPrograms:currentProfile.plan.flightPrograms.map(entry=>entry[3]?.src===priorListingPath
+   ?[...entry.slice(0,3),{...entry[3],src:currentListingPath},...entry.slice(4)]:entry),
+ },
+}
+const reviewedProfiles=[profile,currentProfile,currentDeployment]
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const fail=(ok,message)=>{if(!ok)throw Object.assign(Error('Quadeye current publisher observation: '+message),{
  failureKind:'parser_or_contract_error',softFailure:false,abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,

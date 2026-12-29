@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import SUREPREP_CATALOG from './catalog.js'
+import { hasPublisherLink, runCurrentPublisherHandoff } from '../../scraper-support/native-sources/currentPublisherHandoff.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,9 +17,7 @@ export const PARENT_CAREERS_URL = PROVIDER_METADATA.parentCareersUrl
 export const OFFICIAL_PRODUCT_TITLE = PROVIDER_METADATA.officialProductTitle
 export const OFFICIAL_LOGIN_TITLE = PROVIDER_METADATA.officialLoginTitle
 export const OFFICIAL_LOGIN_PROVIDER = PROVIDER_METADATA.officialLoginProvider
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export const CANONICAL_SUREPREP_HOME = 'https://www.sureprep.com/'
 
 const TRUSTED_ATS_HOST_PATTERNS = [
   /boards\.greenhouse\.io/i,
@@ -110,22 +109,6 @@ const hasJobPostingMarkup = (html = '') => {
   return false
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 const sameUrl = (left, right) => String(left ?? '').replace(/\/$/, '') === String(right ?? '').replace(/\/$/, '')
 
 export const hasOfficialPublicSurfaceSignal = (html = '') => {
@@ -190,8 +173,32 @@ export const detectPublicJobsSurface = (html = '', pageUrl = HOMEPAGE_URL) => {
 export const hasPublicJobsSignal = (html = '', pageUrl = HOMEPAGE_URL) =>
   detectPublicJobsSurface(html, pageUrl) !== null
 
+const currentProfile = {
+  source: SOURCE,
+  urls: [COMPANY_CAREER_PAGE, CANONICAL_SUREPREP_HOME, HOMEPAGE_URL, PARENT_CAREERS_URL],
+  redirects: [[COMPANY_CAREER_PAGE, 301, CANONICAL_SUREPREP_HOME], [CANONICAL_SUREPREP_HOME, 301, HOMEPAGE_URL]],
+  async observe({ readDocument, requireRedirect, requireScope }) {
+    await requireRedirect(COMPANY_CAREER_PAGE, CANONICAL_SUREPREP_HOME, 'The configured SurePrep domain no longer declares its verified canonical host')
+    await requireRedirect(CANONICAL_SUREPREP_HOME, HOMEPAGE_URL, 'The canonical SurePrep domain no longer declares the Thomson Reuters product page')
+    const product = await readDocument(HOMEPAGE_URL)
+    requireScope(product.titles.includes(OFFICIAL_PRODUCT_TITLE)
+      && hasPublisherLink(product.document, HOMEPAGE_URL, PARENT_CAREERS_URL, /^careers$/i),
+    'The Thomson Reuters SurePrep product page no longer declares the observed Careers link')
+    const careers = await readDocument(PARENT_CAREERS_URL)
+    requireScope(careers.titles.includes('Careers | Thomson Reuters'),
+      'The current Careers page no longer identifies Thomson Reuters as its publisher')
+    requireScope(!careers.document.nodes(node => node.tag === 'body')
+      .some(node => /\bsureprep\b/i.test(careers.document.text(node))),
+    'Thomson Reuters Careers names SurePrep and needs a separate employer inventory check')
+    return { surface: PARENT_CAREERS_URL, reason: 'thomson-reuters-careers-sureprep-employer-scope-unverified',
+      observations: { publisher: 'Thomson Reuters', hasSurePrepProductPublisher: true, surePrepEmployerScopeVerified: false } }
+  },
+}
+
 export const createSurePrepScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage) return runCurrentPublisherHandoff(options, currentProfile)
     const [publicPage, loginPage] = await Promise.all([
       fetchPage(COMPANY_CAREER_PAGE),
       fetchPage(LOGIN_URL),

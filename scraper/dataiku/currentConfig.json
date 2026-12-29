@@ -350,7 +350,8 @@
     },
     "$.departments[].parent_id": {
       "types": [
-        "number"
+        "number",
+        "null"
       ],
       "keys": [],
       "requiredKeys": []

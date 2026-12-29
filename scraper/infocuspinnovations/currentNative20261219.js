@@ -2,26 +2,30 @@ import {isDeepStrictEqual} from 'node:util'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createCurrentReader,beginCurrentDeadline,need} from './currentRead20261219.js'
-import {readCurrentPublisher,readCurrentBoard,reconcileCurrentModels,SOURCE,COMPANY,CAREERS} from './currentModels20261219.js'
+import {readCurrentPublisher,readCurrentBoard,reconcileCurrentModels,SOURCE,COMPANY,CAREERS,NATIVE_CONSUMER_DOCUMENTS} from './currentModels20261219.js'
 import profile from './currentProfile20261219.json' with {type:'json'}
 export {beginCurrentDeadline} from './currentRead20261219.js'
 
 export async function runCurrentInfoCusp(options={},entry=beginCurrentDeadline(),{maxJobs=null}={}){
- const io=createCurrentReader(options,profile.documents.map(p=>[p.url,p.kind]),{maxReads:8,entry})
+ const publisherDocuments=profile.documents.slice(0,3)
+ const io=createCurrentReader(options,[...publisherDocuments,...NATIVE_CONSUMER_DOCUMENTS].map(p=>[p.url,p.kind]),{maxReads:8,entry})
  let completionReady=false;const audit={source:SOURCE,recordKind:'vacancy-rows',sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,productionWrites:false,publisherProgramsExecuted:false,wholeBrowserProgrammeDependencyQualified:false,holds:profile.permanentHolds,opening:null,closing:null,heldRecords:[],foreignRecords:[]}
  try{
 
   io.check()
   const acquire=async()=>{
    const originals=[];let home,publisher,native
-   for(const [index,p]of profile.documents.entries()){
+   for(const [index,p]of publisherDocuments.entries()){
     const page=await io.read(p.url)
     if(index===0)home=readCurrentPublisher(page.text,'home')
     if(index===1)publisher=readCurrentPublisher(page.text,'careers')
     if(index===2)native=readCurrentBoard(page.text)
-    if(index===3)need(page.sha256===p.sha256,'whole native consumer client programme changed')
     io.check();originals.push({url:p.url,body:page.text,sha256:page.sha256})
    }
+   const consumer=NATIVE_CONSUMER_DOCUMENTS.find(p=>p.url===native.consumerClient.src)
+   const client=await io.read(consumer.url)
+   need(client.sha256===consumer.sha256,'whole native consumer client programme changed')
+   io.check();originals.push({url:consumer.url,body:client.text,sha256:client.sha256})
    return {home,publisher,native,originals}
   }
   const opening=await acquire();audit.opening=opening

@@ -1,11 +1,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'storeysrealestate'
 export const COMPANY = 'Storeys Real Estate'
 export const HOMEPAGE_URL = 'https://www.storeys.ae/'
+export const CANONICAL_HOMEPAGE_URL = 'https://storeys.ae/'
 export const CAREERS_URL = 'https://www.storeys.ae/careers'
 export const CURRENT_CAREERS_URL = 'https://storeys.ae/careers.html'
 export const CAREERS_API_URL = 'https://api.storeys.ae/api/v1/careers'
@@ -13,6 +16,8 @@ export const CAREERS_API_URL = 'https://api.storeys.ae/api/v1/careers'
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 const REQUEST_TIMEOUT_MS = 15000
+const REDIRECT_STATUSES = new Set([301, 302, 307, 308])
+const ACCESS_DENIAL_STATUSES = new Set([401, 402, 403, 406, 407, 429, 451])
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -99,24 +104,47 @@ const isOfficialDomainUrl = (value) => {
   }
 }
 
-const defaultFetchPage = async (url) => {
-  try {
-    const response = await fetch(url, {
+const hasAccessChallenge = html => /<title[^>]*>\s*(?:Just a moment|Access denied|Request unsuccessful|Attention required)|\bcf-chl-opt\b/i
+  .test(html)
+
+const defaultFetchPage = async (url, { signal } = {}) => {
+  const read = async (target) => {
+    const timeout = createTimeoutSignal(REQUEST_TIMEOUT_MS)
+    const response = await fetch(target, {
+      method: 'GET',
+      credentials: 'omit',
+      redirect: 'manual',
       headers: {
         'User-Agent': USER_AGENT,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7',
       },
-      signal: createTimeoutSignal(REQUEST_TIMEOUT_MS),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
-
+    if (response.url !== target) throw new Error('Storeys public response URL did not match the requested route')
+    const html = await response.text()
+    const header = name => response.headers?.get?.(name) ?? null
     return {
       status: response.status,
       url: response.url,
-      contentType: String(response.headers?.get?.('content-type') || ''),
-      html: await response.text(),
+      contentType: header('content-type') ?? '',
+      location: header('location'),
+      retryAfter: header('retry-after'),
+      accessChallenge: header('cf-mitigated') === 'challenge' || header('x-amzn-waf-action') === 'challenge'
+        || hasAccessChallenge(html),
+      html,
       errorMessage: '',
     }
+  }
+  try {
+    signal?.throwIfAborted()
+    const first = await read(url)
+    if (url === HOMEPAGE_URL && REDIRECT_STATUSES.has(first.status) && !first.accessChallenge
+      && first.location === CANONICAL_HOMEPAGE_URL) {
+      return await read(CANONICAL_HOMEPAGE_URL)
+    }
+    return first
   } catch (error) {
+    signal?.throwIfAborted()
     const errorMessage = extractErrorMessage(error)
 
     return {
@@ -172,10 +200,10 @@ export const hasUnavailableCareersApiSignal = (page = {}) => {
 const isVerifiedPageUrl = (value, expectedPath) => {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:'
-      && ['storeys.ae', 'www.storeys.ae'].includes(url.hostname.toLowerCase())
+    return ['https://storeys.ae', 'https://www.storeys.ae'].includes(url.origin)
       && url.pathname === expectedPath
       && !url.search
+      && !url.hash
       && !url.username
       && !url.password
   } catch {
@@ -183,17 +211,48 @@ const isVerifiedPageUrl = (value, expectedPath) => {
   }
 }
 
-export const hasCurrentStoreysHomepage = (page = {}) => {
+const hasCanonicalHomepageIdentity = (raw) => {
+  const { nodes, text } = readNativeDocument(raw)
+  const [head] = nodes(node => node.tag === 'head')
+  if (!head) return false
+  const titles = nodes(node => node.tag === 'title', head)
+  const canonical = nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical', head)
+  if (titles.length !== 1 || titles[0].raw?.trim() !== 'Real Estate Company in Dubai: Off-Plan &amp; Ready | STOREYS'
+    || canonical.length !== 1 || canonical[0].attrs.href !== CANONICAL_HOMEPAGE_URL
+    || nodes(node => node.tag === 'base' && !!node.attrs.href, head).length) return false
+  const identities = nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json', head)
+    .flatMap(node => {
+      try {
+        const schema = JSON.parse(node.raw)
+        return Array.isArray(schema?.['@graph']) ? schema['@graph'] : [schema]
+      } catch {
+        return []
+      }
+    })
+    .filter(entity => entity?.['@type'] === 'RealEstateAgent')
+  if (identities.length !== 1) return false
+  const [business] = identities
+  return business.name === 'STOREYS Real Estate' && business.url === CANONICAL_HOMEPAGE_URL
+    && business.email === 'enquiries@storeys.ae' && business.address?.addressCountry === 'AE'
+    && business.address?.addressLocality === 'Dubai'
+    && nodes(node => node.tag === 'a' && ['careers.html', '/careers.html', CURRENT_CAREERS_URL].includes(node.attrs.href))
+      .some(node => /^(?:See )?careers\b/i.test(text(node)))
+}
+
+const homepageProfile = (page) => {
+  if (Number(page.status) !== 200 || !isVerifiedPageUrl(page.url, '/')) return null
   const raw = String(page.html ?? '')
-  const text = normalizeWhitespace(raw)
-  return Number(page.status) === 200
-    && isVerifiedPageUrl(page.url, '/')
-    && /<title>\s*Off-Plan &amp; Ready Property in Dubai \| Storeys Real Estate\s*<\/title>/i.test(raw)
+  const historical = /<title>\s*Off-Plan &amp; Ready Property in Dubai \| Storeys Real Estate\s*<\/title>/i.test(raw)
     && /<link\b[^>]*rel=["']canonical["'][^>]*href=["']https:\/\/storeys\.ae\/["']/i.test(raw)
     && /href=["']careers\.html["']/i.test(raw)
     && /mailto:enquiries@storeys\.ae/i.test(raw)
-    && text.includes('Off-plan and ready homes in Dubai, Sharjah and Abu Dhabi.')
+    && normalizeWhitespace(raw).includes('Off-plan and ready homes in Dubai, Sharjah and Abu Dhabi.')
+  if (historical) return 'historical'
+  return page.url === CANONICAL_HOMEPAGE_URL && /^text\/html\b/i.test(page.contentType ?? '')
+    && hasCanonicalHomepageIdentity(raw) ? 'current' : null
 }
+
+export const hasCurrentStoreysHomepage = (page = {}) => homepageProfile(page) !== null
 
 const hasCurrentStoreysLegalIdentity = (raw) => {
   for (const match of raw.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -244,6 +303,7 @@ const inventoryUnavailable = (message, surface, pagesFetched, firstParty) =>
       surface,
       firstParty,
       listingComplete: false,
+      lifecycleCleanupAllowed: false,
       pagesFetched,
       reportedTotal: null,
       indiaFacetCount: null,
@@ -253,12 +313,35 @@ const inventoryUnavailable = (message, surface, pagesFetched, firstParty) =>
   })
 
 export const createStoreysRealEstateScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
-    if (hasCurrentStoreysHomepage(homepage)) {
-      const careersPage = await fetchPage(CURRENT_CAREERS_URL)
-      if (!hasCurrentStoreysResumeIntake(careersPage)) {
+  async run({ fetchPage = defaultFetchPage, signal, now = () => new Date().toISOString() } = {}) {
+    const read = async (url) => {
+      signal?.throwIfAborted()
+      const page = await fetchPage(url, { signal })
+      signal?.throwIfAborted()
+      const status = Number(page.status)
+      const accessChallenge = page.accessChallenge === true || hasAccessChallenge(page.html)
+      if (accessChallenge || ACCESS_DENIAL_STATUSES.has(status)) {
+        throw Object.assign(new Error('Storeys public request returned restricted access at HTTP ' + status), {
+          status, accessChallenge, retryAfter: page.retryAfter ?? null, abortRetries: true,
+          softFailure: true, failureKind: 'blocked_or_access_denied', upstreamOutage: true,
+        })
+      }
+      return page
+    }
+    const homepage = await read(HOMEPAGE_URL)
+    const profile = homepageProfile(homepage)
+    if (profile) {
+      const careersPage = await read(CURRENT_CAREERS_URL)
+      if ((profile === 'current' && careersPage.url !== CURRENT_CAREERS_URL) || !hasCurrentStoreysResumeIntake(careersPage)) {
         throw new Error('Storeys careers page no longer matches the verified first-party UAE resume intake')
+      }
+      if (profile === 'current') {
+        return attachInventoryEvidence([], {
+          status: 'coverage-gap', surface: CURRENT_CAREERS_URL, firstParty: true,
+          listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2,
+          reportedTotal: null, indiaFacetCount: null, verifiedAt: now(),
+          reason: 'Storeys publishes a generic UAE resume intake. Public role inventory and India coverage are unverified.',
+        })
       }
       throw inventoryUnavailable(
         'Storeys public careers inventory is unavailable: the first-party careers page provides a generic UAE resume intake; role-level public job inventory remains unverified',
@@ -273,12 +356,12 @@ export const createStoreysRealEstateScraper = () => ({
       throw new Error('Storeys official homepage no longer matches a verified first-party surface' + networkDetail)
     }
 
-    const careersPage = await fetchPage(CAREERS_URL)
+    const careersPage = await read(CAREERS_URL)
     if (!hasBrokenWordPressJsonSignal(careersPage)) {
       throw new Error('Storeys careers page no longer matches the verified broken first-party surface')
     }
 
-    const careersApi = await fetchPage(CAREERS_API_URL)
+    const careersApi = await read(CAREERS_API_URL)
     if (!hasUnavailableCareersApiSignal(careersApi)) {
       throw new Error('Storeys careers api no longer matches the verified unavailable first-party surface')
     }

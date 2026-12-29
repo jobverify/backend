@@ -1,0 +1,26 @@
+[
+  {
+    "source": "byteridge",
+    "companyName": "Byteridge",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../byteridge/script.js",
+    "atsPlatform": "turbohire",
+    "companyCareerPage": "https://byteridge.com/careers/",
+    "companyDomain": "byteridge.com",
+    "countryFilter": "India",
+    "paginationStrategy": "advertised-public-feed-total-and-unique-identities+every-native-role+closing-criteria-and-final-feed",
+    "extractionStrategy": "current-corporate-iframe-and-declared-read-only-feed+full-publisher-criteria+reciprocal-native-jobposting",
+    "sourceScopeNotes": "The current corporate careers page advertises its public recruitment iframe and read-only feed. Full feed descriptions, native JobPosting employer/website, explicit country, relevant visible cues, native publication/expiry and every opening/closing role are reconciled before the final feed census. Cosmetic corporate CSS or unrelated application deployment bundles do not replace this role evidence. Ambiguous or changed roles are retained as holds while healthy siblings remain available. Completion describes only the configured advertised public inventory; company-wide totals are unknown and lifecycle cleanup is forbidden. Browser rendering and application interactions are not claimed. No anonymous-session token, private endpoint, application action or database write is used.",
+    "verifiedAt": null,
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "sourceObservedFullCriteriaEligibleIndiaRecords": null,
+    "sourceObservedPublicationPolicyEligibleIndiaRecords": null,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedInventoryStatus": null,
+    "remediationStatus": "runtime-current-first-party-public-inventory-with-native-full-criteria-and-per-role-holds"
+  }
+]

@@ -14,7 +14,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Eternal catalog captures the verified first-party no-public-jobs contract', async () => {
+test('Eternal catalog records referral policy and unknown vacancy coverage', async () => {
   const {
     ETERNAL_CATALOG,
     VERIFIED_SURFACE_SUMMARY,
@@ -38,26 +38,18 @@ test('Eternal catalog captures the verified first-party no-public-jobs contract'
   assert.equal(ETERNAL_CATALOG.robotsTxtUrl, 'https://www.eternal.com/robots.txt')
   assert.equal(ETERNAL_CATALOG.sitemapUrl, 'https://www.eternal.com/sitemap.xml')
   assert.equal(ETERNAL_CATALOG.notFoundPageTitle, 'Page Not Found | Eternal')
-  assert.equal(ETERNAL_CATALOG.atsPlatform, 'official-company-site-no-public-jobs')
+  assert.equal(ETERNAL_CATALOG.atsPlatform, 'official-company-careers')
   assert.equal(ETERNAL_CATALOG.countryFilter, 'India')
-  assert.equal(
-    ETERNAL_CATALOG.paginationStrategy,
-    'verified-homepage-plus-careers-shell-plus-missing-robots-sitemap-plus-not-found-job-routes',
-  )
-  assert.equal(
-    ETERNAL_CATALOG.extractionStrategy,
-    'verified-homepage-careers-link+verified-careers-shell-without-public-jobs+verified-missing-robots-sitemap+verified-not-found-job-routes+return-empty',
-  )
+  assert.equal(ETERNAL_CATALOG.paginationStrategy, 'declared-careers-module')
+  assert.equal(ETERNAL_CATALOG.extractionStrategy, 'official-eternal-careers+declared-public-referral-policy')
   assert.equal(ETERNAL_CATALOG.parser, 'custom-script')
   assert.equal(ETERNAL_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(ETERNAL_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(ETERNAL_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(ETERNAL_CATALOG.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(ETERNAL_CATALOG.verifiedPublicJobCount, null)
+  assert.equal(ETERNAL_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(ETERNAL_CATALOG.lifecycleCleanupAllowed, false)
   assert.equal(ETERNAL_CATALOG.verifiedSurfaceSummary, VERIFIED_SURFACE_SUMMARY)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.eternal\.com\//i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.eternal\.com\/careers\//i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.eternal\.com\/robots\.txt/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.eternal\.com\/sitemap\.xml/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.eternal\.com\/jobs\//i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Careers - Hiring at Eternal/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Page Not Found \| Eternal/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /employee-referral hiring policy/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /vacancy totals unknown/i)
 })

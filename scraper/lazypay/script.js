@@ -1,7 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { LAZYPAY_CATALOG } from './catalog.js'
+import { runCurrentLazyPay } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -13,8 +15,8 @@ export const VERIFIED_SURFACE_SUMMARY = LAZYPAY_CATALOG.verifiedSurfaceSummary
 export const PROVIDER_METADATA = LAZYPAY_CATALOG
 export const HOMEPAGE_URL = LAZYPAY_CATALOG.homepageUrl
 export const ABOUT_PAGE_URL = LAZYPAY_CATALOG.aboutPageUrl
-export const PARENT_CAREERS_URL = LAZYPAY_CATALOG.parentCareersUrl
-export const PARENT_JOB_BOARD_URL = LAZYPAY_CATALOG.parentJobBoardUrl
+export const PARENT_CAREERS_URL = 'https://corporate.payu.in/careers/'
+export const PARENT_JOB_BOARD_URL = 'https://careers.payu.in/PayU/go/_/514880/'
 export const EXPECTED_404_URL = 'https://www.lazypay.in/404'
 export const NO_PUBLIC_CAREER_ROUTE_URLS = [
   'https://www.lazypay.in/careers',
@@ -22,9 +24,6 @@ export const NO_PUBLIC_CAREER_ROUTE_URLS = [
   'https://www.lazypay.in/join-us',
   'https://www.lazypay.in/work-with-us',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -51,22 +50,6 @@ const PUBLIC_JOB_PATTERNS = [
   /icims/i,
   /taleo/i,
 ]
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -126,7 +109,10 @@ export const isVerifiedMissingCareerRoute = (page = {}) => {
 }
 
 export const createLazyPayScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run({ fetchPage, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    if (!fetchPage || fetchImpl) return runCurrentLazyPay({ fetchImpl, signal, now })
+
+    // Existing parsed-page callbacks can replay the original 404 profile.
     const aboutPage = await fetchPage(ABOUT_PAGE_URL)
     if (Number(aboutPage.status) !== 200) {
       throw new Error('The verified about page for LazyPay no longer matches the exact-name PayU-affiliated surface')
@@ -147,7 +133,10 @@ export const createLazyPayScraper = () => ({
       }
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: ABOUT_PAGE_URL, listingComplete: false,
+      lifecycleCleanupAllowed: false, verifiedAt: now(), reason: 'lazypay-historical-vacancy-inventory-unverified',
+    })
   },
 })
 

@@ -40,4 +40,43 @@ test('OAuth connection challenges are account/admin bound, expiring, one-use, an
   const expired = await begin(); await assert.rejects(completeSocialConnection('linkedin', admin, 'code', expired, { ...options, now: new Date('2026-11-20T00:11:00Z') }));
   await disconnectSocialAccount('linkedin', admin); assert.equal((await SocialAccount.findById('linkedin')).status, 'disconnected');
   assert.equal((await SocialAccount.findById('linkedin').select('+accessToken')).accessToken, undefined);
+
+  const instagramEnv = { ...env, SOCIAL_INSTAGRAM_CLIENT_ID: '123', SOCIAL_INSTAGRAM_CLIENT_SECRET: 'app-secret',
+    SOCIAL_INSTAGRAM_ACCOUNT_ID: '789', SOCIAL_INSTAGRAM_CONFIG_ID: '456' };
+  let instagramExchanges = 0;
+  const instagramProvider = { authorizationUrl: (_platform, value) => `https://www.facebook.com/dialog/oauth?state=${value}`,
+    exchange: async () => { instagramExchanges++; return { destination: '789', label: 'jobverify.in', scopes: ['instagram_basic', 'instagram_content_publish'],
+      accessToken: 'private-system-user-token', authMode: 'unified', configId: '456', clientBusinessId: '303', neverExpires: true, expiresIn: null }; } };
+  const instagramOptions = { env: instagramEnv, now, provider: instagramProvider };
+  const beginInstagram = async () => new URL((await beginSocialConnection('instagram', admin, instagramOptions)).url).searchParams.get('state');
+
+  await t.test('changing the app, configuration or login mode invalidates an outstanding challenge before token exchange', async () => {
+    for (const changed of [{ SOCIAL_INSTAGRAM_CONFIG_ID: '999' }, { SOCIAL_INSTAGRAM_CLIENT_ID: '999' }, { SOCIAL_INSTAGRAM_CONFIG_ID: '' }]) {
+      const pending = await beginInstagram();
+      await assert.rejects(completeSocialConnection('instagram', admin, 'code', pending, { ...instagramOptions, env: { ...instagramEnv, ...changed } }), error => error.statusCode === 409);
+    }
+    assert.equal(instagramExchanges, 0);
+  });
+
+  await t.test('a verified non-expiring system-user token is encrypted and retains its login context without a fabricated expiry', async () => {
+    const pending = await beginInstagram();
+    const result = await completeSocialConnection('instagram', admin, 'code', pending, instagramOptions);
+    const connected = await SocialAccount.findById('instagram').select('+accessToken').lean();
+    assert.equal(result.status, 'ready'); assert.equal(result.neverExpires, true); assert.equal(result.expiresAt, null);
+    assert.equal(connected.authMode, 'unified'); assert.equal(connected.configId, '456'); assert.equal(connected.clientBusinessId, '303');
+    assert.equal(connected.neverExpires, true); assert.equal(connected.expiresAt, null);
+    assert.equal(decryptSocialToken(connected.accessToken, env.SOCIAL_TOKEN_ENCRYPTION_KEY), 'private-system-user-token');
+    assert.doesNotMatch(JSON.stringify(await listSocialAccounts({ env: instagramEnv })), /private-system-user-token|app-secret|clientBusinessId/);
+    await assert.rejects(completeSocialConnection('instagram', admin, 'code', pending, instagramOptions));
+    await disconnectSocialAccount('instagram', admin);
+    const disconnected = await SocialAccount.findById('instagram').select('+accessToken').lean();
+    assert.equal(disconnected.status, 'disconnected'); assert.equal(disconnected.accessToken, undefined);
+    assert.notEqual(disconnected.neverExpires, true); assert.equal(disconnected.clientBusinessId, undefined);
+  });
+
+  await t.test('an ordinary OAuth token cannot bypass expiry checks with the non-expiring flag', async () => {
+    const pending = await begin();
+    const noExpiryProvider = { ...provider, exchange: async () => ({ destination: 'urn:li:organization:1', scopes: ['w_organization_social', 'r_organization_social'], accessToken: 'token', neverExpires: true, expiresIn: null }) };
+    await assert.rejects(completeSocialConnection('linkedin', admin, 'code', pending, { ...options, provider: noExpiryProvider }));
+  });
 });

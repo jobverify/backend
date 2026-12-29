@@ -19,20 +19,7 @@ const lexmarkCorporate=()=>Object.defineProperty(new Response('<html><head><titl
 const response=(url,status,finalUrl=url)=>Object.defineProperty(new Response('<html><body>Request unavailable</body></html>',{
  status,headers:{'content-type':'text/html; charset=UTF-8','retry-after':'7'},
 }),'url',{value:finalUrl})
-const carrierHome='https://www.carrier.com/us/en/'
-const carrierRole='https://jobs.carrier.com/en/job/hyderabad/http-check/29289/1000000000'
-const carrierPages={
- 'https://www.corporate.carrier.com/':{url:carrierHome,title:'Intelligent Climate and Energy Solutions | Carrier',body:'Carrier Global Corporation (NYSE: CARR)<a href="'+carrierHome+'careers/">Careers</a><a href="'+carrierHome+'privacy-notice/">Privacy</a>'},
- [carrierHome+'privacy-notice/']:{body:'Carrier Global Corporation and its subsidiaries and affiliates (collectively, "Carrier")<a href="'+carrierHome+'careers/">Careers</a>'},
- [carrierHome+'careers/']:{title:'Careers | Carrier',body:'<a href="https://jobs.carrier.com/en">Careers</a>'},
- 'https://jobs.carrier.com/en':{title:'Working at Carrier',body:'<a href="https://carrier.wd5.myworkdayjobs.com/jobs/login">Login</a><form method="get" action="/en/search-jobs"><input name="k" type="search"></form>'},
- 'https://jobs.carrier.com/en/search-jobs?k=India':{title:'Search our Job Opportunities at Carrier',body:'<a href="'+carrierRole+'"><h2>HTTP Check</h2>Hyderabad, India</a>'},
- [carrierRole]:{title:'HTTP Check at Carrier',body:'<h1>HTTP Check</h1><meta name="job-ats-req-id" content="30212345"><span class="job-id">Job ID 30212345</span><a href="https://carrier.wd5.myworkdayjobs.com/jobs/job/India/HTTP-Check_30212345/apply">Apply</a>'},
-}
-const carrierPage=async url=>{
- const page=carrierPages[url];assert.ok(page,'Unexpected official Carrier request '+url)
- return{status:200,url:page.url||url,body:'<html><head><title>'+(page.title||'Carrier')+'</title><link rel="canonical" href="'+(page.url||url)+'"></head><body>'+page.body+'</body></html>'}
-}
+const carrierCorporate='https://www.carrier.com/us/en/careers/'
 
 const sources=[
  ['Accelya raw CXS',accelyaAPI,t=>auditCurrentWorkdayRawScope({apiUrl:accelyaAPI,boardUrl:accelyaBoard,schema:{},signal:t.signal})],
@@ -42,7 +29,7 @@ const sources=[
  })],
  ['Allegion board',allegionBoard,t=>runAllegionNative({signal:t.signal,now:()=>new Date().toISOString()})],
  ['Carrier CXS',CARRIER_API,t=>runCarrierNative({signal:t.signal,now:new Date().toISOString()})],
- ['Carrier Global delegated CXS',CARRIER_API,t=>runCarrierGlobal({signal:t.signal,fetchPage:carrierPage})],
+ ['Carrier Global current native publication',carrierCorporate,t=>runCarrierGlobal({signal:t.signal})],
 ]
 test('Accelya raw CXS rejects an explicit HTTP 200 access challenge before accepting a zero payload',async t=>{
  t.mock.method(globalThis,'fetch',async()=>Object.defineProperty(new Response('{"total":0,"jobPostings":[]}',{

@@ -1,5 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,9 +15,6 @@ export const ACQUISITION_HISTORY_URL = 'https://milestone.tech/company/corporate
 export const PARENT_CAREERS_URL = 'https://milestone.tech/careers/join-the-team/'
 export const PARENT_OPEN_POSITIONS_URL =
   'https://phf.tbe.taleo.net/phf01/ats/careers/v2/searchResults?cws=37&org=COVESTIC2'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<[^>]+>/g, ' ')
@@ -35,22 +36,6 @@ const normalizeComparableUrl = (value) => {
     return url.toString().replace(/\/$/, '')
   } catch {
     return input.replace(/\/$/, '')
-  }
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    finalUrl: response.url,
-    url: response.url,
-    html: await response.text(),
   }
 }
 
@@ -105,8 +90,59 @@ export const hasBrandSpecificOpeningsSignal = (html) => {
     || /\b(open(?:ings)?|jobs?|positions?)\b.{0,80}\bsuyati\b/i.test(normalized)
 }
 
+const hold = message => firstPartyFailure(SOURCE, message, { failureKind: 'coverage_gap', sourceScopeComplete: false })
+
+async function runCurrentSuyati(options) {
+  const reader = createCurrentNativeReader(options, { source: SOURCE, requestLimit: 2,
+    admitted: [[HOMEPAGE_URL, 'html'], [HOMEPAGE_REDIRECT_URL, 'html']],
+    redirects: [[HOMEPAGE_URL, 301, HOMEPAGE_REDIRECT_URL]] })
+  const audit = () => ({ source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    originalResponses: reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bytes, sha256 }) =>
+      ({ url: requestedUrl, finalUrl, status, bytes, sha256 })) })
+
+  try {
+    const configured = await reader.read(HOMEPAGE_URL)
+    if (configured.declaredTarget !== HOMEPAGE_REDIRECT_URL) throw hold('The exact configured Suyati publisher no longer declares Milestone')
+    const parent = await reader.read(HOMEPAGE_REDIRECT_URL)
+    const titles = activeHead(parent.body).titles
+    const document = readNativeDocument(parent.body)
+    const activeGate = titles.some(title => /^(?:just a moment|attention required|request blocked|access denied|verify you are human)\b/i.test(title))
+      || document.nodes(node => node.tag === 'form' && node.attrs.id === 'challenge-form'
+        || node.tag === 'script' && /(?:_cf_chl_opt\b|\/cdn-cgi\/challenge-platform\/)/i.test((node.raw ?? '') + (node.attrs.src ?? ''))).length > 0
+    if (activeGate) {
+      throw firstPartyFailure(SOURCE, 'The declared Milestone publisher includes active access challenge markup', {
+        httpStatus: parent.status, status: parent.status, requestedUrl: parent.url, responseUrl: parent.url,
+        softFailure: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied',
+        accessChallenge: true, sourceScopeComplete: false,
+      })
+    }
+    if (titles.length !== 1 || !/\bMilestone Technologies\b/i.test(titles[0])) {
+      throw hold('The declared Milestone homepage changed its publisher identity')
+    }
+    const declaredCareers = document.nodes(node => node.tag === 'a' && node.attrs.href
+      && URL.canParse(node.attrs.href, parent.url) && new URL(node.attrs.href, parent.url).href === PARENT_CAREERS_URL).length > 0
+    reader.check()
+    const jobs = []
+    const evidence = { ...audit(), publisher: 'Milestone Technologies', declaredParentCareers: declaredCareers ? PARENT_CAREERS_URL : null }
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: evidence })
+    return attachInventoryEvidence(jobs, { status: 'coverage-gap', firstParty: true, surface: parent.url,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: evidence.originalResponses.length,
+      verifiedAt: options.now?.() ?? new Date().toISOString(), reason: 'milestone-publisher-suyati-vacancy-scope-unverified' })
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (error && typeof error === 'object' && Object.isExtensible(error)) {
+      Object.defineProperty(error, 'nativeCollectionEvidence', { configurable: true, value: audit() })
+    }
+    throw error
+  } finally {
+    reader.close()
+  }
+}
+
 export const createSuyatiTechnologiesScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage) return runCurrentSuyati(options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     const finalHomepageUrl = homepage?.finalUrl || homepage?.url || HOMEPAGE_URL
 

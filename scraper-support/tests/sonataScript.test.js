@@ -48,7 +48,7 @@ const jobListingsHtml = `
   </html>
 `
 
-test('createSonataScraper targets the official Sonata job listings page and extracts first-party rows', async () => {
+test('Sonata extracts first-party rows from the retained Drupal listing', async () => {
   const sonata = await loadSonataModule()
   const scraper = sonata.createSonataScraper()
 
@@ -113,21 +113,14 @@ test('createSonataScraper targets the official Sonata job listings page and extr
   assert.equal(typeof scraper.run, 'function')
 })
 
-test('run keeps Sonata jobs on the official public detail pages while preserving the Darwinbox apply handoff', async () => {
+test('Sonata replays historical Drupal rows with their original detail and apply URLs', async () => {
   const sonata = await loadSonataModule()
   const scraper = sonata.createSonataScraper({ maxJobs: 1 })
-  const requestedUrls = []
-
   const jobs = await scraper.run({
-    fetchText: async (url) => {
-      requestedUrls.push(url)
-      if (url === sonata.JOB_LISTINGS_URL) return jobListingsHtml
-      throw new Error(`Unexpected URL: ${url}`)
-    },
+    historicalListingHtml: jobListingsHtml,
     now: () => '2026-08-15T09:30:00.000Z',
   })
 
-  assert.deepEqual(requestedUrls, [sonata.JOB_LISTINGS_URL])
   assert.equal(jobs.length, 1)
   assert.equal(jobs[0].company, 'Sonata Software')
   assert.equal(jobs[0].source, 'sonata')

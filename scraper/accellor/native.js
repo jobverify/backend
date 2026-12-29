@@ -3,6 +3,7 @@ import { toPlainText } from '../../scraper-support/detailExtractors/shared.js'
 import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
 import { activeScripts } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
 
 export const CAREERS_URL = 'https://www.accellor.com/who-we-are/careers'
 export const PROXY_URL = 'https://workable-proxy-lyart.vercel.app/api/gem-jobs'
@@ -28,10 +29,10 @@ const prove = (ok, message) => {
   })
 }
 const request = async (url, options = {}) => {
-  const response = await fetch(url, { ...options, signal: options.signal
-    ? AbortSignal.any([options.signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000),
-  headers: { Accept: 'application/json,text/html', 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0', ...options.headers } })
-  prove(response.status === 200 && response.url === url, 'HTTP response or final URL changed for ' + url)
+  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000)
+  const response = await fetch(url, { ...options, signal, credentials: 'omit', redirect: 'manual',
+    headers: { Accept: 'application/json,text/html', 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0', ...options.headers } })
+  await requireNativeHttpResponse(response, url, { context: 'Accellor native inventory', signal, callerSignal: options.signal ?? null })
   return response
 }
 const defaultFetchPage = async (url, options) => { const response = await request(url, options); return { status: response.status, finalUrl: response.url, html: await response.text() } }
@@ -45,16 +46,22 @@ const unwrap = payload => {
 const extId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{16,128}$/.test(value)
 const proxyFetch = new RegExp('\\bfetch\\s*\\(\\s*(["\'])' + PROXY_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\1\\s*\\)')
 const roleUrl = id => `${BOARD_URL}/${id}`
+const countryLabels = new Map([
+  ['IND', /\bIndia\b/i],
+  ['USA', /\b(?:United States|USA|US Remote)\b/i],
+  ['ARE', /\b(?:United Arab Emirates|UAE|Abu Dhabi|Dubai)\b/i],
+])
 const locations = values => {
   prove(Array.isArray(values) && values.length > 0, 'missing native location inventory')
   const ids = new Set()
   return values.map(value => {
     prove(value && text(value.id) && !ids.has(value.id) && text(value.extId) && text(value.name)
       && typeof value.city === 'string' && typeof value.isRemote === 'boolean'
-      && ['IND', 'USA'].includes(value.isoCountry), 'unknown or repeated native country/location identity')
+      && countryLabels.has(value.isoCountry), 'unknown or repeated native country/location identity')
     ids.add(value.id)
-    prove(value.isoCountry !== 'IND' || !/\b(?:United States|USA|US Remote)\b/i.test(value.name + ' ' + value.city), 'contradictory India office')
-    prove(value.isoCountry !== 'USA' || !/\bIndia\b/i.test(value.name + ' ' + value.city), 'contradictory foreign office')
+    const label = `${value.name} ${value.city}`
+    prove([...countryLabels].every(([country, pattern]) => country === value.isoCountry || !pattern.test(label)),
+      'contradictory native office country')
     return Object.fromEntries(['id', 'extId', 'name', 'city', 'isoCountry', 'isRemote'].map(key => [key, value[key]]))
   })
 }

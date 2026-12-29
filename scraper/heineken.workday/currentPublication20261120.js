@@ -20,13 +20,34 @@ function countries(model,row,d,owners){const geography={countries:['India'],orig
  if(model.jobLocation!=null)for(const place of Array.isArray(model.jobLocation)?model.jobLocation:[model.jobLocation]){const a=place?.address;need(a&&nativeCountryName(a.addressCountry)==='India','Typed native workplace contradicts India');for(const v of[a.addressLocality,a.addressRegion,a.streetAddress].filter(Boolean))need(countryMentions(v,geography).every(c=>c==='India'),'Typed whole workplace contains foreign country')}
  return geography
 }
+function hasEmptyIndiaView(d, url) {
+ const filters = [...url.searchParams]
+ const isCountry = name => /^field_location_country_code_1\[(?:0)?\]$/.test(name)
+ const selectedCountry = filters.filter(([name]) => isCountry(name))
+ const keywords = url.searchParams.getAll('combine')
+ if (selectedCountry.length !== 1 || selectedCountry[0][1] !== 'IN' || keywords.length > 1
+   || keywords.some(Boolean) || filters.length !== selectedCountry.length + keywords.length) return false
+
+ const forms = d.nodes(node => node.tag === 'form' && node.attrs.method === 'get' && node.attrs['data-drupal-selector'] === 'views-exposed-form-search-job1-block-1')
+ const views = d.nodes(node => cls(node, 'career-jobs'))
+ if (forms.length !== 1 || views.length !== 1) return false
+ const selectors = d.nodes(node => node.tag === 'select' && node.attrs.name === 'field_location_country_code_1[]', forms[0])
+ if (selectors.length !== 1) return false
+ const selected = d.nodes(node => node.tag === 'option' && Object.hasOwn(node.attrs, 'selected'), selectors[0])
+ if (selected.length !== 1 || selected[0].attrs.value !== 'IN' || d.text(selected[0]) !== 'India') return false
+
+ const panels = d.nodes(node => cls(node, 'no-results-message'), views[0])
+ if (panels.length !== 1 || d.nodes(node => node.attrs['job-id'] === 'HeinekenCareersJobs').length) return false
+ return d.text(panels[0]) === 'No jobs found Try changing your filters or check back later.'
+}
 export function readCurrentListing(html,url,at=new Date().toISOString()){const u=own(url);need(u.pathname==='/Job-Listing'&&(u.searchParams.get('field_location_country_code_1[0]')??u.searchParams.get('field_location_country_code_1[]'))==='IN','Current native selected country unavailable');const d=page(html)
  const rows=d.nodes(n=>cls(n,'job-list-item')).map(n=>{const links=d.nodes(n=>n.tag==='a'&&n.attrs['job-id']==='HeinekenCareersJobs',n),title=one([...new Set(links.map(d.text).filter(Boolean))],'native vacancy title'),ids=[...new Set(links.map(n=>n.attrs['click-id']))],id=one(ids,'native public ID'),urls=[...new Set(links.map(n=>own(n.attrs.href,url).href))],target=one(urls,'native public role'),location=one(d.nodes(n=>cls(n,'nation'),n).map(d.text),'native whole workplace'),companies=[...new Set(d.nodes(n=>cls(n,'job-operating-company'),n).map(x=>d.text(x).replace(location,'').trim()).filter(Boolean))]
   need(/^\d+$/.test(id)&&new URL(target).pathname.startsWith('/job/')&&nativeLocationCountryName(location)==='India','Native identity/whole country missing');const row={id,title,url:target,locations:[location],nativeOperatingCompany:companies[0]??null,nativeAttributes:n.attrs,nativeControlAttributes:links.map(n=>n.attrs),nativeRowText:d.text(n),originalRowHTML:d.outer(n)}
   let publicationFailure=null;try{for(const carrier of[row,...row.nativeControlAttributes.map(nativeAttributes=>({nativeAttributes}))]){readNativePublicationCarriers({},carrier,d,[],{failure:fail,employerNames:[COMPANY],validateDate:date,observedAt:at});countries({},carrier,d,[])}}catch(e){if(e.failureKind!=='parser_or_contract_error')throw e;publicationFailure=e.message}return{...row,publicationFailure}
  })
- need(rows.length>0&&rows.length<=100&&new Set(rows.map(r=>r.id)).size===rows.length,'Native row accounting unavailable')
+ need(rows.length<=100&&new Set(rows.map(r=>r.id)).size===rows.length,'Native row accounting unavailable')
  const more=[...new Set(d.nodes(n=>n.tag==='a'&&norm(d.text(n))==='Show more'&&n.attrs.href).map(n=>own(n.attrs.href,url).href))];need(more.length<=1,'Ambiguous native continuation');if(more.length){const next=new URL(more[0]);need(next.pathname==='/Job-Listing'&&[...next.searchParams].some(([k,v])=>/^field_location_country_code_1\[\d*\]$/.test(k)&&v==='IN'),'Native continuation lost India filter')}
+ if (!rows.length) need(!more.length && hasEmptyIndiaView(d, u), 'Native row accounting unavailable')
  return{rows,next:more[0]??null,nativeCountry:'IN',originalURL:url}
 }
 export function readCurrentRole(html,row,at){need(!row.publicationFailure,'Known native listing publication unavailable');const d=page(html),owner=one(d.nodes(n=>n.tag==='article'&&n.attrs.about===new URL(row.url).pathname),'own current article'),header=one(d.nodes(n=>cls(n,'job-header-card'),owner),'own role header'),title=one(d.nodes(n=>n.tag==='h1',header),'native visible title'),models=[]

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { MYNTRA_CATALOG } from './catalog.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
 import { extractOfficialRecruitmentLinks } from '../../scripts/officialRecruitmentLinks.js'
 
@@ -151,10 +152,15 @@ export const buildJobUrl = (displayId, workspaceId) =>
   `https://jobs.myntra.com/jobs/${encodeURIComponent(displayId)}?tenantId=${encodeURIComponent(workspaceId)}&ref=job-share-direct-link`
 
 export const hasOfficialHomepageSignal = (html) => {
-  const rawHtml = String(html ?? '')
+  const document = readNativeDocument(String(html ?? ''))
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const footers = document.nodes(node => node.tag === 'footer'
+    && /Myntra is proud to be an equal opportunity employer/i.test(document.text(node)))
+  if (canonicals.length !== 1 || canonicals[0].attrs.href !== HOMEPAGE_URL || footers.length !== 1) return false
 
-  return extractOfficialRecruitmentLinks(rawHtml, HOMEPAGE_URL).some(url => url.href === CAREERS_LANDING_URL)
-    && /myntra/i.test(rawHtml)
+  return document.nodes(node => node.tag === 'a' && document.text(node) === 'Careers', footers[0])
+    .some(node => URL.canParse(node.attrs.href, HOMEPAGE_URL)
+      && new URL(node.attrs.href, HOMEPAGE_URL).href === CAREERS_LANDING_URL)
 }
 
 export const hasVerifiedCareersLandingSignal = (html) => {

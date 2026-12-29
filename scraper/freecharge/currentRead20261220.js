@@ -12,7 +12,7 @@ export const sha=b=>createHash('sha256').update(b).digest('hex')
 export function createCurrentReader(options,admitted,{redirects={},maxReads=100,roleURL=()=>false,learnedURL=()=>false,requestFor=()=>({method:'GET'}),entry}={}){
  const started=entryStarts.get(entry)??performance.now(),{caller,sourceMs,requestMs,interval,legacy,fetchImpl}=currentOptions(options,started)
  caller?.throwIfAborted();need(!legacy.some(Boolean),'unsupported metadata-free legacy callback')
- need(Number.isSafeInteger(sourceMs)&&sourceMs>0&&sourceMs<=180000&&Number.isSafeInteger(requestMs)&&requestMs>0&&requestMs<=15000&&Number.isSafeInteger(interval)&&interval>=0&&interval<=5000&&(fetchImpl||interval>=1000),'invalid native request bounds')
+ need(Number.isSafeInteger(sourceMs)&&sourceMs>0&&sourceMs<=180000&&Number.isSafeInteger(requestMs)&&requestMs>0&&requestMs<=15000&&Number.isSafeInteger(interval)&&interval>=0&&interval<=5000&&(fetchImpl||interval>=1100),'invalid native request bounds')
  const observedHTTP=new WeakSet(),allowed=new Map(admitted),owner=new AbortController(),expired=new DOMException(SOURCE+' source deadline exceeded','TimeoutError'),timer=setTimeout(()=>owner.abort(expired),Math.max(0,sourceMs-(performance.now()-started))),signal=caller?AbortSignal.any([caller,owner.signal]):owner.signal,receipts=[]
  let next=0,total=0,inFlight=false
  const check=()=>{caller?.throwIfAborted();if(performance.now()-started>=sourceMs&&!owner.signal.aborted)owner.abort(expired);signal.throwIfAborted()};try{check()}catch(error){clearTimeout(timer);owner.abort();throw error}
@@ -20,11 +20,15 @@ export function createCurrentReader(options,admitted,{redirects={},maxReads=100,
   check();need(allowed.has(url)&&!inFlight&&receipts.length<maxReads,'unbound/concurrent/excessive native read');inFlight=true
   let receipt,observedHTTPError,requestStarted,completedRead=false
   try{
-   if(next>performance.now())try{await delay(next-performance.now(),undefined,{signal})}catch(error){check();throw error}
-   check();next=performance.now()+interval;const request=requestFor(url);receipt={requestedURL:url,...request,requestedAt:new Date().toISOString(),bodyComplete:false};receipts.push(receipt)
+   while(next>performance.now())try{await delay(Math.ceil(next-performance.now()),undefined,{signal})}catch(error){check();throw error}
+   check();const request=requestFor(url);receipt={requestedURL:url,...request,requestedAt:new Date().toISOString(),bodyComplete:false};receipts.push(receipt)
    requestStarted=performance.now();const original=await boundedDeclaredPublicRead(url,{signal,request,timeoutMs:Math.min(requestMs,Math.max(1,Math.floor(sourceMs-(performance.now()-started)))),overflowError:firstPartyFailure(SOURCE,'original native16MiB byte ceiling exceeded'),fetchImpl:async(requested,init)=>{
     const boundary=()=>checkRequest(caller,check,init.signal,requestStarted,requestMs)
-    boundary();const {value:response}=await waitCurrentValue(()=>(fetchImpl??globalThis.fetch)(requested,{...init,headers:{...init.headers,Accept:allowed.get(requested)==='html'?'text/html':allowed.get(requested)==='stylesheet'?'text/css':allowed.get(requested)==='json'?'application/json':'application/javascript,text/javascript'},credentials:'omit',cache:'no-store'}),{check:boundary,signal:init.signal,disposeLate:value=>{disposeResponseBody(value,{bestEffort:true}).catch(()=>{})}})
+    boundary();const {value:response}=await waitCurrentValue(()=>{
+     const result=(fetchImpl??globalThis.fetch)(requested,{...init,headers:{...init.headers,Accept:allowed.get(requested)==='html'?'text/html':allowed.get(requested)==='stylesheet'?'text/css':allowed.get(requested)==='json'?'application/json':'application/javascript,text/javascript'},credentials:'omit',cache:'no-store'})
+     next=performance.now()+interval
+     return result
+    },{check:boundary,signal:init.signal,disposeLate:value=>{disposeResponseBody(value,{bestEffort:true}).catch(()=>{})}})
     try{
      const metadata=readResponseMetadata(response,receipt,requested,()=>checkRequest(caller,check,init.signal,requestStarted,requestMs),error=>{observedHTTPError=error;observedHTTP.add(error)});checkRequest(caller,check,init.signal,requestStarted,requestMs)
      if(redirects[requested]&&metadata.status===redirects[requested].status&&!isHttpAccessChallenge(metadata)){
@@ -57,7 +61,7 @@ function currentOptions(options,started){
   need(Number.isSafeInteger(sourceMs)&&sourceMs>0&&sourceMs<=180000,'invalid source budget');check()
   const fetchImpl=read('fetchImpl')
   need(fetchImpl==null||typeof fetchImpl==='function','invalid original HTTP Response transport')
-  return{caller,fetchImpl,sourceMs,requestMs:read('requestTimeoutMs')??15000,interval:read('requestIntervalMs')??(fetchImpl?0:1000),legacy:['fetchPage','probeUrl','fetchText','fetchBrowserText','fetchProtocolTolerantText','fetchJson','fetchBrowserJson'].map(read)}
+  return{caller,fetchImpl,sourceMs,requestMs:read('requestTimeoutMs')??15000,interval:read('requestIntervalMs')??(fetchImpl?0:1100),legacy:['fetchPage','probeUrl','fetchText','fetchBrowserText','fetchProtocolTolerantText','fetchJson','fetchBrowserJson'].map(read)}
  }catch(error){check();throw error}
 }
 function checkRequest(caller,check,signal,started,timeout){

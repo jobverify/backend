@@ -30,15 +30,15 @@ test('Alok Industries catalog captures the verified resume-only first-party care
   assert.equal(ALOK_INDUSTRIES_CATALOG.robotsTxtUrl, 'https://www.alokind.com/robots.txt')
   assert.equal(ALOK_INDUSTRIES_CATALOG.sitemapUrl, 'https://www.alokind.com/sitemap.xml')
   assert.equal(ALOK_INDUSTRIES_CATALOG.officialResumeEmail, 'resume@alokind.com')
-  assert.equal(ALOK_INDUSTRIES_CATALOG.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(ALOK_INDUSTRIES_CATALOG.atsPlatform, 'official-company-site-resume-intake')
   assert.equal(ALOK_INDUSTRIES_CATALOG.countryFilter, 'India')
   assert.equal(
     ALOK_INDUSTRIES_CATALOG.paginationStrategy,
-    'verified-homepage-plus-resume-only-careers-page-plus-missing-first-party-job-routes',
+    'registered-homepage-and-declared-careers',
   )
   assert.equal(
     ALOK_INDUSTRIES_CATALOG.extractionStrategy,
-    'verified-homepage-careers-link+verified-resume-only-careers-page+verified-missing-first-party-job-routes-return-empty',
+    'bounded-employer-publication-and-resume-intake',
   )
   assert.equal(ALOK_INDUSTRIES_CATALOG.parser, 'custom-script')
   assert.equal(ALOK_INDUSTRIES_CATALOG.normalizationProfile, 'engineering-default')
@@ -49,7 +49,14 @@ test('Alok Industries catalog captures the verified resume-only first-party care
     /https:\/\/www\.alokind\.com\/careers\.html/i,
   )
   assert.match(ALOK_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /resume@alokind\.com/i)
-  assert.match(ALOK_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(ALOK_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /general résumé intake/i)
+  assert.match(ALOK_INDUSTRIES_CATALOG.historicalVerifiedSurfaceSummary, /returned 404 pages/i)
+  assert.equal(ALOK_INDUSTRIES_CATALOG.authoritativeCurrentPublication, true)
+  assert.equal(ALOK_INDUSTRIES_CATALOG.observedResumeIntakeOnly, true)
+  assert.equal(ALOK_INDUSTRIES_CATALOG.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(ALOK_INDUSTRIES_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(ALOK_INDUSTRIES_CATALOG.verifiedPublicJobCount, null)
+  assert.equal(ALOK_INDUSTRIES_CATALOG.lifecycleCleanupAllowed, false)
   assert.match(ALOK_INDUSTRIES_CATALOG.modulePath, /alokindustries[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Alok Industries'), false)
 })

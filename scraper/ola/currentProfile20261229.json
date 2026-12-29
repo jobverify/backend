@@ -1,0 +1,185 @@
+{
+  "reviewedAt": "2026-12-29",
+  "nativeURL": "https://olacareers.turbohire.co/dashboardv2?orgId=e0c1eb37-eb7a-4ca4-bcc5-d59ce4ce9212&type=0",
+  "listingAPI": "jobids-100-batch-10",
+  "companyScopeUnqualified": true,
+  "currentRoleShapeQualified": false,
+  "assets": [
+    {
+      "url": "https://olacareers.turbohire.co/static/css/19.82f66c09.chunk.css",
+      "sha256": "a04ff0e976569de6650692c8e9b263624cc4ff6157c96852e7a143939fcfe1a3",
+      "kind": "css"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/static/css/main.a21a9906.chunk.css",
+      "sha256": "30b5217aa01554c535911e8bbf1eae6f0d745c05186aaee059c26ae1f324aaee",
+      "kind": "css"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/runtime-main.384a7fc180452efaee81.js",
+      "sha256": "76c1ae4c07ecc8a3738fa4a4224c517986b18d3e9d90c0fc68e5d5c27589faf3",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/19.e0553d15ce3c7a8d6b06.chunk.js",
+      "sha256": "3d29be706390e401d40a45c4e2668842b03a706937cd48c0642927cdda1aada7",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/34.a8cae235d846adbc80c3.chunk.js",
+      "sha256": "d1923e4910c7ae500fe9ede67c2e19b567de8e68815cde7506ec42cca7b5c958",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/main.dc3801e9cf6e6912f0d5.chunk.js",
+      "sha256": "f51e94c96d45eab4d4a13366dc94d2c9282baabc291c57627df3574869d769f4",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/17.6a2a6c8843ec0200b92e.chunk.js",
+      "sha256": "cc2ad41a9156e5ac23b4f72a91e8d063ac2bca1c0de7a22618403f5927e47c90",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/15.fb68c99fa42a3e1a9e5d.chunk.js",
+      "sha256": "bd3f4bdd3f1fc61bec2be0565f8781f5f2cbfcc402146bce4abc696accba3e8d",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/33.a9ee6f0ff1a11e94b478.chunk.js",
+      "sha256": "36c1b36a519bff74e61c793da2907bb8ef72c248fe27b54d4cfaf51807188df5",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/79.5dd8c20627f22ee5f662.chunk.js",
+      "sha256": "a15bce83fc03bbc859b386fd21df15342bb539a82bf9af2a97d6b71c939c5e4b",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/67.ab490a1323b264c769f5.chunk.js",
+      "sha256": "0c4e68adbdb2031c2c95db57a11336d9ec1afaf61e3bcab95276755cfd0231eb",
+      "kind": "js"
+    },
+    {
+      "url": "https://olacareers.turbohire.co/static/css/67.6cae9cc9.chunk.css",
+      "sha256": "789e5972d6ea23069294655313f37e373ec2ab3dfa7fa3c7fee37e0c1dcc7302",
+      "kind": "css"
+    },
+    {
+      "url": "https://www.olaelectric.com/static/_cache/merged/bad94a851cb5a3775e789123c9db8ad5.min.css",
+      "sha256": "3ff8e1a232b4e055c2b09ec3465a71032c3da41eb3b3c45db9fdaeabdbd8f99f",
+      "kind": "css"
+    },
+    {
+      "url": "https://cdn.olaelectric.com/ev-discovery-static-assets/static/frontend/Ola/Electric/en_US/css/templates/support_faq_v1.min.css",
+      "sha256": "d8c2879c12c3bbaf0d6f1c639f436b57fa283503ce39f2838b4ea520afcf5623",
+      "kind": "css"
+    },
+    {
+      "url": "https://cdn.olaelectric.com/ev-discovery-static-assets/static/frontend/Ola/Electric/en_US/css/templates/common_admin_css_file_v4.min.css",
+      "sha256": "9e3ee8bfe29087fd4c0a9efbc13d357fa92b2674c7b18cc0adbb87c14b164e50",
+      "kind": "css"
+    }
+  ],
+  "version": {
+    "reviewedAt": "2026-12-29",
+    "scriptURLs": [
+      "https://olacareers.turbohire.co/runtime-main.384a7fc180452efaee81.js",
+      "https://olacareers.turbohire.co/19.e0553d15ce3c7a8d6b06.chunk.js",
+      "https://olacareers.turbohire.co/34.a8cae235d846adbc80c3.chunk.js",
+      "https://olacareers.turbohire.co/main.dc3801e9cf6e6912f0d5.chunk.js"
+    ],
+    "externalScripts": [
+      "sha256:9311c01e7851750a084acc2367ad507bd6c7f22961182b7f2519fcf73d3713ea",
+      "sha256:4b1ca93a847cdb57058846054ca8fa57e7d534ff94b0d081499695e9d79b02e8",
+      "sha256:ca0578e840b0ccdd604b5a55b9f54160cf30487e232eb42d01987c48754c952e",
+      "sha256:e6fd3ce740c5e4451d74599621eb7b7c52eaea7dc2419136313ffb47412d52ca",
+      "sha256:506b85a41507c0d7361720eb50bb76ddd8b45e834bb3b80ccf89edd9c1b32cd0",
+      "sha256:d516c297db86ca7f97eefd70dbd6b5f005d9817ffdd8afd5f35041c285a73f10",
+      "sha256:6c85d078a0086f62420cd3c798842672d3bfb73a9fd5974968b01fceea8cb0a7",
+      "sha256:0deff3951887f6cec7761941605da8510432ebab9a16e7c9bb80906ad46e18ce",
+      "sha256:a540f945a7797a8f52e1d853406c1c631aa06279100dd63646c508ae8ee46803",
+      "sha256:78c269e298a3b9bc1f07d9ff96ead484e7bcab5d4590b78bdc21a2d94622a28a",
+      "sha256:cdf8671a7b7100a67761f91995f43a017f2ed6c62212a95b999f0e4c023a26d4",
+      "sha256:da5c1c848043ab43189363d988f93b561d8ccb2e9ac562fee94f75f0a30d4d0f",
+      "sha256:617442371e23399cdb8408abe2240d3d42f464ec14b1eacb6d2b39d2f8ff80be",
+      "https://olacareers.turbohire.co/runtime-main.384a7fc180452efaee81.js",
+      "https://olacareers.turbohire.co/19.e0553d15ce3c7a8d6b06.chunk.js",
+      "https://olacareers.turbohire.co/34.a8cae235d846adbc80c3.chunk.js",
+      "https://olacareers.turbohire.co/main.dc3801e9cf6e6912f0d5.chunk.js"
+    ],
+    "assetURLs": [
+      "https://olacareers.turbohire.co/runtime-main.384a7fc180452efaee81.js",
+      "https://olacareers.turbohire.co/19.e0553d15ce3c7a8d6b06.chunk.js",
+      "https://olacareers.turbohire.co/34.a8cae235d846adbc80c3.chunk.js",
+      "https://olacareers.turbohire.co/main.dc3801e9cf6e6912f0d5.chunk.js",
+      "https://olacareers.turbohire.co/17.6a2a6c8843ec0200b92e.chunk.js",
+      "https://olacareers.turbohire.co/15.fb68c99fa42a3e1a9e5d.chunk.js",
+      "https://olacareers.turbohire.co/33.a9ee6f0ff1a11e94b478.chunk.js",
+      "https://olacareers.turbohire.co/79.5dd8c20627f22ee5f662.chunk.js",
+      "https://olacareers.turbohire.co/67.ab490a1323b264c769f5.chunk.js"
+    ],
+    "stylesheets": [
+      {
+        "url": "https://fonts.googleapis.com/css?family=Maven+Pro:400,500,700,900",
+        "media": null
+      },
+      {
+        "url": "https://fonts.googleapis.com/css?family=Inter:300,400,500,700",
+        "media": null
+      },
+      {
+        "url": "https://fonts.googleapis.com/icon?family=Material+Icons",
+        "media": null
+      },
+      {
+        "url": "https://olacareers.turbohire.co/static/css/19.82f66c09.chunk.css",
+        "media": null
+      },
+      {
+        "url": "https://olacareers.turbohire.co/static/css/main.a21a9906.chunk.css",
+        "media": null
+      }
+    ],
+    "inlineStyleSHA256": [],
+    "listingAPI": "jobids-100-batch-10",
+    "companyScopeUnqualified": true,
+    "currentRoleShapeQualified": false,
+    "boardCSSURLs": [
+      "https://olacareers.turbohire.co/static/css/19.82f66c09.chunk.css",
+      "https://olacareers.turbohire.co/static/css/main.a21a9906.chunk.css",
+      "https://olacareers.turbohire.co/static/css/67.6cae9cc9.chunk.css"
+    ],
+    "roleCSSURLs": []
+  },
+  "corporateVersions": {
+    "olaelectric": {
+      "stylesheets": [
+        {
+          "url": "https://www.olaelectric.com/static/_cache/merged/bad94a851cb5a3775e789123c9db8ad5.min.css",
+          "media": "all"
+        },
+        {
+          "url": "https://cdn.olaelectric.com/ev-discovery-static-assets/static/frontend/Ola/Electric/en_US/css/templates/support_faq_v1.min.css",
+          "media": "all"
+        },
+        {
+          "url": "https://cdn.olaelectric.com/ev-discovery-static-assets/static/frontend/Ola/Electric/en_US/css/templates/common_admin_css_file_v4.min.css",
+          "media": "all"
+        }
+      ],
+      "inlineStyleSHA256": [
+        "2e450ddcb53a2d676ee72e9279fbf3c8e7e3baf8349242643b857279f9061b19",
+        "e06074d2f0b85bdaaac5f7c16cd872f90abd67c58b7503a0f509b2e2bf207b14",
+        "76c74c57da9fd408693043af819405f14c6634412ff783d8937d8bdbe1b5cea0",
+        "7f5af4ea4a4ebcf7466bfa42431a04503a7b38c0e6d2be6b3519b80d9e2dab70",
+        "8a59f0fa2ffb0b6d9868fb363ef5e113dbf857af60f83ef4ea5189982e5024bb",
+        "e9c8fc652f2b62abb49743628fc420db7b94aef3b075ab348a8dc6fff2de4a37",
+        "56a412ebdf34e6b92604577fb3927a3d7a45bde83fa756b0d1e1a9d58c9cadb9"
+      ]
+    }
+  },
+  "currentCorporateSHA256": {
+    "olaelectric": "b29c1bd17addba2d43bb8000a9b4007b18ef6e9983e1bc3ee5b7c8170962ffae"
+  }
+}

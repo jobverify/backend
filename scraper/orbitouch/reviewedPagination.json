@@ -1,0 +1,30 @@
+{
+  "observedAt": "2026-12-28T22:31:39.764Z",
+  "paginationReceiptSha256": "0aa7057331777ba6fa1a88dc542ad7dddc6f58e9530ee9fa650c3a9b842b1fa1",
+  "roles": [
+    {
+      "title": "Sales Manager HVAC",
+      "sourceUrl": "https://www.orbitouch-hr.com/jobs/sales-manager-hvac",
+      "location": "Mumbai, Maharashtra, India",
+      "roleReceiptSha256": "6f32069a87e64daaed32fc0839435dd4c63679f5ebb2327bfa8ea1ee11e1481e"
+    },
+    {
+      "title": "Project Manager – Network Transformation",
+      "sourceUrl": "https://www.orbitouch-hr.com/jobs/project-manager-%E2%80%93-network-transformation",
+      "location": "Bengaluru, Karnataka, India",
+      "roleReceiptSha256": "1f4335ee3afdcb3f9f0cfe82eabae5c2c801f6ca18b0ae1c4a6114bce690885c"
+    },
+    {
+      "title": "Export Manager( Global Research )",
+      "sourceUrl": "https://www.orbitouch-hr.com/jobs/export-manager(-global-research-)",
+      "location": "Goregaon East, Mumbai, Maharashtra, India",
+      "roleReceiptSha256": "bfc33712b9f07f13f74cf3160868a91977488335262988e34e4b2cc55518ec3f"
+    },
+    {
+      "title": "Business Development Manager - International Sales",
+      "sourceUrl": "https://www.orbitouch-hr.com/jobs/business-development-manager---international-sales",
+      "location": "Noida, Uttar Pradesh, India",
+      "roleReceiptSha256": "c2cb013a089f3b850c1b9c2c8cc09db8cd0d3f997e07983f0af884f6921afc2f"
+    }
+  ]
+}

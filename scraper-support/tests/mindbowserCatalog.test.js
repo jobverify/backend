@@ -17,7 +17,7 @@ const loadMindbowserCatalog = async () => {
   }
 }
 
-test('Mindbowser local catalog captures the verified first-party careers handoff and API-only opaque-shell fallback metadata', async () => {
+test('Mindbowser local catalog captures the current first-party Careers declaration and scoped HROne handoff', async () => {
   const {
     MINDBOWSER_CATALOG,
     default: defaultCatalog,
@@ -34,30 +34,35 @@ test('Mindbowser local catalog captures the verified first-party careers handoff
   assert.equal(provider.hroneShortUrl, 'https://hr-1.in/829c17')
   assert.equal(provider.atsPlatform, 'hrone')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'official-careers-page-plus-opaque-hrone-shell-validation')
+  assert.equal(provider.paginationStrategy, 'official-careers-page-plus-declared-public-handoff')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-careers-page+verified-hrone-handoff+api-only-empty-fallback',
+    'official-careers-identity+sanitized-hrone-redirect+coverage-gap',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'mindbowser.com')
-  assert.equal(provider.verifiedRenderedJobCount, 6)
-  assert.equal(provider.verifiedSampleJobId, 'JO00115')
-  assert.equal(provider.verifiedOn, '2026-08-08')
+  assert.equal(provider.historicalRenderedJobCount, 6)
+  assert.equal(provider.historicalSampleJobId, 'JO00115')
+  assert.equal(provider.historicalRenderedOn, '2026-08-03')
+  assert.equal(provider.observedHROnePortalPath, 'https://career.hrone.cloud/career-portal')
+  assert.equal(provider.observedHROneRoutingStatus, 302)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /mindbowser[\\/]jobs\.json$/i)
   assert.match(provider.modulePath, /mindbowser[\\/]script\.js$/i)
   assert.equal(provider.modulePath, mindbowserModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, August 8, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.mindbowser\.com\/careers\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/hr-1\.in\/829c17/i)
-  assert.match(provider.verifiedSurfaceSummary, /opaque public career-portal shell/i)
-  assert.match(provider.verifiedSurfaceSummary, /honest empty result by default/i)
-  assert.match(provider.verifiedSurfaceSummary, /Monday, August 3, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /\b6 public vacancies\b/i)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 302/i)
+  assert.match(provider.verifiedSurfaceSummary, /current vacancy totals as unknown/i)
+  assert.match(provider.verifiedSurfaceSummary, /August 3, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /\bsix roles\b/i)
   assert.match(provider.verifiedSurfaceSummary, /JO00115/i)
-  assert.match(provider.verifiedSurfaceSummary, /Senior AI\/ML Engineer/i)
-  assert.match(provider.verifiedSurfaceSummary, /Technology Role/i)
 })
 
 test('Mindbowser backlog row matches directly from the local catalog metadata without aliases', async () => {

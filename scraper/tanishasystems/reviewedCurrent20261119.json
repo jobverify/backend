@@ -6,7 +6,14 @@
       "url": "https://www.tanishasystems.com/currentopenings.html",
       "kind": "html",
       "bytes": 83047,
-      "sha256": "f20368fce6fc1d5250063f0a7452c5d087390fce549a0d751ccca1e68b773403"
+      "sha256": "f20368fce6fc1d5250063f0a7452c5d087390fce549a0d751ccca1e68b773403",
+      "additionalBodies": [
+        {
+          "observedOn": "2026-12-29",
+          "bytes": 82156,
+          "sha256": "b89afbc8ff158dc3a6725fb29f901a665a26a605a12ece682e726493117f1a18"
+        }
+      ]
     },
     {
       "url": "https://www.tanishasystems.com/joinus.html",

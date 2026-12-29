@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+
 const loadModule = async () => {
   try {
     return await import('./script.js')
@@ -13,13 +16,15 @@ const homepageHtml = `
 <!doctype html>
 <html lang="en">
   <head>
-    <title>Rappit - Rappit</title>
+    <title>Next-Generation Agentic Development Platform - Rappit</title>
+    <link rel="canonical" href="https://rappit.io/">
   </head>
   <body>
     <main>
       <h1>Rappit</h1>
-      <p>Platform for business users and developers.</p>
+      <p>We build custom core systems your competitors can’t copy.</p>
       <a href="https://rappit.io/about-us/">About Us</a>
+      <a href="https://rappit.io/about-us/careers/">Careers</a>
     </main>
   </body>
 </html>
@@ -30,6 +35,7 @@ const aboutHtml = `
 <html lang="en">
   <head>
     <title>About us | Rappit - Innovating IT Solutions for Enterprises</title>
+    <link rel="canonical" href="https://rappit.io/about-us/">
   </head>
   <body>
     <main>
@@ -46,6 +52,7 @@ const careersHtml = `
 <html lang="en">
   <head>
     <title>Careers | Rappit - Join our team of experienced IT professionals</title>
+    <link rel="canonical" href="https://rappit.io/about-us/careers/">
   </head>
   <body>
     <main>
@@ -57,20 +64,29 @@ const careersHtml = `
 </html>
 `
 
-const vacanciesHtml = `
+const makeVacanciesHtml = (count, links = '') => `
 <!doctype html>
 <html lang="en">
   <head>
     <title>Vacancies - Rappit</title>
+    <link rel="canonical" href="https://rappit.io/vacancies/">
   </head>
   <body>
     <main>
-      <h1>Vacancies</h1>
-      <a href="https://rappit.io/vacancies/senior-sales-director/">Senior Sales Director</a>
+      <h1>Discover our open vacancies</h1>
+      <form class="tabsListForm" action="https://rappit.io/vacancies/" method="get"
+        data-config='{"post_types":["vacancy"],"posts_per_page":"10","post_prefilter":{"filter_type":"none"},"source":"https://rappit.io/vacancies/"}'>
+        <div class="s-list__count"><span class="tabsListResultCount">${count}</span> vacancies</div>
+        <div class="tabsList">${links}</div>
+        <div class="tabsListPager"></div>
+      </form>
     </main>
   </body>
 </html>
 `
+
+const vacanciesHtml = makeVacanciesHtml(1,
+  '<a href="https://rappit.io/vacancies/senior-sales-director/">Senior Sales Director</a>')
 
 const vacancyDetailHtml = `
 <!doctype html>
@@ -175,6 +191,80 @@ test('Rappit run returns the live first-party vacancies when the board exposes p
   assert.equal(jobs[0].source, 'rappit')
   assert.equal(jobs[0].link, 'https://rappit.io/vacancies/senior-sales-director/')
   assert.equal(jobs[0].scrapedAt, '2026-08-04T00:00:00.000Z')
+  assert.equal(jobs[0].country, 'The Netherlands')
+  assert.match(jobs[0].jobDescription, /Extensive enterprise software sales leadership experience/)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('Rappit preserves unknown company totals when the current published board shows zero vacancies', async () => {
+  const rappit = await loadModule()
+  assert.ok(rappit, 'Rappit scraper module should load')
+
+  const emptyBoard = makeVacanciesHtml(0)
+  const pages = new Map([
+    [rappit.HOMEPAGE_URL, homepageHtml], [rappit.ABOUT_URL, aboutHtml],
+    [rappit.CAREERS_URL, careersHtml], [rappit.VACANCIES_URL, emptyBoard],
+  ])
+  const requested = []
+  const jobs = await rappit.run({
+    fetchPage: async url => {
+      requested.push(url)
+      assert.ok(pages.has(url))
+      return { status: 200, url, html: pages.get(url) }
+    },
+    now: () => '2026-12-28T21:41:33.470Z',
+  })
+
+  assert.deepEqual(requested, [...pages.keys()])
+  assert.deepEqual(jobs, [])
+  assert.equal(rappit.hasEmptyVacanciesSignal(emptyBoard), true)
+  assert.equal(rappit.hasEmptyVacanciesSignal('<main><p>0 vacancies</p></main>'), false)
+  assert.deepEqual(readSourceObservationEvidence(jobs, rappit.SOURCE), {
+    source: rappit.SOURCE, recordKind: 'vacancy-rows', observedRecordCount: 0, observedVacancyCount: 0,
+    sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+  })
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('Rappit ignores dormant declarations and unreconciled vacancy destinations', async () => {
+  const rappit = await loadModule()
+  assert.ok(rappit, 'Rappit scraper module should load')
+
+  assert.equal(rappit.hasOfficialHomepageSignal(homepageHtml.replace(
+    '<a href="https://rappit.io/about-us/careers/">Careers</a>',
+    '<template><a href="https://rappit.io/about-us/careers/">Careers</a></template>',
+  )), false)
+  assert.deepEqual(rappit.extractVacancyUrls(makeVacanciesHtml(1, `
+    <!-- <a href="/vacancies/commented-role/">Commented role</a> -->
+    <div hidden><a href="/vacancies/hidden-role/">Hidden role</a></div>
+    <a href="https://other.example/vacancies/foreign-role/">Foreign role</a>
+    <a href="/vacancies/senior-sales-director/?action=apply">Application action</a>
+    <a href="/vacancies/senior-sales-director/">Senior Sales Director</a>
+  `)), ['https://rappit.io/vacancies/senior-sales-director/'])
+})
+
+test('Rappit ends the declared read sequence on an access denial', async () => {
+  const rappit = await loadModule()
+  assert.ok(rappit, 'Rappit scraper module should load')
+
+  const requested = []
+  await assert.rejects(rappit.run({
+    fetchImpl: async (url, init) => {
+      requested.push(url)
+      assert.equal(init.method, 'GET')
+      assert.equal(init.redirect, 'manual')
+      assert.equal(init.credentials, 'omit')
+      const response = new Response(url === rappit.HOMEPAGE_URL ? homepageHtml : new Uint8Array([255]), {
+        status: url === rappit.HOMEPAGE_URL ? 200 : 403,
+        headers: { 'content-type': 'text/html' },
+      })
+      Object.defineProperty(response, 'url', { value: url })
+      return response
+    },
+  }), { failureKind: 'blocked_or_access_denied', abortRetries: true, lifecycleCleanupAllowed: false })
+  assert.deepEqual(requested, [rappit.HOMEPAGE_URL, rappit.ABOUT_URL])
 })
 
 test('Rappit fails closed when the homepage, about page, careers page, or first-party vacancy detail contract drifts', async () => {

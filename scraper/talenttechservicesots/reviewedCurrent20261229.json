@@ -1,0 +1,43 @@
+{
+  "source": "talenttechservicesots",
+  "reviewedOn": "2026-12-29",
+  "documents": [
+    {
+      "url": "https://talenttechservices.com/",
+      "bytes": 26508,
+      "sha256": "fc01f66d2d6f80911dfd39be46e93ee69bc596f539f3d95bb497460bb328bf1b",
+      "titles": [
+        "US Staffing & Recruitment | Talent Tech Services"
+      ]
+    },
+    {
+      "url": "https://talenttechservices.com/about/",
+      "bytes": 22318,
+      "sha256": "04f09325e3a8f2667a6fff437b83daeae076f89f74f3662566fb109eae48c7d5",
+      "titles": [
+        "About Talent Tech Services | Our Approach"
+      ]
+    },
+    {
+      "url": "https://talenttechservices.com/services/",
+      "bytes": 34811,
+      "sha256": "39b8ad9401816a4ad93cdac54b460259df763d73f3b4e69baa348454c4834bd4",
+      "titles": [
+        "Staffing & Business Services | Talent Tech Services"
+      ]
+    },
+    {
+      "url": "https://talenttechservices.com/contact/",
+      "bytes": 22517,
+      "sha256": "de4a30e7843a4af11848c8a151bf181a6dd8d74e0879f19f78fb1fb9e3d75dfb",
+      "titles": [
+        "Contact Talent Tech Services | US & India Offices"
+      ]
+    }
+  ],
+  "module": {
+    "url": "https://talenttechservices.com/assets/index-CxEBvG5x.js",
+    "bytes": 347534,
+    "sha256": "2112e7255ab7b27da9ad1ad5e88f6d383e20d601f2e3ea2cfd8f2aa37f623057"
+  }
+}

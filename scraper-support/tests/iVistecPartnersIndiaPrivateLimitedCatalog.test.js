@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/ivistecpartnersindiaprivatelimited/script.js')
@@ -19,7 +19,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('iVistec Partners India Private Limited local catalog captures the verified no-careers sentinel contract on August 2, 2026', async () => {
+test('iVistec Partners India Private Limited catalog retains the current brand office and legal employer hold', async () => {
   const { IVISTEC_PARTNERS_INDIA_PRIVATE_LIMITED_CATALOG, default: defaultCatalog } =
     await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(IVISTEC_PARTNERS_INDIA_PRIVATE_LIMITED_CATALOG)
@@ -32,17 +32,22 @@ test('iVistec Partners India Private Limited local catalog captures the verified
   assert.equal(provider.homepageUrl, 'https://vistecpartners.com/Index.html')
   assert.equal(provider.companyCareerPage, 'https://vistecpartners.com/Index.html')
   assert.equal(provider.companyDomain, 'vistecpartners.com')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-company-information-pages')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.paginationStrategy, 'homepage-about-contact-verification')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-about+verified-contact+no-first-party-careers-surface',
+    'verified-homepage+verified-about+verified-contact+unverified-recruiting-scope',
   )
-  assert.equal(provider.verifiedOn, '2026-08-02')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.verifiedSurfaceSummary, /Noida office/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /exact India legal employer and vacancy totals remain unverified/i)
+  const registered = getScraperCatalog().find(row => row.source === provider.source)
+  for (const field of ['companyCareerPage', 'officialBrandName', 'officialAboutPageUrl', 'officialContactPageUrl', 'officialBrandOfficeLocation',
+    'authoritativeCurrentPublication', 'companyIndiaTotal', 'companyGlobalTotal', 'lifecycleCleanupAllowed']) {
+    assert.equal(registered[field], provider[field], field)
+  }
 })
 
 test('iVistec Partners India Private Limited exact backlog row resolves from the local catalog contract', async () => {

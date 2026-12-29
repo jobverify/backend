@@ -5,12 +5,13 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createCurrentReader,need} from './currentRead20261220.js'
 const SOURCE='finopaymentsbank',CAREERS='https://www.fino.bank.in/company/careers'
+const publisherTitles = new Set(['Careers at Fino Payments Bank', 'Careers at Fino Payments Bank | Culture & Values'])
 const one=(nodes,label)=>{need(nodes.length===1,'one original '+label+' required');return nodes[0]}
 const hasClass=(node,prefix)=>(node.attrs.class??'').split(/\s+/).some(value=>value.startsWith(prefix))
 
 function listing(html,audit){
  const raw=readNativeDocument(html),visible=readVisibleNativeDocument(html,{strict:true}),head=activeHead(html)
- need(same(head.titles,['Careers at Fino Payments Bank']),'current employer careers title changed')
+ need(head.titles.length === 1 && publisherTitles.has(head.titles[0]), 'current employer careers title changed')
  need(one(raw.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'),'canonical').attrs.href===CAREERS,'current configured canonical changed')
  one(visible.nodes(n=>n.tag==='h1'&&visible.text(n)==='We Empower Our People to Shape the Future of Digital Banking'),'visible employer heading')
  const carrier=one(raw.nodes(n=>n.tag==='script'&&n.attrs.id==='__NEXT_DATA__'),'native SSR data')

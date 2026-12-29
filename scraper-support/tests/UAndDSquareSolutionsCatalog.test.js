@@ -41,19 +41,19 @@ test('U&D Square Solutions local catalog captures the verified MSP Square handof
   assert.equal(provider.companyDomain, 'udsquare.com')
   assert.equal(provider.atsPlatform, 'redirected-first-party-homepage-contract')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'first-party-domain-redirect-to-msp-square-homepage')
+  assert.equal(provider.paginationStrategy, 'verified-domain-redirect-chain-plus-declared-publisher-pages')
   assert.equal(
     provider.extractionStrategy,
-    'verified-domain-handoff-without-public-careers-or-job-links-return-empty',
+    'verified-msp-square-publisher-and-declared-hiring-evidence',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, July 18, 2026/i)
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.match(provider.verifiedSurfaceSummary, /December 28, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /MSP Square/i)
   assert.match(provider.verifiedSurfaceSummary, /About/i)
   assert.match(provider.verifiedSurfaceSummary, /Contact/i)
-  assert.match(provider.verifiedSurfaceSummary, /no public careers or jobs navigation/i)
+  assert.match(provider.verifiedSurfaceSummary, /without a public careers or vacancies link/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /uandsquaresolutions[\\/]jobs\.json$/i)
 

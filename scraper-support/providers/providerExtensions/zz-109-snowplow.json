@@ -12,11 +12,12 @@
     "normalizationProfile": "engineering-default",
     "zeroResultPolicy": "evidence-required",
     "paginationStrategy": "current-public-hibob-entire-feed+closing-feed-reconciliation",
-    "extractionStrategy": "first-party-handoff+bound-public-tenant-header+native-full-sections+typed-country+public-role-document",
-    "verifiedOn": "2026-10-26",
+    "extractionStrategy": "declared-first-party-role-list+reviewed-public-hibob-client+finite-data-closing-reconciliation",
+    "authoritativeCurrentPublication": true,
+    "verifiedOn": "2026-12-29",
     "verifiedPublicPostingCount": null,
     "verifiedIndiaRoleCount": null,
-    "verifiedSurfaceSummary": "Current public HiBob API requires the public companyIdentifier tenant-routing header used by its anonymous client. Verify employer binding, current client contract, every feed row and native country/filter identity, complete role sections, original publishedAt with nanosecond precision provenance, actual expiry if supplied and separate public application-form definitions for India roles. Reconcile all feeds, employer configuration and India role documents before caps. Preserve unknown city and requisition; unknown countries, hidden/incomplete content, other active hiring scopes, schema/pagination drift or closing changes retain partial evidence.",
+    "verifiedSurfaceSummary": "On December 29, 2026 the first-party Snowplow careers page and its declared HiBob public client reconciled 13 role records through matching closing reads. The anonymous public site and roster requests used the client-declared companyIdentifier. Application criteria and wider India and company vacancy totals remain unverified, and lifecycle cleanup is disabled.",
     "dryRunFile": "snowplow/jobs.json",
     "catalogOverride": true
   }

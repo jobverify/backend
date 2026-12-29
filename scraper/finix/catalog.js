@@ -23,7 +23,12 @@ const PROVIDER_METADATA = {
   "verifiedAt": null,
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
-  "verifiedInventoryStatus": "unverified",
+  "verifiedInventoryStatus": "coverage-gap",
+  "authoritativeCurrentPublication": true,
+  "lifecycleCleanupAllowed": false,
+  "observedNativePostingCount": 23,
+  "observedUnresolvedRemotePostingCount": 5,
+  "lastPublisherReviewOn": "2026-12-29",
   "sourceScopeComplete": false,
   "zeroResultPolicy": "evidence-required",
   "remediationStatus": "implemented-awaiting-ordinary-audit-and-independent-review",
@@ -55,7 +60,7 @@ const PROVIDER_METADATA = {
     "runtimeEvidence": false
   },
   "sourceScopeNotes": "Native Lever published-only array and official tenant are verified. Native allLocations is inspected without treating top-level country as exclusion evidence for every secondary location. Generic secondary Remote and unknown geography retain partial evidence and cannot authorize destructive zero replacement. Complete source sections use the existing shared adapter. Exact tenant role/application identities required. createdAt retained only as native creation metadata. Supplied valid datePosted is preserved as original publication; malformed dates and unsupported publication contracts reject. Original publication is unknown when absent; legal employers remain unknown. Substantive active role content is required, label whitespace is normalized before scope checks, foreign geography contradictions and incompatible explicit lifecycle statuses reject. Current public board24, explicit India0, ambiguous Remote4 are research observations, not runtime qualification or company-wide counts. Existing one-calendar-month UTC-day eligibility policy unchanged.",
-  "verifiedSurfaceSummary": "Current official Finix payments careers page links exact Lever finix tenant; board and API share24 UUIDs. Source uses shared Lever adapter with native scope guards. Explicit India labels absent, four secondary Remote scopes unresolved; current India-capable total unknown. Runtime and independent review remain separate."
+  "verifiedSurfaceSummary": "The official Finix careers page declares its Lever board. The board and both native feeds matched 23 posting IDs. Five individual JobPosting models leave the Remote country blank. The current India and wider vacancy totals remain unknown, and lifecycle cleanup is disabled."
 }
 PROVIDER_METADATA.modulePath = path.join(currentDir, 'script.js')
 PROVIDER_METADATA.dryRunFile = path.join(currentDir, 'jobs.json')

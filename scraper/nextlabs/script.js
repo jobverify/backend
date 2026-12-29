@@ -1,7 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { isCurrentRoleUrl, qualifyCurrentWorksite, readCurrentRoster, readCurrentWorksite } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,9 +13,6 @@ export const SOURCE = 'nextlabs'
 export const COMPANY = 'NextLabs'
 export const HOMEPAGE_URL = 'https://www.nextlabs.com/'
 export const CAREERS_URL = 'https://www.nextlabs.com/team/career/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const NEXTLABS_DOMAIN = 'nextlabs.com'
 const SAME_LINE_BREAK_PATTERN = /<(?:br|\/p|\/div|\/section|\/article|\/li|\/ul|\/ol|\/h[1-6])\b[^>]*>/gi
@@ -214,17 +215,83 @@ export const extractJobDetail = (html, detailUrl) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+const maximumRosterSize = 94
+const scope = { source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null }
+const rosterSignature = roles => JSON.stringify([...roles].sort(([left], [right]) => left.localeCompare(right)))
+
+async function readCurrentCareers(options) {
+  const reader = createCurrentNativeReader(options, { source: SOURCE, admitted: [[CAREERS_URL, 'html']],
+    learnedURL: (url, kind) => kind === 'html' && isCurrentRoleUrl(url), requestLimit: maximumRosterSize + 2 })
+  const reviewed = []
+  const jobs = []
+  const receipts = () => reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bodyComplete, bytes, sha256 }) =>
+    ({ url: requestedUrl, finalUrl, status, bodyComplete, bytes, sha256 }))
+  let openingCount = null
+  try {
+    const opening = readCurrentRoster((await reader.read(CAREERS_URL)).body)
+    openingCount = opening.size
+    if (opening.size > maximumRosterSize) throw firstPartyFailure(SOURCE, 'the declared role roster exceeds the configured native reader budget', {
+      failureKind: 'coverage_gap', sourceScopeComplete: false,
+    })
+
+    for (const url of opening.keys()) {
+      reader.allow(url, 'html')
+      const { body } = await reader.read(url)
+      const detail = readCurrentWorksite(body, url)
+      const worksites = detail.identity ? qualifyCurrentWorksite(detail.locations) : null
+      if (!worksites) {
+        reviewed.push({ url, ...detail, worksites: null, disposition: 'worksite-unresolved' })
+        continue
+      }
+      if (!worksites.includes('India')) {
+        reviewed.push({ url, ...detail, worksites, disposition: 'outside-india' })
+        continue
+      }
+      const parsed = extractJobDetail(body, url)
+      if (!detail.localApplicationDeclared || !parsed.jobDescription) {
+        reviewed.push({ url, ...detail, worksites, disposition: 'india-criteria-unresolved' })
+        continue
+      }
+      const jobId = buildJobId(url)
+      const location = parsed.location ?? (worksites.length === 1 ? detail.locations[0] : 'India')
+      reviewed.push({ url, ...detail, worksites, disposition: 'india-role' })
+      jobs.push({ ...parsed, title: detail.title, location, city: parsed.city, country: 'India', company: COMPANY, source: SOURCE,
+        jobId, requisitionId: jobId, employmentType: null, postingDate: null, closingDate: null,
+        preferredQualification: null, requiredSkills: [], link: url, scrapedAt: new Date().toISOString(),
+        sourceScopeComplete: false, lifecycleCleanupAllowed: false })
+    }
+
+    const closing = readCurrentRoster((await reader.read(CAREERS_URL)).body)
+    const stableRoster = rosterSignature(opening) === rosterSignature(closing)
+    reader.check()
+    const excluded = reviewed.filter(role => role.disposition === 'outside-india').length
+    const unresolved = reviewed.length - excluded - jobs.length
+    const verifiedIndiaScope = stableRoster && unresolved === 0
+    const result = stableRoster ? jobs : []
+    attachSourceObservationEvidence(result, { ...scope, recordKind: 'vacancy-rows',
+      observedRecordCount: opening.size, observedVacancyCount: opening.size })
+    Object.defineProperty(result, 'nativeCollectionEvidence', { configurable: true,
+      value: { ...scope, receipts: receipts(), openingCount, stableRoster, excluded, unresolved, reviewed } })
+    return attachInventoryEvidence(result, { surface: CAREERS_URL, firstParty: true, listingComplete: verifiedIndiaScope,
+      status: verifiedIndiaScope ? (result.length ? 'complete-inventory' : 'verified-empty') : 'coverage-gap',
+      lifecycleCleanupAllowed: false, pagesFetched: reviewed.length + 2, reportedTotal: null,
+      indiaFacetCount: verifiedIndiaScope ? result.length : null, verifiedAt: new Date().toISOString(),
+      reason: verifiedIndiaScope ? 'paired-authoritative-publisher-roster-with-native-worksites' : 'published-roster-or-worksite-evidence-remains-unresolved' })
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (error instanceof Error) Object.defineProperty(error, 'nativeCollectionEvidence', {
+      value: { ...scope, receipts: receipts(), openingCount, reviewed }, configurable: true,
+    })
+    throw error
+  } finally {
+    reader.close()
+  }
+}
 
 export const createNextLabsScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const { fetchText } = options
+    if (fetchText === undefined) return readCurrentCareers(options)
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('NextLabs official homepage changed; refusing to trust careers links')

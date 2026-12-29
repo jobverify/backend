@@ -13,7 +13,7 @@ export { PROVIDER_METADATA }
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-export const JOBS_BOARD_URL = PROVIDER_METADATA.jobsBoardUrl
+export const JOBS_BOARD_URL = PROVIDER_METADATA.legacyJobsBoardUrl
 export const SEARCH_JOBS_SERVICE_URL = new URL(
   '../Services/SearchJobsService.asmx/GetHotLinksAndJobs',
   JOBS_BOARD_URL,
@@ -247,7 +247,7 @@ export const createAeriesTechnologyScraper = ({
       source: SOURCE,
       companyCareerPage: CAREERS_URL,
       companyDomain: PROVIDER_METADATA.companyDomain,
-      atsPlatform: PROVIDER_METADATA.atsPlatform,
+      atsPlatform: 'talentrecruit',
       link: job.applyUrl || job.sourceUrl,
       scrapedAt: now(),
       sourceListingComplete: false,

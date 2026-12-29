@@ -10,12 +10,13 @@
     "companyDomain": "zee.com",
     "companyCareerPage": "https://www.zee.com/careers/",
     "countryFilter": "India",
+    "authoritativeCurrentPublication": true,
     "paginationStrategy": "zero-based-page-query+stable-native-total+unique-IDs",
     "extractionStrategy": "current-corporate-handoff+identity-bound-native-details+separate-description-health",
     "zeroResultPolicy": "evidence-required",
     "backfillMode": "live-parser",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "verifiedOn": "2026-12-28",
+    "verifiedAt": "2026-12-28T23:56:41.816Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
     "verifiedInventoryStatus": "unverified",
@@ -29,6 +30,6 @@
       "httpProofFile": "../artifacts/full-catalog/zee-native-001/default-capture-005/http-002.json",
       "httpProofSha256": "973fb6edfbd9e183e5fd9743b868ea302e0eba43aaa0f93b31a51d45022f35f5"
     },
-    "verifiedSurfaceSummary": "Current official corporate careers anchor binds the exact Zee SenseHQ tenant and native organization5045. Runtime traverses the zero-based public Next.js inventory, reconciles stable totals and unique IDs, then checks native full role details, publication status, country, role identity and original posting timestamps. Complete listing enumeration remains separate from missing native descriptions; a failed or partial check cannot establish healthy extraction or permit stale-job cleanup."
+    "verifiedSurfaceSummary": "Zee's canonical corporate careers page declares the exact SenseHQ tenant for organization 5045. The declared board showed 164 rows with explicit India offices across 17 public listing pages and a matching closing page. The separate corporate job-openings link returned HTTP 404. The counts apply to this board. The registered parser checks native role publication, identity, location, original posting dates and description health before downstream processing."
   }
 ]

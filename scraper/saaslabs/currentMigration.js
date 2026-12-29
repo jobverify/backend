@@ -7,8 +7,10 @@ import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttp
 export const CURRENT_CAREERS='https://atomsai.com/company/careers'
 export const CURRENT_BOARD='https://careers.kula.ai/atomsai?jobs=true'
 const OLD_CAREERS='https://www.saaslabs.co/careers'
-const RENDERER='https://careers-cdn.kula.ai/_next/static/chunks/7327-3ff7fe7412d3bea6.js'
-const RENDERER_HASH='eb2bad6a6a7f2e8e22f0de73f71bed29ff2d7657a7c950a31d7172e92eefc9c7'
+const LISTED_STATE_RENDERERS=new Map([
+ ['https://careers-cdn.kula.ai/_next/static/chunks/7327-3ff7fe7412d3bea6.js','eb2bad6a6a7f2e8e22f0de73f71bed29ff2d7657a7c950a31d7172e92eefc9c7'],
+ ['https://careers-cdn.kula.ai/_next/static/chunks/7327-669219a70b76a3c5.js','0c17ea6dddf9d3d6f30a1fcfc7b55e8b98268b27772e845314932dd2de907731'],
+])
 const text=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const check=(ok,message)=>{if(!ok)throw Object.assign(Error('SaaS Labs / AtomsAI: '+message),{failureKind:'parser_or_contract_error',abortRetries:true,lifecycleCleanupAllowed:false,sourceScopeComplete:false})}
 const canonical=value=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item)
@@ -122,7 +124,10 @@ function unlisted(html,url,id){
  const {props,binding}=components[0],canonicalLinks=doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'),h1=doc.nodes(n=>n.tag==='h1')
  check(props?.site?.company_name==='AtomsAI'&&props.site.company_website==='https://atomsai.com/'&&props.site.account_display_name==='SaaS Labs'&&props.site.state==='enabled','unlisted role current account binding changed')
  check(props.isPreview===false&&props.listed===false&&canonicalLinks.length===1&&canonicalLinks[0].attrs.href===url&&h1.length===1&&head.titles[0]===doc.text(h1[0])+' | AtomsAI Careers','corporate-only role is not demonstrably unlisted')
- check(binding[0]===1407&&binding[1].includes(new URL(RENDERER).pathname.replace(/^\/_next\//,''))&&doc.nodes(n=>n.tag==='script'&&n.attrs.src===RENDERER).length===1,'unreviewed listed-state renderer')
+ check(binding[0]===1407&&Array.isArray(binding[1]),'unreviewed listed-state renderer')
+ const renderers=[...LISTED_STATE_RENDERERS.keys()].filter(url=>binding[1].includes(new URL(url).pathname.replace(/^\/_next\//,''))
+  &&doc.nodes(n=>n.tag==='script'&&n.attrs.src===url).length===1)
+ check(renderers.length===1,'unreviewed listed-state renderer')
  check(!doc.nodes(n=>['a','button','form'].includes(n.tag)&&/apply|application form/i.test(doc.text(n)+' '+(n.attrs.action||'')+' '+(n.attrs.href||''))).length,'unlisted role exposes active application route')
  navigation(html,url,new Set([url,CURRENT_BOARD,'https://careers.kula.ai/atomsai']))
  const resolve=(value,seen=new Set())=>{
@@ -134,7 +139,7 @@ function unlisted(html,url,id){
  }
  const description=resolve(props.job_description)
  check(extractActiveDescription(description)?.length>=300,'unlisted same-role criteria missing')
- return{id:String(id),url,listed:false,applicationAvailable:false,renderer:RENDERER,model:canonical({...props,job_description:description})}
+ return{id:String(id),url,listed:false,applicationAvailable:false,renderer:renderers[0],model:canonical({...props,job_description:description})}
 }
 
 export async function readMigratedSaaSLabs(options={}){
@@ -185,10 +190,10 @@ export async function readMigratedSaaSLabs(options={}){
  }
  const nativeIDs=new Set(opening.map(row=>row.id)),extra=[...openingCorporate.values()].filter(role=>!nativeIDs.has(role.id))
  for(const role of extra){
-  const first=await excluded(role),renderer=await read(RENDERER)
+  const first=await excluded(role),renderer=await read(first.renderer)
   // Reviewed module1407 uses listed for initial tab selection, the Apply
   // button, the Application form tab and the full application subtree.
-  check(createHash('sha256').update(renderer.html).digest('hex')===RENDERER_HASH,'unlisted renderer bytes changed')
+  check(createHash('sha256').update(renderer.html).digest('hex')===LISTED_STATE_RENDERERS.get(first.renderer),'unlisted renderer bytes changed')
   const closing=await excluded(role);check(canonical(first)===canonical(closing),'unlisted corporate role changed at closing');corporateExclusions.push({...first,openingClosingMatch:true})
  }
  const closingCorporate=await publisher(),closingBoard=board((await read(CURRENT_BOARD)).html),closing=await inventory()

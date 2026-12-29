@@ -1,5 +1,12 @@
 {
   "reviewedOn": "2026-12-19",
+  "embedProgramVersions": [
+    {
+      "url": "https://outrely.com/embed.js",
+      "bytes": 9263,
+      "sha256": "6bbdd7ef5f711626f21fc48600ab829fa497065b8cc20476e3e3700459ff6fb5"
+    }
+  ],
   "corporate": [
     {
       "url": "https://contlo.com/",

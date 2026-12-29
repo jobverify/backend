@@ -3,6 +3,7 @@ import { resolveZeroJobOutcome } from '../../scraper-support/runner.js'
 import { decorateJobsWithProviderMetadata } from '../../scraper-support/providers/index.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { PEOPLESTRONG_NATIVE_PARTS } from '../../scraper-support/shared/peopleStrongNativePair20261027.js'
 
 const PORTAL_HTML = `
 <!doctype html>
@@ -17,6 +18,112 @@ const PORTAL_HTML = `
   </body>
 </html>
 `
+
+const currentPortalHtml = '<title>Candidate Portal</title><app-root data-testid="src-index-app-root-page-1"></app-root>'
+  + '<script type="module" src="main-PUBLIC123.js"></script>'
+const currentPortalUrl = 'https://careers.peoplestrong.com/'
+const apiBase = currentPortalUrl + 'api/cp/rest/altone/cp/'
+const currentJobsUrl = apiBase + 'jobs/v1?offset=0&limit=45'
+const currentDetailUrl = apiBase + 'job/PST_I-E_1960294/v2?part=' + PEOPLESTRONG_NATIVE_PARTS + '&isReqId=false'
+
+function currentPortalScenario({ change = () => {}, denied = null } = {}) {
+  const posting = { jobCode: 'PST/I-E/1960294', jobTitle: 'Integration - Engineer',
+    jobDetailUrl: currentPortalUrl + 'job/detail/PST_I-E_1960294',
+    organizationUnit: 'Integration', organizationUnitComplete: 'PeopleStrong SaaS>Technology>Integration',
+    locationHierarchyComplete: 'India>North Region>Haryana>Gurgaon>Gurgaon Infocity',
+    jobPostedDate: '2026-12-22', jobClosureDate: '2027-01-05' }
+  const detail = {
+    requisitionCode: posting.jobCode, requisitionId: '1960294',
+    requisitionStatus: 'OPEN', jobTitle: posting.jobTitle,
+    organizationUnitComplete: posting.organizationUnitComplete,
+    locationHierarchyComplete: posting.locationHierarchyComplete,
+    CandidatePortalStartDate: '2026-12-22 00:00:00.0', CandidatePortalEndDate: '2027-01-05 00:00:00.0',
+    jobDescription: '<p>Build integrations and verify the processing of payroll records.</p><p hidden>Hidden example.</p>',
+    internalJobDescription: '<p>Internal example.</p>',
+    minimumExp: '6', maximumExp: '8', employmentType: 'Permanent',
+    qualifications: [], skills: [],
+  }
+  change(posting, detail)
+  const messageCode = { code: 200, messages: 'success' }
+  const calls = []
+  const fetchImpl = async (url, options) => {
+    assert.equal(options.redirect, 'manual')
+    assert.equal(options.credentials, 'omit')
+    calls.push([options.method, url, options.body])
+    let body, status = 200
+    if (url === denied) {
+      status = 429
+      body = { message: 'Rate limit' }
+    } else if (url === currentPortalUrl) {
+      body = currentPortalHtml
+    } else if (url === apiBase + 'urlinfo') {
+      body = { messageCode, response: { title: 'PeopleStrong-Careers', url: 'careers.peoplestrong.com' } }
+    } else if (url === currentJobsUrl) {
+      assert.equal(options.body, '{}')
+      body = { messageCode, totalRecords: 1, response: [posting] }
+    } else if (url === currentDetailUrl) {
+      body = { messageCode, response: detail }
+    } else assert.fail('Unexpected PeopleStrong public request ' + url)
+    const html = typeof body === 'string'
+    const response = new Response(html ? body : JSON.stringify(body), {
+      status, headers: { 'content-type': html ? 'text/html' : 'application/json' },
+    })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  }
+  return { fetchImpl, calls }
+}
+
+test('PeopleStrong current employer portal reads anonymous native search and a matching public role detail', async () => {
+  const { run } = await import('./script.js')
+  const { fetchImpl, calls } = currentPortalScenario()
+  const jobs = await run({ fetchImpl })
+  assert.deepEqual(calls, [
+    ['GET', currentPortalUrl, undefined], ['GET', apiBase + 'urlinfo', undefined],
+    ['POST', currentJobsUrl, '{}'], ['GET', currentDetailUrl, undefined], ['POST', currentJobsUrl, '{}'],
+  ])
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].jobId, 'PST/I-E/1960294')
+  assert.equal(jobs[0].requisitionId, '1960294')
+  assert.equal(jobs[0].nativeRoleCompany, 'PeopleStrong SaaS')
+  assert.equal(jobs[0].city, 'Gurgaon')
+  assert.equal(jobs[0].country, 'India')
+  assert.equal(jobs[0].jobDescription, 'Build integrations and verify the processing of payroll records.')
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+})
+
+test('PeopleStrong leaves an unrelated employer and a role with conflicting geography outside its current India inventory', async () => {
+  const { run } = await import('./script.js')
+  const otherEmployer = currentPortalScenario({ change: (posting, detail) => {
+    posting.organizationUnitComplete = detail.organizationUnitComplete = 'Client Company>Integration'
+  } })
+  const excludedEmployer = await run({ fetchImpl: otherEmployer.fetchImpl })
+  assert.equal(excludedEmployer.length, 0)
+  assert.equal(otherEmployer.calls.some(([, url]) => url === currentDetailUrl), false)
+  assert.equal(readInventoryEvidence(excludedEmployer).status, 'coverage-gap')
+
+  const differentCountry = currentPortalScenario({ change: (_posting, detail) => {
+    detail.locationHierarchyComplete = 'United States>Virginia>Richmond>Office'
+  } })
+  const excludedLocation = await run({ fetchImpl: differentCountry.fetchImpl })
+  assert.equal(excludedLocation.length, 0)
+  assert.equal(readInventoryEvidence(excludedLocation).reportedTotal, null)
+})
+
+test('PeopleStrong retains a current native search 429 and stops before detail or another search', async () => {
+  const { run } = await import('./script.js')
+  const { fetchImpl, calls } = currentPortalScenario({ denied: currentJobsUrl })
+  await assert.rejects(run({ fetchImpl }), error => error.status === 429 && error.abortRetries === true)
+  assert.deepEqual(calls.map(([, url]) => url), [currentPortalUrl, apiBase + 'urlinfo', currentJobsUrl])
+})
+
+test('PeopleStrong preserves a publisher access challenge served as a successful HTML status', async () => {
+  const { run } = await import('./script.js')
+  await assert.rejects(run({
+    fetchPage: async (url) => ({ url, status: 200, html: '<title>Request Unsuccessful</title>' }),
+    fetchImpl: async () => assert.fail('Unexpected read after PeopleStrong portal challenge'),
+  }), error => error.accessChallenge === true && error.abortRetries === true)
+})
 
 const LIVE_API_TEXT = JSON.stringify({
   totalRecords: 2,

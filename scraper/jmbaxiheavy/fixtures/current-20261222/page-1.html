@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Home | J M Baxi</title>
+  <meta name="description"
+    content="J M Baxi Group, founded in 1916, is India's port-centric platform spanning ports, logistics, maritime services, and industrial cities." />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Home | J M Baxi" />
+  <meta property="og:image" content="https://www.jmbaxi.com/images/jmbaxi-og-1200x630.jpg" />
+  <meta property="og:description"
+    content="J M Baxi Group, founded in 1916, is India&#x27;s port-centric platform spanning ports, logistics, maritime services, and industrial cities." />
+  <!-- Favicons -->
+  <link href="images/favicon.png" rel="icon" />
+  <link rel="stylesheet" href="css/bootstrap.min.css" />
+  <link id="css" href="css/style.css" rel="stylesheet" />
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Z262MHJCD2" nonce="5cd22ec0eaa60f2adb74729e9ca05e7c"></script>
+  <script nonce="5cd22ec0eaa60f2adb74729e9ca05e7c">
+    window.dataLayer = window.dataLayer || [];
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+    gtag("js", new Date());
+
+    gtag("config", "G-Z262MHJCD2");
+  </script>
+
+  <script nonce="5cd22ec0eaa60f2adb74729e9ca05e7c">
+    (function (i, s, o, g, r, a, m) {
+      i["GoogleAnalyticsObject"] = r;
+      (i[r] =
+        i[r] ||
+        function () {
+          (i[r].q = i[r].q || []).push(arguments);
+        }),
+        (i[r].l = 1 * new Date());
+      (a = s.createElement(o)), (m = s.getElementsByTagName(o)[0]);
+      a.async = 1;
+      a.src = g;
+      m.parentNode.insertBefore(a, m);
+    })(
+      window,
+      document,
+      "script",
+      "//www.google-analytics.com/analytics.js",
+      "ga"
+    );
+
+    ga("create", "UA-74698325-1", "auto");
+    ga("send", "pageview");
+  </script>
+
+  <style nonce="5cd22ec0eaa60f2adb74729e9ca05e7c">
+    :root {
+      --navy: #1F3A5C;
+      --ink: #2b3540;
+      --muted: #5b6672;
+      --line: #e4e8ec;
+      --accent: #F18815;
+      --dark: #0f1928;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      font-family: 'Lato', Arial, sans-serif;
+      color: var(--ink);
+      background: #fff;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh
+    }
+
+    a {
+      color: var(--navy)
+    }
+
+    .site-header {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 5vw;
+      background: #fff;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .site-header img {
+      height: 42px;
+      display: block
+    }
+
+    .menu-btn {
+      width: 30px;
+      height: 22px;
+      position: relative;
+      background: none;
+      border: 0;
+      cursor: pointer
+    }
+
+    .menu-btn span,
+    .menu-btn span::before,
+    .menu-btn span::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 30px;
+      height: 2px;
+      background: var(--navy)
+    }
+
+    .menu-btn span {
+      top: 10px
+    }
+
+    .menu-btn span::before {
+      top: -8px
+    }
+
+    .menu-btn span::after {
+      top: 8px
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 40% 1fr;
+      gap: clamp(24px, 4vw, 56px);
+      align-items: stretch;
+      padding: 130px 6vw 40px;
+    }
+
+    .intro {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0
+    }
+
+    .intro h1 {
+      font-weight: 700;
+      font-size: clamp(1.15rem, 2.5vw, 1.95rem);
+      line-height: 1.15;
+      color: #004460;
+      white-space: nowrap;
+      margin-bottom: clamp(12px, 2vh, 22px)
+    }
+
+    .intro p {
+      color: #1c1c1c;
+      font-size: clamp(.9rem, 1.05vw, 1.02rem);
+      line-height: 1.6
+    }
+
+    .intro .sign {
+      color: #004460;
+      font-weight: 700;
+      margin-top: 12px
+    }
+
+    .verticals {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px
+    }
+
+    .vsep {
+      display: none;
+      flex: none;
+      height: 2px;
+      background: #004460
+    }
+
+    .tiles {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px
+    }
+
+    .tile {
+      position: relative;
+      overflow: hidden;
+      display: block;
+      text-decoration: none;
+      min-height: 0;
+      cursor: default
+    }
+
+    .tile img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 6s ease
+    }
+
+    .tile .scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, .76), rgba(0, 0, 0, .12) 50%, rgba(0, 0, 0, 0))
+    }
+
+    .tile .cap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 22px 18px;
+      color: #fff
+    }
+
+    .tile h2 {
+      font-weight: 700;
+      font-size: clamp(.7rem, .95vw, .95rem);
+      letter-spacing: .02em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      white-space: nowrap
+    }
+
+    .tile p {
+      font-size: .86rem;
+      color: #e8edf3;
+      line-height: 1.5;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height .4s ease, opacity .4s ease, margin .4s ease
+    }
+
+    .tile .hint {
+      display: none
+    }
+
+    @media(hover:hover) {
+      .tile:hover img {
+        transform: scale(1.05)
+      }
+
+      .tile:hover .scrim {
+        background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .4))
+      }
+
+      .tile:hover p {
+        max-height: 200px;
+        opacity: 1;
+        margin-top: 10px
+      }
+    }
+
+    footer {
+      flex: none;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      padding: 16px 5vw
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--ink);
+      font-size: .92rem
+    }
+
+    .footer-inner a {
+      color: var(--navy);
+      text-decoration: underline;
+      text-underline-offset: 2px
+    }
+
+    .footer-inner a:hover {
+      color: var(--accent)
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px
+    }
+
+    .footer-links .sep {
+      color: var(--muted);
+      text-decoration: none
+    }
+
+    .scrolldown {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 30;
+      width: 44px;
+      height: 44px;
+      background: var(--navy);
+      border: 0;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+      transition: opacity .3s ease
+    }
+
+    .scrolldown::before {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      transform: translateY(-2px) rotate(45deg)
+    }
+
+    .scrolldown.hide {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    @media(min-width:900px) {
+      body {
+        height: 100vh;
+        overflow: hidden
+      }
+    }
+
+    @media(max-width:899px) {
+      body {
+        height: auto;
+        overflow: auto
+      }
+
+      main {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 130px 5vw;
+        align-items: start
+      }
+
+      .intro {
+        display: block
+      }
+
+      .intro h1 {
+        font-size: 6vw;
+        line-height: 1.12;
+        margin-bottom: 16px
+      }
+
+      .intro p {
+        font-size: 1rem
+      }
+
+      .verticals {
+        height: auto;
+        gap: 16px
+      }
+
+      .vsep {
+        display: block
+      }
+
+      .tiles {
+        flex: none;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        height: auto
+      }
+
+      .tile {
+        aspect-ratio: 5/6;
+        min-height: 0
+      }
+
+      .tile img {
+        filter: none
+      }
+
+      .tile .cap {
+        padding: 20px
+      }
+
+      .tile h2 {
+        white-space: normal;
+        font-size: 1.1rem
+      }
+
+      .tile p {
+        max-height: 220px;
+        opacity: 1;
+        margin-top: 10px
+      }
+
+      footer {
+        padding: 18px 5vw
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        font-size: .82rem
+      }
+
+      .footer-links {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 10px 22px;
+        justify-content: start
+      }
+
+      .footer-links .sep {
+        display: none
+      }
+
+      .scrolldown {
+        display: flex
+      }
+    }
+
+    @media(max-width:575px) {
+      main {
+        padding: 130px 5vw 50px;
+      }
+    }
+  </style>
+</head>
+
+<body class="home">
+  <header id="myHeader">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-8 col-sm-8 col-8 wow fadeInUp header-left" data-wow-delay="0.3s">
+          <img src="images/jm-main-logo.svg" alt="jm-main-logo" />
+        </div>
+
+        <div class="overlay" id="overlay" aria-hidden="true"></div>
+        <!-- Sidebar Rendered via Javascript Component Method (components.js) -->
+        <div class="col-md-4 col-sm-4 col-4 header-right">
+          <button type="button" class="menu-button" id="open" aria-label="Open menu" aria-expanded="false">
+          </button>
+          <div id="sidebar-container-new"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Welcome to J M Baxi Group</h1>
+      <p>Founded in 1916, J M Baxi Group has spent more than a century at the heart of India's maritime and trade
+        landscape. What began on the waterfront has grown into a unified platform spanning ports, logistics, marine
+        services, and supporting supply-chain infrastructure — all built on deep maritime expertise. Across the
+        port-centric ecosystem, our focus remains the same: to help India move cargo, commerce, and communities forward.
+      </p>
+      <p class="sign">Here's to creating opportunities.</p>
+    </div>
+
+    <div class="verticals">
+      <div class="vsep" aria-hidden="true"></div>
+      <div class="tiles">
+        <a class="tile" href="/ports-logistics.html">
+          <img src="images/green-industrial-cities/ports-logistic-homepage.webp" alt="ports-logistic-homepage"
+            loading="lazy">
+          <div class="scrim"></div>
+          <div class="cap">
+            <h2>Ports &amp; Logistics</h2>
+            <p>10 port terminals, 1 cruise terminal, 2 inland
+              container depots and 4 container freight stations,
+              with multimodal logistics connecting India to
+              global trade.</p>
+            <span class="hint">Open <span class="arw">&rarr;</span></span>
+          </div>
+        </a>
+        <a class="tile" href="/marine-services.html">
+          <img src="images/green-industrial-cities/marine-services-homepage.webp" alt="marine-services-homepage"
+            loading="lazy">
+          <div class="scrim"></div>
+          <div class="cap">
+            <h2>Marine Services</h2>
+            <p>Building resilient and sustainable maritime infrastructure to strengthen India's maritime capability.</p>
+            <span class="hint">Open <span class="arw">&rarr;</span></span>
+          </div>
+        </a>
+        <a class="tile" href="/gic.html">
+          <img src="images/green-industrial-cities/GIC_Landing%20page%20image%20(2).jpeg"
+            alt="GIC_Landing%20page%20image%20(2)" loading="lazy">
+          <div class="scrim"></div>
+          <div class="cap">
+            <h2>Green Industrial Cities</h2>
+            <p>Developing ESG-focused, port-centric industrial cities for seamless business and workforce connectivity.
+            </p>
+            <span class="hint">Open <span class="arw">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Rendered via Javascript Component Method (footer.js) -->
+  <div data-component="footer"></div>
+  <a href="#" id="return-to-top"><i class="icon-chevron-up"></i></a>
+
+
+  <script src="js/footer.js" nonce="5cd22ec0eaa60f2adb74729e9ca05e7c"></script>
+  <script src="js/jquery.min.js" nonce="5cd22ec0eaa60f2adb74729e9ca05e7c"></script>
+  <script src="js/bootstrap.bundle.min.js" nonce="5cd22ec0eaa60f2adb74729e9ca05e7c"></script>
+  <script src="js/common.js" nonce="5cd22ec0eaa60f2adb74729e9ca05e7c"></script>
+  <script src="js/components.js" nonce="5cd22ec0eaa60f2adb74729e9ca05e7c"></script>
+ 
+</body>
+
+</html>

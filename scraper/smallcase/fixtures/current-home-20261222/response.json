@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-22T02:14:41.577Z",
+  "requestedUrl": "https://www.smallcase.com/about",
+  "responseUrl": "https://www.smallcase.com/about",
+  "status": 200,
+  "statusText": "OK",
+  "redirected": false,
+  "headers": {
+    "age": "133",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "private, no-cache, no-store, max-age=0, must-revalidate",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-security-policy": "frame-ancestors *.juspay.in",
+    "content-type": "text/html; charset=utf-8",
+    "date": "Tue, 22 Dec 2026 02:12:39 GMT",
+    "etag": "W/\"10ps7edzinr2pnu\"",
+    "transfer-encoding": "chunked",
+    "vary": "Accept-Encoding",
+    "via": "1.1 3620992f0d04887ef03ad2dfdc7f209a.cloudfront.net (CloudFront)",
+    "x-amz-cf-id": "uR26yS3fXhjVUTrFIIHHMt0hNyAg6o8z9N7HRigVUoRnbPeerFys8Q==",
+    "x-amz-cf-pop": "MAA51-P2",
+    "x-cache": "Hit from cloudfront",
+    "x-frame-options": "DENY",
+    "x-powered-by": "Next.js"
+  }
+}

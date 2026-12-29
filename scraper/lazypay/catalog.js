@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on July 16, 2026 that https://lazypay.in/about-us is the live first-party LazyPay about page, that it identifies LazyPay as part of PayU and references PayU Finance India Private Limited, and that common exact-name careers routes https://www.lazypay.in/careers, https://www.lazypay.in/jobs, https://www.lazypay.in/join-us, and https://www.lazypay.in/work-with-us returned first-party 404 responses that resolved to https://www.lazypay.in/404 during verification. PayU public hiring surfaces were separately reachable at https://corporate.payu.in/careers/ and https://careers.payu.in/PayU/go/_/514880/, but there is no trustworthy public jobs surface on the exact-name LazyPay domain.'
+  'On December 29, 2026, the LazyPay About page and homepage returned HTTP 200 and identified LazyPay Private Limited as part of PayU. The pages identify PayU Finance India Private Limited as the lending partner. The verified publisher documents declare no LazyPay hiring route or delegated vacancy inventory. India and company-wide vacancy totals remain unknown, with lifecycle cleanup disabled.'
 
 export const LAZYPAY_CATALOG = {
   source: 'lazypay',
@@ -14,16 +14,17 @@ export const LAZYPAY_CATALOG = {
   homepageUrl: 'https://www.lazypay.in/',
   companyCareerPage: 'https://lazypay.in/about-us',
   aboutPageUrl: 'https://lazypay.in/about-us',
-  parentCareersUrl: 'https://corporate.payu.in/careers/',
-  parentJobBoardUrl: 'https://careers.payu.in/PayU/go/_/514880/',
   companyDomain: 'lazypay.in',
   atsPlatform: 'official-company-site-no-public-careers',
   countryFilter: 'India',
-  paginationStrategy: 'verified-about-page-plus-payu-brand-affiliation-plus-common-route-404-validation',
-  extractionStrategy: 'verified-first-party-about-page+verified-payu-brand-affiliation+verified-missing-common-job-routes-return-empty',
+  paginationStrategy: 'verified-current-about-page-and-homepage',
+  extractionStrategy: 'verified-first-party-publisher+separate-payu-affiliation+scoped-vacancy-hold',
   parser: 'custom-script',
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-16',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'lazypay/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),

@@ -4,7 +4,7 @@ export const CORPORATE='https://www.castrol.com/en_in/india/home/about-castrol/c
 const check=(ok,message)=>{if(!ok)throw new Error('Castrol native contract: '+message)},norm=x=>typeof x==='string'?x.replace(/\s+/g,' ').trim():'',object=x=>x&&typeof x==='object'&&!Array.isArray(x),id=x=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0
 const names=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'}),countries=new Map()
 for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){const code=String.fromCharCode(a,b),name=names.of(code);if(name&&!['ZZ','XA','XB','UN','EU','EZ','QO'].includes(code)){const canonical=new Intl.Locale('und-'+code).region;countries.set(name.toLowerCase(),canonical);countries.set(code.toLowerCase(),canonical)}}
-for(const[name,code]of [['United States of America','US'],['UK','GB'],['USA','US'],['Turkey','TR']])countries.set(name.toLowerCase(),code)
+for(const[name,code]of [['United States of America','US'],['UK','GB'],['USA','US'],['UAE','AE'],['Turkey','TR']])countries.set(name.toLowerCase(),code)
 const country=x=>typeof x==='string'?countries.get(norm(x).toLowerCase())||null:null
 const title=x=>typeof x==='string'&&norm(x).length>2&&!/[<>]|&(?:lt|gt);/i.test(x)
 function nativeCountryFields(value,expected){for(const[k,v]of Object.entries(value))if(['country','countrycode','country_code','addresscountry'].includes(k.toLowerCase())&&v!=null)check(typeof v==='string'&&country(v)&&expected.includes(country(v)),'Explicit native country contradiction')}

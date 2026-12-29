@@ -1,12 +1,20 @@
 import {createHash} from 'node:crypto'
 import {types} from 'node:util'
 import {boundedDeclaredPublicGet} from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {failure,need,isFailure,HOME} from './currentDeclarations.js'
 
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const byteLength=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype),'byteLength').get
 export const budget=(value,max,label,maximum=max)=>{if(value===undefined)return max;if(!Number.isSafeInteger(value)||value<=0||value>maximum)throw RangeError('Anand native invalid '+label);return value}
 export const cap=(value,label)=>{if(value===undefined||value===null||value===Infinity)return Infinity;if(!Number.isSafeInteger(value)||value<0)throw RangeError('Anand native invalid '+label);return value}
+const accessBoundary=(status,url,challenge)=>Object.assign(failure('HTTP '+status+' access boundary at '+url),
+ {status,requestedUrl:url,accessChallenge:challenge,softFailure:true,upstreamOutage:true,failureKind:'blocked_or_access_denied',sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+function unexpectedHttp(response,url,expectedStatus){
+ const {status}=response,challenge=isHttpAccessChallenge(response)
+ if(challenge||[401,402,403,406,407,429,451].includes(status))return accessBoundary(status,url,challenge)
+ return status===expectedStatus?null:Object.assign(failure('HTTP '+status+' at '+url),{status,requestedUrl:url})
+}
 function controls(parent,sourceMs){
  const started=performance.now(),controller=new AbortController(),waiters=new Set();let stopped=false,reason
  const fail=value=>{if(!stopped){stopped=true;reason=parent?.aborted?parent.reason:value;controller.abort(reason);for(const reject of [...waiters])reject(reason)}return reason}
@@ -38,7 +46,8 @@ export function transport(options){
    if(options.fetchResponse){
     result=await options.fetchResponse(url,{method:'GET',redirect:'manual',credentials:'omit',headers:{...requestHeaders},signal:control.signal});control.check()
     Object.assign(original,{status:result?.status,finalURL:result?.finalURL,headers:{...result?.headers},contentType:result?.contentType||''})
-    if(!Number.isInteger(result?.status)||result.status!==expectedStatus)throw control.fail(failure('HTTP '+result?.status+' at '+url))
+    const rejected=unexpectedHttp({status:result?.status,headers:new Headers(result?.headers)},url,expectedStatus)
+    if(rejected)throw control.fail(rejected)
     need(Buffer.isBuffer(result?.bytes)||result?.bytes instanceof Uint8Array,'missing original response bytes')
     bytes=Buffer.from(result.bytes)
    }else{
@@ -49,7 +58,8 @@ export function transport(options){
      // not touch or reject that response here before handing ownership back.
      if(control.signal.aborted)return response
      Object.assign(original,{status:response.status,finalURL:response.url,headers:Object.fromEntries(response.headers),contentType:response.headers.get('content-type')||''})
-     if(!Number.isInteger(response.status)||response.status!==expectedStatus){control.fail(failure('HTTP '+response.status+' at '+url));return response}
+     const rejected=unexpectedHttp(response,url,expectedStatus)
+     if(rejected){control.fail(rejected);return response}
      if(response.url!==url){control.fail(failure('unexpected redirect or response identity'));return response}
      const headerMime=kind==='css'?/^text\/css(?:;|$)/i:kind==='json'?/^application\/json(?:;|$)/i:kind==='javascript'?/^(?:application|text)\/(?:x-)?javascript(?:;|$)/i:/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i
      if(!headerMime.test(original.contentType)){control.fail(failure('original '+kind+' MIME differs'));return response}
@@ -72,6 +82,9 @@ export function transport(options){
    need(mime.test(result.contentType||''),'original '+kind+' MIME differs')
    let text;try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{throw failure('invalid original UTF-8')}
    need(!text.includes('\u0000'),'NUL in original body');control.check()
+   if(kind==='html'&&/<title\b[^>]*>\s*(?:Just a moment|Access denied|Forbidden|Attention required|Verify (?:that )?you are human)/i.test(text)){
+    throw control.fail(accessBoundary(result.status,url,true))
+   }
    return{bytes,text,headers:original.headers,sha256:original.bodySHA256}
   }catch(error){
    // Caller cancellation is an opaque contract, including null and zero.

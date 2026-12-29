@@ -45,6 +45,17 @@ const programmeProfiles=[
   'https://assets.nobroker.in/nb-new/42/42.6ae35ef0ad3d17b3c0e5.chunk.js',
   'https://assets.nobroker.in/nb-new/careers/careers.dc8c55c51eb197d34140.chunk.js',
  ]},
+ {id:'current-20261228',componentModule:3344,entryModule:1024,configModule:1317,criticalPrograms:new Map([
+  ['https://assets.nobroker.in/nb-new/43/43.05633ed9cdf9a96871ef.chunk.js','a06c0e134994ad508e56b61a8b92c7406b7ec074462e29418eda2da0a97e4eb1'],
+  ['https://assets.nobroker.in/nb-new/careers/careers.850045f021215d909e0c.chunk.js','60d8f01c758c2416068bfbb803cd77e37cc92f69be5ccc70684e47ffe568803d'],
+ ]),bootURLs:[
+  'https://assets.nobroker.in/nb-new/697.8f7aeb88920c4f37cf2f.js',
+  'https://assets.nobroker.in/nb-new/main.b680efdab59d8c541842.js',
+  'https://assets.nobroker.in/nb-new/7/7.892d7584975eac6fe95c.chunk.js',
+  'https://assets.nobroker.in/nb-new/22/22.c94341c72009d263e8dd.chunk.js',
+  'https://assets.nobroker.in/nb-new/43/43.05633ed9cdf9a96871ef.chunk.js',
+  'https://assets.nobroker.in/nb-new/careers/careers.850045f021215d909e0c.chunk.js',
+ ]},
 ]
 // Complete reviewed tuples prevent combining critical modules with another deployment.
 const programmeProfileFor=boot=>programmeProfiles.find(profile=>boot.length===profile.bootURLs.length&&boot.every((p,index)=>p.body===''&&isDeepStrictEqual(Object.keys(p.attrs).sort(),['async','crossorigin','data-chunk','src'])&&p.attrs.async===''&&p.attrs.crossorigin==='anonymous'&&p.attrs['data-chunk']===(index<2?'main':'careers')&&p.attrs.src===profile.bootURLs[index]))
@@ -98,6 +109,10 @@ export async function runCurrentNoBroker(options={}){
    if(rememberHandoffDenial(error,url)){
     return {url,httpStatus:error.httpStatus,qualification:'native-detail-denied-no-criteria-or-application-qualified',originalReceipt:receipt,activeApplyVerified:false}
    }
+   if (error?.httpStatus === 404 && error.responseUrl === url && receipt?.status === 404
+    && receipt.requestedUrl === url && receipt.finalUrl === url) {
+    return { url, httpStatus: 404, qualification: 'native-detail-not-found', originalReceipt: receipt, activeApplyVerified: false }
+   }
    if(error?.httpStatus!==301)throw error;reader.check();const location=receipt?.headers?.location
    need(receipt?.requestedUrl===url&&receipt.finalUrl===url&&/^https:\/\/www\.linkedin\.com\/jobs\/[a-z0-9-]+-jobs\?trk=expired_jd_redirect$/.test(location??''),'Current native detail no longer matches reviewed expired redirect; original HTTP '+String(error.httpStatus??'unavailable'))
    return {url,httpStatus:301,nativeRedirectLocation:location,originalReceipt:receipt,redirectFollowed:false,qualification:'native-expired-JD-redirect-to-generic-search',activeApplyVerified:false}
@@ -123,14 +138,23 @@ export async function runCurrentNoBroker(options={}){
  try{
   opening=await authority();closing=await authority();need(isDeepStrictEqual(semantic(opening),semantic(closing)),'Closing full native feed/career/programme model changed')
   if(opening.search.wholeResultsDOM&&closing.search.wholeResultsDOM)need(isDeepStrictEqual(searchSemantic(opening.search),searchSemantic(closing.search)),'Closing full observed search handoff model changed')
-  const detailClosingReconciliation=opening.details.map((detail,index)=>{const other=closing.details[index],bothObserved=[200,301].includes(detail.httpStatus)&&[200,301].includes(other.httpStatus);if(bothObserved)need(isDeepStrictEqual(detailSemantic(detail),detailSemantic(other)),'Closing full observed native detail model changed');return {url:detail.url,observedModelClosingMatch:bothObserved,closingComparisonScope:bothObserved?(detail.httpStatus===301?'HTTP-status-and-native-Location-only;redirect-entity-not-qualified':'whole-original-HTML;role-criteria-and-application-unreviewed'):'native-host-denial-or-unobserved-response',activeApplicationQualified:false}});reader.check()
+  const detailClosingReconciliation=opening.details.map((detail,index)=>{
+   const other=closing.details[index]
+   const bothObserved=[200,301].includes(detail.httpStatus)&&[200,301].includes(other.httpStatus)
+   if(bothObserved)need(isDeepStrictEqual(detailSemantic(detail),detailSemantic(other)),'Closing full observed native detail model changed')
+   const bothNotFound=detail.httpStatus===404&&other.httpStatus===404
+   let closingComparisonScope='native-host-denial-or-detail-unavailable'
+   if(bothNotFound)closingComparisonScope='HTTP-status-and-response-URL-only;native-detail-not-found'
+   else if(bothObserved)closingComparisonScope=detail.httpStatus===301?'HTTP-status-and-native-Location-only;redirect-entity-not-qualified':'whole-original-HTML;role-criteria-and-application-unreviewed'
+   return {url:detail.url,observedModelClosingMatch:bothObserved||bothNotFound,closingComparisonScope,activeApplicationQualified:false}
+  });reader.check()
   const rows=opening.feed.filter(Boolean),jobs=[],summary={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:rows.length,observedVacancyCount:rows.length,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null};attachSourceObservationEvidence(jobs,summary)
   const observations=rows.map((row,index)=>({nativeRecord:structuredClone(row),jobId:String(row.Id),title:row.Role,location:row.Location,country:/(?:^|,\s*)India$/.test(row.Location)?'India':null,criteria:null,postingDate:null,closingDate:null,applyUrl:row.Link,nativeDetail:opening.details[index],nativeDetailClosing:closing.details[index],publicExperienceChecked:false,publicApplicationEligibilityQualified:false,activeApplyVerified:false}))
-  const audit={...summary,nativeOpening:opening,nativeClosing:closing,observations,nativeObservedFeedClosingReconciled:true,nativeDetailClosingQualified:false,observedNativeDetailMetadataClosingReconciled:!nativeHandoffDenial,detailClosingReconciliation,nativeHandoffDenial,nativeInventoryQualified:false,lifecycleCleanupAllowed:false,companyIndiaZeroProven:false,searchNoResultsIsCompanyZero:false,
+  const audit={...summary,nativeOpening:opening,nativeClosing:closing,observations,nativeObservedFeedClosingReconciled:true,nativeDetailClosingQualified:false,observedNativeDetailMetadataClosingReconciled:!nativeHandoffDenial&&detailClosingReconciliation.every(row=>row.observedModelClosingMatch),detailClosingReconciliation,nativeHandoffDenial,nativeInventoryQualified:false,lifecycleCleanupAllowed:false,companyIndiaZeroProven:false,searchNoResultsIsCompanyZero:false,
    publicApplicationEligibilityQualified:false,sourceNativeRequests:reader.stats().requests,originalResponses:reader.stats().receipts,applicationInteractions:0,legacyGuessedRouteRequests:0,
-   holds:['currently-published-feed-metadata-retained-without-authoritative-full-role-criteria-or-posting-and-closing-dates','advertised-role-redirects-are-generic-expired-JD-searches-not-active-role-applications','authored-worldwide-search-rendered-United-States-scope-cannot-prove-company-or-India-zero','unexecuted-complete-client-dependency-scope-and-company-native-inventory-unqualified']}
+   holds:['currently-published-feed-metadata-retained-without-authoritative-full-role-criteria-or-posting-and-closing-dates','native-direct-role-URLs-include-unavailable-expired-or-unreviewed-public-details','authored-worldwide-search-rendered-United-States-scope-cannot-prove-company-or-India-zero','unexecuted-complete-client-dependency-scope-and-company-native-inventory-unqualified']}
   need(Buffer.byteLength(JSON.stringify(audit))<=12*1024*1024,'Native output evidence byte ceiling exceeded');Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
-  const result=attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:reader.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:(nativeHandoffDenial?'observed-native-handoff-HTTP'+nativeHandoffDenial.httpStatus+';no-further-denied-host-reads;':'')+'current-feed-observations-retained;native-expired-detail-redirects-and-scoped-search-do-not-qualify-active-JD-application-or-company-inventory'});reader.check();return result
+  const result=attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:reader.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:(nativeHandoffDenial?'observed-native-handoff-HTTP'+nativeHandoffDenial.httpStatus+';no-further-denied-host-reads;':'')+'current-feed-observations-retained;native-details-and-scoped-search-do-not-qualify-active-JD-application-or-company-inventory'});reader.check();return result
  }catch(error){options.signal?.throwIfAborted();try{if(error&&typeof error==='object')Object.defineProperty(error,'recruitmentObservations',{value:{source:SOURCE,nativeOpening:opening,nativeClosing:closing,originalResponses:reader.stats().receipts,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyIndiaTotal:null,companyGlobalTotal:null},configurable:true})}catch{}options.signal?.throwIfAborted();throw error}
  finally{reader.close()}
 }

@@ -10,10 +10,9 @@ export const SLB_CURRENT_SURFACE='slb-current-public-coveo'
 export const SLB_INDEX='https://careers.slb.com/job-listing'
 export const SLB_CLIENT='https://careers.slb.com/static/js/js-atomic-job-listing-search.js'
 export const SLB_CLIENT_SHA256='b883fef66869f8c96c18b5272a1b51f651b0f62e814f7e09d8bfe2d3157e9aa9'
-// Exact current original moves its search-state assignment ahead of the URL
-// update. Every other byte, native source/query and declaration is unchanged.
-const SLB_CLIENT_20261117_SHA256='128f5870dd0b12c85e74b640e70e0830461cfe996220c2f6075471f42d2038be'
-const SLB_CLIENT_20261117_URL=SLB_CLIENT+'?639304140100000000'
+// The versioned client moves its search-state assignment ahead of the URL
+// update. The publisher can rotate the numeric cache key for the same bytes.
+const SLB_VERSIONED_CLIENT_SHA256='128f5870dd0b12c85e74b640e70e0830461cfe996220c2f6075471f42d2038be'
 export const SLB_COLLECTION=Symbol.for('jobverify.slb-current-collection-audit')
 const OBSERVATIONS=Symbol.for('jobverify.verified-recruitment-observations')
 const sha=value=>createHash('sha256').update(value).digest('hex')
@@ -36,14 +35,15 @@ function declaredSlbSearchClientURL(html){
   const url=new URL(node.attrs.src,SLB_INDEX)
   return url.origin==='https://careers.slb.com'&&url.pathname==='/static/js/js-atomic-job-listing-search.js'
  })
- const url=new URL(one(clients,'active published search client').attrs.src,SLB_INDEX).href
- check([SLB_CLIENT,SLB_CLIENT_20261117_URL].includes(url),'published search client URL changed')
- return url
+ const url=new URL(one(clients,'active published search client').attrs.src,SLB_INDEX)
+ check(!url.username&&!url.password&&!url.hash&&(url.href===SLB_CLIENT||/^\?[1-9]\d{17}$/.test(url.search)),
+  'published search client URL changed')
+ return url.href
 }
 
 export function readSlbSearchConfiguration(html,client){
  const clientURL=declaredSlbSearchClientURL(html)
- check(sha(client)===(clientURL===SLB_CLIENT?SLB_CLIENT_SHA256:SLB_CLIENT_20261117_SHA256),'current published search client changed')
+ check(sha(client)===(clientURL===SLB_CLIENT?SLB_CLIENT_SHA256:SLB_VERSIONED_CLIENT_SHA256),'current published search client changed')
  const doc=readNativeDocument(html)
  check(doc.nodes(n=>n.tag==='title'&&/SLB Careers/.test(decodeNativeEntities(n.raw||''))).length>0,'current SLB publisher identity unavailable')
  check(doc.nodes(n=>n.tag==='atomic-facet'&&n.attrs.field==='country').length===1,'native country facet unavailable')

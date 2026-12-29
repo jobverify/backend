@@ -74,12 +74,6 @@ const publicJobsCareersHtml = `
 </html>
 `
 
-const publicJobsBundleText = `
-${spaBundleText}
-Current Openings
-<a href="https://jobs.lever.co/dealshare/software-engineer">Apply now</a>
-`
-
 const loadDealShareModule = async () => {
   try {
     return await import('../../scraper/dealshare/script.js')
@@ -88,17 +82,17 @@ const loadDealShareModule = async () => {
   }
 }
 
-test('DealShare sentinel constants stay pinned to the verified homepage, SPA careers route, and direct-route access denied state', async () => {
+test('DealShare exposes its reviewed publisher, navigation and historical route diagnostics', async () => {
   const dealShare = await loadDealShareModule()
 
   assert.equal(dealShare.SOURCE, 'dealshare')
   assert.equal(dealShare.COMPANY, 'DealShare')
-  assert.equal(dealShare.VERIFIED_ON, '2026-08-08')
+  assert.equal(dealShare.VERIFIED_ON, '2026-12-28')
   assert.equal(dealShare.HOMEPAGE_URL, 'https://www.dealshare.in/')
   assert.equal(dealShare.ABOUT_HUB_URL, 'https://about.dealshare.in/')
   assert.equal(dealShare.CAREERS_SPA_URL, 'https://about.dealshare.in/careers')
   assert.equal(dealShare.DIRECT_CAREERS_ROUTE_URL, 'https://about.dealshare.in/careers')
-  assert.match(dealShare.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(dealShare.VERIFIED_SURFACE_SUMMARY, /current vacancy inventory.*remain unverified/i)
   assert.equal(dealShare.hasHomepageSignal(homepageHtml), true)
   assert.equal(
     dealShare.hasAccessDeniedDirectRouteSignal({
@@ -118,111 +112,36 @@ test('DealShare sentinel constants stay pinned to the verified homepage, SPA car
   )
 })
 
-test('DealShare sentinel returns [] only while the verified SPA shell, published bundle, and direct route stay job-free', async () => {
+test('DealShare stops at a terminal public hub response before following any other route', async () => {
   const dealShare = await loadDealShareModule()
   const requestedPages = []
-  const bundleUrl = 'https://about.dealshare.in/assets/index-4b034da8.js'
-
-  const jobs = await dealShare.createDealShareScraper().run({
-    fetchPage: async (url) => {
-      requestedPages.push(url)
-
-      if (url === dealShare.HOMEPAGE_URL) {
-        return { status: 200, url, html: homepageHtml }
-      }
-
-      if (url === dealShare.DIRECT_CAREERS_ROUTE_URL) {
-        return { status: 403, url, html: directAccessDeniedHtml }
-      }
-
-      if (url === dealShare.ABOUT_HUB_URL) {
-        return { status: 200, url, html: aboutHubShellHtml }
-      }
-
-      if (url === bundleUrl) {
-        return { status: 200, url, html: spaBundleText }
-      }
-
-      throw new Error(`Unexpected fetch URL: ${url}`)
-    },
-  })
-
-  assert.deepEqual(requestedPages, [
-    dealShare.HOMEPAGE_URL,
-    dealShare.DIRECT_CAREERS_ROUTE_URL,
-    dealShare.ABOUT_HUB_URL,
-    bundleUrl,
-  ])
-  assert.deepEqual(jobs, [])
+  await assert.rejects(dealShare.run({ fetchPage: async url => {
+    requestedPages.push(url)
+    if (url === dealShare.HOMEPAGE_URL) return { status: 200, url, html: homepageHtml }
+    assert.equal(url, dealShare.ABOUT_HUB_URL)
+    return { status: 403, url, html: directAccessDeniedHtml }
+  } }), error => error.status === 403 && error.failureKind === 'public_access_denied' && error.abortRetries === true)
+  assert.deepEqual(requestedPages, [dealShare.HOMEPAGE_URL, dealShare.ABOUT_HUB_URL])
 })
 
-test('DealShare sentinel fails closed when the homepage, direct careers route, SPA shell, or published bundle drifts into a public jobs surface', async () => {
+test('DealShare requires an active publisher handoff before requesting the public hub', async () => {
   const dealShare = await loadDealShareModule()
-  const bundleUrl = 'https://about.dealshare.in/assets/index-4b034da8.js'
+  const hiddenHomepage = homepageHtml.replace('<body>', '<body><div hidden id="S:0">').replace('</body>', '</div></body>')
+  assert.equal(dealShare.hasHomepageSignal(hiddenHomepage), true)
+  await assert.rejects(dealShare.run({ fetchPage: async url => {
+    assert.equal(url, dealShare.HOMEPAGE_URL)
+    return { status: 200, url, html: hiddenHomepage }
+  } }), /opening homepage recruiting authority changed/i)
+})
 
-  await assert.rejects(
-    dealShare.createDealShareScraper().run({
-      fetchPage: async (url) => {
-        if (url === dealShare.HOMEPAGE_URL) {
-          return { status: 200, url, html: '<html><title>Unexpected</title></html>' }
-        }
-        throw new Error('Should not fetch further')
-      },
-    }),
-    /homepage no longer matches the verified public surface/i,
-  )
-
-  await assert.rejects(
-    dealShare.createDealShareScraper().run({
-      fetchPage: async (url) => {
-        if (url === dealShare.HOMEPAGE_URL) {
-          return { status: 200, url, html: homepageHtml }
-        }
-        if (url === dealShare.DIRECT_CAREERS_ROUTE_URL) {
-          return { status: 200, url, html: spaBundleText }
-        }
-        throw new Error('Should not fetch further')
-      },
-    }),
-    /direct careers route no longer matches the verified access-denied state/i,
-  )
-
-  await assert.rejects(
-    dealShare.createDealShareScraper().run({
-      fetchPage: async (url) => {
-        if (url === dealShare.HOMEPAGE_URL) {
-          return { status: 200, url, html: homepageHtml }
-        }
-        if (url === dealShare.DIRECT_CAREERS_ROUTE_URL) {
-          return { status: 403, url, html: directAccessDeniedHtml }
-        }
-        if (url === dealShare.ABOUT_HUB_URL) {
-          return { status: 200, url, html: aboutHubShellHtml }
-        }
-        if (url === bundleUrl) {
-          return { status: 200, url, html: publicJobsBundleText }
-        }
-        throw new Error(`Unexpected fetch URL: ${url}`)
-      },
-    }),
-    /careers page no longer matches the verified no-openings surface|public jobs links/i,
-  )
-
-  await assert.rejects(
-    dealShare.createDealShareScraper().run({
-      fetchPage: async (url) => {
-        if (url === dealShare.HOMEPAGE_URL) {
-          return { status: 200, url, html: homepageHtml }
-        }
-        if (url === dealShare.DIRECT_CAREERS_ROUTE_URL) {
-          return { status: 403, url, html: directAccessDeniedHtml }
-        }
-        if (url === dealShare.ABOUT_HUB_URL) {
-          return { status: 200, url, html: '<html><body><h1>Welcome</h1></body></html>' }
-        }
-        throw new Error(`Unexpected fetch URL: ${url}`)
-      },
-    }),
-    /about hub no longer matches the verified public SPA shell/i,
-  )
+test('DealShare requires the reviewed hub bytes before requesting a client module', async () => {
+  const dealShare = await loadDealShareModule()
+  const requestedPages = []
+  await assert.rejects(dealShare.run({ fetchPage: async url => {
+    requestedPages.push(url)
+    if (url === dealShare.HOMEPAGE_URL) return { status: 200, url, html: homepageHtml }
+    assert.equal(url, dealShare.ABOUT_HUB_URL)
+    return { status: 200, url, html: aboutHubShellHtml }
+  } }), /opening public About hub changed/i)
+  assert.deepEqual(requestedPages, [dealShare.HOMEPAGE_URL, dealShare.ABOUT_HUB_URL])
 })

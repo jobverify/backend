@@ -1,13 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
 import { createZeeEntertainmentEnterprisesScraper } from './script.js'
-import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../../scraper-support/utils/inventoryEvidence.js'
 import { defaultZeeFetchText } from './native.js'
+import { CONTROL_JOB_ID, makeNativeControls } from './testControl.js'
 
-const fixture = name => JSON.parse(fs.readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)))
-const listing = fixture('native-listing')
-const detail = fixture('native-detail')
+const { listing, detail } = makeNativeControls()
 const origin = 'https://zee.sensehq.com/careers'
 const html = payload => `<html><body><h1>${payload.props.pageProps.job?.title || 'Zee'}</h1><button>Apply Now</button><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script></body></html>`
 const now = () => '2026-10-21T00:00:00.000Z'
@@ -20,7 +18,7 @@ const mocks = (mutate, { failDetail = false, signal } = {}) => {
     if (url === 'https://www.zee.com/about-us/') return '<h1>Zee Entertainment Enterprises Limited</h1>'
     if (url === 'https://www.zee.com/careers/') return '<h1>Zee Entertainment Enterprises Limited</h1><a href="https://zee.sensehq.com/careers">Explore Jobs</a>'
     if (url === `${origin}/jobs`) return html(list)
-    if (url === `${origin}/jobs/5831`) {
+    if (url === `${origin}/jobs/${CONTROL_JOB_ID}`) {
       if (failDetail) throw new Error('HTTP 503')
       return html(role)
     }
@@ -32,7 +30,7 @@ test('complete native check fetches stable totals and full published role detail
   const options = mocks()
   const jobs = await createZeeEntertainmentEnterprisesScraper().run(options)
   assert.equal(jobs.length, 1)
-  assert.equal(jobs[0].jobId, '5831')
+  assert.equal(jobs[0].jobId, String(CONTROL_JOB_ID))
   assert.equal(jobs[0].postingDate, '2026-10-14')
   assert.equal(jobs[0].country, 'India')
   assert.equal(jobs[0].sourceDetailComplete, true)
@@ -40,7 +38,7 @@ test('complete native check fetches stable totals and full published role detail
   assert.match(jobs[0].sourceDescription, /SDE|iOS|Swift/i)
   assert.equal(readInventoryEvidence(jobs).listingComplete, true)
   assert.equal(options.requests.filter(url => url === `${origin}/jobs`).length, 2)
-  assert.ok(options.requests.includes(`${origin}/jobs/5831`))
+  assert.ok(options.requests.includes(`${origin}/jobs/${CONTROL_JOB_ID}`))
 })
 
 for (const [label, mutate] of [
@@ -51,7 +49,7 @@ for (const [label, mutate] of [
   ['wrong tenant', p => { p.props.pageProps.organization.career_page_subdomain = 'other' }],
   ['wrong row employer', p => { p.props.pageProps.jobsData.rows[0].organization_id = 123 }],
   ['future date', p => { p.props.pageProps.jobsData.rows[0].created_on = Date.parse('2099-01-01') }],
-  ['array ID', p => { p.props.pageProps.jobsData.rows[0].id = [5831] }],
+  ['array ID', p => { p.props.pageProps.jobsData.rows[0].id = [CONTROL_JOB_ID] }],
   ['unknown country', p => { p.props.pageProps.jobsData.rows[0].office.country = 'Unknown' }],
   ['conflicting country label', p => { p.props.pageProps.jobsData.rows[0].location = 'New York, United States' }],
   ['conflicting country code', p => { p.props.pageProps.jobsData.rows[0].location = 'Paris, FR' }],
@@ -71,20 +69,24 @@ for (const [label, mutate] of [
   ['missing native description', (_, p) => { p.props.pageProps.job.description_external = null }],
   ['script-only description', (_, p) => { p.props.pageProps.job.description_external = '<script>Develop software systems and support applications</script>' }],
   ['spacing-entity description', (_, p) => { p.props.pageProps.job.description_external = '<p>&#8203;</p>'; p.props.pageProps.job.skills_and_expertise_external = '' }],
-]) test(`${label} keeps useful listing identity explicitly partial`, async () => {
+]) test(`${label} keeps a scoped listing observation outside publication`, async () => {
   const jobs = await createZeeEntertainmentEnterprisesScraper().run(mocks(mutate))
-  assert.equal(jobs.length, 1)
-  assert.equal(jobs[0].sourceDetailComplete, false)
-  assert.equal(jobs[0].sourceListingComplete, false)
-  assert.equal(jobs[0].jobDescription, '')
+  assert.equal(jobs.length, 0)
+  const [held] = jobs.nativeCollectionEvidence.heldRoleObservations
+  assert.equal(held.jobId, String(CONTROL_JOB_ID))
+  assert.equal(held.country, 'India')
+  assert(['native-detail-failed', 'missing-content'].includes(held.failureKind))
   assert.equal(readInventoryEvidence(jobs).listingComplete, true)
   assert.equal(readInventoryEvidence(jobs).reportedTotal, 1)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 test('failed native detail does not publish a listing description as a replacement', async () => {
   const jobs = await createZeeEntertainmentEnterprisesScraper().run(mocks(null, { failDetail: true }))
-  assert.equal(jobs[0].jobDescription, '')
-  assert.equal(jobs[0].sourceDetailComplete, false)
+  assert.equal(jobs.length, 0)
+  assert.equal(jobs.nativeCollectionEvidence.heldRoleObservations[0].failureKind, 'native-detail-failed')
+  assert.equal(readInventoryEvidence(jobs).listingComplete, true)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 test('explicit complete empty inventory stays separate from an absent response', async () => {
@@ -195,13 +197,38 @@ test('a final recheck resolving after caller cancellation cannot mark complete',
 })
 
 test('default transport rejects partial HTTP statuses and redirected identities', async () => {
-  const native = globalThis.fetch
-  try {
-    for (const [status, url] of [[202, `${origin}/jobs`], [206, `${origin}/jobs`], [200, `${origin}/jobs/other`]]) {
-      globalThis.fetch = async () => ({ status, url, text: async () => 'not a complete native response' })
-      await assert.rejects(defaultZeeFetchText(`${origin}/jobs`), /HTTP status or final URL/)
-    }
-  } finally { globalThis.fetch = native }
+  for (const [status, url] of [[202, `${origin}/jobs`], [206, `${origin}/jobs`], [200, `${origin}/jobs/other`]]) {
+    await assert.rejects(defaultZeeFetchText(`${origin}/jobs`, { fetchImpl: async (_target, init) => {
+      assert.equal(init.redirect, 'manual')
+      const response = new Response('not a complete native response', { status, headers: { 'content-type': 'text/html' } })
+      Object.defineProperty(response, 'url', { value: url })
+      return response
+    } }), /HTTP status or final URL/)
+  }
+})
+
+test('a current native role access response stops the query and records a scoped blocked hold', async () => {
+  const original = mocks()
+  const requests = []
+  const jobs = await createZeeEntertainmentEnterprisesScraper().run({ now, fetchImpl: async (url, init) => {
+    requests.push(url)
+    assert.equal(init.credentials, 'omit')
+    assert.equal(init.redirect, 'manual')
+    const denied = url === `${origin}/jobs/${CONTROL_JOB_ID}`
+    const response = new Response(denied ? null : await original.fetchText(url), {
+      status: denied ? 429 : 200, headers: { 'content-type': 'text/html' },
+    })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } })
+  assert.deepEqual(requests, [
+    'https://www.zee.com/about-us/', 'https://www.zee.com/careers/', `${origin}/jobs`, `${origin}/jobs`, `${origin}/jobs/${CONTROL_JOB_ID}`,
+  ])
+  assert.equal(jobs.length, 0)
+  assert.equal(readInventoryEvidence(jobs).reason, 'zee-native-public-access-boundary')
+  assert.equal(jobs.nativeCollectionEvidence.responseStatus, 429)
+  assert.equal(jobs.nativeCollectionEvidence.completedResponses, 4)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 for (const value of ['india', ' India ']) test('country normalization cannot turn India roles into a verified zero', async () => {

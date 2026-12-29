@@ -5,13 +5,16 @@
     "adapter": "script",
     "atsPlatform": "official-company-careers",
     "companyCareerPage": "https://www.gojek.io/careers",
+    "resolvedCareerPageUrl": "https://www.gojek.com/en-id/careers",
+    "professionalCareersUrl": "https://gojek.jobs/",
     "companyDomain": "gojek.io",
     "countryFilter": "India",
     "parser": "custom-script",
     "modulePath": "../../scraper/gojek/script.js",
     "catalogOverride": true,
-    "extractionStrategy": "declared-literal-model-criteria+unresolved-employer-country-audit+discovery-only",
-    "paginationStrategy": "unverified-all-channel-and-closing-scope",
+    "extractionStrategy": "verified-careers-redirect+paired-rendered-role-observations+professional-loop+coverage-hold",
+    "paginationStrategy": "verified-locale-and-canonical-role-views-plus-professional-loop",
+    "authoritativeCurrentPublication": true,
     "sourceScopeComplete": false,
     "sourceListingComplete": false,
     "lifecycleCleanupAllowed": false,
@@ -19,7 +22,8 @@
     "authoritativeIndiaFacetCount": null,
     "zeroResultPolicy": "evidence-required",
     "currentLiveQualification": false,
-    "verificationStatus": "offline-declared-model-observations-only-employer-country-activation-and-source-scope-unresolved",
-    "currentSurfaceSummary": "The retained October29 Gojek careers response declares9 GoToGroup-linked serialized records with primary country fields SG or ID. All original criteria, countries, references and alternative fields are preserved as observations. Parent-tenant association, native detail, rendering and complete current Gojek hiring scope remain unresolved; no India-empty or full-source proof."
+    "verifiedOn": "2026-12-29",
+    "verificationStatus": "current-first-party-role-observations-with-company-and-india-coverage-held",
+    "currentSurfaceSummary": "On December 29, 2026, the original Gojek careers entry redirected to the .com site and its Indonesian locale. The locale response and its declared canonical showed the same seven Gojek roles, six in Singapore and one in Surabaya. The Professional link redirected back to the original entry. The current listing and loop do not establish complete Gojek hiring inventory, India totals or legal role employer identity."
   }
 ]

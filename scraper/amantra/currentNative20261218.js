@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {isDeepStrictEqual} from 'node:util'
 import profile from './currentPublication20261218.json' with {type:'json'}
+import currentPublication from './currentPublication20261228.json' with {type:'json'}
 import {activeHead,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
 import {createCurrentNativeReader} from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
@@ -8,6 +9,7 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const SOURCE='amantra',APPLY='mailto:careers@amantra.ai',COLLECTION='5b7baaef-20db-4073-b964-f18593ab0e60'
+const publications=[profile,currentPublication]
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
@@ -20,6 +22,7 @@ const sections=[['EGyA5EBet','About us'],['IutmtmGv2','Responsibilities'],['HUIM
 // Literal labels in the independently acquired, hash-qualified native enum client.
 const enums={tz6zmjGXR:{saImCMs2D:'Full-time',k8dzuqyuK:'Part-time'},PBeNMV6cH:{ag7rQIB24:'Remote',HOWMHIWZp:'On-site',Mu7dDcxWg:'Hybrid'},oc_ibqW7_:{vcMh9G7mL:'Engineering',fYwoWKCoA:'Engineering Manager',yHlqGgsEE:'Design',oJDfM1xUu:'Marketing',FXXfuSlQo:'HR Administration',vOLEcwWHC:'C-Suite Level',NrDRi7PZX:'Quality Assurance',tKa3U5OWz:'IT Support',meHsCCwBX:'Project Management',zRVYoMYMO:'BDM',AaoZIyedV:'BDE',o1xh_FE10:'Option 12'}}
 const slugOf=url=>new URL(url).pathname.slice('/careers/'.length)
+const rolePageTitle=(title,publication)=>publication===currentPublication?title+': Careers at Amantra':'Amantra - '+title
 
 function nativeTree(html){return readNativeDocument(html,{sourceRanges:true})}
 function visibleTree(html,doc){
@@ -53,7 +56,7 @@ function carriers(doc,url){
  return{fingerprint:sha(JSON.stringify(entries)),data}
 }
 // This is the finite data-only handover graph, not executable JavaScript.
-function handoverGraph(raw){
+function handoverGraph(raw,publication){
  const graph=JSON.parse(raw);need(Array.isArray(graph)&&graph.length>0&&graph.length<=1000,'invalid native handover graph')
  const busy=new Set(),cache=new Map();let visits=0
  const decode=index=>{
@@ -72,32 +75,43 @@ function handoverGraph(raw){
   }
   busy.delete(index);cache.set(index,result);return result
  }
- const decoded=decode(0);need(plain(decoded)&&isDeepStrictEqual(Object.keys(decoded),['0','1'])&&decoded[0] instanceof Map&&decoded[1] instanceof Map,'native handover roots changed')
+ const decoded=decode(0),hasEmptyCurrentRoot=publication===currentPublication
+ need(plain(decoded)&&isDeepStrictEqual(Object.keys(decoded),hasEmptyCurrentRoot?['0','1','2']:['0','1'])
+  &&decoded[0] instanceof Map&&decoded[1] instanceof Map
+  &&(!hasEmptyCurrentRoot||decoded[2] instanceof Map&&decoded[2].size===0),'native handover roots changed')
  return{graph,decoded}
 }
-function qualifyPage(html,url,kind){
+function qualifyPage(html,url,kind,expectedPublication){
  const doc=nativeTree(html),publication=carriers(doc,url)
- need(profile.fingerprints[kind].includes(publication.fingerprint),'publisher script/style/carrier declarations changed')
+ const reviewed=publications.find(candidate=>(!expectedPublication||candidate===expectedPublication)
+  &&candidate.fingerprints[kind].includes(publication.fingerprint))
+ need(reviewed,'publisher script/style/carrier declarations changed')
  const canonical=one(doc.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical'),'native canonical')
  need(canonical.attrs.href===url,'canonical identity changed')
  const visible=visibleTree(html,doc),main=one(visible.nodes(node=>node.tag==='div'&&node.attrs.id==='main'),'visible native page root')
  const hydration=JSON.parse(main.attrs['data-framer-hydrate-v2'])
  need(hydration.localeId==='default'&&hydration.routeId===({home:'augiA20Il',careers:'iRq0E9Haq',detail:'EuCvzxr0v'}[kind]),'native route identity changed')
- need(one(doc.nodes(node=>node.tag==='meta'&&node.attrs.name==='framer-search-index'),'declared search index').attrs.content===profile.index,'declared search index changed')
+ need(one(doc.nodes(node=>node.tag==='meta'&&node.attrs.name==='framer-search-index'),'declared search index').attrs.content===reviewed.index,'declared search index changed')
  const schemas=publication.data.filter(node=>node.attrs.type==='application/ld+json').map(node=>JSON.parse(node.raw))
  need(schemas.some(schema=>schema['@type']==='Organization'&&schema.name==='Amantra AI'&&schema.url==='https://www.amantra.ai'),'native publisher identity changed')
- const graph=handoverGraph(one(publication.data.filter(node=>node.attrs.type==='framer/handover'),'data-only handover carrier').raw)
- return{doc,visible,hydration,schemas,...graph,html}
+ const graph=handoverGraph(one(publication.data.filter(node=>node.attrs.type==='framer/handover'),'data-only handover carrier').raw,reviewed)
+ return{doc,visible,hydration,schemas,publication:reviewed,...graph,html}
+}
+function qualifyHome(html,publication){
+ const page=qualifyPage(html,profile.home,'home',publication)
+ const title=page.publication===currentPublication?'Enterprise AI Agents in Your Cloud or Office | Amantra':'AI Agents for Enterprise | Agentic AI Platform | Amantra'
+ need(isDeepStrictEqual(activeHead(html).titles,[title]),'homepage title changed')
+ need(page.visible.nodes(node=>node.tag==='a'&&new URL(node.attrs.href??'',profile.home).href===profile.careers&&page.visible.text(node)==='Careers').length>0,'visible employer careers handoff missing')
+ return page
 }
 export function qualifyAmantraHome(html){
- const page=qualifyPage(html,profile.home,'home')
- need(isDeepStrictEqual(activeHead(html).titles,['AI Agents for Enterprise | Agentic AI Platform | Amantra']),'homepage title changed')
- need(page.visible.nodes(node=>node.tag==='a'&&new URL(node.attrs.href??'',profile.home).href===profile.careers&&page.visible.text(node)==='Careers').length>0,'visible employer careers handoff missing')
+ const page=qualifyHome(html)
  return{url:profile.home,routeId:page.hydration.routeId}
 }
-export function qualifyAmantraCareers(html){
- const page=qualifyPage(html,profile.careers,'careers'),{visible}=page
- need(isDeepStrictEqual(activeHead(html).titles,['Join Our AI Innovation Team | Amantra']),'careers title changed')
+export function qualifyAmantraCareers(html,publication){
+ const page=qualifyPage(html,profile.careers,'careers',publication),{visible}=page
+ const title=page.publication===currentPublication?'Careers at Amantra: Build Agentic AI':'Join Our AI Innovation Team | Amantra'
+ need(isDeepStrictEqual(activeHead(html).titles,[title]),'careers title changed')
  need(page.decoded[0].size===0,'careers native query changed')
  const section=one(visible.nodes(node=>node.tag==='div'&&node.attrs.id==='roles'),'visible roles section')
  const container=one(descendants(section,node=>node.tag==='div'&&node.attrs['data-framer-name']==='roles'),'native role cards container')
@@ -120,9 +134,9 @@ export function qualifyAmantraCareers(html){
  need(visible.nodes(node=>node.tag==='a'&&node.attrs['data-framer-name']==='card').length===cards.length,'unaccounted native role cards')
  return{cards,declaredCount:5,countMatched:cards.length===5,graph:page.graph}
 }
-function qualifyIndex(body,cards){
+function qualifyIndex(body,cards,publication){
  const index=JSON.parse(body);need(plain(index)&&Object.keys(index).length<=1000,'native search index shape changed')
- for(const card of cards){const path=new URL(card.url).pathname,record=index[path];need(plain(record)&&record.url===path&&record.title==='Amantra - '+card.title&&isDeepStrictEqual(record.h1,[card.title]),'search index role identity mismatch')}
+ for(const card of cards){const path=new URL(card.url).pathname,record=index[path];need(plain(record)&&record.url===path&&record.title===rolePageTitle(card.title,publication)&&isDeepStrictEqual(record.h1,[card.title]),'search index role identity mismatch')}
  return{unadvertisedIndexPaths:Object.keys(index).filter(key=>key.startsWith('/careers/')&&!cards.some(card=>new URL(card.url).pathname===key)).sort(),nativeCareersIndex:Object.fromEntries(Object.entries(index).filter(([key])=>key==='/careers'||key.startsWith('/careers/')))}
 }
 const expectedQuery=slug=>({from:COLLECTION,select:fields.map(name=>({collection:'EuCvzxr0v',name,type:'Identifier'})),where:{type:'BinaryOperation',operator:'==',left:{type:'TypeCast',value:{type:'Identifier',name:'u4oguBZ3m',collection:'EuCvzxr0v'},dataType:'STRING'},right:{type:'LiteralValue',value:slug}}})
@@ -159,9 +173,9 @@ function criteriaMarkup(node,html,vocabulary=profile.criteriaAttributes){
  walk(node);need(Number.isSafeInteger(node.sourceStart)&&Number.isSafeInteger(node.sourceEnd),'missing native criteria source range')
  return html.slice(node.sourceStart,node.sourceEnd)
 }
-export function qualifyAmantraDetail(html,card,stamp){
- const page=qualifyPage(html,card.url,'detail'),{visible,hydration,decoded}=page,slug=slugOf(card.url)
- need(isDeepStrictEqual(activeHead(html).titles,['Amantra - '+card.title]),'detail title identity mismatch')
+export function qualifyAmantraDetail(html,card,stamp,publication){
+ const page=qualifyPage(html,card.url,'detail',publication),{visible,hydration,decoded}=page,slug=slugOf(card.url)
+ need(isDeepStrictEqual(activeHead(html).titles,[rolePageTitle(card.title,page.publication)]),'detail title identity mismatch')
  need(hydration.collectionItemId===card.id&&isDeepStrictEqual(hydration.pathVariables,{u4oguBZ3m:slug}),'detail native collection identity mismatch')
  need(decoded[0].size===1,'unexpected native detail queries')
  const [key,rows]=[...decoded[0]][0];need(key.endsWith('default'),'native query locale changed')
@@ -261,20 +275,22 @@ export async function runCurrentAmantra(options={}){
  const completion=completionGuard(options)
  const audit={source:SOURCE,publication:'current-employer-declared-Framer',verifiedAt:stamp,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,declaredBoardComplete:false,observedRecordCount:0,unadvertisedIndexPaths:[],holds:[],snapshots:[],details:[]}
  if(options.maxJobs===0||options.roleUrlsToFetch?.length===0)return finish([],audit,null,completion)
- const allowed=new Set([profile.careers,profile.index,...profile.programs.map(program=>program.url),...profile.cards.map(card=>card.url)])
+ const publicationAssets=publications.flatMap(({index,programs})=>[index,...programs.map(({url})=>url)])
+ const allowed=new Set([profile.careers,...publicationAssets,...profile.cards.map(card=>card.url)])
  const reader=createCurrentNativeReader(options,{source:SOURCE,admitted:[[profile.home,'html']],learnedURL:url=>allowed.has(url)})
  const read=async(url,kind)=>{if(url!==profile.home)reader.allow(url,kind);return reader.read(url)}
+ let publication
  const snapshot=async phase=>{
-  const home=await read(profile.home,'html');qualifyAmantraHome(home.body)
-  const careers=await read(profile.careers,'html'),listing=qualifyAmantraCareers(careers.body),programs=[]
-  for(const program of profile.programs){const packet=await read(program.url,'javascript');need(packet.sha256===program.sha256&&Buffer.byteLength(packet.body)===program.bytes,'native client changed: '+program.url);programs.push({url:packet.url,sha256:packet.sha256})}
-  const index=await read(profile.index,'json'),indexed=qualifyIndex(index.body,listing.cards)
+  const home=await read(profile.home,'html');publication=qualifyHome(home.body,publication).publication
+  const careers=await read(profile.careers,'html'),listing=qualifyAmantraCareers(careers.body,publication),programs=[]
+  for(const program of publication.programs){const packet=await read(program.url,'javascript');need(packet.sha256===program.sha256&&Buffer.byteLength(packet.body)===program.bytes,'native client changed: '+program.url);programs.push({url:packet.url,sha256:packet.sha256})}
+  const index=await read(publication.index,'json'),indexed=qualifyIndex(index.body,listing.cards,publication)
   const result={phase,home:{sha256:home.sha256},careers:{sha256:careers.sha256,rawHTML:careers.body},listing,programs,index:{sha256:index.sha256,...indexed}}
   audit.snapshots.push(result);return result
  }
  const detail=async(card,phase)=>{
   const packet=await read(card.url,'html'),record={phase,url:card.url,sha256:packet.sha256,rawHTML:packet.body};audit.details.push(record)
-  try{const job=qualifyAmantraDetail(packet.body,card,stamp);record.qualified=true;return job}
+  try{const job=qualifyAmantraDetail(packet.body,card,stamp,publication);record.qualified=true;return job}
   catch(error){record.qualified=false;record.hold=error.message;audit.holds.push({phase,url:card.url,reason:error.message});return null}
  }
  const jobs=[]
@@ -292,7 +308,7 @@ export async function runCurrentAmantra(options={}){
    if(job&&prior&&isDeepStrictEqual(job,prior))closed.set(card.url,job)
    else if(job&&prior)audit.holds.push({phase:'closing',url:card.url,reason:'complete own-role payload changed'})
   }
-  const finalPage=await read(profile.careers,'html'),finalList=qualifyAmantraCareers(finalPage.body),finalIndex=await read(profile.index,'json'),indexed=qualifyIndex(finalIndex.body,finalList.cards)
+  const finalPage=await read(profile.careers,'html'),finalList=qualifyAmantraCareers(finalPage.body,publication),finalIndex=await read(publication.index,'json'),indexed=qualifyIndex(finalIndex.body,finalList.cards,publication)
   audit.snapshots.push({phase:'final',careers:{sha256:finalPage.sha256,rawHTML:finalPage.body},listing:finalList,index:{sha256:finalIndex.sha256,...indexed}})
   audit.unadvertisedIndexPaths=[...new Set([...audit.unadvertisedIndexPaths,...indexed.unadvertisedIndexPaths])].sort()
   for(const [url,job]of closed){if(isDeepStrictEqual(finalList.cards.find(card=>card.url===url),job.sourceNativeRole.card))jobs.push(job);else audit.holds.push({phase:'final',url,reason:'advertised card disappeared or changed after detail closure'})}

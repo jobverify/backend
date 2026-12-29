@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -181,6 +183,53 @@ export const extractJobDetail = (html) => {
   }
 }
 
+const attachPreviewEvidence = (jobs, { corporateHtml, previewHtml, detailResponses }) => {
+  // Preview rows are observations even when the existing India admission filter
+  // returns no jobs. Preserve the native text without inferring a country from
+  // a city, employer address, regional hostname or aggregate company filter.
+  const observations = [...String(previewHtml).matchAll(/<li\b[^>]*>[\s\S]*?<\/li>/gi)]
+    .flatMap(([rawListingHtml]) => {
+      const ids = [...rawListingHtml.matchAll(/data-entity-urn="urn:li:jobPosting:([0-9]+)"/gi)]
+      return ids.map(([, id]) => ({
+        id,
+        title: stripTags(rawListingHtml.match(/<h3 class="(?:base-search-card__title|base-main-card__title)[^"]*">\s*([\s\S]*?)\s*<\/h3>/i)?.[1]),
+        employerText: stripTags(rawListingHtml.match(/<h4 class="(?:base-search-card__subtitle|base-main-card__subtitle)[^"]*">[\s\S]*?<a[^>]*>\s*([\s\S]*?)\s*<\/a>/i)?.[1]),
+        nativeLocationText: stripTags(rawListingHtml.match(/<span class="(?:job-search-card__location|main-job-card__location)[^"]*">\s*([\s\S]*?)\s*<\/span>/i)?.[1]),
+        sourceUrl: normalizeWhitespace(rawListingHtml.match(/<a class="base-card__full-link[^"]*" href="([^"]+)"/i)?.[1]),
+        rawListingHtml,
+        country: null,
+        countryBasis: 'preview-text-is-not-a-verified-detail-country',
+        fullDescriptionObserved: false,
+        holds: ['preview-scope-incomplete', 'country-unknown', 'full-description-unobserved',
+          ...(ids.length === 1 ? [] : ['ambiguous-preview-row-identity'])],
+      }))
+    })
+  const broaderScopeDeclarations = [...String(previewHtml).replace(/<!--[\s\S]*?-->/g, '')
+    .matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+    .filter(([, , content]) => /^see all jobs$/i.test(stripTags(content) || ''))
+    .map(([rawHtml, href, content]) => ({
+      url: normalizeWhitespace(href), label: stripTags(content), rawHtml, followed: false,
+    }))
+  const audit = {
+    source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: observations.length,
+    observedVacancyCount: observations.length, sourceScopeComplete: false,
+    companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false,
+    corporateHtml, previewHtml, detailResponses, observations, broaderScopeDeclarations,
+  }
+  for (const job of jobs) Object.assign(job, {
+    sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+  })
+  attachInventoryEvidence(jobs, {
+    status: 'discovery-only', surface: LINKEDIN_COMPANY_JOBS_URL, firstParty: true,
+    listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2 + detailResponses.length,
+    reportedTotal: null, indiaFacetCount: null, verifiedAt: new Date().toISOString(),
+    reason: 'official-company-jobs-preview-is-not-a-complete-inventory',
+  })
+  attachSourceObservationEvidence(jobs, audit)
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+  return jobs
+}
+
 const defaultFetchText = async (url) => {
   const response = await fetch(url, {
     headers: {
@@ -209,9 +258,11 @@ export const createLixilScraper = () => ({
     const searchHtml = await fetchText(LINKEDIN_COMPANY_JOBS_URL)
     const listings = extractSearchResults(searchHtml)
     const enrichedJobs = []
+    const detailResponses = []
 
     for (const listing of listings) {
       const detailHtml = await fetchText(listing.sourceUrl)
+      detailResponses.push({ url: listing.sourceUrl, html: detailHtml })
       const detail = extractJobDetail(detailHtml)
       const mergedLocation = (
         detail.location
@@ -233,12 +284,13 @@ export const createLixilScraper = () => ({
       })
     }
 
-    return enrichedJobs.map((job) => ({
+    const jobs = enrichedJobs.map((job) => ({
       ...job,
       source: SOURCE,
       link: job.applyUrl || job.sourceUrl,
       scrapedAt: new Date().toISOString(),
     }))
+    return attachPreviewEvidence(jobs, { corporateHtml: careersHtml, previewHtml: searchHtml, detailResponses })
   },
 })
 

@@ -1,9 +1,13 @@
-import { readNativeDocument, extractActiveDescription, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
+import { activeHead, readNativeDocument, extractActiveDescription, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 
 const CORPORATE = 'https://billease.ph/careers/'
 const BOARD = 'https://billease.careers-page.com/'
+const NATIVE_ORIGIN = new URL(BOARD).origin
+const accessStatuses = new Set([401, 402, 403, 406, 407, 429, 451])
 const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim()
 const cls = (node, value) => (node.attrs.class || '').split(/\s+/).includes(value)
 const descendants = (node, predicate) => node.inert ? [] : [ ...(predicate(node) ? [node] : []),
@@ -201,10 +205,16 @@ const parseDetail = (html, row, reasons) => {
     companyCareerPage: CORPORATE, companyDomain: 'billease.ph', atsPlatform: 'manatal-careers-page' }
 }
 const defaultFetchPage = async (url, init) => {
-  const response = await fetch(url, { ...init, redirect: 'error' })
+  const response = await fetch(url, { ...init, redirect: 'manual', credentials: 'omit' })
+  const metadata = { status: response.status, url: response.url, contentType: response.headers.get('content-type'),
+    accessChallenge: isHttpAccessChallenge(response), retryAfter: response.headers.get('retry-after') }
+  if (response.status !== 200 || response.url !== url || metadata.accessChallenge) {
+    disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    return metadata
+  }
   const length = Number(response.headers.get('content-length') || 0)
   valid(length <= 4 * 1024 * 1024, 'native response size exceeds limit')
-  return { status: response.status, url: response.url, body: await response.text(), contentType: response.headers.get('content-type') }
+  return { ...metadata, body: await response.text() }
 }
 export const createBillEaseNativeInventory = (defaults = {}) => ({
   async run(options = {}) {
@@ -219,12 +229,25 @@ export const createBillEaseNativeInventory = (defaults = {}) => ({
     valid(Number.isSafeInteger(maxJobs) && maxJobs >= 0, 'invalid job output limit')
     valid(!(settings.fetchText || settings.fetchJson) || settings.fetchPage, 'current native transport requires fetchPage')
     signal?.throwIfAborted()
-    let requests = 0
+    let requests = 0, nativeAccessHold = null
     const pageAt = async (url, json = false) => {
       signal?.throwIfAborted()
+      const sameNativeHost = new URL(url).origin === NATIVE_ORIGIN
+      if (sameNativeHost && nativeAccessHold) throw nativeAccessHold
       const response = await wait(fetchPage(url, { method: 'GET', signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
-        headers: { Accept: json ? 'application/json' : 'text/html' } }))
+        redirect: 'manual', credentials: 'omit', headers: { Accept: json ? 'application/json' : 'text/html' } }))
       signal?.throwIfAborted(); requests++
+      const challenge = response.accessChallenge === true || response.status === 200 && !json && typeof response.body === 'string'
+        && activeHead(response.body).titles.some(title => /^(?:access denied|forbidden|just a moment|request blocked|attention required)/i.test(title))
+      if (challenge || accessStatuses.has(response.status)) {
+        const error = Object.assign(Error('BillEase public native HTTP ' + response.status + ' access held'), {
+          httpStatus: response.status, status: response.status, requestUrl: url, responseUrl: response.url,
+          retryAfter: response.retryAfter ?? null, accessChallenge: challenge, failureKind: 'blocked_or_access_denied',
+          abortRetries: true, softFailure: true, upstreamOutage: true,
+        })
+        if (sameNativeHost) nativeAccessHold = error
+        throw error
+      }
       valid(response.url === url, 'native response redirected')
       if (response.status !== 200) throw Object.assign(Error('BillEase public native HTTP ' + response.status), { httpStatus: response.status })
       valid(typeof response.body === 'string' && Buffer.byteLength(response.body) <= 4 * 1024 * 1024
@@ -261,16 +284,16 @@ export const createBillEaseNativeInventory = (defaults = {}) => ({
     }
     reconcile(corporate.roles, initial)
     const publicDetailObservations = [], publicDetailFailures = [], qualifiedCountries = new Map()
-    let detailRateLimited = false
     for (const row of initial.values()) {
+      if (nativeAccessHold && row.country !== 'Philippines') {
+        publicDetailFailures.push({ id: row.id, stage: 'public-native-detail', httpStatus: null,
+          notAttemptedAfterRateLimit: nativeAccessHold.httpStatus === 429, notAttemptedAfterAccessDenial: true,
+          message: 'Current native access response stopped further detail requests' })
+        reasons.add((row.country === 'India' ? 'native-india-detail-unavailable:' : 'native-country-unresolved:') + row.id)
+        continue
+      }
       if (row.country !== 'India') {
         if (row.country !== 'Philippines') {
-          if (detailRateLimited) {
-            publicDetailFailures.push({ id: row.id, stage: 'public-native-detail', httpStatus: null,
-              notAttemptedAfterRateLimit: true, message: 'Current native detail HTTP429 stopped further unresolved detail requests; country remains unknown' })
-            reasons.add('native-country-unresolved:' + row.id)
-            continue
-          }
           try {
             // Read only public role pages. The employee profile and candidate
             // application session are deliberately outside this extraction.
@@ -289,15 +312,23 @@ export const createBillEaseNativeInventory = (defaults = {}) => ({
             })
           } catch (error) {
             signal.throwIfAborted()
-            publicDetailFailures.push({ id: row.id, stage: 'public-native-detail', message: error.message, httpStatus: error.httpStatus || null })
-            if (error.httpStatus === 429) detailRateLimited = true
+            publicDetailFailures.push({ id: row.id, stage: 'public-native-detail', message: error.message, httpStatus: error.httpStatus || null,
+              requestUrl: row.url, retryAfter: error.retryAfter ?? null })
           }
           if (!qualifiedCountries.has(row.id)) reasons.add('native-country-unresolved:' + row.id)
         }
         continue
       }
-      const job = parseDetail(await pageAt(row.url), row, reasons)
-      if (job) jobs.set(row.id, job)
+      try {
+        const job = parseDetail(await pageAt(row.url), row, reasons)
+        if (job) jobs.set(row.id, job)
+      } catch (error) {
+        signal.throwIfAborted()
+        if (error !== nativeAccessHold) throw error
+        publicDetailFailures.push({ id: row.id, stage: 'public-native-detail', message: error.message, httpStatus: error.httpStatus,
+          requestUrl: row.url, retryAfter: error.retryAfter })
+        reasons.add('native-india-detail-unavailable:' + row.id)
+      }
     }
     for (const [id, country] of qualifiedCountries) {
       const advertised = corporate.roles.get(id)
@@ -312,7 +343,8 @@ export const createBillEaseNativeInventory = (defaults = {}) => ({
     } catch (error) {
       signal.throwIfAborted()
       if (error instanceof BillEaseIdentityError) throw error
-      closingFailure = { message: error.message, httpStatus: error.httpStatus || null, transportCode: error.cause?.code || error.code || null }
+      closingFailure = { message: error.message, httpStatus: error.httpStatus || null, transportCode: error.cause?.code || error.code || null,
+        requestUrl: error.requestUrl ?? null, retryAfter: error.retryAfter ?? null }
       reasons.add('closing-public-inventory-unavailable:' + (error.httpStatus || error.cause?.code || error.name))
     }
     const healthy = [...jobs].filter(([id]) => !closing || state(initial.get(id)) === state(closing.get(id))).map(([, job]) => job)
@@ -321,7 +353,7 @@ export const createBillEaseNativeInventory = (defaults = {}) => ({
     const complete = reasons.size === 0, verifiedAt = new Date(now()).toISOString()
     for (const job of selected) Object.assign(job, { scrapedAt: verifiedAt, sourceListingComplete: complete, sourceScopeComplete: complete, lifecycleCleanupAllowed: complete })
     attachInventoryEvidence(selected, { status: complete ? initial.size ? 'complete-inventory' : 'verified-empty' : 'discovery-only',
-      firstParty: true, surface: BOARD, listingComplete: complete, reportedTotal: complete ? initial.size : null,
+      firstParty: true, surface: BOARD, listingComplete: complete, lifecycleCleanupAllowed: complete, reportedTotal: complete ? initial.size : null,
       indiaFacetCount: complete ? healthy.length : null, pagesFetched: requests, verifiedAt,
       reason: complete ? 'billease-current-native-inventory-reconciled' : 'billease-native-incomplete:' + [...reasons].join(';') })
     Object.defineProperty(selected, 'nativeInventorySummary', { value: { corporateRoleCount: corporate.roles.size, nativeRoleCount: initial.size,

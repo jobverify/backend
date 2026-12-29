@@ -78,6 +78,57 @@ const loadJaidkaModule = async () => {
   }
 }
 
+const currentHomeUrl = 'https://jaidka.in/'
+const currentAboutUrl = 'https://jaidka.in/about-us/'
+const currentPublisherHtml = (url, title, type, body) => `<!doctype html>
+<html><head><title>${title}</title><link rel="canonical" href="${url}">
+<script type="application/ld+json">${JSON.stringify({ '@graph': [
+  { '@type': 'Organization', '@id': currentHomeUrl + '#organization', name: 'Jaidka Power Systems Pvt. Ltd.', url: 'https://jaidka.in' },
+  { '@type': 'WebSite', '@id': currentHomeUrl + '#website', publisher: { '@id': currentHomeUrl + '#organization' } },
+  { '@type': type, '@id': url + '#webpage', url, isPartOf: { '@id': currentHomeUrl + '#website' } },
+] })}</script></head><body>${body}</body></html>`
+
+const currentHome = currentPublisherHtml(currentHomeUrl,
+  'Electric Vehicles in India | 2 &amp; 3 Wheelers, E-Rickshaws &amp; Loaders | JPS &amp; Stella Moto', 'WebPage',
+  '<nav><a href="/about-us/">About Us</a></nav>')
+const currentAbout = currentPublisherHtml(currentAboutUrl, 'About R.K. Jaidka Group | JPS &amp; Stella Moto Electric Vehicles', 'AboutPage',
+  '<section><h2>Meet Our Management</h2></section>')
+
+test('Jaidka records unqualified vacancy coverage from its current company pages', async () => {
+  const jaidka = await loadJaidkaModule()
+  const requests = []
+  await assert.rejects(jaidka.run({ fetchText: async (url, options) => {
+    requests.push(url)
+    if (url === currentHomeUrl) return { status: 200, url, html: currentHome }
+    assert.equal(url, currentAboutUrl)
+    assert.equal(options.exactResponse, true)
+    return { status: 200, url, html: currentAbout }
+  } }), error => error.code === 'JAIDKA_PUBLIC_INVENTORY_UNAVAILABLE'
+    && error.inventoryEvidence.status === 'coverage-gap' && error.inventoryEvidence.firstParty === true
+    && error.inventoryEvidence.reportedTotal === null && error.inventoryEvidence.lifecycleCleanupAllowed === false
+    && error.upstreamOutage !== true)
+  assert.deepEqual(requests, [currentHomeUrl, currentAboutUrl])
+})
+
+test('Jaidka requires the active first-party About handoff on the current publisher', async () => {
+  const jaidka = await loadJaidkaModule()
+  const homepage = currentHome.replace('href="/about-us/"', 'href="https://example.com/about-us/"')
+  await assert.rejects(jaidka.run({ fetchText: async url => {
+    assert.equal(url, currentHomeUrl)
+    return { status: 200, url, html: homepage }
+  } }), /verified homepage no longer matches/)
+})
+
+test('Jaidka preserves access denial on the declared current About page', async () => {
+  const jaidka = await loadJaidkaModule()
+  const requests = []
+  await assert.rejects(jaidka.run({ fetchText: async url => {
+    requests.push(url)
+    return url === currentHomeUrl ? { status: 200, url, html: currentHome } : { status: 403, url, html: '' }
+  } }), error => error.status === 403 && error.abortRetries && error.lifecycleCleanupAllowed === false)
+  assert.deepEqual(requests, [currentHomeUrl, currentAboutUrl])
+})
+
 test('Jaidka pins the verified homepage, about page, and team page sentinel surfaces', async () => {
   const jaidka = await loadJaidkaModule()
 

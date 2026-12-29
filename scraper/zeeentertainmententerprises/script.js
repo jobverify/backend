@@ -1,7 +1,7 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-import { runZeeNative } from './native.js'
+import { holdZeeHttpBoundary, runZeeNative } from './native.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -74,26 +74,6 @@ export const hasOfficialCareersPageSignal = (html) => OFFICIAL_CAREERS_SIGNAL.te
 export const extractSenseHqCareersUrl = (html) => {
   const match = String(html ?? '').match(/href=["'](https:\/\/zee\.sensehq\.com\/careers)["']/i)
   return normalizeWhitespace(match?.[1] || null)
-}
-
-const isOfficialPageTimeoutError = (error) => {
-  const seen = new Set()
-  let current = error
-  let sawFetchFailed = false
-  let sawConnectTimeout = false
-
-  while (current && !seen.has(current)) {
-    seen.add(current)
-
-    const message = String(current?.message ?? current)
-    const causeCode = String(current?.code ?? '')
-    if (/fetch failed/i.test(message)) sawFetchFailed = true
-    if (/UND_ERR_CONNECT_TIMEOUT/i.test(causeCode)) sawConnectTimeout = true
-
-    current = current?.cause
-  }
-
-  return sawFetchFailed && sawConnectTimeout
 }
 
 const isIndiaJob = (record = {}) => {
@@ -242,6 +222,7 @@ export const createZeeEntertainmentEnterprisesScraper = ({
 } = {}) => ({
   async run(options = {}) {
     return runZeeNative({ maxPages, maxJobs, mapRecord: mapZeeRecord }, options)
+      .catch(error => holdZeeHttpBoundary(error, options))
   },
 })
 

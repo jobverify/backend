@@ -7,15 +7,35 @@ import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
 import { projectNativeCriteria } from '../adani/nativeCriteriaHtml.js'
 
 const ORIGIN = 'https://www.accionlabs.com'
+const BRIDGEVILLE_ROLE = ORIGIN + '/technical-delivery-manager-bridgeville'
+const BRIDGEVILLE_ADDRESS = 'Bridgeville, PA 15017'
+const BRIDGEVILLE_AUTHORITY = 'https://apps.alleghenycounty.us/website/muniprofile.asp?muni=17'
 const proof = (value, message) => { if (!value) throw new Error('Accion current native: ' + message) }
 const sha = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+
+function worksiteCountry(fields, { url, scope, title }) {
+  const typed = fields.get('Country')
+  const matchesBridgeville = url === BRIDGEVILLE_ROLE && scope === 'US Opportunities'
+    && title === 'Technical Delivery Manager' && fields.get('Company') === 'Accion Labs US, Inc.'
+    && fields.get('Location') === BRIDGEVILLE_ADDRESS
+  if (typed) {
+    const country = nativeCountryName(typed)
+    if (!country || matchesBridgeville && country !== 'United States') return null
+    return { field: 'position-card.Country', raw: typed, country, inference: false }
+  }
+  if (!matchesBridgeville) return null
+  return { field: 'position-card.Location', raw: BRIDGEVILLE_ADDRESS, country: 'United States',
+    employerDeclaredScope: scope, authority: BRIDGEVILLE_AUTHORITY, inference: true }
+}
 
 function opportunityLinks(html) {
   const doc = document(html), links = new Map()
   for (const node of doc.nodes(node => node.tag === 'a' && /^(?:US|Prague) Opportunities$/i.test(doc.text(node)))) {
     const url = new URL(node.attrs.href, ORIGIN)
     proof(url.origin === ORIGIN && !url.search && !url.hash, 'unreviewed employer recruiting handoff')
-    links.set(url.href, doc.text(node))
+    const label = doc.text(node)
+    proof(!links.has(url.href) || links.get(url.href) === label, 'conflicting recruiting scope for one native link')
+    links.set(url.href, label)
   }
   return links
 }
@@ -25,6 +45,7 @@ function parseNativeRole(html, url, scope) {
   proof(canonical.length === 1 && canonical[0].attrs.href === url, 'role canonical identity changed')
   const mains = doc.nodes(node => node.tag === 'main'), titles = doc.nodes(node => node.tag === 'h1')
   proof(mains.length === 1 && titles.length === 1 && doc.text(titles[0]), 'native role title or main absent')
+  const title = doc.text(titles[0])
   const position = doc.nodes(node => doc.hasClass(node, 'job-position-card'), mains[0])
   proof(position.length === 1, 'typed native position card missing')
   const fields = new Map()
@@ -43,13 +64,13 @@ function parseNativeRole(html, url, scope) {
   const projections = blocks.map(node => projectNativeCriteria(doc.inner(node))), criteria = projections.map(value => value.text).filter(Boolean).join('\n\n')
   const links = doc.nodes(node => node.tag === 'a' && /^mailto:[\w.+-]+@accionlabs\.com$/i.test(node.attrs.href || ''), mains[0])
   proof(links.length === 1, 'native same-company application identity absent or ambiguous')
-  const country = nativeCountryName(fields.get('Country'))
+  const sourceCountryEvidence = worksiteCountry(fields, { url, scope, title })
   const description = [criteria, ...[...fields].map(([key, value]) => key + ': ' + value)].join('\n\n')
   const complete = projections.every(value => value.complete) && hasSourceDescription({ jobDescription: criteria })
-  return { source: 'accionlabs', company: 'Accion Labs', companyDomain: 'accionlabs.com', title: doc.text(titles[0]),
+  return { source: 'accionlabs', company: 'Accion Labs', companyDomain: 'accionlabs.com', title,
     legalEmployer: fields.get('Company'), jobId: null, requisitionId: null, sourceUrl: url, link: url, applyUrl: url,
-    nativeApplicationUrl: links[0].attrs.href, nativeCountryScope: scope, country,
-    sourceCountryEvidence: country ? { field: 'position-card.Country', raw: fields.get('Country'), country, inference: false } : null,
+    nativeApplicationUrl: links[0].attrs.href, nativeCountryScope: scope, country: sourceCountryEvidence?.country ?? null,
+    sourceCountryEvidence,
     location: fields.get('Location'), city: null, employmentType: fields.get('Employment type') || null,
     jobDescription: description, sourceDescription: description, nativeCriteriaHtml: blocks.map(node => doc.inner(node)),
     sourceAdditionalCriteria: Object.fromEntries(fields), postingDate: null, postedAt: null, closingDate: null,
@@ -77,7 +98,7 @@ export async function readCurrentAccionRoles({ careersHtml, read, signal, now = 
     proof(page.status === 200 && (page.finalUrl || page.url) === url, 'closing role response identity changed')
     if (sha(parseNativeRole(page.text, url, scope)) !== sha(records[index])) reasons.push('closing-native-criteria-changed')
   }
-  if (records.some(row => !row.country)) reasons.push('native-role-country-not-typed')
+  if (records.some(row => !row.country)) reasons.push('native-role-country-unresolved')
   if (records.some(row => !row.sourceDetailComplete)) reasons.push('native-public-criteria-rendering-incomplete')
   const jobs = records.filter(row => row.country === 'India' && row.sourceDetailComplete)
   const stamp = now(), evidence = { status: 'coverage-gap', surface: ORIGIN + '/careers', firstParty: true,

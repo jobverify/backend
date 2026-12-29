@@ -1,6 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { hasCurrentCareerShell, runCurrentCareerFeed } from './currentJobs.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'redballoonaerospace'
@@ -60,21 +64,27 @@ const isFirstPartyUrl = (url) => {
   return hostname === 'red-balloon.space' || hostname === 'www.red-balloon.space'
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
+const ACCESS_STATUSES = new Set([401, 403, 429, 451])
+const CHALLENGE = /<title[^>]*>\s*(?:Just a moment|Access denied|Attention required|Sign in)|\bcf-chl-opt\b|<h1[^>]*>\s*verify you are human/i
 
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
+const defaultFetchPage = async (url, { signal, fetchImpl = globalThis.fetch } = {}) => {
+  const target = new URL(url)
+  const google = target.origin === 'https://script.google.com' || target.origin === 'https://script.googleusercontent.com'
+  const accept = google ? 'application/json,text/plain;q=0.9,*/*;q=0.8'
+    : target.pathname.endsWith('.js') ? 'application/javascript,*/*;q=0.8'
+      : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+  const response = await boundedDeclaredPublicGet(url, { signal, timeoutMs: 15000,
+    overflowError: Error('Red Balloon public response exceeds the body budget'),
+    fetchImpl: (request, init) => fetchImpl(request, { ...init, credentials: 'omit', cache: 'no-store', headers: {
+      'User-Agent': USER_AGENT, Accept: accept,
+    } }),
+  })
+  const body = Buffer.from(response.bodyBase64, 'base64').toString('utf8')
+  return { status: response.status, url: response.url, headers: response.headers, body, html: body }
 }
+
+const isAccessChallenge = page => page.headers?.['cf-mitigated'] === 'challenge' || page.headers?.['x-amzn-waf-action'] === 'challenge'
+  || CHALLENGE.test(page.body ?? page.html ?? '')
 
 export const hasOfficialHomepageSignal = (html) => {
   const page = String(html ?? '')
@@ -170,11 +180,26 @@ export const hasUnexpectedPublicJobsSignal = (html) =>
   || extractSuspiciousPublicJobLinks(html).length > 0
 
 export const createRedBalloonAerospaceScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
+  async run({ fetchPage = defaultFetchPage, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    const readPage = async url => {
+      signal?.throwIfAborted()
+      const page = await fetchPage(url, { signal, fetchImpl })
+      signal?.throwIfAborted()
+      const challenge = isAccessChallenge(page)
+      if (challenge || ACCESS_STATUSES.has(page.status)) {
+        throw firstPartyFailure(SOURCE, 'The public employment read encountered an access boundary', {
+          status: page.status, upstreamOutage: true, failureKind: 'blocked_or_access_denied', accessChallenge: challenge,
+        })
+      }
+      return page
+    }
+    const homepage = await readPage(HOMEPAGE_URL)
+    if (homepage.status === 200 && homepage.url === HOMEPAGE_URL && hasCurrentCareerShell(homepage.html ?? homepage.body)) {
+      return runCurrentCareerFeed(readPage, now())
+    }
     if (isVerifiedSiteNotFoundShell(homepage)) {
-      const jobsPage = await fetchPage(JOBS_URL)
-      const contactPage = await fetchPage(CONTACT_URL)
+      const jobsPage = await readPage(JOBS_URL)
+      const contactPage = await readPage(CONTACT_URL)
 
       if (!isVerifiedSiteNotFoundShell(jobsPage) || !isVerifiedSiteNotFoundShell(contactPage)) {
         throw new Error('Red Balloon Aerospace verified site-not-found shell no longer matches across the first-party surface')
@@ -187,7 +212,7 @@ export const createRedBalloonAerospaceScraper = () => ({
       throw new Error('Red Balloon Aerospace verified official homepage no longer matches the known first-party surface')
     }
 
-    const jobsPage = await fetchPage(JOBS_URL)
+    const jobsPage = await readPage(JOBS_URL)
     if (jobsPage.status !== 200 || !hasOfficialJobsSignal(jobsPage.html)) {
       throw new Error('Red Balloon Aerospace verified jobs page no longer matches the known first-party surface')
     }
@@ -195,7 +220,7 @@ export const createRedBalloonAerospaceScraper = () => ({
       throw new Error('Red Balloon Aerospace jobs page now exposes public jobs')
     }
 
-    const contactPage = await fetchPage(CONTACT_URL)
+    const contactPage = await readPage(CONTACT_URL)
     if (contactPage.status !== 200 || !hasOfficialContactSignal(contactPage.html)) {
       throw new Error('Red Balloon Aerospace verified contact page no longer matches the known first-party surface')
     }

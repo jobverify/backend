@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const homepageHtml = `
 <!doctype html>
@@ -67,6 +68,16 @@ const vercelSecurityCheckpointHtml = `
 </html>
 `
 
+const currentHomepage = `<html><head><title>Rephrase AI | Free AI Rephraser for Better Writing</title>
+  <link rel="canonical" href="https://www.rephraseai.com"><meta property="og:site_name" content="Rephrase AI">
+</head><body><main><h1>Rephrase AI</h1></main><footer><a href="/careers">Careers</a></footer></body></html>`
+
+const currentCareers = `<html><head><title>Careers at Rephrase AI</title>
+  <link rel="canonical" href="https://www.rephraseai.com/careers"><meta property="og:site_name" content="Rephrase AI">
+</head><body><main id="main-content"><h1>Careers at Rephrase AI</h1><p>No open roles right now.</p>
+  <p>General inquiries <a href="mailto:careers@rephraseai.com">careers@rephraseai.com</a></p>
+</main></body></html>`
+
 const loadModule = async () => {
   try {
     return await import('../../scraper/rephraseai/script.js')
@@ -75,13 +86,13 @@ const loadModule = async () => {
   }
 }
 
-test('Rephrase.ai sentinel stays pinned to the verified exact-name first-party homepage and missing careers routes', async () => {
+test('Rephrase.ai retains the current exact-name registration and historical page validators', async () => {
   const rephraseAi = await loadModule()
 
   assert.equal(rephraseAi.SOURCE, 'rephraseai')
   assert.equal(rephraseAi.COMPANY, 'Rephrase.ai')
   assert.equal(rephraseAi.OFFICIAL_BRAND_NAME, 'Rephrase AI')
-  assert.equal(rephraseAi.VERIFIED_ON, '2026-08-13')
+  assert.equal(rephraseAi.VERIFIED_ON, '2026-12-29')
   assert.equal(rephraseAi.HOMEPAGE_URL, 'https://www.rephraseai.com/')
   assert.equal(rephraseAi.ABOUT_URL, 'https://www.rephraseai.com/about')
   assert.equal(rephraseAi.CAREERS_URL, 'https://www.rephraseai.com/careers')
@@ -98,7 +109,7 @@ test('Rephrase.ai sentinel stays pinned to the verified exact-name first-party h
   )
 })
 
-test('Rephrase.ai sentinel returns [] only while the verified homepage stays job-free and common careers routes remain 404s', async () => {
+test('Rephrase.ai preserves unknown inventory for the historical homepage without a careers declaration', async () => {
   const rephraseAi = await loadModule()
   const requestedUrls = []
 
@@ -109,57 +120,84 @@ test('Rephrase.ai sentinel returns [] only while the verified homepage stays job
     },
   })
 
-  assert.deepEqual(requestedUrls, [
-    rephraseAi.HOMEPAGE_URL,
-    rephraseAi.ABOUT_URL,
-    rephraseAi.CAREERS_URL,
-    rephraseAi.JOBS_URL,
-  ])
+  assert.deepEqual(requestedUrls, [rephraseAi.HOMEPAGE_URL])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
 })
 
-test('Rephrase.ai sentinel returns [] while the site stays behind the verified Vercel checkpoint on Thursday, August 13, 2026', async () => {
+test('Rephrase.ai retains the first terminal Vercel response and its retry hint', async () => {
   const rephraseAi = await loadModule()
   const requestedUrls = []
 
-  const jobs = await rephraseAi.createRephraseAiScraper().run({
+  await assert.rejects(rephraseAi.createRephraseAiScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
       return {
         status: 429,
         url,
-        html: vercelSecurityCheckpointHtml,
+        html: vercelSecurityCheckpointHtml, headers: { 'retry-after': '9' },
       }
     },
-  })
+  }), { status: 429, failureKind: 'blocked_or_access_denied', retryDelayMs: 9000,
+    accessChallenge: true, abortRetries: true, lifecycleCleanupAllowed: false })
 
-  assert.deepEqual(requestedUrls, [
-    rephraseAi.HOMEPAGE_URL,
-    rephraseAi.ABOUT_URL,
-    rephraseAi.CAREERS_URL,
-    rephraseAi.JOBS_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(requestedUrls, [rephraseAi.HOMEPAGE_URL])
 })
 
-test('Rephrase.ai sentinel fails closed when the homepage or missing-route assumptions drift into a public jobs surface', async () => {
+test('Rephrase.ai verifies the explicit configured empty publisher with matching current reads', async () => {
+  const rephraseAi = await loadModule()
+  const requestedUrls = []
+  const jobs = await rephraseAi.run({ fetchText: async url => {
+    requestedUrls.push(url)
+    return url === rephraseAi.HOMEPAGE_URL ? currentHomepage : currentCareers
+  } })
+  assert.deepEqual(requestedUrls, [rephraseAi.HOMEPAGE_URL, rephraseAi.CAREERS_URL, rephraseAi.CAREERS_URL])
+  assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'verified-empty')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, 0)
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, 0)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal, null)
+  assert.equal(jobs.nativeCollectionEvidence.companyGlobalTotal, null)
+})
+
+test('Rephrase.ai holds an unverified identity or a changed visible vacancy declaration', async () => {
   const rephraseAi = await loadModule()
 
   await assert.rejects(
     rephraseAi.createRephraseAiScraper().run({
       fetchText: async () => '<html><title>Unexpected</title></html>',
     }),
-    /homepage no longer matches the verified public surface/i,
+    /publisher identity changed/i,
   )
 
   await assert.rejects(
     rephraseAi.createRephraseAiScraper().run({
       fetchText: async (url) => {
-        if (url === rephraseAi.HOMEPAGE_URL) return homepageHtml
-        if (url === rephraseAi.CAREERS_URL) return publicJobsHtml
+        if (url === rephraseAi.HOMEPAGE_URL) return currentHomepage
+        if (url === rephraseAi.CAREERS_URL) return currentCareers.replace('</main>',
+          '<a href="https://jobs.lever.co/rephraseai/software-engineer">Apply now</a></main>')
         return notFoundHtml
       },
     }),
-    /verified no-public-careers surface|public jobs links/i,
+    /vacancy declaration requires a new source review/i,
   )
+
+  await assert.rejects(rephraseAi.run({ fetchText: async url => url === rephraseAi.HOMEPAGE_URL ? currentHomepage
+    : currentCareers.replace('<p>No open roles', '<p hidden>No open roles') }), /vacancy declaration requires a new source review/i)
+})
+
+test('Rephrase.ai stops on a header-declared checkpoint before reading the entity', async () => {
+  const rephraseAi = await loadModule()
+  const calls = []
+  await assert.rejects(rephraseAi.run({ fetchImpl: async (url, init) => {
+    calls.push(url)
+    assert.equal(init.credentials, 'omit')
+    assert.equal(init.redirect, 'manual')
+    return { url, status: 200, headers: new Headers({ 'x-vercel-mitigated': 'challenge' }), body: {
+      cancel() {}, getReader: () => assert.fail('Read a challenge body'),
+    } }
+  } }), { failureKind: 'blocked_or_access_denied', status: 200, accessChallenge: true, abortRetries: true })
+  assert.deepEqual(calls, [rephraseAi.HOMEPAGE_URL])
 })

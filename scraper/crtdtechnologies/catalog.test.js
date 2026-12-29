@@ -5,19 +5,20 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('CRTD Technologies is registered as a verified empty first-party careers sentinel without aliases', () => {
+test('CRTD Technologies registers the verified hosting setup and careers coverage gap', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'crtdtechnologies')
 
   assert.ok(provider, 'Expected CRTD Technologies provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'CRTD Technologies')
   assert.equal(provider.companyCareerPage, 'https://crtd.in/fresher-jobs')
-  assert.equal(provider.atsPlatform, 'official-company-careers')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.atsPlatform, 'official-company-site-unresolved')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-careers-page-plus-empty-api-validation')
+  assert.equal(provider.paginationStrategy, 'configured-homepages-and-careers-status')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-fresher-jobs-shell+verified-first-party-bundle+verified-public-jobs-apis-bad-request-return-empty',
+    'verified-hosting-setup-coverage-gap',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

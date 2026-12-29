@@ -3,10 +3,9 @@ import test from 'node:test'
 import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {run} from './script.js'
-import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {readInventoryEvidence,sourceLifecycleCleanupForbidden} from '../../scraper-support/utils/inventoryEvidence.js'
 import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/providers/index.js'
 import {analyzePublishableJobs} from '../../scraper-support/utils/publishableJobMetrics.js'
-import {verifyCurrentRegisteredCompletion} from '../riotgames.workday/currentCompletionTestSupport.js'
 
 const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-inventory-20261206.json.gz',import.meta.url))))
 const clock=fixture.capturedAt
@@ -31,18 +30,19 @@ test('current Discord three-board inventory proves 45 foreign roles and zero Ind
  assert.equal(readInventoryEvidence(jobs)?.status,'complete-inventory')
  assert.equal(readInventoryEvidence(jobs)?.reportedTotal,45)
  assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount,0)
- assert.equal(readInventoryEvidence(jobs)?.lifecycleCleanupAllowed,true)
+ assert.equal(readInventoryEvidence(jobs)?.lifecycleCleanupAllowed,false)
  assert.equal(jobs.nativeCollectionEvidence?.closingCensusMatched,true)
  assert.ok(jobs.every(job=>job.country&&job.country!=='India'))
 })
-test('registered Discord metadata allows a complete filtered-zero runner outcome',async()=>{
+test('registered Discord metadata retains complete configured India scope with cleanup disabled',async()=>{
  const provider=getScraperCatalog().find(row=>row.source==='discord')
  const jobs=await replay(()=>{},options=>createCatalogScraper(provider).run(options))
  const metrics=analyzePublishableJobs(jobs,{now:new Date(clock)})
  assert.equal(metrics.indiaJobs.length,0)
- const {outcome}=verifyCurrentRegisteredCompletion(jobs,'discord',clock,45)
- assert.equal(outcome.jobs,0)
+ assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount,0)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
  assert.equal(jobs.nativeCollectionEvidence?.globalJobCount,45)
+ assert.equal(jobs.nativeCollectionEvidence?.companyGlobalTotal,null)
 })
 for(const [name,change] of [
  ['partial board total',({json,value})=>{if(json)value.meta.total++}],

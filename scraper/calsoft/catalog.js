@@ -12,8 +12,8 @@ export const CALSOFT_CATALOG = {
   companyCareerPage: 'https://www.calsoftinc.com/career',
   atsPlatform: 'official-company-careers',
   countryFilter: 'India',
-  paginationStrategy: 'native-client-inventory-unqualified',
-  extractionStrategy: 'reject-unqualified-initial-empty-display',
+  paginationStrategy: 'paired-declared-native-careers-pages',
+  extractionStrategy: 'qualify-native-listing-with-publication-status',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'calsoftinc.com',
@@ -27,7 +27,7 @@ export const CALSOFT_CATALOG = {
   sourceScopeComplete: false,
   lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'The first-party careers page renders an initial client empty display. Its 0 Results and No jobs found text cannot certify an empty inventory. Native records still require independent publication, employer, country and application proof; company inventory and lifecycle cleanup remain unqualified.',
+    'The first-party careers reader pairs the declared native pages. Publication, employer, country and application authority remain unverified for returned native records.',
   modulePath: path.resolve(currentDir, 'script.js'),
 }
 

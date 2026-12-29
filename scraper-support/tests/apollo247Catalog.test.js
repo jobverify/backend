@@ -7,17 +7,24 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('getScraperCatalog includes Apollo 24/7 as a verified no-public-careers source', () => {
+test('getScraperCatalog resolves Apollo 24/7 to its verified digital publisher and declared About page', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'apollo247')
 
   assert.ok(provider)
   assert.equal(provider.companyName, 'Apollo 24/7')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-digital-platform-without-recruitment-handoff')
   assert.equal(provider.companyCareerPage, 'https://www.apollo247.com/')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-first-party-route-validation')
-  assert.equal(provider.extractionStrategy, 'verified-first-party-no-public-careers-return-empty')
+  assert.equal(provider.paginationStrategy, 'registered-homepage-and-declared-about-page')
+  assert.equal(provider.extractionStrategy, 'bounded-apollo-247-product-publisher-and-declarations')
+  assert.equal(provider.observedAboutUrl, 'https://www.apollo247.com/AboutUs')
+  assert.equal(provider.observedGroupAffiliation, 'Apollo Hospitals')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'apollo247.com')

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { AKSHAYAKALPA_CATALOG } from './catalog.js'
+import { runCurrentAkshayakalpa } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -26,9 +27,6 @@ export const CRAWL_SURFACE_URLS = [
   'https://akshayakalpa.org/sitemap.xml',
   'https://akshayakalpa.org/page-sitemap.xml',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -71,22 +69,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
 const stripScriptAndStyle = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
   .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const isOfficialDomainUrl = (value) => {
   try {
@@ -161,7 +143,9 @@ export const isMissingCareerRoute = (page = {}) => {
 }
 
 export const createAkshayakalpaScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const {fetchPage}=options
+    if(!fetchPage||options.fetchImpl)return runCurrentAkshayakalpa(options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Akshayakalpa verified official homepage no longer matches the known public surface')

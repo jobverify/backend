@@ -25,7 +25,7 @@ const loadScraperModule = async () => {
   }
 }
 
-test('LazyPay local catalog captures the verified PayU-affiliated no-public-jobs sentinel state', async () => {
+test('LazyPay local catalog keeps PayU affiliation separate from vacancy authority', async () => {
   const { LAZYPAY_CATALOG } = await loadCatalogModule()
   const lazypay = await loadScraperModule()
   const provider = hydrateProviderCatalogEntry(LAZYPAY_CATALOG)
@@ -37,30 +37,30 @@ test('LazyPay local catalog captures the verified PayU-affiliated no-public-jobs
   assert.equal(provider.homepageUrl, 'https://www.lazypay.in/')
   assert.equal(provider.companyCareerPage, 'https://lazypay.in/about-us')
   assert.equal(provider.aboutPageUrl, 'https://lazypay.in/about-us')
-  assert.equal(provider.parentCareersUrl, 'https://corporate.payu.in/careers/')
-  assert.equal(provider.parentJobBoardUrl, 'https://careers.payu.in/PayU/go/_/514880/')
+  assert.equal(provider.parentCareersUrl, undefined)
+  assert.equal(provider.parentJobBoardUrl, undefined)
   assert.equal(provider.companyDomain, 'lazypay.in')
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-about-page-plus-payu-brand-affiliation-plus-common-route-404-validation',
+    'verified-current-about-page-and-homepage',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-about-page+verified-payu-brand-affiliation+verified-missing-common-job-routes-return-empty',
+    'verified-first-party-publisher+separate-payu-affiliation+scoped-vacancy-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-16')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /lazypay[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /July 16, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/lazypay\.in\/about-us/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.lazypay\.in\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/corporate\.payu\.in\/careers\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/careers\.payu\.in\/PayU\/go\/_\/514880\//i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface on the exact-name LazyPay domain/i)
+  assert.match(provider.verifiedSurfaceSummary, /identified LazyPay Private Limited as part of PayU/)
+  assert.match(provider.verifiedSurfaceSummary, /PayU Finance India Private Limited as the lending partner/)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/)
 
   assert.equal(lazypay.PROVIDER_METADATA.source, LAZYPAY_CATALOG.source)
   assert.equal(lazypay.PROVIDER_METADATA.companyName, LAZYPAY_CATALOG.companyName)

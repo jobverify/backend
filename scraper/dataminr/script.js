@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runVerifiedWorkdayBoardUnion } from '../../scraper-support/shared/workdayBoardUnion.js'
+import { reconcileCurrentDataminrBoard } from './currentBoardWorksites.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = "dataminr"
@@ -24,7 +25,7 @@ export const run = async (options = {}) => {
   for (const job of jobs) Object.assign(job, {
     sourceScopeComplete: false, sourceListingComplete: false, lifecycleCleanupAllowed: false,
   })
-  return jobs
+  return reconcileCurrentDataminrBoard(jobs, { signal, careersUrl: CAREERS_URL, fetchImpl: options.fetchImpl })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

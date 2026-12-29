@@ -1,13 +1,16 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { runCurrentUstBlueConch } from './currentPublisher.js'
+import { provider } from './provider.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = 'ustblueconchtechnologies'
-export const COMPANY = 'UST BlueConch Technologies'
-export const UST_CAREERS_URL = 'https://www.ust.com/en/careers'
-export const BLUECONCH_REFERENCE_URL =
-  'https://www.ust.com/en/who-we-are/ust-newsroom/ust-blueconch-wins-excellence-award-for-best-security-practices-in-it-ites-sector'
+export const SOURCE = provider.source
+export const COMPANY = provider.companyName
+export const UST_CAREERS_URL = provider.companyCareerPage
+export const BLUECONCH_REFERENCE_URL = provider.blueconchReferenceUrl
 
 const PUBLIC_BLUECONCH_JOBS_PATTERN = /blueconch[\s\S]{0,120}(open positions|current openings|apply now|job openings)/i
 
@@ -21,20 +24,11 @@ export const hasCloudflareBlockedUstSignal = (html) => {
 
 export const pageExposesBlueConchSpecificJobs = (html) => PUBLIC_BLUECONCH_JOBS_PATTERN.test(String(html ?? ''))
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return response.text()
-}
-
 export const createUstBlueConchTechnologiesScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    if (!fetchText || fetchImpl) return runCurrentUstBlueConch({ fetchImpl, signal, now })
+
+    // Existing explicit text callbacks can replay the historical block profile.
     const referenceHtml = await fetchText(BLUECONCH_REFERENCE_URL)
     const careersHtml = await fetchText(UST_CAREERS_URL)
 
@@ -50,7 +44,10 @@ export const createUstBlueConchTechnologiesScraper = () => ({
       throw new Error('UST BlueConch Technologies now exposes a BlueConch-specific public jobs surface and needs a structured scraper')
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: UST_CAREERS_URL, listingComplete: false,
+      lifecycleCleanupAllowed: false, verifiedAt: now(), reason: 'ust-blueconch-historical-access-inventory-unverified',
+    })
   },
 })
 

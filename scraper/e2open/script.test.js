@@ -43,6 +43,29 @@ const noJobsHtml = `
   </html>
 `
 
+test('e2open follows the coherent v175 declaration to the existing exact program check', async () => {
+  const { createE2OpenScraper, CAREERS_PAGE_URL, JOBS_PAGE_URL } = await import('./script.js')
+  const client = '/sb/e2open-js.v175.js'
+  const script = src => '<script src="' + src + '"></script>'
+  const publisher = careersHtml.replace('</head>', script(client) + '</head>')
+  const jobs = noJobsHtml.replace('</head>', script(client) + '</head>')
+    .replace('</main>', '<section id="page-block-greenhouse"><div id="jobs-data"></div></section></main>')
+  const requests = []
+  const run = jobsPage => createE2OpenScraper().run({ fetchText: async url => {
+    requests.push(url)
+    if (url === CAREERS_PAGE_URL) return publisher
+    if (url === JOBS_PAGE_URL) return jobsPage
+    assert.equal(url, 'https://www.e2open.com' + client)
+    return 'unreviewed program contents'
+  } })
+
+  await assert.rejects(run(jobs), /declared client program changed/)
+  assert.deepEqual(requests, [CAREERS_PAGE_URL, JOBS_PAGE_URL, 'https://www.e2open.com' + client])
+  requests.length = 0
+  await assert.rejects(run(jobs.replace(client, '/sb/e2open-js.v172.js')), /publisher client handoff changed/)
+  assert.deepEqual(requests, [CAREERS_PAGE_URL, JOBS_PAGE_URL])
+})
+
 const jobsWithJsonLdHtml = `
   <!doctype html>
   <html lang="en">

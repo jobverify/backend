@@ -1,0 +1,92 @@
+{
+  "verifiedAt": "2026-12-29T12:31:15.709Z",
+  "assets": [
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/plugins/mailchimp-for-wp/assets/css/form-themes.css?ver=4.15.0",
+      "url": "https://svayarobotics.com/wp-content/plugins/mailchimp-for-wp/assets/css/form-themes.css?ver=4.15.1",
+      "type": "css",
+      "bytes": 6965,
+      "sha256": "9ff7242637bceb3fd3cbe52ca1c438ec376a8d2d07e9dbb997300df15b3eec2b"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/bootstrap.min.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/bootstrap.min.css?ver=7.2",
+      "type": "css",
+      "bytes": 160403,
+      "sha256": "680af6669abc319f9803f0fa26d443df1b6bc29133d88a8e4bea560ffed7288c"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/fonts/fonts.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/fonts/fonts.css?ver=7.2",
+      "type": "css",
+      "bytes": 3482,
+      "sha256": "7da1fa9cbab70ee6a9690216a927a5621d625078b494b21832e41fe9b975aa78"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/animate.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/animate.css?ver=7.2",
+      "type": "css",
+      "bytes": 57095,
+      "sha256": "a8f043e8a5c152aa9c78326de61736d14d58bc224bb3c2eca12fa4a417639166"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/nice-select.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/nice-select.css?ver=7.2",
+      "type": "css",
+      "bytes": 4025,
+      "sha256": "c7ea3491403b15e71ec8cb3d1cef520813138941e7eb8d898baef7799369f4ea"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/slick.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/slick.css?ver=7.2",
+      "type": "css",
+      "bytes": 1776,
+      "sha256": "de1e399b07289f3b0a8d35142e363e128124a1185770e214e25e58030dad48e5"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/owl.carousel.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/owl.carousel.css?ver=7.2",
+      "type": "css",
+      "bytes": 4744,
+      "sha256": "aaf08be6ae4ed211293a6d4280e2d052e1f332eb0066a0dc0192fd8a3a9f39d2"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/style.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/style.css?ver=7.2",
+      "type": "css",
+      "bytes": 55278,
+      "sha256": "b90c6e2f9442646a82dada14dd86c35097bc73545913b11c1785c45707a9c883"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/responsive.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-content/themes/svayarobotics/css/responsive.css?ver=7.2",
+      "type": "css",
+      "bytes": 24312,
+      "sha256": "80b7bbfb79d5db4e901eacd233485ede0cde2442c5d36f52e7738b6d3ba2f373"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-includes/js/jquery/jquery-migrate.min.js?ver=3.4.1",
+      "url": "https://svayarobotics.com/wp-includes/js/jquery/jquery-migrate.min.js?ver=3.6.0",
+      "type": "javascript",
+      "bytes": 19346,
+      "sha256": "2d6c259781f90000bfdb4807db5345824e2b60cbd986f735283d1ce621bb42f3"
+    },
+    {
+      "previousUrl": "https://svayarobotics.com/wp-includes/css/dist/block-library/style.min.css?ver=7.1.5",
+      "url": "https://svayarobotics.com/wp-includes/css/dist/block-library/style.min.css?ver=7.2",
+      "type": "css",
+      "bytes": 143191,
+      "sha256": "97f282b81b9d1b3e6f4066b21d38cf7578f76bc3c7390dc301304ac43b9afa5a"
+    }
+  ],
+  "removedStyles": [
+    "https://svayarobotics.com/wp-content/plugins/countdown-timer-ultimate/assets/css/wpcdt-public.css?ver=2.6.9"
+  ],
+  "inlinePrograms": {
+    "ecb1fad8f936038d5eec6a6c545d211b4a853a4930379d639b1181d2359c25d2": "be14bed936eac695156f48a665c7f7b1b79b445f9b0ae96aad5e342a9e88e953"
+  },
+  "inlineStyles": {
+    "2aa070f88773ef4750221c81d1c14ac3de0892290fb9c93021e36ca242058582": "9d60aa90510eaff37c0d853875ed99e56633bf3ca92541e7def77d2f76ec87fc",
+    "a18eaf6c9ea2359bfe7973c340849c85700dee42b53781a12e37c9c4d627b56e": "81265c5773a24405901934f6c13074af1e4482c105c7e2866e7834424ea7db25"
+  }
+}

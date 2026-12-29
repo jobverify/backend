@@ -1,0 +1,97 @@
+{
+  "source": "fantaclaustechnologies",
+  "reviewedAt": "2026-12-29",
+  "wordpressNativePageId": "3055",
+  "sections": [
+    {
+      "containerNativeId": "3419ca3",
+      "title": "AI Solutions Architect",
+      "recordKind": "vacancy-rows",
+      "applyURL": "https://forms.gle/H9JJBZ7b8JJzQA3w6",
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "dc44ae018c34670b89ec34851c762a1d06c264706e44a2b5bd22ebd54cc39f8c",
+      "criteriaSHA256": "828e0772175647be8efffd207647243ded05f62dc08dbcb826a5598262d4054f"
+    },
+    {
+      "containerNativeId": "af31912",
+      "title": "AI Development Engineer",
+      "recordKind": "vacancy-rows",
+      "applyURL": "https://forms.gle/DUeAiQoUSxfhQAbf6",
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "f656fe70e2ea71c3163e7a5f9c6f41df9d2cca4a3754c5c37452c2de1232baf1",
+      "criteriaSHA256": "e9036d25c010c5d63ef4f738dd4e453603493b53d13233ee3864f785b9eb28e9"
+    },
+    {
+      "containerNativeId": "b075efa",
+      "title": "Campus Recruitment Drive 2027",
+      "recordKind": "hiring-signals",
+      "applyURL": "https://forms.gle/urWAQBkX49cXbiYu9",
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "742623b10d53065a3d904233a04dbcfca3e0d4b337cea32f205b8db110740905",
+      "criteriaSHA256": "517717fac7605781b3cd30bcfe83bce75f8b3d03ba63843d1b16650ea3da1cee"
+    },
+    {
+      "containerNativeId": "a543f1d",
+      "title": "Senior Backend Engineer",
+      "recordKind": "closed-native-role",
+      "applyURL": null,
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "707e9ecf41081db9305098eccc39d4ad017fb702be483cbf79cddad7223c0d25",
+      "criteriaSHA256": "cd6abfd788b725f799095718e4c38ee35304fde2b280a85c7afdffa5b855aaca"
+    },
+    {
+      "containerNativeId": "62251ad",
+      "title": "Founder's Office Associate - Growth & Operations",
+      "recordKind": "closed-native-role",
+      "applyURL": null,
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "3483a17ec64bfa104f01074bb9ce4d3ac990bc80f658bfebd214d80ea1c80fe6",
+      "criteriaSHA256": "0af50e36e3697a8b5942e6b062e6d05a968325664af6d7e16de0abcc72c02d6a"
+    },
+    {
+      "containerNativeId": "63f169a0",
+      "title": "Full Stack Engineer",
+      "recordKind": "closed-native-role",
+      "applyURL": null,
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "88bc9c643bcf9d2ad62a68c6d34ed17fef6e4f69277f5281fa3a72fa5b72f6d6",
+      "criteriaSHA256": "12c041b4f44f8d96b6962ea7fa104e7238cc5506b56050e95df78126f3ccac29"
+    },
+    {
+      "containerNativeId": "1430765a",
+      "title": "Junior AI Developer",
+      "recordKind": "closed-native-role",
+      "applyURL": null,
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "6917a564afb6f74d6b5c054188e3be23daf798724e9d4c72b448c6c2dd67e802",
+      "criteriaSHA256": "b6e4047ca2d0bfb0899d7c2191a3799fe112c0fdc0ff4a28b4a7366f1c87646b"
+    },
+    {
+      "containerNativeId": "5331e3f5",
+      "title": "Data Scientist",
+      "recordKind": "closed-native-role",
+      "applyURL": null,
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "26fff7454304fb81262fe7f172d0a4ec8af77cc8c11b1a6c56ce5e26c5105707",
+      "criteriaSHA256": "80050c6937f89afba1de6b914a1fa8784d6168f5aa08932fade569900fb8d37e"
+    },
+    {
+      "containerNativeId": "4219ccb3",
+      "title": "Junior Full-Stack Developer",
+      "recordKind": "closed-native-role",
+      "applyURL": null,
+      "country": null,
+      "publicationQualified": false,
+      "nativeModelSHA256": "7910484516ff2611a5a57866e10803972cf114c9295adbd3bd337a99a3f3a065",
+      "criteriaSHA256": "d7459422e3e6a8300106a1689877d6e672c74296aa1bc95a3d17ea57fa9bce60"
+    }
+  ]
+}

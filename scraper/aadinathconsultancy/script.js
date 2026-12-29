@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'aadinathconsultancy'
@@ -44,7 +47,7 @@ const PUBLIC_JOBS_SIGNAL_PATTERNS = [
 ]
 
 const CAREER_ROUTE_LINK_PATTERN =
-  /href=["'][^"']*\/(?:careers?|jobs?|join-us|work-with-us|openings)(?:[\/"'?#]|$)/i
+  /href=["'][^"']*\/(?:careers?|jobs?|join-us|work-with-us|openings)(?:[/"'?#]|$)/i
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
@@ -87,6 +90,25 @@ export const isExpectedTimedOutSurface = (surface = {}) =>
   surface?.errorKind === 'timeout'
   && !Number.isInteger(surface?.status)
   && surface?.html == null
+
+const isExpiredRegistrarHomepage = ({ status, url, html } = {}) => {
+  if (status !== 200 || url !== HOMEPAGE_URL || typeof html !== 'string') return false
+  try {
+    const document = readNativeDocument(html)
+    const heading = (tag, text) => document.nodes(node => node.tag === tag && document.text(node) === text).length === 1
+    const registrarLink = (text, origin, pathname) => document.nodes(node => {
+      if (node.tag !== 'a' || !node.attrs.href || document.text(node) !== text) return false
+      const target = new URL(node.attrs.href)
+      return !target.username && !target.password && target.origin === origin && target.pathname === pathname
+    }).length === 1
+    return heading('h2', 'Domain registration has expired.') && heading('h3', 'Renewal instructions')
+      && document.nodes(node => node.tag === 'img' && node.attrs.alt === 'Namecheap Logo').length === 1
+      && registrarLink('Renewal help', 'https://www.namecheap.com', '/support/knowledgebase/article.aspx/239/2201/how-can-i-renew-my-domain/')
+      && registrarLink('Renew this domain', 'https://ap.www.namecheap.com', '/')
+  } catch {
+    return false
+  }
+}
 
 export const hasOfficialHomepageSignal = (html = '') => {
   const page = String(html ?? '')
@@ -183,6 +205,18 @@ const defaultFetchPage = createFetchPage()
 export const createAadinathConsultancyScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
+    if (isExpiredRegistrarHomepage(homepage)) {
+      throw Object.assign(new Error('Aadinath Consultancy’s configured domain serves an expired registration page'), {
+        code: 'AADINATH_DOMAIN_REGISTRATION_EXPIRED', failureKind: 'upstream_unavailable',
+        softFailure: true, upstreamOutage: true, abortRetries: true, lifecycleCleanupAllowed: false,
+        sourceScopeComplete: false, status: homepage.status, requestUrl: HOMEPAGE_URL, finalUrl: homepage.url,
+        inventoryEvidence: normalizeInventoryEvidence({
+          status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: false, listingComplete: false,
+          lifecycleCleanupAllowed: false, pagesFetched: 0, reportedTotal: null, indiaFacetCount: null,
+          verifiedAt: new Date().toISOString(), reason: 'domain-registration-expired',
+        }),
+      })
+    }
     if (!isExpectedTimedOutSurface(homepage) && (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html))) {
       if (isReachableSurface(homepage) && (hasPublicJobsSignal(homepage.html) || hasCareerRouteLinkSignal(homepage.html))) {
         throw new Error('Aadinath Consultancy homepage now appears to expose a public jobs surface')

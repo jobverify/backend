@@ -100,7 +100,7 @@ for (const [name, url] of [
   }
 })
 
-for (const clock of ['2026-09-16T00:00:00.000Z', '2026-11-01T00:00:00.000Z']) for (const [name, raw, country, location] of [
+for (const clock of ['2026-09-16T00:00:00.000Z', '2026-12-16T00:00:00.000Z']) for (const [name, raw, country, location] of [
   ['original city-only role', 'Chennai', null, null],
   ['mixed-country role', 'Chennai, India / Boston, United States', null, null],
   ['unknown native workplace', 'Unspecified workplace', null, null],
@@ -139,7 +139,7 @@ for (const clock of ['2026-09-16T00:00:00.000Z', '2026-11-01T00:00:00.000Z']) fo
     const metrics = analyzePublishableJobs([normalized], { now: new Date(clock) })
     assert.equal(metrics.filterCounts.nonIndia, country === 'India' ? 0 : 1)
     assert.equal(metrics.filterCounts.closed, 0)
-    assert.equal(metrics.filterCounts.old, country === 'India' && clock.startsWith('2026-11') ? 1 : 0)
+    assert.equal(metrics.filterCounts.old, country === 'India' && clock.startsWith('2026-12') ? 1 : 0)
     assert.equal(metrics.eligibleJobs.length, country === 'India' && clock.startsWith('2026-09') ? 1 : 0)
     const evidence = readInventoryEvidence(jobs)
     assert.equal(evidence?.status, 'coverage-gap'); assert.equal(evidence.firstParty, false)

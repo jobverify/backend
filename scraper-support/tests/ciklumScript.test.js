@@ -126,7 +126,7 @@ test('Ciklum helpers stay pinned to the verified first-party India page and Orac
   assert.equal(ciklum.SOURCE, 'ciklum')
   assert.equal(ciklum.COMPANY, 'Ciklum')
   assert.equal(ciklum.OFFICIAL_BRAND_NAME, 'Ciklum')
-  assert.equal(ciklum.VERIFIED_ON, '2026-07-18')
+  assert.equal(ciklum.VERIFIED_ON, '2026-12-29')
   assert.equal(ciklum.INDIA_CAREERS_URL, 'https://jobs.ciklum.com/offices/india/')
   assert.equal(
     ciklum.JOBS_URL,

@@ -8,14 +8,19 @@ const careersPageHtml = `
 <html lang="en">
   <head>
     <title>Careers at Sensiple | Join Our Team of Innovators</title>
+    <link rel="canonical" href="https://www.sensiple.com/careers/">
   </head>
   <body>
     <h1>Explore opportunities at Sensiple and take the next step in your career.</h1>
     <h2>Current Openings</h2>
     <div id="jobListings">Loading jobs...</div>
     <script>
-      fetch('https://www.sensiple.com/wp-admin/admin-ajax.php?action=get_jobs_secure')
-      fetch('https://www.sensiple.com/wp-admin/admin-ajax.php?action=submit_and_link', { method: 'POST' })
+      function renderJobs(jobs) { return '<div id="desc-\${escapeHtml(job.ReqIntID)}"></div>'; }
+      /* Load Jobs */
+      fetch('https://www.sensiple.com/wp-admin/admin-ajax.php?action=sensiple_careers_jobs')
+        .then(res => res.json())
+        .then(result => { allJobs = result.data; renderJobs(allJobs); });
+      fetch('https://www.sensiple.com/wp-admin/admin-ajax.php?action=sensiple_careers_apply', { method: 'POST' });
     </script>
   </body>
 </html>
@@ -67,13 +72,13 @@ test('Sensiple helpers stay pinned to the verified careers page and same-domain 
   assert.equal(sensiple.CAREERS_URL, 'https://www.sensiple.com/careers/')
   assert.equal(
     sensiple.JOBS_API_URL,
-    'https://www.sensiple.com/wp-admin/admin-ajax.php?action=get_jobs_secure',
+    'https://www.sensiple.com/wp-admin/admin-ajax.php?action=sensiple_careers_jobs',
   )
-  assert.equal(sensiple.VERIFIED_ON, '2026-07-17')
+  assert.equal(sensiple.VERIFIED_ON, '2026-12-28')
   assert.equal(sensiple.hasOfficialCareersSignal(careersPageHtml), true)
   assert.equal(
     sensiple.extractJobsApiUrl(careersPageHtml),
-    'https://www.sensiple.com/wp-admin/admin-ajax.php?action=get_jobs_secure',
+    'https://www.sensiple.com/wp-admin/admin-ajax.php?action=sensiple_careers_jobs',
   )
   assert.deepEqual(
     sensiple.normalizeJobPayload(jobsPayload.data[0], { scrapedAt: FIXED_SCRAPED_AT }),
@@ -85,8 +90,9 @@ test('Sensiple helpers stay pinned to the verified careers page and same-domain 
       location: 'Chennai, India',
       city: 'Chennai',
       country: 'India',
-      sourceUrl: 'https://www.sensiple.com/careers/#RQ00000112',
-      applyUrl: 'https://www.sensiple.com/careers/#RQ00000112',
+      sourceUrl: 'https://www.sensiple.com/careers/#desc-RQ00000112',
+      applyUrl: 'https://www.sensiple.com/careers/',
+      applicationUrlIsGeneric: true,
       employmentType: null,
       experienceRequired: '4 to 8 years',
       minimumQualification: null,
@@ -98,7 +104,7 @@ test('Sensiple helpers stay pinned to the verified careers page and same-domain 
         'Role: Business Development Executive Work timings - US EST timings (6.30 PM to 3.30 AM IST)',
       requisitionId: 'Job-0112',
       source: 'sensiple',
-      link: 'https://www.sensiple.com/careers/#RQ00000112',
+      link: 'https://www.sensiple.com/careers/#desc-RQ00000112',
       scrapedAt: FIXED_SCRAPED_AT,
     },
   )
@@ -138,8 +144,9 @@ test('Sensiple run validates the verified careers page and returns normalized ac
       location: 'Chennai, India',
       city: 'Chennai',
       country: 'India',
-      sourceUrl: 'https://www.sensiple.com/careers/#RQ00000112',
-      applyUrl: 'https://www.sensiple.com/careers/#RQ00000112',
+      sourceUrl: 'https://www.sensiple.com/careers/#desc-RQ00000112',
+      applyUrl: 'https://www.sensiple.com/careers/',
+      applicationUrlIsGeneric: true,
       employmentType: null,
       experienceRequired: '4 to 8 years',
       minimumQualification: null,
@@ -151,7 +158,7 @@ test('Sensiple run validates the verified careers page and returns normalized ac
         'Role: Business Development Executive Work timings - US EST timings (6.30 PM to 3.30 AM IST)',
       requisitionId: 'Job-0112',
       source: 'sensiple',
-      link: 'https://www.sensiple.com/careers/#RQ00000112',
+      link: 'https://www.sensiple.com/careers/#desc-RQ00000112',
       scrapedAt: FIXED_SCRAPED_AT,
       companyCareerPage: 'https://www.sensiple.com/careers/',
       companyDomain: 'sensiple.com',
@@ -165,8 +172,9 @@ test('Sensiple run validates the verified careers page and returns normalized ac
       location: 'Chennai, India',
       city: 'Chennai',
       country: 'India',
-      sourceUrl: 'https://www.sensiple.com/careers/#RQ00000110',
-      applyUrl: 'https://www.sensiple.com/careers/#RQ00000110',
+      sourceUrl: 'https://www.sensiple.com/careers/#desc-RQ00000110',
+      applyUrl: 'https://www.sensiple.com/careers/',
+      applicationUrlIsGeneric: true,
       employmentType: null,
       experienceRequired: '2 to 5 years',
       minimumQualification: null,
@@ -178,7 +186,7 @@ test('Sensiple run validates the verified careers page and returns normalized ac
         'Role: Technical Recruiter Experience in US staffing and stakeholder coordination.',
       requisitionId: 'Job-0110',
       source: 'sensiple',
-      link: 'https://www.sensiple.com/careers/#RQ00000110',
+      link: 'https://www.sensiple.com/careers/#desc-RQ00000110',
       scrapedAt: FIXED_SCRAPED_AT,
       companyCareerPage: 'https://www.sensiple.com/careers/',
       companyDomain: 'sensiple.com',

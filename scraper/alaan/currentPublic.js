@@ -1,16 +1,19 @@
 import {createHash} from 'node:crypto'
 import {types} from 'node:util'
 import {decodeHTML} from 'entities'
-import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {activeHead, readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {candidateIndiaCards, declaredEmployer, readAlaanListing, readAlaanRole, readEmployerListing} from './employerPublication.js'
 
 const HOME = 'https://www.alaan.com/careers'
+export const VERIFIED_SURFACE_SUMMARY = 'The first-party careers page declares a reciprocal LinkedIn employer profile and its public jobs listing. Cards are observations until independently qualified by their public role pages. The credential-required Kula API is outside this publication. Current publishable and wider vacancy totals remain unknown, and lifecycle cleanup is disabled.'
 export const ALAAN_PUBLIC_METADATA = Object.freeze({source:'alaan',companyName:'Alaan',
   companyCareerPage:HOME,companyDomain:'alaan.com',countryFilter:'India',
-  atsPlatform:'unqualified-first-party-hiring-context',paginationStrategy:'configured-document-only',
-  extractionStrategy:'original-public-response-and-non-vacancy-hiring-context',zeroResultPolicy:'coverage-gap',
+  atsPlatform:'linkedin-employer-publication',paginationStrategy:'declared-employer-listing-and-bounded-role-details',
+  extractionStrategy:'first-party-link-and-reciprocal-employer-detail',zeroResultPolicy:'coverage-gap',
   verifiedAt:null,verifiedOn:null,verifiedPublicJobCount:null,verifiedIndiaJobCount:null,
+  verifiedInventoryStatus:'coverage-gap',verifiedSurfaceSummary:VERIFIED_SURFACE_SUMMARY,
   runtimeInventoryVerification:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
 
 const own = (value,key) => {
@@ -24,7 +27,13 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const headers = value => value instanceof Headers ? Object.fromEntries(value) : structuredClone(value??{})
 const header = (value,name) => new Headers(value??{}).get(name)
 const sortedHeaders = value => [...new Headers(value??{})].sort(([a],[b])=>a.localeCompare(b))
-const denied = status => [401,403,429,451].includes(status)
+const denied = status => [401,402,403,406,407,429,451,999].includes(status)
+const employerHosts = new Set(['www.linkedin.com','in.linkedin.com','ae.linkedin.com'])
+const challenged = headers => ['cf-mitigated','x-amzn-waf-action'].some(name => header(headers,name)?.trim().toLowerCase()==='challenge')
+const accountRedirect = (headers,url) => {
+  const location=header(headers,'location')
+  return location && URL.canParse(location,url) && /^\/(?:authwall|login|checkpoint|uas\/login)(?:\/|$)/i.test(new URL(location,url).pathname)
+}
 const typedArray = Object.getPrototypeOf(Uint8Array.prototype)
 const intrinsic = key => Object.getOwnPropertyDescriptor(typedArray,key).get
 const byteLength = intrinsic('byteLength'), byteOffset = intrinsic('byteOffset'), arrayBuffer = intrinsic('buffer')
@@ -43,7 +52,7 @@ const controls = options => {
     maxResponseBytes:limit('maxResponseBytes',2*1024*1024,16*1024*1024),
     maxSourceBytes:limit('maxSourceBytes',8*1024*1024,32*1024*1024),
     maxTotalBytes:limit('maxTotalBytes',8*1024*1024,32*1024*1024),
-    maxRequests:limit('maxRequests',1,128),maxPages:limit('maxPages',1,128)}
+    maxRequests:limit('maxRequests',12,128),maxPages:limit('maxPages',12,128)}
   if(options.maxJobs!=null)limit('maxJobs',0,1000000,0)
   for(const name of ['fetchPage','fetchImpl','fetchText','onMetadata','onAudit','onRecords','now','monotonicNow']) {
     if(options[name]!==undefined&&typeof options[name]!=='function')throw TypeError('Alaan invalid '+name+' callback or clock')
@@ -73,8 +82,8 @@ const race = (operation,scope,disposeLate) => new Promise((resolve,reject)=>{
   })
 })
 
-// Current document context is retained without executing publisher scripts or
-// following a declared API. Loading markup cannot enumerate native vacancies.
+// The first-party document is read without executing scripts. Only the exact
+// active employer profile link can declare a separate public publication.
 const context = html => {
   const document=readNativeDocument(html),root=document.nodes(node=>node.tag==='root')[0]
   const children=(node,tag)=>node?.children.filter(child=>typeof child!=='string'&&!child.inert&&!child.nativeTagUnqualified&&child.tag===tag)??[]
@@ -96,7 +105,7 @@ const context = html => {
   if(heading)retain(heading,'hiring-context')
   const state=nodes.find(node=>node.attrs.id==='kula-state'&&/^Loading open roles\s*[.…]*$/i.test(document.text(node)))
   if(state)retain(state,'loading-context')
-  return observations
+  return {observations,employer:declaredEmployer(document,HOME)}
 }
 
 export const runAlaanPublicRead = async (options={}) => {
@@ -119,13 +128,15 @@ export const runAlaanPublicRead = async (options={}) => {
   const audit={source:'alaan',sourceMetadata:ALAAN_PUBLIC_METADATA,startedAt:wall(),completedAt:null,
     outcome:'coverage-gap',bounds,responses:[],rawPages:[],observations:[],issues:[],decodedBytes:0,
     sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,nativeReportedTotal:null,nativeIndiaTotal:null,
-    inventoryVerifiedAt:null,lifecycleCleanupAllowed:false,redirectsFollowed:false,
+    inventoryVerifiedAt:null,lifecycleCleanupAllowed:false,redirectsFollowed:false,nativeListing:null,terminalAccess:null,
     corporateJavaScriptExecuted:false,subresourcesRequested:false,heldHosts:[...held]}
   let firstParty=false
-  const inventory=()=>({status:'coverage-gap',surface:HOME,firstParty,listingComplete:false,
+  const inventory=()=>({status:'coverage-gap',surface:audit.nativeListing?.url??HOME,firstParty,listingComplete:false,
     pagesFetched:audit.responses.filter(row=>row.bodyComplete&&row.transportQualified).length,
     reportedTotal:null,indiaFacetCount:null,verifiedAt:null,
-    reason:'Only the configured current careers document is read. Active hiring/loading context is not a vacancy inventory; native, company and India totals remain unknown.'})
+    reason:audit.terminalAccess ? `The published employer listing contains ${audit.nativeListing?.observedCards??'unconfirmed'} observed cards. HTTP ${audit.terminalAccess.status} held the anonymous LinkedIn read. Current publishable and wider vacancy totals remain unknown.`
+      : audit.nativeListing ? 'The employer listing supplies observations and individually qualified role details. Wider current vacancy totals remain unknown.'
+        : 'The configured careers document supplies hiring and loading context. No employer vacancy inventory was independently qualified.'})
   const failure=(message,details={})=>Object.assign(Error('Alaan '+message),{source:'alaan',softFailure:true,
     abortRetries:true,failureKind:'source_inventory_unavailable',lifecycleCleanupAllowed:false,...details})
   const scope=(name,milliseconds,parent)=>{
@@ -181,7 +192,7 @@ export const runAlaanPublicRead = async (options={}) => {
     if(!page||typeof page!=='object')throw failure('original response unavailable')
     Object.assign(row,{status:page.status??null,finalUrl:page.finalUrl??page.url??null,headers:headers(page.headers)})
     row.sourceHttpDate=page.sourceHttpDate??header(row.headers,'date')
-    if(denied(row.status)){held.add('www.alaan.com');audit.heldHosts=[...held]}
+    if(denied(row.status)){held.add(new URL(row.requestUrl).hostname);audit.heldHosts=[...held]}
     // Acquisition fields are independent of the entity. Retain each valid
     // clock now, and keep conflicting originals as explicitly unqualified data.
     clocks(page,row,false)
@@ -204,7 +215,7 @@ export const runAlaanPublicRead = async (options={}) => {
     clocks(page,row)
     if(page.bytes!=null&&page.bytes!==row.bytes||page.sha256!=null&&page.sha256!==row.sha256)throw failure('original body digest or byte count contradicts supplied evidence')
     const receipt=page.originalReceipt
-    if(receipt&&(receipt.status!==row.status||receipt.requestedUrl!==HOME||receipt.finalUrl!==row.finalUrl
+    if(receipt&&(receipt.status!==row.status||receipt.requestedUrl!==row.requestUrl||receipt.finalUrl!==row.finalUrl
       ||receipt.bytes!==row.bytes||receipt.sha256!==row.sha256
       ||JSON.stringify(sortedHeaders(receipt.headers))!==JSON.stringify(sortedHeaders(row.headers))))throw failure('original receipt contradicts supplied response')
     const dates=[page.sourceHttpDate,receipt?.sourceHttpDate,header(row.headers,'date')].filter(value=>value!=null)
@@ -216,32 +227,41 @@ export const runAlaanPublicRead = async (options={}) => {
       target[key]=null;audit.issues.push({kind:'completion-clock-unavailable',message:describe(error)})
     }
   }
-  const read=async()=>{
+  const read=async(url=HOME)=>{
     source.check()
-    if(held.has('www.alaan.com')||held.has('alaan.com'))throw failure('public host held after denial',{failureKind:'blocked_or_access_denied'})
+    const host=new URL(url).hostname,external=url!==HOME
+    const family=external?employerHosts:new Set(['www.alaan.com','alaan.com'])
+    if([...family].some(member=>held.has(member)))throw failure('public host held after denial',{failureKind:'blocked_or_access_denied'})
     if(audit.responses.length>=bounds.maxRequests||audit.responses.length>=bounds.maxPages)throw failure('request/page limit exceeded')
-    const row={requestUrl:HOME,observedRequestedAt:wall(),observedCompletedAt:null,status:null,finalUrl:null,headers:{},
+    const row={requestUrl:url,observedRequestedAt:wall(),observedCompletedAt:null,status:null,finalUrl:null,headers:{},
       sourceRequestedAt:null,sourceCompletedAt:null,sourceHttpDate:null,bodyBase64:null,bytes:null,sha256:null,bodyComplete:false,transportQualified:false}
     audit.responses.push(row)
     const request=scope('request',bounds.requestTimeoutMs,source)
     const init={method:'GET',redirect:'manual',credentials:'omit',signal:request.signal,maxResponseBytes:bounds.maxResponseBytes,
       headers:{Accept:'text/html','User-Agent':'Mozilla/5.0 (compatible; Jobverify scraper)'},throwIfAborted:request.check}
+    const holdAccess=accessChallenge=>{
+      held.add(host);audit.heldHosts=[...held]
+      const access= {url,status:row.status,accessChallenge,retryAfter:header(row.headers,'retry-after')}
+      if(external)audit.terminalAccess=access
+      return failure('original public access held at HTTP '+row.status,{...access,httpStatus:row.status,terminalNativeAccess:true,
+        headers:row.headers,failureKind:'blocked_or_access_denied',upstreamOutage:true})
+    }
     let page,response,reader,rawIndex,complete=false,rejected=false,rejection
     try {
       // Composed callers are supported: fetchPage retains original metadata;
       // otherwise fetchImpl wins over the decoded-only fetchText compatibility.
-      if(options.fetchPage)page=await race(()=>options.fetchPage(HOME,init),request,cancelBody)
+      if(options.fetchPage)page=await race(()=>options.fetchPage(url,init),request,cancelBody)
       else if(options.fetchText&&!options.fetchImpl){
-        const text=await race(()=>options.fetchText(HOME,init),request)
+        const text=await race(()=>options.fetchText(url,init),request)
         if(typeof text!=='string'||!text.trim())throw failure('decoded response body unavailable')
         requireBytes(Buffer.byteLength(text));audit.decodedBytes+=Buffer.byteLength(text)
-        audit.rawPages.push({url:HOME,decodedText:text,transportQualified:false})
-        row.finalUrl=HOME;row.decodedText=text
-        audit.issues.push({kind:'unqualified-decoded-only-transport',url:HOME})
+        audit.rawPages.push({url,decodedText:text,transportQualified:false})
+        row.finalUrl=url;row.decodedText=text
+        audit.issues.push({kind:'unqualified-decoded-only-transport',url})
         request.check();return {html:text,qualified:false}
       } else {
         const startedAt=wall()
-        response=await race(()=>(options.fetchImpl??globalThis.fetch)(HOME,init),request,cancelBody)
+        response=await race(()=>(options.fetchImpl??globalThis.fetch)(url,init),request,cancelBody)
         page={url:response?.url,status:response?.status,headers:headers(response?.headers),sourceRequestedAt:startedAt}
       }
       request.check();rawIndex=audit.rawPages.length
@@ -249,6 +269,8 @@ export const runAlaanPublicRead = async (options={}) => {
       // A rejected oversized entity must not be copied into retained evidence
       // before the same response/source byte allowance has admitted it.
       audit.rawPages.push(rawMetadata(page,row))
+      const isChallenge=challenged(row.headers)
+      if(isChallenge||accountRedirect(row.headers,url)||external&&denied(row.status))throw holdAccess(isChallenge)
       const httpError=Number.isInteger(row.status)&&row.status>=100&&row.status<=599&&row.status!==200
         ?failure('original public HTTP '+row.status,{status:row.status,headers:row.headers,
           failureKind:denied(row.status)?'blocked_or_access_denied':'source_inventory_unavailable'}):null
@@ -287,12 +309,13 @@ export const runAlaanPublicRead = async (options={}) => {
       }
       if(httpError)throw httpError
       if(row.status!==200)throw failure('original response status unavailable')
-      if(page.url!==HOME||row.finalUrl!==HOME||page.requestedUrl!==undefined&&page.requestedUrl!==HOME)throw failure('original response URL identity changed')
+      if(page.url!==url||row.finalUrl!==url||page.requestedUrl!==undefined&&page.requestedUrl!==url)throw failure('original response URL identity changed')
       if(!/^text\/html(?:\s*;|$)/i.test(header(row.headers,'content-type')??''))throw failure('original response HTML MIME is unqualified')
       let text
       try {text=new TextDecoder('utf8',{fatal:true}).decode(bytes)}catch(cause){throw failure('original response is not valid UTF8',{cause})}
       if(['html','text','body'].some(key=>typeof page[key]==='string'&&page[key]!==text))throw failure('decoded text contradicts original response bytes')
       if(!text.trim())throw failure('original response body unavailable')
+      if(activeHead(text).titles.some(title=>/^(?:just a moment|request blocked|access denied|attention required|linkedin login|sign in)/i.test(title)))throw holdAccess(true)
       request.check();row.transportQualified=true;complete=true
       return {html:text,qualified:true}
     } catch(error){
@@ -315,7 +338,7 @@ export const runAlaanPublicRead = async (options={}) => {
           const value=own(error,key);if(value!==undefined)metadata[key]=value
         }
         row.status=metadata.status
-        if(denied(row.status)){held.add('www.alaan.com');audit.heldHosts=[...held]}
+        if(denied(row.status)){held.add(host);audit.heldHosts=[...held]}
         try {
           remember(metadata,row)
           const index=audit.rawPages.length;audit.rawPages.push(rawMetadata(metadata,row))
@@ -325,7 +348,13 @@ export const runAlaanPublicRead = async (options={}) => {
         }
         catch(retention){audit.issues.push({kind:'rejected-status-retention-incomplete',message:describe(retention)})}
       }
-      caller?.throwIfAborted();throw error
+      caller?.throwIfAborted()
+      if(external&&denied(row.status)&&!audit.terminalAccess)throw Object.assign(holdAccess(challenged(row.headers)),{cause:error})
+      const transportCode=own(error,'code')??own(own(error,'cause'),'code')
+      if(external&&typeof transportCode==='string'&&/^(?:ERR_(?:TLS|SSL)_|CERT_|UNABLE_TO_VERIFY_|SELF_SIGNED_)/.test(transportCode)){
+        throw failure('public TLS transport held',{cause:error,terminalNativeAccess:true,failureKind:'network_or_timeout'})
+      }
+      throw error
     } finally {
       request.close()
       if(reader){if(!complete)cancelReader(reader,rejection);else release(reader)}
@@ -340,13 +369,34 @@ export const runAlaanPublicRead = async (options={}) => {
     finally {callback.close()}
   }
   let rejected=false,rejection
+  const records=[]
   const reject=error=>{if(!rejected){rejected=true;rejection=error}audit.outcome='failed'}
   try {
     try {
       const page=await read();source.check()
-      const observations=context(page.html);source.check()
+      const {observations,employer}=context(page.html);source.check()
       if(page.qualified){firstParty=true;audit.observations=observations}
-      await deliver('onRecords',[]);source.check()
+      if(page.qualified&&employer){
+        const profile=await read(employer),url=readEmployerListing(profile.html)
+        const board=await read(url),listing=readAlaanListing(board.html)
+        audit.nativeListing={url,reportedCards:listing.reportedCards,observedCards:listing.cards.length,
+          observedIndiaCards:listing.indiaCards.length,completeDisplay:listing.completeDisplay,qualifiedDetails:0}
+        const candidates=candidateIndiaCards(listing,audit.startedAt)
+        for(const card of candidates){
+          if(audit.responses.length>=Math.min(bounds.maxRequests,bounds.maxPages)||records.length>=(options.maxJobs??Infinity))break
+          try {
+            const detail=await read(card.url)
+            records.push(readAlaanRole(detail.html,card,audit.startedAt))
+            audit.nativeListing.qualifiedDetails=records.length
+          } catch(error){
+            source.check()
+            if(error.terminalNativeAccess&&records.length===0)throw error
+            audit.issues.push({kind:'native-role-unqualified',url:card.url,message:describe(error)})
+            if(error.terminalNativeAccess)break
+          }
+        }
+      }
+      await deliver('onRecords',records);source.check()
     } catch(error){caller?.throwIfAborted();reject(error);audit.issues.push({kind:'public-read-failed',message:describe(error)})}
     try {stamp(audit,'completedAt',rejected)}catch(error){reject(error)}
     audit.inventoryEvidence=inventory()
@@ -358,9 +408,9 @@ export const runAlaanPublicRead = async (options={}) => {
     }
     if(rejected)throw rejection
     source.check()
-    const jobs=attachInventoryEvidence([],inventory())
+    const jobs=attachInventoryEvidence(records,inventory())
     attachSourceObservationEvidence(jobs,{source:'alaan',recordKind:'hiring-signals',observedRecordCount:audit.observations.length,
-      observedVacancyCount:0,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+      observedVacancyCount:records.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
     const retained=structuredClone(audit)
     Object.defineProperties(jobs,{nativeCollectionEvidence:{value:retained,configurable:true},sourceAudit:{value:retained},
       metadata:{value:structuredClone(ALAAN_PUBLIC_METADATA)}})

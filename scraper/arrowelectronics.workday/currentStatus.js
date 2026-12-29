@@ -5,6 +5,7 @@ import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNati
 const clients=new Map([
  ['https://cdn.phenompeople.com/CareerConnectResources/common/js/canvas/bootstrap/phw-runner-1793085641841.js','11fcbd7c232c3366d26646d8b5942a67e7210048d722bda674726b23c1b3d349'],
  ['https://cdn.phenompeople.com/CareerConnectResources/common/js/canvas/bootstrap/phw-runner-1791443697788.js','c27d8218f89bbdbe9eac87a2704bdd0f619fc80b01bf8cd94b36267e8ac7e48e'],
+ ['https://cdn.phenompeople.com/CareerConnectResources/common/js/canvas/bootstrap/phw-runner-1796275584658.js','7e4dbe688a05044bf92d51ab0a3a7e2c8757c0d9a383a7daa91e8a651b801dc6'],
 ])
 const need=(ok,message)=>{if(!ok)throw Object.assign(Error('Arrow visible role state: '+message),{softFailure:true,abortRetries:true,failureKind:'surface_drift_or_fail_closed',lifecycleCleanupAllowed:false})}
 const entriesOf=doc=>{const result=[];const visit=(node,ancestors=[])=>{result.push({node,ancestors});for(const c of node.children)if(typeof c!=='string')visit(c,[...ancestors,node])};doc.nodes(n=>n.tag==='root').forEach(node=>visit(node));return result}
@@ -13,7 +14,7 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
 const rawExcluded=new Set(['script','title','template','noscript','object','iframe','textarea','xmp','noembed','noframes','plaintext'])
 const voids=new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'])
 
-// These two real, reviewed client versions both select exists from a nonempty
+// The reviewed client versions select exists from a nonempty
 // external jobDetail.data.job, remove other ph-page-state branches, remove
 // hide/phw-d-none only from exists, and restore the body's initial visibility.
 // This finite projection reads no remote code and grants no country/JD proof.

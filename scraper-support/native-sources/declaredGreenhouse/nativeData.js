@@ -17,6 +17,14 @@ export const primaryDeclaration = (html, profile) => {
   const doc = readNativeDocument(html), declarations = profile.declaration
   const titles = doc.nodes(node => node.tag === 'title').map(node => text(decode(node.raw || '')))
   if (!titles.some(title => profile.primaryTitleSignals.some(signal => title.toLowerCase().includes(signal.toLowerCase())))) return false
+  if (declarations.kind === 'active-declared-external-profile' && declarations.preloadedModuleContainer) {
+    const { preloadedModuleContainer: container } = declarations
+    const modules = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'modulepreload' && node.attrs.href === declarations.scriptSpecifier)
+    return doc.nodes(node => node.tag === 'base' && node.attrs.href).length === 0
+      && modules.length === 1 && !modules[0].attrs.integrity
+      && doc.nodes(node => node.tag === 'section' && node.attrs.id === container.id
+        && node.attrs.class?.split(/\s+/).includes(container.className) && doc.text(node) === container.text).length === 1
+  }
   if (declarations.kind === 'active-declared-external-profile' && Object.hasOwn(declarations, 'reviewedAlternates'))
     return Boolean(selectReviewedDeclaredAsset(html, profile))
   const scripts = doc.nodes(node => node.tag === 'script' && executable(node))
@@ -35,7 +43,13 @@ export const primaryDeclaration = (html, profile) => {
 export const postURI = (value, id, profile) => {
   try {
     const url = new URL(value)
-    if (url.protocol !== 'https:' || url.username || url.password || url.hash) return false
+    if (url.protocol !== 'https:' || url.username || url.password) return false
+    if (profile.postURIProfile === 'same-company-fragment-gh-jid') {
+      const primary = new URL(profile.primaryURL)
+      return url.origin === primary.origin && url.pathname === primary.pathname && url.hash === profile.postURIFragment
+        && url.search === '?gh_jid=' + id
+    }
+    if (url.hash) return false
     if (['pathai-first-party-gh-jid', 'lyft-careerpuck-gh-jid'].includes(profile.postURIProfile)) {
       if (url.port || url.searchParams.getAll('gh_jid').length !== 1 || url.searchParams.get('gh_jid') !== String(id)
         || [...url.searchParams.keys()].some(key => key !== 'gh_jid')) return false
@@ -150,8 +164,9 @@ export const officeIndex = payload => {
   }
   return { nodes, posts }
 }
-export const geography = (record, index) => {
+export const geography = (record, index, isAdministrativeOfficeAncestor) => {
   const primary = pieces(record.location?.name).map(label => ({ ...place(label), source: 'native-role-location' })), assigned = [], conflicts = []
+  const administrativeAncestors = []
   const typedMetadata=nativeLocationMetadata(record)
   const typedCountries=[...new Set(typedMetadata.filter(item=>item.countryConstraint).map(item=>item.country).filter(Boolean))]
   if(typedCountries.length===1)for(const item of primary)if(!item.country)item.country=typedCountries[0]
@@ -166,7 +181,10 @@ export const geography = (record, index) => {
       chain.push({ id: node.id, name: node.name ?? null, location: node.location ?? null, parent_id: node.parent_id ?? null, countries })
       if (countries.length > 1) { conflicts.push({ reason: 'one-office-country-fields-conflict', officeId: node.id });break }
       if (countries.length === 1) {
-        if (inherited && inherited !== countries[0]) conflicts.push({ reason: 'native-office-ancestor-country-conflict', officeId: office.id })
+        if (inherited && inherited !== countries[0]) {
+          if (isAdministrativeOfficeAncestor?.(node, office)) administrativeAncestors.push({ officeId: office.id, ancestor: chain.at(-1) })
+          else conflicts.push({ reason: 'native-office-ancestor-country-conflict', officeId: office.id })
+        }
         inherited ||= countries[0]
       }
       const matched = index.nodes.get(node.id)
@@ -196,7 +214,8 @@ export const geography = (record, index) => {
   const selected = all.filter(item => item.country === country), labels = [...new Set(selected.map(item => item.originalLabel))]
   return { country, city: null, state: null, location: country ? labels.join('; ') || country : null, locations: country ? labels : [],
     sourceCountryScopeUnresolved: conflict || !all.length || all.some(item => !item.country), sourceNativeCountryConflict: conflict,
-    sourceNativeCountries: countries, sourceNativeCountryEvidence: { primary, assignedOffices: assigned, typedMetadata, conflicts },
+    sourceNativeCountries: countries, sourceNativeCountryEvidence: { primary, assignedOffices: assigned, typedMetadata, conflicts,
+      ...(administrativeAncestors.length ? { administrativeAncestors } : {}) },
     sourceNativePrimaryLocation: structuredClone(record.location ?? null), sourceNativeAssignedOffices: structuredClone(record.offices ?? []) }
 }
 export const literalFields = record => {

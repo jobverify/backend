@@ -1,8 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { createCurrentDeclaredNativeRead } from '../../scraper-support/utils/currentDeclaredNativeRead.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { AIRTEL_DIGITAL_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -16,47 +20,29 @@ export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const SHARED_DARWINBOX_URL = PROVIDER_METADATA.sharedDarwinboxUrl
 export const SHARED_CAREERS_API_URL = PROVIDER_METADATA.sharedCareersApiUrl
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const normalizeWhitespace = (value) => String(value ?? '')
-  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-  .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;|&#160;/gi, ' ')
-  .replace(/&amp;/gi, '&')
-  .replace(/&quot;|&ldquo;|&rdquo;/gi, '"')
-  .replace(/&#39;|&apos;|&rsquo;|&#8217;|&#x27;/gi, "'")
-  .replace(/\u00a0/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
-
-const toAbsoluteUrl = (value, baseUrl = CAREERS_URL) => {
-  if (!value) return null
-
-  try {
-    return new URL(value, baseUrl).toString()
-  } catch {
-    return null
-  }
-}
+const BUNDLE_URL = 'https://careers.airtel.com/static/js/main.57023176.js'
+const BUNDLE_SHA = '2f5f60a5cec00147aac474b1af8662be74a26753f07a2e8be9989346201a7062'
 
 export const extractMainBundleUrl = (html = '') => {
-  const match = String(html ?? '').match(
-    /<script[^>]+src=["']([^"']*\/static\/js\/main\.[^"']+\.js)["']/i,
-  )
-
-  return toAbsoluteUrl(match?.[1], CAREERS_URL)
+  const document = readNativeDocument(html)
+  if (document.nodes(node => node.tag === 'base').length) return null
+  const candidates = document.nodes(node => node.tag === 'script' && node.attrs.src && URL.canParse(node.attrs.src, CAREERS_URL))
+    .map(node => new URL(node.attrs.src, CAREERS_URL))
+    .filter(url => url.origin === new URL(CAREERS_URL).origin && !url.username && !url.password && !url.search && !url.hash
+      && /^\/static\/js\/main\.[a-f0-9]+\.js$/i.test(url.pathname))
+  return candidates.length === 1 ? candidates[0].href : null
 }
 
 export const hasOfficialCareersShellSignal = (html = '') => {
-  const page = String(html ?? '')
-
-  return /<title>\s*Airtel Careers\s*<\/title>/i.test(page)
-    && /<meta[^>]+name=["']description["'][^>]+content=["']Airtel Careers["']/i.test(page)
-    && /<noscript>\s*You need to enable JavaScript to run this app\.\s*<\/noscript>/i.test(page)
-    && /<div[^>]+id=["']root["'][^>]*><\/div>/i.test(page)
-    && extractMainBundleUrl(page) !== null
+  const document = readNativeDocument(html)
+  const { titles, metas } = activeHead(html)
+  const descriptions = metas.filter(meta => meta.name === 'description')
+  const roots = document.nodes(node => node.tag === 'div' && node.attrs.id === 'root')
+  return titles.length === 1 && titles[0] === 'Airtel Careers'
+    && descriptions.length === 1 && descriptions[0].content === 'Airtel Careers'
+    && roots.length === 1 && document.text(roots[0]) === ''
+    && /<noscript>\s*You need to enable JavaScript to run this app\.\s*<\/noscript>/i.test(html)
+    && extractMainBundleUrl(html) === BUNDLE_URL
 }
 
 export const hasDistinctAirtelDigitalSignal = (value = '') =>
@@ -64,7 +50,6 @@ export const hasDistinctAirtelDigitalSignal = (value = '') =>
 
 export const hasVerifiedBundleSignal = (bundleText = '') => {
   const bundle = String(bundleText ?? '')
-
   return !hasDistinctAirtelDigitalSignal(bundle)
     && /"darwinboxURL":"https:\/\/airtel\.darwinbox\.in\/ms\/candidatev2\/main\/careers\/allJobs"/i.test(bundle)
     && /"apiUrl":"https:\/\/careersapi\.airtel\.com\/"/i.test(bundle)
@@ -72,101 +57,74 @@ export const hasVerifiedBundleSignal = (bundleText = '') => {
 
 export const hasSharedDarwinboxShellSignal = (html = '') => {
   const page = String(html ?? '')
-
   return /<base href="\/ms\/candidatev2\/">/i.test(page)
     && /https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/i.test(page)
     && /db-components\.esm\.js/i.test(page)
 }
 
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
-  signal,
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+const need = (condition, message) => {
+  if (!condition) throw firstPartyFailure(SOURCE, message, { failureKind: 'coverage_gap' })
+}
 
-const isBrowserFallbackError = (error) =>
-  /HTTP (?:403|429)\b|fetch failed|timed out|timeout|could not connect|und_err_connect_timeout/i
-    .test(String(error?.message ?? error ?? ''))
+const accessStatuses = new Set([401, 403, 406, 407, 423, 429, 451])
+const protectedLocation = /\/(?:authwall|checkpoint|login|sign-in|signin|sso)(?:[/?#]|$)/i
+const guardPublicResponse = fetchImpl => async (url, init) => {
+  const response = await fetchImpl(url, { ...init, headers: { ...init.headers,
+    Accept: url === BUNDLE_URL ? 'application/javascript,text/javascript' : 'text/html,application/xhtml+xml',
+  } })
+  if (accessStatuses.has(response.status) || isHttpAccessChallenge(response)
+    || response.headers.get('x-vercel-mitigated') === 'challenge' || protectedLocation.test(response.headers.get('location') ?? '')) {
+    await disposeResponseBody(response, { signal: init.signal, bestEffort: true })
+    throw firstPartyFailure(SOURCE, 'Public careers access is restricted', {
+      requestedUrl: url, status: response.status, failureKind: 'blocked_or_access_denied', upstreamOutage: true,
+    })
+  }
+  return response
+}
 
 export const createAirtelDigitalScraper = () => ({
-  async run({ fetchText = defaultFetchText, fetchBrowserText, signal } = {}) {
+  async run(options = {}) {
+    const { fetchText, fetchImpl, signal, now } = options
     signal?.throwIfAborted()
-    let browserSession = null
-
-    const getBrowserSession = async () => {
-      signal?.throwIfAborted()
-      if (!browserSession) {
-        browserSession = await createBrowserFetchSession({ userAgent: USER_AGENT, signal })
-      }
-
-      signal?.throwIfAborted()
-      return browserSession
-    }
-
-    const browserTextFetcher = fetchBrowserText || (async (url, options = {}) => {
-      const session = await getBrowserSession()
-      return session.fetchText(url, { ...options, signal })
+    const legacyText = Boolean(fetchText && !fetchImpl)
+    const reader = legacyText ? null : createCurrentDeclaredNativeRead(SOURCE, url => [CAREERS_URL, BUNDLE_URL].includes(url), {
+      ...options, fetchImpl: guardPublicResponse(fetchImpl ?? fetch),
     })
-
-    const readBrowser = async url => {
+    const read = async url => {
+      if (reader) return reader.read(url)
       signal?.throwIfAborted()
-      try {
-        const value = await browserTextFetcher(url, { signal })
-        signal?.throwIfAborted()
-        return value
-      } catch (error) {
-        signal?.throwIfAborted()
-        throw error
-      }
-    }
-    const fetchPageText = async (url) => {
+      const originalText = await fetchText(url, { signal })
       signal?.throwIfAborted()
-      let value
-      try {
-        value = await fetchText(url, { signal })
-        signal?.throwIfAborted()
-      } catch (error) {
-        signal?.throwIfAborted()
-        if (!isBrowserFallbackError(error)) throw error
-        return readBrowser(url)
-      }
-
-      return value
+      return { originalText }
     }
-
     try {
-      const careersHtml = await fetchPageText(CAREERS_URL)
+      const opening = await read(CAREERS_URL)
+      need(hasOfficialCareersShellSignal(opening.originalText), 'The verified Airtel careers shell changed')
+      const bundle = await read(BUNDLE_URL)
+      need(!hasDistinctAirtelDigitalSignal(bundle.originalText), 'A distinct Airtel Digital public surface requires dedicated verification')
+      need(hasVerifiedBundleSignal(bundle.originalText), 'The verified Airtel careers bundle changed')
 
-      if (!hasOfficialCareersShellSignal(careersHtml)) {
-        throw new Error('Airtel Digital verified first-party Airtel careers shell no longer matches the shared public surface')
+      if (reader) {
+        need(/^text\/html(?:;|$)/i.test(opening.headers['content-type'] ?? '')
+          && /^(?:application|text)\/javascript(?:;|$)/i.test(bundle.headers['content-type'] ?? '')
+          && bundle.bodySHA256 === BUNDLE_SHA, 'The exact Airtel publisher response or reviewed bundle hash changed')
+        const closing = await read(CAREERS_URL)
+        need(closing.bodySHA256 === opening.bodySHA256 && /^text\/html(?:;|$)/i.test(closing.headers['content-type'] ?? ''),
+          'The closing Airtel careers declaration changed')
       }
 
-      const bundleUrl = extractMainBundleUrl(careersHtml)
-      const bundleText = await fetchPageText(bundleUrl)
-
-      if (hasDistinctAirtelDigitalSignal(bundleText)) {
-        throw new Error('Airtel Digital now appears to have a distinct Airtel Digital public surface and needs a dedicated scraper')
-      }
-
-      if (!hasVerifiedBundleSignal(bundleText)) {
-        throw new Error('Airtel Digital verified Airtel careers bundle no longer matches the shared public surface')
-      }
-
-      const darwinboxShellHtml = await fetchPageText(SHARED_DARWINBOX_URL)
-
-      if (!hasSharedDarwinboxShellSignal(darwinboxShellHtml)) {
-        throw new Error('Airtel Digital verified shared Darwinbox shell no longer matches the public surface')
-      }
-
-      return []
-    } finally {
-      try {
-        if (browserSession) await browserSession.close()
-      } finally { signal?.throwIfAborted() }
+      const timestamp = typeof now === 'function' ? now() : now
+      signal?.throwIfAborted()
+      reader?.signal.throwIfAborted()
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: CAREERS_URL, firstParty: false, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: reader?.pages.length ?? 2, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: timestamp ?? new Date().toISOString(),
+        reason: 'The reviewed parent careers client identifies shared Airtel recruiting services. Airtel Digital role authority and company totals remain unknown.',
+      })
+    } catch (error) {
+      signal?.throwIfAborted()
+      throw error
     }
   },
 })

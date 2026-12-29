@@ -30,7 +30,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Onida local catalog captures the verified Life@Onida page and missing openings routes', async () => {
+test('Onida local catalog captures the verified Life@Onida discovery scope', async () => {
   const { ONIDA_CATALOG } = await loadCatalogModule()
   const onida = await loadScriptModule()
   const provider = hydrateProviderCatalogEntry(ONIDA_CATALOG)
@@ -42,12 +42,12 @@ test('Onida local catalog captures the verified Life@Onida page and missing open
   assert.equal(provider.companyCareerPage, 'https://onida.com/life-at-onida/')
   assert.equal(provider.officialHomepageUrl, 'https://onida.com/')
   assert.equal(provider.companyDomain, 'onida.com')
-  assert.equal(provider.atsPlatform, 'official-life-page-plus-missing-openings-routes')
+  assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-life-page-plus-missing-openings-routes-return-empty')
+  assert.equal(provider.paginationStrategy, 'verified-life-page-only')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage-careers-menu+verified-life-page-placeholder-current-openings-link+missing-openings-routes-return-empty',
+    'verified-homepage-handoff+verified-life-page-placeholder-invitation',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
@@ -56,13 +56,15 @@ test('Onida local catalog captures the verified Life@Onida page and missing open
     'https://onida.com/careers/',
   ])
   assert.equal(provider.currentOpeningsPlaceholderHref, 'javascript:;')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /onida[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, onidaModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /July 17, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/onida\.com\/life-at-onida\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/onida\.com\/current-openings\//i)
-  assert.match(provider.verifiedSurfaceSummary, /javascript:;/i)
+  assert.match(provider.verifiedSurfaceSummary, /page-local placeholder target/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Onida'), false)
 
   assert.equal(onida.PROVIDER_METADATA.source, ONIDA_CATALOG.source)
@@ -96,6 +98,9 @@ test('getScraperCatalog exposes Onida as a runnable shared provider without alia
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Onida')
   assert.equal(provider.companyCareerPage, 'https://onida.com/life-at-onida/')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Onida'), false)
 
   const report = generateCompanyCoverageReport({

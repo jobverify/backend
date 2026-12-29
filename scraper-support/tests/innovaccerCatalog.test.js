@@ -33,9 +33,12 @@ test('Innovaccer local catalog captures the verified first-party careers pages a
   assert.equal(INNOVACCER_CATALOG.companyName, 'Innovaccer')
   assert.equal(INNOVACCER_CATALOG.officialBrandName, 'Innovaccer')
   assert.equal(INNOVACCER_CATALOG.adapter, 'script')
+  assert.equal(INNOVACCER_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(INNOVACCER_CATALOG.companyCareerPage, 'https://innovaccer.com/careers')
   assert.equal(INNOVACCER_CATALOG.officialCareersPageUrl, 'https://innovaccer.com/careers')
   assert.equal(INNOVACCER_CATALOG.officialJobsPageUrl, 'https://innovaccer.com/careers/jobs')
+  assert.equal(INNOVACCER_CATALOG.currentCareersPageUrl, 'https://innovaccer.ai/careers')
+  assert.equal(INNOVACCER_CATALOG.currentJobsPageUrl, 'https://innovaccer.ai/careers/jobs')
   assert.equal(INNOVACCER_CATALOG.workableAccountName, 'innovaccer-analytics')
   assert.equal(INNOVACCER_CATALOG.workableBoardUrl, 'https://apply.workable.com/innovaccer-analytics/')
   assert.equal(INNOVACCER_CATALOG.jobsFeedUrl, 'https://apply.workable.com/innovaccer-analytics/jobs.md')
@@ -44,21 +47,19 @@ test('Innovaccer local catalog captures the verified first-party careers pages a
   assert.equal(INNOVACCER_CATALOG.countryFilter, 'India')
   assert.equal(
     INNOVACCER_CATALOG.paginationStrategy,
-    'official-careers-page-plus-first-party-jobs-page-and-public-workable-widget-api',
+    'declared-first-party-jobs-page-with-unverified-company-scope',
   )
   assert.equal(
     INNOVACCER_CATALOG.extractionStrategy,
-    'verified-first-party-careers-page+first-party-jobs-page+public-workable-widget-api',
+    'exact-current-careers-redirect+publisher-job-card-observations+legacy-workable-widget',
   )
   assert.equal(INNOVACCER_CATALOG.parser, 'custom-script')
   assert.equal(INNOVACCER_CATALOG.normalizationProfile, 'engineering-default')
   assert.equal(INNOVACCER_CATALOG.companyDomain, 'innovaccer.com')
-  assert.equal(INNOVACCER_CATALOG.verifiedOn, '2026-07-16')
+  assert.equal(INNOVACCER_CATALOG.verifiedOn, '2026-12-29')
   assert.match(INNOVACCER_CATALOG.dryRunFile, /innovaccer[\\/]jobs\.json$/i)
-  assert.match(INNOVACCER_CATALOG.verifiedSurfaceSummary, /https:\/\/innovaccer\.com\/careers/i)
-  assert.match(INNOVACCER_CATALOG.verifiedSurfaceSummary, /https:\/\/innovaccer\.com\/careers\/jobs/i)
-  assert.match(INNOVACCER_CATALOG.verifiedSurfaceSummary, /apply\.workable\.com\/api\/v1\/widget\/accounts\/innovaccer-analytics/i)
-  assert.match(INNOVACCER_CATALOG.verifiedSurfaceSummary, /Software Development Engineer-III Backend \(Comet\)/i)
+  assert.match(INNOVACCER_CATALOG.verifiedSurfaceSummary, /85 Workable role cards, including 60 with explicit India locations/i)
+  assert.match(INNOVACCER_CATALOG.verifiedSurfaceSummary, /access challenge at the native detail/i)
   assert.equal(INNOVACCER_CATALOG.modulePath, innovaccerModulePath)
 
   assert.equal(innovaccer.PROVIDER_METADATA.source, INNOVACCER_CATALOG.source)
@@ -86,8 +87,11 @@ test('getScraperCatalog includes Innovaccer as a verified Workable provider', ()
 
   assert.ok(provider)
   assert.equal(provider.adapter, 'script')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.companyName, 'Innovaccer')
   assert.equal(provider.companyCareerPage, 'https://innovaccer.com/careers')
+  assert.equal(provider.currentCareersPageUrl, 'https://innovaccer.ai/careers')
+  assert.equal(provider.currentJobsPageUrl, 'https://innovaccer.ai/careers/jobs')
   assert.equal(provider.companyDomain, 'innovaccer.com')
   assert.equal(provider.atsPlatform, 'workable')
   assert.match(provider.modulePath, /innovaccer[\\/]script\.js$/i)

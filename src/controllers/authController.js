@@ -37,6 +37,7 @@ import {
 import { googleIdentity } from "../utils/googleAuth.js";
 import { resolveFrontendOrigin } from "../utils/runtimeConfig.js";
 import { passwordSafety, PasswordSafetyError } from '../services/passwordSafety.js';
+import { isOnboardingComplete } from '../utils/onboarding.js';
 
 const respondWithPasswordSafetyError = (res, error) => res.status(error.statusCode).json({
   code: error.statusCode, success: false, error: error.code, message: error.message,
@@ -54,7 +55,7 @@ const buildSessionUserPayload = (user) => ({
   accessRole: buildAccessSummary(user).accessRole,
   access: buildAccessSummary(user),
   profile: user.profile,
-  onboardingCompleted: user.onboardingCompleted,
+  onboardingCompleted: isOnboardingComplete(user.profile),
   gettingStartedStatus: user.gettingStartedStatus,
   channelFollowAcknowledged: user.channelFollowAcknowledged === true,
 });

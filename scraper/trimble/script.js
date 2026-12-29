@@ -10,7 +10,7 @@ const OFFICIAL='https://www.trimble.com/en/careers',ORIGIN='https://trimblecaree
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const text=v=>typeof v==='string'?v.replace(/\s+/gu,' ').trim():''
 const stable=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
-const need=(ok,message)=>{if(!ok)throw Object.assign(new Error('[trimble] '+message),{abortRetries:true,softFailure:true,failureKind:'surface_drift_or_fail_closed'})}
+const need=(ok,message,fields)=>{if(!ok)throw Object.assign(new Error('[trimble] '+message),{abortRetries:true,softFailure:true,failureKind:'surface_drift_or_fail_closed'},fields)}
 const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash?u:null}catch{return null}}
 const classIs=(node,name)=>(node.attrs.class||'').split(/\s+/).includes(name)
 const schemas=doc=>doc.nodes(n=>n.tag==='script'&&n.attrs.type==='application/ld+json'&&!n.attrs.src).map(n=>parseEightfoldJson(n.raw))
@@ -35,11 +35,13 @@ function stateOf(document){
 // These whole stylesheets were reviewed. November19 adds utility/control styles
 // and new font deployment URLs; .hidden and the later80rem .xl:flex rule retain
 // their original semantics. November25 changes only the ten font URL deployment
-// query values. No unknown stylesheet may use this projection.
+// query values. December29 retains the same desktop rule in a new deployment.
+// No unknown stylesheet may use this projection.
 const corporateStyles=new Set([
  '51ca5bcbb028725fb506394bf76060e2a8a8f0385dd7f3e3aff373834848c641',
  '86b0208a28eaa744b30ae0984930dd6f77cca968a09228dea41adacffd98b34f',
  '83be3ecd7fb8752d0184c587768671cefb230823f4d968aa0362641bde18d36c',
+ '0abb62f3e06757eec0e0b82054128aac724866240ba5f25e023b1bc2e3b7f911',
 ])
 // The current counted native feed retains one unavailable role. This exact
 // branded404 frame was observed on its own listed URL. Only that URL's literal
@@ -178,7 +180,9 @@ export async function run(options={}){
  const closing=await listing()
  need(stable(closing.rows)===stable(opening.rows)&&closing.total===opening.total,'closing native listing changed')
  need(stable(corporateOf(await read(OFFICIAL)))===stable(corporate),'closing corporate handoff changed')
- need(selected.length>0,'coverage-gap: no verified native current India vacancies')
+ const evidence={nativeRecords:opening.rows,heldRecords:held,receipts,reportedNativeTotal:opening.total,
+  nativeListingPages:opening.pages,nativePaginationReconciled:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false}
+ need(selected.length>0,'coverage-gap: no verified native current India vacancies',{nativeCollectionEvidence:evidence})
  const jobs=selected.map(({row,detail})=>({source:'trimble',company:'Trimble',title:row.title,jobId:row.requisitionID,requisitionId:row.requisitionID,
   sourceUrl:roleURLOf(row),applyUrl:detail.applicationURL,link:roleURLOf(row),country:'India',location:indiaLocations(row)[0].locationText,city:indiaLocations(row)[0].city,
   jobDescription:detail.description,sourceDescription:detail.description,sourceNativeRecord:row,sourceNativeJobPosting:detail.posting,
@@ -187,8 +191,7 @@ export async function run(options={}){
   postingDate:null,closingDate:null,employmentType:null,remoteStatus:null,sourcePublicationDateUnavailable:true,
   sourceDetailComplete:true,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
   companyCareerPage:OFFICIAL,companyDomain:'trimble.com',atsPlatform:'paradox-first-party-careers',scrapedAt:now}))
- Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{nativeRecords:opening.rows,heldRecords:held,receipts,reportedNativeTotal:opening.total,
-  nativeListingPages:opening.pages,nativePaginationReconciled:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false}})
+ Object.defineProperty(jobs,'nativeCollectionEvidence',{value:evidence})
  attachSourceObservationEvidence(jobs,{source:'trimble',recordKind:'vacancy-rows',observedRecordCount:opening.rows.length,observedVacancyCount:opening.rows.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
  return attachInventoryEvidence(jobs,{status:'discovery-only',surface:BOARD,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,
   reason:'current corporate Paradox handoff; own full visible criteria/schema/application; native cohort reconciled, whole-company scope unqualified'})

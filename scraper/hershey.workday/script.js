@@ -16,7 +16,8 @@ export const NATIVE_CONFIG=Object.freeze({
   "origin": "https://careers.thehersheycompany.com",
   "companyToken": "Hersheys",
   "nativeEmployer": "The Hershey Company",
-  "requisitionProperty": "customfield3"
+  "requisitionProperty": "customfield3",
+  "holdUnknownListingCountries": true
 })
 export async function run(options={}){
  const signal=options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(540000)]):AbortSignal.timeout(540000)
@@ -27,6 +28,7 @@ export async function run(options={}){
    const jobs=await runNative(NATIVE_CONFIG,{...options,signal})
    signal.throwIfAborted()
    if(attempts.length)Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{
+    ...jobs.nativeCollectionEvidence,
     source:SOURCE,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
     nativeCaptureAttempts:[...attempts,{attempt,status:'reconciled',reportedTotal:readInventoryEvidence(jobs)?.reportedTotal}],
    }})

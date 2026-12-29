@@ -1,0 +1,23 @@
+[
+  {
+    "url": "https://careers.kissflow.com/",
+    "sha256": "6d7c2e57de193467a96fe9a7c40bacaa69e16eccd669ecdbe7aed82566de23fb",
+    "modelSHA256": "be0f90873a0024fbab8a6fbd33fe1f263120da330c2efbb4680790c5058bdb38",
+    "programmeStart": 126706,
+    "programmeEnd": 127216
+  },
+  {
+    "url": "https://careers.kissflow.com/solution-advisor",
+    "sha256": "005e54241d2f1211cb2d39f5e182f52e1bfb37e3782551d1a59370866dcd5091",
+    "modelSHA256": "574af1ae5d389837d6d67d1ae911322cdaa23fb81a103730fb5df5dab0f9750b",
+    "programmeStart": 138595,
+    "programmeEnd": 139190
+  },
+  {
+    "url": "https://careers.kissflow.com/client-director",
+    "sha256": "610d57792c5d6db93855783703ed2205390402d20d5aba725eee6ae4bb019255",
+    "modelSHA256": "ba55718afbb8f81907334b8d1dfc8b656ffcc5896f25e54ffe7176fad2a1a81f",
+    "programmeStart": 136689,
+    "programmeEnd": 137284
+  }
+]

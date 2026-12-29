@@ -117,5 +117,27 @@
     "native-role-criteria-country-publication-and-employer-qualification-unreviewed",
     "whole-browser-programme-dependency-closure-unqualified"
   ],
-  "careerContextSHA256": "c010c7c5725762e3703bfceb9e6bc29a3a9add4c7333fc634e8d165218615835"
+  "careerContextSHA256": "c010c7c5725762e3703bfceb9e6bc29a3a9add4c7333fc634e8d165218615835",
+  "currentCorporatePublishers": [
+    {
+      "home": {
+        "bytes": 1159320,
+        "sha256": "e1b30709d607909c2ad1bbfc5e54133e291d3b8c5aeb4394f83da8e5d72c47b3"
+      },
+      "careers": {
+        "bytes": 655507,
+        "sha256": "9f9965601d7acdea33a6a8cc58205f78baf099440f6989d27f21aefdbca4f60f"
+      }
+    },
+    {
+      "home": {
+        "bytes": 1159047,
+        "sha256": "a300ef824816065eb2094e8d999c3f4169136130aef8658304cc45560345e7d5"
+      },
+      "careers": {
+        "bytes": 655862,
+        "sha256": "a0e3bdc9b56e7e9808bdc58ae48138120e97ac72e84d89aca815b2abceb16bff"
+      }
+    }
+  ]
 }

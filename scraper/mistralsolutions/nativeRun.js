@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
 import {readMistralTable,readMistralOffice,bindMistralDocument,CAREERS,CONTACT} from './nativeModels.js'
 import {readMistralDocx} from './nativeDocx.js'
 
@@ -41,7 +42,7 @@ function boundedSession(options){
   finally{clearTimeout(timer);for(const cleanup of cleanups)quietly(cleanup);if(!request.signal.aborted)request.abort(Error('Mistral native request closed'))}
  },close(){clearTimeout(sourceTimer);if(!source.signal.aborted)source.abort(Error('Mistral native source closed'))}}
 }
-async function publicRead(url,{signal,check,race,onClose}){
+async function publicRead(url,{signal,check,race,onClose},fetchImpl){
  const startedAt=new Date().toISOString()
  let response,reader,iterator,done=false,closed=false;const chunks=[];let size=0
  const close=()=>{
@@ -51,9 +52,9 @@ async function publicRead(url,{signal,check,race,onClose}){
  }
  onClose(close)
  try{
-  response=await race(()=>fetch(url,{method:'GET',headers:{Accept:url.endsWith('.docx')?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'text/html'},redirect:'manual',credentials:'omit',signal}),late=>cancelBody(late?.body))
+  response=await race(()=>fetchImpl(url,{method:'GET',headers:{Accept:url.endsWith('.docx')?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'text/html'},redirect:'manual',credentials:'omit',signal}),late=>cancelBody(late?.body))
   check()
-  need(response.status===200&&response.url===url,'HTTP '+response.status+' or changed public URL for '+url)
+  await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers},url,{context:'Mistral native read',signal})
   if(typeof response.body?.getReader==='function')reader=response.body.getReader()
   else if(typeof response.body?.[Symbol.asyncIterator]==='function')iterator=response.body[Symbol.asyncIterator]()
   need(reader||iterator,'original public response stream required')
@@ -69,7 +70,7 @@ async function publicRead(url,{signal,check,race,onClose}){
 }
 export function createNativeMistralScraper({maxJobs:factoryCap=Infinity,now:factoryNow=()=>new Date().toISOString()}={}){
  return{async run(options={}){
-  const runStartedAt=Date.now(),{signal,fetchResponse,fetchText,fetchBytes}=options;signal?.throwIfAborted()
+  const runStartedAt=Date.now(),{signal,fetchResponse,fetchText,fetchBytes,fetchImpl=globalThis.fetch}=options;signal?.throwIfAborted()
   const cap=Object.hasOwn(options,'maxJobs')?options.maxJobs??Infinity:factoryCap??Infinity
   if(!(cap===Infinity||Number.isSafeInteger(cap)&&cap>=0))throw new RangeError('Mistral invalid result cap')
   const finish=jobs=>attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS,firstParty:false,listingComplete:false,reportedTotal:null,indiaFacetCount:null,reason:'Native document observations retain publisher title/experience conflicts; complete current work-country/employer/source inventory and cleanup remain unqualified'})
@@ -77,7 +78,7 @@ export function createNativeMistralScraper({maxJobs:factoryCap=Infinity,now:fact
   const session=boundedSession(options)
   try{
   const receipts=[],read=async url=>{
-    const value=await session.request(control=>fetchResponse?fetchResponse(url,{signal:control.signal}):fetchText||fetchBytes?(url.endsWith('.docx')?(need(typeof fetchBytes==='function','a binary document callback is required'),fetchBytes(url,{signal:control.signal})):fetchText(url,{signal:control.signal})):publicRead(url,control))
+    const value=await session.request(control=>fetchResponse?fetchResponse(url,{signal:control.signal}):fetchText||fetchBytes?(url.endsWith('.docx')?(need(typeof fetchBytes==='function','a binary document callback is required'),fetchBytes(url,{signal:control.signal})):fetchText(url,{signal:control.signal})):publicRead(url,control,fetchImpl))
     session.check()
     const packet=typeof value==='string'||Buffer.isBuffer(value)||value instanceof Uint8Array?{bytes:Buffer.from(value)}:value
     need(packet&&Buffer.isBuffer(packet.bytes)&&packet.bytes.length>0&&packet.bytes.length<=4000000,'bounded original response bytes required')

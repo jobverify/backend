@@ -7,6 +7,7 @@ import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { extractAshbyExperienceRequired } from '../../scraper-support/utils/ashbyExperience.js'
 import { createPublishingGapAtsScraper } from '../../scraper-support/utils/publishingGapAts.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { ASHBY_JOB_BOARD_URL, CAREERS_PAGE_URL, runCurrentSupabase } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -16,10 +17,9 @@ const USER_AGENT =
 
 export const SOURCE = 'supabase'
 export const COMPANY = 'Supabase'
-export const VERIFIED_ON = '2026-08-13'
-export const CAREERS_PAGE_URL = 'https://supabase.com/careers'
+export const VERIFIED_ON = '2026-12-29'
+export { CAREERS_PAGE_URL, ASHBY_JOB_BOARD_URL }
 export const ASHBY_PUBLIC_BOARD_URL = 'https://jobs.ashbyhq.com/supabase'
-export const ASHBY_JOB_BOARD_URL = 'https://api.ashbyhq.com/posting-api/job-board/supabase'
 
 const normalizeWhitespace = (value) => {
   if (value == null) return null
@@ -182,31 +182,7 @@ export const createSupabaseScraper = ({
   if (maxJobs !== null && (!Number.isSafeInteger(maxJobs) || maxJobs < 0)) {
     throw new Error('Invalid Supabase output limit')
   }
-  return {
-  async run({
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-    signal,
-    onAudit,
-  } = {}) {
-    signal?.throwIfAborted()
-    const careersHtml = await fetchText(CAREERS_PAGE_URL)
-    signal?.throwIfAborted()
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Verified Supabase official careers page changed materially')
-    }
-
-    const verifiedPublicBoardUrl = extractVerifiedAshbyPublicBoardUrl(careersHtml)
-    if (verifiedPublicBoardUrl !== ASHBY_PUBLIC_BOARD_URL) {
-      throw new Error('Verified Ashby public board handoff changed materially')
-    }
-
-    const verifiedJobBoardUrl = buildAshbyJobBoardUrl(verifiedPublicBoardUrl)
-    if (verifiedJobBoardUrl !== ASHBY_JOB_BOARD_URL) {
-      throw new Error('Verified Ashby public board handoff changed materially')
-    }
-
-    const payload = await fetchJson(ASHBY_JOB_BOARD_URL)
+  const mapNative = async (payload, { signal, onAudit } = {}) => {
     signal?.throwIfAborted()
     if (!Array.isArray(payload?.jobs)) {
       throw new Error('Verified Ashby payload changed materially')
@@ -254,6 +230,25 @@ export const createSupabaseScraper = ({
       reason: 'supabase-source-scope-unresolved:' + strongestEngineEvidence.reason
         + (audit.outputLimitApplied ? ';source-output-limit-applied' : ''),
     })
+  }
+
+  return { async run(options = {}) {
+    if (!options.fetchText && !options.fetchJson) return runCurrentSupabase(mapNative, options)
+    const { fetchText = defaultFetchText, fetchJson = defaultFetchJson, signal, onAudit } = options
+    signal?.throwIfAborted()
+    const careersHtml = await fetchText(CAREERS_PAGE_URL)
+    signal?.throwIfAborted()
+    if (!hasOfficialCareersSignal(careersHtml)) {
+      throw new Error('Verified Supabase official careers page changed materially')
+    }
+
+    const verifiedPublicBoardUrl = extractVerifiedAshbyPublicBoardUrl(careersHtml)
+    if (verifiedPublicBoardUrl !== ASHBY_PUBLIC_BOARD_URL || buildAshbyJobBoardUrl(verifiedPublicBoardUrl) !== ASHBY_JOB_BOARD_URL) {
+      throw new Error('Verified Ashby public board handoff changed materially')
+    }
+
+    const payload = await fetchJson(ASHBY_JOB_BOARD_URL)
+    return mapNative(payload, { signal, onAudit })
   },
   }
 }

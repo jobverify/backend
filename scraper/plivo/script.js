@@ -1,4 +1,4 @@
-import { createDeclaredJobFeedScraper, DECLARED_JOB_FEED_PROFILES } from '../../scraper-support/native-sources/declaredJobFeeds/nativeCareers.js'
+import { DECLARED_JOB_FEED_PROFILES } from '../../scraper-support/native-sources/declaredJobFeeds/nativeCareers.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -9,6 +9,7 @@ import { attachInventoryEvidence, mapJobsWithInventoryEvidence, readInventoryEvi
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
 import { PLIVO_CATALOG } from './catalog.js'
+import { createCurrentPlivoScraper } from './currentHandoff.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -229,7 +230,7 @@ export const extractLeverJobs = (leverJobs = []) => {
   })
 }
 
-export const createPlivoScraper = (options = {}) => createDeclaredJobFeedScraper(DECLARED_JOB_FEED_PROFILES.plivo, options)
+export const createPlivoScraper = (options = {}) => createCurrentPlivoScraper(DECLARED_JOB_FEED_PROFILES.plivo, LEVER_API_URL, options)
 
 export const run = async (options = {}) => createPlivoScraper(options).run(options)
 

@@ -6,13 +6,11 @@ import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/prov
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {run} from './script.js'
 const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-public-discovery-20261220.json.gz',import.meta.url)))),plain=url=>{const u=new URL(url);u.hash='';return u.href}
-test('current default registered FreeCharge retains all three genuine vacancies without inferring India from cities',async t=>{
- // Advance an offline logical monotonic clock at each recorded Response;
- // preserve default pacing checks without sleeps or any physical network.
- let monotonic=0;t.mock.method(performance,'now',()=>monotonic)
+test('current default registered FreeCharge retains all three genuine vacancies without inferring India from cities',async()=>{
+ // Preserve real default pacing while serving recorded Responses offline.
  const previous=globalThis.fetch,calls=[]
- globalThis.fetch=async(input)=>{const url=String(input),packet=fixture.packets.find(p=>plain(p.url)===plain(url));assert(packet,'Unbound current request');calls.push(url);monotonic+=1100;return Object.defineProperties(new Response(Buffer.from(packet.bodyBase64,'base64'),{status:packet.status,headers:packet.headers}),{url:{value:packet.finalURL},redirected:{value:false}})}
- try{const jobs=await createCatalogScraper(getScraperCatalog().find(p=>p.source==='freecharge')).run();assert.equal(jobs.length,0,'city-only current native roles must not become qualified India jobs');const audit=jobs.nativeCollectionEvidence;assert.equal(audit.observedRecordCount,3);assert.equal(audit.observations.length,3);assert.equal(audit.observations.filter(r=>r.country===null).length,3);assert(audit.observations.find(r=>r.jobId==='234324').holds.includes('placeholder-criteria'));assert.equal(audit.lifecycleCleanupAllowed,false);assert.equal(audit.companyIndiaTotal,null);const inventory=readInventoryEvidence(jobs);assert.equal(inventory.status,'coverage-gap');assert.equal(inventory.listingComplete,true);assert.equal(inventory.reportedTotal,3);assert.equal(calls.length,12)}finally{t.mock.restoreAll();globalThis.fetch=previous}
+ globalThis.fetch=async(input)=>{const url=String(input),packet=fixture.packets.find(p=>plain(p.url)===plain(url));assert(packet,'Unbound current request');calls.push(url);return Object.defineProperties(new Response(Buffer.from(packet.bodyBase64,'base64'),{status:packet.status,headers:packet.headers}),{url:{value:packet.finalURL},redirected:{value:false}})}
+ try{const jobs=await createCatalogScraper(getScraperCatalog().find(p=>p.source==='freecharge')).run();assert.equal(jobs.length,0,'city-only current native roles must not become qualified India jobs');const audit=jobs.nativeCollectionEvidence;assert.equal(audit.observedRecordCount,3);assert.equal(audit.observations.length,3);assert.equal(audit.observations.filter(r=>r.country===null).length,3);assert(audit.observations.find(r=>r.jobId==='234324').holds.includes('placeholder-criteria'));assert.equal(audit.lifecycleCleanupAllowed,false);assert.equal(audit.companyIndiaTotal,null);const inventory=readInventoryEvidence(jobs);assert.equal(inventory.status,'coverage-gap');assert.equal(inventory.listingComplete,true);assert.equal(inventory.reportedTotal,3);assert.equal(calls.length,12)}finally{globalThis.fetch=previous}
 })
 async function replay(mutate=()=>{}){
  let calls=0

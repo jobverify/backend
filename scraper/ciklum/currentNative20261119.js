@@ -8,6 +8,9 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const PROFILE=JSON.parse(readFileSync(new URL('./currentProfile20261119.json',import.meta.url)))
+const updated=JSON.parse(readFileSync(new URL('./currentProfile20261229.json',import.meta.url)))
+const CURRENT_PROFILE={...PROFILE,...updated,shell:{...PROFILE.shell,...updated.shell}}
+const REVIEWED_PROFILES=[PROFILE,CURRENT_PROFILE]
 const API=PROFILE.apiOrigin+'/hcmRestApi/resources/latest/'
 const ROLE='https://explore-jobs.ciklum.com/en/sites/ciklum-career/job/'
 const sha=value=>createHash('sha256').update(value).digest('hex')
@@ -31,10 +34,11 @@ function publisher(html){
  need(same(activeHead(html).titles,[PROFILE.title]),'publisher title changed')
  need(d.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'&&n.attrs.href===PROFILE.landingURL).length===1,'publisher canonical identity changed')
  const declarations=clientScriptDeclarations(html).map(node=>node.attrs.src?{src:new URL(node.attrs.src,PROFILE.landingURL).href}:{inlineSHA256:sha(node.raw||'')})
- need(same(declarations,PROFILE.publisherDeclarations),'publisher activation declarations changed')
+ const profile=REVIEWED_PROFILES.find(reviewed=>same(declarations,reviewed.publisherDeclarations))
+ need(profile,'publisher activation declarations changed')
  const facets=[...new Set(d.nodes(n=>n.tag==='a'&&n.attrs.href?.startsWith('https://explore-jobs.ciklum.com/en/sites/ciklum-career/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000468243')).map(n=>n.attrs.href))]
  need(same(facets,PROFILE.facetURLs),'current first-party India facet declaration changed')
- return{declarations,facets}
+ return{declarations,facets,profile}
 }
 function nativeClient(body,profile){need(Buffer.byteLength(body)===profile.bytes&&sha(body)===profile.sha256,'whole reviewed native program changed')}
 function date(value,label){
@@ -43,6 +47,20 @@ function date(value,label){
  return value
 }
 const fieldsMatch=(value,fields)=>same(Object.keys(value).sort(),fields)
+const skillReferenceFields=['ContentItemId','SectionId','SectionName','Skill','SkillId','SkillType']
+const isSkillReferenceList=skills=>Array.isArray(skills)&&skills.every(skill=>skill&&fieldsMatch(skill,skillReferenceFields)
+ &&skill.SectionName==='Skill'&&skill.Skill===null&&skill.SkillType===null
+ &&[skill.SkillId,skill.SectionId,skill.ContentItemId].every(id=>typeof id==='string'&&/^\d+$/.test(id)))
+
+export function hasMatchingClosingDetail(opening,closing){
+ if(same(opening,closing))return true
+ const {skills:openingSkills,...openingDetail}=opening
+ const {skills:closingSkills,...closingDetail}=closing
+ // Oracle can reorder these unranked skill references between two reads.
+ return same(openingDetail,closingDetail)&&isSkillReferenceList(openingSkills)&&isSkillReferenceList(closingSkills)
+  &&same(openingSkills.map(skill=>JSON.stringify(skill)).sort(),closingSkills.map(skill=>JSON.stringify(skill)).sort())
+}
+
 const workplaceModel=value=>Object.fromEntries(Object.keys(value).sort().map(key=>{
  if(!['Latitude','Longitude'].includes(key))return[key,value[key]]
  const coordinate=value[key]
@@ -96,7 +114,7 @@ export async function runCurrentNativeCiklum(options={}){
  need(options.maxJobs==null&&(options.maxPages==null||options.maxPages===Infinity),'native inventory truncation is unsupported')
  const timeout=options.sourceTimeoutMs??180000
  need(Number.isSafeInteger(timeout)&&timeout>0&&timeout<=180000,'invalid source deadline')
- const signal=AbortSignal.any([...(options.signal?[options.signal]:[]),AbortSignal.timeout(timeout)]),responses=[],allowed=new Set([PROFILE.landingURL,PROFILE.shell.url,PROFILE.main.url,PROFILE.custom.url])
+ const signal=AbortSignal.any([...(options.signal?[options.signal]:[]),AbortSignal.timeout(timeout)]),responses=[],allowed=new Set([PROFILE.landingURL])
  let totalBytes=0
  const wait=async(start,dispose)=>{
   signal.throwIfAborted();let listener,abandoned=false
@@ -107,15 +125,16 @@ export async function runCurrentNativeCiklum(options={}){
  }
  async function read(url){
   signal.throwIfAborted();need(allowed.has(url)&&responses.length<128,'undeclared route or bounded request budget reached')
+  const byteLimit=url===CURRENT_PROFILE.main.url?CURRENT_PROFILE.main.bytes:8e6
   const startedAt=new Date().toISOString()
   const response=await wait(()=>(options.fetchImpl||globalThis.fetch)(url,{method:'GET',redirect:'manual',credentials:'omit',signal,headers:{Accept:'text/html,application/json,application/javascript'}}),late=>cancel(late?.body))
   let bytes
   try{
    need(response.status===200&&response.url===url,'native HTTP/final identity changed: '+response.status)
-   need(Number(response.headers?.get('content-length')||0)<=8e6,'native body over bound')
+   need(Number(response.headers?.get('content-length')||0)<=byteLimit,'native body over bound')
    const reader=response.body?.getReader();need(reader,'bounded native stream unavailable')
    const chunks=[];let count=0
-   try{for(;;){const part=await wait(()=>reader.read());signal.throwIfAborted();if(part.done)break;count+=part.value.byteLength;need(count<=8e6,'native body over bound');chunks.push(Buffer.from(part.value))}}finally{try{Promise.resolve(reader.cancel()).catch(()=>{});reader.releaseLock()}catch{/* Closing a stream may race cancellation. */}}
+   try{for(;;){const part=await wait(()=>reader.read());signal.throwIfAborted();if(part.done)break;count+=part.value.byteLength;need(count<=byteLimit,'native body over bound');chunks.push(Buffer.from(part.value))}}finally{try{Promise.resolve(reader.cancel()).catch(()=>{});reader.releaseLock()}catch{/* Closing a stream may race cancellation. */}}
    bytes=Buffer.concat(chunks)
   }finally{cancel(response.body)}
   totalBytes+=bytes.length;need(totalBytes<=32e6,'native aggregate body budget reached')
@@ -125,9 +144,10 @@ export async function runCurrentNativeCiklum(options={}){
  }
  async function context(){
   const p=publisher(await read(PROFILE.landingURL))
-  nativeClient(await read(PROFILE.shell.url),PROFILE.shell)
-  nativeClient(await read(PROFILE.main.url),PROFILE.main)
-  nativeClient(await read(PROFILE.custom.url),PROFILE.custom)
+  for(const asset of [p.profile.shell,p.profile.main,p.profile.custom]){
+   allowed.add(asset.url)
+   nativeClient(await read(asset.url),asset)
+  }
   return p
  }
  async function inventory(){
@@ -162,7 +182,7 @@ export async function runCurrentNativeCiklum(options={}){
  for(const row of opening){
   const a=first.get(row.Id),b=last.get(row.Id)
   if(!a?.qualified||!b?.qualified)continue
-  if(!same(row,active.get(row.Id))||!same(a.raw,b.raw)){heldRows.push({id:row.Id,phase:'closing',reason:'closing native identity, full criteria or membership changed'});continue}
+  if(!same(row,active.get(row.Id))||!hasMatchingClosingDetail(a.raw,b.raw)){heldRows.push({id:row.Id,phase:'closing',reason:'closing native identity, full criteria or membership changed'});continue}
   const qualified=a.qualified,location=a.raw.workLocation[0].LocationName,sourceUrl=ROLE+row.Id
   jobs.push({source:'ciklum',company:'Ciklum',title:row.Title,jobId:row.Id,requisitionId:String(a.raw.RequisitionId),sourceUrl,link:sourceUrl,applyUrl:sourceUrl,
    companyDomain:'jobs.ciklum.com',companyCareerPage:PROFILE.landingURL,country:'India',location:location+', India',city:location==='IN-Remote'?null:location,
@@ -177,5 +197,5 @@ export async function runCurrentNativeCiklum(options={}){
  attachSourceObservationEvidence(jobs,{source:'ciklum',recordKind:'vacancy-rows',observedRecordCount:opening.length,observedVacancyCount:opening.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
  signal.throwIfAborted()
- return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:PROFILE.shell.url,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:responses.length,reportedTotal:opening.length,indiaFacetCount:null,verifiedAt:clock(),reason:'current-declared-native-India-facet-and-full-own-criteria-reconciled;unqualified-rows-application-and-company-scope-held'})
+ return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:openingContext.profile.shell.url,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:responses.length,reportedTotal:opening.length,indiaFacetCount:null,verifiedAt:clock(),reason:'current-declared-native-India-facet-and-full-own-criteria-reconciled;unqualified-rows-application-and-company-scope-held'})
 }

@@ -5,6 +5,7 @@ export const SOCIAL_SCOPES = {
   linkedin: ['w_organization_social', 'r_organization_social'],
   instagram: ['instagram_business_basic', 'instagram_business_content_publish'],
 };
+const UNIFIED_INSTAGRAM_SCOPES = ['instagram_basic', 'instagram_content_publish'];
 const providerError = (values = {}) => Object.assign(new Error('The social provider request could not be completed.'), { statusCode: 502, ...values });
 const scopesOf = value => Array.isArray(value) ? value : String(value || '').split(/[\s,]+/).filter(Boolean);
 const littleReserved = new Set('\\|{}@[]()<>#*_~');
@@ -22,6 +23,10 @@ export function socialAccountSetup(platform, env = process.env) {
   const missing = required.filter(name => typeof env[name] !== 'string' || !env[name].trim());
   const invalid = [];
   if (!missing.includes(destinationKey) && !/^\d+$/.test(env[destinationKey])) invalid.push(destinationKey);
+  if (platform === 'instagram' && env.SOCIAL_INSTAGRAM_CONFIG_ID) {
+    if (!/^\d+$/.test(env.SOCIAL_INSTAGRAM_CONFIG_ID)) invalid.push('SOCIAL_INSTAGRAM_CONFIG_ID');
+    if (!missing.includes('SOCIAL_INSTAGRAM_CLIENT_ID') && !/^\d+$/.test(env.SOCIAL_INSTAGRAM_CLIENT_ID)) invalid.push('SOCIAL_INSTAGRAM_CLIENT_ID');
+  }
   if (!missing.includes('SOCIAL_TOKEN_ENCRYPTION_KEY') && !/^[A-Za-z0-9+/]{43}=$/.test(env.SOCIAL_TOKEN_ENCRYPTION_KEY)) invalid.push('SOCIAL_TOKEN_ENCRYPTION_KEY');
   let callbackUrl = null;
   try {
@@ -38,8 +43,10 @@ export function socialAccountConfig(platform, env = process.env) {
   const prefix = `SOCIAL_${platform.toUpperCase()}`;
   const clientId = env[`${prefix}_CLIENT_ID`]; const clientSecret = env[`${prefix}_CLIENT_SECRET`];
   const id = platform === 'linkedin' ? env.SOCIAL_LINKEDIN_ORGANIZATION_ID : env.SOCIAL_INSTAGRAM_ACCOUNT_ID;
+  const unified = platform === 'instagram' && Boolean(env.SOCIAL_INSTAGRAM_CONFIG_ID);
   return { clientId, clientSecret, destination: platform === 'linkedin' ? `urn:li:organization:${id}` : id,
-    redirectURI: setup.callbackUrl, scopes: SOCIAL_SCOPES[platform] };
+    redirectURI: setup.callbackUrl, authMode: unified ? 'unified' : 'legacy', configId: unified ? env.SOCIAL_INSTAGRAM_CONFIG_ID : '',
+    scopes: unified ? UNIFIED_INSTAGRAM_SCOPES : SOCIAL_SCOPES[platform] };
 }
 
 export function createSocialProvider({ env = process.env, fetch: fetcher = (...args) => globalThis.fetch(...args) } = {}) {
@@ -70,7 +77,8 @@ export function createSocialProvider({ env = process.env, fetch: fetcher = (...a
   const form = (url, body) => request(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) });
   const api = (platform, path, account, options = {}) => {
     if (!/^\d{6}$/.test(linkedinVersion) || !/^v\d{2}\.0$/.test(instagramVersion)) throw socialError('Configure supported social API versions.', 503);
-    return request(`${platform === 'linkedin' ? 'https://api.linkedin.com/rest' : `https://graph.instagram.com/${instagramVersion}`}/${path}`, {
+    const instagramHost = account.authMode === 'unified' ? 'graph.facebook.com' : 'graph.instagram.com';
+    return request(`${platform === 'linkedin' ? 'https://api.linkedin.com/rest' : `https://${instagramHost}/${instagramVersion}`}/${path}`, {
       ...options, headers: { Authorization: `Bearer ${access(account)}`,
         ...(platform === 'linkedin' ? { 'Linkedin-Version': linkedinVersion, 'X-Restli-Protocol-Version': '2.0.0' } : {}), ...options.headers },
     });
@@ -82,9 +90,63 @@ export function createSocialProvider({ env = process.env, fetch: fetcher = (...a
   };
   const alt = delivery => `${delivery.snapshot.facts.company}: ${delivery.snapshot.facts.title}`.slice(0, 120);
 
+  async function exchangeUnifiedInstagram(config, code) {
+    if (!/^v\d{2}\.0$/.test(instagramVersion)) throw socialError('Configure supported social API versions.', 503);
+    const base = `https://graph.facebook.com/${instagramVersion}`;
+    const exchangeUrl = new URL(`${base}/oauth/access_token`);
+    exchangeUrl.search = new URLSearchParams({ client_id: config.clientId, client_secret: config.clientSecret, redirect_uri: config.redirectURI, code }).toString();
+    const tokens = (await request(exchangeUrl)).data;
+    if (typeof tokens.access_token !== 'string' || !tokens.access_token) throw providerError({ auth: true, retryable: false });
+    const inspectionUrl = new URL(`${base}/debug_token`);
+    inspectionUrl.search = new URLSearchParams({ input_token: tokens.access_token }).toString();
+    const inspection = (await request(inspectionUrl, { headers: { Authorization: `Bearer ${config.clientId}|${config.clientSecret}` } })).data.data;
+    const scopes = scopesOf(inspection?.scopes);
+    if (inspection?.is_valid !== true || inspection.app_id !== config.clientId || config.scopes.some(scope => !scopes.includes(scope))) throw providerError({ auth: true, retryable: false });
+
+    // A zero expiry is meaningful only when Meta explicitly reports it. Honor
+    // both token and data-access deadlines, including an exchange-time limit.
+    const deadlines = [inspection.expires_at, inspection.data_access_expires_at ?? 0];
+    if (deadlines.some(value => !Number.isSafeInteger(value) || value < 0)) throw providerError({ auth: true, retryable: false });
+    const issued = Date.now() / 1000;
+    if (tokens.expires_in !== undefined) {
+      const seconds = Number(tokens.expires_in);
+      if (!Number.isFinite(seconds) || seconds < 0) throw providerError({ auth: true, retryable: false });
+      if (seconds > 0) deadlines.push(issued + seconds);
+    }
+    const limited = deadlines.filter(value => value > 0);
+    const expiresIn = limited.length ? Math.floor(Math.min(...limited) - issued) : null;
+    if (expiresIn !== null && (!Number.isFinite(expiresIn) || expiresIn < 60 || expiresIn > 370 * 86400)) throw providerError({ auth: true, retryable: false });
+
+    const headers = { Authorization: `Bearer ${tokens.access_token}` };
+    const identity = (await request(`${base}/me?fields=client_business_id`, { headers })).data;
+    if (typeof identity.client_business_id !== 'string' || !/^\d+$/.test(identity.client_business_id)) throw providerError({ auth: true, retryable: false });
+    let profile; let after; const cursors = new Set();
+    for (let page = 0; page < 10; page++) {
+      const params = new URLSearchParams({ fields: 'id,username', limit: '100', ...(after ? { after } : {}) });
+      const assigned = (await request(`${base}/me/assigned_instagram_accounts?${params}`, { headers })).data;
+      if (!Array.isArray(assigned.data)) throw providerError({ auth: true, retryable: false });
+      profile = assigned.data.find(account => account.id === config.destination);
+      if (profile || !assigned.paging?.next) break;
+      // Rebuild the known endpoint with the cursor; never follow an arbitrary
+      // next URL while carrying the system-user token.
+      after = assigned.paging.cursors?.after;
+      if (typeof after !== 'string' || !after || after.length > 4096 || cursors.has(after)) break;
+      cursors.add(after);
+    }
+    if (!profile) throw providerError({ auth: true, retryable: false });
+    return { destination: config.destination, label: profile.username || 'Jobverify Instagram', scopes, accessToken: tokens.access_token,
+      authMode: 'unified', configId: config.configId, clientBusinessId: identity.client_business_id, neverExpires: expiresIn === null, expiresIn };
+  }
+
   return {
     authorizationUrl(platform, state) {
       const config = socialAccountConfig(platform, env);
+      if (config.authMode === 'unified') {
+        const url = new URL('https://www.facebook.com/dialog/oauth');
+        url.search = new URLSearchParams({ client_id: config.clientId, config_id: config.configId, redirect_uri: config.redirectURI,
+          response_type: 'code', display: 'popup', prompt: 'login', state }).toString();
+        return url.href;
+      }
       const url = new URL(platform === 'linkedin' ? 'https://www.linkedin.com/oauth/v2/authorization' : 'https://www.instagram.com/oauth/authorize');
       url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.redirectURI, response_type: 'code', scope: config.scopes.join(platform === 'linkedin' ? ' ' : ','), state,
         ...(platform === 'instagram' ? { enable_fb_login: 'false', force_reauth: 'true' } : {}) }).toString();
@@ -92,6 +154,7 @@ export function createSocialProvider({ env = process.env, fetch: fetcher = (...a
     },
     async exchange(platform, code) {
       const config = socialAccountConfig(platform, env);
+      if (config.authMode === 'unified') return exchangeUnifiedInstagram(config, code);
       const initial = (await form(platform === 'linkedin' ? 'https://www.linkedin.com/oauth/v2/accessToken' : 'https://api.instagram.com/oauth/access_token', {
         client_id: config.clientId, client_secret: config.clientSecret, grant_type: 'authorization_code', redirect_uri: config.redirectURI, code,
       })).data;
@@ -195,6 +258,9 @@ export function createSocialProvider({ env = process.env, fetch: fetcher = (...a
       return matches ? { published: true, permalink: /^https:\/\/(www\.)?instagram\.com\//.test(data.permalink || '') ? data.permalink : '' } : null;
     },
     async refresh(account) {
+      // Unified Login's system-user tokens use a different lifecycle. Expiring
+      // configurations require reconnection; never apply ig_refresh_token.
+      if (account._id === 'instagram' && account.authMode === 'unified') return null;
       if (account._id === 'linkedin') {
         if (!account.refreshToken || !account.refreshExpiresAt || account.refreshExpiresAt <= new Date()) return null;
         const config = socialAccountConfig('linkedin', env);

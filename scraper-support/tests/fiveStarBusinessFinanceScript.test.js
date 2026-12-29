@@ -87,7 +87,7 @@ test('Five Star Business Finance helpers stay pinned to the verified homepage an
     fiveStarBusinessFinance.OFFICIAL_BRAND_NAME,
     'Five-Star Business Finance Limited',
   )
-  assert.equal(fiveStarBusinessFinance.VERIFIED_ON, '2026-07-15')
+  assert.equal(fiveStarBusinessFinance.VERIFIED_ON, '2026-12-29')
   assert.equal(fiveStarBusinessFinance.HOMEPAGE_URL, 'https://fivestargroup.in/')
   assert.equal(fiveStarBusinessFinance.CAREER_PAGE_URL, 'https://fivestargroup.in/careers/')
   assert.equal(

@@ -1,9 +1,9 @@
 import { createPublicAtsCatalogScraper } from '../../scraper-support/providers/index.js'
-import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { isIndiaJob } from '../../scraper-support/utils/indiaLocationFilter.js'
 import { extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 import { isDeepStrictEqual } from 'node:util'
+import { createFinixPublicReader, isUnboundedFinixLocation } from './currentPublication.js'
 
 export const FINIX_API = 'https://api.lever.co/v0/postings/finix?mode=json'
 const provider = {
@@ -27,9 +27,8 @@ const foreignGeography = new RegExp(`(?:^|[^\\p{L}])(?:${[...foreignCountries, .
   .sort((a, b) => b.length - a.length).map(escapePattern).join('|')})(?=$|[^\\p{L}])`, 'iu')
 const explicitForeignCountry = new RegExp(`(?:^|[^\\p{L}])(?:${[...foreignCountries]
   .sort((a, b) => b.length - a.length).map(escapePattern).join('|')})(?=$|[^\\p{L}])`, 'iu')
-const unboundedLocation = /^(?:remote|worldwide|anywhere|global)$/i
 // The common public scope helper accepts plain Remote. It is not native India evidence.
-const indiaLabel = value => text(value) && !unboundedLocation.test(normalizeLabel(value))
+const indiaLabel = value => text(value) && !isUnboundedFinixLocation(normalizeLabel(value))
   && isIndiaJob({ location: normalizeLabel(value) })
 const nativeBody = record => {
   const body = record.descriptionBodyPlain || record.descriptionBody
@@ -78,21 +77,40 @@ const substantiveRole = record => {
     && /\b(?:build|maintain|develop|operate|own|manage|lead|design|support|implement|deliver|experience|requirements|qualifications|responsibilities|responsible|skills|duties|you will|your role|engineering)\b/i.test(role)
 }
 
+function qualifiedRemoteLabel(evidence, record) {
+  const alternatives = evidence?.remoteAlternatives
+  if (alternatives?.length !== 1 || alternatives[0].label.toLowerCase() !== 'remote'
+    || evidence.applicantLocationRequirements != null) return null
+  const country = alternatives[0].country?.toUpperCase()
+  if (!/^[A-Z]{2}$/.test(country ?? '') || ['ZZ','XA','XB','UN','EU','EZ','QO'].includes(country)) return null
+  const name = regionNames.of(country)
+  const primary = normalizeLabel(record.categories.location)
+  if (!name || name === country || /^remote$/i.test(primary) && text(record.country) && record.country.toUpperCase() !== country) return null
+  return `Remote, ${name}`
+}
+
 // Add native secondary scope and creation metadata at the shared Lever boundary.
 // The shared adapter owns complete-array extraction, full sections and evidence.
 export async function runNativeFinix({
-  fetchJson = (url, options) => fetchJsonWithRetry(url, {
-    ...options, attempts: 1, timeoutMs: 20000, label: 'finix',
-  }), signal, onAudit = () => {},
+  fetchJson, fetchImpl, signal, onAudit = () => {},
 } = {}) {
   signal?.throwIfAborted()
-  const records = await fetchJson(FINIX_API, { signal })
+  const publicReader = fetchJson ? null : createFinixPublicReader({ fetchImpl, signal })
+  const readFeed = fetchJson ?? publicReader.feed
+  const boardIds = publicReader ? await publicReader.publisher() : null
+  const records = await readFeed(FINIX_API, { signal })
   signal?.throwIfAborted()
   if (!Array.isArray(records)) throw new Error('[finix] Invalid or failed Lever inventory envelope/pagination')
+  if (boardIds && !isDeepStrictEqual(boardIds, records.map(record => record?.id).sort())) {
+    throw Object.assign(Error('[finix] Current public board and native posting IDs disagree'), { softFailure: true,
+      failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false })
+  }
   const opening = structuredClone(records)
   const identities = new Set(), originals = new Map(), unknownReasons = new Set()
   const publication = new Map(), missingRoleDescriptions = new Set()
-  const prepared = records.map(record => {
+  const prepared = [], remoteWorksites = [], roleHolds = []
+  let roleReads = 0, unresolvedRemoteRoleCount = 0
+  for (const record of records) {
     if (!record || typeof record !== 'object' || Array.isArray(record)
       || !text(record.id) || !text(record.text) || identities.has(record.id)) {
       throw new Error('[finix] Invalid or repeated native inventory identity')
@@ -116,12 +134,30 @@ export async function runNativeFinix({
     if (rawSecondary != null && (!Array.isArray(rawSecondary) || rawSecondary.some(label => !text(label)))) {
       throw new Error('[finix] Invalid native secondary location inventory')
     }
-    const primary = normalizeLabel(rawPrimary), secondary = rawSecondary?.map(normalizeLabel)
+    const originalPrimary = normalizeLabel(rawPrimary), originalSecondary = rawSecondary?.map(normalizeLabel)
+    let verifiedRemote
+    if (publicReader && [originalPrimary, ...(originalSecondary ?? [])].some(isUnboundedFinixLocation) && roleReads < 12) {
+      roleReads++
+      try {
+        const role = await publicReader.remote(record)
+        remoteWorksites.push(role)
+        verifiedRemote = qualifiedRemoteLabel(role, record)
+      } catch (error) {
+        signal?.throwIfAborted()
+        roleHolds.push({ id: record.id, url: record.hostedUrl, status: error.status ?? null, reason: error.message })
+        if (error.failureKind !== 'coverage_gap' || error.status != null && ![404,410].includes(error.status)) {
+          throw error
+        }
+      }
+    }
+    const scoped = label => verifiedRemote && /^remote$/i.test(label) ? verifiedRemote : label
+    const primary = scoped(originalPrimary), secondary = originalSecondary?.map(scoped)
     if (!text(primary) || !secondary?.length) unknownReasons.add('native-location-scope-unavailable')
     const labels = [...new Set([primary, ...(secondary || [])].filter(text))]
+    if (labels.some(isUnboundedFinixLocation)) unresolvedRemoteRoleCount++
     for (const label of labels) {
       if (indiaLabel(label) && foreignGeography.test(label)) throw new Error('[finix] Contradictory explicit location geography')
-      if (unboundedLocation.test(label)) unknownReasons.add('secondary-remote-scope-unresolved')
+      if (isUnboundedFinixLocation(label)) unknownReasons.add('secondary-remote-scope-unresolved')
       else if (!indiaLabel(label) && !foreignLabels.has(label) && !foreignGeography.test(label)) unknownReasons.add('native-location-scope-unresolved')
     }
     if (record.country != null && typeof record.country !== 'string') throw new Error('[finix] Invalid native country')
@@ -150,20 +186,20 @@ export async function runNativeFinix({
     const primaryCountryName=countryIndia?'India':/^[A-Z]{2}$/i.test(record.country||'')
       ? regionNames.of(record.country.toUpperCase()):null
     const qualifiedPrimary=primaryCountryName && primaryCountryName!==record.country
-      && text(primary) && !unboundedLocation.test(primary) && !indiaLabel(primary) && !explicitForeignCountry.test(primary)
+      && text(primary) && !isUnboundedFinixLocation(primary) && !indiaLabel(primary) && !explicitForeignCountry.test(primary)
       ? `${primary}, ${primaryCountryName}`:primary
     originals.set(record.id, record)
-    return {
+    prepared.push({
       ...record, ...(india.length?{country:'IN'}:{}), createdAt: null, descriptionPlain: nativeBody(record), description: null,
       additionalPlain: [record.additionalPlain || record.additional,
         record.salaryDescriptionPlain || record.salaryDescription].filter(text).join('\n\n') || null,
       additional: null, categories: { ...record.categories, location,
         ...(secondary?{allLocations:secondary.map(label=>label===primary?qualifiedPrimary:label)}:{}) },
-    }
-  })
+    })
+  }
   const mapped = await createPublicAtsCatalogScraper(provider).run({ signal, fetchJson: async () => prepared })
   signal?.throwIfAborted()
-  const closing = await fetchJson(FINIX_API, { signal })
+  const closing = await readFeed(FINIX_API, { signal })
   signal?.throwIfAborted()
   // Compare every native field, including unknown nested criteria. Only array
   // ordering may change; the original opening/closing arrays remain intact.
@@ -185,6 +221,7 @@ export async function runNativeFinix({
   const audit = {
     opening, closing: structuredClone(closing), reconciled: true,
     observedNativeCount: opening.length,
+    ...(publicReader && { publisherBoardIds: boardIds, publicResponses: publicReader.responses, remoteWorksites, roleHolds, unresolvedRemoteRoleCount }),
     companyGlobalTotal: null, companyIndiaTotal: null,
     lifecycleCleanupAllowed: false,
   }
@@ -195,6 +232,7 @@ export async function runNativeFinix({
   signal?.throwIfAborted()
   return attachInventoryEvidence(jobs, {
     ...evidence, status: incomplete ? 'coverage-gap' : evidence.status, listingComplete: !incomplete,
+    lifecycleCleanupAllowed: false,
     verifiedAt: incomplete ? null : evidence?.verifiedAt ?? null,
     reportedTotal: records.length, indiaFacetCount: unknownReasons.size ? null : jobs.length,
     reason: incomplete ? `finix-native-scope-incomplete:${[...unknownReasons,

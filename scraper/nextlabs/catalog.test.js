@@ -11,11 +11,13 @@ test('NextLabs is registered against its official careers page and same-domain d
   assert.equal(provider.companyCareerPage, 'https://www.nextlabs.com/team/career/')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-public-careers-page+detail-fetch')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-homepage+verified-careers-page+same-domain-job-description-detail-pages+india-location-filter',
-  )
+  assert.equal(provider.paginationStrategy, 'paired-public-careers-and-native-role-details')
+  assert.equal(provider.extractionStrategy, 'exact-careers-role-and-worksite-evidence')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedInventoryStatus, 'verified-empty')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.companyDomain, 'nextlabs.com')
   assert.match(provider.modulePath, /nextlabs[\\/]script\.js$/i)
 })

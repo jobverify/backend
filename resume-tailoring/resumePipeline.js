@@ -5,6 +5,7 @@ import { safeResumeDiagnostic, resumeFailure, summarizeResumeFidelityIssues } fr
 import { applyPaginationRepair, buildPaginationRepairPlan, buildPreservedPreparationPlan, PAGINATION_REPAIR_MAX_TOKENS, RESUME_PIPELINE_POLICY } from './resumePaginationRepair.js';
 import { RESUME_LATEX_PREAMBLE } from '../src/utils/resumeLatexFormat.js';
 import { buildResumeTailoringPlan } from './resumeTailoringPlan.js';
+import { buildResumeCondensationPlan } from './resumeCondensationPlan.js';
 import { resumePageBudget } from '../src/utils/resumePresentation.js';
 import { buildSourceFacts, buildPreparationPrompt, buildLatexTailoringPrompt,
   buildLatexRepairPrompt, buildComparisonPrompt, validateLatexSource, validateResumeFidelity, resumeLinkDestinations, resumeSectionTitles, resumeSourceLayout, resumeSubheadingChoices } from '../src/services/resumeLatexContent.js';
@@ -26,6 +27,11 @@ function readComparison(value) {
     throw resumeFailure('comparison_invalid');
   }
   return result;
+}
+
+function compactResumeLayout(latex, pagination) {
+  const plan = buildPaginationRepairPlan(latex, pagination);
+  return plan ? applyPaginationRepair(plan, '{"spacing":"compact","breakBefore":null}') : latex;
 }
 
 function resolveTailoringInput({ source, facts, pagination, baseLatex, jobSnapshot, reuseBase = true }) {
@@ -82,7 +88,7 @@ export async function processResumeDocument(input, { deadline = Date.now() + RES
   let prompt = originalPrompt;
   let failureCode = 'processing_failed';
   let stage = 'generating';
-  let repairPlan, generationUsage = {};
+  let repairPlan, condensationPlan, generationUsage = {};
   const started = Date.now();
   // Long CPU generations may exceed eight minutes. Keep them inside the worker
   // deadline while reserving time to compile, inspect and independently audit.
@@ -95,31 +101,44 @@ export async function processResumeDocument(input, { deadline = Date.now() + RES
   for (let attempt = 1; attempt <= 2; attempt++) {
     const diagnose = (code, extra = {}) => onDiagnostic(safeResumeDiagnostic({ stage, code, attempt,
       seconds: (Date.now() - started) / 1000, ...extra }));
-    let latex = '', result, issueCounts;
+    let latex = '', result, issueCounts, initialPageCount;
     let paginationOnly = false;
     const issues = [];
     try {
       await phase(attempt === 1 ? 'generating' : 'repairing');
       diagnose('started', { policyVersion: RESUME_PIPELINE_POLICY, mode: tailored ? 'tailored' : 'base',
         targetPages: pagination.targetPages, sourceBlockCount: layout.preservationBlocks?.length || 0,
-        generationKind: repairPlan || (attempt === 1 && preparationPlan) ? 'layout' : tailoringPlan ? 'edits' : 'document',
+        generationKind: repairPlan || (attempt === 1 && preparationPlan) ? 'layout' : tailoringPlan || condensationPlan ? 'edits' : 'document',
         ...(tailored ? { editSlotCount: tailoringPlan.slotCount, baseKind: resolvedTailoring.baseKind, tailoringReason: resolvedTailoring.reason } : {}),
-        ...(attempt === 2 ? { repairKind: repairPlan ? 'pagination' : tailoringPlan ? 'edits' : 'document' } : {}) });
+        ...(attempt === 2 ? { repairKind: repairPlan ? 'pagination' : tailoringPlan || condensationPlan ? 'edits' : 'document' } : {}) });
       const generated = await withinResumeBudget(generationDeadline, signal => generate(prompt, { deadline: generationDeadline, signal,
         allowedLinks, pagination, sectionTitles, layout, headerChoices, onDiagnostic,
         ...(attempt === 1 && preparationPlan ? { preparationPlan } : {}),
         ...(tailoringPlan && !repairPlan ? { tailoringPlan } : {}),
+        ...(condensationPlan ? { condensationPlan } : {}),
         ...(repairPlan ? { paginationRepair: true, paginationBreakIds: repairPlan.candidates.map(candidate => candidate.id) } : {}),
         onUsage: usage => { generationUsage = usage; } }));
       latex = repairPlan ? applyPaginationRepair(repairPlan, generated) : generated;
-      await phase('latex');
-      latex = validateLatexSource(latex, { requireTemplate: true, pagination, sectionTitles, layout });
-      await phase('compiling');
-      // Compile the validated model document exactly as generated. Useful links
-      // belong inline; never append a generated reference appendix.
-      // Generation and compilation failures never publish a different layout.
-      result = await withinResumeBudget(deadline, signal => compile(latex, { deadline, signal }));
-      await phase('validating');
+      const compileCandidate = async (compact = false) => {
+        await phase('latex');
+        const validation = { requireTemplate: true, pagination, sectionTitles, layout };
+        latex = validateLatexSource(latex, validation);
+        if (compact) latex = validateLatexSource(compactResumeLayout(latex, pagination), validation);
+        await phase('compiling');
+        result = await withinResumeBudget(deadline, signal => compile(latex, { deadline, signal }));
+        await phase('validating');
+        return validateResumeFidelity({ facts, text: result.text, links: result.links, tailored });
+      };
+      let fidelity = await compileCandidate(attempt === 2 && preparationPlan && layout.condenseOriginal);
+      initialPageCount = result.pageCount;
+      if (attempt === 1 && preparationPlan && fidelity.valid && initialPageCount > pagination.targetPages) {
+        // Try compact spacing before spending the model retry.
+        const compact = compactResumeLayout(latex, pagination);
+        if (compact !== latex) {
+          latex = compact;
+          fidelity = await compileCandidate();
+        }
+      }
       if (result.pageCount > pagination.targetPages || (pagination.exact && result.pageCount !== pagination.targetPages)) {
         paginationOnly = true;
         failureCode = 'pagination_failed';
@@ -134,7 +153,6 @@ export async function processResumeDocument(input, { deadline = Date.now() + RES
           issues.push('The estimated section boundary did not fit. Choose a new page break between closed entry lists within a long section if needed.');
         }
       }
-      const fidelity = validateResumeFidelity({ facts, text: result.text, links: result.links, tailored });
       if (!fidelity.valid) {
         paginationOnly = false;
         failureCode = 'factual_validation_failed';
@@ -174,27 +192,33 @@ export async function processResumeDocument(input, { deadline = Date.now() + RES
         modelVersion: `${RESUME_MODEL.modelId}@${RESUME_MODEL.revision}:${RESUME_MODEL.sha256}`, styleVersion: RESUME_MODEL.styleVersion };
     }
     if (attempt === 1) {
-      repairPlan = paginationOnly ? buildPaginationRepairPlan(latex, pagination, { pageCount: result.pageCount }) : null;
-      if (!repairPlan && !tailored && result?.pageCount > pagination.targetPages && layout.preservationBlocks) {
+      repairPlan = paginationOnly && !preparationPlan ? buildPaginationRepairPlan(latex, pagination, { pageCount: result.pageCount }) : null;
+      if (!repairPlan && !tailored && (initialPageCount ?? result?.pageCount) > pagination.targetPages && layout.preservationBlocks) {
         layout = { ...layout, condenseOriginal: true };
-        originalPrompt = buildPreparationPrompt({ ...input, source, facts, condenseOriginal: true });
-        issues.push('Condense the narrative bullet text within its original finite entry and item slots. Preserve fixed headers, grades, dates, skill categories, useful links, and all substantive facts.');
+        if (preparationPlan && paginationOnly) {
+          condensationPlan = buildResumeCondensationPlan({ layout, source, pageCount: result.pageCount, targetPages: pagination.targetPages });
+        }
+        if (!condensationPlan) {
+          originalPrompt = buildPreparationPrompt({ ...input, source, facts, condenseOriginal: true });
+          issues.push('Condense the narrative bullet text within its original finite entry and item slots. Preserve fixed headers, grades, dates, skill categories, useful links, and all substantive facts.');
+        }
       }
       if (tailoringPlan && !repairPlan) {
         tailoringPlan = buildResumeTailoringPlan({ source, baseLatex: tailoringPlan.baseLatex, jobSnapshot: input.jobSnapshot, issues });
         if (!tailoringPlan) throw resumeFailure('prepared_resume_incompatible', { statusCode: 409 });
       }
-      prompt = repairPlan ? repairPlan.prompt : tailoringPlan ? tailoringPlan.prompt : buildLatexRepairPrompt({ originalPrompt, latex, issues });
+      const editPlan = condensationPlan || tailoringPlan;
+      prompt = repairPlan?.prompt || editPlan?.prompt || buildLatexRepairPrompt({ originalPrompt, latex, issues });
       const estimatedMs = estimateResumeRepairMs({
-        inputCharacters: prompt.length + (repairPlan || tailoringPlan ? 0 : RESUME_LATEX_PREAMBLE.length + (layout.contactHeader?.length || 0)),
-        outputTokens: repairPlan ? PAGINATION_REPAIR_MAX_TOKENS : tailoringPlan ? tailoringPlan.maxTokens : generationUsage.outputTokens
+        inputCharacters: prompt.length + (repairPlan || editPlan ? 0 : RESUME_LATEX_PREAMBLE.length + (layout.contactHeader?.length || 0)),
+        outputTokens: repairPlan ? PAGINATION_REPAIR_MAX_TOKENS : editPlan?.maxTokens || generationUsage.outputTokens
           || Math.max(latex ? 512 : 2048, Math.ceil(Math.max(0, latex.length - RESUME_LATEX_PREAMBLE.length) / 3)),
         usage: generationUsage,
       });
       const remainingMs = generationDeadline - Date.now();
       if (estimatedMs > remainingMs) {
         stage = 'repairing';
-        diagnose('repair_budget_insufficient', { attempt: 2, repairKind: repairPlan ? 'pagination' : tailoringPlan ? 'edits' : 'document',
+        diagnose('repair_budget_insufficient', { attempt: 2, repairKind: repairPlan ? 'pagination' : editPlan ? 'edits' : 'document',
           estimatedSeconds: estimatedMs / 1000, remainingSeconds: Math.max(0, remainingMs) / 1000 });
         throw resumeFailure('repair_budget_insufficient');
       }

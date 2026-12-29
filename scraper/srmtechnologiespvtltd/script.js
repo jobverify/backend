@@ -5,6 +5,7 @@ import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { decodeJavaScriptStringLiteral } from '../../scraper-support/utils/safeLiteral.js'
 
 import { SRM_TECHNOLOGIES_PVT_LTD_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { hasCurrentSrmHomepageHandoff, runCurrentSrmInventory } from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -70,7 +71,7 @@ export const hasOfficialHomepageCareersSignal = (html = '') => {
   const page = String(html ?? '')
   const text = normalizeWhitespace(page)
 
-  return /<title>\s*SRM Tech\b/i.test(page)
+  return hasCurrentSrmHomepageHandoff(page) || /<title>\s*SRM Tech\b/i.test(page)
     && text.includes('Careers With Us')
     && text.includes('Open Positions')
     && page.includes(CAREERS_PORTAL_URL)
@@ -200,11 +201,11 @@ const defaultFetchJson = async (url) => {
 export const createSrmTechnologiesPvtLtdScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-    now = () => new Date().toISOString(),
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText && !options.fetchJson) {
+      return runCurrentSrmInventory({ ...options, maxJobs }, { extractIndiaJobs, extractEmbeddedJobs })
+    }
+    const { fetchText = defaultFetchText, fetchJson = defaultFetchJson, now = () => new Date().toISOString() } = options
     const homepageHtml = await fetchText(CAREERS_URL)
     if (!hasOfficialHomepageCareersSignal(homepageHtml)) {
       throw new Error('The verified SRM Technologies homepage no longer matches the trusted first-party careers handoff')

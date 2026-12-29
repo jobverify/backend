@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const loadApolloModule = async () => {
   try {
@@ -69,6 +70,33 @@ const missingCareersRouteHtml = `
     </body>
   </html>
 `
+
+test('Apollo 24/7 current runner verifies the product pages and keeps its group affiliation outside vacancy counts', async () => {
+  const apollo = await loadApolloModule()
+  const calls = []
+  const jobs = await apollo.createApollo247Scraper().run({
+    async fetchImpl(url, init) {
+      calls.push(url)
+      assert.equal(init.credentials, 'omit')
+      const isHome = url === apollo.HOMEPAGE_URL
+      const title = isHome ? 'Apollo 247 - Online Doctor Consultation &amp; Book Lab Tests at Home' : 'About Us'
+      const description = isHome ? 'Apollo 24|7 helps you use its digital healthcare platform.' : 'Apollo 247 is a part of the multi-specialty healthcare group Apollo Hospitals.'
+      const body = `<html><head><title>${title}</title><link rel="canonical" href="${url}"><meta property="og:url" content="${url}">
+        <meta property="og:site_name" content="Apollo 24|7"><meta name="description" content="${description}"></head>
+        <body><a href="/AboutUs">About Us</a><h2>About Apollo 247</h2></body></html>`
+      return Object.defineProperty(new Response(body, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+  assert.deepEqual(calls, [apollo.HOMEPAGE_URL, apollo.ABOUT_URL])
+  assert.deepEqual(jobs, [])
+  assert.equal(jobs.nativeCollectionEvidence.about.declaredGroupAffiliation, 'Apollo Hospitals')
+  assert.equal(jobs.nativeCollectionEvidence.about.recruitingDelegationDeclared, false)
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
+})
 
 test('Apollo 24/7 scraper pins the verified first-party informational surfaces and checked careers routes', async () => {
   const apollo = await loadApolloModule()

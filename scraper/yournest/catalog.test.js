@@ -11,11 +11,12 @@ test('YourNest actual registered native entry preserves identity, India and all 
  assert.equal(provider.sourceCorporateBindingQualified,false);assert.equal(provider.sourceScopeComplete,false);assert.equal(provider.lifecycleCleanupAllowed,false)
  assert.equal(provider.verifiedPublicJobCount,null);assert.equal(provider.verifiedIndiaJobCount,null)
 })
-test('same-list catalog counterfactual changes only YourNest and preserves all other4565 objects/order',()=>{
+test('same-list catalog counterfactual changes only YourNest and preserves all other providers and their order',()=>{
  const loaded=loadProviderExtensions(),selected=loaded.filter(row=>row.source==='yournest'&&row.modulePath==='../yournest/nativeData20261115.js')
  assert.equal(selected.length,1)
  const current=getScraperCatalog({providerExtensions:loaded}),before=getScraperCatalog({providerExtensions:loaded.filter(row=>row!==selected[0])})
- assert.equal(current.length,4566);assert.deepEqual(current.map(row=>row.source),before.map(row=>row.source))
+ assert.notEqual(current.find(row=>row.source==='yournest').modulePath,before.find(row=>row.source==='yournest').modulePath)
+ assert.deepEqual(current.map(row=>row.source),before.map(row=>row.source))
  assert.deepEqual(current.filter(row=>row.source!=='yournest'),before.filter(row=>row.source!=='yournest'))
 })
 test('actual registered default transport returns only the full native internship in20reads',async()=>{

@@ -76,17 +76,42 @@ function nativeComponent(nodes,label){
  requireNative(nodes.length===1&&nodes[0].attrs.type==='application/json','Native '+label+' component missing/ambiguous')
  try{return JSON.parse(nodes[0].raw)}catch{throw Error('Eptura native: Native '+label+' component JSON unavailable')}
 }
+function schemaSectionText(schemaDescription,header){
+ const schemaDoc=document('<div id="eptura-schema-section">'+schemaDescription+'</div>')
+ const root=schemaDoc.nodes(n=>n.attrs.id==='eptura-schema-section')
+ if(root.length!==1)return null
+ const children=root[0].children,headings=children.map((n,index)=>typeof n!=='string'&&n.tag==='h3'&&schemaDoc.text(n)===header?index:-1).filter(index=>index>=0)
+ if(headings.length!==1)return null
+ const start=headings[0]+1,next=children.findIndex((n,index)=>index>=start&&typeof n!=='string'&&n.tag==='h3')
+ return schemaDoc.text({tag:'root',attrs:{},children:children.slice(start,next<0?undefined:next)})
+}
 function detailCore(doc,schemaDescription){
  const containers=doc.nodes(n=>n.attrs.id==='external-jobs-show-description')
  requireNative(containers.length===1,'Native detail core description container missing/ambiguous')
  const component=nativeComponent(descendants(containers[0],n=>n.tag==='script'&&n.attrs['data-component-name']==='External::Careerspage::Renderrichtrixcontent'),'detail core description')
- const renderedCore=core(component.htmlString),schemaDoc=document('<div id="eptura-schema-core">'+schemaDescription+'</div>'),root=schemaDoc.nodes(n=>n.attrs.id==='eptura-schema-core')
- requireNative(root.length===1,'Native schema core description unavailable')
- const children=root[0].children,headings=children.map((n,index)=>typeof n!=='string'&&n.tag==='h3'&&schemaDoc.text(n)==='Description'?index:-1).filter(index=>index>=0)
- requireNative(headings.length===1,'Native schema core description section missing/ambiguous')
- const start=headings[0]+1,next=children.findIndex((n,index)=>index>=start&&typeof n!=='string'&&n.tag==='h3'),schemaCore=schemaDoc.text({tag:'root',attrs:{},children:children.slice(start,next<0?undefined:next)})
+ const renderedCore=core(component.htmlString),schemaCore=schemaSectionText(schemaDescription,'Description')
+ requireNative(schemaCore!==null,'Native schema core description section missing/ambiguous')
  requireNative(renderedCore===schemaCore,'Native detail/schema core description contradiction or truncation')
  return renderedCore
+}
+const SKILLS_SUBHEADING = 'What success looks like'
+function hasSkillsSubheading(html) {
+ const doc = document(html)
+ return doc.nodes(node => node.tag === 'h2' && Object.keys(node.attrs).length === 0
+   && doc.text(node) === SKILLS_SUBHEADING).length === 1
+}
+function matchesRenderedSkillsHeading(doc, section, schemaDescription) {
+ if (section.key !== 'skills_knowledge_expertise' || section.header !== 'About You'
+   || section.text.split(SKILLS_SUBHEADING).length !== 2 || !hasSkillsSubheading(section.html)) return false
+ const withoutHeading = section.text.replace(SKILLS_SUBHEADING + ' ', '')
+ if (!withoutHeading || withoutHeading === section.text || schemaSectionText(schemaDescription, section.header) !== withoutHeading) return false
+
+ const containers = doc.nodes(node => node.attrs.id === 'skills-body')
+ if (containers.length !== 1) return false
+ const component = nativeComponent(descendants(containers[0], node => node.tag === 'script'
+   && node.attrs['data-component-name'] === 'External::Careerspage::Renderrichtrixcontent'), 'detail skills')
+ return typeof component?.htmlString === 'string' && hasSkillsSubheading(component.htmlString)
+   && extractActiveDescription(component.htmlString) === section.text
 }
 function role(html,row,now){
  const doc=document(html),head=activeHead(html),schemas=doc.nodes(n=>n.tag==='script'&&n.attrs.type==='application/ld+json').map(n=>{try{return JSON.parse(n.raw)}catch{return null}}).filter(v=>v?.['@type']==='JobPosting')
@@ -104,7 +129,8 @@ function role(html,row,now){
  const description=core(row.description),schemaDescription=core(s.description)
  requireNative(description===detailCore(doc,s.description),'Native full core description changed/truncated between listing/detail')
  const sections=['description','key_responsibilities','skills_knowledge_expertise','benefits'].map(key=>({key,header:key==='description'?'Description':row[key+'_header']??null,html:row[key]??null,text:row[key]?extractActiveDescription(row[key]):null}))
- for(const section of sections)if(section.text)requireNative(!closed.test(section.text)&&schemaDescription.includes(section.text),'Native description section changed/closed')
+ for(const section of sections)if(section.text)requireNative(!closed.test(section.text)
+  && (schemaDescription.includes(section.text) || matchesRenderedSkillsHeading(doc,section,s.description)),'Native description section changed/closed')
  const links=doc.nodes(n=>n.tag==='a'&&/^Apply Now$/i.test(doc.text(n))).map(n=>new URL(n.attrs.href,row.url).href)
  requireNative(links.length>=1&&new Set(links).size===1,'Native advertised application entry missing/ambiguous')
  const applyURL=canonical(links[0],row.url+'/applications/new')

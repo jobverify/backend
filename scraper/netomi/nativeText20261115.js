@@ -6,6 +6,8 @@ import {decodeHTMLStrict} from 'entities'
 import {criteria} from '../../scraper-support/native-sources/declaredJobFeeds/nativeData.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const profile = JSON.parse(readFileSync(new URL('./reviewedNativeText20261115.json', import.meta.url), 'utf8'))
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -18,6 +20,15 @@ const fail = message => Object.assign(Error('Netomi own native text coverage gap
   sourceScopeComplete: false, lifecycleCleanupAllowed: false,
 })
 const need = (condition, message) => {if (!condition) throw fail(message)}
+const deniedStatuses = new Set([401, 402, 403, 406, 407, 429, 451])
+
+function hasExplicitHtmlChallenge(text) {
+  if (!/_cf_chl_opt|challenge-form|challenge-running|just a moment|verify you are human/i.test(text)) return false
+  return readNativeDocument(text).nodes(node =>
+    !node.inert && ((node.tag === 'script' && /\b_cf_chl_opt\s*=/.test(node.raw ?? ''))
+      || node.attrs.id === 'challenge-form' || node.attrs.id === 'challenge-running'
+      || (node.tag === 'title' && /^(?:just a moment(?:\.{3}|…)?|verify you are human)$/i.test(node.raw?.trim() ?? '')))).length > 0
+}
 const exactKeys = (value, keys, label) => need(value && !Array.isArray(value) && typeof value === 'object'
   && isDeepStrictEqual(Object.keys(value).sort(), [...keys].sort()), 'Unreviewed ' + label + ' fields')
 const wellFormed = value => typeof value === 'string' && value.isWellFormed() && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)
@@ -433,7 +444,8 @@ export const createNetomiNativeTextScraper = (defaults = {}) => ({name: 'netomi'
   const stopSourceTimer = deadlineTimer(control, began, limits.sourceTimeoutMs, 'Source deadline exceeded')
   const source = caller ? AbortSignal.any([caller, control.signal]) : control.signal
   const audit = {source: 'netomi', startedAt: new Date().toISOString(), recordKind: 'vacancy-rows',
-    observedRecordCount: 0, observedVacancyCount: 0, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    observedRecordCount: 0, observedVacancyCount: 0, companyGlobalTotal: null, companyIndiaTotal: null,
+    sourceScopeComplete: false, lifecycleCleanupAllowed: false,
     corporateBindingQualified: false, formalLegalEntityQualified: false, sourceActivationComplete: false,
     sourceRenderedCriteriaComplete: false, sourceApplicationQualificationComplete: false,
     qualification: 'OWN NATIVE TEXT DATA only; current corporate endorsement, formal legal entity, rendered/application and whole-company scope remain unverified.',
@@ -484,6 +496,13 @@ export const createNetomiNativeTextScraper = (defaults = {}) => ({name: 'netomi'
     let response, reader, completed = false
     const cap = Math.min(limits.maxEntityBytes, kind === 'feed' ? limits.maxFeedBytes : limits.maxEntityBytes)
     const cancel = reason => {if (reader) {ignore(() => reader.cancel(reason)); ignore(() => reader.releaseLock())} else if (response?.body) ignore(() => response.body.cancel(reason))}
+    const stopAccess = (message, accessChallenge) => {
+      denied.add(origin)
+      if (accessChallenge) receipt.accessChallenge = true
+      throw Object.assign(fail(message), { status: receipt.status, httpStatus: receipt.status,
+        requestUrl: url, responseUrl: receipt.responseURL, originDenied: true, accessChallenge,
+        abortRetries: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied' })
+    }
     try {
       response = await wait(() => {
         audit.rawPages.push(receipt); lastStart.set(origin, performance.now())
@@ -491,15 +510,16 @@ export const createNetomiNativeTextScraper = (defaults = {}) => ({name: 'netomi'
           headers: {Accept: 'text/html,application/json,*/*;q=0.5', 'User-Agent': 'Mozilla/5.0 (compatible; Jobverify scraper)'}})
       }, requestSignal, (late, reason) => late.body?.cancel(reason), requestCheck)
       receipt.status = response.status; receipt.responseURL = response.url; receipt.redirected = response.redirected
-      if ([401, 403, 429, 451].includes(response.status)) denied.add(origin)
+      if (deniedStatuses.has(receipt.status)) stopAccess('Native HTTP ' + receipt.status, isHttpAccessChallenge(response))
       if (response.status !== 200) {
         const error = fail('Native HTTP ' + response.status)
-        Object.assign(error, {status: response.status, requestUrl: url, originDenied: denied.has(origin), failureKind: denied.has(origin) ? 'blocked_or_access_denied' : 'coverage_gap'})
+        Object.assign(error, {status: response.status, requestUrl: url, originDenied: false})
         throw error
       }
       need(response.url === url && response.redirected === false, 'Changed/prefollowed original Response URL')
       const mime = response.headers.get('content-type') ?? ''
       receipt.contentType = mime
+      if (isHttpAccessChallenge(response)) stopAccess('Native response access challenge', true)
       need((kind === 'feed' ? /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i : /^text\/html(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i).test(mime), 'Unreviewed original MIME/charset')
       need(response.body && typeof response.body.getReader === 'function', 'Original byte stream unavailable')
       reader = await wait(() => response.body.getReader(), requestSignal, (late, reason) => {ignore(() => late.cancel(reason)); ignore(() => late.releaseLock())}, requestCheck)
@@ -515,7 +535,9 @@ export const createNetomiNativeTextScraper = (defaults = {}) => ({name: 'netomi'
       }
       const raw = Buffer.concat(chunks)
       receipt.entityComplete = true; receipt.originalEntityReviewed = false
-      receipt.rawEntitySHA256 = sha(raw); receipt.bodyBase64 = raw.toString('base64')
+      receipt.rawEntitySHA256 = sha(raw)
+      if (kind !== 'feed' && hasExplicitHtmlChallenge(raw.toString('utf8'))) stopAccess('Native HTML access challenge', true)
+      receipt.bodyBase64 = raw.toString('base64')
       const text = admitNetomiEntityBytes(url, raw)
       requestCheck()
       receipt.originalEntityReviewed = true

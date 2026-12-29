@@ -6,10 +6,10 @@ export const RENEWBUY_CATALOG={
  adapter:'script',modulePath:path.resolve(currentDir,'script.js'),dryRunFile:'renewbuy/jobs.json',companyDomain:'renewbuy.com',
  companyCareerPage:'https://www.linkedin.com/company/renewbuyofficial/',officialCareersPageUrl:'https://www.renewbuy.com/careers',
  atsPlatform:'linkedin-employer-published-partial',countryFilter:'India',parser:'custom-script',normalizationProfile:'engineering-default',
- paginationStrategy:'bounded-native-60-card-subset; reported139; guest-offsets-rate-limited; incomplete',
- extractionStrategy:'official403-check+native-exact-company9350817-profile-website+visible-card/ItemList-parity+canonical-active-JobPosting-details+explicit-India-geography',
- inventoryVerificationPolicy:'live-parser-evidence-required',verifiedOn:'2026-10-23',
- verifiedPublicPostingCount:null,verifiedIndiaJobCount:null,nativeReportedJobCount:139,observedPublicJobCount:60,verifiedRecoveredIndiaJobs:7,
- verifiedSurfaceSummary:'On October 23, current official homepage and careers plus legitimate about-us, about-us/careers and p/careers aliases return HTTP 403. Native RenewBuy LinkedIn profile publishes www.renewbuy.com and exact company 9350817 search. India board reports 139 with 60 actual visible cards matching ItemList. Guest offsets 0 and 25 each return 10 cards, offset 50 returns HTTP 429; no stride or full enumeration inferred. Seven native active India job facts with full descriptions are verified from newest observed cards before detail HTTP 429. Their earliest public dates are 2026-08-23, so existing freshness policy remains applicable. Corporate outbound hiring handoff remains unverified: firstParty=false, discovery-only, listingComplete=false, unknown whole-employer totals, no cleanup. Native employer, title, URL, card, schema, country, state and application identity checked on every run; descriptions may be null or partial; whole-run fetch and body timeout and exact caller abort bounded.',
+ paginationStrategy:'bounded-native-linkedin-visible-card-subset',
+ extractionStrategy:'exact-company-profile+linked-legal-publisher+visible-india-cards+native-details',
+ inventoryVerificationPolicy:'live-parser-evidence-required',verifiedOn:'2026-12-29',
+ verifiedPublicPostingCount:null,verifiedIndiaJobCount:null,nativeReportedJobCount:137,observedPublicJobCount:60,verifiedRecoveredIndiaJobs:3,
+ verifiedSurfaceSummary:'RenewBuy company 9350817 publishes the verified D2C legal website. The former corporate homepage returned HTTP 503. Its India-filtered LinkedIn board reported 137 results and rendered 60 employer-matched cards. The registered collection verified three India role details with August 23 posting dates and matched the closing listing. Company-wide totals remain unknown and lifecycle cleanup is disabled.',
 }
 export default RENEWBUY_CATALOG

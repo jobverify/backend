@@ -11,16 +11,17 @@ test('Raptee historical native payload never invents India for missing or city-o
   assert.equal(job.country,null);assert.notEqual(job.location,'India')
  }
 })
-test('Raptee current corporate redirect and exact widget expose genuine publisher access denial with unknown inventory',async t=>{
+test('Raptee current corporate redirect retains the recorded widget boundary with unknown inventory',async t=>{
  const calls=[],read=async(url,init)=>{calls.push({url,method:init.method});const row=fixture.responses.find(row=>row.requestedUrl===url);assert.ok(row,'Undeclared source request '+url);const response=new Response(Buffer.from(row.bodyBase64,'base64'),{status:row.status,headers:row.headers});Object.defineProperty(response,'url',{value:row.finalUrl});return response}
  t.mock.method(globalThis,'fetch',read)
  await assert.rejects(run({fetchImpl:read,fetchBrowserText:async()=>assert.fail('Native current denial needs no browser fallback')}),error=>{
-  assert.equal(error.failureKind,'blocked_or_access_denied');assert.equal(error.lifecycleCleanupAllowed,false);assert.equal(error.status,200)
+  assert.equal(error.failureKind,'blocked_or_access_denied');assert.equal(error.lifecycleCleanupAllowed,false);assert.equal(error.status,302)
   const audit=error.recruitmentObservations;assert.equal(audit.sourceScopeComplete,false);assert.equal(audit.companyGlobalTotal,null)
-  assert.equal(audit.originalResponses.find(row=>row.requestedUrl.includes('/embedjobs/js/')).status,302)
-  assert.match(error.message,/Forbidden Access|access.denied/i);return true
+  assert.equal(audit.recordedWidgetBoundary.status,302)
+  assert.equal(audit.recordedWidgetBoundary.location,'/careers/Content/403.html')
+  assert.match(error.message,/access-denial/i);return true
  })
- assert.equal(calls.length,4)
+ assert.equal(calls.length,2)
 })
 test('Raptee current corporate identity rejects foreign canonicals, widget tenant and unreviewed client declaration',()=>{
  const body=Buffer.from(fixture.responses.find(row=>row.requestedUrl==='https://www.rapteehv.com/careers/').bodyBase64,'base64').toString('utf8')

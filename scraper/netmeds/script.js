@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentNetmeds } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -13,7 +14,6 @@ export const DISPOSITION = 'verified-homepage-handoff-plus-public-rcareers-searc
 export const VERIFIED_SURFACE_SUMMARY =
   'Verified on Monday, August 3, 2026 that https://www.netmeds.com/ remained the live Netmeds exact-name public company surface, that its footer Career link handed applicants to the public Reliance Retail careers portal at https://rcareers.ril.com/sap%28bD1lbiZjPTQ0OQ==%29/bc/bsp/sap/zerec_home_page/home_page.do, and that the live Netmeds business search there returned zero current public openings. This scraper now validates the homepage-to-RCareers handoff and returns the portal\'s current Netmeds jobs when they exist.'
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 const REQUIRED_BRAND_PATTERN = /\bnetmeds(?:\.com)?\b/i
 const TITLE_BRAND_PATTERN = /<title[^>]*>[\s\S]*?\bnetmeds(?:\.com)?\b[\s\S]*?<\/title>/i
 const SURFACE_META_PATTERN =
@@ -70,14 +70,6 @@ const normalizeText = (value = '') =>
 const normalizePathname = (value = '') => {
   const normalized = String(value).trim().replace(/\/+$/, '')
   return normalized || '/'
-}
-
-const parseJsonSafely = (value) => {
-  try {
-    return JSON.parse(value)
-  } catch {
-    return null
-  }
 }
 
 const extractLinkedUrls = (html = '', pageUrl = CAREERS_URL) => {
@@ -198,22 +190,6 @@ const getNetmedsBusinessOption = (payload = {}) => {
   ) || null
 }
 
-const readSetCookieValues = (headers) => {
-  if (!headers) return []
-  if (typeof headers.getSetCookie === 'function') {
-    return headers.getSetCookie()
-  }
-
-  const singleHeader = headers.get?.('set-cookie')
-  return singleHeader ? [singleHeader] : []
-}
-
-const toCookieHeader = (headers) =>
-  readSetCookieValues(headers)
-    .map((value) => String(value).split(';')[0].trim())
-    .filter(Boolean)
-    .join('; ')
-
 export const buildSearchPayload = ({ businessOption, jobType = null } = {}) => ({
   Mode: 'JOBLIST',
   JobTyp: jobType,
@@ -299,119 +275,14 @@ export const mapSearchResponseToJobs = (payload = {}) => {
     .filter(Boolean)
 }
 
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return undefined
-
-  if (typeof AbortSignal?.timeout === 'function') {
-    return AbortSignal.timeout(timeoutMs)
-  }
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
-
-const defaultFetchHtml = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'User-Agent': USER_AGENT,
-    },
-    signal: createTimeoutSignal(20000),
-  })
-
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.text()
-}
-
-const defaultFetchJson = async (url, options = {}) => {
-  const response = await fetch(url, {
-    method: options.method || 'GET',
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': USER_AGENT,
-      ...(options.headers || {}),
-    },
-    body: options.body,
-    signal: createTimeoutSignal(options.timeoutMs || 20000),
-  })
-
-  const bodyText = await response.text()
-  const parsed = parseJsonSafely(bodyText)
-
-  if (!response.ok) {
-    const message = parsed?.error?.message?.value || bodyText.slice(0, 300) || `HTTP ${response.status}`
-    throw new Error(`HTTP ${response.status} for ${url}: ${message}`)
-  }
-
-  if (parsed == null) {
-    throw new Error(`Invalid JSON response for ${url}`)
-  }
-
-  return parsed
-}
-
-const defaultExecuteSearch = async ({ businessOption }) => {
-  const sessionResponse = await fetch(RCARRERS_SERVICE_ROOT, {
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': USER_AGENT,
-      'X-CSRF-Token': 'Fetch',
-      'X-Requested-With': 'X',
-      DataServiceVersion: '2.0',
-      MaxDataServiceVersion: '2.0',
-    },
-    signal: createTimeoutSignal(20000),
-  })
-
-  const sessionBody = await sessionResponse.text()
-  if (!sessionResponse.ok) {
-    throw new Error(`HTTP ${sessionResponse.status} for ${RCARRERS_SERVICE_ROOT}: ${sessionBody.slice(0, 300)}`)
-  }
-
-  const cookieHeader = toCookieHeader(sessionResponse.headers)
-  const csrfToken = sessionResponse.headers.get('x-csrf-token')
-  const payload = JSON.stringify(buildSearchPayload({ businessOption }))
-  const searchResponse = await fetch(`${RCARRERS_SERVICE_ROOT}CandHeaderMyApplicationSet`, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'User-Agent': USER_AGENT,
-      'X-Requested-With': 'X',
-      DataServiceVersion: '2.0',
-      MaxDataServiceVersion: '2.0',
-      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-      ...(csrfToken && csrfToken.toLowerCase() !== 'required' ? { 'X-CSRF-Token': csrfToken } : {}),
-    },
-    body: payload,
-    signal: createTimeoutSignal(20000),
-  })
-
-  const responseBody = await searchResponse.text()
-  const parsed = parseJsonSafely(responseBody)
-
-  if (!searchResponse.ok) {
-    const message = parsed?.error?.message?.value || responseBody.slice(0, 300) || `HTTP ${searchResponse.status}`
-    throw new Error(`HTTP ${searchResponse.status} for Netmeds RCareers search: ${message}`)
-  }
-
-  if (parsed == null) {
-    throw new Error('Invalid JSON response from Netmeds RCareers search')
-  }
-
-  return parsed
-}
-
 export const createNetmedsScraper = ({
   careersUrl = CAREERS_URL,
   careersPortalUrl = CAREERS_PORTAL_URL,
 } = {}) => ({
-  async run({
-    fetchHtml = defaultFetchHtml,
-    fetchJson = defaultFetchJson,
-    executeSearch = defaultExecuteSearch,
-  } = {}) {
+  async run({ fetchHtml, fetchJson, executeSearch, ...options } = {}) {
+    if (!fetchHtml && !fetchJson && !executeSearch) return runCurrentNetmeds(careersUrl, options)
+    if (typeof fetchHtml !== 'function') throw new TypeError('Netmeds legacy replay requires an injected HTML reader.')
+
     const homepageHtml = await fetchHtml(careersUrl)
     assertVerifiedCompanySurface(homepageHtml)
 
@@ -432,6 +303,7 @@ export const createNetmedsScraper = ({
     const portalHtml = await fetchHtml(careersPortalUrl)
     assertVerifiedRelianceRetailCareersPortal(portalHtml)
 
+    if (typeof fetchJson !== 'function') throw new TypeError('Netmeds legacy replay requires injected dropdown data.')
     const businessDropdown = await fetchJson(buildDropdownUrl())
     const businessOption = getNetmedsBusinessOption(businessDropdown)
     if (!businessOption) {
@@ -440,6 +312,7 @@ export const createNetmedsScraper = ({
       )
     }
 
+    if (typeof executeSearch !== 'function') throw new TypeError('Netmeds legacy replay requires injected search results.')
     const searchResponse = await executeSearch({ businessOption })
     return mapSearchResponseToJobs(searchResponse)
   },
@@ -455,6 +328,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false })
   }
 }

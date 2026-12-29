@@ -1,15 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { HOMEPAGE_URL, CAREERS_PAGE_URL, runCurrentAquera } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const HOMEPAGE_URL = 'https://aquera.com/'
-export const CAREERS_PAGE_URL = 'https://aquera.com/careers'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
+export { HOMEPAGE_URL, CAREERS_PAGE_URL }
 
 const OFFICIAL_TITLE_PATTERN = /<title>\s*Aquera \| HR (?:&|&amp;) Identity Integration Platform as a Service\s*<\/title>/i
 const OFFICIAL_SITE_PATTERN = /HR-Driven Automated IT Onboarding|About Aquera|Aquera 360 HR & Identity Integration Platform/i
@@ -40,18 +36,10 @@ export const hasMissingCareerRouteSignal = (html) =>
 const isMissingCareerRouteError = (error) =>
   /HTTP 404\b/i.test(String(error?.message ?? error))
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  attempts: 1,
-  label: 'aquera',
-  timeoutMs: 15000,
-})
-
 export const createAqueraScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const { fetchText } = options
+    if(!fetchText||options.fetchImpl)return runCurrentAquera(options)
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Aquera homepage no longer matches the verified official public site')

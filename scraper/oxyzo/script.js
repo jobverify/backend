@@ -12,8 +12,8 @@ export const COMPANY = OXYZO_CATALOG.companyName
 export const OFFICIAL_BRAND_NAME = OXYZO_CATALOG.officialBrandName
 export const VERIFIED_ON = OXYZO_CATALOG.verifiedOn
 export const PROVIDER_METADATA = OXYZO_CATALOG
-export const HOMEPAGE_URL = OXYZO_CATALOG.homepageUrl
-export const CAREERS_PAGE_URL = OXYZO_CATALOG.companyCareerPage
+export const HOMEPAGE_URL = OXYZO_CATALOG.historicalCareersPageUrl
+export const CAREERS_PAGE_URL = OXYZO_CATALOG.historicalCareersPageUrl
 export const JOB_PAGE_PREFIX = OXYZO_CATALOG.jobPagePrefix
 export const PAGINATION_QUERY_PARAM = OXYZO_CATALOG.paginationQueryParam
 

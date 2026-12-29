@@ -1,37 +1,15 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CAREERS_URL, LEGACY_SALESFORCE_SEARCH, runCurrentInformatica } from './currentPublication.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'informatica'
 export const COMPANY = 'Informatica'
-export const CAREERS_URL = 'https://www.informatica.com/about-us/careers.html'
-export const REDIRECT_TARGET_URL =
-  'https://careers.salesforce.com/en/jobs/?search=informatica&pagesize=20#results'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export { CAREERS_URL, LEGACY_SALESFORCE_SEARCH as REDIRECT_TARGET_URL }
+const REDIRECT_TARGET_URL = LEGACY_SALESFORCE_SEARCH
 
 const REDIRECT_STATUS_CODES = new Set([301, 302, 307, 308])
-
-const defaultFetchPage = async (url, { manualRedirect = false } = {}) => {
-  const response = await fetch(url, {
-    redirect: manualRedirect ? 'manual' : 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    headers: {
-      location: response.headers.get('location'),
-    },
-    html: await response.text(),
-  }
-}
 
 export const isVerifiedRedirectLocation = (value) => {
   try {
@@ -55,7 +33,9 @@ export const hasVerifiedRedirectShell = (html) => {
 }
 
 export const createInformaticaScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    if (!options.fetchPage) return runCurrentInformatica(options)
+    const { fetchPage } = options
     const careersRedirect = await fetchPage(CAREERS_URL, { manualRedirect: true })
 
     if (

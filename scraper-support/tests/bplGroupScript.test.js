@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+
 const loadBplGroupModule = async () => {
   try {
     return await import('../../scraper/bplgroup/script.js')
@@ -72,4 +74,30 @@ test('BPL Group fails closed when a careers route becomes a real public jobs pag
     }),
     /BPL Group careers routes changed materially/i,
   )
+})
+
+test('BPL Group current runner uses the BPL Limited corporate URL and keeps other businesses outside the vacancy result', async () => {
+  const bplgroup = await loadBplGroupModule()
+  const home = 'https://bpllimited.com/'
+  const html = `<html><head><title>BPL Limited | Believe in the Best</title><link rel="canonical" href="${home}"></head>
+    <body><h2>Registered Office</h2><p>BPL Limited, Palakkad</p><a href="/investor-relations/">Investor Relations</a><a href="/contact-us/">Contact</a>
+    <a href="https://www.bplmedicaltechnologies.com/">BPL Medical Technologies</a><a href="https://www.reliancedigital.in/">Online store</a></body></html>`
+  const calls = []
+  const jobs = await bplgroup.createBplGroupScraper().run({
+    async fetchImpl(url, init) {
+      calls.push(url)
+      assert.equal(init.credentials, 'omit')
+      return Object.defineProperty(new Response(html, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+  assert.deepEqual(calls, [home])
+  assert.deepEqual(jobs, [])
+  assert.equal(jobs.nativeCollectionEvidence.publisher.officialLegalName, 'BPL Limited')
+  assert.equal(jobs.nativeCollectionEvidence.publisher.retailPartnerDeclared, true)
+  assert.equal(jobs.nativeCollectionEvidence.publisher.separatelyNamedBusinesses.length, 1)
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
 })

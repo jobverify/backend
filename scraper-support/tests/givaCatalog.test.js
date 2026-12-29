@@ -20,7 +20,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('GIVA local catalog captures the verified first-party careers shell and no-public-jobs contract', async () => {
+test('GIVA local catalog captures the current Careers redirect and unknown vacancy scope', async () => {
   const { GIVA_CATALOG } = await loadCatalogModule()
   const giva = await loadScriptModule()
 
@@ -31,21 +31,23 @@ test('GIVA local catalog captures the verified first-party careers shell and no-
   assert.equal(GIVA_CATALOG.homepageUrl, 'https://www.giva.co/')
   assert.equal(GIVA_CATALOG.companyCareerPage, 'https://www.giva.co/pages/careers')
   assert.equal(GIVA_CATALOG.companyDomain, 'giva.co')
-  assert.equal(GIVA_CATALOG.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(GIVA_CATALOG.atsPlatform, 'official-company-site-unresolved-listing-contract')
   assert.equal(GIVA_CATALOG.countryFilter, 'India')
   assert.equal(
     GIVA_CATALOG.paginationStrategy,
-    'verified-homepage-plus-careers-shell-validation',
+    'current-careers-first-with-exact-publisher-validation',
   )
   assert.equal(
     GIVA_CATALOG.extractionStrategy,
-    'verified-homepage+verified-careers-shell-without-public-listings-return-empty',
+    'exact-current-careers-response-and-verified-giva-publisher',
   )
   assert.equal(GIVA_CATALOG.parser, 'custom-script')
   assert.equal(GIVA_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(GIVA_CATALOG.verifiedOn, '2026-07-16')
-  assert.match(GIVA_CATALOG.verifiedSurfaceSummary, /Join Us/i)
-  assert.match(GIVA_CATALOG.verifiedSurfaceSummary, /Indiejewel Fashions Private Limited/i)
+  assert.equal(GIVA_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(GIVA_CATALOG.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(GIVA_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(GIVA_CATALOG.lifecycleCleanupAllowed, false)
+  assert.match(GIVA_CATALOG.verifiedSurfaceSummary, /HTTP 307/)
   assert.match(GIVA_CATALOG.modulePath, /giva[\\/]script\.js$/i)
   assert.match(GIVA_CATALOG.dryRunFile, /giva[\\/]jobs\.json$/i)
 
@@ -76,7 +78,7 @@ test('GIVA exact backlog row resolves directly from the local provider metadata 
   )
 })
 
-test('getScraperCatalog includes GIVA as a verified empty-board script provider', () => {
+test('getScraperCatalog includes GIVA with its registered publisher and unknown vacancy totals', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'giva')
 
   assert.ok(provider)
@@ -84,7 +86,10 @@ test('getScraperCatalog includes GIVA as a verified empty-board script provider'
   assert.equal(provider.companyName, 'GIVA')
   assert.equal(provider.companyCareerPage, 'https://www.giva.co/pages/careers')
   assert.equal(provider.companyDomain, 'giva.co')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-company-site-unresolved-listing-contract')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /giva[\\/]script\.js$/i)
 })
 
@@ -94,6 +99,6 @@ test('buildScrapers exposes a runnable GIVA scraper without changing the runner 
   assert.ok(scraper)
   assert.equal(typeof scraper.run, 'function')
   assert.equal(scraper.provider.source, 'giva')
-  assert.equal(scraper.provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(scraper.provider.atsPlatform, 'official-company-site-unresolved-listing-contract')
   assert.match(scraper.dryRunFile, /giva[\\/]jobs\.json$/i)
 })

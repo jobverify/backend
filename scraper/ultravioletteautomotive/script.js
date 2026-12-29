@@ -53,9 +53,10 @@ export const createUltravioletteAutomotiveScraper = () => ({
         if (chunk.status !== 200 || !/rec_embed_js\.load\(\{widget_id:"rec_job_listing_div",page_name:"Careers",source:"CareerSite",site:"https:\/\/ultraviolette\.zohorecruit\.in"/.test(chunk.body)) throw new Error('Ultraviolette official Zoho embed binding changed')
         const board = await scope.get(BOARD_URL)
         if (board.status !== 200) throw new Error('Ultraviolette board HTTP ' + board.status)
+        const boardRows = readBoard(board.body)
         const api = await scope.get(API_URL)
         if (api.status !== 200) throw new Error('Ultraviolette API HTTP ' + api.status)
-        const rows = readAPI(api.body, readBoard(board.body))
+        const rows = readAPI(api.body, boardRows)
         const jobs = []
         let next = 0, fatal
         const worker = async () => {

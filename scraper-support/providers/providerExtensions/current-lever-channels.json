@@ -73,12 +73,13 @@
     "nativeRouteProfile": null,
     "catalogOverride": true,
     "scraperTimeoutMs": 900000,
-    "verifiedOn": null,
+    "verifiedOn": "2026-12-29",
     "verifiedAt": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedInventoryStatus": "complete-configured-board",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "boardIdentityVerified": false,
+    "boardIdentityVerified": true,
+    "authoritativeCurrentPublication": true,
     "officialBindingVerifiedAt": null,
     "bindingEvidence": null,
     "runtimeInventoryVerification": false,
@@ -89,7 +90,7 @@
     "verificationDisposition": "discovery-only-native-channel",
     "paginationStrategy": "original-selected-native-collections-and-owned-records-before-country-selection",
     "extractionStrategy": "paired-public-native-role-models-and-advertised-channel-availability",
-    "verifiedSurfaceSummary": "Original public native and selected-channel observations only. Current publisher binding may remain held; whole employer/India-zero, recruitment, browser/application activation, persistence and publication remain unqualified.",
+    "verifiedSurfaceSummary": "The current VGS Careers and Engineering renderers declare the verygoodsecurity Lever account. The visible board and both native feeds reconcile 14 roles across five explicit countries. The configured board verified zero India vacancies. Wider totals remain unknown and cleanup is disabled.",
     "publicLeverChannelProfile": "verygoodsecurityindia"
   }
 ]

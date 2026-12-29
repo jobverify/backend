@@ -1,13 +1,20 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { hasMinimalDomainParkingRedirect } from '../../scraper-support/utils/domainParking.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'wttinternationalprivatelimited'
 export const COMPANY = 'WTT International Private Limited'
 export const VERIFIED_AT = '2026-08-14'
+export const HOMEPAGE_URL = 'https://wttinternational.com/'
+export const LANDER_URL = 'https://wttinternational.com/lander'
 export const PARKED_ROUTE_URLS = [
-  'https://wttinternational.com/',
+  HOMEPAGE_URL,
   'https://www.wttinternational.com/',
   'https://wttinternational.com/careers',
   'https://wttinternational.com/careers/',
@@ -16,7 +23,7 @@ export const PARKED_ROUTE_URLS = [
   'https://www.wttinternational.com/careers',
 ]
 export const LANDER_URLS = [
-  'https://wttinternational.com/lander',
+  LANDER_URL,
   'https://www.wttinternational.com/lander',
 ]
 export const UNRESOLVED_DOMAIN_URLS = [
@@ -29,9 +36,6 @@ export const UNRESOLVED_DOMAIN_URLS = [
   'https://wttipl.in/',
   'https://www.wttipl.in/',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -80,15 +84,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return undefined
-  if (typeof AbortSignal?.timeout === 'function') return AbortSignal.timeout(timeoutMs)
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
 
 const getExpectedForSaleHost = (url) => {
   try {
@@ -155,37 +150,56 @@ export const hasVerifiedUnavailableFirstPartySurface = (page = {}) => {
     )
 }
 
-const defaultFetchPage = async (url) => {
-  try {
-    const response = await fetch(url, {
-      redirect: 'manual',
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      signal: createTimeoutSignal(15000),
+const hasCurrentParkingLocation = (location) => {
+  if (!URL.canParse(location)) return false
+  const destination = new URL(location)
+  const media = destination.searchParams.getAll('utm_medium')
+  return destination.origin === 'https://forsale.godaddy.com'
+    && !destination.username && !destination.password
+    && destination.pathname === `/forsale/${new URL(HOMEPAGE_URL).hostname}`
+    && media.length === 1 && media[0] === 'parkedpages'
+}
+
+const coverageError = (message) => Object.assign(Error(message), {
+  failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+})
+
+const runCurrent = async ({ fetchImpl = fetch, signal }) => {
+  const read = async (url, expectedStatus) => {
+    const page = await boundedDeclaredPublicGet(url, {
+      fetchImpl, signal, overflowError: coverageError('WTT International public response is too large'),
     })
-
-    return {
-      status: response.status,
-      url: response.url,
-      html: await response.text(),
-      errorMessage: '',
+    const response = { ...page, headers: new Headers(page.headers) }
+    if (isHttpAccessChallenge(response) || page.status >= 400) throw buildHttpError(response, url)
+    if (page.status !== expectedStatus || page.url !== url) {
+      throw coverageError(`WTT International verified public route changed: ${url}`)
     }
-  } catch (error) {
-    const errorMessage = String(error?.cause?.message ?? error?.message ?? error)
-
-    return {
-      status: hasDnsResolutionFailure(errorMessage) ? 'DNS_ERROR' : 'FETCH_ERROR',
-      url,
-      html: '',
-      errorMessage,
-    }
+    return page
   }
+
+  const home = await read(HOMEPAGE_URL, 200)
+  if (!/^text\/html(?:;|$)/i.test(home.headers['content-type'] ?? '')
+      || !hasMinimalDomainParkingRedirect(Buffer.from(home.bodyBase64, 'base64').toString('utf8'))) {
+    throw coverageError('WTT International verified parking shell changed')
+  }
+
+  const lander = await read(LANDER_URL, 307)
+  if (!hasCurrentParkingLocation(lander.headers.location)) {
+    throw coverageError('WTT International verified parking destination changed')
+  }
+
+  return attachInventoryEvidence([], {
+    status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: false, listingComplete: false,
+    lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+    verifiedAt: new Date().toISOString(), reason: 'wtt-international-confirmed-parked-domain',
+  })
 }
 
 export const createWttInternationalPrivateLimitedScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run({ fetchPage, ...options } = {}) {
+    if (!fetchPage) return runCurrent(options)
+
+    // Explicit historical page readers still receive the stored validation sequence.
     for (const url of PARKED_ROUTE_URLS) {
       const page = await fetchPage(url)
 

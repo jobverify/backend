@@ -2,7 +2,11 @@ import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/uti
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {beginCurrentDeadline,captureEntryOptions,createCurrentReader,need} from './currentRead20261220.js'
-const home='https://clearquote.io/',title='ClearQuote | Reducing Fleet Damage for Commercial & Rental Fleets'
+const home='https://clearquote.io/'
+const homepageTitles = new Set([
+ 'ClearQuote | Reducing Fleet Damage for Commercial & Rental Fleets',
+ 'ClearQuote: AI Vehicle Inspection App to Reduce Fleet Damage',
+])
 
 export async function runCurrentCorporatePublication(options,entry=beginCurrentDeadline()){
  const captured=captureEntryOptions(options,entry),io=createCurrentReader(captured,[[home,'html']],{entry,maxReads:2})
@@ -21,7 +25,7 @@ export async function runCurrentCorporatePublication(options,entry=beginCurrentD
     try{return new URL(n.attrs.href,home).href}catch{return null}
    })
    original.titles=titles;original.canonicalURLs=canonical
-   need(titles.length===1&&titles[0]===title&&canonical.length===1&&canonical[0]===home,'current corporate homepage identity differs')
+   need(titles.length===1&&homepageTitles.has(titles[0])&&canonical.length===1&&canonical[0]===home,'current corporate homepage identity differs')
    original.qualified=true
    const links=document.nodes(n=>n.tag==='a'&&typeof n.attrs.href==='string').flatMap(n=>{
     const label=document.text(n),rawHref=n.attrs.href

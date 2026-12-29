@@ -8,9 +8,9 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = "blenheimchalcot"
 export const COMPANY = "Blenheim Chalcot"
 export const CAREERS_URL = 'https://blenheimchalcot.com/careers'
-export const DISPOSITION = 'official-two-greenhouse-board-bounded-native-coverage-gap'
+export const DISPOSITION = 'official-primary-greenhouse-board-bounded-native-coverage-gap'
 export const VERIFIED_ON = '2026-10-22'
-export const VERIFIED_SURFACE_SUMMARY = 'Corporate careers advertises two public Greenhouse boards. Source preserves native recruiter/business labels, publication and complete role content; conflicting country evidence is excluded and whole-company employer coverage remains unknown.'
+export const VERIFIED_SURFACE_SUMMARY = 'The scraper uses the primary Blenheim Chalcot Greenhouse board and preserves native recruiter and business labels, publication dates and complete role content. Whole-company employer coverage remains unknown.'
 
 export const run = (options = {}) => runNative(options)
 

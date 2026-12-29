@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { extractJobFilterSignals } from '../../src/utils/jobFilterSignals.js'
+import { createMetroPublicReader, metroAccessFailure } from './currentPublicRead20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -329,10 +330,15 @@ const parseListingSummary = (listingHtml) => {
   }
 }
 
-const isVerifiedAkamaiBlockedPage = ({ status, url, html }, expectedUrl) =>
-  Number(status) === 403
-  && String(url || '') === expectedUrl
-  && hasAkamaiAccessDeniedSignal(html)
+function requireMetroEntry(page, url, verify, description, pagesFetched) {
+  const status = Number(page.status)
+  if (page.url === url && ([401, 403, 429, 451].includes(status) || status === 200 && hasAkamaiAccessDeniedSignal(page.html))) {
+    throw metroAccessFailure(url, status, pagesFetched)
+  }
+  if (status !== 200 || !verify(page.html)) {
+    throw new Error(`Metro Global Solution Center ${description} no longer matches the verified first-party surface`)
+  }
+}
 
 const buildListingOnlyJob = (listing) => {
   const publicExperienceEvidence = normalizeWhitespace(listing.jobDescription)
@@ -475,6 +481,7 @@ const extractJobFromDetailPage = ({ listing, detailHtml }) => {
 const extractJobsFromListings = async ({
   listings = [],
   fetchText = defaultFetchText,
+  allowListingOnlyAccessFallback = true,
 } = {}) => {
   const jobs = []
 
@@ -485,13 +492,14 @@ const extractJobsFromListings = async ({
       const detailHtml = await fetchText(listing.detailUrl)
 
       if (hasAkamaiAccessDeniedSignal(detailHtml)) {
+        if (!allowListingOnlyAccessFallback) throw metroAccessFailure(listing.detailUrl, 200)
         jobs.push(buildListingOnlyJob(listing))
         continue
       }
 
       jobs.push(extractJobFromDetailPage({ listing, detailHtml }))
     } catch (error) {
-      if (!isAkamaiAccessDeniedError(error)) {
+      if (!allowListingOnlyAccessFallback || !isAkamaiAccessDeniedError(error)) {
         throw error
       }
 
@@ -517,37 +525,23 @@ export const extractJobsFromSearchResponse = async ({
 export const createMetroGlobalSolutionCenterScraper = ({
   pageSize = 10,
   now = () => new Date().toISOString(),
-} = {}) => ({
-  async run({
+} = {}) => {
+  async function collect({
     fetchPage = defaultFetchPage,
     fetchJson = defaultFetchJson,
     fetchText = defaultFetchText,
     now: overrideNow,
+    nativeReader = null,
   } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
+    requireMetroEntry(homepage, HOMEPAGE_URL, hasOfficialHomepageSignal, 'homepage', 1)
+    nativeReader?.markPublisherVerified()
     const careersPage = await fetchPage(CAREERS_URL)
+    requireMetroEntry(careersPage, CAREERS_URL, hasOfficialCareersSignal, 'careers page', 2)
     const jobsPage = await fetchPage(JOBS_URL)
-    const homepageBlocked = isVerifiedAkamaiBlockedPage(homepage, HOMEPAGE_URL)
-    const careersBlocked = isVerifiedAkamaiBlockedPage(careersPage, CAREERS_URL)
-    const jobsBlocked = isVerifiedAkamaiBlockedPage(jobsPage, JOBS_URL)
+    requireMetroEntry(jobsPage, JOBS_URL, hasOfficialJobsSignal, 'jobs page', 3)
 
-    if (homepageBlocked && careersBlocked && jobsBlocked) {
-      return []
-    }
-
-    if (!homepageBlocked && (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html))) {
-      throw new Error('Metro Global Solution Center homepage no longer matches the verified first-party surface')
-    }
-
-    if (!careersBlocked && (careersPage.status !== 200 || !hasOfficialCareersSignal(careersPage.html))) {
-      throw new Error('Metro Global Solution Center careers page no longer matches the verified first-party surface')
-    }
-
-    if (jobsBlocked || jobsPage.status !== 200 || !hasOfficialJobsSignal(jobsPage.html)) {
-      throw new Error('Metro Global Solution Center jobs page no longer matches the verified first-party surface')
-    }
-
-    if (!homepageBlocked && !careersBlocked) {
+    if (!nativeReader) {
       const joinUsPage = await fetchPage(JOIN_US_URL)
       if (!isVerifiedCareersRedirect(joinUsPage)) {
         throw new Error('Metro Global Solution Center join-us route no longer redirects to the verified careers page')
@@ -593,6 +587,7 @@ export const createMetroGlobalSolutionCenterScraper = ({
     const collectedJobs = await extractJobsFromListings({
       listings: collectedListings,
       fetchText,
+      allowListingOnlyAccessFallback: !nativeReader,
     })
 
     const seenJobIds = new Set()
@@ -614,10 +609,30 @@ export const createMetroGlobalSolutionCenterScraper = ({
         atsPlatform: 'official-company-careers',
       }
     })
-  },
-})
+  }
 
-export const run = async (options = {}) => createMetroGlobalSolutionCenterScraper(options).run()
+  return {
+    async run(options = {}) {
+      const legacyCallbacks = options.fetchPage || options.fetchJson || options.fetchText
+      if (!options.fetchImpl && legacyCallbacks) return collect(options)
+      const nativeReader = createMetroPublicReader(options)
+      try {
+        const jobs = await collect({
+          ...options,
+          fetchPage: nativeReader.page,
+          fetchJson: nativeReader.json,
+          fetchText: nativeReader.text,
+          nativeReader,
+        })
+        return jobs.length ? jobs : nativeReader.holdEmpty(jobs)
+      } catch (error) {
+        throw nativeReader.annotateFailure(error)
+      }
+    },
+  }
+}
+
+export const run = async (options = {}) => createMetroGlobalSolutionCenterScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

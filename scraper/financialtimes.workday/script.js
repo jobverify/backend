@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 import { nativeCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { analyzePublishableJobs } from '../../scraper-support/utils/publishableJobMetrics.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
@@ -13,6 +15,9 @@ export const HOMEPAGE_URL = 'https://aboutus.ft.com/'
 export const CAREERS_URL = 'https://aboutus.ft.com/careers/'
 export const JOBS_URL = 'https://boards-api.greenhouse.io/v1/boards/financialtimes33/jobs?content=true'
 export const OFFICES_URL = 'https://boards-api.greenhouse.io/v1/boards/financialtimes33/offices'
+const EDITORIAL_CAREERS_URL = 'https://aboutus.ft.com/careers/what-we-do/editorial-early-careers'
+const EDITORIAL_BOARD_URL = 'https://job-boards.eu.greenhouse.io/financialtimes33'
+const editorialPostings = new Map(['5013194101', '5052645101'].map(id => [id, `${EDITORIAL_BOARD_URL}/jobs/${id}`]))
 const regions = new Set(['APAC', 'EMEA', 'North America', 'South America'])
 const broad = new Set([...regions, 'Global', 'Remote', 'Worldwide'])
 const clean = v => typeof v === 'string' ? normalizeText(v) : ''
@@ -169,9 +174,26 @@ export function parseFinancialTimesRole(row, graph, { now = new Date().toISOStri
     sourceScopeComplete:false, lifecycleCleanupAllowed:false }
 }
 
-const header = (r, name) => r.headers?.get ? r.headers.get(name) : Object.entries(r.headers || {}).find(([k]) => k.toLowerCase() === name)?.[1]
-const defaultPage = async (url, init) => { const r = await fetch(url, { ...init, redirect:'manual' }); return { url:r.url, status:r.status, headers:Object.fromEntries(r.headers), contentType:r.headers.get('content-type'), bodyBase64:Buffer.from(await r.arrayBuffer()).toString('base64') } }
-const gate = r => [401,403,429].includes(r?.status) || /<(?:title|h1)\b[^>]*>\s*(?:access denied|just a moment|verify you are human|security verification|bot verification|robot check|checking your browser|request rejected|captcha)/i.test(r?.body || '')
+const header = (r, name) => r?.headers?.get ? r.headers.get(name) : Object.entries(r?.headers || {}).find(([k]) => k.toLowerCase() === name)?.[1]
+const deniedStatus = status => [401, 402, 403, 406, 407, 429, 451].includes(status)
+const challengeHeaders = r => isHttpAccessChallenge({ headers: { get: name => header(r, name) } })
+const httpDenial = r => deniedStatus(r?.status) || challengeHeaders(r)
+const defaultPage = async (url, init) => {
+  const response = await fetch(url, { ...init, redirect: 'manual', credentials: 'omit' })
+  const receipt = { url: response.url, status: response.status, headers: Object.fromEntries(response.headers),
+    contentType: response.headers.get('content-type') }
+  if (httpDenial(response)) {
+    await disposeResponseBody(response, { signal: init.signal, bestEffort: true })
+    return receipt
+  }
+  return { ...receipt, bodyBase64: Buffer.from(await response.arrayBuffer()).toString('base64') }
+}
+const gate = r => httpDenial(r) || /<(?:title|h1)\b[^>]*>\s*(?:access denied|just a moment|verify you are human|security verification|bot verification|robot check|checking your browser|request rejected|captcha)/i.test(r?.body || '')
+const accessError = r => Object.assign(new FinancialTimesNativeError('public access denied HTTP ' + r.status), {
+  status: r.status, httpStatus: r.status, failureKind: 'blocked_or_access_denied', softFailure: true, upstreamOutage: true,
+  ...(challengeHeaders(r) ? { accessChallenge: true } : {}), lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+})
+const isAccessError = error => error.failureKind === 'blocked_or_access_denied' || deniedStatus(error.status) || /denied|gate/i.test(error.message)
 const infoPath = path => /^\/careers\/(?:ft-blog|benefits|values)(?:\/|$)/.test(path)
 const safePath = path => /^\/careers(?:\/|$)/.test(path) && !/\/(?:apply|application|register|login|profile|consent)(?:\/|$)/i.test(path)
 
@@ -188,7 +210,10 @@ export const createFinancialTimesScraper = (defaults = {}) => ({ async run(optio
     const bytes=typeof original?.bodyBase64==='string'?Buffer.from(original.bodyBase64,'base64'):typeof original?.body==='string'?Buffer.from(original.body):null
     const r=original&&{...original,body:bytes?.toString('utf8')}
     if(bytes)rawPages.push({...original,requestedURL:url,bodyBase64:bytes.toString('base64'),bodyBytes:bytes.length,bodySHA256:hash(bytes)})
-    if (gate(r)) { const e = new FinancialTimesNativeError('public access denied HTTP ' + r?.status); e.status=r?.status; throw e }
+    if (gate(r)) {
+      if (!bytes) rawPages.push({ ...original, requestedURL: url })
+      throw accessError(r)
+    }
     const redirectAllowed=redirect&&[301,302,303,307,308].includes(r?.status)
     if(!bytes&&redirectAllowed) {
       const location=header(r,'location'),destination=typeof location==='string'&&location.trim()?absolute(location,url):null
@@ -205,7 +230,7 @@ export const createFinancialTimesScraper = (defaults = {}) => ({ async run(optio
   }
   const json = async url => {
     signal?.throwIfAborted(); let payload
-    if (settings.fetchJson) { payload = await settings.fetchJson(url,init(true)); requests++; signal?.throwIfAborted(); if (object(payload) && Number.isInteger(payload.status) && ('body' in payload)) { if(gate(payload))throw new FinancialTimesNativeError('public API denied HTTP '+payload.status); valid(payload.status===200,'public API HTTP '+payload.status); payload=JSON.parse(payload.body) } }
+    if (settings.fetchJson) { payload = await settings.fetchJson(url,init(true)); requests++; signal?.throwIfAborted(); if (object(payload) && Number.isInteger(payload.status) && ('body' in payload)) { if(gate(payload))throw accessError(payload); valid(payload.status===200,'public API HTTP '+payload.status); payload=JSON.parse(payload.body) } }
     else { const r=await page(url); valid(/^application\/json\b/i.test(r.contentType || header(r,'content-type') || ''),'native JSON content type changed'); payload=JSON.parse(r.body) }
     valid(object(payload)&&!nativeEnvelopeFailed(payload),'invalid or failed native JSON'); return payload
   }
@@ -293,8 +318,34 @@ export const createFinancialTimesScraper = (defaults = {}) => ({ async run(optio
   if(!nativeSame)reasons.add('closing-native-inventory-changed')
   if(!officeSame)reasons.add('closing-native-office-graph-changed')
   if(!surfaceSame)reasons.add('closing-official-handoffs-changed')
-  for(const id of [...openingSurfaces.advertisedIds,...(closingSurfaces?.advertisedIds||[])])if(!opening.rows.has(id)||!closing?.rows.has(id))reasons.add('advertised-role-unreconciled:'+id)
-  const additionalRecruitmentScopes=[];let deniedAdditionalScope=false
+  const unavailableAdvertisedRoles = []
+  const advertisedIds = new Set([...openingSurfaces.advertisedIds, ...(closingSurfaces?.advertisedIds || [])])
+  const editorialLinks = closingSurfaces?.pages.find(page => page.url === EDITORIAL_CAREERS_URL)?.links || []
+  let deniedAdditionalScope = false
+  for (const id of advertisedIds) {
+    if (opening.rows.has(id) && closing?.rows.has(id)) continue
+    const url = editorialPostings.get(id)
+    // These two public role links were still advertised after removal from the native roster.
+    if (nativeSame && surfaceSame && url && editorialLinks.includes(url) && !deniedAdditionalScope) {
+      try {
+        const response = await page(url, true)
+        const redirect = header(response, 'location')
+        if (response.status === 302 && response.url === url && redirect
+          && absolute(redirect, url) === `${EDITORIAL_BOARD_URL}?error=true`) {
+          unavailableAdvertisedRoles.push({ id, url, status: response.status, location: redirect })
+          continue
+        }
+      } catch (error) {
+        signal?.throwIfAborted()
+        if (isAccessError(error)) {
+          deniedAdditionalScope = true
+          reasons.add('advertised-role-access-denied:' + id)
+        }
+      }
+    }
+    reasons.add('advertised-role-unreconciled:' + id)
+  }
+  const additionalRecruitmentScopes=[]
   for(const entry of new Map([...openingSurfaces.external,...(closingSurfaces?.external||[])].map(e=>[e.url,e])).values()) {
     const supported=/^https:\/\/www\.ft\.com\/(?:maisiefellowship|brittanfellowship)$/.test(entry.url)||entry.url==='https://marjoriedeane.com/'||entry.url==='https://www.azizfoundation.org.uk/'
     if(deniedAdditionalScope||!supported){additionalRecruitmentScopes.push({...entry,status:null,inspected:false,reason:deniedAdditionalScope?'stopped-after-access-denial':'unreviewed-public-information-channel'});continue}
@@ -303,7 +354,7 @@ export const createFinancialTimesScraper = (defaults = {}) => ({ async run(optio
       additionalRecruitmentScopes.push({...entry,status:response.status,inspected:true,bodySHA256:hash(response.body),scopeEnumerated:false})
     } catch(error) {
       if(signal?.aborted)throw error
-      const accessDenied=[401,403,429].includes(error.status)||/denied|gate/i.test(error.message)
+      const accessDenied=isAccessError(error)
       additionalRecruitmentScopes.push({...entry,status:error.status??null,inspected:false,accessDenied,error:error.message})
       reasons.add(accessDenied?'additional-recruitment-channel-access-denied:'+entry.url:'additional-recruitment-channel-unavailable:'+entry.url)
       // A denied public channel ends all requests for this source attempt.
@@ -318,7 +369,7 @@ export const createFinancialTimesScraper = (defaults = {}) => ({ async run(optio
     fullNativeDetails:all.filter(j=>j.sourceDetailComplete).length,unknownVacancyCountry:vacancies.filter(j=>!j.sourceCountryComplete).length,indiaVacancies:india.length,fullIndia:healthy.length,eligibleIndia:eligibility.eligibleJobs.length,eligibilityFilterCounts:eligibility.filterCounts,returnedIndia:selected.length,
     countryResolution:'exact-native-office-ID-and-primary-native-office-name-to-country-ancestor;all-plausible-scopes-retained',allOfficeAssignmentsAreAvailableWorksites:false,
     nativeInventoryComplete:nativeSame&&officeSame,corporateScopeComplete:surfaceSame&&openingSurfaces.external.length===0&&closingSurfaces.external.length===0,complete,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
-    wholeCompanyGlobal:null,wholeCompanyIndia:null,openingTotal:opening.payload.meta.total,closingTotal:closing?.payload.meta.total??null,officeNodes:graph.byId.size,openingSurfaces,closingSurfaces,additionalRecruitmentScopes,deniedAdditionalScope,requests,receipts,reasons:[...reasons],applicationsVisited:false,
+    wholeCompanyGlobal:null,wholeCompanyIndia:null,openingTotal:opening.payload.meta.total,closingTotal:closing?.payload.meta.total??null,officeNodes:graph.byId.size,openingSurfaces,closingSurfaces,unavailableAdvertisedRoles,additionalRecruitmentScopes,deniedAdditionalScope,requests,receipts,reasons:[...reasons],applicationsVisited:false,
     observations:all,observationHistory,rawPages,opening:{originalNativeFeed:opening.payload,originalNativeOffices:officePayload},closing:{originalNativeFeed:closing?.payload??null,originalNativeOffices:closingOfficePayload}}
   const inventorySummary={source:SOURCE,nativePostings:all.length,nativeInventoryComplete:audit.nativeInventoryComplete,sourceScopeComplete:false,lifecycleCleanupAllowed:false,wholeCompanyGlobal:null,wholeCompanyIndia:null}
   for(const job of selected)Object.assign(job,{scrapedAt:now,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,sourceNativeInventoryEvidence:{...inventorySummary}})

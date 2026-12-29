@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { buildScrapers } from '../providers/index.js'
 
 const homepageHtml = `
 <!doctype html>
@@ -83,7 +84,29 @@ const loadGivaModule = async () => {
   }
 }
 
-test('GIVA sentinel constants stay pinned to the verified homepage and careers shell contract', async () => {
+test('registered GIVA retains the observed HTTP 307 and stops before any follow-up', async () => {
+  const { CAREERS_URL } = await loadGivaModule()
+  const calls = []
+  let reads = 0
+  const entry = buildScrapers().find(row => row.name === 'giva')
+  await assert.rejects(entry.run({ async fetchImpl(url, init) {
+    calls.push([url, init.method, init.redirect, init.credentials])
+    const body = new ReadableStream({ pull(controller) { reads++; controller.close() } }, { highWaterMark: 0 })
+    const response = new Response(body, { status: 307, headers: { location: CAREERS_URL + '?ref_id=synthetic-redirect-value' } })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } }), error => {
+    assert.equal(error.httpStatus, 307)
+    assert.equal(error.nativeCollectionEvidence.originalResponses[0].status, 307)
+    assert.equal(error.nativeCollectionEvidence.lifecycleCleanupAllowed, false)
+    assert.doesNotMatch(JSON.stringify(error), /synthetic-redirect-value/)
+    return true
+  })
+  assert.deepEqual(calls, [[CAREERS_URL, 'GET', 'manual', 'omit']])
+  assert.equal(reads, 0)
+})
+
+test('GIVA keeps the historical page helpers and the current publisher URLs', async () => {
   const giva = await loadGivaModule()
 
   assert.equal(giva.SOURCE, 'giva')
@@ -92,10 +115,10 @@ test('GIVA sentinel constants stay pinned to the verified homepage and careers s
   assert.equal(giva.HOMEPAGE_URL, 'https://www.giva.co/')
   assert.equal(giva.CAREERS_URL, 'https://www.giva.co/pages/careers')
   assert.equal(giva.COMPANY_DOMAIN, 'giva.co')
-  assert.equal(giva.ATS_PLATFORM, 'official-company-site-no-public-careers')
+  assert.equal(giva.ATS_PLATFORM, 'official-company-site-unresolved-listing-contract')
   assert.equal(giva.COUNTRY_FILTER, 'India')
-  assert.equal(giva.VERIFIED_ON, '2026-07-16')
-  assert.match(giva.VERIFIED_SURFACE_SUMMARY, /Join Us/i)
+  assert.equal(giva.VERIFIED_ON, '2026-12-29')
+  assert.match(giva.VERIFIED_SURFACE_SUMMARY, /HTTP 307/)
   assert.equal(giva.hasVerifiedGivaHomepageSignals(homepageHtml), true)
   assert.equal(giva.hasVerifiedGivaHomepageSignals(currentHomepageHtml), true)
   assert.equal(giva.hasVerifiedGivaCareersSignals(careersHtml), true)

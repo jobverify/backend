@@ -3,7 +3,12 @@ import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { extractJobFilterSignals } from '../../src/utils/jobFilterSignals.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { collectOracleRequisitionJobs } from '../../scraper-support/utils/oracleRequisitionInventory.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -125,7 +130,7 @@ const getEmploymentType = (record = {}) =>
       || record.ContractType,
   )
 
-const buildJobDetailApiUrl = (jobId) =>
+export const buildJobDetailApiUrl = (jobId) =>
   `${DETAIL_API_BASE_URL}?expand=all&onlyData=true&finder=ById;Id=%22${normalizeWhitespace(jobId) || ''}%22,siteNumber=${SITE_NUMBER}`
 
 const extractExperienceRequired = ({
@@ -249,32 +254,62 @@ export const extractJobDetail = (payload, listing = {}) => {
   }
 }
 
-const defaultFetchJson = async (url, { signal } = {}) => {
-  const response = await fetch(url, {
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-      Accept: 'application/json,text/plain,*/*',
+const readPublicOracleJson = async (url, { fetchImpl, controller, signal }) => {
+  const reply = await boundedDeclaredPublicGet(url, {
+    signal, timeoutMs: 30000, overflowError: Error('JP Morgan public Oracle response exceeded the byte limit'),
+    fetchImpl: async (target, init) => {
+      const response = await fetchImpl(target, { ...init, credentials: 'omit', headers: { Accept: 'application/json' } })
+      const denied = isHttpAccessChallenge(response) || [401, 403, 405, 406, 407, 429, 451].includes(response.status)
+      const type = response.headers.get('content-type') ?? ''
+      if (denied || response.status !== 200 || response.url !== target || !/^application\/json\b/i.test(type)) {
+        const error = buildHttpError(response, target)
+        if (denied || response.status === 200 || response.status >= 300 && response.status < 400) {
+          error.abortRetries = true
+          if (denied) Object.assign(error, { failureKind: 'blocked_or_access_denied', softFailure: true,
+            upstreamOutage: true, lifecycleCleanupAllowed: false, sourceScopeComplete: false })
+          controller.abort(error)
+        }
+        await disposeResponseBody(response, { bestEffort: true })
+        throw error
+      }
+      return response
     },
   })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.json()
+  return JSON.parse(Buffer.from(reply.bodyBase64, 'base64'))
 }
 
 export const createJPMorganScraper = ({
   maxPages = Infinity,
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
-  fetchJson = defaultFetchJson,
+  fetchJson,
+  fetchImpl = globalThis.fetch,
   signal,
 } = {}) => ({
-  run: () => collectOracleRequisitionJobs({
-    source: 'jpmorgan', siteNumber: SITE_NUMBER, buildSearchUrl, buildJobDetailApiUrl,
-    extractSearchResults, extractJobDetail, maxPages, maxJobs, signal, fetchJson,
-  }),
+  async run() {
+    const controller = new AbortController()
+    const publicSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
+    const read = fetchJson ?? ((url, options) => readPublicOracleJson(url, { ...options, fetchImpl, controller }))
+    const collected = await collectOracleRequisitionJobs({
+      source: 'jpmorgan', siteNumber: SITE_NUMBER, buildSearchUrl, buildJobDetailApiUrl,
+      extractSearchResults, extractJobDetail, maxPages, maxJobs, signal: fetchJson ? signal : publicSignal, fetchJson: read,
+    })
+    if (fetchJson) return collected
+
+    const inventory = readInventoryEvidence(collected)
+    const jobs = collected.filter(job => job.sourceDetailComplete).map(job => ({
+      ...job, sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    }))
+    attachInventoryEvidence(jobs, {
+      status: jobs.length ? 'discovery-only' : 'coverage-gap', surface: buildSearchUrl(),
+      firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
+      pagesFetched: inventory?.pagesFetched, reportedTotal: null, indiaFacetCount: null,
+      verifiedAt: inventory?.verifiedAt, reason: 'jpmorgan-native-configured-india-query',
+    })
+    return attachSourceObservationEvidence(jobs, {
+      source: 'jpmorgan', recordKind: 'vacancy-rows', observedRecordCount: collected.length,
+      observedVacancyCount: collected.length, sourceScopeComplete: false,
+    })
+  },
 })
 
 export const run = async options => createJPMorganScraper(options).run()
@@ -290,7 +325,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
     console.log(`Dry run - wrote ${jobs.length} jobs to jobs.json`)
   } else {
-    const result = await saveToDB(jobs, 'jpmorgan')
+    const result = await saveToDB(jobs, 'jpmorgan', { replaceExisting: false })
     console.log('DB result:', result)
   }
 }

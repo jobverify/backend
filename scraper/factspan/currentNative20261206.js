@@ -6,10 +6,10 @@ import {buildHttpError} from '../../scraper-support/utils/fetch.js'
 const PAGE='https://www.factspan.com/current-opening-jobs/',CAREERS='https://www.factspan.com/careers/'
 const BOARD='https://factspan.oorwin.ai/',FRAME=BOARD+'#/careers/index.html',API='https://api.oorwin.ai/api/v2/careers'
 const EMPLOYER='FACTSPAN ANALYTICS PRIVATE LIMITED',TENANT=4210
-const SHELL_SHA='7467262902e13fc0fa283809662bff62656af581f6332a852e5d3367883fc22a'
+const SHELL_SHA='165934938c97e7cc54dcbfc3fceca5708d1bb8f21212664557aa722623338320'
 const CLIENTS=[
- ['runtime.e3641ad9e13437db.js','6444ea5d71ffa3e588f4a44c9d3ed946cd2cfe5d9f421ada795460c90ec9d10c'],
- ['main.82a4ad191f60e821.js','a37191cf30f1309b721198c5fb20e2eae13c5da3222166beda3282db041e0b3a'],
+ ['runtime.6ae28074c1834ab6.js','e54595cae0597465f009d5c47b83cd64d1628bb9810ba8d57e195da6384f944d'],
+ ['main.f4c8d113b46fcf7d.js','de579e7585ec9ae8532956d6390c79fc7ee7961b70207c8e45d5960bc9aa22ae'],
  ['3437.478928f195ed59a9.js','0d33afc96d9710b8507f662103740575eaa29c64c10dba47514bdbb8c23b7101'],
  ['2749.26a93405f2fbd37b.js','83d90bc795e23d90e1110c81a5b83c15cd1c129e9ff204693cb9a445409c654e'],
 ]
@@ -52,7 +52,7 @@ function listPage(body,page){
  return {total:list.total,lastPage:list.last_page,rows:list.data}
 }
 
-const criteriaLabel=/^(?:Required (?:Experience|Qualifications|Expertise|Skills & Experience)|What (?:a candidate should bring to the table|We[’']re Looking For)|Desired Experience & Qualifications|Preferred Qualifications):?$/i
+const criteriaLabel=/^(?:Required (?:Experience|Qualifications|Expertise|Skills & Experience|Technical Skills)|What (?:a candidate should bring to the table|We[’']re Looking For)|Desired Experience & Qualifications|Preferred Qualifications):?$/i
 function fullDescription(html){
  current(typeof html==='string','full native description is missing')
  const doc=readNativeDocument(html),all=doc.nodes(()=>true),description=norm(extractActiveDescription(html))
@@ -91,7 +91,7 @@ function role(body,row){
   sourceEmployerVerified:true,sourceDetailComplete:true,sourceDescriptionComplete:true,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,scrapedAt:new Date().toISOString()}
 }
 
-export async function runCurrentFactspan({fetchImpl=globalThis.fetch,signal,maxPages,maxDetails,maxJobs,maxRequests,sourceTimeoutMs}={}){
+async function collectCurrentFactspan({fetchImpl=globalThis.fetch,signal,maxPages,maxDetails,maxJobs,maxRequests,sourceTimeoutMs}={}){
  const pageLimit=bound(maxPages,6,20),detailLimit=bound(maxDetails,60,150),requestLimit=bound(maxRequests,90,200),jobLimit=maxJobs==null?null:bound(maxJobs,60,150)
  const timeout=AbortSignal.timeout(bound(sourceTimeoutMs,120000,120000)),combined=signal?AbortSignal.any([signal,timeout]):timeout
  const receipts=[],jobs=[],heldRecords=[];let requests=0
@@ -130,4 +130,16 @@ export async function runCurrentFactspan({fetchImpl=globalThis.fetch,signal,maxP
  const audit={source:'factspan',scope:'complete-current-first-party-declared-Oorwin-public-inventory',nativeInventoryCount:opening.length,indiaRecords:complete?jobs.length:null,knownIndiaRecords:opening.filter(r=>r.country_format_name==='India'&&r.country===2).length,foreignRecords:0,detailsRead:opening.length,heldRecords,returnedJobs:jobs.length,observedInventoryComplete:true,qualifiedInventoryComplete:complete,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete,receipts}
  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
  return attachInventoryEvidence(jobs,{status:complete?(jobs.length?'complete-inventory':'verified-empty'):(jobs.length?'discovery-only':'coverage-gap'),surface:PAGE,firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched:requests,reportedTotal:opening.length,indiaFacetCount:audit.indiaRecords,verifiedAt:new Date().toISOString(),reason:'declared-public-Oorwin-pagination-and-full-India-details; '+(complete?'complete-public-India-inventory':'native-records-held')})
+}
+
+export async function runCurrentFactspan(options={}){
+ try{return await collectCurrentFactspan(options)}catch(error){
+  // Caller cancellation owns its reason, including opaque and frozen values.
+  if(options?.signal?.aborted)throw options.signal.reason
+  // Classify only errors that escaped collection; per-role failures stay holds.
+  if(error instanceof Error&&error.message.startsWith('Factspan current native inventory:'))Object.assign(error,{
+   abortRetries:true,failureKind:'parser_or_contract_error',sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+  })
+  throw error
+ }
 }

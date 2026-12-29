@@ -9,6 +9,8 @@ import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHt
 import { verifyPocketClientBinding } from './currentClientBinding.js'
 
 const HOME = 'https://pocketfm.com/', BOARD = 'https://jobs.lever.co/pocketfm'
+const CORPORATE = 'https://pocketentertainment.ai/'
+const DARWINBOX = 'https://pocketfm.darwinbox.in/ms/candidate/careers'
 const API = 'https://api.lever.co/v0/postings/pocketfm?mode=json&skip=0&limit=100'
 const hash = value => createHash('sha256').update(value).digest('hex')
 const norm = value => decodeHTML(String(value || '')).replace(/\s+/g, ' ').trim()
@@ -25,6 +27,36 @@ const parentIndex = document => {
   const parents = new Map()
   const index = node => { if (typeof node === 'string') return; for (const child of node.children) { if (typeof child !== 'string') parents.set(child, node); index(child) } }
   index(root(document)); return parents
+}
+const currentConsumerHomepage = html => html.includes('class="pf-shell ')
+  && readNativeDocument(html).nodes(node => cls(node, 'pf-shell')).length === 1
+
+async function currentCorporateCareerHold(read, responses) {
+  const publisher = await read(CORPORATE)
+  const corporate = readNativeDocument(publisher)
+  const footer = one(corporate.nodes(node => node.tag === 'footer'), 'Pocket Entertainment corporate footer')
+  need(!corporate.nodes(node => node.tag === 'base').length
+    && activeHead(publisher).titles.some(title => title.startsWith('Pocket Entertainment'))
+    && /\bPocket Entertainment Ventures Pvt Ltd\b/.test(corporate.text(footer)), 'current Pocket Entertainment identity changed')
+  const links = corporate.nodes(node => node.tag === 'a' && node.attrs.href, footer)
+  need(links.some(node => norm(corporate.text(node)) === 'Pocket FM' && [HOME, HOME.slice(0, -1)].includes(node.attrs.href)),
+    'current Pocket Entertainment product binding changed')
+  const career = one(links.filter(node => norm(corporate.text(node)) === 'Careers'), 'Pocket Entertainment Careers link')
+  need(career.attrs.href === DARWINBOX, 'current Pocket Entertainment Careers destination changed')
+  const portal = await read(DARWINBOX)
+  const native = readNativeDocument(portal)
+  const branded = activeHead(portal).titles.some(title => title === 'Pocket FM')
+  const precursor = branded && !native.nodes(node => node.tag === 'app-root').length
+    && native.nodes(node => node.tag === 'script' && !node.attrs.src && node.raw?.includes('window.__CF$cv$params')
+      && node.raw.includes('/cdn-cgi/challenge-platform/scripts/precursor/main.js')).length === 1
+  throw Object.assign(Error(precursor ? 'Pocket FM current corporate-declared Darwinbox returned a challenge-associated metadata page'
+    : 'Pocket FM current corporate-declared Darwinbox inventory needs verification'), {
+    code: precursor ? 'POCKETFM_DARWINBOX_ACCESS_CHALLENGE' : 'POCKETFM_DARWINBOX_INVENTORY_UNVERIFIED',
+    failureKind: precursor ? 'blocked_or_access_denied' : 'source_identity_unverified',
+    softFailure: true, upstreamOutage: precursor, abortRetries: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    nativeCollectionEvidence: { source: 'pocketfm', publisher: CORPORATE, surface: DARWINBOX, responses: [...responses],
+      observedRecordCount: null, companyGlobalTotal: null, companyIndiaTotal: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false },
+  })
 }
 const typography = value => value.split(';').every(rule => !rule.trim() || /^list-style-type\s*:\s*disc\s*$/i.test(rule.trim()))
 const criteriaClasses = new Set(['', 'section page-centered', 'text-small italic text-gray-700'])
@@ -214,6 +246,7 @@ export async function runCurrentPocketFM(options = {}) {
   const context = async () => {
     const html = await read(HOME)
     need(activeHead(html).titles.some(title => title.startsWith('Pocket FM:')), 'current corporate identity changed')
+    if (currentConsumerHomepage(html)) await currentCorporateCareerHold(read, responses)
     return verifyPocketClientBinding(html, read)
   }
   await context()

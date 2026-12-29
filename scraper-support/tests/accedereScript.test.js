@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
 const homepageHtml = `
 <!doctype html>
@@ -129,7 +130,7 @@ test('Accedere sentinel pins the verified first-party no-public-jobs surface fro
   assert.equal(accedere.SOURCE, 'accedere')
   assert.equal(accedere.COMPANY, 'Accedere')
   assert.equal(accedere.OFFICIAL_BRAND_NAME, 'Accedere')
-  assert.equal(accedere.VERIFIED_ON, '2026-07-14')
+  assert.equal(accedere.VERIFIED_ON, '2026-12-29')
   assert.equal(accedere.HOMEPAGE_URL, 'https://accedere.io/')
   assert.equal(accedere.ABOUT_URL, 'https://accedere.io/about')
   assert.equal(accedere.CONTACT_URL, 'https://accedere.io/contact')
@@ -143,7 +144,7 @@ test('Accedere sentinel pins the verified first-party no-public-jobs surface fro
     'https://accedere.io/work-with-us',
     'https://accedere.io/hiring',
   ])
-  assert.match(accedere.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(accedere.VERIFIED_SURFACE_SUMMARY, /vacancy totals unknown/i)
 
   assert.equal(accedere.hasOfficialHomepageSignal(homepageHtml), true)
   assert.equal(accedere.hasOfficialAboutSignal(aboutHtml), true)
@@ -281,4 +282,57 @@ test('Accedere sentinel fails closed when the verified first-party surface drift
     }),
     /careers route changed materially or now exposes public jobs/i,
   )
+})
+
+const currentShell = (extraRoute = '') => homepageHtml.replace('</body>', [
+  '<div id="app"><router-link to="/about">About</router-link>',
+  '<router-link to="/contact">Contact</router-link></div>',
+  '<script type="module">',
+  'const app = Vue.createApp({});',
+  'const routes = [{path:"/"}, {path:"/about"}, {path:"/contact"}' + extraRoute + '];',
+  'const router = VueRouter.createRouter({ routes });',
+  'app.use(router); app.mount("#app");',
+  '</script></body>',
+].join(''))
+const expose = (url, html, headers = {}) => {
+  const response = new Response(html, { status: 200, headers: { 'content-type': 'text/html', ...headers } })
+  Object.defineProperty(response, 'url', { value: url })
+  return response
+}
+
+test('Accedere current collector requests only the authored company routes', async () => {
+  const accedere = await loadAccedereModule()
+  const calls = []
+  const jobs = await accedere.run({
+    async fetchImpl(url, init) {
+      calls.push([url, init.redirect, init.credentials])
+      return expose(url, currentShell())
+    },
+  })
+  assert.deepEqual(calls, [accedere.HOMEPAGE_URL, accedere.ABOUT_URL, accedere.CONTACT_URL]
+    .map(url => [url, 'manual', 'omit']))
+  assert.equal(jobs.nativeCollectionEvidence.routeCount, 3)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('Accedere stops at an authored recruiting route or a terminal challenge before further reads', async () => {
+  const accedere = await loadAccedereModule()
+  const variants = [
+    [url => expose(url, currentShell(', {path:"/careers"}')), /declares recruiting information/],
+    [url => expose(url, null, { 'cf-mitigated': 'challenge' }),
+      error => error.httpStatus === 200 && error.accessChallenge === true
+        && error.nativeCollectionEvidence.originalResponses[0].bodyComplete === false],
+  ]
+  for (const [reply, expectError] of variants) {
+    const calls = []
+    await assert.rejects(accedere.run({
+      async fetchImpl(url) {
+        calls.push(url)
+        return reply(url)
+      },
+    }), expectError)
+    assert.deepEqual(calls, [accedere.HOMEPAGE_URL])
+  }
 })

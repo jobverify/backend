@@ -12,53 +12,37 @@ const loadSolarIndustriesIndiaCatalog = async () => {
   }
 }
 
-test('Solar Industries India catalog captures the verified Monday, July 27, 2026 homepage handoff and public Zwayam contract', async () => {
+test('Solar Industries India catalog captures the declared Darwinbox preview and unresolved vacancy coverage', async () => {
   const { SOLAR_INDUSTRIES_INDIA_CATALOG } = await loadSolarIndustriesIndiaCatalog()
   const provider = hydrateProviderCatalogEntry(SOLAR_INDUSTRIES_INDIA_CATALOG)
 
   assert.equal(provider.source, 'solarindustriesindia')
   assert.equal(provider.companyName, 'Solar Industries India')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.companyCareerPage, 'https://careers.solargroup.com/solargroup/')
-  assert.equal(provider.homepageCareersEntryUrl, 'https://careers.solargroup.com/#!/')
+  assert.equal(provider.companyCareerPage, 'https://solargroup.darwinbox.in/ms/candidatev2/main/careers/allJobs')
+  assert.equal(provider.homepageCareersEntryUrl, provider.companyCareerPage)
   assert.equal(provider.officialHomepageUrl, 'https://www.solargroup.com/')
   assert.equal(provider.officialBrandName, 'Solar Group')
   assert.equal(provider.legalEntityName, 'Solar Industries India Limited')
-  assert.equal(
-    provider.sampleJobViewUrl,
-    'https://careers.solargroup.com/solargroup/jobview/sr-executive-uav-2024122016373073',
-  )
-  assert.equal(provider.officialSearchApiUrl, 'https://public.zwayam.com/jobs/search')
-  assert.equal(provider.officialDetailApiUrl, 'https://public.zwayam.com/jobs-service/v1/jobs/careersite')
-  assert.equal(provider.zwayamDomain, 'careers.solargroup.com')
-  assert.equal(provider.zwayamCompanyId, 'MTU0Nzg=')
-  assert.equal(provider.zwayamDetailCompanyId, '15478')
-  assert.equal(provider.verifiedPublicJobCount, 4)
-  assert.equal(provider.verifiedSampleJobTitle, 'Sr. Executive - Navigation Engineer')
-  assert.equal(
-    provider.verifiedSampleJobUrl,
-    'https://careers.solargroup.com/solargroup/jobview/sr-executive-uav-2024122016373073',
-  )
-  assert.equal(provider.atsPlatform, 'zwayam')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.atsPlatform, 'darwinbox-employer-preview')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-careers-entry-plus-public-zwayam-total-count-plus-page-size')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-homepage-careers-entry+verified-zwayam-board-shell+verified-sample-jobview-shell+public-zwayam-search-api+detail-api',
-  )
+  assert.equal(provider.paginationStrategy, 'homepage-and-declared-careers-page')
+  assert.equal(provider.extractionStrategy, 'verified-employer-handoff-and-darwinbox-preview-review')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'solargroup.com')
-  assert.equal(provider.verifiedOn, '2026-07-27')
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.lastPublisherReviewOn, '2026-12-29')
   assert.match(provider.modulePath, /solarindustriesindia[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /solarindustriesindia[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Monday, July 27, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.solargroup\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/careers\.solargroup\.com\/#!\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/careers\.solargroup\.com\/solargroup\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/public\.zwayam\.com\/jobs\/search/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/public\.zwayam\.com\/jobs-service\/v1\/jobs\/careersite/i)
-  assert.match(provider.verifiedSurfaceSummary, /Hidden\/Closed\/Limited/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /two active Careers links/i)
+  assert.match(provider.verifiedSurfaceSummary, /India and wider vacancy totals remain unknown/i)
 })
 
 test('Solar Industries India matches exact-name backlog coverage from the local catalog contract alone', async () => {

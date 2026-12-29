@@ -9,19 +9,20 @@ const SOURCE = 'stackedutech'
 const COMPANY = 'StackEdutech'
 const HOMEPAGE_URL = 'http://stackedutech.com/'
 
-test('StackEdutech is registered as a verified redirect-sentinel scraper without aliases', () => {
+test('StackEdutech registers the exact source-identity hold without discovery routes', () => {
   const provider = getScraperCatalog().find((item) => item.source === SOURCE)
 
   assert.ok(provider, 'Expected StackEdutech provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, COMPANY)
   assert.equal(provider.companyCareerPage, HOMEPAGE_URL)
-  assert.deepEqual(provider.alternateCareerPages, [
-    'http://www.stackedutech.com/',
-    'https://stackedutech.com/robots.txt',
-    'http://stackedutech.com/careers',
-    'http://stackedutech.com/jobs',
-  ])
+  assert.equal(provider.alternateCareerPages?.length ?? 0, 0)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.currentInventoryStatus, 'unverified')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.match(provider.verifiedSurfaceSummary, /NUSA211/)
   assert.equal(provider.atsPlatform, 'current-configured-publisher-employer-identity-unverified')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.paginationStrategy, 'exact-independently-configured-http-root-opening-closing-no-unrelated-followups')

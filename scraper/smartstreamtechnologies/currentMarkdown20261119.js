@@ -58,6 +58,13 @@ function filteredURL(text,url){
   &&text.includes('All parameters are optional.'),'native read-only country search declaration changed')
  const filtered=new URL(url);filtered.searchParams.set('location[0][country]','India');return filtered.href
 }
+function completeFeedCount(discoveryText,url){
+ const prefix='- All open roles (GET `'+url+'`): '
+ const declarations=discoveryText.split(/\r?\n/).filter(line=>line.startsWith(prefix))
+ const count=declarations.length===1?/^(0|[1-9]\d{0,3}) current openings?$/.exec(declarations[0].slice(prefix.length)):null
+ need(count,'native full feed count declaration is unverified')
+ return Number(count[1])
+}
 function columns(line){
  const result=[];let cell='',escaped=false
  for(const character of line.slice(1,-1)){
@@ -207,12 +214,19 @@ export async function runCurrentSmartStreamMarkdown(options={}){
   for(const phase of ['opening','closing']){
    const board=await reader.read(BOARD,phase,'html'),llms=discovery(board)
    const discoveryText=await reader.read(llms,phase,'markdown'),jobsURL=feedURL(discoveryText)
-   const documentation=await reader.read(jobsURL,phase,'markdown'),indiaURL=filteredURL(documentation,jobsURL)
-   const listingText=await reader.read(indiaURL,phase,'markdown'),listing=readCurrentSmartStreamFeed(listingText)
+   const documentation=await reader.read(jobsURL,phase,'markdown')
+   const completeFeed=documentation.startsWith('# '+EMPLOYER+' \u2014 All Open Positions\n')
+   const listingURL=completeFeed?jobsURL:filteredURL(documentation,jobsURL)
+   const listingText=completeFeed?documentation:await reader.read(listingURL,phase,'markdown')
+   const listing=readCurrentSmartStreamFeed(listingText)
+   if(completeFeed)need(listing.length===completeFeedCount(discoveryText,jobsURL),'native complete feed count disagrees with publisher declaration')
+   // The unfiltered table is retained in full. Its India labels select detail
+   // reads, and the existing typed native workplace check still proves country.
+   const candidates=completeFeed?listing.filter(row=>/, India(?: \((?:Hybrid|Remote)\))?$/.test(row.location)):listing
    const employer=account(await reader.read(ACCOUNT,phase,'json')),models=[]
-   const observation={phase,board,discoveryText,documentation,listingText,listing,employer,models}
+   const observation={phase,board,discoveryText,documentation,listingURL,completeFeed,listingText,listing,employer,models}
    phases.push(observation)
-   for(const row of listing.slice(0,reader.limits.maxRoles)){
+   for(const row of candidates.slice(0,reader.limits.maxRoles)){
     const markdown=await reader.read(row.url,phase,'markdown')
     const detail=readSmartStreamJSON(await reader.read(DETAIL(row.shortcode),phase,'json'))
     models.push({listing:row,markdown,detail})
@@ -221,6 +235,7 @@ export async function runCurrentSmartStreamMarkdown(options={}){
    need(new Set(integerIDs).size===integerIDs.length,'duplicate original native integer identity')
   }
   const [opening,closing]=phases
+  need(opening.listingURL===closing.listingURL&&opening.completeFeed===closing.completeFeed,'native listing declaration changed at closing')
   need(same(opening.employer,closing.employer),'whole native employer record changed at closing')
   const closingByCode=new Map(closing.models.map(model=>[model.listing.shortcode,model])),qualified=[]
   for(const original of opening.models){
@@ -253,8 +268,12 @@ export async function runCurrentSmartStreamMarkdown(options={}){
   for(const model of closing.models)if(!opening.models.some(original=>original.listing.shortcode===model.listing.shortcode))
    held.push({shortcode:model.listing.shortcode,reason:'new native role at closing',openingRecord:null,closingRecord:model})
   const jobs=options.maxJobs==null?qualified:qualified.slice(0,options.maxJobs)
+  const unhydratedNativeRows=phases.flatMap(phase=>{
+   const hydrated=new Set(phase.models.map(model=>model.listing.shortcode))
+   return phase.listing.filter(row=>!hydrated.has(row.shortcode)).map(row=>({phase:phase.phase,...row}))
+  })
   const audit={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:new Set(phases.flatMap(row=>row.listing.map(job=>job.shortcode))).size,
-   observations:phases,heldNativeRows:held,unhydratedNativeRows:phases.flatMap(phase=>phase.listing.slice(reader.limits.maxRoles).map(row=>({phase:phase.phase,...row}))),
+   observations:phases,heldNativeRows:held,unhydratedNativeRows,
    qualifiedObservedRoles:qualified.length,originalResponses:reader.originalResponses,reader:reader.stats(),
    companyScopeComplete:false,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,companyIndiaZeroProven:false,
    lifecycleCleanupAllowed:false,backendApplicationActivationVerified:false,applicationSubmitted:false,

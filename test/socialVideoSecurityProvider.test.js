@@ -7,7 +7,7 @@ import { createSocialProvider } from '../src/social/providers.js';
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'video', alg: 'RS256', use: 'sig' };
 const env = { SOCIAL_GITHUB_REPOSITORY_ID: '123', SOCIAL_GITHUB_OWNER_ID: '456', SOCIAL_GITHUB_REPOSITORY: 'jobverify/backend', SOCIAL_OIDC_AUDIENCE: 'https://api.jobverify.in/api/social-publisher/run', SOCIAL_VIDEO_OIDC_AUDIENCE: 'https://api.jobverify.in/api/social-video-drafts', SOCIAL_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64') };
-const claims = { repository_id: '123', repository_owner_id: '456', repository: 'jobverify/backend', ref: 'refs/heads/main', workflow_ref: 'jobverify/backend/.github/workflows/social-video-drafts.yml@refs/heads/main', event_name: 'workflow_run', sub: 'repo:jobverify/backend:ref:refs/heads/main', run_id: '987' };
+const claims = { repository_id: '123', repository_owner_id: '456', repository: 'jobverify/backend', ref: 'refs/heads/main', workflow_ref: 'jobverify/backend/.github/workflows/social-video-drafts.yml@refs/heads/main', event_name: 'workflow_run', sub: 'repo:jobverify@456/backend@123:ref:refs/heads/main', run_id: '987' };
 const token = (overrides = {}, audience = env.SOCIAL_VIDEO_OIDC_AUDIENCE) => jwt.sign({ ...claims, ...overrides }, privateKey, { algorithm: 'RS256', keyid: 'video', issuer: 'https://token.actions.githubusercontent.com', audience, expiresIn: 300 });
 
 test('renderer OIDC is role-separated and restricts exact signed workflow/repository/ref/events', async () => {

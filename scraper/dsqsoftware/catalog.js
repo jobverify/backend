@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on July 15, 2026 that https://dsqsoftware.com/, https://www.dsqsoftware.com/, https://dsqsoftware.com/careers, https://www.dsqsoftware.com/careers, https://dsqsoftware.com/jobs, https://www.dsqsoftware.com/jobs, https://dsqsoftware.co.in/, https://www.dsqsoftware.co.in/, https://dsqsoftware.co.in/careers, https://www.dsqsoftware.co.in/careers, https://dsqworld.com/, https://www.dsqworld.com/, https://dsqworld.com/careers, and https://www.dsqworld.com/careers were all unreachable because their hostnames did not resolve, while Resolve-DnsName also returned DNS name does not exist for dsqsoftware.com, dsqsoftware.co.in, dsqworld.com, and their www/careers/jobs subdomains. No trustworthy public first-party jobs surface was reachable.'
+  'On December 29, 2026, the exact configured https://dsqsoftware.com/ HTTPS request and separate A and AAAA lookups returned ENOTFOUND. The configured site provided no employer hiring declaration. India and company-wide vacancy totals are unknown.'
 
 export const DSQ_SOFTWARE_CATALOG = {
   source: 'dsqsoftware',
@@ -16,12 +16,12 @@ export const DSQ_SOFTWARE_CATALOG = {
   companyDomain: 'dsqsoftware.com',
   atsPlatform: 'official-company-site-unresolved',
   countryFilter: 'India',
-  paginationStrategy: 'dns-resolution-check',
-  extractionStrategy:
-    'verified-configured-host-resolution+unavailable-dns-is-not-empty-inventory+fail-closed-until-official-surface-reviewed',
+  paginationStrategy: 'exact-configured-origin-check',
+  extractionStrategy: 'configured-origin-availability-with-unverified-inventory',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-15',
+  authoritativeCurrentPublication: true,
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

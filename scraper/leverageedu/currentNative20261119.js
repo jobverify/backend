@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {isDeepStrictEqual} from 'node:util'
-import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {activeHead,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
@@ -14,6 +14,8 @@ const roleURL=url=>/^https:\/\/leverageedu\.com\/work-with-us\/job-details\/?\?i
 const allowed=(url,kind)=>kind==='javascript'?profile.programs.some(p=>p.url===url):kind==='json'?url===profile.apiURL:kind==='application'?roleURL(url):[HOME,CAREERS].includes(url)
 const publicKeys=['career_id','job_roles','job_description','status','category','last_date','created_at','min_salary','max_salary','job_location','job_level','job_type']
 const publicRole=row=>Object.fromEntries(publicKeys.filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]))
+const datedRoleIDs=[4,8,14,17,19]
+const datedPosting='2023-06-06'
 const parseCareers=html=>{
  const d=readNativeDocument(html),models=d.nodes(n=>n.tag==='script'&&n.attrs.type==='application/ld+json').flatMap(n=>{const model=JSON.parse(n.raw);return Array.isArray(model)?model:[model]})
  const organizations=models.filter(m=>m['@type']==='Organization'),lists=models.filter(m=>m['@type']==='ItemList'),roles=models.filter(m=>m['@type']==='JobPosting')
@@ -21,19 +23,44 @@ const parseCareers=html=>{
  need(lists.length===1&&lists[0]['@id']===CAREERS+'#itemlist','native ItemList identity changed')
  const list=lists[0];need(Array.isArray(list.itemListElement)&&list.numberOfItems===list.itemListElement.length&&list.numberOfItems>0&&list.numberOfItems<=18&&roles.length===list.numberOfItems,'native role enumeration changed')
  need(new Set(list.itemListElement.map(r=>r.url)).size===roles.length&&list.itemListElement.every((r,i)=>r['@type']==='ListItem'&&r.position===i+1&&roleURL(r.url)&&new URL(r.url).pathname.endsWith('/')),'native role links changed')
- const declared=d.nodes(n=>n.tag==='script'&&n.attrs.src).map(n=>new URL(n.attrs.src,CAREERS).href)
- need(profile.programs.every(p=>declared.includes(p.url)),'reviewed native programme declaration changed')
- return {organization:organizations[0],list,roles}
+ return {document:d,schema:{organization:organizations[0],list,roles}}
+}
+
+function datedPublisherSnapshot(html,document,schema,declared){
+ const canonical=document.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical')
+ need(isDeepStrictEqual(activeHead(html).titles,['Careers at Leverage Edu - Current Job Openings'])
+  && canonical.length===1&&canonical[0].attrs.href===CAREERS&&document.nodes(node=>node.tag==='base').length===0
+  && declared.length>0&&declared.every(url=>new URL(url).origin===new URL(HOME).origin),'reviewed native programme declaration changed')
+ const activeRoleLinks=document.nodes(node=>node.tag==='a'&&URL.canParse(node.attrs.href,CAREERS)&&roleURL(new URL(node.attrs.href,CAREERS).href))
+ need(activeRoleLinks.length===0,'current visible role declaration requires review')
+ const ids=schema.list.itemListElement.map(item=>Number(new URL(item.url).searchParams.get('id')))
+ need(isDeepStrictEqual(ids,datedRoleIDs),'current dated native listing cohort changed')
+ const records=schema.list.itemListElement.map((item,index)=>{
+  const role=schema.roles[index],address=role.jobLocation?.address
+  need(typeof role.title==='string'&&role.title.length>0&&role.hiringOrganization?.['@id']===ORGANIZATION
+   && typeof role.occupationalCategory==='string'&&address?.addressLocality==='Noida'&&address.addressCountry==='IN'
+   && item.name===`${role.title} – ${role.occupationalCategory}, ${address.addressLocality}`
+   && role.datePosted===datedPosting&&role.validThrough==null&&role.directApply==null
+   && typeof role.description==='string'&&role.description.length>0,'dated native employer, worksite, or listing metadata changed')
+  return {nativeID:ids[index],title:role.title,nativeCountry:address.addressCountry,nativeWorkplace:structuredClone(role.jobLocation),
+   datePosted:role.datePosted,nativeJobPosting:role,nativeListItem:item,application:{nativeURL:item.url,qualified:false},
+   reason:'dated-native-listing-with-unverified-activation-and-application'}
+ })
+ return {mode:'dated-structured-listing',schema,records}
 }
 export async function runCurrentLeverageEdu(options={}){
  const maxJobs=cap(options.maxJobs,'job cap'),maxPages=cap(options.maxPages,'page cap'),io=createCurrentReader(options,allowed)
  let audit={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:0,observedVacancyCount:0,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,heldRecords:[],fullPublicModelsClosingReconciled:false,lastDateSemanticsQualified:false,applicationInteractions:0,publisherProgramsExecuted:false}
- const finish=()=>{const jobs=[];attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS,firstParty:io.stats().requests>0,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:typeof options.now==='function'?options.now():new Date().toISOString(),reason:maxJobs===0||maxPages===0?'caller-zero-cap-no-inventory-proof':'native-listed-roles-with-unavailable-mandatory-application-handoff'});attachSourceObservationEvidence(jobs,audit);Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...audit,transport:io.stats()},configurable:true});return jobs}
+ const finish=()=>{const jobs=[];attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS,firstParty:io.stats().requests>0,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:typeof options.now==='function'?options.now():new Date().toISOString(),reason:maxJobs===0||maxPages===0?'caller-zero-cap-no-inventory-proof':audit.recordKind==='hiring-signals'?'dated-native-listing-observations-with-unverified-activation-and-application':'native-listed-roles-with-unavailable-mandatory-application-handoff'});attachSourceObservationEvidence(jobs,audit);Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...audit,transport:io.stats()},configurable:true});return jobs}
  try{
   if(maxJobs===0||maxPages===0)return finish()
-  const phase=async name=>{
+  const phase=async(name,expectedMode)=>{
    const home=readNativeDocument((await io.read(HOME,{phase:name})).text);need(home.nodes(n=>n.tag==='a'&&new URL(n.attrs.href??'',HOME).href===CAREERS).length>0,'own homepage careers link changed')
-   const schema=parseCareers((await io.read(CAREERS,{phase:name})).text),programs=[]
+   const html=(await io.read(CAREERS,{phase:name})).text,{document,schema}=parseCareers(html),programs=[]
+   const declared=document.nodes(n=>n.tag==='script'&&n.attrs.src).map(n=>new URL(n.attrs.src,CAREERS).href)
+   const mode=profile.programs.every(programme=>declared.includes(programme.url))?'previous-public-list-client':'dated-structured-listing'
+   need(expectedMode===undefined||expectedMode===mode,'native Leverage Edu publication changed at closing')
+   if(mode==='dated-structured-listing')return datedPublisherSnapshot(html,document,schema,declared)
    for(const p of profile.programs){const program=await io.read(p.url,{phase:name,kind:'javascript'});need(program.sha256===p.sha256,'reviewed native programme changed');programs.push({url:p.url,sha256:program.sha256})}
    const api=JSON.parse((await io.read(profile.apiURL,{phase:name,kind:'json'})).text)
    need(api?.meta?.status===true&&api.meta.code===200&&Array.isArray(api.data)&&api.data.length<=18,'current native API envelope changed')
@@ -50,9 +77,15 @@ export async function runCurrentLeverageEdu(options={}){
     const application=await io.read(item.url,{phase:name,kind:'application',allowedStatuses:[500]})
     records.push({nativeID:row.career_id,title:row.job_roles,nativeCountry:address.addressCountry,nativeWorkplace:structuredClone(role.jobLocation),nativeRecord:row,nativeJobPosting:role,nativeListItem:item,fullCriteriaRecovered:typeof row.job_description==='string'&&row.job_description.length>0&&row.job_description===role.description,application:{nativeClientURL:clientURL,nativeURL:item.url,redirectStatus:redirect.status,location:redirect.headers.location,status:application.status,bodySHA256:application.sha256},reason:'native-application-upstream-unavailable'})
    }
-   return {schema,programs,apiMeta:api.meta,nativeCategories:api.data.map(g=>g.category),rows,records}
+   return {mode,schema,programs,apiMeta:api.meta,nativeCategories:api.data.map(g=>g.category),rows,records}
   }
-  const opening=await phase('opening'),closing=await phase('closing')
+  const opening=await phase('opening'),closing=await phase('closing',opening.mode)
+  if(opening.mode==='dated-structured-listing'){
+   need(isDeepStrictEqual(opening,closing),'full dated employer and role models changed at closing')
+   audit={...audit,recordKind:'hiring-signals',observedRecordCount:opening.records.length,heldRecords:opening.records,
+    fullPublicModelsClosingReconciled:true,wholeApplicationModelClosingReconciled:false,allEndpointFieldsInterpreted:false}
+   return finish()
+  }
   // Full public schema, API projection and declared programs must agree. Error
   // pages carry host request IDs, so their raw bytes are retained per receipt;
   // no closing equality or live application form is asserted for those pages.

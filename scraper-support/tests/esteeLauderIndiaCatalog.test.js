@@ -42,27 +42,23 @@ test('Estee Lauder India local catalog captures the verified first-party no-publ
   assert.equal(provider.technologyJobsPage, 'https://www.elcompanies.com/en/careers/technology-jobs')
   assert.equal(provider.searchJobsPage, 'https://www.elcompanies.com/en/careers/search-jobs')
   assert.equal(provider.companyDomain, 'elcompanies.com')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-company-careers-publisher')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-first-party-careers-hub-plus-empty-first-party-category-pages',
+    'verified-company-careers-hub-and-declared-category-pages',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-hub+verified-empty-first-party-india-careers-pages-return-empty',
+    'verified-publisher-and-widget-location-observation-with-india-coverage-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-15')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.elcompanies\.com\/en\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.elcompanies\.com\/en\/careers\/brand-jobs/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.elcompanies\.com\/en\/careers\/corporate-jobs/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.elcompanies\.com\/en\/careers\/retail-jobs/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.elcompanies\.com\/en\/careers\/technology-jobs/i)
-  assert.match(provider.verifiedSurfaceSummary, /No jobs available\./i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.esteelauder\.in\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /declares the configured career category pages/i)
+  assert.match(provider.verifiedSurfaceSummary, /India and Chennai widget values/i)
+  assert.match(provider.verifiedSurfaceSummary, /no independently verified India vacancy feed or company-wide total/i)
   assert.match(provider.modulePath, /esteelauderindia[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /esteelauderindia[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, esteeLauderIndiaModulePath)

@@ -30,7 +30,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('SREI local catalog captures the verified first-party careers page and unresolved EmployWise handoff', async () => {
+test('SREI local catalog captures the verified first-party careers page and partial EmployWise positions', async () => {
   const { SREI_CATALOG } = await loadCatalogModule()
   const srei = await loadScriptModule()
   const provider = buildCatalogReadyProvider(SREI_CATALOG)
@@ -39,32 +39,33 @@ test('SREI local catalog captures the verified first-party careers page and unre
   assert.equal(provider.companyName, 'SREI')
   assert.equal(provider.officialBrandName, 'SREI')
   assert.equal(provider.adapter, 'script')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.companyCareerPage, 'https://www.srei.com/careers')
   assert.equal(
     provider.jobListingsUrl,
     'https://www.myemploywise.com/asperm/servlet/website?customer_code=srei',
   )
   assert.equal(provider.portalOrigin, 'https://www.myemploywise.com')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-employwise-public-positions')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-first-party-careers-page-plus-unresolved-employwise-shell',
+    'reconciled-first-page-with-remaining-pages-unverified',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+verified-unresolved-employwise-shell-return-empty',
+    'verified-employwise-first-page-native-position-observations',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'srei.com')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.srei\.com\/careers/i)
   assert.match(
     provider.verifiedSurfaceSummary,
     /https:\/\/www\.myemploywise\.com\/asperm\/servlet\/website\?customer_code=srei/i,
   )
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /reconciled five first-page positions and reported 35 across seven pages/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /srei[\\/]jobs\.json$/i)
 

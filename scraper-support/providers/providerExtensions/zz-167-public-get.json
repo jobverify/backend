@@ -38,7 +38,8 @@
     "verifiedAt": null,
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedInventoryStatus": "coverage-gap",
+    "lastPublisherReviewOn": "2026-12-29",
     "sourceScopeComplete": false,
     "lifecycleCleanupAllowed": false,
     "zeroResultPolicy": "coverage-gap",
@@ -47,9 +48,9 @@
     "officialBindingVerifiedAt": null,
     "bindingEvidence": null,
     "runtimeInventoryVerification": false,
-    "paginationStrategy": "public-get-original-native-opening-closing-before-country-and-caps",
-    "extractionStrategy": "current-company-binding+original-all-country-native-own-records",
-    "verifiedSurfaceSummary": "Original public GET discovery observations only; missing/private/HTTP-only company pages, changed handoffs and native empty feeds remain coverage gaps. No employer/India-zero, application activation, persistence or publication proof."
+    "paginationStrategy": "exact-public-board-before-native-discovery",
+    "extractionStrategy": "bounded-public-board-with-terminal-access-status",
+    "verifiedSurfaceSummary": "The configured Workable board returned HTTP 200 with an access challenge on December 29, 2026. The official hostnames resolve only to loopback. The current board response leaves publisher authority and India and company-wide vacancy totals unknown. Cleanup is disabled."
   },
   {
     "source": "ikya",

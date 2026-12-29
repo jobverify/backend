@@ -104,18 +104,18 @@ const loadPanasonicModule = async () => {
   }
 }
 
-test('Panasonic scraper pins the verified corporate India route and Jibe API contract', async () => {
+test('Panasonic historical replay pins the verified Jibe India route and API contract', async () => {
   const {
     COMPANY,
     COUNTRY_FILTER,
     DEFAULT_PAGE_SIZE,
-    OFFICIAL_CAREERS_URL,
-    OFFICIAL_JOBS_API_URL,
+    LEGACY_JIBE_CAREERS_URL,
+    LEGACY_JIBE_JOBS_API_URL,
     SOURCE,
     buildIndiaJobsApiUrl,
-    createPanasonicScraper,
     extractOfficialSearchConfig,
     hasOfficialPanasonicCareersSignals,
+    replayPanasonicJibe,
   } = await loadPanasonicModule()
 
   assert.equal(COMPANY, 'Panasonic')
@@ -123,10 +123,10 @@ test('Panasonic scraper pins the verified corporate India route and Jibe API con
   assert.equal(COUNTRY_FILTER, 'India')
   assert.equal(DEFAULT_PAGE_SIZE, 10)
   assert.equal(
-    OFFICIAL_CAREERS_URL,
+    LEGACY_JIBE_CAREERS_URL,
     'https://careers.na.panasonic.com/corporate/jobs/locations/country/India',
   )
-  assert.equal(OFFICIAL_JOBS_API_URL, 'https://careers.na.panasonic.com/api/jobs')
+  assert.equal(LEGACY_JIBE_JOBS_API_URL, 'https://careers.na.panasonic.com/api/jobs')
   assert.deepEqual(extractOfficialSearchConfig(officialCareersHtml), {
     query: {
       country: 'India',
@@ -162,7 +162,7 @@ test('Panasonic scraper pins the verified corporate India route and Jibe API con
   })
   const builtUrl = new URL(apiUrl)
 
-  assert.equal(builtUrl.origin + builtUrl.pathname, OFFICIAL_JOBS_API_URL)
+  assert.equal(builtUrl.origin + builtUrl.pathname, LEGACY_JIBE_JOBS_API_URL)
   assert.equal(builtUrl.searchParams.get('country'), 'India')
   assert.equal(builtUrl.searchParams.get('internal'), 'false')
   assert.equal(builtUrl.searchParams.get('allLangs'), 'true')
@@ -171,39 +171,18 @@ test('Panasonic scraper pins the verified corporate India route and Jibe API con
   assert.equal(builtUrl.searchParams.get('page'), '2')
   assert.equal(builtUrl.searchParams.get('limit'), '25')
 
-  const scraper = createPanasonicScraper({
-    now: () => FIXED_SCRAPED_AT,
-  })
-
-  await assert.rejects(
-    scraper.run({
-      fetchText: async () => officialCareersHtml.replace('Panasonic Corporate Careers', 'Panasonic Careers'),
-      fetchJson: async () => emptyJobsPayload,
+  assert.throws(
+    () => replayPanasonicJibe({
+      html: officialCareersHtml.replace('Panasonic Corporate Careers', 'Panasonic Careers'),
+      pages: [emptyJobsPayload],
     }),
     /Panasonic verified corporate India careers route no longer matches the trusted public surface/i,
   )
 })
 
-test('run maps verified Panasonic India jobs into Jobverify jobs', async () => {
-  const { createPanasonicScraper } = await loadPanasonicModule()
-  const requestedUrls = []
-  const scraper = createPanasonicScraper({
-    now: () => FIXED_SCRAPED_AT,
-  })
-
-  const jobs = await scraper.run({
-    fetchText: async () => officialCareersHtml,
-    fetchJson: async (url) => {
-      requestedUrls.push(url)
-      return jobsPayload
-    },
-  })
-
-  assert.equal(requestedUrls.length, 1)
-  assert.match(requestedUrls[0], /^https:\/\/careers\.na\.panasonic\.com\/api\/jobs\?/)
-  assert.match(requestedUrls[0], /country=India/)
-  assert.match(requestedUrls[0], /page=1/)
-  assert.match(requestedUrls[0], /limit=10/)
+test('Panasonic historical replay maps retained India rows into Jobverify jobs', async () => {
+  const { replayPanasonicJibe } = await loadPanasonicModule()
+  const jobs = replayPanasonicJibe({ html: officialCareersHtml, pages: [jobsPayload] }, { now: () => FIXED_SCRAPED_AT })
 
   assert.deepEqual(jobs, [
     {
@@ -255,24 +234,14 @@ test('run maps verified Panasonic India jobs into Jobverify jobs', async () => {
   ])
 })
 
-test('Panasonic returns [] for a verified empty board and fails closed on malformed jobs payloads', async () => {
-  const { createPanasonicScraper } = await loadPanasonicModule()
-  const scraper = createPanasonicScraper({
-    now: () => FIXED_SCRAPED_AT,
-  })
-
-  const jobs = await scraper.run({
-    fetchText: async () => officialCareersHtml,
-    fetchJson: async () => emptyJobsPayload,
-  })
+test('Panasonic historical replay distinguishes empty and malformed jobs payloads', async () => {
+  const { replayPanasonicJibe } = await loadPanasonicModule()
+  const jobs = replayPanasonicJibe({ html: officialCareersHtml, pages: [emptyJobsPayload] })
 
   assert.deepEqual(jobs, [])
 
-  await assert.rejects(
-    scraper.run({
-      fetchText: async () => officialCareersHtml,
-      fetchJson: async () => malformedJobsPayload,
-    }),
+  assert.throws(
+    () => replayPanasonicJibe({ html: officialCareersHtml, pages: [malformedJobsPayload] }),
     /Panasonic public jobs api no longer exposes the expected jobs array/i,
   )
 })

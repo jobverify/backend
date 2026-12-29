@@ -3,6 +3,7 @@ import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.j
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
 import {matchesStaticActivationClass} from './staticActivationClass20261107.js'
 import {matchesCurrentActivationClass} from './currentActivation20261119.js'
+import {hasMountedCareersProfile,verifyMountedCareersPublisher} from './currentMountedPublisher.js'
 import currentProfile from './publisherProfile20261119.json' with {type:'json'}
 import observationProfile from './publisherProfile20261129.json' with {type:'json'}
 
@@ -99,13 +100,15 @@ export const declaresCurrentOpenPositions=html=>{
 
 export const verifyCurrentPublisher=async({official,readPage,verifyNavigation})=>{
  verifyNavigation(official,'/open-positions')
- const deployment=activeMain(official,'https://gcore.com/careers')
+ const mountedProfile=hasMountedCareersProfile(official)
+ const deployment=mountedProfile?null:activeMain(official,'https://gcore.com/careers')
  const page=await readPage(CURRENT_POSITIONS_URL)
  requireProof(page?.status===200&&page.url===CURRENT_POSITIONS_URL&&/^text\/html\b/i.test(page.contentType??'')
   &&typeof page.body==='string'&&Buffer.byteLength(page.body)<=4000000,'positions response status/URL/MIME/cap changed')
  verifyNavigation(page.body,'/open-positions')
- requireProof(activeMain(page.body,CURRENT_POSITIONS_URL)===deployment,'publisher/positions deployment tuple changed')
+ if(!mountedProfile)requireProof(activeMain(page.body,CURRENT_POSITIONS_URL)===deployment,'publisher/positions deployment tuple changed')
  mountedVacancies(page.body)
+ if(mountedProfile)return verifyMountedCareersPublisher({official,page,readPage,requireProof})
  const receipts=[]
  for(const[file,expected]of deployment.resources){
   const url='https://gcore.com/'+file,response=await readPage(url)

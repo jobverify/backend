@@ -43,6 +43,7 @@ test('Dalisec stays registered in the shared provider catalog without alias chur
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Dalisec')
   assert.equal(provider.companyCareerPage, 'https://dalisec.com/')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

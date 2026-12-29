@@ -1,8 +1,10 @@
 import { createFirstPartyHTMLScraper, createHTMLTransport } from '../../scraper-support/shared/firstPartyHtmlJobs.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
 import { nativeCountryName, nativeLocationCountryName, nativePostingJobs, requireNative } from '../../scraper-support/shared/nativeJobPosting.js'
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { finalizePublicInventory, PUBLIC_ASSETS } from './publicInventory.js'
 
 export const CAREERS_URL = 'https://www.thoughtspot.com/careers'
@@ -183,7 +185,7 @@ export function parseThoughtSpotDetail(html, row) {
 const config = {
   source: 'thoughtspot', companyName: 'ThoughtSpot', boardURL: LISTING_URL,
   // Reserve three bounded requests for current controller/enumeration proof.
-  maxRequests: 125, detailConcurrency: 2, maxAggregateBytes: 10 * 1024 * 1024,
+  maxRequests: 125, detailConcurrency: 1, maxAggregateBytes: 10 * 1024 * 1024,
   validateURL(value) { requireNative(value === CAREERS_URL || value === LISTING_URL
     || PUBLIC_ASSETS.has(value)
     || value.startsWith(ROLE_PREFIX) && UUID.test(value.slice(ROLE_PREFIX.length)), 'ThoughtSpot unreviewed request URL') },
@@ -206,10 +208,41 @@ export const createThoughtSpotScraper = () => {
   const collect = async (options = {}) => {
     options.signal?.throwIfAborted()
     const signal = AbortSignal.any([...(options.signal ? [options.signal] : []), AbortSignal.timeout(120000)])
+    let terminal
+    const checkAccess = async (url, response, requestSignal) => {
+      if (!response) return response
+      const headers = response.headers instanceof Headers ? response.headers : new Headers(response.headers)
+      if (![401, 402, 403, 406, 407, 429, 451].includes(response.status) && !isHttpAccessChallenge({ headers })) return response
+      try {
+        await requireNativeHttpResponse({ status: response.status, url: response.url, headers,
+          body: response.body?.cancel ? response.body : null, bodyUsed: response.bodyUsed }, url,
+        { context: 'ThoughtSpot current public access', signal: requestSignal, callerSignal: options.signal ?? null })
+      } catch (error) {
+        options.signal?.throwIfAborted()
+        terminal = { error, receipt: { requestedUrl: url, responseUrl: response.url, status: response.status,
+          contentType: headers.get('content-type'), location: headers.get('location'), retryAfter: headers.get('retry-after'),
+          bodyReadByScraper: false } }
+        throw error
+      }
+      return response
+    }
     try {
-      const transport = options.transport || createHTMLTransport(config, { ...options, signal })
+      const acquire = options.fetchImpl ?? globalThis.fetch
+      const read = options.transport || createHTMLTransport(config, { ...options, signal,
+        fetchImpl: async (url, init) => checkAccess(url, await acquire(url, init), init.signal) })
+      const transport = async (url, init) => {
+        if (terminal) throw terminal.error
+        const response = await read(url, init)
+        return options.transport ? checkAccess(url, response, init?.signal ?? signal) : response
+      }
       const result = await engine.collect({ ...options, transport, signal })
-      await finalizePublicInventory(result, transport)
+      if (terminal) {
+        result.terminalResponse = terminal.receipt
+        result.publicInventoryProof = { complete: false, verifiedAt: null, scope: 'current-employer-advertised-public-careers-feed',
+          observedPublisherRows: result.observedListingCount, observedDistinctRoles: result.listingRecords.length,
+          unknownPrivateChannels: true, legalEmployerVerified: false }
+        Object.defineProperty(result, 'terminalAccessError', { value: terminal.error })
+      } else await finalizePublicInventory(result, transport)
       options.signal?.throwIfAborted()
       signal.throwIfAborted()
       return result
@@ -221,6 +254,9 @@ export const createThoughtSpotScraper = () => {
   }
   return { collect, async run(options = {}) {
     const result = await collect(options), complete = result.publicInventoryProof.complete
+    if (result.terminalAccessError && !result.jobs.length) {
+      throw Object.assign(result.terminalAccessError, { nativeEvidence: result })
+    }
     if (!complete && !result.jobs.length) throw Object.assign(new Error('ThoughtSpot current India inventory remains unverified'),
       { softFailure: true, abortRetries: true, failureKind: 'coverage_gap', nativeEvidence: result })
     const jobs = config.projectJobs(result, config).map(job => ({ ...job,

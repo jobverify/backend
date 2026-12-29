@@ -1,114 +1,57 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const homepageHtml = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Brysa AI | Salesforce Consulting, AI &amp; Digital Transformation Experts</title>
-    <link rel="canonical" href="https://brysa.ai" />
-  </head>
-  <body>
-    <nav><a href="/about-us">About</a><a href="/contact-us">Contact</a></nav>
-    <h1>Helping you find your flow</h1>
-    <p>Salesforce Consulting Services and AI transformation experts.</p>
-  </body>
-</html>
-`
+import { selectBrysaControllerProfile } from '../../scraper/brysa/currentNative20261206.js'
+import { ABOUT_URL, CAREERS_URL, CONTACT_URL, HOMEPAGE_URL, createBrysaScraper } from '../../scraper/brysa/script.js'
+import { readNativeDocument } from '../utils/activeNativeHtml.js'
 
-const aboutHtml = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>About Brysa | Salesforce, AI &amp; Digital Transformation Experts</title>
-    <link rel="canonical" href="https://brysa.ai/about-us" />
-  </head>
-  <body>
-    <h1>Blending domain expertise with tech to help you unlock your team's true potential and find your flow</h1>
-    <p>We are a people-first Salesforce Consulting Company.</p>
-  </body>
-</html>
-`
+const oldCommon = 'https://static.zohocdn.com/recruit/javascript/career-website-common.67c9938d709580c6a75f8bc7b6538152.js'
+const currentCommon = 'https://static.zohocdn.com/recruit/javascript/career-website-common.bc1cf3578d906185d8d91593cb9457d7.js'
+const currentDetail = 'https://static.zohocdn.com/recruit/javascript/career-website-detailapply.19e80cc4f06aa2c7973032a68df6fcfb.js'
+const script = url => `<script src="${url}"></script>`
 
-const contactHtml = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Get in Touch with Brysa for Crm and Salesforce Support Today</title>
-    <link rel="canonical" href="https://brysa.ai/contact-us" />
-  </head>
-  <body>
-    <h1>Get in touch with us</h1>
-    <p>Contact Us</p>
-  </body>
-</html>
-`
+test('Brysa selects the exact current Zoho controller pair from one active declaration', () => {
+  const profile = selectBrysaControllerProfile(readNativeDocument(script(currentCommon)))
+  assert.deepEqual(profile.common, [currentCommon, '12ca4d9c431013a541e0aaac189317f345198214b6cee216bbd83c5397c6aeff'])
+  assert.deepEqual(profile.detailapply, [currentDetail, '6065a06933effe42771de2dff5f8ed4003b38371e85ae349475cdc33e4d00c7a'])
+  const historical = selectBrysaControllerProfile(readNativeDocument(script(oldCommon)))
+  assert.equal(historical.common[0], oldCommon)
+  assert.match(historical.detailapply[0], /detailapply\.032c54927f87a6f2c52fd1b0d077a85d\.js$/)
+})
 
-const sitemapXml = `
-<urlset>
-  <url><loc>https://brysa.ai/</loc></url>
-  <url><loc>https://brysa.ai/about-us</loc></url>
-  <url><loc>https://brysa.ai/contact-us</loc></url>
-</urlset>
-`
-
-const missingRouteHtml = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Error 404 | Page not found</title>
-    <link rel="canonical" href="https://brysa.ai/404" />
-  </head>
-  <body>
-    <h1>Page not found</h1>
-    <p>We can't find the page you were looking for.</p>
-  </body>
-</html>
-`
-
-const loadBrysaModule = async () => {
-  try {
-    return await import('../../scraper/brysa/script.js')
-  } catch {
-    assert.fail('Expected Brysa scraper module at ../../scraper/brysa/script.js')
-  }
+for (const [name, html] of [
+  ['both controller releases', script(currentCommon) + script(oldCommon)],
+  ['a changed exact URL', script(`${currentCommon}?candidate=unreviewed`)],
+  ['a duplicate declaration', script(currentCommon).repeat(2)],
+  ['an inactive declaration', `<template>${script(currentCommon)}</template>`],
+]) {
+  test(`Brysa refuses ${name}`, () => {
+    assert.throws(() => selectBrysaControllerProfile(readNativeDocument(html)), /native controller declaration changed/)
+  })
 }
 
-test('Brysa recognizes the current official pages and missing careers route sentinel', async () => {
-  const brysa = await loadBrysaModule()
+const corporatePages = new Map([
+  [HOMEPAGE_URL, 'Brysa AI | Salesforce Consulting, AI &amp; Digital Transformation Experts'],
+  [ABOUT_URL, 'About Brysa | Salesforce, AI &amp; Digital Transformation Experts'],
+  [CONTACT_URL, 'Get in Touch with Brysa for Crm and Salesforce Support Today'],
+])
 
-  assert.equal(brysa.hasOfficialHomepageSignal(homepageHtml), true)
-  assert.equal(brysa.hasOfficialAboutSignal(aboutHtml), true)
-  assert.equal(brysa.hasOfficialContactSignal(contactHtml), true)
-  assert.equal(brysa.sitemapHasCareerLikeUrl(sitemapXml), false)
-  assert.equal(brysa.isVerifiedMissingCareersRoute({
-    status: 404,
-    url: 'https://brysa.ai/careers',
-    html: missingRouteHtml,
-  }), true)
-})
-
-test('Brysa returns no jobs only after validating official no-public-careers surfaces', async () => {
-  const brysa = await loadBrysaModule()
-  const requested = []
-
-  const jobs = await brysa.createBrysaScraper().run({
-    fetchPage: async (url) => {
-      requested.push(url)
-      if (url === brysa.HOMEPAGE_URL) return { status: 200, url, html: homepageHtml }
-      if (url === brysa.ABOUT_URL) return { status: 200, url, html: aboutHtml }
-      if (url === brysa.CONTACT_URL) return { status: 200, url, html: contactHtml }
-      if (url === brysa.SITEMAP_URL) return { status: 200, url, html: sitemapXml }
-      return { status: 404, url, html: missingRouteHtml }
-    },
+for (const [status, headers] of [[401, {}], [403, {}], [429, {}], [451, {}], [200, { 'cf-mitigated': 'challenge' }]]) {
+  test(`Brysa stops after an unavailable or challenged native board HTTP ${status}`, async () => {
+    const requests = []
+    await assert.rejects(createBrysaScraper().run({ fetchImpl: async (url, init) => {
+      requests.push(url)
+      assert.equal(init.method, 'GET')
+      assert.equal(init.redirect, 'manual')
+      assert.equal(init.credentials, 'omit')
+      if (corporatePages.has(url)) {
+        const body = `<html><head><title>${corporatePages.get(url)}</title><link rel="canonical" href="${url}"></head>
+        <body><p>Brysa Salesforce consulting</p></body></html>`
+        return Object.defineProperty(new Response(body), 'url', { value: url })
+      }
+      assert.equal(url, CAREERS_URL)
+      return Object.defineProperty(new Response('<title>Access denied</title>', { status, headers }), 'url', { value: url })
+    } }), error => error.status === status && error.abortRetries === true)
+    assert.deepEqual(requests, [...corporatePages.keys(), CAREERS_URL])
   })
-
-  assert.deepEqual(requested, [
-    brysa.HOMEPAGE_URL,
-    brysa.ABOUT_URL,
-    brysa.CONTACT_URL,
-    brysa.SITEMAP_URL,
-    ...brysa.NO_PUBLIC_CAREERS_ROUTE_URLS,
-  ])
-  assert.deepEqual(jobs, [])
-})
+}

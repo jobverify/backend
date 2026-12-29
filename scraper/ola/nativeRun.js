@@ -99,7 +99,10 @@ export async function runNativeOla({source,...options}={}) {
     Object.defineProperty(jobs,'nativeInventoryEvidence',{value:evidence,enumerable:false})
     Object.defineProperty(jobs,Symbol.for('jobverify.verified-recruitment-observations'),{value:{...evidence,nativeRecords:evidence.observedGlobalRecords,unresolved:evidence.reasons}})
     io.check()
-    return attachInventoryEvidence(jobs,{status:complete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',surface:config.corporateURL,firstParty:true,listingComplete:complete,pagesFetched:responses.length,reportedTotal:opening.listing.total,indiaFacetCount:opening.version.listingAPI==='jobids-100-batch-10'&&!nativeBoardComplete?null:matchedIndia,verifiedAt:now,reason:evidence.reasons.join(';')||'complete-native-global-and-employer-snapshots-reconciled'})
+    // The current ID windows are unfiltered. Keep the reconciled board total
+    // separate from the unavailable India facet count.
+    const indiaFacetCount=opening.version.listingAPI==='jobids-100-batch-10'?null:matchedIndia
+    return attachInventoryEvidence(jobs,{status:complete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',surface:config.corporateURL,firstParty:true,listingComplete:complete,pagesFetched:responses.length,reportedTotal:opening.listing.total,indiaFacetCount,verifiedAt:now,reason:evidence.reasons.join(';')||'complete-native-global-and-employer-snapshots-reconciled'})
   }catch(error){
     const checked=operation=>{
       options.signal?.throwIfAborted()

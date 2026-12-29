@@ -1,6 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'airendertechnologypvtltd'
@@ -15,9 +21,6 @@ export const CAREERS_ROUTE_URLS = [
   'https://airender.co.in/openings/',
   'https://airender.co.in/work-with-us/',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -50,21 +53,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 export const extractBundlePath = (html) => {
   const match = /<script\b[^>]*\bsrc=["']([^"']*\/static\/js\/main\.[^"']+\.js)["']/i.exec(
@@ -110,8 +98,70 @@ export const isVerifiedSpaFallbackRoute = (page = {}, routeUrl, homepageHtml) =>
   && String(page?.html ?? '') === String(homepageHtml ?? '')
   && !hasPublicJobsSignal(page?.html)
 
+const bundlePathPattern = /^\/static\/js\/main\.[a-f0-9]+\.js$/i
+const ownsBundle = (url, kind) => {
+  const target = new URL(url)
+  return kind === 'javascript' && target.origin === new URL(HOMEPAGE_URL).origin && !target.search
+    && bundlePathPattern.test(target.pathname)
+}
+
+async function readCurrentPublisher(options) {
+  const reader = createCurrentNativeReader(options, { source: SOURCE, admitted: [[HOMEPAGE_URL, 'html']],
+    learnedURL: ownsBundle, requestLimit: 2 })
+  const requireScope = (condition, message) => {
+    if (!condition) throw firstPartyFailure(SOURCE, message, { failureKind: 'coverage_gap', sourceScopeComplete: false })
+  }
+  const responses = () => reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bodyComplete, bytes, sha256 }) =>
+    ({ url: requestedUrl, finalUrl, status, bodyComplete, bytes, sha256 }))
+  const scope = { source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null }
+  try {
+    const homepage = await reader.read(HOMEPAGE_URL)
+    if (activeHead(homepage.body).titles.some(title => /^(?:checking your browser|just a moment|forbidden|access denied|verify (?:that )?you are human)\b/i.test(title))) {
+      throw firstPartyFailure(SOURCE, 'the configured homepage returned an access interstitial', { status: homepage.status,
+        accessChallenge: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied', sourceScopeComplete: false })
+    }
+    const document = readNativeDocument(homepage.body)
+    const scripts = document.nodes(node => node.tag === 'script' && bundlePathPattern.test(node.attrs.src ?? ''))
+    requireScope(hasOfficialHomepageSignal(homepage.body) && !hasPublicJobsSignal(homepage.body)
+      && !document.nodes(node => node.tag === 'base').length && scripts.length === 1,
+    'the configured aiRender site identity or client declaration changed')
+    const bundleUrl = new URL(scripts[0].attrs.src, HOMEPAGE_URL).href
+    reader.allow(bundleUrl, 'javascript')
+    const { body } = await reader.read(bundleUrl)
+    requireScope(hasVerifiedClientBundleSignal(body) && !hasPublicJobsSignal(body), 'current client employer identity or recruiting surface changed')
+
+    const contactAnchor = /href:"#contact",className:"login",children:\(0,[\w$.]+\)\("li",\{children:"Join us"/g
+    const contactRoute = /href:"#contact",className:"login",to:"\/contact",onClick:[^{}]{1,120},children:\(0,[\w$.]+\)\("li",\{children:"Join us"/g
+    const contactTitle = /className:"home-contact-join-form-title",children:"Join us"/g
+    requireScope([...body.matchAll(/children:"Join us"/g)].length === 4 && [...body.matchAll(contactAnchor)].length === 1
+      && [...body.matchAll(contactRoute)].length === 1 && [...body.matchAll(contactTitle)].length === 2,
+    'the current Join us controls no longer resolve to the reviewed contact declarations')
+    reader.check()
+
+    const jobs = []
+    const audit = { ...scope, responses: responses(), publisher: 'Airender Technology Private Limited',
+      contactNavigationCount: 2, contactHeadingCount: 2, contactRoutesOpened: false, programExecuted: false }
+    attachSourceObservationEvidence(jobs, { ...scope, recordKind: 'hiring-signals', observedRecordCount: 0, observedVacancyCount: 0 })
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+    return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: true, listingComplete: false,
+      lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+      reason: 'The verified aiRender client declares corporate contact controls. India and company vacancy totals remain unknown.' })
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (error instanceof Error) Object.defineProperty(error, 'nativeCollectionEvidence', {
+      value: { ...scope, responses: responses() }, configurable: true,
+    })
+    throw error
+  } finally {
+    reader.close()
+  }
+}
+
 export const createAiRenderTechnologyPvtLtdScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (fetchPage === undefined) return readCurrentPublisher(options)
+
     const homepage = await fetchPage(HOMEPAGE_URL)
 
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {

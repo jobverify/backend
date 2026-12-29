@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import test from 'node:test'
 import * as source from './script.js'
+import { createCatalogScraper, getScraperCatalog } from '../../scraper-support/providers/index.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 const homepage = await fs.readFile(new URL('./fixtures/current-home.html', import.meta.url), 'utf8')
 const form = await fs.readFile(new URL('./fixtures/current-career-form.html', import.meta.url), 'utf8')
 const fetchCurrent = (requests, changes = {}) => async (url, options) => {
@@ -85,6 +87,48 @@ test('native authority requests have bounded cancellation and never serialize a 
  }
  try{await assert.rejects(source.run({requestTimeoutMs:5}),error=>error.name==='TimeoutError');assert.equal(observed.aborted,true)}finally{globalThis.fetch=original;clearTimeout(keepAlive)}
 })
+
+test('registered public reads retain only exact apex page receipts and general intake discovery', async () => {
+  const calls = []
+  const provider = getScraperCatalog().find(row => row.source === source.SOURCE)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  const recovery = { fetchImpl: () => assert.fail('Aculife current publication owns its bounded scope') }
+  const jobs = await createCatalogScraper(provider).run({
+    softFailureRecovery: recovery,
+    emptyOnlyRecovery: recovery,
+    fetchImpl: async (url, init) => {
+      calls.push(url)
+      assert.equal(init.method, 'GET')
+      assert.equal(init.redirect, 'manual')
+      assert.equal(init.credentials, 'omit')
+      const html = url === source.HOMEPAGE_URL ? homepage : form
+      return Object.defineProperty(new Response(html, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+  assert.deepEqual(calls, [source.HOMEPAGE_URL, source.CAREER_PAGE_URL])
+  assert.equal(jobs.length, 0)
+  assert.equal(readSourceObservationEvidence(jobs, source.SOURCE).observedRecordCount, 1)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.generalIntakeDeclared, true)
+  assert.ok(jobs.nativeCollectionEvidence.responses.every(receipt => receipt.status === 200 && receipt.bytes > 0 && receipt.sha256.length === 64))
+  assert.ok(jobs.nativeCollectionEvidence.responses.every(receipt => !Object.hasOwn(receipt, 'html')))
+})
+
+for (const status of [301, 403]) {
+  test(`Aculife stops at the public homepage HTTP ${status} before reading its entity`, async () => {
+    const calls = []
+    let pulls = 0
+    let cancels = 0
+    const body = new ReadableStream({ pull() { pulls++ }, cancel() { cancels++ } }, { highWaterMark: 0 })
+    await assert.rejects(source.run({ fetchImpl: async (url) => {
+      calls.push(url)
+      return Object.defineProperty(new Response(body, { status, headers: { location: 'https://other.invalid/' } }), 'url', { value: url })
+    } }), error => error.httpStatus === status)
+    assert.deepEqual(calls, [source.HOMEPAGE_URL])
+    assert.equal(pulls, 0)
+    assert.equal(cancels, 1)
+  })
+}
 
 for (const surface of ['homepage','form']) for (const [label,addition] of [
  ['Workable link','<a href="https://apply.workable.com/example-employer/">Apply Now</a>'],

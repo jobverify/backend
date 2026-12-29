@@ -1,6 +1,8 @@
-import {disposeResponseReader} from '../../scraper-support/shared/responseBodyDisposal.js'
+import {disposeResponseBody, disposeResponseReader} from '../../scraper-support/shared/responseBodyDisposal.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
 import {loadPdfDisplay} from '../../scraper-support/shared/pdfDisplay.js'
-import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 export const PROFILE_URL='https://in.linkedin.com/company/iprogrammer-solutions'
 export const POST_URL='https://www.linkedin.com/posts/iprogrammer-solutions_hiring-hiringsales-businessdevelopment-activity-7512006475670597632-4SHX'
 const HOME_URL='https://iprogrammer.com/', SHORT_URL='https://lnkd.in/djUmmYjJ'
@@ -11,10 +13,30 @@ const MAX_BYTES=2*1024*1024, REQ='iPro/HRD-TA/JD/2026/SDR/00', EMAIL='darshanas@
 const fail=message=>Object.assign(new Error('iProgrammer current employer announcement: '+message),{abortRetries:true,failureKind:'unverified_inventory'})
 const clean=value=>String(value??'').replace(/&amp;/gi,'&').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()
 const uncomment=html=>String(html??'').replace(/<!--[\s\S]*?-->/g,'')
-export const fetchAnnouncementPage=async(url,{signal}={})=>{
- signal?.throwIfAborted();const response=await fetch(url,{signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(15000)]),headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',Accept:'text/html,application/pdf;q=0.9,*/*;q=0.8'}})
+export const fetchAnnouncementPage=async(url,{signal, fetchImpl=globalThis.fetch}={})=>{
+ signal?.throwIfAborted()
+ const deadline=AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(15000)])
+ const request=target=>fetchImpl(target,{method:'GET',redirect:'manual',credentials:'omit',signal:deadline,
+  headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',Accept:'text/html,application/pdf;q=0.9,*/*;q=0.8'}})
+ let requested=url,response=await request(url)
+ try {
+  signal?.throwIfAborted()
+  const location=response.headers?.get('location')
+  if(url===PDF_URL&&response.url===PDF_URL&&[301,302,303,307,308].includes(response.status)&&!isHttpAccessChallenge(response)
+   && location&&URL.canParse(location,PDF_URL)&&new URL(location,PDF_URL).href===PDF_FINAL_URL){
+   void disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+   deadline.throwIfAborted()
+   requested=PDF_FINAL_URL
+   response=await request(requested)
+  }
+  await requireNativeHttpResponse({status:response.status,url:response.url,headers:response.headers,body:null},requested,
+   {context:'iProgrammer native HTTP or final published authority changed',signal:deadline,callerSignal:signal})
+  if(url===PDF_URL&&requested!==PDF_FINAL_URL)throw fail('exact published PDF redirect did not reach its declared final route')
+  deadline.throwIfAborted()
+  if(!response.body)throw fail('native response body unavailable')
+ }catch(error){void disposeResponseBody(response,{bestEffort:true}).catch(()=>{});throw error}
  const reader=response.body.getReader(),parts=[];let size=0,readComplete=false
- try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX_BYTES)throw fail('native response exceeds size bound');parts.push(value)}readComplete=true}finally{try{await disposeResponseReader(reader,{signal,bestEffort:!readComplete})}finally{reader.releaseLock()}}
+ try{while(true){deadline.throwIfAborted();const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX_BYTES)throw fail('native response exceeds size bound');parts.push(value)}readComplete=true}finally{try{await disposeResponseReader(reader,{signal:deadline,bestEffort:!readComplete})}finally{reader.releaseLock()}}
  const bytes=Buffer.concat(parts);signal?.throwIfAborted();return {status:response.status,url:response.url,html:url===PDF_URL?null:bytes.toString('utf8'),bytes:url===PDF_URL?bytes:undefined}
 }
 // Existing installed pdfjs-dist, fresh in-memory bytes only. No OCR or remote font resources.
@@ -99,10 +121,35 @@ const verifyPdfText=text=>{
   ||/position filled|role closed|applications closed|no longer hiring/i.test(text))throw fail('fresh full native PDF requisition/title/employer/workplace/JD disagrees with the hiring announcement')
  return text
 }
-export const runPublishedAnnouncement=async({fetchPage=fetchAnnouncementPage,parsePdf=parseNativeAnnouncementPdf,now=()=>new Date().toISOString(),signal}={})=>{
- const read=async url=>{signal?.throwIfAborted();const page=await fetchPage(url,{signal});signal?.throwIfAborted();if(page.status!==200||page.url!==(url===PDF_URL?PDF_FINAL_URL:url))throw fail('native HTTP or final published authority changed: '+url+' HTTP '+page.status);return page}
- const checkedAt=now(),home=uncomment((await read(HOME_URL)).html)
+export const runPublishedAnnouncement=async({fetchPage,fetchImpl,parsePdf=parseNativeAnnouncementPdf,now=()=>new Date().toISOString(),signal}={})=>{
+ const checkedAt=now(),responses=[]
+ let firstParty=false
+ const read=async url=>{
+  signal?.throwIfAborted()
+  const receipt={url,method:'GET',bodyComplete:false};responses.push(receipt)
+  try{
+   const page=fetchPage?await fetchPage(url,{signal}):await fetchAnnouncementPage(url,{signal,fetchImpl})
+   signal?.throwIfAborted()
+   await requireNativeHttpResponse({status:page.status,url:page.url,headers:page.headers,body:null},url===PDF_URL?PDF_FINAL_URL:url,
+    {context:'iProgrammer native HTTP or final published authority changed',signal})
+   Object.assign(receipt,{status:page.status,finalUrl:page.url,bodyComplete:true})
+   return page
+  }catch(error){
+   signal?.throwIfAborted()
+   Object.assign(receipt,{status:error?.status??error?.httpStatus??null,finalUrl:error?.responseUrl??null,retryDelayMs:error?.retryDelayMs??null})
+   if(error&&typeof error==='object'&&Object.isExtensible(error)){
+    const inventoryEvidence=normalizeInventoryEvidence({status:'coverage-gap',surface:HOME_URL,firstParty,listingComplete:false,
+     pagesFetched:responses.filter(row=>row.bodyComplete).length,reportedTotal:null,indiaFacetCount:null,lifecycleCleanupAllowed:false,
+     verifiedAt:checkedAt,reason:'An exact employer publication response was unavailable. Current India and wider vacancy totals remain unknown.'})
+    Object.assign(error,{inventoryEvidence,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+     sourceAudit:{responses,companyIndiaTotal:null,companyGlobalTotal:null}})
+   }
+   throw error
+  }
+ }
+ const home=uncomment((await read(HOME_URL)).html)
  if(!/<title>\s*iProgrammer \| AI, Digital Engineering &amp; Odoo Company\s*<\/title>/i.test(home)||!/<link\b[^>]*rel=["']canonical["'][^>]*href=["']https:\/\/iprogrammer\.com\/["']/i.test(home)||!clean(home).includes('iProgrammer'))throw fail('current first-party employer homepage changed')
+ firstParty=true
  const post=currentAnnouncement((await read(PROFILE_URL)).html,checkedAt)
  const short=uncomment((await read(SHORT_URL)).html)
  const activeShort=short.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/gi,'')

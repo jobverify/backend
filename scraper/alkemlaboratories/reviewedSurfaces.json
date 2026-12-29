@@ -275,6 +275,14 @@
         "bytes": 10472040,
         "sha256": "ab981a1a6092aa82a17cdf6a29b58b54b13725be0d64ecd34bd547572b6abcd2"
       },
+      "additionalFiniteMains": [
+        {
+          "reviewedOn": "2026-12-28",
+          "bytes": 10471879,
+          "sha256": "817df69cb8c1eb047c1f01cb8347ca4f3c4f8df982de23df4a4d5f991b515b9c",
+          "carrierSHA256": "adaa7a588fcf77f3e1ba5db61386e6beb0ea82bf6c2ce36ee33e827b2ba1c916"
+        }
+      ],
       "evidence": "test-data/current-router-20261218.json.gz",
       "scope": "Current exact public API service/root router/bootstrap and whole employer module3992; unchanged complete-array inventory methods/default filters at shifted module2465/2508. Company-wide scope and cleanup remain held.",
       "reviewedPublicOrigin": "Current anonymous visitor and public filtered listing use API_SERVER_COPY_BASE_URL; exact current constructor binds it to the same https://thapi-stage2.azurewebsites.net origin as API_SERVER_BASE_URL. Native reads now use the actual reviewed constructor authority for each method. No endpoint is guessed."

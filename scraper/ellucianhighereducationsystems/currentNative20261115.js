@@ -14,6 +14,7 @@ const SOURCE='ellucianhighereducationsystems',COMPANY='Ellucian Higher Education
 const ORIGIN='https://careers.ellucian.com',PAGE=ORIGIN+'/jobs/locations/country/India'
 const CLIENT='https://app.jibecdn.com/prod/search/4.11.226/main.js'
 const CLIENT_SHA='64df0d1d3d65b28b8ebe0d9ccd08d776ffb092486633fb72f91f26e6c9950f56'
+const TIMEOUT_CODES=new Set(['UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','ETIMEDOUT'])
 const FIELDS=new Set(('additional_locations apply_url applyable ats_code benefits categories category city client_code country country_code create_date department description employment_type external full_location hiring_flow_name hiring_organization internal isApplyFlowJob isFrontLineAIJob lang language languages latitude location_name location_type longitude meta_data postal_code posted_date preferred_qualifications posting_expiry_date qualifications req_id responsibilities searchable short_location slug state street_address tags1 tags2 tags3 title update_date').split(' '))
 const CRITERIA=['description','responsibilities','qualifications','benefits','preferred_qualifications']
 const unavailable=/\b(?:(?:this|the)\s+)?(?:job|position|role|vacancy|opening|requisition)\s+(?:(?:has|have)\s+(?:now\s+)?been|is|was|has)\s+(?:(?:now|currently|temporarily|already)\s+)*(?:filled|closed|expired|withdrawn|cancelled|canceled|unavailable|not\s+(?:(?:currently|now)\s+)?(?:available|open)|no\s+longer\s+(?:available|open|accepting\s+applications))\b/i
@@ -122,7 +123,17 @@ export async function runCurrentEllucian(options={}){
    }}
    return{status:response.status,url:response.url,headers:response.headers,body}
   }
-  const packet=await boundedDeclaredPublicRead(url,{fetchImpl:nativeFetch,signal,overflowError:problem('native streaming byte bound'),timeoutMs:20000})
+  let packet
+  try{
+   packet=await boundedDeclaredPublicRead(url,{fetchImpl:nativeFetch,signal,overflowError:problem('native streaming byte bound'),timeoutMs:20000})
+  }catch(error){
+   signal.throwIfAborted()
+   const transportCode=error?.cause?.code??error?.code
+   if(!TIMEOUT_CODES.has(transportCode)&&error?.name!=='TimeoutError')throw error
+   throw Object.assign(problem('exact public request timed out','network_or_timeout'),{
+    cause:error,abortRetries:false,requestedUrl:url,transportCode:transportCode??error.name,
+   })
+  }
   const bytes=Buffer.from(packet.bodyBase64,'base64'),body=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
   receipts.push({url,finalURL:packet.url,status:packet.status,headers:packet.headers,bytes:bytes.length,sha256:sha(bytes),body,checkedAt:new Date().toISOString()})
   if(packet.status!==200)throw problem('native HTTP '+packet.status,[401,403,429,451].includes(packet.status)?'blocked_or_access_denied':'upstream_unavailable')
@@ -161,7 +172,8 @@ export async function runCurrentEllucian(options={}){
  }catch(error){
   if(options.signal?.aborted)throw options.signal.reason
   if(error&&typeof error==='object'&&Object.isExtensible(error)){
-   try{error.sourceAudit={source:SOURCE,passes,publicRequestReceipts:receipts,sourceScopeComplete:false,lifecycleCleanupAllowed:false}}catch{}
+   try{error.sourceAudit={source:SOURCE,passes,publicRequestReceipts:receipts,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+    ...(error.transportCode?{transportFailure:{requestedUrl:error.requestedUrl,code:error.transportCode}}:{})}}catch{}
   }
   throw error
  }

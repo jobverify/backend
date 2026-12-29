@@ -41,6 +41,8 @@ async function verifySocialWorkflowToken(token, { env = process.env, keys, rende
   if (renderer && (!/^https:\/\/[^/]+\/api\/social-video-drafts$/.test(audience || '') || audience === env.SOCIAL_OIDC_AUDIENCE)) throw socialError('Social renderer identity is not configured.', 503);
   if (!/^\d+$/.test(env.SOCIAL_GITHUB_REPOSITORY_ID ?? '') || !/^\d+$/.test(env.SOCIAL_GITHUB_OWNER_ID ?? '')
     || !audience || !/^[\w.-]+\/[\w.-]+$/.test(repository)) throw socialError('Social publisher identity is not configured.', 503);
+  const [owner, repo] = repository.split('/');
+  const expectedSubject = `repo:${owner}@${env.SOCIAL_GITHUB_OWNER_ID}/${repo}@${env.SOCIAL_GITHUB_REPOSITORY_ID}:ref:refs/heads/main`;
   try {
     if (typeof token !== 'string' || token.length > 20000) throw new Error();
     const header = jwt.decode(token, { complete: true })?.header;
@@ -52,7 +54,7 @@ async function verifySocialWorkflowToken(token, { env = process.env, keys, rende
     });
     if (claims.aud !== audience || claims.repository_id !== env.SOCIAL_GITHUB_REPOSITORY_ID
       || claims.repository_owner_id !== env.SOCIAL_GITHUB_OWNER_ID || claims.repository !== repository
-      || claims.ref !== 'refs/heads/main' || claims.sub !== `repo:${repository}:ref:refs/heads/main`
+      || claims.ref !== 'refs/heads/main' || claims.sub !== expectedSubject
       || claims.workflow_ref !== `${repository}/.github/workflows/${renderer ? 'social-video-drafts' : 'social-publisher'}.yml@refs/heads/main`
       || !(renderer ? ['schedule', 'workflow_dispatch', 'workflow_run'] : ['schedule', 'workflow_dispatch']).includes(claims.event_name) || !/^\d+$/.test(claims.run_id ?? '')
       || !Number.isFinite(claims.iat) || !Number.isFinite(claims.exp) || claims.iat > Date.now() / 1000 + 5) throw new Error();

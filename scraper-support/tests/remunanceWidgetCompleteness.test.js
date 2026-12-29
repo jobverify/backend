@@ -34,7 +34,7 @@ test('Remunance preaborted transport preserves the original reason without netwo
  const reason=new Error('Remunance cancelled')
  await assert.rejects(run({signal:AbortSignal.abort(reason),fetchText:()=>assert.fail('network'),fetchJson:()=>assert.fail('network')}),error=>error===reason)
 })
-test('Remunance shared-form roles survive real persistence while unknown-location roles prevent expiration',async t=>{
+test('Remunance retains eligible shared-form fingerprints and holds expiration for unknown locations',async t=>{
  const state=Object.getOwnPropertyDescriptor(mongoose.connection,'readyState')
  Object.defineProperty(mongoose.connection,'readyState',{configurable:true,value:1})
  t.after(()=>{if(state)Object.defineProperty(mongoose.connection,'readyState',state);else delete mongoose.connection.readyState})
@@ -43,8 +43,12 @@ test('Remunance shared-form roles survive real persistence while unknown-locatio
  t.mock.method(Job,'updateMany',()=>{expiryCalls++;return{exec:async()=>({modifiedCount:0})}})
  const jobs=extractCurrentElfsightJobs(fixture()).map(job=>({...job,source:'remunanceservicespvtltd',link:job.applyUrl}))
  assert.equal(new Set(jobs.map(generateFingerprint)).size,22)
+ const excludedTitles=new Set(['eCommerce & Digital Manager (Bangalore based)','Sales and Product Specialist - Mumbai',
+  'North - Sales & Technical Support (Delhi)','Finance Manager'])
+ const eligible=jobs.filter(job=>!excludedTitles.has(job.title))
+ assert.equal(eligible.length,18)
  await saveToDB(jobs,'remunanceservicespvtltd',{enrichPublicExperience:false,refreshDatasetSummary:false})
- assert.equal(writes.length,22)
- assert.equal(new Set(writes.map(operation=>operation.updateOne.filter.fingerprint)).size,22)
+ assert.equal(writes.length,18)
+ assert.deepEqual(new Set(writes.map(operation=>operation.updateOne.filter.fingerprint)),new Set(eligible.map(generateFingerprint)))
  assert.equal(expiryCalls,0)
 })

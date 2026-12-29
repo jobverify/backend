@@ -1,0 +1,258 @@
+{
+  "cohortKind": "paired current publisher and native portal originals",
+  "documents": [
+    {
+      "url": "https://www.ivldsp.com/company/?tab=careers",
+      "kind": "html",
+      "bytes": 106512,
+      "sha256": "58d71447095b665c6696a6e266f474c13982ef027c7aa76bd275990fde5b8743"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/1nfgp20_nz2zf.css",
+      "kind": "stylesheet",
+      "bytes": 3487,
+      "sha256": "2bfc823800518f3d8f6aa1e19fe50dc3e3159e46d6cbf939c8cf9b27b939a0ef"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/3jt9wp0gxn52m.css",
+      "kind": "stylesheet",
+      "bytes": 137015,
+      "sha256": "e3070e87b48bc4a1967bb0d59463e37362e5d3d5fbe9db8778b1723237438c40"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2qnz6w-ljti86.css",
+      "kind": "stylesheet",
+      "bytes": 8095,
+      "sha256": "47b235f751ae9a66de1cb2a83989f5a5fd7c5122fab274692df38a8e1ac948f5"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2m7z1zbibcxn9.js",
+      "kind": "script",
+      "bytes": 26131,
+      "sha256": "c98473bca0cb95ab2bc81259c67ba0d45964593b32ab27b0712b6ca4fea18d70"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0fmggtutt-0uj.js",
+      "kind": "script",
+      "bytes": 165688,
+      "sha256": "f9327812e9e9d80b2b3d9c4648ad8020270a1e0ec51ad747c9def84cdc676664"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/14cxl6c9tabj3.js",
+      "kind": "script",
+      "bytes": 228375,
+      "sha256": "0ec96ed797e64973b64c01e80c9e59663dfdb283d11bf6000c88b48ab0678ed8"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+      "kind": "script",
+      "bytes": 10548,
+      "sha256": "8425ce667e25694132262149b9a5bee7399eba67843103caf91300c383bf20d1"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/3v7-idtoj3uja.js",
+      "kind": "script",
+      "bytes": 31000,
+      "sha256": "f562220c250f3a3d9ad95982faa4d8a8003c09ab4296f25b09020d0e9ddb3924"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0d6_llmigkk56.js",
+      "kind": "script",
+      "bytes": 32131,
+      "sha256": "0666eba83bf084e9e3e39a1375e77b9bc7c8b3adfaf7fb3eb5305afffe7bad6e"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/34w1csk5tjt4l.js",
+      "kind": "script",
+      "bytes": 4777,
+      "sha256": "24ca42e7b788db486ccf3515f1402c2bec949683f5a3d2b8f7f5ab726a8077eb"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2cmvhcr391_c2.js",
+      "kind": "script",
+      "bytes": 119081,
+      "sha256": "0709bca505394f682b371c328fa88002800122e7b0cf7b28aa49ba74089d6298"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0wfjybcd91dfn.js",
+      "kind": "script",
+      "bytes": 4266,
+      "sha256": "fd2fb7e8916f1b943a0037252491e2ee46b4510f4b9eed01faeeeebfbf7c9b95"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/3dtnmj9kp2d6y.js",
+      "kind": "script",
+      "bytes": 31738,
+      "sha256": "b87ba8d651d8cb70b7cf635da6ce85593648c8ea3d2491284184cddb0fdb6601"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/030vyinsz4h-s.js",
+      "kind": "script",
+      "bytes": 66059,
+      "sha256": "513b877ee5016e616f7cb4d8a1c39339b2069e84fa07fd227184a5b70fda99d9"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0cz1d0mv5g_q7.js",
+      "kind": "script",
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2o9y1ilqinnel.js",
+      "kind": "script",
+      "bytes": 14405,
+      "sha256": "2648195b431110b8c33088ef4638dab7aedf59790c3b94664ff7ff5040d7b58c"
+    },
+    {
+      "url": "https://career.ivldsp.in/portal/",
+      "kind": "html",
+      "bytes": 96137,
+      "sha256": "73537ca43b6ef27d6c159f8385d3729bb42cfed55b61875cabd4b907eaffb869"
+    }
+  ],
+  "declared": [
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/1nfgp20_nz2zf.css",
+      "kind": "stylesheet",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/chunks/1nfgp20_nz2zf.css",
+        "data-precedence": "next"
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/3jt9wp0gxn52m.css",
+      "kind": "stylesheet",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/chunks/3jt9wp0gxn52m.css",
+        "data-precedence": "next"
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2qnz6w-ljti86.css",
+      "kind": "stylesheet",
+      "attrs": {
+        "rel": "stylesheet",
+        "href": "/_next/static/chunks/2qnz6w-ljti86.css",
+        "data-precedence": "next"
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2m7z1zbibcxn9.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/2m7z1zbibcxn9.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0fmggtutt-0uj.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/0fmggtutt-0uj.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/14cxl6c9tabj3.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/14cxl6c9tabj3.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/3v7-idtoj3uja.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/3v7-idtoj3uja.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0d6_llmigkk56.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/0d6_llmigkk56.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/34w1csk5tjt4l.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/34w1csk5tjt4l.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2cmvhcr391_c2.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/2cmvhcr391_c2.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0wfjybcd91dfn.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/0wfjybcd91dfn.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/3dtnmj9kp2d6y.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/3dtnmj9kp2d6y.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/030vyinsz4h-s.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/030vyinsz4h-s.js",
+        "async": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/0cz1d0mv5g_q7.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/0cz1d0mv5g_q7.js",
+        "nomodule": ""
+      }
+    },
+    {
+      "url": "https://www.ivldsp.com/_next/static/chunks/2o9y1ilqinnel.js",
+      "kind": "script",
+      "attrs": {
+        "src": "/_next/static/chunks/2o9y1ilqinnel.js",
+        "async": ""
+      }
+    }
+  ],
+  "literalHandoff": {
+    "ownerModule": 83040,
+    "ownerImportBinding": "p",
+    "constantModule": 11883,
+    "exportName": "$",
+    "destination": "https://career.ivldsp.in/portal/",
+    "cta": "Explore Current Openings",
+    "ownerProgramme": "https://www.ivldsp.com/_next/static/chunks/030vyinsz4h-s.js",
+    "ownerSHA256": "513b877ee5016e616f7cb4d8a1c39339b2069e84fa07fd227184a5b70fda99d9",
+    "constantProgramme": "https://www.ivldsp.com/_next/static/chunks/3v7-idtoj3uja.js",
+    "constantSHA256": "f562220c250f3a3d9ad95982faa4d8a8003c09ab4296f25b09020d0e9ddb3924"
+  }
+}

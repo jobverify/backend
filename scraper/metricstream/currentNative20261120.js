@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto'
 import {createCurrentNativeReader} from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import {readNativeDocument,activeHead} from '../../scraper-support/utils/activeNativeHtml.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 const SOURCE='metricstream',HOME='https://www.metricstream.com/',CAREERS='https://www.metricstream.com/about-us/careers.htm'
 const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex')
 const fail=(message,fields)=>firstPartyFailure(SOURCE,message,{failureKind:'surface_drift_or_fail_closed',sourceScopeComplete:false,...fields})
@@ -71,7 +73,15 @@ export async function runCurrentMetricStream(options={},homepageGate){
   audit.rawGlobalEqual=Number.isInteger(half)&&audit.documents.slice(0,half).every((r,i)=>r.url===audit.documents[i+half].url&&r.sha256===audit.documents[i+half].sha256)
   audit.closingReconciled=fullModelsEqual
   io.check()
-  throw fail(audit.closingReconciled?'Current own roles retained; country/title conflicts and non-India roles cannot establish an eligible or complete company inventory':'Current native opening/closing models differ')
+  if(!audit.closingReconciled)throw fail('Current native opening/closing models differ')
+  audit.transport=io.stats()
+  const jobs=attachSourceObservationEvidence([],audit)
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
+  return attachInventoryEvidence(jobs,{
+   status:'coverage-gap',surface:CAREERS,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
+   pagesFetched:audit.documents.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),
+   reason:'verified-first-party-roster-role-qualification-and-company-scope-incomplete',
+  })
  }catch(error){
   options.signal?.throwIfAborted()
   if(error&&typeof error==='object'&&Object.isExtensible(error)){audit.transport=io.stats();Object.assign(error,{abortRetries:true,nativeCollectionEvidence:audit,lifecycleCleanupAllowed:false,sourceScopeComplete:false})}

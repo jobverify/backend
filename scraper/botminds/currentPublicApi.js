@@ -28,12 +28,31 @@ export const declaresBotmindsPublicApi=html=>readNativeDocument(html).nodes(n=>n
 const date=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value
 const names=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
 const country=code=>typeof code==='string'&&/^[A-Z]{2}$/.test(code)&&!['ZZ','XA','XB','EU','UN','QO'].includes(code)?names.of(code)||null:null
+// Heading recognition follows the byte-reviewed jobs.DJ2Uc_2G.js renderer.
+// A short colon label becomes a heading only outside a pending paragraph and
+// immediately before the next nonempty native list line. Original body stays intact.
+const renderedSectionTitles=body=>{
+ const lines=body.replace(/\r\n?/g,'\n').split('\n'),titles=[],list=/^\s*(?:[-*•·–▪◦]|\d+[.)])\s+/
+ let paragraph=false
+ for(let index=0;index<lines.length;index++){
+  const text=lines[index].trim()
+  if(!text){paragraph=false;continue}
+  const heading=/^(#{1,3})\s+(.+)$/.exec(text)
+  if(heading){titles.push(heading[2]);paragraph=false;continue}
+  if(list.test(text)){paragraph=false;continue}
+  const following=lines.slice(index+1).find(line=>line.trim())
+  if(text.endsWith(':')&&text.length<=60&&!paragraph&&following&&list.test(following))titles.push(text.slice(0,-1))
+  else paragraph=true
+ }
+ return titles
+}
 const readFeed=payload=>{
  need(payload&&Object.keys(payload).length===1&&Array.isArray(payload.items)&&payload.items.length<=200,'public full inventory envelope changed')
  const keys=['slug','title','summary','department','country','city','workplace','employment','experience','pay','featured','datePosted','updatedAt','body'],ids=new Set()
  for(const row of payload.items){
   need(row&&Object.keys(row).every(k=>keys.includes(k))&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug||'')&&!ids.has(row.slug)&&typeof row.title==='string'&&row.title.trim(),'missing or duplicate role identity')
-  need(typeof row.body==='string'&&row.body.length>=800&&/^## What you.ll do$/m.test(row.body)&&/^## (?:What you bring|Who we.re looking for)$/m.test(row.body),'full native responsibilities and criteria unavailable')
+  const headings=typeof row.body==='string'?renderedSectionTitles(row.body):[]
+  need(typeof row.body==='string'&&row.body.length>=800&&headings.some(title=>/^What you['’]ll do$/.test(title))&&headings.some(title=>/^(?:What you bring|Who we['’]re looking for)$/.test(title)),'full native responsibilities and criteria unavailable')
   need(date(row.datePosted)&&typeof row.updatedAt==='string'&&Number.isFinite(Date.parse(row.updatedAt)),'original native publication date missing or malformed')
   need(['FULL_TIME','PART_TIME','CONTRACTOR','INTERN'].includes(row.employment)&&typeof row.city==='string'&&typeof row.country==='string'&&typeof row.featured==='boolean','native employment or worksite model changed')
   ids.add(row.slug)

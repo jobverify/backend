@@ -6,10 +6,11 @@ const verifiedHomepageHtml = `
 <!doctype html>
 <html lang="en">
   <head>
-    <title>Online Shopping for Women, Men, Kids Fashion & Lifestyle - Myntra</title>
+    <link rel="canonical" href="https://life.myntra.com/">
   </head>
   <body>
     <footer>
+      <p>Myntra is proud to be an equal opportunity employer</p>
       <a href="https://careers.myntra.com">Careers</a>
     </footer>
   </body>
@@ -154,6 +155,16 @@ test('Myntra complete inventory reconciles raw identities separately from the In
   assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount, 2)
   assert.equal(readInventoryEvidence(jobs)?.listingComplete, true)
   assert.equal(jobs[0].sourceDetailComplete, true)
+})
+
+test('Myntra qualifies the exact employer homepage and its active careers link', async () => {
+  const m = await loadMyntraModule()
+  assert.equal(m.HOMEPAGE_URL, 'https://life.myntra.com/')
+  assert.equal(m.hasOfficialHomepageSignal(verifiedHomepageHtml), true)
+  assert.equal(m.hasOfficialHomepageSignal(verifiedHomepageHtml.replace(
+    'https://life.myntra.com/', 'https://example.com/',
+  )), false)
+  assert.equal(m.hasOfficialHomepageSignal(verifiedHomepageHtml.replace('<a href=', '<a hidden href=')), false)
 })
 
 test('Myntra limits and unavailable counts preserve explicit partial inventory', async () => {

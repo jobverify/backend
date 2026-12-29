@@ -2,8 +2,8 @@ import {isDeepStrictEqual as same} from 'node:util'
 import {need} from './currentErrors.js'
 export const taxonomyFields=['department','experience','location']
 // Literal class vocabulary from all34 current source-authored listing cards.
-// These remain raw CMS assignments. In particular unit labels and numeric
-// experience slugs do not establish a workplace country or an experience range.
+// Treat these as raw CMS assignments. A worksite country needs the employer's
+// separately declared unit address, and numeric slugs carry no experience range.
 const reviewedClasses=new Set([
  'department-civil','department-common','department-exim','department-finance','department-hr','department-it','department-npd','department-plant-maintenance','department-production','department-purchase','department-qa-qc','department-safety','department-systems','department-welding',
  'experience-1-2','experience-2-5','experience-4-7','experience-5-8','experience-54',

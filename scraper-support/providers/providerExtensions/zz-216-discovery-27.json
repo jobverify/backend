@@ -2,6 +2,7 @@
   {
     "source": "checkmarx",
     "companyName": "Checkmarx",
+    "catalogOverride": true,
     "adapter": "script",
     "modulePath": "../checkmarx/script.js",
     "dryRunFile": "checkmarx/jobs.json",
@@ -15,15 +16,33 @@
     "extractionStrategy": "current-native-company-identity-typed-country-public-status-and-full-native-content-sections",
     "parser": "custom-script",
     "normalizationProfile": "engineering-default",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "verifiedOn": "2026-12-29",
+    "verifiedAt": "2026-12-29T06:16:32.691Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedQualifiedIndiaJobCount": 3,
+    "verifiedInventoryStatus": "coverage-gap",
     "backfillMode": "implemented",
-    "remediationStatus": "implemented-runtime-partial",
+    "remediationStatus": "verified-registered-partial-inventory",
+    "zeroResultPolicy": "coverage-gap",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
     "originalAtsPlatform": "workbook-exact-name-sentinel",
     "sourceInventoryZeroEvidencePolicy": "No whole-company verified zero from this partial public native board or from unavailable official HTML.",
+    "bindingEvidence": {
+      "verified": true,
+      "checkedAt": "2026-12-29T06:13:07.919Z",
+      "officialURL": "https://checkmarx.com/company/careers/",
+      "nativeBoardURL": "https://www.comeet.com/jobs/checkmarx/C0.008",
+      "companyUID": "C0.008",
+      "matchedLinks": [
+        "https://checkmarx.com/job-openings/position/5D.474/",
+        "https://checkmarx.com/job-openings/position/C7.471/",
+        "https://checkmarx.com/job-openings/position/E5.D6D/"
+      ],
+      "evidenceOrigin": "current-official-careers-configuration-and-native-board",
+      "scope": "The employer Careers configuration names the current Comeet company UID and lists the same three Pune positions as the native board."
+    },
     "approvedOfficialBinding": {
       "kind": "actual-public-official-configuration-plus-current-native-company-identity",
       "officialURL": "https://checkmarx.com/company/careers/",
@@ -46,6 +65,6 @@
       ],
       "scope": "Official public configuration is historical provenance; current native identity and every selected public position are independently checked. Whole-company coverage and posting/closing dates stay unknown."
     },
-    "verifiedSurfaceSummary": "Current exact Checkmarx public native company identity, full finite position array, stable recheck, typed countries and non-internal full native role details replace the sentinel. Actual official browser HTTP200 and ordinary WordPress HTTP403 remain separate. Employee-choice configuration is preserved and public eligibility requires explicit native is_internal:false. Native updates are not publication dates. Runtime totals remain unknown in catalog metadata."
+    "verifiedSurfaceSummary": "On December 29, 2026 the registered Checkmarx Comeet board reconciled 12 native rows. The employer Careers table and complete public role details confirmed all three Pune roles. Madrid and Rome native posts carry explicit foreign countries. Authoritative India and company-wide totals and job publication dates remain unknown, and cleanup is disabled."
   }
 ]

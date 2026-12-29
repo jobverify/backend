@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { composeAbortSignals } from '../../scraper-support/utils/fetch.js'
 
@@ -102,7 +104,7 @@ export const defaultFetchPage = async (url, {
 export const pageExposesPublicJobListings = (html = '') =>
   PUBLIC_JOB_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
 
-export const hasOfficialHomepageSignal = (html = '') => {
+const hasLegacyHomepageSignal = (html = '') => {
   const normalized = normalizeWhitespace(html)
 
   return normalized.includes('Smart Digital Marketing & Automation System')
@@ -112,6 +114,36 @@ export const hasOfficialHomepageSignal = (html = '') => {
     && normalized.includes('www.spiretechnologies.in')
     && normalized.includes('Spire Technologies. All Rights Reserved.')
   }
+
+const hasCurrentMarketingHomepageSignal = (html) => {
+  const { titles } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Spire Technologies | Digital Growth & Automation') return false
+  const doc = readNativeDocument(html)
+  const about = doc.nodes(node => node.tag === 'section' && node.attrs.id === 'about')
+  const contact = doc.nodes(node => node.tag === 'section' && node.attrs.id === 'contact')
+  return about.length === 1 && contact.length === 1
+    && doc.text(about[0]).includes('ABOUT SPIRE TECHNOLOGIES')
+    && doc.text(contact[0]).includes('Book a free online demonstration')
+    && doc.text(contact[0]).includes('support@spiretechnologies.in')
+    && doc.nodes(node => node.tag === 'form' && node.attrs.id === 'demoForm').length === 1
+    && doc.nodes(node => node.tag === 'a' && node.attrs.href === 'mailto:support@spiretechnologies.in'
+      && doc.text(node) === 'support@spiretechnologies.in').length > 0
+}
+
+export const hasOfficialHomepageSignal = (html = '') => hasLegacyHomepageSignal(html) || hasCurrentMarketingHomepageSignal(html)
+
+const hasDeclaredRecruitmentLink = (html) => {
+  const doc = readNativeDocument(html)
+  if (doc.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json'
+    && /"@type"\s*:\s*"JobPosting"/i.test(node.raw)).length) return true
+  return doc.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string').some(node => {
+    if (!URL.canParse(node.attrs.href, CAREERS_PAGE_URL)) return false
+    const url = new URL(node.attrs.href, CAREERS_PAGE_URL)
+    return /(?:^|\/)(?:careers?|jobs?|hiring|openings|vacancies)(?:\/|$)/i.test(url.pathname)
+      || /^#(?:careers?|jobs?|hiring|openings|vacancies)$/i.test(url.hash)
+      || /^(?:careers?|job openings|current openings)$/i.test(doc.text(node))
+  })
+}
 
 export const createSpireTechnologiesScraper = () => ({
   async run({ fetchPage: rawFetchPage = defaultFetchPage, signal } = {}) {
@@ -137,8 +169,18 @@ export const createSpireTechnologiesScraper = () => ({
       throw new Error('Spire Technologies homepage now appears to expose public jobs')
     }
 
-    if (!hasOfficialHomepageSignal(homepage?.html)) {
+    const currentMarketingSite = hasCurrentMarketingHomepageSignal(homepage.html)
+    if (!currentMarketingSite && !hasLegacyHomepageSignal(homepage.html)) {
       throw new Error('Spire Technologies verified official homepage no longer matches the known first-party surface')
+    }
+
+    if (currentMarketingSite) {
+      if (hasDeclaredRecruitmentLink(homepage.html)) {
+        throw new Error('Spire Technologies homepage now declares a public recruiting surface')
+      }
+      return attachInventoryEvidence([], { status: 'coverage-gap', surface: CAREERS_PAGE_URL, firstParty: true,
+        listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 1, reportedTotal: null,
+        indiaFacetCount: null, verifiedAt: new Date().toISOString(), reason: 'spire-current-business-and-demo-publisher' })
     }
 
     return []

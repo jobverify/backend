@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { hasCurrentPortalIdentity, hasCurrentPortalLink, PORTAL_URL, runCurrentPhenom } from './currentPhenom.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -134,11 +135,18 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
 })
 
 export const createMarutiSuzukiScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const { fetchText = defaultFetchText } = options
     const careersHtml = await fetchText(CAREERS_URL)
 
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('Maruti Suzuki careers page no longer matches the verified official public careers surface')
+    }
+
+    if (hasCurrentPortalLink(careersHtml, CAREERS_URL)) {
+      const portalHtml = await fetchText(PORTAL_URL)
+      if (!hasCurrentPortalIdentity(portalHtml)) throw Error('Maruti Suzuki declared Phenom portal identity changed')
+      return runCurrentPhenom(options)
     }
 
     if (!hasArchivedApplyOnlySignal(careersHtml)) {

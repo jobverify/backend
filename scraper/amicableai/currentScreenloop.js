@@ -4,6 +4,7 @@ import{disposeResponseBody,disposeResponseReader}from'../../scraper-support/shar
 import{readNativeDocument,activeHead,activeIframeSources,extractActiveDescription,decodeNativeEntities}from'../../scraper-support/utils/activeNativeHtml.js'
 import{attachInventoryEvidence}from'../../scraper-support/utils/inventoryEvidence.js'
 import{attachSourceObservationEvidence}from'../../scraper-support/utils/sourceObservationEvidence.js'
+import{isHttpAccessChallenge}from'../../scraper-support/utils/fetch.js'
 import{qualifyScreenloopClient}from'./clientContract.js'
 import reviewed from'./reviewedPublicContract.json'with{type:'json'}
 import reviewed20261113 from'./reviewedPublicContract20261113.json'with{type:'json'}
@@ -88,6 +89,10 @@ export async function runCurrentAmicable(options={}){
  const interval=options.requestIntervalMs??1000
  need(Number.isSafeInteger(interval)&&interval>=0&&(interval>=1000||options.fetchPage||options.fetchImpl),'invalid public request interval')
  const publicFailure=(why,status)=>Object.assign(Error('amicable native: '+why),{publicReadFailure:true,...(status===undefined?{}:{status,abortRetries:[401,403,429,451].includes(status)})})
+ const challengeFailure=(url,status)=>Object.assign(publicFailure('public access challenge',status),{
+  requestedUrl:url,httpStatus:status,accessChallenge:true,abortRetries:true,softFailure:true,
+  upstreamOutage:true,failureKind:'blocked_or_access_denied',lifecycleCleanupAllowed:false,sourceScopeComplete:false,
+ })
  const read=async url=>{
   checkpoint();if(responses.length>=80)throw publicFailure('public request limit exceeded')
   const requestedAt=new Date().toISOString(),request={deadline:performance.now()+30000,signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),timeoutReason:timeoutFailure('public request deadline exceeded')}
@@ -95,7 +100,8 @@ export async function runCurrentAmicable(options={}){
   if(options.fetchPage){
    page=await wait(Promise.resolve().then(()=>{checkpoint(request);return options.fetchPage(url,{signal:request.signal,headers:{Accept:'text/html,application/javascript,text/css;q=0.9,*/*;q=0.8'}})}),request,value=>disposeResponseBody(value,{bestEffort:true}),false)
    // Status is authoritative even when the custom page's body is unreadable.
-   if(page?.status!==200){try{await disposeResponseBody(page,{bestEffort:true})}catch{}options.signal?.throwIfAborted();throw publicFailure('public HTTP '+page?.status+'; stopped without retry',page?.status)}
+   const challenged=page&&isHttpAccessChallenge(page)
+   if(challenged||page?.status!==200){try{await disposeResponseBody(page,{bestEffort:true})}catch{}options.signal?.throwIfAborted();throw challenged?challengeFailure(url,page.status):publicFailure('public HTTP '+page?.status+'; stopped without retry',page?.status)}
   }else{
    const origin=new URL(url).origin,remaining=interval-(Date.now()-(priorRequests.get(origin)??0))
    if(remaining>0)await wait(delay(remaining,undefined,{signal:request.signal}),request);checkpoint(request);priorRequests.set(origin,Date.now())
@@ -104,8 +110,9 @@ export async function runCurrentAmicable(options={}){
    const response=await wait(Promise.resolve().then(()=>{checkpoint(request);return nativeFetch(url,{method:'GET',credentials:'omit',signal:request.signal,redirect:'manual',headers:{'User-Agent':'Mozilla/5.0',Accept:'text/html,application/javascript,text/css;q=0.9,*/*;q=0.8'}})}),request,value=>disposeResponseBody(value,{bestEffort:true}),false)
    const chunks=[];let reader,bytes=0,finished=false
    try{
-    if(response.status!==200){
-     const failure=publicFailure('public HTTP '+response.status+'; stopped without retry',response.status)
+    const challenged=isHttpAccessChallenge(response)
+    if(challenged||response.status!==200){
+     const failure=challenged?challengeFailure(url,response.status):publicFailure('public HTTP '+response.status+'; stopped without retry',response.status)
      try{failure.publicResponse={requestedUrl:url,status:response.status,responseUrl:response.url,headers:Object.fromEntries(response.headers)}}catch{}
      throw failure
     }
@@ -126,6 +133,10 @@ export async function runCurrentAmicable(options={}){
   checkpoint(request);if(page?.status!==200)throw publicFailure('public HTTP '+page?.status+'; stopped without retry',page?.status)
   if(page.url!==url)throw publicFailure('public final URL identity changed')
   const body=page.html??page.body??page.text;need(typeof body==='string'&&Buffer.byteLength(body)<=16000000,'invalid or oversized native response')
+  if(/\/cdn-cgi\/challenge-platform\/|window\._cf_chl_opt\s*=/i.test(body)
+    && activeHead(body).titles.some(title=>/^(?:just a moment(?:\.{3}|…)?|verify you are human)$/i.test(title.trim()))) {
+   throw challengeFailure(url,page.status)
+  }
   totalBytes+=Buffer.byteLength(body);if(totalBytes>48000000)throw publicFailure('public collection byte limit exceeded')
   responses.push({url,finalUrl:page.url,status:page.status,sha256:hash(body),bytes:Buffer.byteLength(body),requestedAt,completedAt:new Date().toISOString()})
   if(options.onResponse)await wait(Promise.resolve().then(()=>{checkpoint(request);return options.onResponse({url,finalUrl:page.url,status:page.status,body,...responses.at(-1)})}),request)

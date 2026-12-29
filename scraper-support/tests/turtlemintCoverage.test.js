@@ -38,5 +38,5 @@ test('Turtlemint scraper stays fail-closed when the official careers page has no
   assert.deepEqual(jobs, [])
   assert.equal(readInventoryEvidence(jobs).status, 'verified-empty')
   assert.equal(TURTLEMINT_CATALOG.inventoryVerificationPolicy, 'live-parser-evidence-required')
-  assert.equal(TURTLEMINT_CATALOG.verifiedOn, '2026-10-23')
+  assert.equal(TURTLEMINT_CATALOG.verifiedOn, '2026-12-29')
 })

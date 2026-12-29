@@ -1,4 +1,3 @@
-import {replay as currentReplay} from '../../scraper-support/native-sources/publicNativeGetSources/fixtureReplay.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -63,4 +62,22 @@ test('Dunzo verified Workable surfaces accept the current empty-feed format', ()
 
 
 
-test('Dunzo current GET factory retains a primary hold without requiring loopback DNS as success',async()=>{const r=currentReplay(),jobs=await createDunzoScraper().run(r.options);assert.equal(jobs.length,0);assert.equal(r.audits.length,1);assert.equal(r.audits[0].employerBindingQualified,false);assert.equal(r.audits[0].sourceScopeComplete,false)})
+test('Dunzo injected Workable pages preserve the primary and company scope holds', async () => {
+  const models = new Map([
+    [BOARD_URL, ['text/html', boardHtml]],
+    [JOBS_FEED_URL, ['text/markdown', jobsFeedMarkdown]],
+    ['https://apply.workable.com/api/v1/accounts/dunzo', ['application/json', '{"name":"dunzo"}']],
+    ['https://www.workable.com/api/accounts/dunzo?details=true', ['application/json', JSON.stringify(widgetPayload)]],
+  ])
+  const audits = []
+  const jobs = await createDunzoScraper().run({ onAudit: audit => audits.push(audit), async fetchPage(url) {
+    if (url === 'https://dunzo.com/') throw Error('Test primary has no public destination')
+    const model = models.get(url)
+    assert(model, 'No request to an undeclared test publisher')
+    return { url, status: 200, headers: { 'content-type': model[0] }, bodyBase64: Buffer.from(model[1]).toString('base64') }
+  } })
+  assert.equal(jobs.length, 0)
+  assert.equal(audits.length, 1)
+  assert.equal(audits[0].employerBindingQualified, false)
+  assert.equal(audits[0].sourceScopeComplete, false)
+})

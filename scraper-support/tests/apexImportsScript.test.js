@@ -60,7 +60,7 @@ test('Apex Imports helpers stay pinned to the verified moved homepage, robots.tx
 
   assert.equal(apex.SOURCE, 'apeximports')
   assert.equal(apex.COMPANY, 'Apex Imports')
-  assert.equal(apex.VERIFIED_ON, '2026-07-15')
+  assert.equal(apex.VERIFIED_ON, '2026-12-29')
   assert.equal(apex.HOMEPAGE_URL, 'https://www.apeximports.com/')
   assert.equal(apex.ROBOTS_TXT_URL, 'https://www.apeximports.com/robots.txt')
   assert.equal(apex.SITEMAP_URL, 'https://www.apeximports.com/sitemap.xml')
@@ -72,7 +72,7 @@ test('Apex Imports helpers stay pinned to the verified moved homepage, robots.tx
     'https://www.apeximports.com/work-with-us',
     'https://www.apeximports.com/openings',
   ])
-  assert.match(apex.VERIFIED_SURFACE_SUMMARY, /Hanna Imports/i)
+  assert.match(apex.VERIFIED_SURFACE_SUMMARY, /HANNA INFINITI of Apex/i)
   assert.equal(apex.hasMovedHomepageSignal(homepageHtml), true)
   assert.equal(apex.hasRobotsTxtNoCareersSignal(robotsTxt), true)
   assert.equal(apex.pageExposesPublicJobListings(homepageHtml), false)

@@ -30,7 +30,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Panasonic local catalog captures the verified corporate India route and public Jibe jobs API metadata', async () => {
+test('Panasonic local catalog records the official India careers handoff and TLS observation', async () => {
   const { PANASONIC_CATALOG } = await loadCatalogModule()
   const panasonic = await loadScriptModule()
   const provider = hydrateProviderCatalogEntry(PANASONIC_CATALOG)
@@ -39,49 +39,30 @@ test('Panasonic local catalog captures the verified corporate India route and pu
   assert.equal(provider.companyName, 'Panasonic')
   assert.equal(provider.officialBrandName, 'Panasonic')
   assert.equal(provider.adapter, 'script')
-  assert.equal(
-    provider.companyCareerPage,
-    'https://careers.na.panasonic.com/corporate/jobs/locations/country/India',
-  )
+  assert.equal(provider.companyCareerPage, 'https://www.panasonic.com/in/corporate.html')
   assert.equal(provider.officialIndiaCorporatePageUrl, 'https://www.panasonic.com/in/corporate.html')
-  assert.equal(provider.officialGlobalCareersUrl, 'https://careers.na.panasonic.com/')
-  assert.equal(provider.officialCorporateCareersUrl, 'https://careers.na.panasonic.com/corporate')
-  assert.equal(provider.officialLocationsUrl, 'https://careers.na.panasonic.com/corporate/jobs/locations')
-  assert.equal(provider.officialJobsApiUrl, 'https://careers.na.panasonic.com/api/jobs')
-  assert.equal(provider.companyDomain, 'careers.na.panasonic.com')
-  assert.equal(provider.atsPlatform, 'jibe-icims-api')
+  assert.equal(provider.officialCareersHandoffUrl, 'https://www.panasoniccareersindia.in/')
+  assert.equal(provider.officialGlobalCareersUrl, 'https://holdings.panasonic/global/corporate/careers.html')
+  assert.equal(provider.companyDomain, 'panasonic.com')
+  assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'public-api-page-parameter')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-panasonic-india-corporate-handoff+verified-corporate-india-route+public-jibe-api-country-filter',
-  )
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.paginationStrategy, 'official-india-corporate-handoff')
+  assert.equal(provider.extractionStrategy, 'verified-india-employer-handoff+terminal-tls-coverage-hold')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-25')
+  assert.equal(provider.verifiedOn, '2026-12-28')
   assert.match(provider.dryRunFile, /panasonic[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, panasonicModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, July 25, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.panasonic\.com\/in\/corporate\.html/i)
-  assert.match(
-    provider.verifiedSurfaceSummary,
-    /https:\/\/careers\.na\.panasonic\.com\/corporate\/jobs\/locations\/country\/India/i,
-  )
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/careers\.na\.panasonic\.com\/api\/jobs/i)
-  assert.match(provider.verifiedSurfaceSummary, /21 India jobs/i)
-  assert.match(
-    provider.verifiedSurfaceSummary,
-    /Line Maintenance Manager - India|Software Engineer III - Fullstack \+ Kubernetes \+ Devops/i,
-  )
+  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.panasoniccareersindia\.in\//i)
+  assert.match(provider.verifiedSurfaceSummary, /expired TLS certificate before receiving an HTTP response/i)
+  assert.match(provider.verifiedSurfaceSummary, /India and company-wide vacancy inventories are unknown/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Panasonic'), false)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Panasonic India'), false)
 
   assert.equal(panasonic.PROVIDER_METADATA.source, PANASONIC_CATALOG.source)
   assert.equal(panasonic.PROVIDER_METADATA.companyName, PANASONIC_CATALOG.companyName)
-  assert.equal(
-    panasonic.PROVIDER_METADATA.officialJobsApiUrl,
-    PANASONIC_CATALOG.officialJobsApiUrl,
-  )
+  assert.equal(panasonic.OFFICIAL_CAREERS_URL, PANASONIC_CATALOG.officialCareersHandoffUrl)
 })
 
 test('Panasonic and Panasonic India both collapse onto the same local Panasonic provider', async () => {
@@ -102,17 +83,17 @@ test('Panasonic and Panasonic India both collapse onto the same local Panasonic 
   )
 })
 
-test('getScraperCatalog exposes Panasonic as a runnable shared provider that also covers Panasonic India', () => {
+test('getScraperCatalog exposes the current Panasonic India publisher and matches both company names', async () => {
+  const { PANASONIC_CATALOG } = await loadCatalogModule()
   const provider = getScraperCatalog().find((item) => item.source === 'panasonic')
   const scraper = buildScrapers().find((item) => item.name === 'panasonic')
 
   assert.ok(provider)
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Panasonic')
-  assert.equal(
-    provider.companyCareerPage,
-    'https://careers.na.panasonic.com/corporate/jobs/locations/country/India',
-  )
+  for (const key of ['companyCareerPage', 'officialCareersHandoffUrl', 'officialGlobalCareersUrl', 'authoritativeCurrentPublication', 'countryFilter']) {
+    assert.equal(provider[key], PANASONIC_CATALOG[key])
+  }
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Panasonic'), false)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Panasonic India'), false)
 

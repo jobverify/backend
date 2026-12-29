@@ -27,7 +27,7 @@ const fixture=(options={})=>{
  const rows=options.rows || [nativeRow()], calls=[], counts=new Map(), corporate=rows.map(r=>({id:r.id+1000,title:r.title,url:'/en-in/career/jobs/'+r.id+'/',offices:[r.location],tags:['india','engineering']}))
  if(options.extra)corporate.push({id:900,title:'Other native scope',url:'/en-in/career/jobs/other-scope/',offices:['Bengaluru'],tags:['india']})
  const landing=`<head><title>Career | Valtech</title><link rel="canonical" href="${C}"></head><h1>Wanted: Innovators, Thinkers, Doers</h1><a href="${J}">Joblist</a>`
- const jobs=`<head><title>Jobs | Valtech</title><link rel="canonical" href="${J}"></head><react data-react-component-name="JobsPage" data-url="${API.replaceAll('&','&amp;')}"></react>`
+ const jobs=`<head><title>Joblist | Valtech</title><link rel="canonical" href="${J}"></head><svg><title>Valtech logo</title></svg><react data-react-component-name="JobsPage" data-url="${API.replaceAll('&','&amp;')}"></react>`
  const fetchPage=async(url,init)=>{
   assert.equal(init.method,'GET');calls.push(url);const n=(counts.get(url)||0)+1;counts.set(url,n)
   let body, status=200,contentType='text/html'

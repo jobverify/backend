@@ -199,6 +199,14 @@ test('Remunance accepts the current brand-prefixed homepage title while retainin
   )
 })
 
+test('Remunance accepts the current first-party EOR homepage title and verifies the legal footer identity', async () => {
+  const remunance = await loadRemunanceModule()
+  const homepage = HOMEPAGE_HTML.replace('Best Employer of Record (EOR) Services Provider India',
+    'Best EOR Service Provider in India | Hire in India | Remunance')
+  assert.equal(remunance.hasOfficialHomepageSignal(homepage), true)
+  assert.equal(remunance.hasOfficialHomepageSignal(homepage.replace('Remunance Services Pvt Ltd', 'Unrelated Services Pvt Ltd')), false)
+})
+
 test('Remunance reports a 200 Cloudflare block as an upstream challenge', async () => {
   const remunance = await loadRemunanceModule()
   await assert.rejects(
@@ -292,38 +300,27 @@ test('extractJobDetail accepts legacy Remunance archive slugs when the live deta
   assert.equal(redirectedDetail.title, 'New Product Introduction Buyer')
 })
 
-test('run uses browser-backed first-party HTML when direct HTTP access is blocked', async () => {
+test('run follows the explicit first-party declaration for the legacy public archive', async () => {
   const remunance = await loadRemunanceModule()
   const attempts = []
 
   const jobs = await remunance.createRemunanceServicesPvtLtdScraper().run({
     fetchText: async (url) => {
       attempts.push(`http:${url}`)
-      throw new Error(`HTTP 403 for ${url}`)
-    },
-    fetchBrowserText: async (url) => {
-      attempts.push(`browser:${url}`)
       if (url === remunance.HOMEPAGE_URL) return HOMEPAGE_HTML
+      if (url === remunance.JOBS_URL) return LISTING_HTML
       if (url === 'https://remunance.com/jobs/new-product-introduction-buyer/') return DETAIL_HTML
       if (url === 'https://remunance.com/jobs/supply-continuity-analyst/') return SECOND_DETAIL_HTML
-      throw new Error(`Unexpected browser detail URL: ${url}`)
-    },
-    fetchBrowserListingHtml: async () => {
-      attempts.push(`browser:${remunance.JOBS_URL}:listing`)
-      return LISTING_HTML
+      throw new Error(`Unexpected public detail URL: ${url}`)
     },
     now: () => '2026-07-11T05:55:00.000Z',
   })
 
   assert.deepEqual(attempts, [
     `http:${remunance.HOMEPAGE_URL}`,
-    `browser:${remunance.HOMEPAGE_URL}`,
     `http:${remunance.JOBS_URL}`,
-    `browser:${remunance.JOBS_URL}:listing`,
     'http:https://remunance.com/jobs/new-product-introduction-buyer/',
-    'browser:https://remunance.com/jobs/new-product-introduction-buyer/',
     'http:https://remunance.com/jobs/supply-continuity-analyst/',
-    'browser:https://remunance.com/jobs/supply-continuity-analyst/',
   ])
 
   assert.equal(jobs.length, 2)
@@ -335,39 +332,22 @@ test('run uses browser-backed first-party HTML when direct HTTP access is blocke
   assert.equal(jobs[1].experienceRequired, '3-5 years')
 })
 
-test('run also uses browser-backed first-party HTML when direct HTTP access is rate-limited', async () => {
+test('run preserves a public access status before taking the response body', async () => {
   const remunance = await loadRemunanceModule()
-  const attempts = []
-
-  const jobs = await remunance.createRemunanceServicesPvtLtdScraper().run({
-    fetchText: async (url) => {
-      attempts.push(`http:${url}`)
-      throw new Error(`HTTP 429 for ${url}`)
-    },
-    fetchBrowserText: async (url) => {
-      attempts.push(`browser:${url}`)
-      if (url === remunance.HOMEPAGE_URL) return HOMEPAGE_HTML
-      if (url === 'https://remunance.com/jobs/new-product-introduction-buyer/') return DETAIL_HTML
-      if (url === 'https://remunance.com/jobs/supply-continuity-analyst/') return SECOND_DETAIL_HTML
-      throw new Error(`Unexpected browser detail URL: ${url}`)
-    },
-    fetchBrowserListingHtml: async () => {
-      attempts.push(`browser:${remunance.JOBS_URL}:listing`)
-      return LISTING_HTML
-    },
-    now: () => '2026-07-11T05:55:00.000Z',
-  })
-
-  assert.deepEqual(attempts, [
-    `http:${remunance.HOMEPAGE_URL}`,
-    `browser:${remunance.HOMEPAGE_URL}`,
-    `http:${remunance.JOBS_URL}`,
-    `browser:${remunance.JOBS_URL}:listing`,
-    'http:https://remunance.com/jobs/new-product-introduction-buyer/',
-    'browser:https://remunance.com/jobs/new-product-introduction-buyer/',
-    'http:https://remunance.com/jobs/supply-continuity-analyst/',
-    'browser:https://remunance.com/jobs/supply-continuity-analyst/',
-  ])
-  assert.equal(jobs.length, 2)
-  assert.equal(jobs[0].source, 'remunanceservicespvtltd')
+  for (const status of [403, 429]) {
+    const attempts = []
+    await assert.rejects(remunance.run({
+      fetchImpl: async (url, init) => {
+        attempts.push(url)
+        assert.equal(init.credentials, 'omit')
+        assert.equal(init.redirect, 'manual')
+        return { url, status, headers: new Headers({ 'retry-after': '8' }), body: {
+          cancel() {}, getReader: () => assert.fail('Read the terminal access body'),
+        } }
+      },
+      fetchBrowserText: () => assert.fail('Started browser fallback after access denial'),
+    }), error => error.status === status && error.failureKind === 'blocked_or_access_denied' && error.abortRetries === true
+      && (status !== 429 || error.retryDelayMs === 8000))
+    assert.deepEqual(attempts, [remunance.HOMEPAGE_URL])
+  }
 })

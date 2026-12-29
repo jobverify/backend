@@ -57,7 +57,7 @@ test('Zivame pins the verified homepage, blocked careers route, and unavailable 
 
   assert.equal(zivame.SOURCE, 'zivame')
   assert.equal(zivame.COMPANY, 'Zivame')
-  assert.equal(zivame.VERIFIED_ON, '2026-08-13')
+  assert.equal(zivame.VERIFIED_ON, '2026-12-29')
   assert.equal(zivame.HOMEPAGE_URL, 'https://www.zivame.com/')
   assert.equal(zivame.CAREERS_URL, 'https://www.zivame.com/careers')
   assert.equal(zivame.LEGACY_CAREERS_URL, 'https://careers.zivame.com/')
@@ -85,11 +85,11 @@ test('Zivame pins the verified homepage, blocked careers route, and unavailable 
   )
 })
 
-test('Zivame run validates the current official surfaces before returning no jobs', async () => {
+test('Zivame injected fixture preserves denial on the exact declared Careers route', async () => {
   const zivame = await loadZivameModule()
   const requestedUrls = []
 
-  const jobs = await zivame.createZivameScraper().run({
+  await assert.rejects(zivame.createZivameScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
 
@@ -101,32 +101,21 @@ test('Zivame run validates the current official surfaces before returning no job
         return { status: 403, url, html: blockedCareersHtml, errorMessage: '' }
       }
 
-      if (url === zivame.LEGACY_CAREERS_URL) {
-        return {
-          status: 'ERROR',
-          url,
-          html: '',
-          errorMessage: 'getaddrinfo ENOTFOUND careers.zivame.com',
-        }
-      }
-
       throw new Error(`Unexpected Zivame fixture URL: ${url}`)
     },
-  })
+  }), error => error.httpStatus === 403 && error.failureKind === 'blocked_or_access_denied')
 
   assert.deepEqual(requestedUrls, [
     zivame.HOMEPAGE_URL,
     zivame.CAREERS_URL,
-    zivame.LEGACY_CAREERS_URL,
   ])
-  assert.deepEqual(jobs, [])
 })
 
-test('Zivame run also stays empty when the homepage itself is now Cloudflare-challenged', async () => {
+test('Zivame injected fixture stops at a blocked homepage', async () => {
   const zivame = await loadZivameModule()
   const requestedUrls = []
 
-  const jobs = await zivame.createZivameScraper().run({
+  await assert.rejects(zivame.createZivameScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
 
@@ -134,27 +123,9 @@ test('Zivame run also stays empty when the homepage itself is now Cloudflare-cha
         return { status: 403, url, html: blockedHomepageHtml, errorMessage: '' }
       }
 
-      if (url === zivame.CAREERS_URL) {
-        return { status: 403, url, html: blockedCareersHtml, errorMessage: '' }
-      }
-
-      if (url === zivame.LEGACY_CAREERS_URL) {
-        return {
-          status: 'ERROR',
-          url,
-          html: '',
-          errorMessage: 'getaddrinfo ENOTFOUND careers.zivame.com',
-        }
-      }
-
       throw new Error(`Unexpected Zivame fixture URL: ${url}`)
     },
-  })
+  }), error => error.httpStatus === 403 && error.failureKind === 'blocked_or_access_denied')
 
-  assert.deepEqual(requestedUrls, [
-    zivame.HOMEPAGE_URL,
-    zivame.CAREERS_URL,
-    zivame.LEGACY_CAREERS_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(requestedUrls, [zivame.HOMEPAGE_URL])
 })

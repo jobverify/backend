@@ -512,17 +512,40 @@ test('Metro Global Solution Center run() validates the route chain, paginates th
   )
 })
 
-test('Metro Global Solution Center returns [] when homepage, careers, and jobs are all on the verified Akamai access-denied shell', async () => {
-  const jobs = await createMetroGlobalSolutionCenterScraper().run({
-    fetchPage: async (url) => ({
-      status: 403,
-      url,
-      html: ACCESS_DENIED_HTML,
-    }),
-    fetchJson: async () => {
-      throw new Error('Jobs API should not be called when all verified first-party routes are blocked')
+test('Metro Global Solution Center stops at the first verified Akamai access-denied shell', async () => {
+  const calls = []
+  await assert.rejects(createMetroGlobalSolutionCenterScraper().run({
+    fetchPage: async (url) => {
+      calls.push(url)
+      return { status: 403, url, html: ACCESS_DENIED_HTML }
     },
-  })
+    fetchJson: async () => {
+      throw new Error('Unexpected Jobs API call after the first access denial')
+    },
+  }), error => error.httpStatus === 403 && error.failureKind === 'blocked_or_access_denied'
+    && error.inventoryEvidence.status === 'coverage-gap' && error.lifecycleCleanupAllowed === false)
+  assert.deepEqual(calls, [HOMEPAGE_URL])
+})
 
-  assert.deepEqual(jobs, [])
+test('Metro Global Solution Center native run preserves verified India roles and uses only the admitted documents and native API', async () => {
+  const pages = new Map([[HOMEPAGE_URL, HOMEPAGE_HTML], [CAREERS_URL, CAREERS_HTML], [JOBS_URL, JOBS_HTML]])
+  const search = new Map([
+    [buildMagResultsUrl({ pageSize: 2, offset: 0 }), SEARCH_RESPONSE_PAGE_1],
+    [buildMagResultsUrl({ pageSize: 2, offset: 2 }), SEARCH_RESPONSE_PAGE_2],
+  ])
+  const calls = []
+  const jobs = await createMetroGlobalSolutionCenterScraper({ pageSize: 2 }).run({
+    async fetchImpl(url, init) {
+      calls.push(url)
+      assert.deepEqual([init.method, init.redirect, init.credentials], ['GET', 'manual', 'omit'])
+      const body = search.has(url) ? JSON.stringify(search.get(url)) : pages.get(url) ?? DETAIL_HTML_BY_URL[url]
+      assert.equal(typeof body, 'string', `Unexpected native URL: ${url}`)
+      const response = new Response(body, { headers: { 'content-type': search.has(url) ? 'application/json' : 'text/html' } })
+      return Object.defineProperty(response, 'url', { value: url })
+    },
+    now: () => '2026-07-11T00:00:00.000Z',
+  })
+  assert.deepEqual(calls, [...pages.keys(), ...search.keys(), ...Object.keys(DETAIL_HTML_BY_URL)])
+  assert.equal(jobs.length, 2)
+  assert(jobs.every(job => job.country === 'India' && job.company === COMPANY))
 })

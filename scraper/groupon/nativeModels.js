@@ -40,7 +40,18 @@ export const CURRENT_20261207_MODULES={main:{path:'index-DinsqEQs.js',sha:'54c17
 // The whole roles AST changes only its eight observed import paths and two
 // leading telemetry literals. Pin the new graph and its own binding plan.
 export const CURRENT_20261219_MODULES={main:{path:'index-O8E_XDIH.js',sha:'6c9d6ad1b6fbf43294c09ddb09a4b5f70d543597eecb4b6f55e43e2e61692eea'},origins:{path:'src-Bdr4EBTz.js',sha:'944f739fb6a6810e7813661abf769794f565de579321f02278e5496db869c779'},roles:{path:'page-o5jEEvw0.js',sha:'5bddaca2302945eaa579a24db6b5943675086a2fb2c441f0e0d9dcc2c327b624'},detail:{path:'useJob-BrMpAdpz.js',sha:'774cd6278556bd2c0efb6d54c2b7e26fee842ebcc80ac6959df95d7961789fbe'},locations:MODULES.locations}
-export const MODULE_PROFILES=[MODULES,CURRENT_MODULES,CURRENT_20261110_MODULES,CURRENT_20261111_MODULES,CURRENT_20261113_MODULES,CURRENT_20261116_MODULES,CURRENT_20261117_MODULES,CURRENT_20261119_MODULES,CURRENT_20261120_MODULES,CURRENT_20261125_MODULES,CURRENT_20261128_MODULES,CURRENT_20261207_MODULES,CURRENT_20261219_MODULES]
+const CURRENT_20261228_MODULES={
+ main:{path:'index-BvR88TXZ.js',sha:'3826ac5b8f5688b3a8ea38ca00d292818ed13da6dd4e3c9251c85d8baa4be2c1'},
+ origins:{path:'src-D44v4lb1.js',sha:'5fcb5d1ace4a119e4d58a865d172da9374293746731ae8ea8ef588c4966387db'},
+ roles:{path:'page-BO9-bBAZ.js',sha:'60edb143d04231c6ba96232ee587997b22b2bcbd010743a3ed53ba3522fe8c1f'},
+ detail:{path:'useJob-qJOnzM7d.js',sha:'391845a9616f40b7f881911b45d73f70b415dbad7c689c48984264506643d11f'},
+ locations:{path:'locations-SdfVBM0R.js',sha:'64040147617e6f21be3c8fc174cce19416ce41d1d90866f958c40b360da5c764'},
+}
+export const MODULE_PROFILES=[MODULES,CURRENT_MODULES,CURRENT_20261110_MODULES,CURRENT_20261111_MODULES,CURRENT_20261113_MODULES,CURRENT_20261116_MODULES,CURRENT_20261117_MODULES,CURRENT_20261119_MODULES,CURRENT_20261120_MODULES,CURRENT_20261125_MODULES,CURRENT_20261128_MODULES,CURRENT_20261207_MODULES,CURRENT_20261219_MODULES,CURRENT_20261228_MODULES]
+const completePublisherDigests=new Map([
+ [CURRENT_20261219_MODULES,'e9264d0296cad4571a3d1039b78ef7ed93d79103d1d1e33bdd41e4c84beda819'],
+ [CURRENT_20261228_MODULES,'559bbcc1fa77ccf2ba182f70ac15760ecb7e6daeefc8d5cc4d94571a00052bf3'],
+])
 export const profileModuleURL=(key,modules)=>new URL('assets/'+modules[key].path,PRIMARY).href
 export const moduleURL=key=>profileModuleURL(key,MODULES)
 export function profileForPublisher(value){
@@ -64,8 +75,10 @@ const string=node=>node?.type==='Literal'&&typeof node.value==='string'?node.val
 export function publisher(html){
  const d=readNativeDocument(html),head=activeHead(html),scripts=d.nodes(n=>n.tag==='script'&&n.attrs.type==='module'&&n.attrs.src),description=d.nodes(n=>n.tag==='meta'&&n.attrs.name==='description'),roots=d.nodes(n=>n.attrs.id==='root')
  need(head.titles.length===1&&head.titles[0]==='Groupon Careers'&&description.length===1&&/^Join Groupon [\s\S]*explore open roles, meet our teams/.test(description[0].attrs.content),'current first-party careers identity changed')
- need(roots.length===1&&!d.text(roots[0])&&scripts.length===1&&MODULE_PROFILES.some(modules=>new URL(scripts[0].attrs.src,PRIMARY).href===profileModuleURL('main',modules)),'current declared main module changed')
- if(new URL(scripts[0].attrs.src,PRIMARY).href===profileModuleURL('main',CURRENT_20261219_MODULES))need(sha(html)==='e9264d0296cad4571a3d1039b78ef7ed93d79103d1d1e33bdd41e4c84beda819','current whole publisher changed')
+ const modules=scripts.length===1&&MODULE_PROFILES.find(profile=>new URL(scripts[0].attrs.src,PRIMARY).href===profileModuleURL('main',profile))
+ need(roots.length===1&&!d.text(roots[0])&&modules,'current declared main module changed')
+ const expectedPublisher=completePublisherDigests.get(modules)
+ if(expectedPublisher)need(sha(html)===expectedPublisher,'current whole publisher changed')
  return{head,description:whole(description[0]),root:whole(roots[0]),module:whole(scripts[0]),originalHTML:html,bodySHA256:sha(html)}
 }
 export function program(code,key,modules=MODULES){
@@ -80,11 +93,27 @@ export function loadingContract(programs){
  // Nov16 changes minifier bindings in the complete pinned graph. Each exact
  // graph keeps its own route/client plan; mixed or unseen programs still fail.
  const recentBindings=modules===CURRENT_20261116_MODULES||modules===CURRENT_20261117_MODULES||modules===CURRENT_20261119_MODULES||modules===CURRENT_20261120_MODULES||modules===CURRENT_20261125_MODULES
- const latest=modules===CURRENT_20261219_MODULES
- const roleBinding=latest?'WA':modules===CURRENT_20261207_MODULES?'yS':recentBindings?'eS':'nS'
- const productionClient=latest?'function UE(){return c(`production`,!0)}function WE(){return s(`core`,UE())}function GE(){return HE({baseUrl:WE()})}':modules===CURRENT_20261207_MODULES?'function yv(){return c(`production`,!0)}function bv(){return s(`core`,yv())}function xv(){return vv({baseUrl:bv()})}':modules===CURRENT_20261128_MODULES?'function nv(){return c(`production`,!0)}function rv(){return s(`core`,nv())}function iv(){return tv({baseUrl:rv()})}':recentBindings?'function ev(){return c(`production`,!0)}function tv(){return s(`core`,ev())}function nv(){return $_({baseUrl:tv()})}':'function nv(){return d(`production`,!0)}function rv(){return a(`core`,nv())}function iv(){return tv({baseUrl:rv()})}'
- need(main.wholeProgram.includes(roleBinding+'='+(latest?'ED':'q')+'(()=>$(()=>import(`./' + modules.roles.path + '`)')&&main.wholeProgram.includes('path:`roles`,element:(0,'+(latest?'A':'P')+'.jsx)('+roleBinding+',{}'),'current roles route binding changed')
- need(main.wholeProgram.includes(productionClient)&&main.wholeProgram.includes('.careers.jobsList()'),'current production inventory client changed')
+ const latest=modules===CURRENT_20261219_MODULES, currentDecember=modules===CURRENT_20261228_MODULES
+ const roleBinding=currentDecember?'G7':latest?'WA':modules===CURRENT_20261207_MODULES?'yS':recentBindings?'eS':'nS'
+ const originalClient=latest?'function UE(){return c(`production`,!0)}function WE(){return s(`core`,UE())}function GE(){return HE({baseUrl:WE()})}':modules===CURRENT_20261207_MODULES?'function yv(){return c(`production`,!0)}function bv(){return s(`core`,yv())}function xv(){return vv({baseUrl:bv()})}':modules===CURRENT_20261128_MODULES?'function nv(){return c(`production`,!0)}function rv(){return s(`core`,nv())}function iv(){return tv({baseUrl:rv()})}':recentBindings?'function ev(){return c(`production`,!0)}function tv(){return s(`core`,ev())}function nv(){return $_({baseUrl:tv()})}':'function nv(){return d(`production`,!0)}function rv(){return a(`core`,nv())}function iv(){return tv({baseUrl:rv()})}'
+ const knownProductionClient=currentDecember?[
+  'function Ub(){return c(`production`,!0)}',
+  'function Wb(){return s(`core`,Ub())}',
+  'function Gb(){return Hb({baseUrl:Wb()})}',
+ ].every(proof=>main.wholeProgram.includes(proof)):main.wholeProgram.includes(originalClient)
+ const jsxNamespace=latest||currentDecember?'A':'P'
+ let declaredRole=main.wholeProgram.includes(roleBinding+'='+(latest?'ED':'q')+'(()=>$(()=>import(`./'+modules.roles.path+'`)')
+ if(currentDecember){
+  const loaders=[]
+  walk(main.ast,node=>{
+   if(node.type==='VariableDeclarator'&&node.id.name===roleBinding)walk(node.init,expression=>{
+    if(expression.type==='ImportExpression')loaders.push(string(expression.source))
+   })
+  })
+  declaredRole=loaders.length===1&&loaders[0]==='./'+modules.roles.path
+ }
+ need(declaredRole&&main.wholeProgram.includes('path:`roles`,element:(0,'+jsxNamespace+'.jsx)('+roleBinding+',{}'),'current roles route binding changed')
+ need(knownProductionClient&&main.wholeProgram.includes('.careers.jobsList()'),'current production inventory client changed')
  need(origins.wholeProgram.includes('core:{')&&origins.wholeProgram.includes('production:`api-core.livingsocial.com`'),'native production core origin changed')
  need(detail.wholeProgram.includes('async jobsList(){return await(await this.baseClient.callTypedAPI(`GET`,`/careers/jobs`)).json()}')&&detail.wholeProgram.includes('async jobGetById(e){return await(await this.baseClient.callTypedAPI(`GET`,`/careers/jobs/${encodeURIComponent(e)}`)).json()}'),'native GET declarations changed')
  need(roles.wholeProgram.includes('t.contentHtml')&&roles.wholeProgram.includes('dangerouslySetInnerHTML:{__html:t.contentHtml}')&&roles.wholeProgram.includes('/apply/?job=${e}'),'whole current role rendering contract changed')
@@ -108,6 +137,17 @@ export function loadingContract(programs){
   [roles,'import{a as r,l as i,o as a,r as o}from"./index-O8E_XDIH.js"'],
   [roles,'import{t as s}from"./useJob-BrMpAdpz.js"'],
   [detail,'import{i as e,s as t}from"./index-O8E_XDIH.js"'],
+  [detail,'async function Q([,e]){return(await t().careers.jobGetById(e)).job}'],
+ ].every(([owner,declaration])=>owner.wholeProgram.includes(declaration)),'current consumer binding changed')
+ if(currentDecember)need([
+  [main,'import{i as a,n as o,r as s,t as c}from"./src-D44v4lb1.js"'],
+  [main,'function Hb(e){let t=Vb(e),n=t.baseUrl??Rb(Lb(t.env)),r=Bb(t);return new C3(n,{fetcher:Fb(t.fetcher??fetch,`core`),requestInit:{...t.requestInit??{},headers:r}})}'],
+  [main,'async function S7(){return(await Gb().careers.jobsList()).jobs}'],
+  [main,'x7(`careers-jobs`,S7,{revalidateOnFocus:!1})'],
+  [main,'Gb as s'],
+  [roles,'import{a as r,l as i,o as a,r as o}from"./index-BvR88TXZ.js"'],
+  [roles,'import{t as m}from"./useJob-qJOnzM7d.js"'],
+  [detail,'import{i as e,s as t}from"./index-BvR88TXZ.js"'],
   [detail,'async function Q([,e]){return(await t().careers.jobGetById(e)).job}'],
  ].every(([owner,declaration])=>owner.wholeProgram.includes(declaration)),'current consumer binding changed')
  return{inventoryURL:API,method:'GET',detailPath:'/careers/jobs/{literal-published-id}',publishedApplicationTemplate:PRIMARY+'apply/?job={literal-published-id}',programs:Object.fromEntries(Object.entries(programs).map(([k,p])=>[k,{url:p.url,bodySHA256:p.bodySHA256}])),officeCountryModels:officeModels(locations),publisherProgramsExecuted:false,initialSSRInventoryClaimed:false}

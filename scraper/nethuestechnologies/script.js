@@ -1,7 +1,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createFirstPartyDocumentReader, firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { nativeDate } from '../../scraper-support/shared/nativeJobPosting.js'
+import { activeHead, activeScripts, decodeNativeEntities, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -160,30 +167,146 @@ export const extractSearchResults = (html) => {
     .filter(Boolean)
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
+const verifiedTabProgram = 'e6993d86531c4e059d2b2cd4a9c0cc81fb60a818ef0d0de76ee9daff0780b858'
+const fail = (message, fields = {}) => firstPartyFailure(SOURCE, message, {
+  failureKind: 'surface_drift_or_fail_closed', sourceScopeComplete: false, ...fields,
 })
+
+const fetchExactCareers = async (url, init, fetchImpl) => {
+  const request = () => fetchImpl(url, { ...init, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml' } })
+  let response
+  try {
+    response = await request()
+  } catch (error) {
+    if (!['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT'].includes(error.cause?.code ?? error.code)) throw error
+    await delay(500, undefined, { signal: init.signal })
+    response = await request()
+  }
+  const access = isHttpAccessChallenge(response) || response.headers.get('x-vercel-mitigated') === 'challenge'
+    || [401, 403, 406, 407, 423, 429, 451].includes(response.status)
+    || /\/(?:authwall|checkpoint|login|sign-in|signin|sso)(?:[/?#]|$)/i.test(response.headers.get('location') ?? '')
+  if (access || response.status !== 200 || response.url !== url) {
+    void response.body?.cancel().catch(() => {})
+    throw fail(`exact public careers response returned HTTP ${response.status}`, {
+      status: response.status, httpStatus: response.status, requestedUrl: url, responseUrl: response.url,
+      failureKind: access ? 'blocked_or_access_denied' : response.status >= 500 ? 'network_or_timeout' : 'surface_drift_or_fail_closed',
+    })
+  }
+  return response
+}
+
+const one = (nodes, label) => {
+  if (nodes.length !== 1) throw fail(`missing or ambiguous ${label}`)
+  return nodes[0]
+}
+
+const worksite = (document, paragraph, title) => {
+  const children = paragraph.children.slice(paragraph.children.indexOf(title) + 1)
+  const end = children.findIndex(node => node?.tag === 'br' || node?.tag === 'small')
+  const location = normalizeWhitespace(children.slice(0, end < 0 ? undefined : end)
+    .map(node => typeof node === 'string' ? decodeNativeEntities(node) : document.text(node)).join(' '))
+  if (!/^(?:North Delhi \(Rohini\)|Rohini(?: \((?:Rotational|Flexible) shifts\))?)$/i.test(location ?? '')) {
+    throw fail('authored Nethues worksite requires verification')
+  }
+  return location
+}
+
+const roleHeading = (document, node) => {
+  const title = one(document.nodes(child => child.tag === 'strong' && document.hasClass(child, 'blockTxt'), node), 'role title')
+  const paragraph = one(document.nodes(child => child.tag === 'p' && child.children.includes(title), node), 'role worksite block')
+  return { title: document.text(title), location: worksite(document, paragraph, title) }
+}
+
+const publishDate = (document, node) => {
+  const date = parsePostedOnDate(document.text(node))
+  try { return nativeDate(date, { required: true }).raw } catch { throw fail('missing or invalid authored role posting date') }
+}
+
+const currentListings = async reader => {
+  const page = await reader.read(CAREER_PAGE_URL)
+  const { titles } = activeHead(page.body)
+  if (titles.some(title => /^(?:Just a moment|Access Denied|Forbidden|Verify You Are Human|Attention Required)\b/i.test(title))) {
+    throw fail('public careers publisher access restricted', { status: page.status, requestedUrl: page.url, failureKind: 'blocked_or_access_denied' })
+  }
+  const document = readNativeDocument(page.body)
+  const canonical = one(document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical'), 'employer canonical URL')
+  if (titles.length !== 1 || titles[0] !== 'We Are Hiring, Latest IT Jobs in Delhi - Nethues Technologies'
+    || canonical.attrs.href !== CAREER_PAGE_URL || document.nodes(node => node.tag === 'base').length) throw fail('exact Nethues employer publisher changed')
+  const tabProgram = activeScripts(page.body).filter(program => createHash('sha256').update(program).digest('hex') === verifiedTabProgram)
+  if (tabProgram.length !== 1) throw fail('public inline role and shared intake controls changed')
+  const apply = one(document.nodes(node => node.tag === 'button' && node.attrs.id === 'applyNow'
+    && document.text(node) === 'Apply Now'), 'shared application control')
+  const applyButton = one(document.nodes(node => document.hasClass(node, 'btnDiv') && node.children.includes(apply)), 'application control container')
+  one(document.nodes(node => node.children.some((child, index) => child === applyButton
+    && document.hasClass(node.children.slice(index + 1).find(item => typeof item !== 'string') ?? { attrs: {} }, 'applyForm'))), 'shared application declaration')
+
+  const tabs = document.nodes(node => node.tag === 'div' && document.hasClass(node, 'posnav_header'))
+  const panes = document.nodes(node => node.tag === 'div' && document.hasClass(node, 'positions'))
+  if (!tabs.length || tabs.length !== panes.length || tabs.length > 48) throw fail('current Nethues role roster changed')
+  const ids = new Set()
+  return tabs.map(tab => {
+    const id = tab.attrs.id
+    if (!/^list\d+$/.test(id ?? '') || ids.has(id)) throw fail('duplicate or invalid inline role identifier')
+    ids.add(id)
+    const pane = one(panes.filter(candidate => document.hasClass(candidate, id)), 'role detail pane')
+    const header = one(document.nodes(node => document.hasClass(node, 'pos_header'), pane), 'detail pane title and worksite')
+    const summary = roleHeading(document, tab)
+    const detail = roleHeading(document, header)
+    const postingDate = publishDate(document, one(document.nodes(node => node.tag === 'small', tab), 'list publication date'))
+    const detailDate = publishDate(document, one(document.nodes(node => document.hasClass(node, 'posdate'), header), 'detail publication date'))
+    if (!summary.title || summary.title !== detail.title || summary.location !== detail.location || postingDate !== detailDate) {
+      throw fail('inline role identity, worksite or publication date conflicts')
+    }
+
+    const content = one(document.nodes(node => document.hasClass(node, 'pos_description'), pane), 'role criteria body')
+    const blocks = document.nodes(node => ['p', 'li', 'h4'].includes(node.tag), content).map(document.text).filter(Boolean)
+    const experienceRequired = blocks.find(line => /^Minimum Experience:/i.test(line))?.replace(/^Minimum Experience:\s*/i, '') ?? null
+    const jobDescription = blocks.filter(line => !/^(?:Minimum Experience|Email|Contact)\s*:/i.test(line)).join(' ')
+    if (jobDescription.length < 100) throw fail('authored role criteria unavailable')
+    return { title: detail.title, company: COMPANY, department: null, location: 'Rohini, Delhi, India', sourceWorksite: detail.location,
+      city: 'Rohini', state: 'Delhi', country: 'India', jobId: id, requisitionId: id,
+      sourceUrl: buildSourceUrl(id), applyUrl: buildApplyUrl(), employmentType: null, experienceRequired,
+      minimumQualification: null, preferredQualification: null, requiredSkills: [], postingDate, closingDate: null,
+      jobDescription, remoteStatus: null, sourceDetailComplete: true, sourceListingComplete: false,
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false }
+  })
+}
+
+const runCurrentPublisher = async (options, now, maxJobs, decorate) => {
+  const reader = createFirstPartyDocumentReader({ ...options,
+    fetchImpl: (url, init) => fetchExactCareers(url, init, options.fetchImpl ?? fetch),
+  }, { source: SOURCE, urls: [CAREER_PAGE_URL] })
+  try {
+    const opening = await currentListings(reader)
+    const closing = await currentListings(reader)
+    if (JSON.stringify(opening) !== JSON.stringify(closing)) throw fail('closing Nethues role roster changed')
+    reader.check()
+    const jobs = decorate(opening, maxJobs)
+    attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', observedVacancyCount: opening.length,
+      observedRecordCount: opening.length, sourceScopeComplete: false, companyIndiaTotal: null, companyGlobalTotal: null })
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+      tabProgramSha256: verifiedTabProgram, openingIds: opening.map(job => job.jobId), closingIds: closing.map(job => job.jobId),
+      sharedApplicationDeclarationUrl: buildApplyUrl(), companyIndiaTotal: null, companyGlobalTotal: null, lifecycleCleanupAllowed: false,
+    } })
+    return attachInventoryEvidence(jobs, { status: 'discovery-only', surface: CAREER_PAGE_URL, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: reader.stats().requests, verifiedAt: now(),
+      reason: 'matched-inline-role-details-with-original-posting-dates-and-unverified-company-totals' })
+  } finally { reader.close() }
+}
 
 export const createNethuesTechnologiesScraper = ({
   maxJobs = null,
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({ fetchText = defaultFetchText, now: overrideNow } = {}) {
-    const jobs = extractSearchResults(await fetchText(CAREER_PAGE_URL))
-    const selectedJobs = Number.isFinite(maxJobs) ? jobs.slice(0, maxJobs) : jobs
-    const scrapedAt = (overrideNow || now)()
-
-    return selectedJobs.map((job) => ({
-      ...job,
-      source: SOURCE,
-      link: job.applyUrl || job.sourceUrl,
-      scrapedAt,
-    }))
+  async run({ fetchText, now: overrideNow, ...options } = {}) {
+    const timestamp = overrideNow || now
+    const decorate = (jobs, limit) => {
+      const selectedJobs = Number.isFinite(limit) ? jobs.slice(0, limit) : jobs
+      const scrapedAt = timestamp()
+      return selectedJobs.map(job => ({ ...job, source: SOURCE, link: job.applyUrl || job.sourceUrl, scrapedAt }))
+    }
+    if (!fetchText || options.fetchImpl) return runCurrentPublisher(options, timestamp, maxJobs, decorate)
+    return decorate(extractSearchResults(await fetchText(CAREER_PAGE_URL)), maxJobs)
   },
 })
 

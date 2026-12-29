@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { activeHead } from '../../scraper-support/utils/activeNativeHtml.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -10,6 +11,7 @@ export const COMPANY = 'Iv Homes'
 export const HOMEPAGE_URL = 'https://ivhomes.in/'
 export const CAREERS_URL = 'https://ivhomes.in/hiring/'
 
+const PARKING_TITLE = 'Parked Domain name on Hostinger DNS system'
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
@@ -268,7 +270,16 @@ export const createIvHomesScraper = () => ({
     const homepageHtml = await fetchText(HOMEPAGE_URL)
 
     if (!hasOfficialHomepageSignal(homepageHtml)) {
-      throw new Error('Iv Homes homepage no longer matches the verified official homepage')
+      const message = 'Iv Homes homepage no longer matches the verified official homepage'
+      if (homepageHtml?.includes(PARKING_TITLE)) {
+        const { titles } = activeHead(homepageHtml)
+        if (titles.length === 1 && titles[0] === PARKING_TITLE) {
+          throw Object.assign(new Error(message + '. The domain serves a Hostinger parking page'), {
+            softFailure: true, failureKind: 'upstream_unavailable', upstreamOutage: true, abortRetries: true,
+          })
+        }
+      }
+      throw new Error(message)
     }
 
     const careersHtml = await fetchText(CAREERS_URL)

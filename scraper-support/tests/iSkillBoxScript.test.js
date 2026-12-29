@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const homepageHtml = `
 <!doctype html>
@@ -62,7 +63,7 @@ test('iSkillBox scraper constants stay pinned to the verified homepage and conta
 
   assert.equal(iskillbox.SOURCE, 'iskillbox')
   assert.equal(iskillbox.COMPANY, 'iSkillBox')
-  assert.equal(iskillbox.VERIFIED_ON, '2026-08-02')
+  assert.equal(iskillbox.VERIFIED_ON, '2026-12-28')
   assert.equal(iskillbox.HOMEPAGE_URL, 'https://iskillbox.com/')
   assert.equal(iskillbox.CAREER_PAGE_URL, 'https://iskillbox.com/career/')
   assert.equal(iskillbox.hasOfficialHomepageSignal(homepageHtml), true)
@@ -72,7 +73,7 @@ test('iSkillBox scraper constants stay pinned to the verified homepage and conta
   assert.equal(iskillbox.hasPublicJobsSignal(publicJobsHtml), true)
 })
 
-test('iSkillBox returns [] only while the verified first-party career page stays a contact-style non-listing shell', async () => {
+test('iSkillBox preserves the historical first-party career contact checks', async () => {
   const iskillbox = await loadISkillBoxModule()
   const requestedUrls = []
 
@@ -97,6 +98,7 @@ test('iSkillBox returns [] only while the verified first-party career page stays
     iskillbox.CAREER_PAGE_URL,
   ])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
 })
 
 test('iSkillBox fails closed when the verified homepage or career shell drifts into a public jobs surface', async () => {

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import { DAGSTER_CATALOG } from './catalog.js'
+import { createCurrentPrefectScraper } from '../prefect/currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -93,7 +94,12 @@ export const hasEmptyGreenhouseBoardSignal = (html = '') => {
     && !/\/dagsterlabs\/jobs\/\d+/i.test(page)
 }
 
-export const createDagsterScraper = (options = {}) => createDeclaredJobFeedScraper(DECLARED_JOB_FEED_PROFILES.dagster, options)
+export const createDagsterScraper = (options = {}) => ({ async run(passed = {}) {
+  const value = { ...options, ...passed }
+  const profile = DECLARED_JOB_FEED_PROFILES.dagster
+  return value.fetchPage || value.fetchJson || value.fetchText
+    ? createDeclaredJobFeedScraper(profile, options).run(passed) : createCurrentPrefectScraper(options, profile).run(passed)
+} })
 
 export const run = async (options = {}) => createDagsterScraper().run(options)
 

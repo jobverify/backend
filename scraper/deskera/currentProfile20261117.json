@@ -3,127 +3,54 @@
   "root": "https://www.deskera.com/",
   "programs": [
     {
+      "attrs": {},
+      "sha256": "cbaf4f2adf01cd8baf594d5c9faa0dec30a9f0c35e8107dfbc79bbbb359a9990"
+    },
+    {
+      "attrs": {},
+      "sha256": "c5a90c0c810519f13285623ce676d388f81ccba07a6aef180166af2cf28868df"
+    },
+    {
+      "attrs": {},
+      "sha256": "592747b85903bb7da646cbb0ea5f0ee8b866e702f34d61ee1daf3bdba24ca03f"
+    },
+    {
+      "attrs": {},
+      "sha256": "6d82cea42e5f6788cabf5ab3d189d3dad9b1d5e01267fc451abe03e575954680"
+    },
+    {
+      "attrs": {},
+      "sha256": "bfcc56ae4139eb90955221d11f941970da4e27475d07374a9374a036d6f178ab"
+    },
+    {
       "attrs": {
-        "src": "/_next/static/chunks/26g4tn5b226u5.js",
-        "async": ""
+        "type": "module",
+        "src": "/_astro/RegionFallback.astro_astro_type_script_index_0_lang.B-9BgqMZ.js"
       }
     },
     {
       "attrs": {
-        "src": "/_next/static/chunks/2q4-4somkyld6.js",
-        "async": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/2zx3q7e7c69qs.js",
-        "async": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/turbopack-3s064thphfgt0.js",
-        "async": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/1rn529do4mj7g.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/1ri_sh8evylo6.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/034mtjh-x2s55.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/1p0k415owejgp.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/0uk3r098pwem8.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/3jc4thtmfy26m.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/0h4dumbl6g9l2.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/3p8bgtjgvdaum.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/0okzu-pfqdf9z.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/0xm67c2c63wyq.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/1q1cayt72tag-.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/2mubmkehgrhl4.js",
-        "async": "",
-        "crossorigin": ""
-      }
-    },
-    {
-      "attrs": {
-        "src": "/_next/static/chunks/431bw722fec3m.js",
-        "id": "_R_",
-        "async": ""
+        "type": "module",
+        "src": "/_astro/page.DMLrO-SQ.js"
       }
     },
     {
       "attrs": {},
-      "sha256": "3814cddd18b2095e01abb745a99e5ada90178e709c09879324c3b623f2d829ea"
+      "sha256": "f2ed8bbbf1029330c9f8f8fcb155eace0f5f20bc9086db64e3c598c892e68355"
+    },
+    {
+      "attrs": {
+        "type": "module",
+        "src": "/_astro/ReactPage.astro_astro_type_script_index_0_lang.DjK884AC.js"
+      }
     },
     {
       "attrs": {},
-      "sha256": "d9c8cebcf5f95620cd02754852a44f4759430e4d4e9fdfcd26206b11d1afc42f"
+      "sha256": "648d7eb8c1a5045abe241dc497eacd9247e980d973972a272b9652a8d326bb47"
+    },
+    {
+      "attrs": {},
+      "sha256": "9164b252feb1f2cd867d0dfacd8a3e7764368c9596908afe58cf96b721a679e1"
     }
   ],
   "home": "https://www.deskera.com/in",

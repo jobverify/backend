@@ -38,8 +38,8 @@ export const adminSocialRouter = express.Router();
 adminSocialRouter.use(adminVideoRouter);
 adminSocialRouter.get('/social-settings', asyncHandler(async (req, res) => {
   const settings = await getSocialSettings();
-  send(res, { paused: settings.paused, revision: settings.revision, instagramDrafts: settings.instagramDrafts, lastRunAt: settings.lastRunAt, lastRunOutcome: settings.lastRunOutcome,
-    timezone: 'Asia/Kolkata', slots: ['10:00', '18:00'], storageReady: Boolean(req.app.locals.socialAssets),
+  send(res, { paused: settings.paused, revision: settings.revision, instagramDrafts: settings.instagramDrafts, schedule: settings.schedule, lastRunAt: settings.lastRunAt, lastRunOutcome: settings.lastRunOutcome,
+    timezone: 'Asia/Kolkata', slots: settings.schedule.dailyTimes, storageReady: Boolean(req.app.locals.socialAssets),
     identityReady: Boolean(process.env.SOCIAL_GITHUB_REPOSITORY_ID && process.env.SOCIAL_GITHUB_OWNER_ID && process.env.SOCIAL_OIDC_AUDIENCE) });
 }));
 adminSocialRouter.put('/social-settings', asyncHandler(async (req, res) => send(res, await saveSocialSettings(body(req), req.user._id))));

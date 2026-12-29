@@ -8,9 +8,9 @@
   "companyDomain": "agentdna.ai",
   "atsPlatform": "official-company-site-current-public-route",
   "zeroResultPolicy": "evidence-required",
-  "verifiedOn": null,
-  "verifiedAt": null,
-  "verifiedInventoryStatus": "unverified",
+  "verifiedOn": "2026-12-29",
+  "verifiedAt": "2026-12-29T12:24:12.662Z",
+  "verifiedInventoryStatus": "coverage-gap",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
   "verifiedPublicPostingCount": null,
@@ -18,9 +18,10 @@
   "sourceScopeComplete": false,
   "sourceCompanyWideScopeComplete": false,
   "lifecycleCleanupAllowed": false,
-  "sourceCurrentPublicContractReviewedOn": "2026-11-03",
+  "sourceCurrentPublicContractReviewedOn": "2026-12-29",
   "scraperTimeoutMs": 150000,
   "paginationStrategy": "configured-current-route-GET+closing-if-available;no-guessed-routes",
   "extractionStrategy": "typed-current-HTTP-failure;bounded-body-reader-observer;no-literal-successful-vacancy-zero",
-  "verifiedSurfaceSummary": "Current configured public careers route returns HTTP503 and cannot supply native inventory. Runtime preserves typed status/Retry-After and unknown totals without homepage or guessed-route fallback. A future branded shell alone remains an observation, never verified vacancy0 or cleanup permission."
+  "currentExtractionEvidence": "reports/scraper-fixes-20261228/agentdna-registered-publisher-replay.json",
+  "verifiedSurfaceSummary": "The exact configured Careers route returned HTTP 404. The current corporate homepage returned HTTP 200 with AgentDNA product identity. Vacancy totals and recruiting authority remain unverified, and lifecycle cleanup is disabled."
 }

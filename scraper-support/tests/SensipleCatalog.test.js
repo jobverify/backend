@@ -39,7 +39,7 @@ test('Sensiple local catalog captures the verified first-party careers page and 
   assert.equal(provider.companyCareerPage, 'https://www.sensiple.com/careers/')
   assert.equal(
     provider.jobsApiUrl,
-    'https://www.sensiple.com/wp-admin/admin-ajax.php?action=get_jobs_secure',
+    'https://www.sensiple.com/wp-admin/admin-ajax.php?action=sensiple_careers_jobs',
   )
   assert.equal(provider.companyDomain, 'sensiple.com')
   assert.equal(provider.atsPlatform, 'official-company-careers')
@@ -51,13 +51,15 @@ test('Sensiple local catalog captures the verified first-party careers page and 
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /sensiple[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.sensiple\.com\/careers\//i)
-  assert.match(provider.verifiedSurfaceSummary, /admin-ajax\.php\?action=get_jobs_secure/i)
-  assert.match(provider.verifiedSurfaceSummary, /Business Development Executive/i)
+  assert.match(provider.verifiedSurfaceSummary, /same-origin anonymous job-list GET/i)
+  assert.match(provider.verifiedSurfaceSummary, /Chennai worksite evidence/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Sensiple'), false)
 
   assert.equal(sensiple.PROVIDER_METADATA.source, SENSIPLE_CATALOG.source)

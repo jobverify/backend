@@ -5,8 +5,102 @@ import {readLiteralModel} from '../../scraper-support/native-sources/literalMode
 export const HOME='https://webandcrafts.com/',CAREERS=HOME+'careers',INDEX=CAREERS+'/job-openings',ENDPOINT='https://forms.webandcrafts.com/api/careers/career-job-listing'
 const need=(ok,message)=>{if(!ok)throw Object.assign(Error('Webandcrafts current declared protocol: '+message),{nativeContradiction:true,abortRetries:true})},one=(values,label)=>{need(values.length===1,'missing/ambiguous '+label);return values[0]}
 const nodes=(node,p)=>!node||typeof node!=='object'?[]:[...(p(node)?[node]:[]),...Object.entries(node).filter(([key])=>!['start','end','loc','range'].includes(key)).flatMap(([,value])=>Array.isArray(value)?value.flatMap(n=>nodes(n,p)):nodes(value,p))],property=(node,key)=>node?.type==='MemberExpression'&&!node.computed&&node.property.name===key,key=p=>p.key?.name??p.key?.value,field=(object,name)=>one(object?.properties?.filter(p=>p.type==='Property'&&!p.computed&&key(p)===name)??[],name).value
-export function currentFlight(html){const d=readNativeDocument(html),chunks=[];for(const script of d.nodes(n=>n.tag==='script'&&!n.attrs.src)){const m=/^\s*self\.__next_f\.push\((\[[\s\S]*\])\)\s*;?\s*$/.exec(script.raw??'');if(!m)continue;const v=readLiteralModel(m[1]).value;if(Array.isArray(v)&&v[0]===1&&typeof v[1]==='string')chunks.push(v[1])}need(chunks.length>0&&chunks.length<=256,'literal current Flight stream unavailable');const bytes=Buffer.from(chunks.join('')),records=new Map(),imports=new Map(),models=new Map(),texts=new Map();let at=0;while(at<bytes.length){if(bytes[at]===10){at++;continue}const prefix=/^([a-f0-9]+):/.exec(bytes.subarray(at,at+32).toString());need(prefix,'current Flight framing differs');const id=prefix[1];need(!records.has(id),'duplicate native Flight record');at+=prefix[0].length;const sized=/^T([a-f0-9]+),/.exec(bytes.subarray(at,at+32).toString());if(sized){const length=parseInt(sized[1],16);at+=sized[0].length;need(length>0&&length<=4000000&&at+length<=bytes.length,'native text record bound differs');const value=new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(at,at+length));records.set(id,{kind:'text',value});texts.set(id,value);at+=length;continue}const end=bytes.indexOf(10,at);need(end>=at,'unterminated native Flight record');const body=new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(at,end));at=end+1;if(body.startsWith('I')){const value=readLiteralModel(body.slice(1)).value;imports.set(id,value);records.set(id,{kind:'import',value})}else if(/^[{["\d-]|^null$|^true$|^false$/.test(body)){const value=readLiteralModel(body).value;models.set(id,value);records.set(id,{kind:'model',value})}else records.set(id,{kind:'other',value:body})}need(models.has('0'),'current server Flight root missing');const reached=new Set(),owners=[],visit=(value)=>{if(typeof value==='string'){const ref=/^\$(?:L|@)?([a-f0-9]+)$/.exec(value);if(ref&&models.has(ref[1])&&!reached.has(ref[1])){reached.add(ref[1]);visit(models.get(ref[1]))}return}if(Array.isArray(value)){if(value[0]==='$'&&typeof value[1]==='string'&&/^\$L[a-f0-9]+$/.test(value[1])&&value[3]&&typeof value[3]==='object')owners.push({reference:value[1].slice(2),props:value[3],originalTuple:value});value.forEach(visit)}else if(value&&typeof value==='object')Object.values(value).forEach(visit)};reached.add('0');visit(models.get('0'));return{d,records,imports,models,texts,owners,originalStream:chunks.join('')}}
-export function flightField(html,name){const f=currentFlight(html),owner=one(f.owners.filter(owner=>Object.hasOwn(owner.props,name)),'reachable '+name+' current renderer input');return{...f,owner,value:owner.props[name]}}
+export function currentFlight(html){
+ const d=readNativeDocument(html),chunks=[]
+ for(const script of d.nodes(n=>n.tag==='script'&&!n.attrs.src)){
+  const match=/^\s*self\.__next_f\.push\((\[[\s\S]*\])\)\s*;?\s*$/.exec(script.raw??'')
+  if(!match)continue
+  const value=readLiteralModel(match[1]).value
+  if(Array.isArray(value)&&value[0]===1&&typeof value[1]==='string')chunks.push(value[1])
+ }
+ need(chunks.length>0&&chunks.length<=256,'literal current Flight stream unavailable')
+ const bytes=Buffer.from(chunks.join('')),records=new Map(),imports=new Map(),models=new Map(),texts=new Map(),resourceHints=[],openStreams=new Set()
+ let at=0
+ const hint=(body,id)=>{
+  need(body.startsWith('HL'),'unsupported native Flight resource hint')
+  const value=readLiteralModel(body.slice(2)).value
+  need(Array.isArray(value)&&value.length>=2&&value.length<=3&&typeof value[0]==='string'&&value[0].length>0&&value[0].length<=4096&&['style','font'].includes(value[1]),'unqualified native resource hint')
+  if(value.length===3)need(value[2]&&typeof value[2]==='object'&&!Array.isArray(value[2])&&Object.entries(value[2]).every(([key,v])=>['crossOrigin','type','integrity','nonce','fetchPriority','referrerPolicy'].includes(key)&&typeof v==='string'),'unqualified native resource hint options')
+  const original={id,tag:'HL',value,originalFrame:(id??'')+':'+body}
+  resourceHints.push(original)
+  return original
+ }
+ while(at<bytes.length){
+  if(bytes[at]===10){at++;continue}
+  if(bytes[at]===58){
+   const end=bytes.indexOf(10,at)
+   need(end>=at,'unterminated native Flight resource hint')
+   hint(new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(at+1,end)),null)
+   at=end+1
+   continue
+  }
+  const prefix=/^([a-f0-9]+):/.exec(bytes.subarray(at,at+32).toString())
+  need(prefix,'current Flight framing differs')
+  const id=prefix[1]
+  at+=prefix[0].length
+  const sized=/^T([a-f0-9]+),/.exec(bytes.subarray(at,at+32).toString())
+  if(sized){
+   need(!records.has(id),'duplicate native Flight record or nonempty native stream')
+   const length=parseInt(sized[1],16)
+   at+=sized[0].length
+   need(length>0&&length<=4000000&&at+length<=bytes.length,'native text record bound differs')
+   const value=new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(at,at+length))
+   records.set(id,{kind:'text',value});texts.set(id,value);at+=length
+   continue
+  }
+  const end=bytes.indexOf(10,at)
+  need(end>=at,'unterminated native Flight record')
+  const body=new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(at,end))
+  at=end+1
+  if(body==='C'){
+   need(openStreams.has(id),'native stream closes without one empty opening')
+   const record=records.get(id)
+   record.kind='empty-stream';record.originalFrames.push(id+':C');openStreams.delete(id)
+   continue
+  }
+  need(!records.has(id),'duplicate native Flight record or nonempty native stream')
+  if(body==='X'){
+   records.set(id,{kind:'open-empty-stream',originalFrames:[id+':X']});openStreams.add(id)
+  }else if(body.startsWith('I')){
+   const value=readLiteralModel(body.slice(1)).value
+   imports.set(id,value);records.set(id,{kind:'import',value})
+  }else if(body.startsWith('HL')){
+   records.set(id,{kind:'resource-hint',value:hint(body,id)})
+  }else if(/^[{["\d-]|^null$|^true$|^false$/.test(body)){
+   const value=readLiteralModel(body).value
+   models.set(id,value);records.set(id,{kind:'model',value})
+  }else need(false,'unsupported meaningful native Flight record')
+ }
+ need(openStreams.size===0,'native stream remains unclosed')
+ need(models.has('0'),'current server Flight root missing')
+ const reached=new Set(),owners=[],visit=value=>{
+  if(typeof value==='string'){
+   const ref=/^\$(?:L|@)?([a-f0-9]+)$/.exec(value)
+   if(ref&&models.has(ref[1])&&!reached.has(ref[1])){reached.add(ref[1]);visit(models.get(ref[1]))}
+   return
+  }
+  if(Array.isArray(value)){
+   if(value[0]==='$'&&typeof value[1]==='string'&&/^\$L[a-f0-9]+$/.test(value[1])&&value[3]&&typeof value[3]==='object')owners.push({reference:value[1].slice(2),props:value[3],originalTuple:value})
+   value.forEach(visit)
+  }else if(value&&typeof value==='object')Object.values(value).forEach(visit)
+ }
+ reached.add('0');visit(models.get('0'))
+ return{d,records,imports,models,texts,owners,resourceHints,originalStream:chunks.join('')}
+}
+export function flightField(html,name){
+ const f=currentFlight(html),owner=one(f.owners.filter(owner=>Object.hasOwn(owner.props,name)),'reachable '+name+' current renderer input'),seen=new Set()
+ const check=value=>{
+  if(typeof value==='string'){
+   const ref=/^\$(?:L|@)?([a-f0-9]+)$/.exec(value)
+   if(ref){
+    need(f.records.get(ref[1])?.kind!=='empty-stream','native role input cannot use an empty route stream')
+    if(f.models.has(ref[1])&&!seen.has(ref[1])){seen.add(ref[1]);check(f.models.get(ref[1]))}
+   }
+  }else if(value&&typeof value==='object')Object.values(value).forEach(check)
+ }
+ check(owner.props[name])
+ return{...f,owner,value:owner.props[name]}
+}
 export function listingView(html){const f=flightField(html,'jobOpenings'),declaration=one(f.d.nodes(n=>n.tag==='script'&&n.attrs.src&&/^\/_next\/static\/chunks\/app\/careers\/job-openings\/page-[a-zA-Z0-9_-]+\.js$/.test(n.attrs.src)),'active declared listing programme'),programUrl=new URL(declaration.attrs.src,HOME).href,imported=f.imports.get(f.owner.reference);need(Array.isArray(imported)&&Number.isSafeInteger(imported[0])&&Array.isArray(imported[1])&&imported[2]==='default'&&imported[1].includes(declaration.attrs.src.replace('/_next/','')),'current Flight input is not bound to the declared listing export');need([false,null,undefined].includes(f.owner.props.limit)&&[false,null,undefined].includes(f.owner.props.error)&&[false,null,undefined].includes(f.owner.props.isLoading),'current native listing limited/loading/error state');const categories=f.value;need(Array.isArray(categories)&&categories.length>0&&categories.length<=100,'nonempty current native departments unavailable');const seen=new Set();for(const category of categories){need(Number.isSafeInteger(category.id)&&category.id>0&&!seen.has(category.id)&&typeof category.category_name==='string'&&category.category_name.trim()&&Number.isSafeInteger(category.total_openings)&&category.total_openings>=0,'native category identity/count malformed');seen.add(category.id)}return{programUrl,moduleId:imported[0],exportName:imported[2],categories:structuredClone(categories),activeCategories:categories.filter(category=>category.total_openings>0&&category.is_active===true),originalTuple:structuredClone(f.owner.originalTuple),flight:f}}
 function returned(fn){if(fn.type==='ArrowFunctionExpression'&&fn.body.type!=='BlockStatement')return fn.body;return one(fn.body.body.filter(n=>n.type==='ReturnStatement'),'own component return').argument}
 const literalBoolean=n=>n?.type==='Literal'&&typeof n.value==='boolean'?n.value:n?.type==='UnaryExpression'&&n.operator==='!'&&n.argument.type==='Literal'?!n.argument.value:undefined

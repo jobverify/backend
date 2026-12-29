@@ -1,7 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { MATRIMONYCOM_CATALOG } from './catalog.js'
+import { declaredPortal, readCurrentMatrimonycom } from './currentPortal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -100,9 +102,9 @@ export const buildJobDetailUrl = (jobCode) => (
   jobCode ? `${PORTAL_ORIGIN}/job/detail/${encodeURIComponent(jobCode)}` : null
 )
 
-export const buildPublicHeaders = () => ({
+export const buildPublicHeaders = (handoffUrl = JOB_LISTINGS_URL) => ({
   Origin: PORTAL_ORIGIN,
-  Referer: JOB_LISTINGS_URL,
+  Referer: handoffUrl,
   'User-Agent': USER_AGENT,
   Accept: 'application/json,text/plain,*/*',
   'Content-Type': 'application/json',
@@ -138,12 +140,7 @@ const defaultFetchJson = async (url, options = {}) => {
   return response.json()
 }
 
-export const extractPeopleStrongHandoffUrl = (html = '') => {
-  const match = String(html ?? '').match(/https:\/\/matrimonycareers\.peoplestrong\.com\/?/i)
-  if (!match) return null
-
-  return match[0].endsWith('/') ? match[0] : `${match[0]}/`
-}
+export const extractPeopleStrongHandoffUrl = (html = '') => declaredPortal(readNativeDocument(String(html ?? '')))
 
 export const hasOfficialCareersPageSignal = (html = '') => {
   const rawHtml = String(html ?? '')
@@ -152,7 +149,7 @@ export const hasOfficialCareersPageSignal = (html = '') => {
   return /Careers at Matrimony\.com/i.test(rawHtml)
     && normalized.includes('Stability of an established company')
     && normalized.includes('Explore Opportunities')
-    && extractPeopleStrongHandoffUrl(rawHtml) === JOB_LISTINGS_URL
+    && Boolean(extractPeopleStrongHandoffUrl(rawHtml))
 }
 
 export const hasPublicPortalShell = (html = '') => {
@@ -203,24 +200,21 @@ export const extractSearchResults = (payload = {}) => (
   .filter(Boolean)
 
 export const createMatrimonycomScraper = () => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchJson = defaultFetchJson,
-    pageSize = DEFAULT_PAGE_SIZE,
-    maxPages = Number.POSITIVE_INFINITY,
-    now = () => new Date().toISOString(),
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchPage && !options.fetchJson) return readCurrentMatrimonycom(options)
+    const { fetchPage = defaultFetchPage, fetchJson = defaultFetchJson, pageSize = DEFAULT_PAGE_SIZE,
+      maxPages = Number.POSITIVE_INFINITY, now = () => new Date().toISOString() } = options
     const careersPage = await fetchPage(CAREERS_PAGE_URL)
     if (careersPage.status !== 200 || !hasOfficialCareersPageSignal(careersPage.html)) {
       throw new Error('Matrimony.com verified official careers page no longer matches the known public surface')
     }
 
     const handoffUrl = extractPeopleStrongHandoffUrl(careersPage.html)
-    if (handoffUrl !== JOB_LISTINGS_URL) {
+    if (!handoffUrl) {
       throw new Error('Matrimony.com verified official careers page no longer exposes the known PeopleStrong handoff')
     }
 
-    const portalPage = await fetchPage(JOB_LISTINGS_URL)
+    const portalPage = await fetchPage(handoffUrl)
     if (portalPage.status !== 200 || !hasPublicPortalShell(portalPage.html)) {
       throw new Error('Matrimony.com verified public PeopleStrong portal no longer matches the known public surface')
     }
@@ -231,7 +225,7 @@ export const createMatrimonycomScraper = () => ({
       const offset = page * pageSize
       const payload = await fetchJson(buildApiUrl({ offset, limit: pageSize }), {
         method: 'POST',
-        headers: buildPublicHeaders(),
+        headers: buildPublicHeaders(handoffUrl),
         body: JSON.stringify(DEFAULT_SEARCH_BODY),
       })
 

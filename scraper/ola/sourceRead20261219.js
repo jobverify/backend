@@ -1,5 +1,6 @@
 import{setTimeout as delay}from'node:timers/promises'
 import{disposeResponseBody,disposeResponseReader}from'../../scraper-support/shared/responseBodyDisposal.js'
+import{isHttpAccessChallenge}from'../../scraper-support/utils/fetch.js'
 
 // Source-owned lifetime for transport, streamed entities and caller callbacks.
 // A visible HTTP denial always stops before body consumption; no retry exists.
@@ -9,15 +10,16 @@ export function olaPublicReader({fetchImpl=globalThis.fetch,signal:callerSignal,
  const check=()=>{callerSignal?.throwIfAborted();if(performance.now()-started>=timeoutMs&&!owner.signal.aborted)owner.abort(reason);signal.throwIfAborted()}
  const own=async(operation,active=signal)=>{let listener;try{check();const pending=Promise.resolve().then(()=>{check();return operation()});const value=await Promise.race([pending,new Promise((_,reject)=>{listener=()=>reject(active.reason);active.addEventListener('abort',listener,{once:true});if(active.aborted)listener()})]);check();active.throwIfAborted();return value}catch(error){callerSignal?.throwIfAborted();check();throw error}finally{if(listener)active.removeEventListener('abort',listener)}}
  const http=status=>Object.assign(Error('Ola public HTTP '+status+'; stopped without retry'),{code:'OLA_PUBLIC_HTTP',status,httpStatus:status,abortRetries:true,softFailure:true,upstreamOutage:true,failureKind:[401,403,429].includes(status)?'public_access_denied':'network_or_timeout'})
+ const challenge=status=>Object.assign(http(status),{message:'Ola public access challenge; stopped without retry',failureKind:'public_access_denied',accessChallenge:true})
  return{signal,check,own,close(){clearTimeout(timer);owner.abort()},async read(url,init,{mime}={}){
   check();if(++requests>256)throw Error('Ola public request bound exceeded')
   const origin=new URL(url).origin,wait=requestIntervalMs-(performance.now()-(prior.get(origin)??-Infinity));if(wait>0)await own(()=>delay(wait,undefined,{signal}));check();prior.set(origin,performance.now())
   const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(25000)]);let response,reader,complete=false,knownHTTP=null,claimed=false
   const pending=Promise.resolve().then(()=>{check();return fetchImpl(url,{...init,signal:requestSignal,redirect:'manual',credentials:'omit'})})
-  pending.then(value=>{try{if(Number.isInteger(value.status)&&value.status!==200)knownHTTP=http(value.status)}catch{/* Preserve the primary transport failure if metadata access itself fails. */};if(!claimed&&requestSignal.aborted)disposeResponseBody(value,{bestEffort:true}).catch(()=>{})},()=>{})
+  pending.then(value=>{try{if(isHttpAccessChallenge(value))knownHTTP=challenge(value.status);else if(Number.isInteger(value.status)&&value.status!==200)knownHTTP=http(value.status)}catch{/* Preserve the primary transport failure if metadata access itself fails. */};if(!claimed&&requestSignal.aborted)disposeResponseBody(value,{bestEffort:true}).catch(()=>{})},()=>{})
   try{
    response=await own(()=>pending,requestSignal);claimed=true;callerSignal?.throwIfAborted()
-   const status=response.status;if(status!==200)throw http(status);check()
+   const status=response.status;if(isHttpAccessChallenge(response))throw challenge(status);if(status!==200)throw http(status);check()
    const finalUrl=response.url||response.finalUrl,contentType=response.headers?.get?.('content-type')||response.contentType||null
    if(finalUrl!==url)throw Error('Ola native source: public response redirect changed')
    if(!contentType||mime&&!mime.test(contentType))throw Error('Ola native source: public response MIME changed')

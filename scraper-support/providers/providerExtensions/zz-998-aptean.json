@@ -1,0 +1,26 @@
+[
+  {
+    "source": "aptean",
+    "companyName": "Aptean",
+    "companyDomain": "aptean.com",
+    "companyCareerPage": "https://careers.aptean.com/jobs?country=India",
+    "adapter": "script",
+    "modulePath": "../../scraper/aptean/script.js",
+    "dryRunFile": "aptean/jobs.json",
+    "atsPlatform": "jibe",
+    "countryFilter": "India",
+    "parser": "custom-script",
+    "normalizationProfile": "engineering-default",
+    "catalogOverride": true,
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "zeroResultPolicy": "evidence-required",
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "paginationStrategy": "exact-registered-publisher-and-declared-careers-redirects",
+    "extractionStrategy": "verified-first-party-careers-service-disruption-and-redirect-hold",
+    "verifiedSurfaceSummary": "Aptean's exact registered India URL redirects to the official temporary recruiting service disruption notice. The current official Careers page's Search all jobs link also redirects to that notice. India and company-wide totals are unknown. Evidence: reports/scraper-fixes-20261228/APTEAN.md."
+  }
+]

@@ -1,0 +1,24 @@
+{
+    "capturedSource":  "https://binary.so/case",
+    "bodyBytes":  96738,
+    "bodySHA256":  "a2311a08af695ce338396cc01d1c4b499820ffff9c9ac1fb1cb9ec7628779c9e",
+    "sourceCapture":  "reports/scraper-fixes-20261220-latest/smallcase-current-20261222/board-v1/20261222T030018650Z-board-v1-capture",
+    "meaning":  "Original complete response from one board GET; no program, role or inventory qualification",
+    "files":  [
+                  {
+                      "file":  "board.html.gz",
+                      "bytes":  12435,
+                      "sha256":  "d6d1cca0557464b54002468ba3c22d3cc4e9ecc368be3b14bde9b7fa2ac21c6f"
+                  },
+                  {
+                      "file":  "receipt.json",
+                      "bytes":  570,
+                      "sha256":  "2d9ad1c2a665e93a83d8da5575b69ae9ef43d68d8ad248e386c65337f8d8c9dc"
+                  },
+                  {
+                      "file":  "response.json",
+                      "bytes":  1264,
+                      "sha256":  "862f5f1ca9adfe7eb140ffca17c3c9ebc7532ace30e4d0ffc1c39cc8e3c371d0"
+                  }
+              ]
+}

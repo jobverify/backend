@@ -8,6 +8,7 @@ export const CIKLUM_CATALOG = {
   companyName: 'Ciklum',
   officialBrandName: 'Ciklum',
   adapter: 'script',
+  authoritativeCurrentPublication: true,
   officialCareersLandingUrl: 'https://jobs.ciklum.com/offices/india/',
   companyCareerPage:
     'https://explore-jobs.ciklum.com/en/sites/ciklum-career/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000468243',
@@ -29,11 +30,15 @@ export const CIKLUM_CATALOG = {
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'jobs.ciklum.com',
-  verifiedOn: '2026-07-18',
-  verifiedJobCount: 24,
-  sampleJobUrl: 'https://explore-jobs.ciklum.com/en/sites/ciklum-career/job/3469',
+  verifiedOn: '2026-12-29',
+  verifiedJobCount: null,
+  sourceScopeComplete: false,
+  companyIndiaTotal: null,
+  companyGlobalTotal: null,
+  lifecycleCleanupAllowed: false,
+  sampleJobUrl: 'https://explore-jobs.ciklum.com/en/sites/ciklum-career/job/5452',
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://jobs.ciklum.com/offices/india/ is the live first-party India careers landing page for Ciklum and that it hands candidates to the first-party Oracle Candidate Experience shell at https://explore-jobs.ciklum.com/en/sites/ciklum-career/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000468243. The public Oracle shell exposes siteNumber CX_1001 on workspace ialmme.fa.ocs.oraclecloud.com, the location-facet listing API with selectedLocationsFacet=300000000468243 returned TotalJobsCount=24, and the public detail API resolved live role data including Senior Automation QA Engineer.',
+    'The official India careers publisher at https://jobs.ciklum.com/offices/india/ still declares Oracle site CX_1001 and selectedLocationsFacet=300000000468243. The registered open and close reads agreed on 20 roles in that configured India facet. Company-wide scope and application state remain unverified, and cleanup is disabled.',
   dryRunFile: 'ciklum/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

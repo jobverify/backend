@@ -13,7 +13,7 @@ export const OFFICIAL_BINDING=Object.freeze({
 const check=(ok,message)=>{if(!ok)throw Error('Checkmarx native contract: '+message)}
 const plain=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=1000&&!/[<>\u0000-\u001f]/.test(s)
 const uid=s=>typeof s==='string'&&/^[A-F0-9]{2}\.[A-F0-9]{3}(?:-[A-F0-9]{2}\.[A-F0-9]{3})?$/.test(s)
-const COUNTRIES={IN:'India',US:'United States',PT:'Portugal',IL:'Israel',BR:'Brazil',PH:'Philippines',MX:'Mexico',GB:'United Kingdom',SG:'Singapore'}
+const COUNTRIES={IN:'India',US:'United States',PT:'Portugal',IL:'Israel',BR:'Brazil',PH:'Philippines',MX:'Mexico',GB:'United Kingdom',SG:'Singapore',ES:'Spain',IT:'Italy'}
 const LOCATION_FIELDS=new Set(['name','country','city','state','postal_code','street_name','arrival_instructions','street_number','timezone','location_uid','is_remote'])
 const hasCarrierValue=value=>value!==null&&value!==undefined&&value!==''&&(typeof value!=='object'||Object.values(value).some(hasCarrierValue))
 function countryAddressCarriers(value,topLevel=true){
@@ -25,7 +25,7 @@ function countryAddressCarriers(value,topLevel=true){
 const INDIA_CITIES=new Set(['Pune','Mumbai','Bengaluru','Bangalore','Hyderabad','Chennai','Delhi','New Delhi','Gurgaon','Gurugram','Noida','Kolkata','Ahmedabad','Remote'])
 const INDIA_STATES=new Set(('AN|Andaman and Nicobar Islands|AP|Andhra Pradesh|AR|Arunachal Pradesh|AS|Assam|BR|Bihar|CH|Chandigarh|CG|Chhattisgarh|DN|Dadra and Nagar Haveli|DD|Daman and Diu|DL|Delhi|GA|Goa|GJ|Gujarat|HR|Haryana|HP|Himachal Pradesh|JK|Jammu and Kashmir|JH|Jharkhand|KA|Karnataka|KL|Kerala|LA|Ladakh|LD|Lakshadweep|MP|Madhya Pradesh|MH|Maharashtra|MN|Manipur|ML|Meghalaya|MZ|Mizoram|NL|Nagaland|OD|OR|Odisha|PB|Punjab|PY|Puducherry|RJ|Rajasthan|SK|Sikkim|TN|Tamil Nadu|TS|Telangana|TR|Tripura|UP|Uttar Pradesh|UK|UT|Uttarakhand|WB|West Bengal').toLowerCase().split('|'))
 const cityKey=value=>value.toLowerCase().replace(/\bbangalore\b/g,'bengaluru').replace(/\bgurgaon\b/g,'gurugram').replace(/\bnew delhi\b/g,'delhi')
-const FOREIGN_IN_INDIA=/\b(?:United States|USA|United Kingdom|Australia|France|Germany|Canada|Singapore|Israel|Portugal|Brazil|Philippines|Mexico|New York|Sydney|Paris|London|Tokyo)\b|(?:^|[,\s/])(?:US|AU|FR|GB|UK|DE|CA|SG|IL|PT|BR|PH|MX|JP)(?=$|[,\s/])/i
+const FOREIGN_IN_INDIA=/\b(?:United States|USA|United Kingdom|Australia|France|Germany|Canada|Singapore|Israel|Portugal|Brazil|Philippines|Mexico|Spain|Italy|New York|Sydney|Paris|London|Tokyo|Madrid|Rome)\b|(?:^|[,\s/])(?:US|AU|FR|GB|UK|DE|CA|SG|IL|PT|BR|PH|MX|JP)(?=$|[,\s/])|^(?:ES|IT)\s*[,/-]/i
 
 function envelope(value){
   check(value&&typeof value==='object'&&!Array.isArray(value),'Native object unavailable')
@@ -104,7 +104,10 @@ function nativeURL(value,id,firstParty=false,foreignPublicTracking=null){
     // public UID, country and official path; do not interpret it as a route.
     const currentForeignReferral=value===u.href&&id==='35.27F'&&foreignPublicTracking==='IL'
       &&u.pathname==='/job-openings/position/35.27F/'&&u.search==='?-updates'
-    if(!reviewedTracking&&!clockShareTracking&&!currentForeignReferral){
+    // The current public India role carries this exact application-origin flag.
+    // It is retained as data; native public reads and country proof stay unchanged.
+    const appOriginTracking=value===u.href&&u.search==='?isComingFromApp=true'
+    if(!reviewedTracking&&!clockShareTracking&&!currentForeignReferral&&!appOriginTracking){
     const keys=[...u.searchParams.keys()]
     check(new Set(keys).size===keys.length&&keys.every(k=>['ref',';t','Share','utm_search_query','jr_id','employee','employeeShare','t'].includes(k)),'Native official tracking query changed')
     const params=u.searchParams

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -244,7 +245,13 @@ export const createChetuScraper = ({
       .map((record) => normalizeJob(record, scrapedAt))
       .filter(Boolean)
 
-    return Number.isInteger(maxJobs) ? jobs.slice(0, maxJobs) : jobs
+    const selected = Number.isInteger(maxJobs) ? jobs.slice(0, maxJobs) : jobs
+    if (selected.length > 0) return selected
+    return attachInventoryEvidence(selected, {
+      status: 'coverage-gap', surface: CAREERS_URL, firstParty: false, listingComplete: false,
+      lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+      verifiedAt: scrapedAt, reason: 'configured-india-job-result-without-verified-empty-inventory',
+    })
   },
 })
 

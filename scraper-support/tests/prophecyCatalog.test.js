@@ -48,15 +48,12 @@ test('Prophecy catalog captures the verified first-party careers page and Greenh
     PROPHECY_CATALOG.greenhouseJobBoardPrefix,
     'https://job-boards.greenhouse.io/prophecysimpledatalabs/jobs/',
   )
-  assert.equal(PROPHECY_CATALOG.verifiedOn, '2026-07-17')
-  assert.match(PROPHECY_CATALOG.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
-  assert.match(PROPHECY_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.prophecy\.ai\/careers/i)
-  assert.match(PROPHECY_CATALOG.verifiedSurfaceSummary, /OPEN POSITIONS/i)
-  assert.match(
-    PROPHECY_CATALOG.verifiedSurfaceSummary,
-    /boards-api\.greenhouse\.io\/v1\/boards\/prophecysimpledatalabs\/departments/i,
-  )
-  assert.match(PROPHECY_CATALOG.verifiedSurfaceSummary, /Senior DevOps Engineer/i)
+  assert.equal(PROPHECY_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(PROPHECY_CATALOG.verifiedInventoryStatus, 'complete-configured-board')
+  assert.equal(PROPHECY_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(PROPHECY_CATALOG.lifecycleCleanupAllowed, false)
+  assert.match(PROPHECY_CATALOG.verifiedSurfaceSummary, /two U\.S\. vacancies/i)
+  assert.match(PROPHECY_CATALOG.verifiedSurfaceSummary, /India talent community for future positions/i)
   assert.equal(PROPHECY_CATALOG.modulePath, prophecyModulePath)
   assert.match(PROPHECY_CATALOG.dryRunFile, /prophecy[\\/]jobs\.json$/i)
 })

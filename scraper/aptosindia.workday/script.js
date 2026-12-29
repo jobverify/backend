@@ -84,7 +84,14 @@ const isIndiaLocationDescriptor = (value) => /\b(india|bangalore|bengaluru)\b/i.
 )
 
 const extractLocationsFacetValues = (payload = {}) => {
-  const locationsFacet = (Array.isArray(payload?.facets) ? payload.facets : [])
+  const facets = Array.isArray(payload?.facets) ? payload.facets : null
+  if (facets?.length === 0 && payload.userAuthenticated === false && payload.total === 0
+    && Array.isArray(payload.jobPostings) && payload.jobPostings.length === 0) {
+    // The current public empty response omits facet groups. Only the paired
+    // complete-board check can qualify this as verified inventory.
+    return []
+  }
+  const locationsFacet = (facets ?? [])
     .find((facet) => facet?.facetParameter === 'locationMainGroup')
     ?.values?.find((facet) => facet?.facetParameter === 'locations')
 

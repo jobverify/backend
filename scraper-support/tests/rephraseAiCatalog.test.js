@@ -14,7 +14,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Rephrase.ai local catalog captures the verified exact-name first-party no-public-careers surface', async () => {
+test('Rephrase.ai local catalog captures the verified empty first-party Careers publisher', async () => {
   const {
     REPHRASE_AI_CATALOG,
     VERIFIED_SURFACE_SUMMARY,
@@ -33,23 +33,22 @@ test('Rephrase.ai local catalog captures the verified exact-name first-party no-
   assert.equal(REPHRASE_AI_CATALOG.companyCareerPage, 'https://www.rephraseai.com/careers')
   assert.equal(REPHRASE_AI_CATALOG.jobsPageUrl, 'https://www.rephraseai.com/jobs')
   assert.equal(REPHRASE_AI_CATALOG.companyDomain, 'rephraseai.com')
-  assert.equal(REPHRASE_AI_CATALOG.atsPlatform, 'official-company-site-blocked-by-vercel-security-checkpoint')
+  assert.equal(REPHRASE_AI_CATALOG.atsPlatform, 'official-company-careers')
   assert.equal(REPHRASE_AI_CATALOG.countryFilter, 'India')
-  assert.equal(REPHRASE_AI_CATALOG.paginationStrategy, 'sitewide-vercel-security-checkpoint-on-homepage-and-common-careers-routes')
+  assert.equal(REPHRASE_AI_CATALOG.paginationStrategy, 'matched-first-party-careers-reads')
   assert.equal(
     REPHRASE_AI_CATALOG.extractionStrategy,
-    'verified-homepage-vercel-checkpoint+verified-about-careers-jobs-vercel-checkpoints+return-empty',
+    'verified-current-employer-declaration+visible-publisher-vacancy-status',
   )
   assert.equal(REPHRASE_AI_CATALOG.parser, 'custom-script')
   assert.equal(REPHRASE_AI_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(REPHRASE_AI_CATALOG.verifiedOn, '2026-08-13')
+  assert.equal(REPHRASE_AI_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(REPHRASE_AI_CATALOG.configuredCareersCount, 0)
+  assert.equal(REPHRASE_AI_CATALOG.verifiedPublicJobCount, null)
+  assert.equal(REPHRASE_AI_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(REPHRASE_AI_CATALOG.lifecycleCleanupAllowed, false)
   assert.equal(REPHRASE_AI_CATALOG.verifiedSurfaceSummary, VERIFIED_SURFACE_SUMMARY)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Thursday, August 13, 2026/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.rephraseai\.com\//i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.rephraseai\.com\/about/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.rephraseai\.com\/careers/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.rephraseai\.com\/jobs/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /HTTP 429/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Vercel Security Checkpoint/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs inventory/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /December 29, 2026/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /No open roles right now/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /Wider company and India totals remain unknown/i)
 })

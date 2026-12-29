@@ -2,6 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { BGD_TECH_PVT_LTD_CATALOG } from './catalog.js'
 
@@ -23,14 +26,24 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
+const defaultFetchPage = async (url, { fetchImpl = fetch, signal } = {}) => {
+  const timeout = AbortSignal.timeout(15000)
+  const response = await fetchImpl(url, {
+    method: 'GET', redirect: 'manual', credentials: 'omit',
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
   })
 
+  const challenge = isHttpAccessChallenge(response)
+  if (challenge || response.status === 402) {
+    await disposeResponseBody(response, { bestEffort: true })
+    signal?.throwIfAborted()
+    if (challenge) throw buildHttpError(response, url)
+    return { status: response.status, url: response.url, html: '' }
+  }
   return {
     status: response.status,
     url: response.url,
@@ -72,8 +85,9 @@ export const hasForbiddenSurfaceSignal = (page = {}) => {
     && normalized.includes('Forbidden')
 }
 
-export const createBGDTechPvtLtdScraper = ({ fetchPage = defaultFetchPage } = {}) => ({
-  async run({ fetchPage: overrideFetchPage, fetchBrowserPage } = {}) {
+export const createBGDTechPvtLtdScraper = ({ fetchPage = defaultFetchPage, fetchImpl, signal } = {}) => ({
+  async run({ fetchPage: overrideFetchPage, fetchBrowserPage, fetchImpl: callerFetchImpl = fetchImpl,
+    signal: callerSignal = signal } = {}) {
     let browserSession = null
 
     const getBrowserSession = async () => {
@@ -91,8 +105,9 @@ export const createBGDTechPvtLtdScraper = ({ fetchPage = defaultFetchPage } = {}
 
     const fetchVerifiedPage = async (url) => {
       try {
-        return await (overrideFetchPage || fetchPage)(url)
+        return await (overrideFetchPage || fetchPage)(url, { fetchImpl: callerFetchImpl, signal: callerSignal })
       } catch (error) {
+        callerSignal?.throwIfAborted()
         if (!isBrowserFallbackError(error)) {
           throw error
         }
@@ -107,11 +122,20 @@ export const createBGDTechPvtLtdScraper = ({ fetchPage = defaultFetchPage } = {}
       try {
         page = await fetchVerifiedPage(CAREERS_URL)
       } catch (error) {
+        callerSignal?.throwIfAborted()
         if (isTrustedUnavailableFailure(error)) {
           return []
         }
 
         throw error
+      }
+
+      if (Number(page?.status) === 402 && page.url === CAREERS_URL) {
+        return attachInventoryEvidence([], {
+          status: 'coverage-gap', surface: CAREERS_URL, firstParty: false, listingComplete: false,
+          lifecycleCleanupAllowed: false, pagesFetched: 1, reportedTotal: null, indiaFacetCount: null,
+          verifiedAt: new Date().toISOString(), reason: 'bgd-careers-http-402',
+        })
       }
 
       if ([403, 404].includes(Number(page?.status)) || hasForbiddenSurfaceSignal(page)) {

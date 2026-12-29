@@ -7,6 +7,8 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 const HOME='https://joinditto.in/',CAREERS='https://careers.joinditto.in/',ORG=HOME+'#organization'
 const CLIENT=CAREERS+'static/careers/careers.js',CSS=CAREERS+'static/careers/careers.css'
 const CLIENT_HASH='2f2d1887486c50b8b337481dd57a9c3a937fe6c941c599000d3cecefe0f1192b',CSS_HASH='7a7672db645c72982dbe051e4572523b7ee9d19d5a80eb1128bc6624b5b11352'
+// Exact current stylesheet reviewed against listing and role criteria owners; retain the reviewed legacy version.
+const CURRENT_CSS_HASH='309588a52597bf01172fb696636d60885b3ab2368a3593d8c19c30e0f2ef8b0f'
 const hash=value=>createHash('sha256').update(value).digest('hex'),norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 const need=(ok,why)=>{if(!ok)throw Error('Ditto Insurance current publisher: '+why)}
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -59,7 +61,8 @@ function declarations(doc){
  need(styles.length===1&&styles[0].attrs.href==='/static/careers/careers.css'&&keys(styles[0].attrs,['rel','href']),'unreviewed stylesheet declaration')
  const inline=tree.filter(node=>node.tag==='style')
  need(inline.length===1&&norm(inline[0].raw)===':root { --brand: #1667B1; }','unreviewed inline stylesheet')
- need(doc.nodes(node=>node.tag==='a'&&node.attrs.href===HOME&&doc.text(node)==='About Ditto').length===1,'reciprocal corporate employer link unavailable')
+ const employerLinks=doc.nodes(node=>node.tag==='a'&&doc.text(node)==='About Ditto')
+ need(employerLinks.length===1&&[HOME,HOME+'about-us/'].includes(employerLinks[0].attrs.href),'reciprocal corporate employer link unavailable')
 }
 
 function listing(html,corporateOrg){
@@ -154,7 +157,7 @@ export async function runCurrentDittoPublisher(options={}){
   {signal:options.signal,sourceTimeoutMs:120000,...(fetchImpl?{fetchImpl,requestIntervalMs:0}:{})})
  const read=async url=>(await io.read(url)).originalText
  const opening=listing(await read(CAREERS),corporateOpening);for(const row of opening.rows)allowedRoles.add(row.url)
- const assets=async()=>{need(hash(await read(CLIENT))===CLIENT_HASH,'unreviewed current executable client');need(hash(await read(CSS))===CSS_HASH,'unreviewed current stylesheet')}
+ const assets=async()=>{need(hash(await read(CLIENT))===CLIENT_HASH,'unreviewed current executable client');need([CSS_HASH,CURRENT_CSS_HASH].includes(hash(await read(CSS))),'unreviewed current stylesheet')}
  await assets()
  const roleObservations=[],failures=[],accepted=new Map()
  const inspect=async(rows,phase)=>{

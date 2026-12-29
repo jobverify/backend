@@ -49,18 +49,18 @@ const loadPropTigerModule = async () => {
   }
 }
 
-test('PropTiger pins the verified first-party empty-board careers page contract', async () => {
+test('PropTiger exposes the current general intake action and can read the historical page fixture', async () => {
   const propTiger = await loadPropTigerModule()
 
   assert.equal(propTiger.SOURCE, 'proptiger')
   assert.equal(propTiger.COMPANY, 'PropTiger')
   assert.equal(propTiger.OFFICIAL_BRAND_NAME, 'PropTiger')
-  assert.equal(propTiger.VERIFIED_ON, '2026-07-17')
+  assert.equal(propTiger.VERIFIED_ON, null)
   assert.equal(propTiger.HOMEPAGE_URL, 'https://www.proptiger.com/')
   assert.equal(propTiger.CAREERS_URL, 'https://www.proptiger.com/careers')
   assert.equal(
     propTiger.RIGHT_OPPORTUNITY_URL,
-    'https://www.proptiger.com/responsive/jhr/careers/right-opportunity',
+    'https://www.proptiger.com/api/careers?type=right-opportunity',
   )
   assert.equal(typeof propTiger.hasVerifiedCareersSignal, 'function')
   assert.equal(typeof propTiger.hasEmptyRolesSignal, 'function')

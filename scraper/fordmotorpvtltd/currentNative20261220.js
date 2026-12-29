@@ -63,7 +63,7 @@ function detail(html,row,observedAt){
  const description=one(nodes(n=>hasClass(n,'ats-description')),'full visible criteria'),rawDescription=one(raw.nodes(n=>hasClass(n,'ats-description')),'original criteria')
  const rawSection=one(raw.nodes(n=>n.attrs['data-selector-name']==='jobdetails'),'original job detail context')
  fullCriteria(html.slice(rawSection.sourceStart,rawSection.sourceEnd),row.sourceUrl)
- const expectedChildren=new Set([description,...nodes(n=>n.tag==='h1'||n.tag==='dl'||hasClass(n,'job-description__buttons'))])
+ const expectedChildren=new Set([description,nativeMetadata(section,visible,req,row.location),...nodes(n=>n.tag==='h1'||hasClass(n,'job-description__buttons'))])
  need(section.children.every(n=>typeof n==='string'?!norm(n):expectedChildren.has(n)),'unreconciled native role/application criteria context')
  need(nodes(n=>hasClass(n,'job-description__buttons')).every(n=>visible.text(n)==='Apply Now'),'unreconciled native application context')
  const schemaText=fullCriteria(native.description,row.sourceUrl),visibleHTML=html.slice(rawDescription.sourceStart,rawDescription.sourceEnd),visibleText=fullCriteria(visibleHTML,row.sourceUrl)
@@ -139,4 +139,26 @@ function writtenCountries(value){
  const text=countryText(value),found=[]
  for(const match of text.matchAll(countryPatterns.pattern)){const start=match.index,end=start+match[0].length,before=text.slice(Math.max(0,start-2),start),after=text.slice(end,end+4);if((start===0||/[\p{P}\p{S}\s]$/u.test(before))&&/^[^\S\r\n\u2028\u2029]*(?:$|[\p{P}\p{S}\r\n\u2028\u2029])/u.test(after)&&!/^[-']\p{L}/u.test(after))found.push(countryPatterns.names.get(match[0]))}
  return found
+}
+
+function nativeMetadata(section,visible,requisition,location){
+ const elements=node=>node.children.filter(child=>typeof child!=='string')
+ const plainStructure=node=>need(node.children.every(child=>typeof child!=='string'||!norm(child)),'unreconciled native metadata criteria text')
+ const metadata=one(elements(section).filter(node=>node.tag==='dl'),'native role metadata')
+ const fields=new Map([['job-id',['Job ID',requisition]],['category',['Category',null]],['location',['Location',location]],['work-type',['Work Type',null]]])
+ plainStructure(metadata)
+ const rows=elements(metadata);need(rows.length===fields.size,'unreconciled native metadata criteria fields')
+ for(const row of rows){
+  need(row.tag==='div','unreconciled native metadata criteria row');plainStructure(row)
+  const cells=elements(row),term=one(cells.filter(node=>node.tag==='dt'),'native metadata label'),value=one(cells.filter(node=>node.tag==='dd'),'native metadata value')
+  need(cells.length===2&&[term,value].every(node=>node.children.every(child=>typeof child==='string')),'unreconciled native metadata criteria content')
+  const field=[...fields.keys()].find(key=>hasClass(value,'job-detail-'+key))
+  need(field,'unreconciled native metadata criteria label')
+  const [label,expected]=fields.get(field),text=visible.text(value)
+  need(visible.text(term)===label&&text&&(expected===null||text===expected),'unreconciled native metadata criteria value')
+  if(field==='work-type')need(['On-site','Hybrid','Remote'].includes(text),'unreconciled native work type criteria')
+  fields.delete(field)
+ }
+ need(fields.size===0,'missing native metadata fields')
+ return metadata
 }

@@ -5,9 +5,9 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const careers='https://www.e2open.com/company/careers/',jobsPage='https://www.e2open.com/jobs/'
-// v172 is the exact same 365584-byte program as the retained reviewed v170.
+// v172 and v175 serve the same 365584-byte program as the reviewed v170.
 // Select one coherent publisher declaration; a version name never qualifies new bytes.
-const clients=['https://www.e2open.com/sb/e2open-js.v170.js','https://www.e2open.com/sb/e2open-js.v172.js'],clientSHA='1582b7172edc05d3e71cf9e2000801fd79baea428ad6740a97c1af3570f2b522'
+const clients=['https://www.e2open.com/sb/e2open-js.v170.js','https://www.e2open.com/sb/e2open-js.v172.js','https://www.e2open.com/sb/e2open-js.v175.js'],clientSHA='1582b7172edc05d3e71cf9e2000801fd79baea428ad6740a97c1af3570f2b522'
 const api='https://boards-api.greenhouse.io/v1/boards/e2openllc/',board='https://job-boards.eu.greenhouse.io/e2openllc'
 const urls=[api+'jobs',api+'departments?render_as=tree',api+'offices?render_as=tree']
 const need=(condition,reason)=>{if(!condition)throw Object.assign(Error('e2open current Greenhouse: '+reason),{abortRetries:true})}

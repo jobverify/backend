@@ -109,7 +109,7 @@ test('Guru99 helpers stay pinned to the verified first-party company pages and c
   assert.equal(guru99.CONTACT_URL, 'https://www.guru99.com/contact-us')
   assert.equal(guru99.TERMS_URL, 'https://www.guru99.com/terms-of-service')
   assert.equal(guru99.CAREER_CONTENT_URL, 'https://career.guru99.com/')
-  assert.equal(guru99.VERIFIED_ON, '2026-07-17')
+  assert.equal(guru99.VERIFIED_ON, '2026-12-29')
   assert.match(guru99.VERIFIED_SURFACE_SUMMARY, /Guru99/i)
   assert.equal(guru99.hasOfficialAboutSignal(aboutPage), true)
   assert.equal(guru99.hasOfficialContactSignal(contactPage), true)

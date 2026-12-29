@@ -7,7 +7,7 @@ import { nativeCountryName, nativeLocationCountryName } from '../../scraper-supp
 import { toPlainText } from '../../scraper-support/detailExtractors/shared.js'
 import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
 import { document } from '../../scraper-support/shared/rmkNativePairHtml.js'
-import { isReviewedWovenLeverClient } from './currentClientBinding.js'
+import { CURRENT_WOVEN_LEVER_CLIENT_URL, isReviewedWovenLeverClient } from './currentClientBinding.js'
 import { clientScriptDeclarations } from '../../scraper-support/utils/reviewedClientProgram.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -25,7 +25,7 @@ const fail = reason => { throw new Error('Woven by Toyota native inventory: ' + 
 const observedCountries = new Map([
   ['Tokyo', 'Japan'], ['\u6771\u4eac\u90fd\u4e2d\u592e\u533a', 'Japan'], ['Susono, Shizuoka', 'Japan'], ['\u9759\u5ca1\u770c\u88fe\u91ce\u5e02', 'Japan'],
   ['Nagoya, Aichi', 'Japan'], ['\u611b\u77e5\u770c\u540d\u53e4\u5c4b\u5e02', 'Japan'], ['Palo Alto, CA', 'United States'],
-  ['Ann Arbor, MI', 'United States'], ['London', 'United Kingdom'],
+  ['Ann Arbor, MI', 'United States'], ['Sunnyvale, CA', 'United States'], ['London', 'United Kingdom'],
 ])
 const INDIA = /\bindia\b|\bbengaluru\b|\bbangalore\b|\bhyderabad\b|\bpune\b|\bgurugram\b|\bgurgaon\b|\bmumbai\b|\bchennai\b|\bnoida\b|\bdelhi\b/i
 const FOREIGN = /\b(?:United States|USA|US|United Kingdom|UK|Canada|Japan|China|Singapore|Germany|France|Australia)\b/i
@@ -80,12 +80,17 @@ export const createWovenByToyotaScraper = () => ({
             && /^\/_next\/static\/chunks\/[a-z0-9_-]+\.js$/.test(url.pathname) && !url.search && !url.hash ? [url.href] : [] } catch { return [] }
         }))]
         if (!scripts.length || scripts.length > 32) fail('official client inventory changed')
-        scripts.sort((a,b) => Number(b.endsWith('/285jitvux73--.js')) - Number(a.endsWith('/285jitvux73--.js')))
         let bound = false
-        for (let index = 0; index < scripts.length && !bound; index += 4) {
-          const results = await Promise.allSettled(scripts.slice(index, index + 4).map(url => requestPage(url)))
-          bound = results.some((result, offset) => result.status === 'fulfilled'
-            && isReviewedWovenLeverClient(result.value, { careersHTML: html, scriptURL: scripts[index + offset] }))
+        if (scripts.includes(CURRENT_WOVEN_LEVER_CLIENT_URL)) {
+          const client = await requestPage(CURRENT_WOVEN_LEVER_CLIENT_URL)
+          bound = isReviewedWovenLeverClient(client, { careersHTML: html, scriptURL: CURRENT_WOVEN_LEVER_CLIENT_URL })
+        } else {
+          scripts.sort((a,b) => Number(b.endsWith('/285jitvux73--.js')) - Number(a.endsWith('/285jitvux73--.js')))
+          for (let index = 0; index < scripts.length && !bound; index += 4) {
+            const results = await Promise.allSettled(scripts.slice(index, index + 4).map(url => requestPage(url)))
+            bound = results.some((result, offset) => result.status === 'fulfilled'
+              && isReviewedWovenLeverClient(result.value, { careersHTML: html, scriptURL: scripts[index + offset] }))
+          }
         }
         combined.throwIfAborted()
         if (!bound) fail('official native board binding changed or unavailable')
@@ -147,7 +152,8 @@ export const createWovenByToyotaScraper = () => ({
         const complete = scopeComplete && jobs.every(hasSourceDescription)
         if (!complete) for (const job of jobs) job.sourceListingComplete = false
         return attachInventoryEvidence(jobs, { status: complete ? records.length ? 'complete-inventory' : 'verified-empty' : 'discovery-only',
-          surface: NATIVE_JOBS_URL, firstParty: true, listingComplete: complete, pagesFetched: pagesFetched + proofRequests, reportedTotal: records.length,
+          surface: NATIVE_JOBS_URL, firstParty: true, listingComplete: complete, lifecycleCleanupAllowed: false,
+          pagesFetched: pagesFetched + proofRequests, reportedTotal: records.length,
           indiaFacetCount: scopeComplete ? jobs.length : null, verifiedAt: checkedAt, reason: complete ? 'unfiltered-native-lever-skip-limit-inventory-terminal-short-page'
             : !scopeComplete ? 'native-location-scope-unresolved' : 'selected-role-description-unavailable' })
       }

@@ -10,13 +10,17 @@
   "companyDomain": "aurora.tech",
   "atsPlatform": "official-jobs-index",
   "countryFilter": "India",
-  "paginationStrategy": "single-native-jobs-index-reconciled-with-search-index",
-  "extractionStrategy": "live-official-jobs-index-with-identity-count-and-location-validation",
+  "paginationStrategy": "paired-native-jobs-index-snapshots-reconciled-with-search-index",
+  "extractionStrategy": "official-jobs-index-with-identity-count-and-own-role-worksite-validation",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-10-23",
-  "verifiedPublicJobCount": 98,
+  "verifiedOn": "2026-12-29",
+  "verifiedPublicJobCount": 80,
   "verifiedIndiaJobCount": 0,
+  "verifiedInventoryStatus": "complete-inventory",
+  "authoritativeCurrentPublication": true,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
   "officialCareersPageUrl": "https://aurora.tech/careers/",
-  "verifiedSurfaceSummary": "Rechecked 2026-10-23: official Aurora client fetches /api/jobs-index once then filters client-side. Native 98-job response reconciles with embedded search-index identities; no explicit India locations in observed inventory. Each run validates current native response; no historical empty assertion is reused. Captures retained under scraper/aurorainnovation/fixtures."
+  "verifiedSurfaceSummary": "Current paired Aurora Careers and native jobs-index responses match 80 posting identities. The same public Government Relations role confirms the exact Remote - Illinois worksite in both snapshots. The configured index has zero India postings. Wider employer counts remain unknown and lifecycle cleanup is disabled. Evidence: reports/scraper-fixes-20261228/AURORA-INNOVATION.md."
 }

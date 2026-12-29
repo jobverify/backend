@@ -1,6 +1,7 @@
 import { activeHead, extractActiveDescription, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
 const ORIGIN = 'https://www.appinessworld.com'
+const LISTING = ORIGIN + '/careers/job-details/'
 const LEGAL = 'Appiness Interactive Pvt. Ltd.'
 const requireNative = (value, message) => { if (!value) throw new Error(`Appiness native ${message}`) }
 const norm = value => String(value ?? '').replace(/\s+/g, ' ').trim()
@@ -21,7 +22,13 @@ const slug = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 
 export const extractNativeListings = html => {
   const document = readNativeDocument(html)
-  requireNative(activeHead(html).titles.filter(title => title === 'Jobs at Appiness Interactive').length === 1
+  const titles = activeHead(html).titles
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const currentIdentity = titles.length === 1 && titles[0] === 'Current Job Openings & Careers | Appiness Interactive'
+    && canonicals.length === 1 && exactUrl(canonicals[0].attrs.href, LISTING)
+    && !document.nodes(node => node.tag === 'base').length
+  const historicalIdentity = titles.filter(title => title === 'Jobs at Appiness Interactive').length === 1
+  requireNative((currentIdentity || historicalIdentity)
     && document.nodes(node => node.tag === 'p' && document.text(node) === 'Current Openings').length === 1
     && document.nodes(node => node.tag === 'p' && document.hasClass(node, 'location-text')
       && norm(node.children.find(child => typeof child === 'string')) === LEGAL).length === 1,
@@ -70,7 +77,7 @@ const parseSchema = value => {
   try { return JSON.parse(output) } catch { requireNative(false, 'JobPosting JSON is malformed') }
 }
 const calendar = value => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '')
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\+05:30)?$/.exec(value || '')
   requireNative(match, 'publication date is missing or malformed')
   const [, year, month, day] = match.map(Number), date = new Date(Date.UTC(year, month - 1, day))
   requireNative(date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day, 'publication calendar date is invalid')
@@ -129,12 +136,16 @@ export const extractNativeDetail = (html, listing, { url = listing.sourceUrl } =
     && modalMetadata(main, document) === listing.sourceNativeJobId, 'native form role identity conflicts with listing')
   const schemas = document.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json').map(node => parseSchema(node.raw))
   const posting = one(schemas.filter(value => value?.['@type'] === 'JobPosting'), 'native JobPosting')
-  requireNative(posting.hiringOrganization?.['@type'] === 'Organization' && posting.hiringOrganization.name === 'Appiness World'
-    && ['https://appinessworld.com/', `${ORIGIN}/`].includes(posting.hiringOrganization.sameAs), 'JobPosting employer identity conflicts with official legal branding')
+  const organization = posting.hiringOrganization
+  const historicalEmployer = organization?.name === 'Appiness World'
+    && ['https://appinessworld.com/', `${ORIGIN}/`].includes(organization.sameAs)
+  const currentEmployer = organization?.name === LEGAL && organization.sameAs === `${ORIGIN}/`
+  requireNative(organization?.['@type'] === 'Organization' && (historicalEmployer || currentEmployer),
+    'JobPosting employer identity conflicts with official legal branding')
   const titleAlias = schemaTitles.get(listing.sourceNativeJobId)
   requireNative(typeof posting.title === 'string' && posting.title
     && (posting.title === listing.title || (titleAlias?.[0] === listing.title && titleAlias[1] === posting.title)), 'JobPosting role title conflicts with listing')
-  requireNative(posting.jobLocation?.address?.addressCountry === 'India', 'JobPosting explicit India country is missing or conflicting')
+  requireNative(['India', 'IN'].includes(posting.jobLocation?.address?.addressCountry), 'JobPosting explicit India country is missing or conflicting')
   const postingDate = calendar(posting.datePosted)
   const content = one(active(main, node => node.tag === 'div' && document.hasClass(node, 'job-inner-content')), 'active job content')
   const introduction = one(active(content, node => node.tag === 'div' && document.hasClass(node, 'job-title')), 'description introduction')

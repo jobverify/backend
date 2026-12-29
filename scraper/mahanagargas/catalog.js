@@ -8,21 +8,26 @@ export const MAHANAGAR_GAS_CATALOG = {
   companyName: 'Mahanagar Gas',
   officialBrandName: 'Mahanagar Gas Limited',
   adapter: 'script',
+  authoritativeCurrentPublication: true,
   modulePath: path.resolve(currentDir, 'script.js'),
   dryRunFile: 'mahanagargas/jobs.json',
   homepageUrl: 'https://www.mahanagargas.com/',
   companyCareerPage: 'https://www.mahanagargas.com/',
+  currentOpportunitiesUrl: 'https://www.mahanagargas.com/MGL-corporate/career/current-opp',
   companyDomain: 'mahanagargas.com',
-  atsPlatform: 'official-company-site-no-public-openings',
+  atsPlatform: 'official-company-careers',
   countryFilter: 'India',
-  paginationStrategy: 'homepage-and-common-careers-route-official-shell-validation',
-  extractionStrategy:
-    'verified-first-party-shells-no-public-job-signal-return-empty',
+  paginationStrategy: 'official-homepage-and-declared-current-opportunities-page',
+  extractionStrategy: 'verified-first-party-angular-shell+declared-public-careers-page',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-19',
+  sourceScopeComplete: false,
+  companyIndiaTotal: null,
+  companyGlobalTotal: null,
+  lifecycleCleanupAllowed: false,
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary:
-    'Verified on July 19, 2026 that https://www.mahanagargas.com/ and common careers routes resolve to the reachable first-party Mahanagar Gas Limited shell. The surfaces expose consumer apply content but no trustworthy public jobs surface, ATS handoff, current openings list, or stable public jobs API.',
+    'The official Mahanagar Gas homepage and its declared Current Opportunities page both returned the branded Angular shell. The bounded public render displayed its initial zero label without a completed listing response. Vacancy totals remain unknown and cleanup is disabled.',
 }
 
 export default MAHANAGAR_GAS_CATALOG

@@ -13,5 +13,17 @@
       "class": "bg-brand hover:bg-brand-dark mt-7 inline-flex items-center gap-3 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition"
     },
     "text": "Email your CV to hradmin@mcmenon.com"
+  },
+  "publishedCareersView": {
+    "mainSHA256": "cae7df836e40482ea09451c0d1275a7c067497ca38a8d486313f9305c78fcc4c",
+    "entryModule": "/assets/index-g3enLEuS.js",
+    "modulePreloads": [
+      "/assets/index-g3enLEuS.js",
+      "/assets/careers-B05-09mv.js",
+      "/assets/PageHero-D34IsjN6.js"
+    ],
+    "careersModule": "https://www.mcmenon.com/assets/careers-B05-09mv.js",
+    "careersModuleBytes": 5059,
+    "careersModuleSHA256": "33eb75609eabe60204db2ee7a6a81f95f1e70d4f97f5bc9847ca923802c0e3d9"
   }
 }

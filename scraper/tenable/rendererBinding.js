@@ -9,14 +9,17 @@ const prop=(node,name)=>node?.properties?.find(p=>key(p)===name)?.value
 const nodes=root=>{const out=[];const visit=n=>{if(!n||typeof n!=='object')return;if(n.type)out.push(n);for(const value of Object.values(n))if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object')visit(value)};visit(root);return out}
 const member=(node,object,name)=>node?.type==='MemberExpression'&&!node.computed&&node.object?.name===object&&node.property?.name===name
 
-// Parse the actual employer program as data. The complete program is also
-// pinned: none of its library, context, filtering or URL logic is discarded.
-export function verifyTenableRenderer(searchHtml,program,expected=config){
+export function verifyTenableRendererTarget(searchHtml,expected=config){
   const doc=readVisibleNativeDocument(searchHtml,{strict:true})
   const targets=doc.nodes(n=>n.tag==='tenable-job-board')
-  const scripts=doc.nodes(n=>n.tag==='script'&&n.attrs.src&&new URL(n.attrs.src,expected.searchUrl).href===expected.rendererUrl)
+  const scripts=doc.nodes(n=>n.tag==='script'&&n.attrs.src&&!Object.hasOwn(n.attrs,'nomodule')&&new URL(n.attrs.src,expected.searchUrl).href===expected.rendererUrl)
   if(targets.length!==1||targets[0].attrs.env!=='production'||scripts.length!==1
     ||!['','module','text/javascript','application/javascript'].includes(scripts[0].attrs.type||''))fail('active production custom element and script not established')
+}
+
+// Parse the declared employer program as data and verify its complete bytes.
+export function verifyTenableRenderer(searchHtml,program,expected=config){
+  verifyTenableRendererTarget(searchHtml,expected)
   let ast;try{ast=parse(program,{ecmaVersion:'latest'})}catch{fail('invalid JavaScript')}
   if(ast.body.length!==1||ast.body[0].expression?.type!=='CallExpression'
     ||ast.body[0].expression.callee?.type!=='ArrowFunctionExpression')fail('program is not its declared invoked bundle')

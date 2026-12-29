@@ -17,17 +17,21 @@ export const PVR_INOX_CATALOG = {
     'https://www.pvrcinemas.com/careers',
   ],
   companyDomain: 'pvrcinemas.com',
-  atsPlatform: 'official-company-site-no-public-careers',
+  atsPlatform: 'official-company-site-unresolved-listing-contract',
   countryFilter: 'India',
-  paginationStrategy: 'verified-first-party-careers-routes-plus-generic-spa-shell-validation',
+  paginationStrategy: 'verified-careers-route-and-declared-client',
   extractionStrategy:
-    'verified-careers-us-route+verified-parallel-career-routes-return-generic-movie-booking-spa-shell+no-public-jobs-markers',
+    'verified-generic-career-intake-with-unknown-vacancy-inventory',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   dryRunFile: 'pvrinox/jobs.json',
-  verifiedOn: '2026-07-17',
+  authoritativeCurrentPublication: true,
+  zeroResultPolicy: 'evidence-required',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary:
-    'Verified on Friday, July 17, 2026 that https://www.pvrcinemas.com/careers-us, https://www.pvrcinemas.com/career, and https://www.pvrcinemas.com/careers each returned the same generic movie-booking SPA shell for PVR INOX Cinemas rather than a trustworthy public jobs board. The returned static HTML kept the consumer movie-ticket metadata, including the Book Movie Tickets Online | PVR INOX Cinemas Open Graph surface and og:url pointing at https://www.inoxmovies.com/, while exposing no JobPosting markup, no ATS handoff, and no public job-card markers. Live bundle inspection also confirmed a client route string for careers-us but no trustworthy public jobs surface.',
+    'The official https://www.pvrcinemas.com/careers-us route declares the PVR INOX client and its reviewed Careers component. The component publishes one generic resume intake for contact details, department and PDF upload. Employer vacancy totals remain unknown and lifecycle cleanup is disabled.',
 }
 
 export default PVR_INOX_CATALOG

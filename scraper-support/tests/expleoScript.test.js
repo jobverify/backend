@@ -358,7 +358,7 @@ test('Expleo helpers stay pinned to the verified first-party careers and India i
   assert.equal(expleo.SOURCE, 'expleo')
   assert.equal(expleo.COMPANY, 'Expleo')
   assert.equal(expleo.OFFICIAL_BRAND_NAME, 'Expleo')
-  assert.equal(expleo.VERIFIED_ON, '2026-08-02')
+  assert.equal(expleo.VERIFIED_ON, '2026-12-29')
   assert.equal(expleo.OFFICIAL_CAREERS_PAGE_URL, OFFICIAL_CAREERS_PAGE_URL)
   assert.equal(expleo.INDIA_JOBS_ROOT_URL, INDIA_JOBS_ROOT_URL)
   assert.equal(expleo.SEARCH_WRAPPER_URL, SEARCH_WRAPPER_URL)

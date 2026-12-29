@@ -1,7 +1,11 @@
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,6 +19,14 @@ export const JOBS_API_URL = 'https://mrfconnect.mrfindia.net/api/campusrequisiti
 export const ATS_PLATFORM = 'official-company-careers'
 export const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+
+const CURRENT_HOMEPAGE_TITLE = 'Explore Best Car, Bike, Truck & Pickup Tyres | MRF Tyres'
+const CURRENT_PORTAL_SHELL_SHA256 = 'f164285ba090c2aa1474921701bd2a509a8f24de08173040c56d76bc25d0c40c'
+const CURRENT_PORTAL_PROGRAMS = [
+  ['main-es2015.js', 'a9462520707deda71fb130c95898869aad74cc15db85c91a4aa2115de906e1f7'],
+  ['runtime-es2015.js', '4d733038e8c46ccf49b67d15f018cf2e6a0a6d3ba554038aa7346568c7d131e9'],
+  ['authentication-authentication-module-es2015.js', '67b3b6c0e520c937d954c228b2539d8bfea2c43285dcab98ada1a518842c8782'],
+]
 
 const buildNormalizedUrl = (value, baseUrl) => {
   try {
@@ -215,7 +227,7 @@ export const buildPublicHeaders = () => ({
   'User-Agent': USER_AGENT,
 })
 
-export const hasOfficialHomepageSignal = (html) => {
+const hasHistoricalHomepageSignal = (html) => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeWhitespace(rawHtml)?.toLowerCase() || ''
 
@@ -223,6 +235,28 @@ export const hasOfficialHomepageSignal = (html) => {
     && rawHtml.includes('https://mrfconnect.mrfindia.net')
     && normalized.includes('mrf is the largest manufacturer of tyres in india')
 }
+
+const hasCurrentHomepageSignal = (html) => {
+  try {
+    const { titles } = activeHead(html)
+    if (titles.length !== 1 || titles[0] !== CURRENT_HOMEPAGE_TITLE) return false
+    const doc = readNativeDocument(html)
+    const canonicals = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+    if (canonicals.length !== 1 || canonicals[0].attrs.href !== HOMEPAGE_URL || doc.nodes(node => node.tag === 'base').length) return false
+    const corporations = doc.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json' && !node.attrs.src)
+      .map(node => JSON.parse(node.raw)).filter(model => model?.['@type'] === 'Corporation')
+    if (corporations.length !== 1 || corporations[0].name !== 'MRF Tyres'
+      || corporations[0].legalName !== COMPANY || corporations[0].url !== HOMEPAGE_URL) return false
+    const careers = doc.nodes(node => node.tag === 'a' && !node.attrs.onclick && node.attrs['aria-disabled'] !== 'true'
+      && !Object.hasOwn(node.attrs, 'disabled') && doc.text(node) === 'Careers')
+    return careers.length > 0 && careers.every(node => node.attrs.href
+      && buildNormalizedUrl(node.attrs.href, HOMEPAGE_URL) === CAREERS_PORTAL_URL)
+  } catch {
+    return false
+  }
+}
+
+export const hasOfficialHomepageSignal = html => hasCurrentHomepageSignal(html) || hasHistoricalHomepageSignal(html)
 
 export const hasOfficialCareersShell = (html) => {
   const rawHtml = String(html ?? '')
@@ -241,17 +275,24 @@ export const extractActiveJobs = (payload) => {
     .map((entry) => buildJobFromRecord(entry))
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
+const defaultFetchPage = async (url, { signal, manualRedirect = false, program = false } = {}) => {
+  const headers = {
+    'User-Agent': USER_AGENT,
+    Accept: program ? 'application/javascript,*/*;q=0.8' : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  }
+  if (manualRedirect) {
+    const page = await boundedDeclaredPublicGet(url, {
+      signal, timeoutMs: 15000, overflowError: new Error('MRF current careers response exceeds its body budget'),
+      fetchImpl: (target, options) => fetch(target, { ...options, credentials: 'omit', headers }),
+    })
+    return { status: page.status, url: page.url, headers: page.headers, html: Buffer.from(page.bodyBase64, 'base64').toString('utf8') }
+  }
+  const response = await fetch(url, { signal, headers })
 
   return {
     status: response.status,
     url: response.url,
+    headers: { 'cf-mitigated': response.headers.get('cf-mitigated') },
     html: await response.text(),
   }
 }
@@ -263,19 +304,52 @@ const defaultFetchJson = (url, options = {}) => fetchJsonWithRetry(url, {
   timeoutMs: 15000,
 })
 
+const digest = text => typeof text === 'string' ? createHash('sha256').update(text).digest('hex') : null
+
+const verifyPortalResponse = (page, url, expectedDigest) => {
+  if (page.status !== 200 || page.url !== url || page.headers?.['cf-mitigated'] === 'challenge') {
+    throw Object.assign(new Error(`MRF current careers response is unavailable: HTTP ${page.status}`), {
+      status: page.status, abortRetries: true, lifecycleCleanupAllowed: false,
+    })
+  }
+  if (digest(page.html) !== expectedDigest) throw new Error('MRF reviewed current careers program changed')
+}
+
 export const createMrfScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run({
     fetchPage = defaultFetchPage,
     fetchJson = defaultFetchJson,
+    signal,
   } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
-    if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
+    signal?.throwIfAborted()
+    const homepage = await fetchPage(HOMEPAGE_URL, { signal })
+    signal?.throwIfAborted()
+    const currentHomepage = homepage.url === HOMEPAGE_URL && hasCurrentHomepageSignal(homepage.html)
+    if (homepage.status !== 200 || homepage.headers?.['cf-mitigated'] === 'challenge'
+      || (!currentHomepage && !hasHistoricalHomepageSignal(homepage.html))) {
       throw new Error('MRF verified official homepage no longer matches the known first-party surface')
     }
 
-    const careersPage = await fetchPage(CAREERS_URL)
+    const careersPage = await fetchPage(currentHomepage ? CAREERS_PORTAL_URL : CAREERS_URL, { signal, manualRedirect: currentHomepage })
+    signal?.throwIfAborted()
+    if (currentHomepage || digest(careersPage.html) === CURRENT_PORTAL_SHELL_SHA256) {
+      verifyPortalResponse(careersPage, CAREERS_PORTAL_URL, CURRENT_PORTAL_SHELL_SHA256)
+      // These reviewed programs start at sign-in and expose account creation.
+      // The separate registration route does not establish a vacancy inventory.
+      for (const [path, sha256] of CURRENT_PORTAL_PROGRAMS) {
+        const url = new URL(path, CAREERS_PORTAL_URL).href
+        const program = await fetchPage(url, { signal, manualRedirect: true, program: true })
+        signal?.throwIfAborted()
+        verifyPortalResponse(program, url, sha256)
+      }
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: CAREERS_PORTAL_URL, firstParty: true, listingComplete: false,
+        lifecycleCleanupAllowed: false, reportedTotal: null, indiaFacetCount: null, pagesFetched: 1,
+        verifiedAt: now(), reason: 'current-mrf-portal-sign-in-required',
+      })
+    }
     if (
       careersPage.status !== 200
       || !careersPage.url.startsWith(CAREERS_PORTAL_URL)
@@ -288,7 +362,9 @@ export const createMrfScraper = ({
       method: 'POST',
       headers: buildPublicHeaders(),
       body: JSON.stringify(buildApiRequestBody()),
+      ...(signal ? { signal } : {}),
     })
+    signal?.throwIfAborted()
 
     const entries = getFeedEntries(payload)
     if (!entries) {

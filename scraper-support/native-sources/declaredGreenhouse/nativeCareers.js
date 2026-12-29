@@ -57,7 +57,8 @@ export const createNativeGreenhouseScraper = (profile, defaults = {}) => ({ asyn
   signal?.throwIfAborted()
   requireNative(['India', 'Global'].includes(countryFilter), 'countryFilter must be India or Global')
   requireNative(maxJobs === null || Number.isSafeInteger(maxJobs) && maxJobs >= 0, 'maxJobs must be a nonnegative safe integer or null')
-  const observedAt = now(), base = profile.publicAPIBase, feedURL = base + '/jobs?content=true', officesURL = base + '/offices'
+  const observedAt = now(), base = profile.publicAPIBase, feedURL = base + '/jobs?content=true'
+  const officesURL = profile.publicOfficeIndexURL ?? base + '/offices'
   const allowedURLs = new Set([profile.primaryURL, base, feedURL, officesURL, ...(profile.declaration.scriptURL && profile.declaration.kind === 'active-declared-external-profile' ? [profile.declaration.scriptURL] : [])])
   if (profile.publicDepartmentIndexURL) allowedURLs.add(profile.publicDepartmentIndexURL)
   const allowed = url => allowedURLs.has(url.href) && !io.rawPages.some(page => [401, 403, 429].includes(page.status) && new URL(page.url).hostname === url.hostname)
@@ -113,6 +114,10 @@ export const createNativeGreenhouseScraper = (profile, defaults = {}) => ({ asyn
         && asset.bodySHA256 === declaration.scriptSHA256 && matchesAuthoredIntegrity(declaration, asset.bodyBase64))
     }
     result.currentPrimaryDeclarationQualified = declared
+    if (!declared && profile.declaration.preloadedModuleContainer) {
+      result.issues.push('Current publisher job viewer declaration could not be verified.')
+      return result
+    }
     result.originalNativeBoard = await read(base, 'native board')
     result.originalNativeOffices = await read(officesURL, 'native offices')
     result.originalNativeFeed = await read(feedURL, 'native post list')
@@ -141,8 +146,13 @@ export const createNativeGreenhouseScraper = (profile, defaults = {}) => ({ asyn
       && ['next', 'nextPage', 'nextCursor'].every(key => container[key] == null))
     result.nativeListingComplete = Array.isArray(payload?.jobs) && Number.isSafeInteger(payload.meta?.total) && payload.meta.total === records.length
       && records.length === supplied.size && noPagination && [...index.posts.keys()].every(id => supplied.has(id))
-    if (profile.publicDepartmentIndexURL) result.nativeListingComplete = result.nativeListingComplete && result.nativeDepartmentHierarchyQualified
-      && departments.posts.size === supplied.size && [...departments.posts.keys()].every(id => supplied.has(id))
+    if (profile.publicOfficeIndexURL) result.nativeListingComplete &&= index.posts.size === supplied.size
+    if (profile.publicDepartmentIndexURL) {
+      const required = profile.departmentIndexVacanciesOnly
+        ? records.filter(record => postKind(record) !== 'prospect').map(record => record?.id) : [...supplied.keys()]
+      result.nativeListingComplete = result.nativeListingComplete && result.nativeDepartmentHierarchyQualified
+        && departments.posts.size === required.length && required.every(id => departments.posts.has(id))
+    }
     result.qualified = result.publisherQualified && result.nativeListingComplete && result.nativeOfficeHierarchyQualified
     for (const id of ids) { allowedURLs.add(ownURL(id));if (!order.has(id)) order.set(id, order.size) }
     await parallel(ids, async id => {
@@ -165,9 +175,12 @@ export const createNativeGreenhouseScraper = (profile, defaults = {}) => ({ asyn
           'own published post identity/company/index conflict')
         requireNative(native.internal_job_id === null || Number.isSafeInteger(native.internal_job_id) && native.internal_job_id > 0, 'native internal job identity malformed')
         requireNative(postURI(native.absolute_url, id, profile), 'own public post URI changed or belongs to another board')
-        for (const declaration of profile.publicDepartmentIndexURL ? [listing, ...(departments.posts.get(id) || []).map(row => row.originalRecord)] : [listing])
+        const indexedDeclarations = [listing]
+        if (profile.publicOfficeIndexURL) indexedDeclarations.push(...(index.posts.get(id) || []).map(row => row.originalRecord))
+        if (profile.publicDepartmentIndexURL) indexedDeclarations.push(...(departments.posts.get(id) || []).map(row => row.originalRecord))
+        for (const declaration of indexedDeclarations)
           for (const key of ['internal_job_id', 'requisition_id', 'title', 'company_name', 'absolute_url', 'location']) {
-            if (!profile.publicDepartmentIndexURL || Object.hasOwn(declaration, key))
+            if (profile.publicOfficeIndexURL || !profile.publicDepartmentIndexURL || Object.hasOwn(declaration, key))
               requireNative(equal(declaration[key], native[key]), 'native index/own post field conflict: ' + key)
           }
         requireNative(Array.isArray(native.offices) && (native.metadata == null || Array.isArray(native.metadata)), 'own native offices/metadata malformed')
@@ -175,7 +188,7 @@ export const createNativeGreenhouseScraper = (profile, defaults = {}) => ({ asyn
         requireNative(full.jobDescription, 'complete native published criteria missing')
         Object.assign(job, { title: text(native.title), company: native.company_name, internalJobId: native.internal_job_id,
           requisitionId: native.requisition_id ?? null, sourceUrl: native.absolute_url, applyUrl: native.absolute_url, link: native.absolute_url,
-          sourceNativePostKind: postKind(native), ...full, ...geography(native, index), ...literalFields(native),
+          sourceNativePostKind: postKind(native), ...full, ...geography(native, index, profile.isAdministrativeOfficeAncestor), ...literalFields(native),
           sourceNativeOfficeIndexDeclarations: structuredClone(index.posts.get(id) || []), companyCareerPage: profile.primaryURL,
           companyDomain: new URL(profile.primaryURL).hostname.replace(/^www\./, ''), atsPlatform: 'greenhouse',
           sourceNativePublicationQualification: 'current-employer-declaration-native-board-name-and-paired-public-post-GETs;hosted-page-currentness-and-active-recruitment-unverified' })

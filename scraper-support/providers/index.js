@@ -706,6 +706,10 @@ const createApiPortalScraper = (provider) => ({
   provider,
   run: async (options = {}) => {
     const { signal } = options
+    if (provider.source === 'planetscale') {
+      const { runCurrentPlanetScaleBoard } = await import('../../scraper/planetscale/currentBoard.js')
+      return decorateJobsWithProviderMetadata(await runCurrentPlanetScaleBoard(provider, options), provider)
+    }
     if (provider.source === 'entrupy') {
       const { createPublishingGapAtsScraper } = await import('../utils/publishingGapAts.js')
       const jobs = await createPublishingGapAtsScraper({ ...provider,

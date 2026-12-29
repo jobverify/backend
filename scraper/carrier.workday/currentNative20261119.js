@@ -44,7 +44,7 @@ const roleURL = value => {
 const links = (document, base) => document.nodes(node => node.tag === 'a' && node.attrs.href).flatMap(node => {
  try { return [{ url: new URL(node.attrs.href, base).href, text: nodeText(node), attrs: node.attrs, node }] } catch { return [] }
 })
-function ownedDocument(html, url, requireCanonical = false) {
+function ownedDocument(html, url, requireCanonical = false, alternateCanonical = null) {
  need(typeof html === 'string' && html.length > 0, 'Missing native HTML')
  const parsed = readJobPosting(html), document = parsed.document
  const root = one(document.nodes(node => node.tag === 'root'), 'document root'), nodes = all(root)
@@ -53,11 +53,12 @@ function ownedDocument(html, url, requireCanonical = false) {
  const head = one(nodes.filter(node => node.tag === 'head'), 'owned head'), body = one(nodes.filter(node => node.tag === 'body'), 'owned body')
  need(!head.inert && !body.inert, 'Native document authority is hidden')
  const canonicals = nodes.filter(node => node.tag === 'link' && (node.attrs.rel ?? '').toLowerCase().split(/\s+/).includes('canonical'))
- need(canonicals.length <= 1 && (!requireCanonical || canonicals.length === 1) && canonicals.every(node => head.children.includes(node) && node.attrs.href === url), 'Foreign or ambiguous native canonical')
+ need(canonicals.length <= 1 && (!requireCanonical || canonicals.length === 1)
+  && canonicals.every(node => head.children.includes(node) && (node.attrs.href === url || node.attrs.href === alternateCanonical)), 'Foreign or ambiguous native canonical')
  const title = one(nodes.filter(node => node.tag === 'title'), 'document title')
  need(head.children.includes(title), 'Native title is outside head')
  const visible = readVisibleNativeDocument(html, { strict: true })
- return { ...parsed, document, visible, title: clean(title.raw), root }
+ return { ...parsed, document, visible, title: clean(title.raw), root, canonical: canonicals[0]?.attrs.href ?? null }
 }
 function nativeCalendar(value) {
  if (typeof value !== 'string') return null
@@ -95,11 +96,21 @@ export function parseCurrentIndex(html) {
  return rows
 }
 const modelFields = new Set(['@context','@type','baseSalary','datePosted','description','educationRequirements','employmentType','identifier','industry','title','url','workHours','directApply','hiringOrganization','jobLocation','validThrough'])
+
+// Carrier cards can name Haryana while their role pages use Gurugram in the
+// canonical. Every other URL component must still identify the same role.
+const carrierCanonicalAlias = url => {
+ const listedPrefix = PROFILE.origin + '/en/job/haryana/'
+ return url.startsWith(listedPrefix)
+  ? PROFILE.origin + '/en/job/gurugram/' + url.slice(listedPrefix.length)
+  : null
+}
+
 export function parseCurrentRole(html, listing, observedAt) {
  need(roleURL(listing.sourceUrl), 'Unbound native role identity')
  const now = new Date(observedAt); need(Number.isFinite(now.getTime()), 'Invalid native observation clock')
- const expectedCanonical = PROFILE.canonicalAliases?.[listing.sourceUrl] ?? listing.sourceUrl
- const { candidate, errors, visible, document, title: pageTitle } = ownedDocument(html, expectedCanonical, PROFILE.roleRequireCanonical !== false)
+ const { candidate, errors, visible, document, title: pageTitle, canonical } = ownedDocument(
+  html, listing.sourceUrl, PROFILE.roleRequireCanonical !== false, carrierCanonicalAlias(listing.sourceUrl))
  need(errors.length === 0 && candidate, 'Missing, invalid or ambiguous native JobPosting')
  const model = candidate.model
  need(Object.keys(model).every(key => modelFields.has(key)), 'Unreviewed native role state, date or scope carrier')
@@ -183,7 +194,7 @@ export function parseCurrentRole(html, listing, observedAt) {
  const complete = criteriaPresentationApproved && criteria.sourceDetailComplete && comparable(decodeHTML(visibleCriteria)) === comparable(decodeHTML(criteria.sourceDescription))
  const dateValues = [...new Set(publicationDates.map(row => row.calendar))].sort()
  return { jobId: PROFILE.source + '-' + requisitionId, requisitionId, publisherJobId: listing.publisherJobId, title: listing.title,
-  sourceUrl: listing.sourceUrl, sourceCanonicalURL: expectedCanonical, applyUrl: nativeApply[0].url, nativeApplyLinks: nativeApply,
+  sourceUrl: listing.sourceUrl, sourceCanonicalURL: canonical ?? listing.sourceUrl, applyUrl: nativeApply[0].url, nativeApplyLinks: nativeApply,
   country: geo.country, city: geo.city, state: geo.state, location: geo.location ?? geo.locations.join(' / '), locations: geo.locations,
   sourceNativeCountryCodes: geo.countries, sourceNativeLocationCarrier: locationCarrier,
   sourceNativeWorkplacePresentation: descendants(section, node => hasClass(node, PROFILE.locationClass)).map(node => ({tag:node.tag,attrs:{...node.attrs},text:nodeText(node)})), sourceCountryScopeUnresolved: false, sourceNativeJobLocations: geo.originalJobLocations,

@@ -5,7 +5,7 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('DRYTIS is registered as a verified first-party no-public-careers sentinel without aliases', () => {
+test('DRYTIS is registered against its reviewed first-party Careers page with unknown inventory', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'drytis')
 
   assert.ok(provider, 'Expected DRYTIS provider to be registered in customProviders.json')
@@ -14,6 +14,8 @@ test('DRYTIS is registered as a verified first-party no-public-careers sentinel 
   assert.equal(provider.companyCareerPage, 'https://drytis.com/careers/')
   assert.equal(provider.atsPlatform, 'official-company-careers-with-unqualified-native-inventory')
   assert.equal(provider.countryFilter, 'United States')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedInventoryStatus, 'discovery-only')
   assert.equal(provider.paginationStrategy, 'current-declared-careers-and-whole-own-programme-opening-closing-reconciliation')
   assert.equal(
     provider.extractionStrategy,

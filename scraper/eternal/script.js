@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import ETERNAL_CATALOG from './catalog.js'
+import { readEternalPublication } from './currentPublication.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,9 +17,6 @@ export const CHECKED_NO_JOBS_ROUTE_URLS = [...PROVIDER_METADATA.checkedNoJobsRou
 export const ROBOTS_TXT_URL = PROVIDER_METADATA.robotsTxtUrl
 export const SITEMAP_URL = PROVIDER_METADATA.sitemapUrl
 export const NOT_FOUND_PAGE_TITLE = PROVIDER_METADATA.notFoundPageTitle
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -75,22 +73,6 @@ const normalizeComparableUrl = (value) => {
 
 const sameUrl = (left, right) => normalizeComparableUrl(left) === normalizeComparableUrl(right)
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 export const hasPublicJobsSignal = (html = '') =>
   PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
 
@@ -137,7 +119,9 @@ export const isVerifiedMissingDiscoveryRoute = (page = {}, requestedUrl) =>
   && !hasPublicJobsSignal(page?.html)
 
 export const createEternalScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage, fetchImpl } = options
+    if (!fetchPage || fetchImpl) return readEternalPublication(SOURCE, options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (
       homepage.status !== 200

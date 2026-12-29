@@ -1,0 +1,226 @@
+{
+  "source": "saarthi",
+  "reviewedOn": "2026-12-29",
+  "buildId": "LdtB3t97Xj-40GqFaVX7M",
+  "pages": [
+    {
+      "url": "https://joinsaarthi.com/about",
+      "titles": [
+        "About Saarthi - AI Career Coach for Freshers"
+      ],
+      "nativePage": "/about",
+      "scriptDeclarations": [
+        {
+          "defer": "",
+          "crossorigin": "",
+          "nomodule": "",
+          "src": "/_next/static/chunks/polyfills-c67a75d1b6f99dc8.js"
+        },
+        {
+          "src": "/_next/static/chunks/webpack-d197f50f330669fb.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/framework-1594f84e519182f7.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/main-a899ecc1115d0822.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/_app-de6a97e8b3ca44df.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/1664-f3be7d48af6b3b09.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/6871-a696fa5f2e57bf8b.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/7683-ff925ae8b541f42e.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/about-3eb407711ff8c123.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/LdtB3t97Xj-40GqFaVX7M/_buildManifest.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/LdtB3t97Xj-40GqFaVX7M/_ssgManifest.js",
+          "defer": "",
+          "crossorigin": ""
+        }
+      ],
+      "order": 0
+    },
+    {
+      "url": "https://joinsaarthi.com/",
+      "titles": [
+        "Saarthi \u2014 Best App for Fresher Jobs & Internships in India"
+      ],
+      "nativePage": "/",
+      "scriptDeclarations": [
+        {
+          "defer": "",
+          "nomodule": "",
+          "src": "/_next/static/chunks/polyfills-c67a75d1b6f99dc8.js"
+        },
+        {
+          "src": "/_next/static/chunks/webpack-d197f50f330669fb.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/framework-1594f84e519182f7.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/main-a899ecc1115d0822.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/_app-de6a97e8b3ca44df.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/1664-f3be7d48af6b3b09.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/5675-2efa97fbb23f3457.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/6871-a696fa5f2e57bf8b.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/7683-ff925ae8b541f42e.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/6076-0d58c9d04b20ae91.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/6138-e5a7493e7b835bef.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/index-02c043f5ea760d86.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/LdtB3t97Xj-40GqFaVX7M/_buildManifest.js",
+          "defer": ""
+        },
+        {
+          "src": "/_next/static/LdtB3t97Xj-40GqFaVX7M/_ssgManifest.js",
+          "defer": ""
+        }
+      ],
+      "order": 1
+    },
+    {
+      "url": "https://joinsaarthi.com/ambassador",
+      "titles": [
+        "Saarthi Campus Ambassador - Lead, Earn & Make Impact"
+      ],
+      "nativePage": "/ambassador",
+      "scriptDeclarations": [
+        {
+          "defer": "",
+          "crossorigin": "",
+          "nomodule": "",
+          "src": "/_next/static/chunks/polyfills-c67a75d1b6f99dc8.js"
+        },
+        {
+          "src": "/_next/static/chunks/webpack-d197f50f330669fb.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/framework-1594f84e519182f7.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/main-a899ecc1115d0822.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/_app-de6a97e8b3ca44df.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/1664-f3be7d48af6b3b09.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/6871-a696fa5f2e57bf8b.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/7683-ff925ae8b541f42e.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/chunks/pages/ambassador-a0021e382b8e81fe.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/LdtB3t97Xj-40GqFaVX7M/_buildManifest.js",
+          "defer": "",
+          "crossorigin": ""
+        },
+        {
+          "src": "/_next/static/LdtB3t97Xj-40GqFaVX7M/_ssgManifest.js",
+          "defer": "",
+          "crossorigin": ""
+        }
+      ],
+      "order": 2
+    }
+  ],
+  "programmes": [
+    {
+      "url": "https://joinsaarthi.com/_next/static/chunks/pages/about-3eb407711ff8c123.js",
+      "kind": "js",
+      "bytes": 8461,
+      "sha256": "3e023faa6102ae77b9765b8382ebf080d24e13290f624d6958061cd1b370bbce"
+    },
+    {
+      "url": "https://joinsaarthi.com/_next/static/chunks/pages/index-02c043f5ea760d86.js",
+      "kind": "js",
+      "bytes": 40815,
+      "sha256": "680510efde72b183b27b93e3d57c06c7694efb78c72bc369bccd1bb9a2e542f1"
+    },
+    {
+      "url": "https://joinsaarthi.com/_next/static/chunks/pages/ambassador-a0021e382b8e81fe.js",
+      "kind": "js",
+      "bytes": 12034,
+      "sha256": "71328d7053e21e0d200b862c4578cf6f146f39435f2c5da36635aa00648d65c7"
+    }
+  ]
+}

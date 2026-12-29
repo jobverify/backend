@@ -1,18 +1,13 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { COMPANY, INDIA_CAREERS_URL, SOURCE, runCurrentTeleperformance } from './currentIndiaInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = 'teleperformance'
-export const COMPANY = 'Teleperformance'
+export { COMPANY, INDIA_CAREERS_URL, SOURCE }
 export const INDIA_LOCATION_URL = 'https://www.tp.com/en-in/locations/india/'
-export const INDIA_CAREERS_URL = 'https://www.tp.com/en-in/locations/india/careers/'
 export const GLOBAL_JOB_OPPORTUNITIES_URL = 'https://www.tp.com/en-us/careers/job-opportunities/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -104,17 +99,10 @@ export const hasIndiaCareersShellSignal = (html) => {
     && normalized.includes('back to job opportunities page')
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
 export const createTeleperformanceScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const { fetchText } = options
+    if (!fetchText) return runCurrentTeleperformance(options)
     const indiaLocationHtml = await fetchText(INDIA_LOCATION_URL)
     if (!hasIndiaLocationSignal(indiaLocationHtml)) {
       throw new Error('Teleperformance India location page no longer matches the verified official careers handoff')

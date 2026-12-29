@@ -17,6 +17,7 @@ const ownLines=node=>{
 const locations=new Map([
  ['99 Wood Avenue S., Suite 308, Iselin, NJ 08830',{country:'United States',city:'Iselin'}],
  ['Iselin, NJ, but relocation possible',{country:'United States',city:'Iselin'}],
+ ['Iselin, NJ 08830, but relocation possible',{country:'United States',city:'Iselin'}],
  ['New York, NY, but relocation possible',{country:'United States',city:'New York'}],
  ['Iselin, NJ or client sites across the U.S.',{country:'United States',city:null,anchorCity:'Iselin'}],
  ['Iselin, NJ or client sites across the U.S. Must be available to travel and relocate to client sites',{country:'United States',city:null,anchorCity:'Iselin'}],
@@ -70,7 +71,7 @@ export async function runCurrentTanisha(options={}){
   const opening=await acquire(),closing=await acquire()
   need(isDeepStrictEqual(wholeNativeModel(opening),wholeNativeModel(closing)),'whole native records/programs/HTML closing changed')
   io.check()
-  const jobs=opening.records.map(record=>({...record,scrapedAt:typeof options.now==='function'?options.now():new Date().toISOString()})),counts={source:SOURCE,recordKind:'public-job-notices',observedRecordCount:15,observedVacancyCount:15,configuredSurfaceComplete:true,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null}
+  const jobs=opening.records.map(record=>({...record,scrapedAt:typeof options.now==='function'?options.now():new Date().toISOString()})),counts={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:jobs.length,observedVacancyCount:jobs.length,configuredSurfaceComplete:true,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null}
   attachInventoryEvidence(jobs,{status:'complete-inventory',surface:CAREERS,firstParty:true,listingComplete:true,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:15,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:'Complete current configured static notice page: all 15 own card/popup/mailto models and every declared program/stylesheet acquired twice unchanged. Every authored role location is US; source date semantics and company-wide inventory remain unqualified; cleanup held.'})
   attachSourceObservationEvidence(jobs,counts)
   Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{...counts,companyZeroProven:false,lifecycleCleanupAllowed:false,fullNativeClosingEqual:true,applicationInteractions:0,backendSubmissionVerified:false,originalModels:{opening,closing},holds:['company-wide-vacancy-and-India-inventory-unqualified','native-notice-dates-and-current-vacancy-freshness-unqualified','no-application-or-email-submitted','legal-employer-unqualified'],acquisition:io.stats()}})

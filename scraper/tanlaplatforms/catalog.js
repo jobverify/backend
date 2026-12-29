@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Wednesday, August 5, 2026 that https://www.tanla.com/careers is still the live official Tanla careers page, that its Explore Jobs CTA still hands candidates to the first-party jobs listing at https://www.tanla.com/careers/jobs-listing, and that the public listing still exposes visible first-party roles including Sr QA Automation Engineer, Data Engineer, and Data Analyst with first-party detail pages such as https://www.tanla.com/job-info/sr-qa-automation-engineer. The current runtime is timing out while connecting to www.tanla.com, so this scraper preserves the verified first-party parser and fails closed to [] on transport timeout instead of leaving jobs.json missing.'
+  'The canonical Tanla careers page declared the first-party Webflow listing. Its matching opening and closing responses showed 12 Hyderabad role links and a Load More control. All 12 role pages returned HTTP 200 and supplied authored criteria. They use an on-page form, with no independently verified application URL. Company-wide and India-wide vacancy totals are unknown.'
 
 export const TANLA_PLATFORMS_CATALOG = {
   source: 'tanlaplatforms',
@@ -14,16 +14,16 @@ export const TANLA_PLATFORMS_CATALOG = {
   homepageUrl: 'https://www.tanla.com/',
   companyCareerPage: 'https://www.tanla.com/careers',
   officialJobsHandoffUrl: 'https://www.tanla.com/careers/jobs-listing',
-  verifiedSampleJobUrl: 'https://www.tanla.com/job-info/sr-qa-automation-engineer',
+  verifiedSampleJobUrl: 'https://www.tanla.com/job-info/technical-project-manager',
   companyDomain: 'tanla.com',
   atsPlatform: 'first-party-job-board',
   countryFilter: 'India',
-  paginationStrategy: 'single-listing-page',
-  extractionStrategy:
-    'verified-first-party-careers-handoff+verified-first-party-jobs-listing+first-party-job-detail-pages',
+  authoritativeCurrentPublication: true,
+  paginationStrategy: 'initial-webflow-listing-with-closing-roster-check',
+  extractionStrategy: 'verified-first-party-webflow-listing+canonical-role-header-and-authored-criteria',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-05',
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'tanlaplatforms/jobs.json',
   modulePath: path.join(currentDir, 'script.js'),

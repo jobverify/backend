@@ -1,7 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -13,8 +18,8 @@ export const CAREERS_URL = 'https://remunance.com/careers/'
 export const ELFSIGHT_WIDGET_ID = '40bef639-b4af-4953-bb78-5de275c4b2d5'
 export const ELFSIGHT_BOOT_URL = `https://core.service.elfsight.com/p/boot/?w=${ELFSIGHT_WIDGET_ID}&page=${encodeURIComponent(CAREERS_URL)}`
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+const WIDGET_CLIENT_URL = 'https://elfsightcdn.com/platform.js'
+const accessStatuses = new Set([401, 402, 403, 406, 407, 429, 451])
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&#x([0-9a-f]+);/gi, (_, codePoint) => String.fromCodePoint(Number.parseInt(codePoint, 16)))
@@ -107,28 +112,6 @@ const dedupe = (values) => {
   })
 }
 
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
-  signal,
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
-const defaultFetchJson = async (url, { signal } = {}) => {
-  const response = await fetch(url, {
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json,text/plain,*/*' },
-  })
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.json()
-}
-
-const shouldUseBrowserFallback = (error) =>
-  /HTTP (?:403|429)\b/i.test(String(error?.message ?? ''))
-
 export const hasAccessChallengeSignal = (html = '') => {
   const page = String(html ?? '')
   return (/<title>\s*(?:Attention Required! \| Cloudflare|Just a moment\.\.\.)\s*<\/title>/i.test(page)
@@ -136,14 +119,35 @@ export const hasAccessChallengeSignal = (html = '') => {
     || (/Sorry, you have been blocked/i.test(page) && /Cloudflare/i.test(page))
 }
 
-const accessChallengeError = () => Object.assign(
-  new Error('Remunance official site is blocked by an upstream Cloudflare access challenge'),
-  { code: 'REMUNANCE_ACCESS_CHALLENGE', failureKind: 'upstream_unavailable', upstreamOutage: true, softFailure: true, abortRetries: true },
-)
+function accessChallengeError(response, url, accessChallenge = true) {
+  const error = response ? buildHttpError(response, url) : new Error('Remunance official publisher returned an access challenge')
+  return Object.assign(error, { code: 'REMUNANCE_ACCESS_CHALLENGE', failureKind: 'blocked_or_access_denied',
+    upstreamOutage: true, softFailure: true, abortRetries: true, accessChallenge, lifecycleCleanupAllowed: false })
+}
+
+async function readPublicPage(url, { fetchImpl, signal, mime }) {
+  const page = await boundedDeclaredPublicGet(url, {
+    signal,
+    overflowError: new Error('Remunance public response exceeded the body limit'),
+    fetchImpl: async (target, options) => {
+      const response = await fetchImpl(target, { ...options, credentials: 'omit' })
+      const challenge = isHttpAccessChallenge(response)
+      if (!challenge && response.status === 200 && response.url === url) return response
+      void disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+      if (challenge || accessStatuses.has(response.status)) throw accessChallengeError(response, url, challenge)
+      if (response.status !== 200) throw buildHttpError(response, url)
+      throw new Error('Remunance public final URL changed')
+    },
+  })
+  const body = Buffer.from(page.bodyBase64, 'base64').toString('utf8')
+  if (hasAccessChallengeSignal(body)) throw accessChallengeError({ ...page, headers: new Headers(page.headers) }, url)
+  if (!mime.test(page.headers['content-type'] ?? '')) throw new Error('Remunance public content type changed')
+  return body
+}
 
 export const hasOfficialHomepageSignal = (html) => {
   const page = String(html ?? '')
-  return /<title>\s*(?:Remunance\s*\|\s*)?Best Employer of Record(?: \(EOR\))? Services Provider India\s*<\/title>/i.test(page)
+  return /<title>\s*(?:(?:Remunance\s*\|\s*)?Best Employer of Record(?: \(EOR\))? Services Provider India|Best EOR Service Provider in India \| Hire in India \| Remunance)\s*<\/title>/i.test(page)
     && normalizeWhitespace(extractCanonicalUrl(page)) === HOMEPAGE_URL
     && extractFooterCompany(page) === 'Remunance Services Pvt Ltd'
     && /linkedin\.com\/company\/remunance/i.test(page)
@@ -180,13 +184,14 @@ const toGoogleApplicationUrl = (value) => {
 const currentIndiaLocation = (value) => {
   const location = normalizeWhitespace(value)
   if (/^PAN India$/i.test(location || '')) return { location: 'India', city: null, country: 'India' }
-  if (/^(?:Pune|Mumbai|Delhi|New Delhi|Bengaluru|Bangalore|Hyderabad|Chennai|Noida|Gurugram|Gurgaon|Goa|Coimbatore)$/i.test(location || '')) {
-    return { location: `${location}, India`, city: location, country: 'India' }
-  }
-  return null
+  const sites = (location ?? '').split('/').map(site => site.trim())
+  const knownIndiaSite = /^(?:Pune|Mumbai|Delhi|New Delhi|Bengaluru|Bangalore|Hyderabad|Chennai|Noida|Gurugram|Gurgaon|Goa|Coimbatore)$/i
+  if (sites.some(site => !knownIndiaSite.test(site))) return null
+  if (sites.length === 1) return { location: `${sites[0]}, India`, city: sites[0], country: 'India' }
+  return { location: `${sites.join(' / ')}, India`, locations: sites.map(site => `${site}, India`), city: null, country: 'India' }
 }
 
-export const extractCurrentElfsightJobs = (payload) => {
+function readElfsightSettings(payload) {
   if (payload?.status !== 1 || !payload?.data?.widgets || Object.keys(payload.data.widgets).length !== 1) {
     throw new Error('Remunance invalid Elfsight widget inventory')
   }
@@ -195,8 +200,14 @@ export const extractCurrentElfsightJobs = (payload) => {
   if (typeof settings === 'string') {
     try { settings = JSON.parse(settings) } catch { throw new Error('Remunance invalid serialized widget settings') }
   }
-  const records = widget?.status === 1 && widget?.data?.app === 'job-board' ? settings?.jobs : null
-  if (!Array.isArray(records) || !records.length) throw new Error('Remunance incomplete Elfsight job inventory')
+  if (widget?.status !== 1 || widget?.data?.app !== 'job-board' || !Array.isArray(settings?.jobs) || !settings.jobs.length) {
+    throw new Error('Remunance incomplete Elfsight job inventory')
+  }
+  return settings
+}
+
+export const extractCurrentElfsightJobs = (payload) => {
+  const records = readElfsightSettings(payload).jobs
   const seen = new Set()
   let unknownScope = false
   const jobs = []
@@ -207,7 +218,7 @@ export const extractCurrentElfsightJobs = (payload) => {
     const employmentType = normalizeWhitespace(record?.typeOfContract)
     const jobDescription = stripTags(record?.description)
     const applyUrl = record?.link?.type === 'url' ? toGoogleApplicationUrl(record?.link?.value) : null
-    if (!jobId || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(jobId) || !title || !location || !employmentType || !jobDescription || jobDescription.length < 40 || !applyUrl) {
+    if (!jobId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(jobId) || !title || !location || !employmentType || !jobDescription || jobDescription.length < 40 || !applyUrl) {
       throw new Error('Remunance incomplete record or invalid application link')
     }
     if (seen.has(jobId)) throw new Error('Remunance duplicate Elfsight job identifier')
@@ -224,7 +235,7 @@ export const extractCurrentElfsightJobs = (payload) => {
       experienceRequired: jobDescription.match(/Experience required:\s*([0-9]+\s*(?:(?:-|to)\s*[0-9]+|\+)?\s*years?)/i)?.[1]?.trim() || null,
       minimumQualification: null, preferredQualification: null, requiredSkills: [],
       postingDate: null, closingDate: null, jobDescription,
-      remoteStatus: /^PAN India$/i.test(location) ? null : 'On-site',
+      remoteStatus: /^PAN India$/i.test(location) || scoped.locations ? null : 'On-site',
     })
   }
   if (!jobs.length && unknownScope) throw new Error('Remunance current openings have unknown India scope')
@@ -408,85 +419,102 @@ export const extractJobDetail = (html, listing = {}) => {
   }
 }
 
+function declaresRoute(html, url) {
+  const document = readVisibleNativeDocument(html, { strict: true })
+  return document.nodes(node => node.tag === 'a' && URL.canParse(node.attrs.href, HOMEPAGE_URL))
+    .some(node => new URL(node.attrs.href, HOMEPAGE_URL).href === url)
+}
+
+function verifyCareersPublisher(html, verifyNativeRenderer) {
+  if (!hasCurrentCareersSignal(html)) throw new Error('Remunance current careers page no longer matches the verified first-party widget surface')
+  if (!verifyNativeRenderer) return
+  const visible = readVisibleNativeDocument(html, { strict: true })
+  const document = readNativeDocument(html)
+  const mounts = visible.nodes(node => visible.hasClass(node, `elfsight-app-${ELFSIGHT_WIDGET_ID}`))
+  const clients = document.nodes(node => node.tag === 'script' && node.attrs.src === WIDGET_CLIENT_URL && node.attrs.type !== 'text/plain')
+  const headings = visible.nodes(node => node.tag === 'h2' && visible.text(node) === 'Current Openings')
+  if (mounts.length !== 1 || clients.length !== 1 || headings.length !== 1) {
+    throw new Error('Remunance active public Job Board declaration changed')
+  }
+}
+
+function verifyWidgetPresentation(settings) {
+  const descriptionShown = settings.isShowDescription || (settings.popupEnable && settings.isShowPopupDescription)
+  const applyShown = settings.isShowApplyButton || (settings.popupEnable && settings.isShowPopupApplyButton)
+  if (settings.widgetId !== ELFSIGHT_WIDGET_ID || settings.customCSS !== '' || settings.customJS !== ''
+    || !descriptionShown || !applyShown || settings.jobs.some(job => typeof job.visible !== 'boolean')) {
+    throw new Error('Remunance public widget presentation requires a new review')
+  }
+}
+
 export const createRemunanceServicesPvtLtdScraper = () => ({
   async run({
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-    fetchBrowserText,
-    fetchBrowserListingHtml,
+    fetchText,
+    fetchJson,
+    fetchImpl = globalThis.fetch,
     now = () => new Date().toISOString(),
     signal,
   } = {}) {
     signal?.throwIfAborted()
-    const browserTextFetcher = typeof fetchBrowserText === 'function' ? fetchBrowserText : null
-    const browserListingFetcher =
-      typeof fetchBrowserListingHtml === 'function' ? fetchBrowserListingHtml : null
-
-    const fetchPageText = async (url) => {
+    const verifyNativeRenderer = !fetchText && !fetchJson
+    const readHtml = async url => {
       signal?.throwIfAborted()
-      try {
-        const html = await fetchText(url, { signal })
-        signal?.throwIfAborted()
-        if (!hasAccessChallengeSignal(html)) return html
-        if (browserTextFetcher) {
-          const browserHtml = await browserTextFetcher(url)
-          signal?.throwIfAborted()
-          return browserHtml
-        }
-        throw accessChallengeError()
-      } catch (error) {
-        if (error?.code === 'REMUNANCE_ACCESS_CHALLENGE') throw error
-        if (!browserTextFetcher || !shouldUseBrowserFallback(error)) {
-          throw error
-        }
-
-        const browserHtml = await browserTextFetcher(url)
-        signal?.throwIfAborted()
-        return browserHtml
-      }
+      const html = fetchText ? await fetchText(url, { signal })
+        : await readPublicPage(url, { fetchImpl, signal, mime: /^text\/html(?:;|$)/i })
+      signal?.throwIfAborted()
+      if (hasAccessChallengeSignal(html)) throw accessChallengeError()
+      return html
+    }
+    const readWidget = async () => {
+      signal?.throwIfAborted()
+      const payload = fetchJson ? await fetchJson(ELFSIGHT_BOOT_URL, { signal })
+        : JSON.parse(await readPublicPage(ELFSIGHT_BOOT_URL, { fetchImpl, signal, mime: /^application\/json(?:;|$)/i }))
+      signal?.throwIfAborted()
+      const settings = readElfsightSettings(payload)
+      if (verifyNativeRenderer) verifyWidgetPresentation(settings)
+      return { payload, settings }
     }
 
-    const fetchListingHtml = async () => {
-      signal?.throwIfAborted()
-      try {
-        const html = await fetchText(JOBS_URL, { signal })
-        signal?.throwIfAborted()
-        if (!hasAccessChallengeSignal(html)) return html
-        if (browserListingFetcher) return browserListingFetcher()
-        throw accessChallengeError()
-      } catch (error) {
-        if (error?.code === 'REMUNANCE_ACCESS_CHALLENGE') throw error
-        if (!browserListingFetcher || !shouldUseBrowserFallback(error)) {
-          throw error
-        }
-
-        return browserListingFetcher()
-      }
-    }
-
-    const homepageHtml = await fetchPageText(HOMEPAGE_URL)
+    const homepageHtml = await readHtml(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Remunance homepage no longer matches the verified first-party company surface')
     }
 
-    if (/href=["']https:\/\/remunance\.com\/careers\/?["']/i.test(homepageHtml)) {
-      const careersHtml = await fetchPageText(CAREERS_URL)
-      if (!hasCurrentCareersSignal(careersHtml)) throw new Error('Remunance current careers page no longer matches the verified first-party widget surface')
-      signal?.throwIfAborted()
-      const payload = await fetchJson(ELFSIGHT_BOOT_URL, { signal })
-      signal?.throwIfAborted()
-      return extractCurrentElfsightJobs(payload).map(job => ({
-        ...job, source: SOURCE, link: job.applyUrl, scrapedAt: now(),
+    if (declaresRoute(homepageHtml, CAREERS_URL)) {
+      verifyCareersPublisher(await readHtml(CAREERS_URL), verifyNativeRenderer)
+      const opening = await readWidget()
+      const qualified = extractCurrentElfsightJobs(opening.payload)
+      verifyCareersPublisher(await readHtml(CAREERS_URL), verifyNativeRenderer)
+      const closing = await readWidget()
+      if (JSON.stringify(closing.settings) !== JSON.stringify(opening.settings)) {
+        throw new Error('Remunance declared widget inventory or presentation changed during collection')
+      }
+
+      const observedAt = now()
+      const visibleCount = opening.settings.jobs.filter(job => job.visible !== false).length
+      const jobs = qualified.map(job => ({
+        ...job, source: SOURCE, link: job.applyUrl, scrapedAt: observedAt,
         companyCareerPage: CAREERS_URL, companyDomain: 'remunance.com', atsPlatform: 'elfsight-job-board',
+        sourceDetailComplete: true, sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
       }))
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+        widgetUrl: ELFSIGHT_BOOT_URL, openingVisibleCount: visibleCount, closingVisibleCount: visibleCount,
+        explicitIndiaCount: jobs.length, unknownLocationCount: visibleCount - jobs.length,
+        companyIndiaTotal: null, companyGlobalTotal: null, lifecycleCleanupAllowed: false,
+      } })
+      return attachInventoryEvidence(jobs, { status: 'discovery-only', firstParty: true, surface: CAREERS_URL,
+        listingComplete: false, pagesFetched: 5, verifiedAt: observedAt, reportedTotal: null, indiaFacetCount: null,
+        reason: 'The configured Elfsight board matched before and after collection. Company-wide and India vacancy inventory totals remain unknown.',
+        lifecycleCleanupAllowed: false })
     }
 
-    const listingHtml = await fetchListingHtml()
+    if (!declaresRoute(homepageHtml, JOBS_URL)) throw new Error('Remunance homepage lacks a current declared public jobs route')
+    const listingHtml = await readHtml(JOBS_URL)
     const listings = extractJobCards(listingHtml)
     const jobs = []
 
     for (const listing of listings) {
-      const detailHtml = await fetchPageText(listing.sourceUrl)
+      const detailHtml = await readHtml(listing.sourceUrl)
       const detail = extractJobDetail(detailHtml, listing)
 
       jobs.push({

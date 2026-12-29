@@ -6,6 +6,8 @@ const schema = new Schema({
   status: { type: String, enum: ['ready', 'reconnect', 'disconnected'], default: 'disconnected' },
   accessToken: { type: String, select: false }, refreshToken: { type: String, select: false },
   scopes: [String], expiresAt: Date, refreshExpiresAt: Date, tokenIssuedAt: Date,
+  authMode: { type: String, enum: ['legacy', 'unified'] }, configId: String, clientBusinessId: String,
+  neverExpires: { type: Boolean, default: false },
   refreshLeaseUntil: Date, pendingOAuth: { type: Schema.Types.Mixed, select: false },
   connectedBy: { type: Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });

@@ -24,7 +24,7 @@ const loadBharatFihModule = async () => {
   }
 }
 
-test('Bharat FIH local catalog captures the verified broken first-party surface and non-public Darwinbox tenant', async () => {
+test('Bharat FIH local catalog captures the current official publisher and earlier Darwinbox observations', async () => {
   const {
     BHARAT_FIH_CATALOG,
     default: defaultCatalog,
@@ -57,28 +57,34 @@ test('Bharat FIH local catalog captures the verified broken first-party surface 
   assert.equal(BHARAT_FIH_CATALOG.countryFilter, 'India')
   assert.equal(
     BHARAT_FIH_CATALOG.paginationStrategy,
-    'first-party-homepage-and-careers-tls-failure-plus-darwinbox-login-and-angular-shell-validation',
+    'exact-official-coming-soon-homepage',
   )
   assert.equal(
     BHARAT_FIH_CATALOG.extractionStrategy,
-    'verified-first-party-tls-hostname-mismatch+darwinbox-jobs-login-redirect+non-public-darwinbox-candidate-shells+invalid-subdomain-api-return-empty',
+    'bounded-official-homepage-evidence',
   )
   assert.equal(BHARAT_FIH_CATALOG.parser, 'custom-script')
   assert.equal(BHARAT_FIH_CATALOG.normalizationProfile, 'engineering-default')
   assert.equal(BHARAT_FIH_CATALOG.verifiedOn, '2026-07-19')
-  assert.match(BHARAT_FIH_CATALOG.verifiedSurfaceSummary, /https:\/\/bharatfih\.com\//i)
-  assert.match(BHARAT_FIH_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.bharatfih\.com\//i)
-  assert.match(BHARAT_FIH_CATALOG.verifiedSurfaceSummary, /https:\/\/bharatfih\.darwinbox\.in\/jobs/i)
+  assert.equal(BHARAT_FIH_CATALOG.lastPublisherReviewOn, '2026-12-29')
+  assert.equal(BHARAT_FIH_CATALOG.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(BHARAT_FIH_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(BHARAT_FIH_CATALOG.verifiedPublicJobCount, null)
+  assert.equal(BHARAT_FIH_CATALOG.lifecycleCleanupAllowed, false)
+  assert.match(BHARAT_FIH_CATALOG.verifiedSurfaceSummary, /normal TLS validation/i)
+  assert.match(BHARAT_FIH_CATALOG.historicalVerifiedSurfaceSummary, /https:\/\/bharatfih\.com\//i)
+  assert.match(BHARAT_FIH_CATALOG.historicalVerifiedSurfaceSummary, /https:\/\/www\.bharatfih\.com\//i)
+  assert.match(BHARAT_FIH_CATALOG.historicalVerifiedSurfaceSummary, /https:\/\/bharatfih\.darwinbox\.in\/jobs/i)
   assert.match(
-    BHARAT_FIH_CATALOG.verifiedSurfaceSummary,
+    BHARAT_FIH_CATALOG.historicalVerifiedSurfaceSummary,
     /https:\/\/bharatfih\.darwinbox\.in\/ms\/candidatev2\/main\/careers\/allJobs/i,
   )
   assert.match(
-    BHARAT_FIH_CATALOG.verifiedSurfaceSummary,
+    BHARAT_FIH_CATALOG.historicalVerifiedSurfaceSummary,
     /https:\/\/bharatfih\.darwinbox\.in\/ms\/candidateapi\/job\/alljobs\?companyId=main/i,
   )
-  assert.match(BHARAT_FIH_CATALOG.verifiedSurfaceSummary, /invalid subdomain: bharatfih/i)
-  assert.match(BHARAT_FIH_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(BHARAT_FIH_CATALOG.historicalVerifiedSurfaceSummary, /invalid subdomain: bharatfih/i)
+  assert.match(BHARAT_FIH_CATALOG.historicalVerifiedSurfaceSummary, /no trustworthy public jobs surface/i)
   assert.equal(BHARAT_FIH_CATALOG.modulePath, bharatFihModulePath)
 
   assert.equal(bharatFih.PROVIDER_METADATA.source, BHARAT_FIH_CATALOG.source)

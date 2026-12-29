@@ -14,6 +14,7 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 const SOURCE='springworks',ABOUT='https://www.springworks.in/about-us/',HANDOFF='https://springworks.goodfit.so/careers/springworks'
 const REDIRECT='https://jobs.goodfit.so/careers/springworks',BOARD='https://jobs.goodfit.so/jobs/springworks'
 const permitted=new Set([ABOUT,HANDOFF,REDIRECT,BOARD]),clean=value=>value.replace(/\s+/g,' ').trim()
+const reviewedBoardNames = ['Springworks', 'SpringVerify']
 const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,message)}
 const sha=value=>createHash('sha256').update(value).digest('hex')
 
@@ -38,7 +39,9 @@ function nativeRows(html,extractCards){
  for(const record of records.values())visit(record.value)
  need(groups.length===1&&groups[0].length>0&&groups[0].length<=200,'One bounded whole native jobs model required')
  const rows=groups[0],seen=new Set(),cards=extractCards(html)
- need(isDeepStrictEqual(activeHead(html).titles,[`Springworks Careers: ${rows.length} Open Jobs | Goodfit`]),'Current native effective title/count changed')
+ const { titles } = activeHead(html)
+ const boardName = reviewedBoardNames.find(name => isDeepStrictEqual(titles, [`${name} Careers: ${rows.length} Open Jobs | Goodfit`]))
+ need(boardName, 'Current native effective title/count changed')
  need(cards.length===rows.length,'Native whole model/card accounting changed')
  for(const row of rows){
   need(row&&typeof row==='object'&&!Array.isArray(row)&&typeof row.id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.id)
@@ -47,7 +50,7 @@ function nativeRows(html,extractCards){
    // original value as unknown; it cannot establish an India job or an empty board.
    &&(row.locations===null||Array.isArray(row.locations)),'Native row identity/model changed')
   seen.add(row.id)
-  need(row.organization?.name==='Springworks'&&row.organization.slug==='springworks','Native row tenant label changed')
+  need(row.organization?.name === boardName && row.organization.slug === 'springworks', 'Native row tenant label changed')
   const card=cards.filter(value=>value.jobId===row.id)
   need(card.length===1&&clean(card[0].title)===clean(row.title),'Whole native card/model identity changed')
  }

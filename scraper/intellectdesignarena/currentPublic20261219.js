@@ -7,6 +7,7 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 import {createCurrentReader,need} from './currentRead20261219.js'
 import {readCareerContext} from './publisherContext20261219.js'
 const profile=JSON.parse(readFileSync(new URL('./reviewedCurrent20261219.json',import.meta.url))),HOME='https://intellectdesign.com/',CAREERS=HOME+'careers/',PORTAL='https://cloud.myadrenalin.com/CandidateMAX/'
+const matchesDocument = (page, expected) => page.bytes === expected.bytes && page.sha256 === expected.sha256
 const json=text=>{
  let tree,value
  try{tree=parse('('+text+'\n)',{ecmaVersion:'latest'}).body[0].expression;value=JSON.parse(text)}catch{need(false,'invalid native JSON')}
@@ -25,7 +26,22 @@ export async function runCurrentIntellectDesignArena(options={},started=performa
  try{
   const acquire=async()=>{
    const documents=[]
-   for(const expected of profile.documents){const page=await io.read(expected.url);need(page.status===expected.status&&page.location===(expected.location??null)&&(page.url===CAREERS?readCareerContext(page.text)?.sha256===profile.careerContextSHA256:page.bytes===expected.bytes&&page.sha256===expected.sha256),'current complete publisher/client/config profile changed');if(page.url===HOME||page.url===CAREERS)publisher(page,page.url===CAREERS);documents.push(page)}
+   let currentCorporate = []
+   for (const expected of profile.documents) {
+    const page = await io.read(expected.url)
+    let matches = matchesDocument(page, expected)
+    if (page.url === HOME) {
+     currentCorporate = profile.currentCorporatePublishers.filter(cohort => matchesDocument(page, cohort.home))
+     matches ||= currentCorporate.length > 0
+    } else if (page.url === CAREERS) {
+     matches = currentCorporate.length > 0
+      ? currentCorporate.some(cohort => matchesDocument(page, cohort.careers))
+      : readCareerContext(page.text)?.sha256 === profile.careerContextSHA256
+    }
+    need(page.status===expected.status&&page.location===(expected.location??null)&&matches,'current complete publisher/client/config profile changed')
+    if(page.url===HOME||page.url===CAREERS)publisher(page,page.url===CAREERS)
+    documents.push(page)
+   }
    const config=json(documents.at(-1).text);need(config.apiURL==='https://cloud.myadrenalin.com'&&config.apiPath==='/CandidateMAX/'&&config.language==='en'&&config.CompanyTitle==='Candidate Portal','current public tenant config changed')
    const response=await io.read(profile.listing.url),payload=json(response.text)
    if(payload?.IsValid===false&&payload.ErrorMessage==='E001171'&&Array.isArray(payload.Data)&&payload.Data.length===0){const error=Error('Intellect Design Arena current public CandidateMAX listing unavailable: native denial '+String(payload.ErrorMessage));Object.assign(error,{softFailure:true,abortRetries:true,failureKind:'blocked_or_access_denied',status:response.status,sourceScopeComplete:false,lifecycleCleanupAllowed:false,nativeResponse:payload});throw error}
@@ -34,7 +50,10 @@ export async function runCurrentIntellectDesignArena(options={},started=performa
    return {documents,response,payload,nativeRows:payload.Data[0].VacancyInformation}
   }
   const opening=await acquire(),closing=await acquire(),fullNativeClosingEqual=isDeepStrictEqual(opening,closing)
-  const comparison=cohort=>({...cohort,documents:cohort.documents.map(page=>page.url===CAREERS?{...page,text:readCareerContext(page.text)?.sha256,sha256:readCareerContext(page.text)?.sha256,bytes:null}:page)})
+  const comparison=cohort=>({...cohort,documents:cohort.documents.map(page=>{
+   const context = page.url === CAREERS ? readCareerContext(page.text) : null
+   return context ? {...page,text:context.sha256,sha256:context.sha256,bytes:null} : page
+  })})
   need(isDeepStrictEqual(comparison(opening),comparison(closing)),'whole native publisher/client/config/listing closing changed');io.check()
   const jobs=attachInventoryEvidence([],{status:'coverage-gap',surface:CAREERS,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason:'Current public OP native response is a bounded unqualified observation, not company/India zero; '+profile.holds.join('; ')})
   attachSourceObservationEvidence(jobs,{source:profile.source,recordKind:'vacancy-rows',observedRecordCount:opening.nativeRows.length,observedVacancyCount:opening.nativeRows.length,sourceScopeComplete:false})

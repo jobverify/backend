@@ -9,6 +9,32 @@ const loadDalisecModule = async () => {
   }
 }
 
+test('Dalisec holds an unreviewed current Gatsby app before it checks any hypothetical careers route', async () => {
+  const d = await loadDalisecModule()
+  const currentApp = 'https://dalisec.com/app-4b6e2083b35fabe63f6c.js'
+  const currentHomepage = `
+    <html><head>
+      <title>Dalisec</title><meta name="generator" content="Gatsby 5.13.5">
+      <link rel="sitemap" href="/sitemap-index.xml">
+    </head><body>
+      <script src="/webpack-runtime-1622bb7006c1f07fd046.js"></script>
+      <script src="/framework-c6eecd1e83ede56753f8.js"></script>
+      <script src="/app-4b6e2083b35fabe63f6c.js"></script>
+    </body></html>
+  `
+  const pages = new Map([
+    [d.HOMEPAGE_URL, currentHomepage],
+    [d.SITEMAP_URL, '<sitemapindex><sitemap><loc>https://www.yourdomain.tld/sitemap-0.xml</loc></sitemap></sitemapindex>'],
+    [currentApp, 'unreviewed app body'],
+  ])
+  const seen = []
+  await assert.rejects(d.createDalisecScraper().run({ fetchPage: async url => {
+    seen.push(url)
+    return { status: 200, url, html: pages.get(url) }
+  } }), /current app declaration or public recruiting scope changed/)
+  assert.deepEqual(seen, [d.HOMEPAGE_URL, d.SITEMAP_URL, currentApp])
+})
+
 const homepageHtml = `
 <!doctype html>
 <html lang="en">

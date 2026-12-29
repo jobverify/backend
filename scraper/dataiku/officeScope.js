@@ -1,5 +1,7 @@
 import { countryName } from '../../scraper-support/native-sources/jobPostingData.js'
+import { decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 import { hasUnhandledGreenhouseGeography } from '../../scraper-support/utils/greenhouseLocations.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 
 const normalize = value => String(value || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const names = new Map()
@@ -37,6 +39,17 @@ function writtenCountries(label) {
   }
   return { known: unknown.length === 0 && conflicts.length === 0 && countries.size > 0,
     countries: [...countries], indiaLabel, conflicts, unknown }
+}
+
+function requiresNewYorkWorksite(row) {
+  if (row.id !== 6304228004 || row.title !== 'Finance Intern, Tax, Treasury and Accounts Payable'
+    || row.location?.name !== 'United States, New York') return false
+  try {
+    const document = readVisibleNativeDocument(decodeNativeEntities(row.content), { strict: true })
+    const requirements = new Set(document.nodes(node => node.tag === 'li').map(node => document.text(node).trim()))
+    return requirements.has('Available for the full term and able to work from our Chelsea office 1-2 days a week')
+      && requirements.has('Eligible to work in the US for the full internship without Dataiku sponsorship')
+  } catch { return false }
 }
 
 export function reconcileOfficeScope(payload, officePayload) {
@@ -130,6 +143,7 @@ export function reconcileOfficeScope(payload, officePayload) {
   }
   for (const row of byJob.values()) {
     const primary = writtenCountries(row.location?.name), officeCountries = [], knownIndia = []
+    const newYorkWorksiteRequired = requiresNewYorkWorksite(row)
     let unknown = !primary.known
     if (primary.indiaLabel) knownIndia.push(primary.indiaLabel)
     if (hasUnhandledGreenhouseGeography(row)) { unknown = true; fail(`unreviewed-native-role-geography:${row.id}`) }
@@ -148,8 +162,11 @@ export function reconcileOfficeScope(payload, officePayload) {
       if (!countrySet) unknown = true
       else if (countrySet.has('India')) {
         const direct = !office.child_ids.length && countrySet.size === 1 ? writtenCountries(office.location || office.name) : null
-        if (direct?.indiaLabel) knownIndia.push(direct.indiaLabel)
-        else if (!primary.indiaLabel) unknown = true
+        if (direct?.indiaLabel && newYorkWorksiteRequired) {
+          unknown = true
+          fail(`native-role-worksite-constraints-conflict:${row.id}`)
+        } else if (direct?.indiaLabel) knownIndia.push(direct.indiaLabel)
+        else if (!primary.indiaLabel && !newYorkWorksiteRequired) unknown = true
       }
     }
     const india = knownIndia.length > 0
@@ -157,6 +174,7 @@ export function reconcileOfficeScope(payload, officePayload) {
     // other unresolved roles must never disappear into a verified zero.
     if (!india && unknown) fail(`native-role-india-scope-unresolved:${row.id}`)
     roles.push({ jobId: String(row.id), india, nativeIndiaLabels: [...new Set(knownIndia)], primary, officeCountries,
+      ...(newYorkWorksiteRequired ? { authoredWorksiteCountry: 'United States' } : {}),
       physicalCountryUnknown: unknown, indiaEligibilityQualified: india || !unknown })
   }
   for (const id of memberships.keys()) if (!byJob.has(id)) fail(`office-role-missing-from-full-inventory:${id}`)

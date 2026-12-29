@@ -7,5 +7,12 @@
   "documentSHA256": "ef6129634a37fd3a0942e34f4a872d564fe4a266f42180924c1fd25a98a575a2",
   "documentBytes": 20513,
   "title": "Dineshchandra Group | Constructing tomorrow, today.",
+  "currentDeployment": {
+    "documentSHA256": "17cab36898a725c758da40533a738c1cc6768cd0ef14b20cd5b7bfa984cd1654",
+    "documentBytes": 20513,
+    "clientSpecifier": "/_next/static/chunks/app/contact/page-f85edee05fc40dee.js?dpl=dpl_9ctFWrSdorfe73nS1UwT6MJzujS9",
+    "clientSHA256": "9f8a68cc9b711083dfa1c400974323b3412261d9d799e1b718c5815632e2e380",
+    "clientBytes": 14237
+  },
   "scope": "Exact current raw document and literal308 route context only; browser scripts/styles/forms, vacancy and company inventory unqualified. No external programme equivalence claim."
 }

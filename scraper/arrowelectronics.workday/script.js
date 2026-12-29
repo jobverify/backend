@@ -11,8 +11,8 @@ export const COMPANY = "Arrow Electronics"
 export { PROVIDER_METADATA }
 export const CAREERS_URL = 'https://careers.arrow.com/us/en'
 export const DISPOSITION = 'official-native-Phenom-India-coverage-gap'
-export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Arrow same-domain ARELUS native public search and full detail models; legal employer, first-ever publication and whole-company completeness unknown. Cleanup forbidden.'
+export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
 export const run = (options = {}) => runCurrentNative(options)
 

@@ -13,7 +13,7 @@ export const MEDIBUDDY_CATALOG = {
   atsPlatform: 'first-party-framer-jobs-pages+mixed-public-details',
   countryFilter: 'India',
   paginationStrategy: 'single-first-party-page-per-program',
-  extractionStrategy: 'verified-framer-role-cards+trakstar-details+public-google-doc-role-descriptions',
+  extractionStrategy: 'verified-first-party-adverts+declared-public-document-model+scoped-detail-holds',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   firstPartyJobPages: [
@@ -22,9 +22,10 @@ export const MEDIBUDDY_CATALOG = {
   ],
   trakstarJobsHost: 'https://medibuddy.hire.trakstar.com',
   medirevivaApplyUrl: 'https://form.typeform.com/to/lCYKMpLE?typeform-source=www.google.com',
-  verifiedOn: '2026-07-16',
+  authoritativeCurrentPublication: true,
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary:
-    'Verified on July 16, 2026 that MediBuddy exposes two current first-party hiring pages at https://www.medibuddy.in/health-services/indore-job-openings and https://www.medibuddy.in/health-services/medireviva. Verified that the Indore page currently links roles such as Associate/ Senior Associate - Operations to the public Trakstar surface at https://medibuddy.hire.trakstar.com, while the MediReViva page exposes docs-backed role descriptions such as Financial Analyst - AR alongside a shared public Typeform application flow.',
+    "MediBuddy's public https://www.medibuddy.in/health-services/indore-job-openings and https://www.medibuddy.in/health-services/medireviva pages showed 17 stable visible adverts on December 29, 2026. The advertised Trakstar role returned an inactive account notice. Direct MediReViva documents verified one role description with unconfirmed worksite geography, two role title conflicts and a terminal HTTP 401. India and company-wide vacancy totals are unknown.",
   modulePath: path.join(currentDir, 'script.js'),
 }
 

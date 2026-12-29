@@ -5,7 +5,9 @@ import {parseJavaScriptLiteral,decodeJavaScriptStringLiteral} from '../../scrape
 import {document} from '../../scraper-support/shared/rmkNativePairHtml.js'
 import {extractActiveDescription} from '../../scraper-support/utils/activeNativeHtml.js'
 import {isNativeBareCityInPublicScope} from '../../scraper-support/shared/nativeCityScope.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
 import {normalizeInventoryEvidence,attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {ABOUT_URL,hasCurrentLvxAboutDeclaration,verifiesCurrentLvxAbout} from './currentPublisher.js'
 import candidate from './catalog-candidate.json' with {type:'json'}
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -46,10 +48,18 @@ export const createLetsVentureScraper = (defaults = {}) => ({
       const read = async (url,request={}) => {
         const {json,...fetchRequest}=request
         controller.signal.throwIfAborted(); surface = url
-        const response = await fetchImpl(url,{...fetchRequest,signal:controller.signal,redirect:'manual',headers:{Accept:json?'application/json':'text/html','User-Agent':'Mozilla/5.0',...fetchRequest.headers}})
+        const response = await fetchImpl(url,{method:'GET',...fetchRequest,signal:controller.signal,credentials:'omit',redirect:'manual',headers:{Accept:json?'application/json':'text/html','User-Agent':'Mozilla/5.0',...fetchRequest.headers}})
         if(controller.signal.aborted) void Promise.resolve(response.body?.cancel?.(controller.signal.reason)).catch(()=>{})
         controller.signal.throwIfAborted()
-        if(response.url !== url || response.status!==200) {void Promise.resolve(response.body?.cancel?.()).catch(()=>{});throw gap(`Native final URL or HTTP status changed (${response.status})`)}
+        try {
+          await requireNativeHttpResponse(response,url,{context:'LetsVenture public source',signal:controller.signal})
+        } catch(error) {
+          controller.signal.throwIfAborted()
+          throw Object.assign(gap(`Native final URL or HTTP status changed (${error.status})`,error),{
+            status:error.status,httpStatus:error.httpStatus,requestedUrl:error.requestedUrl,responseUrl:error.responseUrl,
+            failureKind:error.failureKind,accessChallenge:error.accessChallenge,
+          })
+        }
         let body
         if(response.body?.getReader) {
           const reader = response.body.getReader(), chunks = []; let bytes = 0
@@ -89,7 +99,24 @@ export const createLetsVentureScraper = (defaults = {}) => ({
       }
       const official=await read(FIRST_PARTY_ROOT_URL)
       if(!official.nodes(n=>n.tag==='a'&&n.attrs.href==='https://www.linkedin.com/company/lvxventures/').length)throw gap('Current corporate native employer identity association changed')
-      const rebrand=await read(REBRAND_URL)
+      let rebrand
+      try {
+        rebrand=await read(REBRAND_URL)
+      } catch (error) {
+        if (error.status!==404 || error.accessChallenge || error.responseUrl!==REBRAND_URL
+          || !hasCurrentLvxAboutDeclaration(retainedResponses[0].body,FIRST_PARTY_ROOT_URL)) throw error
+        await read(ABOUT_URL)
+        if (!verifiesCurrentLvxAbout(retainedResponses.at(-1).body)) throw gap('Current LVX About declaration changed')
+        const jobs=attachInventoryEvidence([],{status:'coverage-gap',surface:ABOUT_URL,firstParty:true,listingComplete:false,
+          pagesFetched:retainedResponses.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:timestamp(),lifecycleCleanupAllowed:false,
+          reason:'The current LVX publisher confirms the LetsVenture rebrand. No current recruiting inventory is declared by its homepage or About page.'})
+        const responses=retainedResponses.map(({url,finalUrl,status,bodySHA256,body})=>({url,finalUrl,status,sha256:bodySHA256,bytes:Buffer.byteLength(body)}))
+        responses.splice(1,0,{url:REBRAND_URL,finalUrl:error.responseUrl,status:error.status})
+        Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:SOURCE,publisher:FIRST_PARTY_ROOT_URL,about:ABOUT_URL,
+          observedBrand:'LVX',formerBrand:'LetsVenture',responses,companyIndiaTotal:null,companyGlobalTotal:null,
+          sourceScopeComplete:false,lifecycleCleanupAllowed:false}})
+        return jobs
+      }
       if(!rebrand.text(rebrand.root).includes('LetsVenture rebrands as LVX')||!rebrand.text(rebrand.root).includes('Bengaluru-based venture capital firm LetsVenture has rebranded itself as LVX'))throw gap('Official exact employer rebrand proof changed')
       const employer=await read(EMPLOYER_URL)
       if(employer.nodes(n=>n.tag==='h1'&&employer.text(n)==='LVX').length!==1||employer.nodes(n=>n.attrs['data-semaphore-content-urn']==='urn:li:organization:3325282').length!==1

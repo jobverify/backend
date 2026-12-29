@@ -6,10 +6,29 @@ export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const one=(values,label)=>{need(values.length===1,'expected one '+label);return values[0]}
 const all=(node,predicate)=>typeof node==='string'||node.inert?[]:[...(predicate(node)?[node]:[]),...node.children.flatMap(child=>all(child,predicate))]
 const roleName=value=>norm(value).replace(/&/g,'and').replace(/[^a-z0-9]/gi,'').toLowerCase()
+const ARCHIVED_VACANCIES = ORIGIN + '/careers/archive-vacancies'
+
+function archiveNavigationOnly(doc) {
+ const canonicals = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+ const mains = doc.nodes(node => node.tag === 'main')
+ if (canonicals.length !== 1 || canonicals[0].attrs.href !== VACANCIES || mains.length !== 1 || doc.text(mains[0]) !== 'Archived') return false
+ const links = all(mains[0], node => node.tag === 'a' && node.attrs.href)
+ return links.length === 1 && links[0].attrs.href === ARCHIVED_VACANCIES && doc.text(links[0]) === 'Archived'
+}
+
 export function calendar(value){const match=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(norm(value));need(match,'unrecognized original date-only field');const out=match[3]+'-'+match[2]+'-'+match[1],date=new Date(out+'T00:00:00Z');need(Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===out,'invalid original calendar date');return out}
 export function readInventory(html){
  const doc=readNativeDocument(html);need(activeHead(html).titles.some(title=>/^Vacancies\s*\|\s*International Advanced Research Centre/i.test(title)),'current vacancies publisher changed')
  const cards=doc.nodes(node=>doc.hasClass(node,'career-card')),rows=[]
+ if (cards.length === 0 && archiveNavigationOnly(doc)) {
+  throw Object.assign(Error('ARCI Vacancies currently exposes an archive link. Current vacancy inventory remains unverified.'), {
+   code: 'ARCI_ARCHIVE_NAVIGATION_ONLY', failureKind: 'coverage_gap', softFailure: true, abortRetries: true,
+   sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+   recruitmentObservations: { source: 'arcihyd', status: 'archive-navigation-only', surface: VACANCIES,
+    archivedVacanciesURL: ARCHIVED_VACANCIES, currentVacancyCount: null, indiaVacancyCount: null,
+    sourceScopeComplete: false, lifecycleCleanupAllowed: false },
+  })
+ }
  for(const card of cards){const links=all(card,node=>node.tag==='a'&&/^\/careers\/vacancies\/[a-z-]+$/.test(node.attrs.href||''));if(!links.length)continue;const link=one(links,'current public advertisement link'),headings=all(card,node=>/^h[2-6]$/.test(node.tag)),title=headings.length?doc.text(headings[0]):link.attrs.title?.replace(/^Know more about /,'');need(title,'native advertisement title unavailable');const dates=/Published Date (\d{2}\.\d{2}\.\d{4}) Start Date (\d{2}\.\d{2}\.\d{4}) End Date (\d{2}\.\d{2}\.\d{4})/.exec(doc.text(card));need(dates,'native advertisement publication/window fields unavailable');rows.push({url:new URL(link.attrs.href,ORIGIN).href,title,publishedRaw:dates[1],published:calendar(dates[1]),startRaw:dates[2],start:calendar(dates[2]),closingRaw:dates[3],closing:calendar(dates[3])})}
  need(rows.length>0&&new Set(rows.map(row=>row.url)).size===rows.length,'unverified or duplicate current advertisement inventory')
  const next=doc.nodes(node=>node.tag==='a'&&node.attrs.href&&/\bpage=\d/.test(node.attrs.href)).map(node=>new URL(node.attrs.href,VACANCIES)).filter(url=>url.pathname==='/careers/vacancies');need(next.length===0,'additional native advertisement pagination requires extraction')

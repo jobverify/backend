@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on July 16, 2026 that https://www.livpuresmart.com/ is the live first-party Livpure site exposing a Careers handoff to https://livpurerecruit-careers.peoplestrong.com/home, that the public PeopleStrong portal shell at https://livpurerecruit-careers.peoplestrong.com/home is live, and that the public jobs API at https://livpurerecruit-careers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20 returned 0 public jobs during verification.'
+  'The official https://www.livpuresmart.com/ homepage links to https://livpurerecruit-careers.peoplestrong.com/home. That route returned the ordinary Candidate Portal shell with HTTP 404. The linked public client and matching tenant configuration establish https://livpurerecruit-careers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45. Two matching reads returned zero postings on December 29, 2026. This count covers the configured tenant board. Wider Livpure vacancy totals are unknown.'
 
 export const LIVPURE_CATALOG = {
   source: 'livpure',
@@ -18,16 +18,17 @@ export const LIVPURE_CATALOG = {
   portalOrigin: 'https://livpurerecruit-careers.peoplestrong.com',
   jobListingsUrl: 'https://livpurerecruit-careers.peoplestrong.com/home',
   jobsApiUrl:
-    'https://livpurerecruit-careers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20',
+    'https://livpurerecruit-careers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45',
   companyDomain: 'livpuresmart.com',
   atsPlatform: 'peoplestrong',
   countryFilter: 'India',
   verifiedPublicJobCount: 0,
-  paginationStrategy: 'official-homepage-plus-peoplestrong-offset-limit-api-empty-board',
-  extractionStrategy: 'verified-homepage+direct-peoplestrong-handoff+peoplestrong-jobs-api-empty-board',
+  paginationStrategy: 'declared-peoplestrong-public-roster-stability',
+  extractionStrategy: 'verified-livpure-homepage+exact-peoplestrong-tenant+stable-native-roster',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-16',
+  authoritativeCurrentPublication: true,
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

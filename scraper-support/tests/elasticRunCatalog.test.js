@@ -26,7 +26,7 @@ const loadElasticRunModule = async () => {
   }
 }
 
-test('ElasticRun local catalog captures the verified first-party careers bundle and the live empty PeopleStrong jobs API', async () => {
+test('ElasticRun local catalog captures the current delegated public PeopleStrong roster and worksite scope', async () => {
   const { ELASTIC_RUN_CATALOG } = await loadElasticRunCatalog()
   const elasticRun = await loadElasticRunModule()
 
@@ -45,35 +45,36 @@ test('ElasticRun local catalog captures the verified first-party careers bundle 
   )
   assert.equal(
     ELASTIC_RUN_CATALOG.jobsApiUrl,
-    'https://elasticruncareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20',
+    'https://elasticruncareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45',
   )
   assert.equal(ELASTIC_RUN_CATALOG.companyDomain, 'elastic.run')
   assert.equal(ELASTIC_RUN_CATALOG.atsPlatform, 'peoplestrong')
   assert.equal(ELASTIC_RUN_CATALOG.countryFilter, 'India')
   assert.equal(
     ELASTIC_RUN_CATALOG.paginationStrategy,
-    'first-party-careers-shell-plus-peoplestrong-offset-limit-api',
+    'peoplestrong-offset-limit-with-stable-roster',
   )
   assert.equal(
     ELASTIC_RUN_CATALOG.extractionStrategy,
-    'first-party-careers-shell+client-bundle-handoff-to-broken-peoplestrong-joblist+peoplestrong-jobs-api-empty',
+    'official-careers-delegation+peoplestrong-tenant-roster+role-and-worksite',
   )
   assert.equal(ELASTIC_RUN_CATALOG.parser, 'custom-script')
   assert.equal(ELASTIC_RUN_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(ELASTIC_RUN_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(ELASTIC_RUN_CATALOG.authoritativeCurrentPublication, true)
+  assert.equal(ELASTIC_RUN_CATALOG.verifiedOn, '2026-12-29')
   assert.equal(ELASTIC_RUN_CATALOG.dryRunFile, 'elasticrun/jobs.json')
   assert.match(ELASTIC_RUN_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.elastic\.run\/careers/i)
-  assert.match(ELASTIC_RUN_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.elastic\.run\/sitemap\.xml/i)
   assert.match(
     ELASTIC_RUN_CATALOG.verifiedSurfaceSummary,
     /https:\/\/elasticruncareers\.peoplestrong\.com\/job\/joblist/i,
   )
   assert.match(
     ELASTIC_RUN_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/elasticruncareers\.peoplestrong\.com\/api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=20/i,
+    /https:\/\/elasticruncareers\.peoplestrong\.com\/api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=45/i,
   )
   assert.match(ELASTIC_RUN_CATALOG.verifiedSurfaceSummary, /Candidate Portal shell/i)
-  assert.match(ELASTIC_RUN_CATALOG.verifiedSurfaceSummary, /totalRecords[: ]+0/i)
+  assert.match(ELASTIC_RUN_CATALOG.verifiedSurfaceSummary, /one open Mumbai, Maharashtra posting/i)
+  assert.match(ELASTIC_RUN_CATALOG.verifiedSurfaceSummary, /company-wide inventory is unknown/i)
   assert.equal(ELASTIC_RUN_CATALOG.modulePath, elasticRunModulePath)
 
   assert.equal(elasticRun.PROVIDER_METADATA.source, ELASTIC_RUN_CATALOG.source)

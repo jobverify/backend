@@ -4,23 +4,27 @@ import test from 'node:test'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 import companyAliases from '../../scraper-support/providers/companyAliases.json' with { type: 'json' }
 
-test('Suyati Technologies is registered as a strict retired-brand zero-job sentinel without alias churn', () => {
+test('Suyati Technologies uses the verified Milestone publisher handoff with unknown vacancy totals', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'suyatitechnologies')
 
   assert.ok(provider)
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Suyati Technologies')
   assert.equal(provider.companyCareerPage, 'https://suyati.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-milestone-publisher-handoff')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-redirect-plus-acquisition-history-plus-parent-careers-validation')
+  assert.equal(provider.paginationStrategy, 'exact-suyati-to-milestone-publisher-redirect')
   assert.equal(
     provider.extractionStrategy,
-    'verified-suyati-domain-redirect+verified-milestone-acquisition-history+verified-parent-careers-without-brand-specific-openings-return-empty',
+    'current-milestone-publisher-access-and-suyati-employer-scope-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'suyati.com')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.modulePath, /suyatitechnologies[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Suyati Technologies'), false)
 })

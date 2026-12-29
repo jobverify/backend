@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { decodeHTML } from 'entities'
 
 import {
   CAREER_PAGE_URL as BASE_CAREER_PAGE_URL,
@@ -9,6 +10,7 @@ import {
 } from '../societegenerale/script.js'
 import { composeAbortSignals } from '../../scraper-support/utils/fetch.js'
 import { mapJobsWithInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readWithCallerAbort } from '../societegenerale/nativeInventory.js'
 
 import { SOCGEN_CATALOG } from './catalog.js'
@@ -27,14 +29,7 @@ export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
-const SIGNAL_PATTERNS = [
-  /All Job offers at Societe Generale/i,
-  /\d+\s+offre\(s\)/i,
-  /Senior Analyst/i,
-  /Bangalore,\s*India/i,
-  /Delivery Manager/i,
-  /Chennai,\s*India/i,
-]
+const CAREERS_TITLE = 'All Job offers at Societe Generale | Careers Société Générale'
 
 const createTimeoutSignal = (timeoutMs) => {
   if (typeof AbortSignal?.timeout === 'function') {
@@ -65,17 +60,25 @@ const defaultFetchPage = async (url, { signal } = {}) => {
 
 export { extractJobDetail, extractSearchResults }
 
-const normalizeSignalText = (html = '') => String(html ?? '')
-  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-  .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/gi, ' ')
-  .replace(/&amp;/gi, '&')
-  .replace(/\s+/g, ' ')
-  .trim()
+export function hasVerifiedSocGenCareersPageSignal(html = '') {
+  if (typeof html !== 'string') return false
+  try {
+    const document = readNativeDocument(html)
+    const heads = document.nodes(node => node.tag === 'head')
+    if (heads.length !== 1) return false
+    const title = document.nodes(node => node.tag === 'title', heads[0])
+    const canonical = document.nodes(node => node.tag === 'meta' && node.attrs.property === 'og:url', heads[0])
+    if (title.length !== 1 || decodeHTML(title[0].raw || '').trim() !== CAREERS_TITLE
+      || canonical.length !== 1 || canonical[0].attrs.content !== CAREERS_URL) return false
 
-export const hasVerifiedSocGenCareersPageSignal = (html = '') =>
-  SIGNAL_PATTERNS.every((pattern) => pattern.test(normalizeSignalText(html)))
+    const settings = document.nodes(node => node.tag === 'script' && node.attrs['data-drupal-selector'] === 'drupal-settings-json')
+    if (settings.length !== 1 || settings[0].attrs.type !== 'application/json' || Object.hasOwn(settings[0].attrs, 'src')) return false
+    const route = JSON.parse(settings[0].raw)?.path
+    return route?.currentLanguage === 'en' && route.currentPath === 'Technical/toutes-les-offres'
+  } catch {
+    return false
+  }
+}
 
 export const decorateSocGenJob = (job = {}, scrapedAt) => ({
   ...job,
@@ -84,7 +87,7 @@ export const decorateSocGenJob = (job = {}, scrapedAt) => ({
   link: job.link || job.applyUrl || job.sourceUrl || null,
   companyCareerPage: CAREERS_URL,
   companyDomain: PROVIDER_METADATA.companyDomain,
-  atsPlatform: PROVIDER_METADATA.atsPlatform,
+  atsPlatform: job.atsPlatform || PROVIDER_METADATA.atsPlatform,
   scrapedAt,
 })
 

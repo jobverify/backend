@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+
 const careersShellHtml = `
 <!doctype html>
 <html lang="en">
@@ -92,7 +94,7 @@ test('KreditBee pins the verified careers shell, sitemap, and non-verifiable det
     'https://www.kreditbee.in/careers/data-engineer',
     'https://www.kreditbee.in/careers/Team-Lead',
   ])
-  assert.equal(kreditbee.VERIFIED_ON, '2026-07-16')
+  assert.equal(kreditbee.VERIFIED_ON, '2026-12-29')
   assert.equal(kreditbee.hasVerifiedCareersShellSignal(careersShellHtml), true)
   assert.deepEqual(kreditbee.extractCareerUrlsFromSitemap(sitemapXml), [
     'https://www.kreditbee.in/careers',
@@ -126,6 +128,8 @@ test('KreditBee returns [] while the official careers surface remains non-verifi
     'https://www.kreditbee.in/careers/Team-Lead',
   ])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs)?.reason, 'kreditbee-historical-text-inventory-unverified')
+  assert.equal(readInventoryEvidence(jobs)?.lifecycleCleanupAllowed, false)
 })
 
 test('KreditBee fails closed when the first-party surface becomes a trustworthy public jobs contract', async () => {
@@ -167,4 +171,67 @@ test('KreditBee fails closed when the first-party surface becomes a trustworthy 
     }),
     /detail route now exposes trustworthy public job content/i,
   )
+})
+
+const publisherClient = '/react/main.b8751244a78fa7155845.js'
+// Synthetic controls exercising the current declaration checks without network dependencies.
+const currentPublisherShell = `<html><head><title>KreditBee</title>
+    <script defer src="/react/runtime-main.c18c8069240bca6289d2.js"></script>
+    <script defer src="${publisherClient}"></script></head><body><div id="app"></div></body></html>`
+
+function reply(url, body, status = 200, headers = { 'content-type': 'text/html' }) {
+  const response = new Response(body, { status, headers })
+  Object.defineProperty(response, 'url', { value: url })
+  return response
+}
+
+test('KreditBee requires an active employer program before reading the program', async () => {
+  const kreditbee = await loadKreditBeeModule()
+  let reads = 0
+  await assert.rejects(kreditbee.run({ fetchImpl: async (url) => {
+    reads++
+    assert.equal(url, kreditbee.CAREERS_URL)
+    const inactive = currentPublisherShell.replace(`<script defer src="${publisherClient}"></script>`,
+      `<template><script defer src="${publisherClient}"></script></template>`)
+    return reply(url, inactive)
+  } }), error => error.softFailure === true && /active program declaration/.test(error.message))
+  assert.equal(reads, 1)
+})
+
+test('KreditBee requires the reviewed company program bytes before reading Darwinbox', async () => {
+  const kreditbee = await loadKreditBeeModule()
+  const seen = []
+  await assert.rejects(kreditbee.run({ fetchImpl: async (url, init) => {
+    assert.equal(init.method, 'GET')
+    assert.equal(init.credentials, 'omit')
+    assert.equal(init.redirect, 'manual')
+    seen.push(url)
+    if (url === kreditbee.CAREERS_URL) return reply(url, currentPublisherShell)
+    assert.equal(url, new URL(publisherClient, kreditbee.CAREERS_URL).href)
+    return reply(url, '/* synthetic changed program */', 200, { 'content-type': 'application/javascript' })
+  } }), error => error.abortRetries === true && /careers navigation binding/.test(error.message))
+  assert.equal(seen.length, 2)
+})
+
+test('KreditBee stops immediately on an HTTP 200 challenge or login redirect', async () => {
+  const kreditbee = await loadKreditBeeModule()
+  for (const [status, body, headers, classification] of [
+    [200, '<title>Just a moment...</title>', { 'content-type': 'text/html' }, 'access-challenge'],
+    [302, '', { location: '/login' }, 'login-required'],
+  ]) {
+    let reads = 0
+    const jobs = await kreditbee.run({ fetchImpl: async (url) => {
+      reads++
+      assert.equal(url, kreditbee.CAREERS_URL)
+      return reply(url, body, status, headers)
+    } })
+    const inventory = readInventoryEvidence(jobs)
+    assert.equal(reads, 1)
+    assert.equal(jobs.length, 0)
+    assert.equal(jobs.nativeCollectionEvidence.publisherVerified, false)
+    assert.equal(jobs.nativeCollectionEvidence.failureKind, 'blocked_or_access_denied')
+    assert.equal(inventory.status, 'coverage-gap')
+    assert.equal(inventory.reason, `kreditbee-darwinbox-publisher-${classification}-http-${status}`)
+    assert.equal(inventory.lifecycleCleanupAllowed, false)
+  }
 })

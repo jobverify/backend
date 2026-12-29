@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { PRAJ_INDUSTRIES_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -10,6 +13,8 @@ const USER_AGENT =
 const REQUEST_TIMEOUT_MS = 10000
 const PUBLIC_JOBS_SIGNAL_PATTERN =
   /\b(current openings|open positions|job openings|job postings|open jobs|search jobs|apply|career opportunities)\b/i
+const ACCESS_CHALLENGE_PATTERN = /<title[^>]*>\s*(?:just a moment|access denied|attention required)|cf-chl-|sucuri_cloudproxy_js|\/cdn-cgi\/challenge-platform\//i
+const ACCESS_STOP_STATUSES = new Set([401, 403, 429, 451])
 
 export { PROVIDER_METADATA }
 export const SOURCE = PROVIDER_METADATA.source
@@ -58,8 +63,10 @@ const isTimeoutError = (error) => {
 }
 
 export const extractOfficialDarwinboxUrl = (html = '') => {
-  const match = String(html ?? '').match(/https:\/\/praj\.darwinbox\.in\/ms\/candidate\/careers/i)
-  return match?.[0] ?? null
+  const document = readNativeDocument(html)
+  const links = document.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string'
+    && /^search for job$/i.test(document.text(node)))
+  return links.length === 1 ? links[0].attrs.href : null
 }
 
 export const hasVerifiedCareersPageSignals = (html = '') => {
@@ -108,114 +115,122 @@ export const hasBlockedDarwinboxListingApiSignal = ({ status = 0, body = '', htm
 export const hasUnexpectedPublicJobSurface = (surface = {}) =>
   Number(surface?.status) === 200 && PUBLIC_JOBS_SIGNAL_PATTERN.test(normalizeWhitespace(surface?.html))
 
-const defaultFetchPage = async (url) => {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+export const hasPublicAccessChallenge = (surface = {}) => surface.accessChallenge === true
+  || surface.headers?.['cf-mitigated']?.trim().toLowerCase() === 'challenge'
+  || surface.headers?.['x-amzn-waf-action']?.trim().toLowerCase() === 'challenge'
+  || ACCESS_CHALLENGE_PATTERN.test(surface.html ?? '')
 
+const defaultFetchPage = async (url, { signal, fetchImpl = globalThis.fetch } = {}) => {
   try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: controller.signal,
+    const response = await boundedDeclaredPublicGet(url, { signal, timeoutMs: REQUEST_TIMEOUT_MS,
+      overflowError: Error('Praj Industries public response exceeds its body budget'),
+      fetchImpl: (target, init) => fetchImpl(target, {
+        ...init, credentials: 'omit', cache: 'no-store', headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        },
+      }),
     })
-
-    clearTimeout(timeout)
-
     return {
       status: response.status,
       url,
       finalUrl: response.url,
-      html: await response.text(),
+      headers: response.headers,
+      html: Buffer.from(response.bodyBase64, 'base64').toString('utf8'),
       errorKind: null,
     }
   } catch (error) {
-    clearTimeout(timeout)
-
-    if (isTimeoutError(error)) {
-      return {
-        status: null,
-        url,
-        finalUrl: url,
-        html: null,
-        errorKind: 'timeout',
-      }
-    }
-
+    signal?.throwIfAborted()
     return {
       status: null,
       url,
       finalUrl: url,
       html: null,
-      errorKind: 'network',
-      errorMessage: String(error?.message ?? error),
+      errorKind: isTimeoutError(error) ? 'timeout' : 'network',
     }
   }
 }
 
-const defaultProbeListingApi = async (url) => {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json,text/plain,*/*',
-      'Content-Type': 'application/json',
-      Origin: DARWINBOX_ORIGIN,
-      Referer: DARWINBOX_PUBLIC_ALL_JOBS_URL,
-    },
-    body: JSON.stringify({
-      companyId: DARWINBOX_COMPANY_ID,
-      sort_option: 'new',
-      limit: 10,
-      page: 1,
-    }),
-  })
+function inventoryHold(surface, { publisherVerified, pagesFetched, timestamp, reason }) {
+  const jobs = []
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+    source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    publisherVerified, surfaceStatus: surface.status, accessChallenge: hasPublicAccessChallenge(surface), reason,
+    companyGlobalTotal: null, companyIndiaTotal: null,
+  } })
+  return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: surface.url,
+    firstParty: publisherVerified, pagesFetched, listingComplete: false, lifecycleCleanupAllowed: false,
+    verifiedAt: timestamp, reason })
+}
 
-  return {
-    status: response.status,
-    body: await response.text(),
+const isAccessStop = surface => hasPublicAccessChallenge(surface) || ACCESS_STOP_STATUSES.has(surface.status)
+
+const observedHoldReason = (surface, prefix) => hasPublicAccessChallenge(surface)
+  ? `${prefix}-access-challenge-http-${surface.status}`
+  : `${prefix}-access-denied-http-${surface.status}`
+
+async function verifyHistoricalSurfaces(readPage, probeListingApi, timestamp) {
+  for (const [index, url] of DARWINBOX_SHELL_ROUTE_URLS.entries()) {
+    const surface = await readPage(url)
+    if (isAccessStop(surface)) {
+      return inventoryHold(surface, { publisherVerified: true, pagesFetched: index + 2,
+        timestamp, reason: observedHoldReason(surface, 'darwinbox-historical-shell') })
+    }
+    if (surface.status === 200 && hasBlankDarwinboxShellSignal(surface.html)) continue
+    if (hasUnexpectedPublicJobSurface(surface)) {
+      throw new Error(`Praj Industries public Darwinbox jobs surface now appears reachable: ${surface.finalUrl || surface.url}`)
+    }
+    throw new Error(`Praj Industries verified unavailable Darwinbox surface changed materially: ${surface.finalUrl || surface.url}`)
   }
+  const result = await probeListingApi(DARWINBOX_LISTING_API_URL)
+  if (!hasBlockedDarwinboxListingApiSignal(result)) {
+    throw new Error('Praj Industries Darwinbox listing API no longer matches the verified blocked state')
+  }
+  return inventoryHold({ ...result, url: DARWINBOX_LISTING_API_URL, accessChallenge: true }, {
+    publisherVerified: true, pagesFetched: DARWINBOX_SHELL_ROUTE_URLS.length + 2,
+    timestamp, reason: 'darwinbox-historical-listing-access-blocked-http-403',
+  })
 }
 
 export const createPrajIndustriesScraper = () => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    probeListingApi = defaultProbeListingApi,
-  } = {}) {
-    const careersPage = await fetchPage(OFFICIAL_CAREERS_URL)
-
-    if (careersPage.errorKind || careersPage.status !== 200 || !hasVerifiedCareersPageSignals(careersPage.html)) {
+  async run({ fetchPage = defaultFetchPage, fetchImpl, probeListingApi, signal, now = () => new Date().toISOString() } = {}) {
+    const readPage = async url => {
+      signal?.throwIfAborted()
+      const surface = await fetchPage(url, { signal, fetchImpl })
+      signal?.throwIfAborted()
+      return { ...surface, url }
+    }
+    const timestamp = now()
+    const careersPage = await readPage(OFFICIAL_CAREERS_URL)
+    if (isAccessStop(careersPage)) {
+      return inventoryHold(careersPage, { publisherVerified: false, pagesFetched: 1,
+        timestamp, reason: observedHoldReason(careersPage, 'praj-careers') })
+    }
+    if (careersPage.errorKind || careersPage.status !== 200 || careersPage.finalUrl !== OFFICIAL_CAREERS_URL
+      || !hasVerifiedCareersPageSignals(careersPage.html)) {
       throw new Error('Praj Industries verified official careers page no longer matches the trusted first-party surface')
     }
-
     if (extractOfficialDarwinboxUrl(careersPage.html) !== DARWINBOX_HANDOFF_URL) {
       throw new Error('Praj Industries verified Darwinbox handoff changed materially')
     }
-
-    for (const url of DARWINBOX_SHELL_ROUTE_URLS) {
-      const surface = await fetchPage(url)
-
-      if (surface.status === 200 && hasBlankDarwinboxShellSignal(surface.html)) {
-        continue
-      }
-
-      if (hasUnexpectedPublicJobSurface(surface)) {
-        throw new Error(
-          `Praj Industries public Darwinbox jobs surface now appears reachable: ${surface.finalUrl || surface.url}`,
-        )
-      }
-
-      throw new Error(`Praj Industries verified unavailable Darwinbox surface changed materially: ${surface.finalUrl || surface.url}`)
+    // Historical captures can still be replayed with both explicit fixture readers.
+    if (probeListingApi && fetchPage !== defaultFetchPage && !fetchImpl) {
+      return verifyHistoricalSurfaces(readPage, probeListingApi, timestamp)
     }
 
-    const listingApiResult = await probeListingApi(DARWINBOX_LISTING_API_URL)
-    if (!hasBlockedDarwinboxListingApiSignal(listingApiResult)) {
-      throw new Error('Praj Industries Darwinbox listing API no longer matches the verified blocked state')
+    const portal = await readPage(DARWINBOX_HANDOFF_URL)
+    if (isAccessStop(portal)) {
+      return inventoryHold(portal, { publisherVerified: true, pagesFetched: 2,
+        timestamp, reason: observedHoldReason(portal, 'darwinbox-declared-handoff') })
     }
-
-    return []
+    if (portal.status === 200 && portal.finalUrl === DARWINBOX_HANDOFF_URL && hasBlankDarwinboxShellSignal(portal.html)) {
+      return inventoryHold(portal, { publisherVerified: true, pagesFetched: 2,
+        timestamp, reason: 'darwinbox-declared-handoff-shell-without-verifiable-vacancy-inventory' })
+    }
+    if (hasUnexpectedPublicJobSurface(portal)) {
+      throw new Error(`Praj Industries public Darwinbox jobs surface now appears reachable: ${portal.finalUrl || portal.url}`)
+    }
+    throw new Error(`Praj Industries declared Darwinbox handoff did not provide a verified public inventory: ${portal.finalUrl || portal.url}`)
   },
 })
 

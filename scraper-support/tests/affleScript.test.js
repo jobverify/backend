@@ -19,6 +19,11 @@ const careersHtml = `
 </html>
 `
 
+const currentCareersHtml = careersHtml.replace(
+  '<title>Affle Career</title>',
+  '<title>Career</title><link rel="canonical" href="https://affle.com/career">',
+)
+
 const loadAffleModule = async () => {
   try {
     return await import('../../scraper/affle/script.js')
@@ -76,7 +81,7 @@ test('Affle run validates the first-party careers handoff before delegating to D
     maxJobs: 1,
     fetchText: async (url) => {
       requestedUrls.push(url)
-      return careersHtml
+      return currentCareersHtml
     },
   })
 
@@ -88,6 +93,18 @@ test('Affle run validates the first-party careers handoff before delegating to D
       scrapedAt: FIXED_SCRAPED_AT,
     },
   ])
+})
+
+test('Affle requires the exact canonical and an active handoff for the current generic title', async () => {
+  const affle = await loadAffleModule()
+
+  assert.equal(affle.hasOfficialCareersHandoffSignal(currentCareersHtml), true)
+  assert.equal(affle.hasOfficialCareersHandoffSignal(currentCareersHtml.replace(
+    'href="https://affle.com/career"', 'href="https://example.com/career"',
+  )), false)
+  assert.equal(affle.hasOfficialCareersHandoffSignal(currentCareersHtml.replace(
+    '<a href=', '<a hidden href=',
+  )), false)
 })
 
 test('Affle fails closed when the first-party careers page no longer hands off to the verified Darwinbox surface', async () => {

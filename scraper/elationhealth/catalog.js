@@ -1,67 +1,37 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { BOARD, CAREERS } from './currentBoard.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const PROVIDER_METADATA = { ...{
   "source": "elationhealth",
   "companyName": "Elation Health",
-  "adapter": "publicAts",
+  "adapter": "script",
   "catalogOverride": true,
   "atsPlatform": "greenhouse",
   "boardToken": "elationhealth",
-  "companyCareerPage": "https://www.elationhealth.com/about-us/careers/",
-  "jobsBoardUrl": "https://boards.greenhouse.io/elationhealth",
-  "parser": "shared-native-public-ATS",
+  "companyCareerPage": CAREERS,
+  "jobsBoardUrl": BOARD,
+  "parser": "runtime-verified-public-ats",
   "countryFilter": "India",
   "normalizationProfile": "engineering-default",
-  "paginationStrategy": "complete-single-native-API-response;native-schema-and-explicit-total-guards;reject-truncation",
-  "extractionStrategy": "native-India-location-evidence;full-native-description-and-publication-fields;no-application-requests",
-  "backfillMode": "live-shared-adapter",
+  "paginationStrategy": "matched-employer-rendered-and-native-board-reads",
+  "extractionStrategy": "current-declared-greenhouse-roster+authored-worksite-scopes",
+  "backfillMode": "live-parser",
   "originalAdapter": "script",
   "originalAtsPlatform": "workbook-exact-name-sentinel",
   "originalModulePath": "../workbookbatch08/failClosedSentinel.js",
   "zeroResultPolicy": "coverage-gap",
   "sourceScopeComplete": false,
+  "authoritativeCurrentPublication": true,
   "lifecycleCleanupAllowed": false,
-  "bindingEvidence": {
-    "verified": true,
-    "verifiedAt": "2026-10-22T21:42:47.037Z",
-    "matchedLinks": [
-      "https://boards.greenhouse.io/embed/job_board/js?for=elationhealth"
-    ],
-    "officialCareerPage": "https://www.elationhealth.com/about-us/careers/",
-    "bindingSurface": "https://www.elationhealth.com/about-us/careers/",
-    "handoffType": "official-HTML-link",
-    "bindingScope": "current-company-advertised-native-board;whole-employer-and-location-scope-unresolved",
-    "scriptsExecuted": false,
-    "applicationsOpened": false
-  },
-  "verifiedOn": null,
-  "verifiedAt": null,
+  "verifiedOn": "2026-12-29",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
-  "verifiedInventoryStatus": "unverified",
-  "runtimeQualification": "actual-isolated-native-API-and-loopback-zero-preservation-status-history-public-predicate-proof",
-  "remediationStatus": "live-native-API-connected;no-India-matches;whole-employer-and-location-scope-unresolved",
-  "sourceResearchObservedAt": "2026-10-22T21:42:46.273Z",
-  "sourceResearchNativeRecords": 17,
-  "sourceResearchIndiaLocationMatches": 0,
-  "verifiedSurfaceSummary": "Current official careers official-HTML-link identifies this native board. Actual restricted-worker GET completed 2026-10-22T21:50:39.983Z: 17 complete native records;0 India matches/0eligible. Native records do not establish explicit India eligibility. Loopback zero handling preserves prior inventory and complete-check clock/counts;0new realjobs/0visible under either setting. Full employer/location scope and current production publication remain unknown;not verified companyzero.",
-  "sourceScopeNotes": "Read the native public complete single-response inventory, including full descriptions, source publication timestamps, source application links and available location fields. Ashby validates apiVersion1, role/board identities and structured primary/secondary countries; Greenhouse reconciles meta.total. Generic remote/global scope is unresolved and cannot supply India eligibility. Explicit empty arrays remain observed board emptiness, not company-wide zero. Whole-employer scope and lifecycle cleanup stay disabled. Large JSON audit capture is bounded separately from HTML transport. No application/login/consent paths are requested.",
-  "verificationDisposition": "observed-native-records-without-India-matches;not-verified-company-zero",
-  "sourceLatestLiveAttemptedAt": "2026-10-22T21:50:39.420Z",
-  "sourceLatestLiveCompletedAt": "2026-10-22T21:50:39.983Z",
-  "sourceLatestLiveOutcome": "unverified-zero",
-  "sourceLatestLiveObservedRecords": 17,
-  "sourceLatestLiveIndiaJobs": 0,
-  "sourceLatestLiveEligibleJobs": 0,
-  "sourceLatestLiveNativeSingleResponseComplete": true,
-  "sourceLatestLiveHTTPStatus": 200,
-  "sourceLatestLiveNativeEmptyArray": false,
-  "localPersistenceNewRealJobsSaved": 0,
-  "localPreservationPriorJobControls": 1,
-  "localVisibilityExperiencedEnabled": 0,
-  "localVisibilityExperiencedDisabled": 0,
-  "sourceNativeObservationCompletedAt": "2026-10-22T21:50:39.983Z"
+  "verifiedInventoryStatus": "coverage-gap",
+  "remediationStatus": "configured-native-board-reconciled;one-unverified-worksite",
+  "verifiedSurfaceSummary": "The current employer-declared Greenhouse board and feed agree on nine roles. Eight roles have explicit foreign locations. Director, Customer Services has an unresolved Remote worksite. India and company totals remain unknown and cleanup is disabled."
 }, modulePath: path.join(currentDir, 'script.js'), dryRunFile: path.join(currentDir, 'jobs.json') }
 export default PROVIDER_METADATA
 export { PROVIDER_METADATA }

@@ -99,7 +99,7 @@ export function readRoleRecruitment(main,programs){const all=new Map(),duplicate
  return{api:{...main.transport.model,listPath:'/api/jobs',detailPath:'/api/jobs/{encodeURIComponent(slug)}',bundledFallbackUsed:false},employer:main.employer.model,application:{roleURLTemplate:ORIGIN+'/careers/:slug',declaredMethod:'POST',declaredPath:'/api/jobs/{encodeURIComponent(slug)}/applications',nativeRoleSlugBound:true,formFields,submissionPerformed:false},fullCriteriaField:'native detail.description',nativeIdentityFields:['id','slug','title','locations'],nativeCountryFieldPublished:false}
 }
 function hasCurrentCareersMetadata(doc,title){
- if(title!=='Careers at TensorGo | Build Pre-AGI Teammates')return false
+ if(title!=='Careers at TensorGo | Build Pre-AGI Teammates'&&title!=='Careers at TensorGo | Build AGI Teammates')return false
  const canonical=doc.nodes(n=>n.tag==='link'&&(n.attrs.rel??'').split(/\s+/).includes('canonical'))
  if(canonical.length!==1||canonical[0].attrs.href!==ORIGIN+'/careers')return false
  const organizations=[]

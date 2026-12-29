@@ -24,7 +24,11 @@ export function createCurrentReader(options,admitted,{redirects={},maxReads=100,
    requestStarted=performance.now();const original=await boundedDeclaredPublicRead(url,{signal,timeoutMs:requestMs,overflowError:firstPartyFailure(SOURCE,'original native16MiB byte ceiling exceeded'),fetchImpl:async(requested,init)=>{
     checkRequest(caller,check,init.signal,requestStarted,requestMs);const response=await(fetchImpl??globalThis.fetch)(requested,{...init,headers:{...init.headers,Accept:allowed.get(requested)==='html'?'text/html':allowed.get(requested)==='stylesheet'?'text/css':'application/javascript,text/javascript'},credentials:'omit',cache:'no-store'})
     try{
-     checkRequest(caller,check,init.signal,requestStarted,requestMs);const metadata={status:response.status,url:response.url,headers:new Headers(response.headers),body:null};Object.assign(receipt,{status:metadata.status,finalURL:metadata.url,headers:Object.fromEntries(metadata.headers)});checkRequest(caller,check,init.signal,requestStarted,requestMs)
+     checkRequest(caller,check,init.signal,requestStarted,requestMs)
+     const metadata={status:response.status,url:response.url,headers:new Headers(response.headers),body:null}
+     const publicHeaders=Object.fromEntries([...metadata.headers].filter(([name])=>name!=='set-cookie'))
+     Object.assign(receipt,{status:metadata.status,finalURL:metadata.url,headers:publicHeaders})
+     checkRequest(caller,check,init.signal,requestStarted,requestMs)
      if(redirects[requested]&&metadata.status===redirects[requested].status&&!isHttpAccessChallenge(metadata)){
       need(metadata.url===requested&&metadata.headers.get('location')===redirects[requested].target,'exact own native redirect changed')
      }else try{await requireNativeHttpResponse(metadata,requested,{context:SOURCE+' current native read',signal:init.signal,callerSignal:caller??null})}catch(error){observedHTTPError=error;throw error}

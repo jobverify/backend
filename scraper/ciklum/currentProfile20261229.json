@@ -1,0 +1,104 @@
+{
+  "reviewedOn": "2026-12-29",
+  "publisherDeclarations": [
+    {
+      "src": "https://www.googletagmanager.com/gtm.js?id=GTM-MLNXBPV"
+    },
+    {
+      "inlineSHA256": "8d81e0eed5d2bae554aa3cbe25e453f2fc86f7bf92a64c392051dd40405b9abc"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-includes/js/jquery/jquery.min.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-includes/js/jquery/jquery-migrate.min.js"
+    },
+    {
+      "inlineSHA256": "28d3600f3b523463f585bf70666ceed26bd16ee2d2f5e7480ba08948f15b91fa"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-includes/js/dist/hooks.min.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-includes/js/dist/i18n.min.js"
+    },
+    {
+      "inlineSHA256": "cf01a621447e67a81629bc28276677c86c48fd72c44cba83a82448574aadfd60"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/plugins/contact-form-7/includes/swv/js/index.js"
+    },
+    {
+      "inlineSHA256": "14b015b7b81925ba61d3dbd2fdec80c713146982ad6fe268b766b9c98638ed15"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/plugins/contact-form-7/includes/js/index.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/plugins/simple-share-buttons-adder/js/ssba.js"
+    },
+    {
+      "inlineSHA256": "d7840c9958b93cc971b6b9e1a0493bf2866b863c8b8ff0fa497230938cd35b02"
+    },
+    {
+      "src": "https://code.jquery.com/jquery-3.6.0.min.js"
+    },
+    {
+      "src": "https://unpkg.com/lenis@1.1.4/dist/lenis.min.js"
+    },
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.js"
+    },
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js"
+    },
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/ScrollTrigger.min.js"
+    },
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/SplitText.min.js"
+    },
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.13.0/lottie.min.js"
+    },
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/magnific-popup.js/1.2.0/jquery.magnific-popup.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/themes/ciklum/assets/js/megamenu.min.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/themes/ciklum/assets/js/common.min.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/themes/ciklum/assets/js/office-detail.min.js"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/themes/ciklum/js/navigation.js"
+    },
+    {
+      "src": "https://www.google.com/recaptcha/api.js?render=6Lcr8y0gAAAAAFDqVSfyjuIdtQodnFbnhV3zWuOO"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-includes/js/dist/vendor/wp-polyfill.min.js"
+    },
+    {
+      "inlineSHA256": "967ac5952922913f49818d2d491d36f5a0e308f7ced684ef4267c1827de1440b"
+    },
+    {
+      "src": "https://jobs.ciklum.com/wp-content/plugins/contact-form-7/modules/recaptcha/index.js"
+    }
+  ],
+  "shell": {
+    "bytes": 12980,
+    "sha256": "be87bd761b5608c9feff039ff0abaae4c6054993ba46f044a890bc130898114f"
+  },
+  "main": {
+    "url": "https://static.oracle.com/cdn/fa/oj-hcm-ce/2610.20.263210604/js/main-minimal.js",
+    "bytes": 9162928,
+    "sha256": "546d3a82996d28a2255f51937848fd5577bce99d17359e20cb412808d933bbcd"
+  }
+}

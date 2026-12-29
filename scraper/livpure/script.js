@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { LIVPURE_CATALOG } from './catalog.js'
+import { readCurrentLivpure } from './currentPortal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -224,12 +225,10 @@ export const extractSearchResults = (payload = {}) => (
 export const createLivpureScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchJson = defaultFetchJson,
-    pageSize = DEFAULT_PAGE_SIZE,
-    maxPages = Number.POSITIVE_INFINITY,
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchPage && !options.fetchJson) return readCurrentLivpure({ ...options, now })
+    const { fetchPage = defaultFetchPage, fetchJson = defaultFetchJson, pageSize = DEFAULT_PAGE_SIZE,
+      maxPages = Number.POSITIVE_INFINITY } = options
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Livpure verified official homepage no longer matches the known public surface')

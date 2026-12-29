@@ -1,9 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { IVTL_INFOVIEW_TECHNOLOGIES_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { readIvtlContact } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,18 +12,7 @@ export { PROVIDER_METADATA }
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+export const CONTACT_PAGE_URL = PROVIDER_METADATA.contactPageUrl
 
 const stripTags = (value) => String(value ?? '')
   .replace(/<[^>]+>/g, ' ')
@@ -44,7 +34,9 @@ export const hasContactOnlySignal = (html = '') => {
 }
 
 export const createIvtlInfoviewTechnologiesScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText, fetchImpl = globalThis.fetch, signal, now = () => new Date() } = {}) {
+    if (!fetchText) return readIvtlContact({ source: SOURCE, homepage: HOMEPAGE_URL, contactPage: CONTACT_PAGE_URL, fetchImpl, signal, now })
+
     const html = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(html)) {
       throw new Error('IVTL Infoview Technologies homepage no longer matches the verified first-party surface')
@@ -52,7 +44,11 @@ export const createIvtlInfoviewTechnologiesScraper = () => ({
     if (!hasContactOnlySignal(html)) {
       throw new Error('IVTL Infoview Technologies homepage no longer matches the verified contact-only handoff state')
     }
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: true, listingComplete: false, pagesFetched: 1,
+      reportedTotal: null, indiaFacetCount: null, verifiedAt: now(), lifecycleCleanupAllowed: false,
+      reason: 'ivtl-archived-homepage-contact;vacancy-and-company-inventory-unverified',
+    })
   },
 })
 

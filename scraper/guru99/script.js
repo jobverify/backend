@@ -2,6 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import GURU99_CATALOG from './catalog.js'
+import { activeHead, activeRecruitmentNavigationDeclarations, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -29,22 +32,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 export const hasPublicJobsBoardSignal = (html = '') => [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -104,8 +91,57 @@ export const hasCareerContentSignal = (page = {}) => {
     && !hasPublicJobsBoardSignal(page?.html)
 }
 
+const coverageError = message => Object.assign(Error(message), {
+  failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+})
+
+const currentPublisher = async ({ fetchImpl, signal }) => {
+  const read = async (url, expectedTitle) => {
+    const page = await fetchTextWithRetry(url, {
+      fetchImpl, signal, attempts: 1, timeoutMs: 15000, redirect: 'manual', credentials: 'omit',
+      includeResponseMetadata: true, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml' },
+    })
+    const document = readNativeDocument(page.html)
+    const titles = activeHead(page.html).titles
+    const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical' && !node.inert)
+    if (page.status !== 200 || page.url !== url || titles.length !== 1 || titles[0] !== expectedTitle
+      || canonicals.length !== 1 || canonicals[0].attrs.href !== url) {
+      throw coverageError('Guru99 verified company page changed: ' + url)
+    }
+    const links = document.nodes(node => node.tag === 'a' && !node.inert && typeof node.attrs.href === 'string')
+    const hiringLink = links.some(node =>
+      /^(?:careers?|jobs?|join our team|open positions|current openings|apply now)$/i.test(document.text(node).trim()))
+    if (hiringLink || hasPublicJobsBoardSignal(page.html) || activeRecruitmentNavigationDeclarations(page.html).length) {
+      throw coverageError('Guru99 company page declares a hiring surface: ' + url)
+    }
+    return { page, document, links }
+  }
+
+  const about = await read(ABOUT_URL, 'About Us')
+  const declarations = about.links.map(node => node.attrs.href)
+  const founder = about.document.nodes(node => /^h[1-6]$/.test(node.tag))
+    .some(node => about.document.text(node) === 'Our Founder')
+  if (!declarations.includes(CONTACT_URL) || !declarations.includes(TERMS_URL)
+    || !founder || !normalizeWhitespace(about.page.html).includes('Krishna Rungta')) {
+    throw coverageError('Guru99 verified About Us identity or navigation changed')
+  }
+  const contact = await read(CONTACT_URL, 'Contact Us')
+  const terms = await read(TERMS_URL, 'Terms of Use')
+  if (!hasOfficialContactSignal(contact.page) || !hasOfficialTermsSignal(terms.page)) {
+    throw coverageError('Guru99 verified company contact or legal identity changed')
+  }
+
+  return attachInventoryEvidence([], {
+    status: 'coverage-gap', surface: ABOUT_URL, firstParty: true, listingComplete: false,
+    lifecycleCleanupAllowed: false, pagesFetched: 3, reportedTotal: null, indiaFacetCount: null,
+    verifiedAt: new Date().toISOString(), reason: 'guru99-current-company-identity-pages',
+  })
+}
+
 export const createGuru99Scraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run({ fetchPage, ...options } = {}) {
+    if (!fetchPage) return currentPublisher(options)
+
     const aboutPage = await fetchPage(ABOUT_URL)
     if (!hasOfficialAboutSignal(aboutPage)) {
       throw new Error('The verified Guru99 about page no longer matches the known first-party company surface')

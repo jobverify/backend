@@ -17,7 +17,7 @@ test('getScraperCatalog includes SEOAK as an official careers scraper', () => {
   assert.equal(provider.companyCareerPage, 'https://www.seoak.in/careers')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.paginationStrategy, 'single-public-careers-page')
-  assert.equal(provider.extractionStrategy, 'official-nextjs-careers-page+desktop-job-cards+mobile-duplicate-dedupe')
+  assert.equal(provider.extractionStrategy, 'official-careers-role-cards+declared-static-role-details')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'seoak.in')

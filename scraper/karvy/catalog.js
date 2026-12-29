@@ -1,5 +1,5 @@
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Thursday, August 13, 2026 that the exact-name Karvy domain at https://www.karvy.com/ now resolves to a Porkbun for-sale marketplace without public jobs, while both https://www.karvyonline.com/ and https://www.karvyonline.com/join-us/career/ return the same JavaScript redirect shell to /lander. The parked page at https://www.karvyonline.com/lander is a GoDaddy-style parking lander with no trustworthy public jobs surface. The scraper still tolerates the older Karvy Online homepage and stale resume-only career page when those legacy surfaces reappear without public job listings.'
+  'The configured Karvy Online publisher at https://www.karvyonline.com/ returned an HTTP 302 redirect to a hosting suspension page. The exact-name and parked-domain findings are historical. Current employer hiring authority and company vacancy totals remain unknown.'
 
 export const KARVY_CATALOG = {
   source: 'karvy',
@@ -17,15 +17,19 @@ export const KARVY_CATALOG = {
   companyCareerPage: 'https://www.karvyonline.com/join-us/career/',
   companyDomain: 'karvy.com',
   legacyCompanyDomain: 'karvyonline.com',
-  atsPlatform: 'official-company-site-no-public-careers',
+  atsPlatform: 'official-company-site-unresolved-listing-contract',
   countryFilter: 'India',
   paginationStrategy:
-    'inactive-exact-domain-plus-first-party-legacy-root-handoff-plus-stale-resume-page-validation',
+    'verified-karvy-online-publisher-and-declared-surface',
   extractionStrategy:
-    'verified-exact-name-domain-not-jobs+verified-legacy-redirect-shell-and-parked-lander+legacy-first-party-root-and-stale-resume-page-return-empty',
+    'legacy-publisher-authority+hosting-suspension-and-unverified-vacancy-holds',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-13',
+  authoritativeCurrentPublication: true,
+  zeroResultPolicy: 'evidence-required',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

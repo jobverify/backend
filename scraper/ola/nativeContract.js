@@ -24,8 +24,25 @@ export const norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 export const canonical=value=>JSON.stringify(value,function(_key,item){return item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item})
 const historicalReviewed=JSON.parse(readFileSync(new URL('./reviewedSurfaces.json',import.meta.url),'utf8'))
 export const currentDeployment=JSON.parse(readFileSync(new URL('./currentProfile20261219.json',import.meta.url),'utf8'))
-export const reviewed={...historicalReviewed,assets:[...historicalReviewed.assets,...currentDeployment.assets.filter(asset=>!historicalReviewed.assets.some(old=>old.url===asset.url))],nativeClientVersions:[...(historicalReviewed.nativeClientVersions||[]),currentDeployment.version],corporateStyleVersions:Object.fromEntries(Object.keys(SOURCES).map(source=>[source,[...(historicalReviewed.corporateStyleVersions?.[source]||[]),currentDeployment.corporateVersions[source]]]))}
-export const currentCorporateDeployment=(html,source)=>sha256(html)===currentDeployment.currentCorporateSHA256[source]||source==='olaelectric'&&canonical(corporateStylesheets(html,source))===canonical(currentDeployment.corporateVersions.olaelectric.stylesheets)
+const currentOlaElectricDeployment=JSON.parse(readFileSync(new URL('./currentProfile20261229.json',import.meta.url),'utf8'))
+const deployments=[currentDeployment,currentOlaElectricDeployment]
+const knownAssets=[...historicalReviewed.assets,...deployments.flatMap(profile=>profile.assets)]
+export const reviewed={
+  ...historicalReviewed,
+  assets:[...new Map(knownAssets.map(asset=>[asset.url,asset])).values()],
+  nativeClientVersions:[...(historicalReviewed.nativeClientVersions||[]),...deployments.map(profile=>profile.version)],
+  corporateStyleVersions:Object.fromEntries(Object.keys(SOURCES).map(source=>[source,[
+    ...(historicalReviewed.corporateStyleVersions?.[source]||[]),
+    ...deployments.flatMap(profile=>profile.corporateVersions[source]??[]),
+  ]])),
+}
+export const currentCorporateDeployment=(html,source)=>{
+  const bodySHA256=sha256(html)
+  if(deployments.some(profile=>bodySHA256===profile.currentCorporateSHA256[source]))return true
+  if(source!=='olaelectric')return false
+  const styles=canonical(corporateStylesheets(html,source))
+  return deployments.some(profile=>styles===canonical(profile.corporateVersions[source]?.stylesheets))
+}
 export const LIVE_FILTER_BODY={SortByV2:{Key:'PostedDate',Order:2},BunitIds:{Value:null,FilterType:0},Experience:{Value:null,FilterType:0},JobTypes:{Value:null,FilterType:0},JobTypeV2:{Value:null,FilterType:0},Locations:{Value:null,FilterType:0},CreatedDate:{Value:null,FilterType:0},Compensation:{Value:null,FilterType:0},Skills:{Value:null,FilterType:0},Keyword:'',ClientIds:{Value:null,FilterType:0},Department:'',CustomFields:{}}
 const executable=node=>node.tag==='script'&&(!node.attrs.type||/^(?:module|(?:text|application)\/(?:x-)?(?:java|ecma)script)$/i.test(node.attrs.type))&&!Object.hasOwn(node.attrs,'nomodule')
 const inlineHashes=html=>executableDocument(html).nodes(n=>executable(n)&&!n.attrs.src).map(n=>sha256(n.raw||''))

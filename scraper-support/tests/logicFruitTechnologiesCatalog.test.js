@@ -8,23 +8,25 @@ import {
 } from '../providers/index.js'
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 
-test('getScraperCatalog includes Logic Fruit Technologies as an official careers scraper', () => {
+test('getScraperCatalog registers the current Logic Fruit careers route and holds company inventory', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'logicfruittechnologies')
 
   assert.ok(provider)
   assert.equal(provider.companyName, 'Logic Fruit Technologies')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.atsPlatform, 'official-company-careers')
-  assert.equal(provider.companyCareerPage, 'https://www.logic-fruit.com/careers')
+  assert.equal(provider.atsPlatform, 'first-party-declared-native-api')
+  assert.equal(provider.companyCareerPage, 'https://www.logic-fruit.com/career/jobs-current-opening/')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-public-json-feed-count-validation')
-  assert.equal(provider.extractionStrategy, 'official-app-shell+verified-careers-bundle+published-first-party-jobs-api+detail-page-links')
+  assert.equal(provider.paginationStrategy, 'published-native-count+whole-list-detail-closing-reconciliation')
+  assert.equal(provider.extractionStrategy, 'reviewed-SPA-client+native-published-API+full-criteria+own-route-presentation-contract;company-scope-held')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'logic-fruit.com')
-  assert.equal(provider.verifiedOn, '2026-10-03')
-  assert.match(provider.verifiedSurfaceSummary, /October 3, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /seven published India jobs/i)
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /logicfruittechnologies[\\/]script\.js$/i)
 })
 

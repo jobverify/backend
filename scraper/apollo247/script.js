@@ -1,10 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { APOLLO_247_ABOUT, APOLLO_247_HOMEPAGE, runCurrentApollo247 } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const HOMEPAGE_URL = 'https://www.apollo247.com/'
-export const ABOUT_URL = 'https://www.apollo247.com/AboutUs'
+export const HOMEPAGE_URL = APOLLO_247_HOMEPAGE
+export const ABOUT_URL = APOLLO_247_ABOUT
 export const SITEMAP_URL = 'https://www.apollo247.com/static/sitemap'
 export const ROBOTS_URL = 'https://www.apollo247.com/robots.txt'
 export const NO_PUBLIC_CAREERS_ROUTE_URLS = [
@@ -14,9 +15,6 @@ export const NO_PUBLIC_CAREERS_ROUTE_URLS = [
   'https://www.apollo247.com/work-with-us',
   'https://www.apollo247.com/JoinUs',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /\bcurrent openings\b/i,
@@ -40,21 +38,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8,text/plain',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 export const hasOfficialHomepageSignal = (html) => {
   const page = String(html ?? '')
@@ -96,7 +79,9 @@ export const hasPublicJobsSignal = (value) =>
   PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(value ?? '')))
 
 export const createApollo247Scraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage || options.fetchImpl) return runCurrentApollo247(options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Apollo 24/7 homepage no longer matches the verified official surface')

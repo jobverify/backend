@@ -1,6 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'cybersecuritynxxt'
@@ -70,21 +74,39 @@ const normalizeHtml = (value) =>
     .trim()
     .toLowerCase()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
+const defaultFetchPage = async (url, { fetchImpl = fetch, signal } = {}) => {
+  const timeout = AbortSignal.timeout(15000)
+  const response = await fetchImpl(url, {
+    method: 'GET',
     redirect: 'manual',
+    credentials: 'omit',
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.7',
     },
   })
 
+  if (isHttpAccessChallenge(response)) {
+    await disposeResponseBody(response, { bestEffort: true })
+    signal?.throwIfAborted()
+    throw buildHttpError(response, url)
+  }
   return {
     status: response.status,
     url: response.url,
     location: response.headers.get('location'),
+    contentType: response.headers.get('content-type'),
     html: await response.text(),
   }
+}
+
+const isCommentOnlyRobotsNotice = (page) => {
+  const notice = String(page?.html ?? '')
+  return page?.status === 200 && page.url === ROBOTS_URL
+    && /^text\/plain(?:;|$)/i.test(page.contentType ?? '')
+    && /\bcontent signals?\b/i.test(notice)
+    && notice.split(/\r\n|\r|\n/).every(line => !line.trim() || line.trim().startsWith('#'))
 }
 
 export const hasOfficialHomepageSignal = (html) => {
@@ -124,8 +146,9 @@ export const isVerifiedMissingPublicSurface = (page = {}) => {
 }
 
 export const createCybersecurityNxxtScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
+  async run({ fetchPage = defaultFetchPage, fetchImpl, signal } = {}) {
+    const read = url => fetchPage(url, { fetchImpl, signal })
+    const homepage = await read(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Cybersecurity-NxxT verified official homepage no longer matches the known public surface')
     }
@@ -136,14 +159,21 @@ export const createCybersecurityNxxtScraper = () => ({
       throw new Error('Cybersecurity-NxxT homepage now exposes a first-party careers path')
     }
 
-    const robots = await fetchPage(ROBOTS_URL)
+    const robots = await read(ROBOTS_URL)
+    if (homepage.url === HOMEPAGE_URL && isCommentOnlyRobotsNotice(robots)) {
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: true, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: new Date().toISOString(), reason: 'cybersecurity-nxxt-robots-usage-notice',
+      })
+    }
     if (!isVerifiedMissingPublicSurface(robots)) {
       throw new Error(
         'Cybersecurity-NxxT robots surface no longer matches the verified no-public-careers baseline',
       )
     }
 
-    const sitemap = await fetchPage(SITEMAP_URL)
+    const sitemap = await read(SITEMAP_URL)
     if (!isVerifiedMissingPublicSurface(sitemap)) {
       throw new Error(
         'Cybersecurity-NxxT sitemap surface no longer matches the verified no-public-careers baseline',
@@ -151,7 +181,7 @@ export const createCybersecurityNxxtScraper = () => ({
     }
 
     for (const careersRouteUrl of CAREERS_ROUTE_URLS) {
-      const careersRoute = await fetchPage(careersRouteUrl)
+      const careersRoute = await read(careersRouteUrl)
       if (!isVerifiedMissingPublicSurface(careersRoute)) {
         throw new Error(
           'Cybersecurity-NxxT careers routes changed materially or now expose a public careers surface',

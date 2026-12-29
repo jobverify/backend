@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Friday, July 17, 2026 that https://www.rbl.bank.in/careers is the live official RBL Bank careers page, that its public "Job Opportunities" handoff points to https://rblcareers.peoplestrong.com/, that the public Candidate Portal shell there is live, and that the public jobs API at https://rblcareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20 returned 4 public jobs during verification.'
+  'On December 29, 2026, the official https://www.rbl.bank.in/careers page declared https://rblcareers.peoplestrong.com/. Matched responses at https://rblcareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45 verified one public role. Its own current detail supplies a Mumbai, India worksite and full criteria. Application and company inventory scope remain unverified, and lifecycle cleanup is disabled.'
 
 export const RBLBANK_CATALOG = {
   source: 'rblbank',
@@ -18,16 +18,20 @@ export const RBLBANK_CATALOG = {
   portalOrigin: 'https://rblcareers.peoplestrong.com',
   jobListingsUrl: 'https://rblcareers.peoplestrong.com/',
   jobsApiUrl:
-    'https://rblcareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20',
+    'https://rblcareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45',
   companyDomain: 'rblcareers.peoplestrong.com',
   atsPlatform: 'peoplestrong',
   countryFilter: 'India',
-  verifiedPublicJobCount: 4,
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedPublicJobCount: 1,
+  verifiedIndiaJobCount: null,
   paginationStrategy: 'official-careers-page-plus-peoplestrong-offset-limit-api',
   extractionStrategy: 'official-careers-page+direct-peoplestrong-handoff+peoplestrong-jobs-api',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-17',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

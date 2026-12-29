@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,6 +11,8 @@ export const SOURCE = 'manatecelectronics'
 export const COMPANY = 'Manatec Electronics Private Limited'
 export const HOMEPAGE_URL = 'https://manatec.in/'
 export const CAREERS_URL = 'https://manatec.in/career/'
+export const CURRENT_HOMEPAGE_URL = 'https://manatecelectronics.com/in/'
+export const CURRENT_CAREERS_URL = 'https://manatecelectronics.com/in/career/'
 export const PAGE_SITEMAP_URL = 'https://manatec.in/wp-sitemap-posts-page-1.xml'
 export const MISSING_ROUTE_URL = 'https://manatec.in/join-us'
 export const VERIFIED_ON = '2026-09-13'
@@ -237,6 +241,60 @@ const buildDiscoveryOnlyEvidence = (now, surface, error) =>
     reason: 'Manatec public inventory is currently unavailable or application-only; enumerable vacancies cannot be verified.',
   })
 
+const matchesCurrentPublisher = (html, document, title, url) => {
+  const { titles } = activeHead(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  return titles.length === 1 && titles[0] === title
+    && canonicals.length === 1 && canonicals[0].attrs.href === url
+}
+
+const hasCurrentHomepageSignal = html => {
+  const document = readNativeDocument(html)
+  return matchesCurrentPublisher(html, document, 'Manatec - Aligned To Excellence | Automotive service equipment', CURRENT_HOMEPAGE_URL)
+    && document.nodes(node => node.tag === 'a' && document.text(node) === 'Career')
+      .some(node => URL.canParse(node.attrs.href, CURRENT_HOMEPAGE_URL)
+        && new URL(node.attrs.href, CURRENT_HOMEPAGE_URL).href === CURRENT_CAREERS_URL)
+}
+
+const hasCurrentIntakeSignal = html => {
+  const document = readNativeDocument(html)
+  if (!matchesCurrentPublisher(html, document, 'Career | Work at Manatec, Pondicherry', CURRENT_CAREERS_URL)) return false
+  const sections = document.nodes(node => node.tag === 'section' && node.attrs.id === 'apply')
+  if (sections.length !== 1) return false
+
+  const forms = document.nodes(node => node.tag === 'form', sections[0])
+  const headings = document.nodes(node => /^h[1-4]$/.test(node.tag), sections[0]).map(document.text)
+  if (forms.length !== 1 || !headings.includes('Find your team') || !headings.includes('Apply to Manatec')) return false
+
+  const controls = document.nodes(node => ['input', 'select'].includes(node.tag), forms[0])
+  return controls.some(node => node.tag === 'select' && node.attrs.name === 'department')
+    && controls.some(node => node.tag === 'input' && node.attrs.name === 'email' && node.attrs.type === 'email')
+    && controls.some(node => node.tag === 'input' && node.attrs.name === 'resume' && node.attrs.type === 'file')
+}
+
+const buildCurrentIntakeEvidence = now => {
+  const jobs = attachInventoryEvidence([], {
+    status: 'coverage-gap',
+    surface: CURRENT_CAREERS_URL,
+    firstParty: true,
+    listingComplete: false,
+    lifecycleCleanupAllowed: false,
+    pagesFetched: 2,
+    verifiedAt: now(),
+    reason: 'current-company-publisher-and-department-based-general-resume-intake',
+  })
+  attachSourceObservationEvidence(jobs, {
+    source: SOURCE,
+    recordKind: 'hiring-signals',
+    observedRecordCount: 1,
+    observedVacancyCount: 0,
+    sourceScopeComplete: false,
+    companyGlobalTotal: null,
+    companyIndiaTotal: null,
+  })
+  return jobs
+}
+
 export const createManatecElectronicsScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
@@ -265,6 +323,15 @@ export const createManatecElectronicsScraper = ({
           }
         }
         const homepage = await fetchVerifiedPage(HOMEPAGE_URL)
+        if (homepage.url === CURRENT_HOMEPAGE_URL) {
+          if (!hasCurrentHomepageSignal(homepage.html)) throw new Error('Manatec current official publisher or careers link changed')
+          const careersPage = await fetchVerifiedPage(CURRENT_CAREERS_URL)
+          if (careersPage.url !== CURRENT_CAREERS_URL || !hasCurrentIntakeSignal(careersPage.html)) {
+            throw new Error('Manatec current public department intake changed')
+          }
+          return buildCurrentIntakeEvidence(now)
+        }
+
         if (!hasOfficialHomepageSignal(homepage.html)) throw new Error('Manatec Electronics homepage no longer matches the verified official public site')
         const careersPage = await fetchVerifiedPage(CAREERS_URL)
         if (!hasApplicationOnlyCareersSignal(careersPage.html)) throw new Error('Manatec Electronics careers page no longer matches the verified application-only public surface')

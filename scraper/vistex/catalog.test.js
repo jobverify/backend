@@ -14,11 +14,13 @@ test('Vistex is registered as a verified first-party UKG handoff sentinel withou
   assert.equal(provider.companyCareerPage, 'https://www.vistex.com/careers/careers-in-india/')
   assert.equal(provider.atsPlatform, 'ukg-ultipro-handoff')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-careers-and-india-page-validation')
+  assert.equal(provider.paginationStrategy, 'paired-native-board-and-declared-role-details')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-careers-page+verified-india-careers-page+verified-about-page+verified-contact-page+verified-ultipro-board-handoff-return-empty',
+    'verified-india-careers-publisher+ukg-ultipro-native-roster+exact-role-models',
   )
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'vistex.com')

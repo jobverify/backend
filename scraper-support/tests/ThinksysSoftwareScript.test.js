@@ -79,7 +79,7 @@ test('Thinksys Software helpers stay pinned to the verified first-party careers 
   assert.equal(thinksys.SOURCE, 'thinksyssoftware')
   assert.equal(thinksys.COMPANY, 'Thinksys Software')
   assert.equal(thinksys.CAREERS_URL, 'https://thinksys.com/careers/')
-  assert.equal(thinksys.VERIFIED_ON, '2026-07-18')
+  assert.equal(thinksys.VERIFIED_ON, '2026-12-29')
   assert.equal(thinksys.hasOfficialCareersSignal(careersHtml), true)
   assert.equal(thinksys.extractJobCards(careersHtml).length, 2)
 })

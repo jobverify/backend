@@ -7,6 +7,8 @@ import {NATIVE_INDIA_LOCATION} from '../../scraper-support/utils/greenhouseLocat
 import {CORPORATE,FEED,BOARD,API,UUID,need,shape,originalJSON,active,identityAttributes,frontDocument,readFrontNativeHtml} from './currentProgrammeRenderer.js'
 
 const same=isDeepStrictEqual
+export const CURRENT_FRONT_ROLE_LIMIT = 12
+const LEGACY_ROLE_LIMIT = 6
 const apiKeys='id title department team employmentType location secondaryLocations publishedAt isListed isRemote workplaceType address jobUrl applyUrl descriptionHtml descriptionPlain'.split(' ')
 const briefKeys='id title teamId locationId locationName workplaceType employmentType secondaryLocations compensationTierSummary __typename'.split(' ')
 const postingKeys='id title departmentName departmentExternalName locationName locationAddress workplaceType employmentType descriptionHtml isListed isConfidential teamNames secondaryLocationNames compensationTierSummary compensationTiers applicationDeadline compensationTierGuideUrl scrapeableCompensationSalarySummary compensationPhilosophyHtml applicationLimitCalloutHtml shouldAskForTextingConsent shouldAskForWhatsAppConsent candidateTextingPrivacyPolicyUrl candidateTextingTermsAndConditionsUrl legalEntityNameForTextingConsent automatedProcessingLegalNotice __typename'.split(' ')
@@ -20,7 +22,11 @@ function corporateDeclarationText(node){
   need(!/\p{Cf}/u.test(text),'corporate-programme','Unreviewed format control in corporate declaration')
   return text
 }
-function groups(value){
+function checkRoleCount(count, maximum, message) {
+  need(Number.isSafeInteger(maximum) && maximum >= 1 && maximum <= CURRENT_FRONT_ROLE_LIMIT
+    && count >= 1 && count <= maximum, 'membership', message)
+}
+function groups(value,maxRoles){
   need(Array.isArray(value),'feed-shape','Complete grouped publication must be an array')
   const groupIDs=new Set(),ids=new Set(),urls=[]
   for(const group of value){
@@ -33,15 +39,15 @@ function groups(value){
       ids.add(job.key);urls.push(job.link)
     }
   }
-  need(urls.length>=1&&urls.length<=6,'membership','Complete nonempty programme exceeds reviewed role bounds')
+  checkRoleCount(urls.length, maxRoles, 'Complete nonempty programme exceeds reviewed role bounds')
   return urls
 }
-export function readFrontFeed({text,url}={}){
+export function readFrontFeed({text,url,maxRoles=LEGACY_ROLE_LIMIT}={}){
   need(url===FEED&&typeof text==='string'&&Buffer.byteLength(text)<=4194304,'feed-shape','Original exact first-party feed unavailable')
-  const originalGroups=originalJSON(text),ownURLs=groups(originalGroups)
+  const originalGroups=originalJSON(text),ownURLs=groups(originalGroups,maxRoles)
   return {originalGroups,ownURLs,originalText:text,url,fullCriteriaPublished:false,typedCountryPublished:false}
 }
-export function readFrontCorporate({text,url}={}){
+export function readFrontCorporate({text,url,maxRoles=LEGACY_ROLE_LIMIT}={}){
   need(url===CORPORATE&&typeof text==='string'&&Buffer.byteLength(text)<=4194304,'corporate-carrier','Original exact corporate publication unavailable')
   const parsed=frontDocument(text),entries=parsed.entries
   identityAttributes(text)
@@ -61,7 +67,7 @@ export function readFrontCorporate({text,url}={}){
   shape(originalNextData.props.pageProps,['entry','jobs','global','metadata'],'corporate-carrier')
   need(originalNextData.page==='/jobs'&&same(originalNextData.query,{})&&originalNextData.isFallback===false
     &&originalNextData.gsp===true&&originalNextData.props.__N_SSG===true,'corporate-carrier','Corporate filtered/fallback route changed')
-  const originalJobs=originalNextData.props.pageProps.jobs,ownURLs=groups(originalJobs),wanted=new Set(ownURLs)
+  const originalJobs=originalNextData.props.pageProps.jobs,ownURLs=groups(originalJobs,maxRoles),wanted=new Set(ownURLs)
   const titles=entries.filter(e=>e.node.tag==='title'&&active(e)&&e.ancestors.some(n=>n.tag==='head'))
   const canonicals=entries.filter(e=>e.node.tag==='link'&&e.node.attrs.rel==='canonical')
   need(titles.length===1&&decodeNativeEntities(titles[0].node.raw)==='Jobs at Front | Work happier at Front | Front'
@@ -96,12 +102,12 @@ export function readFrontCorporate({text,url}={}){
   return {originalNextData,originalJobs,ownURLs,originalHTML:text,url,publicationFacts:{scope:'Published corporate SSR data and ordinary own links only',
     browserExecutionQualified:false,hook82515Qualified:false,corporateJavaScriptCertified:false,sourceScopeComplete:false}}
 }
-export function readFrontApi({text,url}={}){
+export function readFrontApi({text,url,maxRoles=LEGACY_ROLE_LIMIT}={}){
   need(url===API&&typeof text==='string'&&Buffer.byteLength(text)<=4194304,'api-shape','Original exact native API unavailable')
   const originalPayload=originalJSON(text)
   shape(originalPayload,['jobs','apiVersion'],'api-shape')
   need(originalPayload.apiVersion==='1','api-version','Original apiVersion must be string1 without coercion')
-  need(Array.isArray(originalPayload.jobs)&&originalPayload.jobs.length>=1&&originalPayload.jobs.length<=6,'membership','Unfiltered native API count outside reviewed bounds')
+  checkRoleCount(Array.isArray(originalPayload.jobs) ? originalPayload.jobs.length : 0, maxRoles, 'Unfiltered native API count outside reviewed bounds')
   const ids=new Set()
   for(const record of originalPayload.jobs){
     shape(record,apiKeys,'api-shape')

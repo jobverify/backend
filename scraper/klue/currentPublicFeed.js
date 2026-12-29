@@ -6,7 +6,12 @@ import {createBoundedPublicCareerTransport} from '../../scraper-support/utils/bo
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const source='klue',surface='https://klue.com/careers'
-const profile='50e2c1989c9f89055d7a7a063788f3d987fb532dd91b2acbc20ffd49133fdd6a'
+const reviewedRendererProfiles=new Set([
+ // December 6 renderer and the December 29 release that preserves the
+ // declared Ashby request, listed-row rendering and local pagination.
+ '50e2c1989c9f89055d7a7a063788f3d987fb532dd91b2acbc20ffd49133fdd6a',
+ 'e3b33106b9f21ed0f099f706d9d1e6ec5566ec38c076007e6c255465d5847010',
+])
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const requireProof=(condition,message)=>{if(!condition)throw Error('['+source+'] '+message)}
@@ -53,10 +58,12 @@ export const readCurrentKlueRenderer=body=>{
   if(node.type==='Literal'&&typeof node.value==='string'&&node.value.startsWith('https://api.ashbyhq.com/'))candidates.push(node)
   for(const value of Object.values(node))if(Array.isArray(value))value.forEach(walk);else if(value?.type)walk(value)
  };walk(tree)
- requireProof(candidates.length===1&&recruitmentProgramProfile(tree,candidates[0])===profile,'reviewed current renderer contract changed')
+ requireProof(candidates.length===1,'reviewed current renderer contract changed')
+ const programProfile=recruitmentProgramProfile(tree,candidates[0])
+ requireProof(reviewedRendererProfiles.has(programProfile),'reviewed current renderer contract changed')
  const apiURL=candidates[0].value
  requireProof(apiURL==='https://api.ashbyhq.com/posting-api/job-board/klue?includeCompensation=true','current employer account declaration changed')
- return {apiURL,account:'klue',programProfile:profile,method:'current-active-widget-and-declared-renderer',
+ return {apiURL,account:'klue',programProfile,method:'current-active-widget-and-declared-renderer',
   rendersAllListedJobs:true,pagination:'local-dom-only',arbitraryProgramExecution:false}
 }
 

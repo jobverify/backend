@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { disposeResponseBody, disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
-import { ENTRY_URL, ROOT_URL, LISTING_URL, ROLE_URL, CLIENT_URL, retainedEntity, publisher, listing, client, role } from './currentNative20261129.js'
+import { ENTRY_URL, ROOT_URL, LISTING_URL, ROLE_URL, REVIEWED_JOBWP_CLIENT_URLS, retainedEntity, publisher, listing, client, role } from './currentNative20261129.js'
 
 import { CI_INFOTECH_CATALOG } from './catalog.js'
 
@@ -93,12 +93,12 @@ export const createCiInfotechScraper = () => ({
     const collect = async () => {
       const read = async (url, allowConfigured404 = false) => {
         controller.signal.throwIfAborted()
-        if (++requests > 5 || ![ENTRY_URL, ROOT_URL, LISTING_URL, CLIENT_URL, ROLE_URL].includes(url)) {
+        if (++requests > 5 || ![ENTRY_URL, ROOT_URL, LISTING_URL, ROLE_URL, ...REVIEWED_JOBWP_CLIENT_URLS].includes(url)) {
           throw unavailable('Unreviewed native request graph', audit)
         }
         const headers = [ENTRY_URL, ROOT_URL, LISTING_URL].includes(url)
           ? { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' }
-          : { Accept: url === CLIENT_URL ? 'application/javascript' : 'text/html' }
+          : { Accept: REVIEWED_JOBWP_CLIENT_URLS.includes(url) ? 'application/javascript' : 'text/html' }
         const response = await fetchImpl(url, { method: 'GET', redirect: 'manual', credentials: 'omit', signal: controller.signal, headers })
         controller.signal.throwIfAborted()
         if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599) {

@@ -18,14 +18,19 @@ test('Metro Global Solution Center is registered against the verified first-part
   assert.equal(provider.companyCareerPage, JOBS_URL)
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-careers-page-plus-jobs-page-plus-offset-magsearch-api')
+  assert.equal(provider.paginationStrategy, 'bounded-first-party-entry-and-offset-magsearch-api')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-careers-page+verified-jobs-page+verified-route-behavior+paginated-sitecore-magresults-api+first-party-detail-pages+smartrecruiters-apply-links',
+    'verified-publisher-pages+terminal-access-evidence+declared-native-magresults-and-detail-pages',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'metro-gsc.in')
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.observedHistoricalAkamaiStatus, 403)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /metroglobalsolutioncenter[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, COMPANY), false)
 })

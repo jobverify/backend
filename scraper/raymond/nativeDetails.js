@@ -2,14 +2,23 @@ import {createHash} from 'node:crypto'
 import {performance} from 'node:perf_hooks'
 import {parse} from 'acorn'
 import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
-import {decodeNativeEntities,extractActiveDescription,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
+import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
+import {activeHead,decodeNativeEntities,extractActiveDescription,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createRecruitmentObservationAccounting} from '../../scraper-support/utils/recruitmentObservationAccounting.js'
+import {isDeepStrictEqual} from 'node:util'
 import reviewedClient20261121 from './reviewedClient20261121.json' with {type:'json'}
 
 const ORIGIN='https://raymondcareers.peoplestrong.com',PARTS='basic,organisational,descriprion,workflow,skill,qualification,certification,language,applied'
 const accountURL=ORIGIN+'/api/cp/rest/altone/cp/urlinfo'
 const coreName='chunk-IFMVPRQ7.js',roleName='chunk-MP77JDEN.js'
+const currentPublicClient = {
+ main: 'main-SSHG5BZH.js', mainSHA256: 'f255eaef417a180fb1294fecd0989c5683d04a3486a6cb79f222c89f6b692310',
+ jobs: 'chunk-B9jDUxET.js', jobsSHA256: 'bc8e9eea70fbd7540d4a16b73eb0698792d45232809cc591ddf9ec5b8a8754c8',
+}
 // Exact complete current public programs reviewed with the dated response
 // fixtures. A changed executable requires contract review, including comments,
 // endpoint construction and the external/internal rendering policy.
@@ -87,7 +96,88 @@ const visiblePolicy=policy=>{
   requireValue(policy[key]===false,'Native external/internal render policy changed: '+key)
 }
 
+function publicRoleLink(row) {
+ requireValue(/^RAY\/[A-Z0-9-]+\/\d+$/.test(row?.jobCode??'') && text(row.jobTitle), 'Current public role identity changed')
+ const slug = row.jobCode.replaceAll('/', '_')
+ const url = `${ORIGIN}/job/detail/${slug}`
+ requireValue(row.jobDetailUrl === url, 'Current public role link changed')
+ return { url, slug }
+}
+
+function currentPublicRole(row, native, url, detailsURL, now, extractSearchResults) {
+ requireValue(native.requisitionCode === row.jobCode && String(native.requisitionId) === row.jobCode.split('/').at(-1)
+  && text(native.jobTitle) === text(row.jobTitle), 'Current public native requisition identity changed')
+ requireValue(native.requisitionStatus === 'OPEN' && native.isCampusJob === false && native.confidential === false, 'Current native role is closed, campus-only or confidential')
+ const location = indiaHierarchy(row.locationHierarchyComplete)
+ requireValue(native.locationHierarchyComplete === row.locationHierarchyComplete && native.organizationUnitComplete === row.organizationUnitComplete
+  && native.joiningLocation === location.at(-1) && row.locationHierarchy === location.at(-1), 'Current public native employer or worksite changed')
+ const posted = day(native.CandidatePortalStartDate), closing = day(native.CandidatePortalEndDate), today = now.slice(0, 10)
+ requireValue(posted === day(row.jobPostedDate) && closing === day(row.jobClosureDate) && posted <= today && today <= closing, 'Current native role dates disagree or expired')
+ const employer = native.organizationUnitComplete.split('>')[3]
+ requireValue(['Raymond Realty Limited', 'Ten X Realty Limited', 'Ten X Realty West Limited'].includes(employer), 'Current native legal employer is unqualified')
+ const description = extractActiveDescription(native.jobDescription)
+ requireValue(description, 'Current native role description is missing')
+ employerCriteriaAgree(native.jobDescription, employer)
+ const [job] = extractSearchResults({ response: [row] })
+ const qualifications = Array.isArray(native.qualifications) ? native.qualifications.map(text).filter(Boolean) : []
+ return { ...job, source: 'raymond', country: 'India', location: [...new Set(location.slice(1).reverse()), 'India'].join(', '), city: location.at(-1),
+  sourceNativeRoleUrl: url, sourceNativeDetailUrl: detailsURL, sourceNativeLegalEmployer: employer,
+  sourceNativeListingRecord: row, nativeSourceRecord: native, jobDescription: description,
+  minimumQualification: qualifications.join('; ') || null, postingDate: posted, closingDate: closing,
+  sourceUrl: null, applyUrl: null, link: null, sourceApplicationState: 'unverified', sourceDetailComplete: true,
+  sourceRenderedCriteriaComplete: false, sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false, scrapedAt: now }
+}
+
+async function currentPublicRoster({read, buildApiUrl, extractSearchResults, hasPublicPortalShell, maxPages, now, receipts}) {
+ const readIndex = async () => {
+  const pages = [], rows = [], seen = new Set()
+  let total
+  for (let index = 0; index < maxPages; index += 1) {
+   const url = buildApiUrl({ offset: index * 45, limit: 45 }), payload = await read(url, { body: '{}' })
+   requireValue(payload?.messageCode?.code === 200 && payload.messageCode.messages === 'success', 'Current anonymous vacancy response changed')
+   const count = payload.totalRecords, page = count === 0 && payload.response === null ? [] : payload.response
+   total ??= count
+   requireValue(Number.isSafeInteger(count) && count >= 0 && count === total && Array.isArray(page)
+    && page.length === Math.min(45, total - rows.length), 'Current public roster count or page boundary changed')
+   for (const row of page) {
+    publicRoleLink(row)
+    requireValue(!seen.has(row.jobCode), 'Duplicate current public role')
+    seen.add(row.jobCode)
+    rows.push(row)
+   }
+   pages.push(payload)
+   if (rows.length === total) return { total, rows, pages }
+  }
+  requireValue(false, 'Current configured public roster is incomplete')
+ }
+ const opening = await readIndex(), jobs = [], holds = []
+ for (const row of opening.rows) {
+  const { url, slug } = publicRoleLink(row)
+  const view = await read(url, { kind: 'html', portal: true })
+  requireValue(hasPublicPortalShell(view) && readNativeDocument(view).nodes(node => node.tag === 'script' && node.attrs.src === currentPublicClient.main).length === 1,
+   'Current public role no longer declares the verified client')
+  const detail = `${ORIGIN}/api/cp/rest/altone/cp/job/${slug}/v2?part=${PARTS}&isReqId=false`
+  const native = envelope(await read(detail))
+  try { jobs.push(currentPublicRole(row, native, url, detail, now, extractSearchResults)) }
+  catch (error) { holds.push({ jobCode: row.jobCode, reason: error.message, publicRoleUrl: url, native }) }
+ }
+ const closing = await readIndex()
+ requireValue(isDeepStrictEqual(opening, closing), 'Opening and closing current public roster changed')
+ const audit = { source: 'raymond', recordKind: 'vacancy-rows', observedRecordCount: opening.total, observedVacancyCount: opening.total,
+  currentPublicRoster: opening.rows, configuredListingTotal: opening.total, holds, openingClosingRosterMatches: true,
+  sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false,
+  applicationQualificationComplete: false, retainedResponses: receipts }
+ attachSourceObservationEvidence(jobs, audit)
+ Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+ return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: `${ORIGIN}/job/joblist`, firstParty: true, listingComplete: false,
+  lifecycleCleanupAllowed: false, reportedTotal: opening.total, indiaFacetCount: null, pagesFetched: opening.pages.length,
+  verifiedAt: now, reason: 'Matched anonymous public vacancy roster. Application, rendered criteria and company-wide scope remain unqualified.' })
+}
+
 export async function collectRaymondNative(options,contract){
+ options.signal?.throwIfAborted()
+ requireValue(options.fetchImpl==null||typeof options.fetchImpl==='function','Invalid original-response transport')
+ requireValue(options.fetchImpl||![options.fetchPage,options.fetchText,options.fetchJson].some(callback=>typeof callback==='function'),'Original HTTP status and URL are required for native Raymond reads')
  const {CAREERS_PAGE_URL,JOB_LISTINGS_URL,buildApiUrl,extractSearchResults}=contract
  void contract.hasOfficialCareersShell
  void contract.extractClientBundleUrl
@@ -102,15 +192,28 @@ export async function collectRaymondNative(options,contract){
  const read=async(url,{kind='json',body,portal=false}={})=>{
   check();requireValue(++requests<=maxRequests,'Native request budget exhausted')
   const request={method:body===undefined?'GET':'POST',...(body===undefined?{}:{body})}
-  const requestedAt=new Date().toISOString()
+  const receipt={url,method:request.method,...body===undefined?{}:{requestBody:body},requestedAt:new Date().toISOString()}
+  receipts.push(receipt)
   const raw=await boundedDeclaredPublicRead(url,{signal,timeoutMs:15000,overflowError:Error('Raymond response exceeds byte limit'),request,
-   fetchImpl:(target,init)=>(options.fetchImpl||fetch)(target,{...init,credentials:'omit',headers:{...init.headers,Accept:kind==='json'?'application/json':kind==='js'?'application/javascript':'text/html',...(body===undefined?{}:{'Content-Type':'application/json'})}})})
+   fetchImpl:async(target,init)=>{
+    const response=await(options.fetchImpl||fetch)(target,{...init,credentials:'omit',headers:{...init.headers,Accept:kind==='json'?'application/json':kind==='js'?'application/javascript':'text/html',...(body===undefined?{}:{'Content-Type':'application/json'})}})
+    const metadata={status:response.status,url:response.url,headers:new Headers(response.headers),body:null}
+    const challenge=isHttpAccessChallenge(metadata)
+    Object.assign(receipt,{status:metadata.status,finalURL:metadata.url,accessChallenge:challenge,retryAfter:metadata.headers.get('retry-after')})
+    if(metadata.url===target&&!challenge&&(metadata.status===200||portal&&metadata.status===404))return response
+    disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+    try { await requireNativeHttpResponse(metadata,target,{context:'[raymond] Native transport status or final authority changed',signal:init.signal,callerSignal:options.signal??null}) }
+    catch(error) { options.signal?.throwIfAborted(); if(error&&typeof error==='object'&&Object.isExtensible(error))error.abortRetries=true; throw error }
+   }})
   check();const bytes=Buffer.from(raw.bodyBase64,'base64');requireValue(bytes.length<=4e6&&(aggregate+=bytes.length)<=16e6,'Native response byte budget exhausted')
   const mime=(raw.headers['content-type']||'').split(';')[0].trim().toLowerCase()
-  receipts.push({url,method:request.method,...body===undefined?{}:{requestBody:body},status:raw.status,finalURL:raw.url,bodyBytes:bytes.length,bodySHA256:sha(bytes),requestedAt,completedAt:new Date().toISOString()})
-  requireValue(raw.url===url&&(raw.status===200||portal&&raw.status===404),'Native transport status or final authority changed')
+  Object.assign(receipt,{bodyBytes:bytes.length,bodySHA256:sha(bytes),completedAt:new Date().toISOString()})
   requireValue(kind==='json'?mime==='application/json':kind==='js'?['application/javascript','text/javascript'].includes(mime):['text/html','application/xhtml+xml'].includes(mime),'Native response MIME changed')
-  const content=bytes.toString('utf8'),value=kind==='json'?JSON.parse(content):content;check();return value
+  const content=bytes.toString('utf8')
+  if(kind==='html'&&activeHead(content).titles.some(title=>/^(?:access denied|forbidden|just a moment|request blocked|attention required)/i.test(title)))
+   throw Object.assign(Error('[raymond] Public recruiting response declared an access challenge'),{status:raw.status,httpStatus:raw.status,
+    requestedUrl:url,responseUrl:raw.url,accessChallenge:true,failureKind:'blocked_or_access_denied',softFailure:true,upstreamOutage:true,abortRetries:true})
+  const value=kind==='json'?JSON.parse(content):content;check();return value
  }
  const accounting=createRecruitmentObservationAccounting('raymond'),failures=[],parsed=[];let rows=[],pages=[],listingComplete=false,closingMatches=false
  const collection=()=>({source:'raymond',observedListingCount:rows.length,observedRecords:rows,candidateDetails:rows.length,extractedDetailJobs:parsed.length,excludedDetailJobs:0,exclusions:[],jobs:parsed.map(j=>({id:j.jobId,url:j.sourceUrl})),failures,
@@ -125,6 +228,17 @@ export async function collectRaymondNative(options,contract){
   const portal=await read(JOB_LISTINGS_URL,{kind:'html',portal:true});requireValue(hasPublicPortalShell(portal),'Current public portal shell changed')
   const document=readNativeDocument(portal),mains=document.nodes(n=>n.tag==='script'&&/^main-[A-Z0-9]+\.js$/.test(n.attrs.src||''));requireValue(mains.length===1,'Active native client bundle missing')
   const mainURL=new URL(mains[0].attrs.src,ORIGIN+'/').href,main=await read(mainURL,{kind:'js'})
+  if(mainURL===`${ORIGIN}/${currentPublicClient.main}`){
+   requireValue(sha(main)===currentPublicClient.mainSHA256&&main.includes('baseUrl:`/api/cp/rest/altone/cp/`')
+    &&main.includes('this.makePostReq(`jobs/v1?offset=`+t+`&limit=`+r+o,s)')&&main.includes('this.makeGetReq(`job/`+t+`/v2?part=`+r+`&isReqId=`+o)')
+    &&main.includes('this.offset=0,this.limit=45,this.totalRecords=-1')
+    &&main.includes('{path:`job`,loadChildren:()=>import(`./'+currentPublicClient.jobs+'`).then(i=>i.JobModule)}'),'Current anonymous public client binding changed')
+   const jobsClient=await read(`${ORIGIN}/${currentPublicClient.jobs}`,{kind:'js'})
+   requireValue(sha(jobsClient)===currentPublicClient.jobsSHA256
+    &&jobsClient.includes('this.jobService.getjoblist(this.paginationTO.offset,this.paginationTO.limit,this.queryParams,o)')
+    &&jobsClient.includes('this.requisitionCode=this.parser.transform(w.reqCode),this.commonService.getJobDetails(this.requisitionCode,`'+PARTS+'`)'),'Current anonymous Jobs module changed')
+   return await currentPublicRoster({read,buildApiUrl,extractSearchResults,hasPublicPortalShell,maxPages,now,receipts})
+  }
   // Keep the original complete programme contract. This finite additional
   // deployment binds complete raw programs and all portal markup/inline CSS;
   // compiler names, comments and unknown programmes are never normalized.
@@ -194,7 +308,7 @@ export async function collectRaymondNative(options,contract){
      sourceNativeLegalEmployer:employer,sourceNativeOrganizationHierarchy:native.organizationUnitComplete,sourceNativeAccount:{realm:account.realm,url:account.url,entityID:native.entityID},
      minimumQualification:qualifications.join('; ')||null,requiredSkills:skills,workingLanguages:languages,
      postingDate:posted,closingDate:closing,sourceDetailComplete:true,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,scrapedAt:now})
-   }catch(error){check();failures.push({stage:'native-detail',id:row.jobCode,url:row.jobDetailUrl,reason:error.message,failureKind:error.failureKind||'native-detail-failed'})}
+   }catch(error){check();if(error.failureKind==='blocked_or_access_denied')throw error;failures.push({stage:'native-detail',id:row.jobCode,url:row.jobDetailUrl,reason:error.message,failureKind:error.failureKind||'native-detail-failed'})}
   }
   for(const page of pages)requireValue(JSON.stringify(await read(page.url,{body:'{}'}))===JSON.stringify(page.payload),'Opening/closing native inventory changed')
   closingMatches=true;check()
@@ -203,7 +317,7 @@ export async function collectRaymondNative(options,contract){
   for(const job of parsed)job.nativeCollectionEvidence=evidence
   check();return accounting.attach(attachInventoryEvidence(parsed,{status:'coverage-gap',surface:JOB_LISTINGS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,reportedTotal:null,indiaFacetCount:null,pagesFetched:pages.length,reason:'Current corporate-bound public account inventory; group-wide company scope remains unqualified',verifiedAt:new Date().toISOString()}))
  }catch(error){
-  if(rows.length&&!signal.aborted&&!error.nativeCollectionEvidence){const evidence=collection();Object.assign(error,{nativeCollectionEvidence:evidence,nativeEvidence:evidence,recruitmentObservations:{nativeRecords:rows.length,records:rows,failures}})}
+  if(receipts.length&&!signal.aborted&&error&&typeof error==='object'&&Object.isExtensible(error)&&!error.nativeCollectionEvidence){const evidence=collection();Object.assign(error,{nativeCollectionEvidence:evidence,nativeEvidence:evidence,recruitmentObservations:{nativeRecords:rows.length,records:rows,failures}})}
   throw error
  }finally{clearTimeout(timer);controller.abort()}
 }

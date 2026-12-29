@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Thursday, August 13, 2026 that https://www.rephraseai.com/ and the common first-party routes https://www.rephraseai.com/about, https://www.rephraseai.com/careers, and https://www.rephraseai.com/jobs all returned the same HTTP 429 Vercel Security Checkpoint interstitial from this environment instead of a fetchable public careers surface. Because the current first-party site is checkpointed across those routes and exposes no trustworthy public jobs inventory, this provider remains a fail-closed sentinel that returns an empty array until an official public hiring surface can be re-verified.'
+  'On December 29, 2026, the Rephrase AI homepage declared its first-party Careers page. Two matching public Careers responses displayed “No open roles right now.” The configured Careers count is zero. Wider company and India totals remain unknown, with cleanup disabled.'
 
 export const REPHRASE_AI_CATALOG = {
   source: 'rephraseai',
@@ -18,14 +18,20 @@ export const REPHRASE_AI_CATALOG = {
   companyCareerPage: 'https://www.rephraseai.com/careers',
   jobsPageUrl: 'https://www.rephraseai.com/jobs',
   companyDomain: 'rephraseai.com',
-  atsPlatform: 'official-company-site-blocked-by-vercel-security-checkpoint',
+  atsPlatform: 'official-company-careers',
   countryFilter: 'India',
-  paginationStrategy: 'sitewide-vercel-security-checkpoint-on-homepage-and-common-careers-routes',
-  extractionStrategy:
-    'verified-homepage-vercel-checkpoint+verified-about-careers-jobs-vercel-checkpoints+return-empty',
+  authoritativeCurrentPublication: true,
+  paginationStrategy: 'matched-first-party-careers-reads',
+  extractionStrategy: 'verified-current-employer-declaration+visible-publisher-vacancy-status',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-13',
+  verifiedOn: '2026-12-29',
+  verifiedInventoryStatus: 'verified-empty',
+  configuredCareersCount: 0,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

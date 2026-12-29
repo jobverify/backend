@@ -3,12 +3,13 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'wingify'
 export const COMPANY = 'Wingify'
-export const VERIFIED_ON = '2026-10-08'
+export const VERIFIED_ON = '2026-12-29'
 export const CAREERS_URL = 'https://wingify.com/company/careers/'
 export const KEKA_BOARD_URL = 'https://wingify.keka.com/careers/'
 export const FIRST_PARTY_JOBS_URL = 'https://wingify.com/wp-json/api/get-active-jobs'
@@ -16,7 +17,7 @@ export const CAREER_PORTAL_INFO_URL = `${KEKA_BOARD_URL}api/organization/default
 export const ACTIVE_JOBS_URL = `${KEKA_BOARD_URL}api/jobs/default/active`
 export const DISPOSITION = 'verified-first-party-keka-and-teamtailor-inventory-with-unresolved-country-scope'
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on October 8, 2026 that the current Wingify careers feed hands off to Wingify Keka and AB Tasty Teamtailor. Complete public ATS inventories and all 31 details reconcile: 16 confirmed India, 14 explicit foreign, and Keka 136690 with conflicting Latin America/IN geography. Every returned India job is marked sourceListingComplete:false until this conflict resolves.'
+  'On December 29, 2026, the Wingify publisher, Keka and AB Tasty Teamtailor reconciled 34 current role details. Sixteen posts have verified India worksites and five met the publication filters. Three Latin America/IN conflicts remain held. Company-wide vacancy totals remain unknown and cleanup is disabled.'
 
 export const AB_TASTY_BOARD_URL = 'https://careers.abtasty.com/jobs'
 export const AB_TASTY_RSS_URL = 'https://careers.abtasty.com/jobs.rss'
@@ -410,20 +411,38 @@ const rssField = (xml, name) => {
   return match ? match[1].replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, '$1') : null
 }
 
-const parseAbTastyInventory = (boardHtml, rss) => {
-  const decoded = decodeEntities(boardHtml)
-  if (!/<title[^>]*>[\s\S]*?AB Tasty[\s\S]*?<\/title>/i.test(boardHtml)
-    || !/Teamtailor/i.test(boardHtml) || !/"company_id":106804\b/.test(decoded)
-    || !/<turbo-frame\b[^>]*id=["']jobs_list["']/i.test(boardHtml)
-    || !/href=["']https:\/\/careers\.abtasty\.com\/jobs\.rss["']/i.test(boardHtml)
-    || /rel=["']next["']|data-controller=["'][^"']*pagination/i.test(boardHtml)) {
+const qualifyAbTastyBoard = (boardHtml) => {
+  const document = readNativeDocument(boardHtml)
+  const { titles, metas } = activeHead(boardHtml)
+  const metadata = property => metas.filter(meta => meta.property === property).map(meta => meta.content)
+  const names = metadata('og:site_name')
+  const urls = metadata('og:url')
+  const frames = document.nodes(node => node.tag === 'turbo-frame' && node.attrs.id === 'jobs_list')
+  const feeds = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'alternate'
+    && node.attrs.type === 'application/rss+xml' && node.attrs.href === AB_TASTY_RSS_URL)
+  const pagination = document.nodes(node => node.attrs.rel?.split(/\s+/).includes('next') || /pagination/i.test(node.attrs['data-controller'] ?? ''))
+  if (titles.length !== 1 || !/\bAB Tasty\b/i.test(titles[0]) || !/Teamtailor/i.test(boardHtml)
+    || names.length !== 1 || names[0] !== 'AB Tasty' || urls.length !== 1 || urls[0] !== AB_TASTY_BOARD_URL
+    || frames.length !== 1 || feeds.length !== 1 || pagination.length) {
     throw inventoryError('Teamtailor AB Tasty public board identity or complete inventory surface changed')
   }
   const boardUrls = new Set()
-  for (const match of boardHtml.matchAll(/href=["']([^"']+)["']/gi)) {
-    const url = toAbsoluteUrl(decodeEntities(match[1]), AB_TASTY_BOARD_URL)
+  for (const link of document.nodes(node => node.tag === 'a' && node.attrs.href, frames[0])) {
+    const url = toAbsoluteUrl(link.attrs.href, AB_TASTY_BOARD_URL)
     if (/^https:\/\/careers\.abtasty\.com\/jobs\/[1-9]\d*-[^/?#]+$/.test(url || '')) boardUrls.add(url)
   }
+  const locationDeclarations = document.nodes(node => Object.hasOwn(node.attrs, 'data-blocks--jobs-locations-value'))
+  if (locationDeclarations.length !== 1) throw inventoryError('Teamtailor AB Tasty location declaration changed')
+  let locationCounts
+  try { locationCounts = JSON.parse(locationDeclarations[0].attrs['data-blocks--jobs-locations-value']) }
+  catch { throw inventoryError('Teamtailor AB Tasty location declaration is invalid') }
+  if (!Array.isArray(locationCounts) || locationCounts.some(location => !Number.isInteger(location?.count) || location.count < 0)) {
+    throw inventoryError('Teamtailor AB Tasty location total is invalid')
+  }
+  return { boardUrls, locationTotal: locationCounts.reduce((sum, location) => sum + location.count, 0) }
+}
+
+const parseAbTastyInventory = ({ boardUrls, locationTotal }, rss) => {
   const channel = rss.match(/<channel>([\s\S]*?)<item>/i)?.[1] || ''
   if (!/<rss\b[^>]*xmlns:tt=["']https:\/\/teamtailor\.com\/locations["']/i.test(rss)
     || normalizeWhitespace(rssField(channel, 'title')) !== 'AB Tasty'
@@ -444,9 +463,7 @@ const parseAbTastyInventory = (boardHtml, rss) => {
     ids.add(id)
     records.push({ id, title, description, url, locations })
   }
-  const locationCounts = JSON.parse(parseAttribute(boardHtml, 'data-blocks--jobs-locations-value') || 'null')
-  if (!Array.isArray(locationCounts) || locationCounts.some((location) => !Number.isInteger(location.count) || location.count < 0)
-    || locationCounts.reduce((sum, location) => sum + location.count, 0) !== records.reduce((sum, job) => sum + job.locations.length, 0)
+  if (locationTotal !== records.reduce((sum, job) => sum + job.locations.length, 0)
     || records.length !== boardUrls.size) throw inventoryError('Teamtailor AB Tasty board and RSS complete inventories disagree')
   return records
 }
@@ -527,8 +544,8 @@ export const createWingifyScraper = () => ({
     let abJobs = []
     if (firstPartyAb.length) {
       if (!/AB Tasty and VWO have united/i.test(normalizeWhitespace(careersHtml) || '')) throw inventoryError('first-party AB Tasty handoff authority changed')
-      const boardHtml = await getText(AB_TASTY_BOARD_URL)
-      abJobs = parseAbTastyInventory(boardHtml, await getText(AB_TASTY_RSS_URL))
+      const board = qualifyAbTastyBoard(await getText(AB_TASTY_BOARD_URL))
+      abJobs = parseAbTastyInventory(board, await getText(AB_TASTY_RSS_URL))
       const byUrl = new Map(abJobs.map((record) => [record.url, record]))
       if (firstPartyAb.some((record) => byUrl.get(record.url)?.title !== record.title || byUrl.get(record.url)?.id !== record.id)) {
         throw inventoryError('first-party AB Tasty inventory no longer reconciles with its public Teamtailor board')
@@ -541,11 +558,13 @@ export const createWingifyScraper = () => ({
     if (conflicts.length && indiaJobs.length === 0) throw inventoryError('country scope remains unresolved and no independently verified India inventory is available: ' + conflicts.join('; '))
     const complete = conflicts.length === 0
     const verifiedAt = checkedCaller(signal, now)
-    const jobs = indiaJobs.map((job) => ({ ...job, source: SOURCE, link: job.applyUrl || job.sourceUrl, scrapedAt: verifiedAt, sourceListingComplete: complete }))
+    const jobs = indiaJobs.map((job) => ({ ...job, source: SOURCE, link: job.applyUrl || job.sourceUrl, scrapedAt: verifiedAt,
+      sourceListingComplete: complete, ...(!complete ? { sourceScopeComplete: false, lifecycleCleanupAllowed: false } : {}) }))
     return attachInventoryEvidence(jobs, {
       status: complete ? 'complete-inventory' : 'coverage-gap', surface: CAREERS_URL,
       firstParty: true, listingComplete: complete, pagesFetched: firstPartyAb.length ? 3 : 2,
       reportedTotal: activeJobs.length + abJobs.length, indiaFacetCount: complete ? jobs.length : null,
+      ...(!complete ? { lifecycleCleanupAllowed: false } : {}),
       verifiedAt, reason: complete ? 'Complete public Keka and first-party-linked Teamtailor inventories and all job details reconciled.'
         : 'Verified India jobs only; full source India inventory is incomplete because of unresolved upstream geography: ' + conflicts.join('; '),
     })

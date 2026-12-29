@@ -18,7 +18,7 @@ for (const [source, profile] of Object.entries(fixture.profiles)) test(source + 
   assert.equal(provider.verifiedInventoryStatus, 'unverified');assert.equal(provider.verifiedIndiaJobCount, null)
   assert.equal(provider.verifiedPublicJobCount, null);assert.equal(provider.scraperTimeoutMs, sourceOwnedCurrent ? 240000 : 900000)
   if (sourceOwnedCurrent) {
-    assert.equal(provider.sourcePublicInventoryProgramReviewedOn, '2026-11-03')
+    assert.equal(provider.sourcePublicInventoryProgramReviewedOn, source === 'buildkite' ? '2026-12-29' : '2026-11-03')
     assert.equal(provider.configuredBoardProofRequiresLiveEvidence, true)
     assert.match(provider.paginationStrategy, /final-native-feed-after-details/)
   }

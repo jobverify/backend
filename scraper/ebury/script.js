@@ -1,5 +1,8 @@
-import { createHash } from 'node:crypto'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readReviewedClientProgram } from './clientProgram.js'
 import { document, visibleDocument, text, remix } from './nativeHtml.js'
 
 export const SOURCE='ebury'
@@ -10,10 +13,7 @@ export const NATIVE_BOARD='https://job-boards.eu.greenhouse.io/ebury'
 export const API_URL='https://boards-api.greenhouse.io/v1/boards/ebury/jobs?content=true'
 const BOARD_ROUTE='routes/$url_token'
 const DETAIL_ROUTE='routes/$url_token_.jobs_.$job_post_id'
-// Current employer-declared anonymous client captured 2026-12-18. Both live
-// opening and closing responses matched these bytes; snippets alone cannot
-// qualify a changed or inert script as an executing role-identity contract.
-const REVIEWED_CLIENT={bytes:12897,sha256:'9a01f771be2d6c3e75e7635e8690ebc8eaa77ea7d54a5c5f3e001ffd2984adf6'}
+const accessStatuses=new Set([401,402,403,406,407,429,451])
 const need=(value,message)=>{if(!value)throw Error('Ebury native: '+message)}
 const sorted=values=>[...values].map(String).sort()
 const equal=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b))
@@ -37,7 +37,29 @@ const currentEmployerRole=value=>{
   return url.href
 }
 const rawDate=value=>value==null||value===''?null:typeof value==='string'&&Number.isFinite(Date.parse(value))?value:null
-const defaultPage=async(url,{signal}={})=>{const response=await fetch(url,{method:'GET',redirect:'manual',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(60000)])});return {status:response.status,body:await response.text(),location:response.headers.get('location')}}
+const accessError=(response,url,bodyChallenge=false)=>{
+  const accessChallenge=bodyChallenge||isHttpAccessChallenge(response)
+  if(!accessChallenge&&!accessStatuses.has(response.status))return null
+  const error=buildHttpError(response,url)
+  if(bodyChallenge)error.message=`Ebury explicit bot gate: HTTP ${response.status} for ${url}`
+  return Object.assign(error,{abortRetries:true,softFailure:true,accessChallenge,upstreamOutage:true,
+    failureKind:'blocked_or_access_denied',sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+}
+const defaultPage=async(url,{signal}={})=>{
+  const packet=await boundedDeclaredPublicGet(url,{signal,timeoutMs:60000,overflowError:Error('Ebury native public response exceeded the body limit'),
+    fetchImpl:async(target,options)=>{
+      const response=await fetch(target,{...options,credentials:'omit'})
+      const denied=accessError(response,url)
+      if(denied||response.status!==200){
+        void disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
+        if(denied)throw denied
+        return {status:response.status,url:response.url,headers:response.headers,body:null}
+      }
+      return response
+    }})
+  return {status:packet.status,url:packet.url,headers:new Headers(packet.headers),body:Buffer.from(packet.bodyBase64,'base64').toString('utf8'),
+    location:packet.headers.location??null}
+}
 const hiringLinksFrom=html=>{
   const d=document(html),native=/greenhouse|lever\.co|ashbyhq|workday|smartrecruiters|workable|recruitee|icims|successfactors|taleo|teamtailor|personio|bamboohr|freshteam|applytojob|breezy\.hr|jobvite/i
   return d.nodes(n=>n.tag==='a'&&n.attrs.href||['iframe','script'].includes(n.tag)&&n.attrs.src).filter(n=>native.test(n.attrs.href||n.attrs.src)||n.tag==='a'&&(/careers|job-board/i.test(n.attrs.href)||/\b(?:apply(?: now)?|open (?:roles|positions)|(?:view|search|browse) (?:open )?(?:jobs|roles|positions)|vacancies)\b/i.test(d.text(n)))).map(n=>new URL(n.attrs.href||n.attrs.src,CAREERS_URL).href)
@@ -78,10 +100,12 @@ export async function run({fetchPage=defaultPage,signal,onAudit}={}) {
   const calls=[],reasons=new Set(),closedPostingIds=[],nativeJobs=[]
   const get=async url=>{
     signal?.throwIfAborted();const response=await fetchPage(url,{method:'GET',signal});signal?.throwIfAborted();calls.push({url,status:response.status})
-    need(Number.isInteger(response.status)&&typeof response.body==='string','transport envelope missing')
-    if([401,403,429].includes(response.status))throw Error(`Ebury HTTP ${response.status}; stopped without retry`)
-    if(/verify you are human|checking your browser|access denied|just a moment\.\.\./i.test(response.body.slice(0,8000)))throw Error('Ebury explicit bot gate; stopped without retry')
-    need(response.status===200||response.status===302,'HTTP '+response.status)
+    need(Number.isInteger(response.status),'transport status missing')
+    const denied=accessError(response,url)
+    if(denied)throw denied
+    if(response.status!==200&&response.status!==302)throw buildHttpError(response,url)
+    need(typeof response.body==='string'&&(!response.url||response.url===url),'transport envelope or native final URL changed')
+    if(/verify you are human|checking your browser|access denied|just a moment\.\.\./i.test(response.body.slice(0,8000)))throw accessError(response,url,true)
     return response
   }
   const careers=await get(CAREERS_URL)
@@ -103,13 +127,13 @@ export async function run({fetchPage=defaultPage,signal,onAudit}={}) {
     need(active.length===1&&active[0]===clientURL,'current employer native client tenant binding changed')
     if(hiringLinksFrom(page.body).some(url=>![CAREERS_URL,CORPORATE_BOARD,employerURL,clientURL].includes(url)))reasons.add('additional-current-role-hiring-channel-unresolved')
     const client=await get(clientURL);need(client.status===200,'current native client handoff unavailable')
-    const clientBytes=Buffer.byteLength(client.body),clientSHA256=createHash('sha256').update(client.body).digest('hex')
-    need(clientBytes===REVIEWED_CLIENT.bytes&&clientSHA256===REVIEWED_CLIENT.sha256,'reviewed current native client fingerprint changed')
+    const program=readReviewedClientProgram(client.body)
+    need(program,'reviewed current native client fingerprint changed')
     const values=field=>[...client.body.matchAll(new RegExp('\\b'+field+'\\s*:\\s*([\'\"])(.*?)\\1','g'))].map(match=>match[2])
     need(equal(values('applicationURI'),['https://job-boards.eu.greenhouse.io/embed/job_app?for=ebury'])&&equal(values('boardURI'),['https://job-boards.eu.greenhouse.io/embed/job_board?for=ebury'])
       &&equal(values('JOB_ID'),['gh_jid'])&&/this\.jobId\s*=\s*jobId\s*\|\|\s*Grnhse\.UriHelper\.getParam\(Grnhse\.Const\.JOB_ID\)/.test(client.body)
       &&/token:\s*this\.jobId\b/.test(client.body),'current native client role/query identity changed')
-    return {employerURL,clientURL,clientBytes,clientSHA256,nativeBoard:NATIVE_BOARD,idParameter:'gh_jid',nativePostingId:new URL(employerURL).searchParams.get('gh_jid')}
+    return {employerURL,clientURL,clientBytes:program.bytes,clientProgramSHA256:program.sha256,nativeBoard:NATIVE_BOARD,idParameter:'gh_jid',nativePostingId:new URL(employerURL).searchParams.get('gh_jid')}
   }
   const currentEmployerBinding=employerRoles.length?await readCurrentBinding(employerRoles[0]):null
   need(currentEmployerBinding||hiringLinks.some(url=>url.startsWith(NATIVE_BOARD+'/jobs/')),'current corporate native handoff missing')

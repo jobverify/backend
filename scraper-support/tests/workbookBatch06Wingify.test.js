@@ -61,7 +61,7 @@ test('Wingify validates the verified first-party careers page, Keka board shell,
 
   assert.equal(wingify.SOURCE, 'wingify')
   assert.equal(wingify.COMPANY, 'Wingify')
-  assert.equal(wingify.VERIFIED_ON, '2026-10-08')
+  assert.equal(wingify.VERIFIED_ON, '2026-12-29')
   assert.equal(wingify.CAREERS_URL, 'https://wingify.com/company/careers/')
   assert.equal(wingify.FIRST_PARTY_JOBS_URL, 'https://wingify.com/wp-json/api/get-active-jobs')
   assert.equal(wingify.KEKA_BOARD_URL, 'https://wingify.keka.com/careers/')
@@ -73,7 +73,7 @@ test('Wingify validates the verified first-party careers page, Keka board shell,
     wingify.ACTIVE_JOBS_URL,
     'https://wingify.keka.com/careers/api/jobs/default/active',
   )
-  assert.match(wingify.VERIFIED_SURFACE_SUMMARY, /October 8, 2026/)
+  assert.match(wingify.VERIFIED_SURFACE_SUMMARY, /December 29, 2026/)
   assert.equal(wingify.hasOfficialCareersPageSignal(careersHtml), true)
   assert.equal(
     wingify.extractKekaBoardUrl(careersHtml),

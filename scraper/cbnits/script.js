@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { classifyScraperError } from '../../scraper-support/utils/failureClassification.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
@@ -29,7 +30,11 @@ const defaultFetchText = async (url, signal) => {
   label: SOURCE,
   timeoutMs: 15000,
   attempts: 1, redirect: 'manual', credentials: 'omit', signal, includeResponseMetadata: true,
-})
+ }).catch((error) => {
+  signal?.throwIfAborted()
+  if (classifyScraperError(error).failureKind === 'blocked_or_access_denied') error.abortRetries = true
+  throw error
+ })
  if(response.status!==200||response.url!==url)throw Object.assign(new Error('CBNITS current unexpected response identity'),{abortRetries:true,failureKind:'coverage_gap'})
  return response.html
 }

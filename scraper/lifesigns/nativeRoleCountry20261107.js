@@ -19,7 +19,13 @@ const semantic = /^(?:itemprop|itemscope|itemtype|itemid|(?:data-)?(?:country|lo
 // Attribute values are never parsed into countries or used as geography.
 const dataSemanticToken = /(?:^|[-_:.])(?:[a-z0-9]*country(?:code)?|(?:work(?:place|site|location)|job(?:location)?|location|address|employer|hiring(?:organization)?|geo(?:graphy)?)(?:country(?:code)?)?)(?:$|[-_:.])/i
 const semanticAttribute = key => semantic.test(key) || /^data-/i.test(key) && dataSemanticToken.test(key.slice(5))
-const sourceScripts = new Set(['0s2cptn1mmf6r','355awi69x9l93','2fxe7h6n_rtg2','turbopack-3-ry682tkyiqk','0umf92h1sb77c','0jbvc0l0-ur0q','39srg_qi3fe_b','3h0-eekwy_o5e','1vkf7rl46uegy','02y3b__13b24e','27qljlrbrvxg7','1e_9pndw1ctb4','0cz1d0mv5g_q7','05wjci380js-5'].map(name => '/_next/static/chunks/' + name + '.js'))
+const sourceScriptProfiles = [
+  ['0s2cptn1mmf6r','355awi69x9l93','2fxe7h6n_rtg2','turbopack-3-ry682tkyiqk','0umf92h1sb77c','0jbvc0l0-ur0q',
+    '39srg_qi3fe_b','3h0-eekwy_o5e','1vkf7rl46uegy','02y3b__13b24e','27qljlrbrvxg7','1e_9pndw1ctb4','0cz1d0mv5g_q7','05wjci380js-5'],
+  ['31r1mlm7oxtix','224_q3m8t0bjm','2qy0x6qw0z5da','turbopack-2lihmh2pdnr2x','12zzghlqdi8c5','3vi3s2-z7s6ag',
+    '41sn31wl075w1','0mk1xiuc2cmlm','19nhwfdxrp86q','0qr8pr9gnep4j','3-q2ioqhuq_it','1k5xx_9zfrr4k',
+    '0ms7y5r6_431u','0cz1d0mv5g_q7','2o9y1ilqinnel'],
+].map(names => new Set(names.map(name => '/_next/static/chunks/' + name + '.js')))
 
 // Raw attribute tokens are paired with the structural tree below. The scanner
 // skips comments and raw element bodies, so JSON/RSC string copies never become
@@ -122,8 +128,11 @@ export const readLifeSignsNativeRoleCountry = (snapshot, item, expectedURL, feed
     }
     // These are declarations/context only, never evaluated country authority.
     const external = scripts.filter(row => row.node.attrs.src)
-    check(external.length === sourceScripts.size && new Set(external.map(row => row.node.attrs.src)).size === sourceScripts.size, 'unreviewed-program-declaration-count')
-    for (const { node } of external) check(sourceScripts.has(node.attrs.src) && !node.inert
+    const paths = new Set(external.map(row => row.node.attrs.src))
+    const profiles = sourceScriptProfiles.filter(profile => profile.size === external.length)
+    check(profiles.length > 0 && paths.size === external.length, 'unreviewed-program-declaration-count')
+    check(profiles.some(profile => [...paths].every(source => profile.has(source))), 'unreviewed-program-declaration')
+    for (const { node } of external) check(!node.inert
       && (keys(node.attrs, ['src','async']) && node.attrs.async === '' || keys(node.attrs, ['src','nomodule']) && node.attrs.nomodule === ''), 'unreviewed-program-declaration')
     const inline = scripts.filter(row => !row.node.attrs.src && row.node.attrs.type !== 'application/ld+json')
     check(inline.length === 3 && inline.every(row => !row.node.inert), 'unreviewed-inline-context-count')

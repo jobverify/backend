@@ -16,13 +16,15 @@ test('Talent Tech Services (OTS) is registered as a verified no-public-careers s
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, COMPANY)
   assert.equal(provider.companyCareerPage, HOMEPAGE_URL)
-  assert.equal(provider.atsPlatform, 'current-configured-staffing-template-general-jobseeker-intake')
+  assert.equal(provider.atsPlatform, 'official-staffing-services-site')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'own-current-home-declared-about-contact-models-whole-raw-opening-closing')
+  assert.equal(provider.paginationStrategy, 'paired-staffing-publisher-pages-and-module')
   assert.equal(
     provider.extractionStrategy,
-    'whole-current-talentbridge-brand-template-and-general-seeker-form+placeholder-opening-anchor-retained+ots-employer-country-vacancy-application-and-company-scope-unqualified',
+    'whole-current-staffing-publication+general-contact-scope',
   )
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'talenttechservices.com')

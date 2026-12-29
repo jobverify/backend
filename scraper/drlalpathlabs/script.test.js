@@ -1,11 +1,35 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { runCurrentDrLal } from './currentNative.js'
 
 import {
   CAREER_PAGE_URL,
   createDrLalPathlabsScraper,
   validateNoOpeningsPage,
 } from './script.js'
+
+test('the current native reader stops at an upstream access challenge', async () => {
+  for (const header of ['cf-mitigated', 'x-amzn-waf-action']) {
+    const requests = []
+    const fetchImpl = async (url, init) => {
+      requests.push(url)
+      assert.equal(init.credentials, 'omit')
+      assert.equal(init.method, 'GET')
+      const response = new Response(null, { status: 200, headers: { [header]: 'challenge' } })
+      Object.defineProperty(response, 'url', { value: url })
+      return response
+    }
+
+    await assert.rejects(runCurrentDrLal({ fetchImpl }), {
+      accessChallenge: true,
+      httpStatus: 200,
+      failureKind: 'blocked_or_access_denied',
+      abortRetries: true,
+      lifecycleCleanupAllowed: false,
+    })
+    assert.deepEqual(requests, [CAREER_PAGE_URL])
+  }
+})
 
 const applicationOnlyPage = `
   <!doctype html>

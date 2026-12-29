@@ -88,3 +88,46 @@ test('the actual pipeline enables planning only for base preservation and still 
     assert.equal(calls[1].comparison, true);
   }
 });
+
+test('overflow after compact initial planning uses the single repair to condense narrative and audits the result', async () => {
+  const narrative = 'Built reliable Java services and automated tests to support reliable internal APIs for colleagues.';
+  const condensed = 'Built reliable Java services and automated tests for internal APIs.';
+  const source = { pageCount: 2, links: [], text: 'Alex Example\nEXPERIENCE\nCedar Labs Jan 2022 - Present\nDeveloper\n\u2022 ' + narrative + '\nSKILLS\n\u2022 Java' };
+  const documents = [], events = [];
+  let generations = 0, comparisons = 0;
+  const result = await processResumeDocument({ mode: 'base', source }, {
+    onDiagnostic: event => events.push(event),
+    generate: async (prompt, options) => {
+      if (options.comparison) {
+        comparisons++;
+        assert.ok(prompt.includes(narrative));
+        assert.ok(prompt.includes(condensed));
+        return JSON.stringify({ evidence: 'All source facts retained.', missingFacts: [], unsupportedClaims: [], supported: true });
+      }
+      generations++;
+      if (options.preparationPlan) return generateResumeText(prompt, { ...options,
+        fetchImpl: async url => ({ ok: true, json: async () => url.endsWith('/apply-template') ? { prompt: 'layout' }
+          : url.endsWith('/tokenize') ? { tokens: [1] }
+            : { choices: [{ finish_reason: 'stop', message: { content: '{"spacing":"compact","breakBefore":null}' } }] } }) });
+      assert.equal(options.paginationRepair, undefined, 'repeating compact spacing cannot reduce the page count');
+      assert.equal(options.layout.condenseOriginal, true);
+      const repair = options.condensationPlan;
+      assert.ok(repair);
+      const { bullets } = JSON.parse(prompt.split('\n').at(-1));
+      assert.deepEqual(bullets, [{ id: 0, section: 'EXPERIENCE', text: narrative }]);
+      assert.throws(() => repair.apply(JSON.stringify({ edits: [{ id: 0, text: narrative }] })), { code: 'pagination_repair_invalid' });
+      return repair.apply(JSON.stringify({ edits: [{ id: 0, text: condensed }] }));
+    },
+    compile: async latex => {
+      documents.push(latex);
+      const overflow = latex.includes(narrative);
+      return { pdf: Buffer.from('%PDF-fixture'), text: source.text.replace(narrative, overflow ? narrative : condensed), links: [], pageCount: overflow ? 3 : 2 };
+    },
+  });
+  assert.equal(result.pageCount, 2);
+  assert.ok(result.latex.includes(condensed));
+  assert.equal(generations, 2);
+  assert.equal(comparisons, 1);
+  assert.equal(documents.length, 2);
+  assert.ok(events.some(event => event.stage === 'repairing' && event.repairKind === 'edits'));
+});

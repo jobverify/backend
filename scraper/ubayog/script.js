@@ -1,6 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'ubayog'
@@ -8,15 +12,7 @@ export const COMPANY = 'Ubayog'
 export const HOMEPAGE_URL = 'https://ubayog.com/'
 export const ABOUT_URL = 'https://ubayog.com/about'
 export const CONTACT_URL = 'https://ubayog.com/contact'
-export const NON_LISTING_ROUTE_URLS = [
-  'https://ubayog.com/careers',
-  'https://ubayog.com/career',
-  'https://ubayog.com/jobs',
-  'https://ubayog.com/hiring',
-  'https://ubayog.com/join-us',
-  'https://ubayog.com/openings',
-  'https://ubayog.com/work-with-us',
-]
+const LEGAL_OPERATOR = 'Loveall Innovations Pvt Ltd'
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
@@ -48,23 +44,44 @@ const normalizeMarkup = (value) => normalizeWhitespace(
     .replace(/[\u2013\u2014]/g, '-'),
 )
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
+const defaultFetchPage = async (url, { fetchImpl = fetch, signal } = {}) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal,
+    overflowError: new Error('Ubayog publisher exceeded the public read bound'),
+    fetchImpl: (request, init) => fetchImpl(request, {
+      ...init,
+      credentials: 'omit',
+      headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml' },
+    }),
   })
 
   return {
     status: response.status,
     url: response.url,
-    html: await response.text(),
+    accessChallenge: response.headers['cf-mitigated'] === 'challenge' || response.headers['x-amzn-waf-action'] === 'challenge',
+    html: Buffer.from(response.bodyBase64, 'base64').toString('utf8'),
   }
 }
 
+const officialCurrentDocument = (html, title, heading, canonical) => {
+  const { titles } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== title) return null
+  const document = readNativeDocument(html)
+  if (document.nodes(node => node.tag === 'base').length) return null
+  if (canonical) {
+    const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+    if (canonicals.length !== 1 || canonicals[0].attrs.href !== canonical) return null
+  }
+  if (!document.nodes(node => node.tag === 'h1').some(node => heading.test(document.text(node)))) return null
+  return document
+}
+
+const hasOperatorFooter = document => document.nodes(node => node.tag === 'footer')
+  .some(node => document.text(node).includes(LEGAL_OPERATOR))
+
 export const hasOfficialHomepageSignal = (html) => {
+  const current = officialCurrentDocument(html, 'Ubayog | AI-Native Asset Marketplace', /^Turn what['’]s idle into income$/i)
+  if (current && hasOperatorFooter(current)) return true
   const markup = normalizeMarkup(html)
   const text = stripTags(html).toLowerCase()
 
@@ -78,6 +95,9 @@ export const hasOfficialHomepageSignal = (html) => {
 }
 
 export const hasOfficialAboutSignal = (html) => {
+  const current = officialCurrentDocument(html, 'About Ubayog | Ubayog', /^India['’]s AI-Powered Resource Marketplace\s*\.$/i, ABOUT_URL)
+  if (current && current.nodes(node => node.tag === 'p').some(node =>
+    current.text(node).includes(`Ubayog is operated by ${LEGAL_OPERATOR}, building in India.`))) return true
   const markup = normalizeMarkup(html)
   const text = stripTags(html).toLowerCase()
 
@@ -91,6 +111,9 @@ export const hasOfficialAboutSignal = (html) => {
 }
 
 export const hasOfficialContactSignal = (html) => {
+  const current = officialCurrentDocument(html, 'Contact Us | Ubayog', /^Let['’]s Connect$/i, CONTACT_URL)
+  if (current && hasOperatorFooter(current) && current.nodes(node => node.tag === 'a'
+    && node.attrs.href === 'mailto:support@ubayog.com' && current.text(node).includes('support@ubayog.com')).length > 0) return true
   const markup = normalizeMarkup(html)
   const text = stripTags(html).toLowerCase()
 
@@ -143,72 +166,52 @@ export const hasUnexpectedPublicJobsSignal = (html) => {
   return PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(markup))
 }
 
-const ATS_ONLY_SIGNAL_PATTERNS = [
-  /jobs\.lever\.co/i,
-  /boards\.greenhouse\.io/i,
-  /job-boards\.greenhouse\.io/i,
-  /ashbyhq\.com/i,
-  /myworkdayjobs/i,
-  /workdayjobs/i,
-  /smartrecruiters/i,
-  /jobvite/i,
-  /recruitee/i,
-  /zohorecruit/i,
-  /freshteam/i,
-  /darwinbox/i,
-  /apply now/i,
-  /current openings/i,
-  /\bjoin our team\b/i,
-  /\bwork with us\b/i,
-]
-
-const hasAtsOrApplicationSignal = (html) => {
-  const markup = normalizeMarkup(html)
-  return ATS_ONLY_SIGNAL_PATTERNS.some((pattern) => pattern.test(markup))
-}
-
-const verifyPage = ({ page, matcher, errorMessage }) => {
-  if (page.status !== 200 || !matcher(page.html)) {
-    throw new Error(errorMessage)
-  }
-
-  if (hasUnexpectedPublicJobsSignal(page.html)) {
-    throw new Error(`${errorMessage} now appears to expose a public jobs surface`)
-  }
-}
+const fail = (message, evidence) => Object.assign(new Error(message), {
+  abortRetries: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false, ...evidence,
+})
 
 export const createUbayogScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
-    verifyPage({
-      page: homepage,
-      matcher: hasOfficialHomepageSignal,
-      errorMessage: 'Ubayog verified official homepage no longer matches the verified first-party non-listing surface',
-    })
-
-    const aboutPage = await fetchPage(ABOUT_URL)
-    verifyPage({
-      page: aboutPage,
-      matcher: hasOfficialAboutSignal,
-      errorMessage: 'Ubayog verified official about page no longer matches the verified first-party non-listing surface',
-    })
-
-    const contactPage = await fetchPage(CONTACT_URL)
-    verifyPage({
-      page: contactPage,
-      matcher: hasOfficialContactSignal,
-      errorMessage: 'Ubayog verified official contact page no longer matches the verified first-party non-listing surface',
-    })
-
-    for (const routeUrl of NON_LISTING_ROUTE_URLS) {
-      const page = await fetchPage(routeUrl)
-
-      if (page.status !== 404 || !hasVerifiedNotFoundSignal(page.html) || hasAtsOrApplicationSignal(page.html)) {
-        throw new Error(`Ubayog checked non-listing route changed materially or now exposes public jobs: ${routeUrl}`)
+  async run({ fetchPage = defaultFetchPage, fetchImpl, signal, now = () => new Date() } = {}) {
+    const receipts = []
+    const read = async (url, label, matcher) => {
+      signal?.throwIfAborted()
+      const page = await fetchPage(url, { fetchImpl, signal })
+      signal?.throwIfAborted()
+      const status = page?.status
+      const finalUrl = page?.url ?? page?.finalUrl
+      const accessChallenge = page?.accessChallenge || /<title[^>]*>\s*Just a moment|\bcf-chl-|\bchallenge-platform\b/i.test(page?.html ?? '')
+      if (accessChallenge || [401, 403, 406, 407, 429, 451].includes(status)) {
+        throw fail(`Ubayog ${label} access blocked`, { failureKind: 'blocked_or_access_denied', status, requestedUrl: url, finalUrl })
       }
+      if (status !== 200 || finalUrl !== url || !matcher(page?.html) || hasUnexpectedPublicJobsSignal(page.html)) {
+        throw fail(`Ubayog verified official ${label} no longer matches the trusted publisher`, {
+          failureKind: 'surface_drift_or_fail_closed', status, requestedUrl: url, finalUrl,
+        })
+      }
+      receipts.push({ url, finalUrl, status })
+      return page.html
     }
-
-    return []
+    const homepage = await read(HOMEPAGE_URL, 'homepage', hasOfficialHomepageSignal)
+    const document = readNativeDocument(homepage)
+    if (document.nodes(node => node.tag === 'base').length) throw fail('Ubayog homepage changed the navigation base')
+    const informationPages = [
+      { url: ABOUT_URL, label: 'about page', link: 'About Us', matcher: hasOfficialAboutSignal },
+      { url: CONTACT_URL, label: 'contact page', link: 'Contact Us', matcher: hasOfficialContactSignal },
+    ]
+    for (const page of informationPages) {
+      if (document.nodes(node => node.tag === 'a' && document.text(node) === page.link && URL.canParse(node.attrs.href, HOMEPAGE_URL)
+        && new URL(node.attrs.href, HOMEPAGE_URL).href === page.url).length) await read(page.url, page.label, page.matcher)
+    }
+    const jobs = []
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+      source: SOURCE, receipts, operator: LEGAL_OPERATOR, sourceScopeComplete: false, companyIndiaTotal: null, companyGlobalTotal: null,
+      lifecycleCleanupAllowed: false,
+    } })
+    return attachInventoryEvidence(jobs, {
+      status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
+      pagesFetched: receipts.length, reportedTotal: null, indiaFacetCount: null, verifiedAt: now(),
+      reason: 'marketplace-publisher-recruitment-inventory-unverified',
+    })
   },
 })
 

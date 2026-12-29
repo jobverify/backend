@@ -1,7 +1,11 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { setTimeout as delay } from 'node:timers/promises'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -349,11 +353,13 @@ export const hasOfficialCareersSignal = (html) => {
     && /Apply Now/i.test(page)
 }
 
+const listingMarkup = html => String(html ?? '').replace(
+  /<!--[\s\S]*?(?:-->|$)|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
+  ' ',
+)
+
 export const extractPublicListings = (html) => {
-  const page = String(html ?? '').replace(
-    /<!--[\s\S]*?(?:-->|$)|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
-    ' ',
-  )
+  const page = listingMarkup(html)
   const cards = extractVacancyCards(page)
 
   return cards.map((card) => buildJob({
@@ -362,29 +368,177 @@ export const extractPublicListings = (html) => {
   }))
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  label: SOURCE,
-  timeoutMs: 15000,
+const failure = (message, fields = {}, cause) => Object.assign(new Error(message, { cause }), {
+  abortRetries: true,
+  failureKind: 'surface_drift_or_fail_closed',
+  lifecycleCleanupAllowed: false,
+  sourceScopeComplete: false,
+  ...fields,
 })
 
+const linkMatches = (link, base, url) => typeof link.attrs.href === 'string'
+  && URL.canParse(link.attrs.href, base) && new URL(link.attrs.href, base).href === url
+
+const hasCurrentHomepage = (html) => {
+  const page = readNativeDocument(html)
+  const { titles } = activeHead(html)
+  const canonicals = page.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  return titles.length === 1 && titles[0] === 'Efftronics Systems Pvt. Ltd.' && canonicals.length === 1
+    && canonicals[0].attrs.href === HOMEPAGE_URL && !page.nodes(node => node.tag === 'base').length
+    && page.nodes(node => node.tag === 'a' && page.text(node) === 'Careers'
+      && linkMatches(node, HOMEPAGE_URL, CAREERS_URL)).length > 0
+}
+
+const locationEvidence = new Map([
+  ['Mangalagiri', { city: 'Mangalagiri', country: 'India' }],
+  ['Anywhere in India', { city: null, country: 'India' }],
+])
+
+const readAuthoredWorksite = (page, panel) => {
+  const columns = page.nodes(node => node.tag === 'div' && node.children.some(child =>
+    child?.tag === 'h4' && page.text(child) === 'Job Location'), panel)
+  if (columns.length !== 1) return null
+  const values = page.nodes(node => node.tag === 'h5', columns[0])
+  return values.length === 1 ? page.text(values[0]) : null
+}
+
+const readCurrentVacancies = (html) => {
+  const page = readNativeDocument(html, { sourceRanges: true })
+  const carousels = page.nodes(node => node.attrs.id === 'carousel')
+  if (carousels.length !== 1 || !page.hasClass(carousels[0], 'carousel')
+    || carousels[0].attrs['data-ride'] !== 'carousel' || page.nodes(node => node.tag === 'base').length) {
+    throw failure('Efftronics current vacancies carousel changed')
+  }
+  const [carousel] = carousels
+  const sectionHeadings = page.nodes(node => node.tag === 'h3' && page.hasClass(node, 'splHeading'))
+  const vacancy = sectionHeadings.filter(node => page.text(node) === 'Current Vacancies')
+  const development = sectionHeadings.filter(node => page.text(node) === 'Career Development with Efftronics')
+  if (vacancy.length !== 1 || development.length !== 1 || vacancy[0].sourceStart >= carousel.sourceStart
+    || !(development[0].sourceStart >= carousel.sourceEnd)) throw failure('Efftronics active vacancy section boundaries changed')
+  const cards = page.nodes(node => page.hasClass(node, 'card-container'), carousel)
+  if (!cards.length || cards.length > 50) throw failure('Efftronics vacancy card inventory requires review')
+
+  const seenIds = new Set(), seenTitles = new Set(), rows = []
+  for (const card of cards) {
+    const headings = page.nodes(node => node.tag === 'h3' && page.hasClass(node, 'prefession'), card)
+    const controls = page.nodes(node => node.tag === 'a' && node.attrs['data-toggle'] === 'modal'
+      && page.text(node) === 'Details', card)
+    const title = headings.length === 1 ? page.text(headings[0]) : ''
+    const titleKey = slugify(title)
+    const target = controls.length === 1 && controls[0].attrs.href === '#' ? controls[0].attrs['data-target'] : null
+    if (!titleKey || title.length > 120 || !/^#[A-Za-z][A-Za-z\d-]*$/.test(target ?? '') || seenIds.has(target)
+      || seenTitles.has(titleKey)) throw failure('Efftronics vacancy card identity or modal binding changed')
+    seenIds.add(target)
+    seenTitles.add(titleKey)
+
+    const id = target.slice(1)
+    const panels = page.nodes(node => node.attrs.id === id)
+    const [panel] = panels
+    if (panels.length !== 1 || !page.hasClass(panel, 'jobModal') || panel.attrs.role !== 'dialog'
+      || !Number.isInteger(panel.sourceEnd)) {
+      rows.push({ id, title, hold: 'role-panel-unverified' })
+      continue
+    }
+    const panelHeadings = page.nodes(node => node.tag === 'h2' && page.hasClass(node, 'modal-title'), panel)
+    const applyLinks = page.nodes(node => node.tag === 'a' && page.text(node) === 'Apply Now', panel)
+    if (panelHeadings.length !== 1 || page.text(panelHeadings[0]) !== title
+      || applyLinks.length !== 1 || !linkMatches(applyLinks[0], CAREERS_URL, APPLY_URL)) {
+      rows.push({ id, title, hold: 'role-title-or-application-declaration-unverified' })
+      continue
+    }
+    const [qualification] = page.nodes(node => node.tag === 'p' && page.hasClass(node, 'qualification'), card)
+    const skills = page.nodes(node => node.tag === 'p' && page.hasClass(node, 'text-center'), card)
+    const detailText = extractDetailSection(listingMarkup(html.slice(panel.sourceStart, panel.sourceEnd)), title)
+    const location = readAuthoredWorksite(page, panel)
+    const worksite = locationEvidence.get(location)
+    const job = buildJob({ title, detailText, minimumQualification: qualification && page.text(qualification),
+      requiredSkills: unique(skills.flatMap(node => toTextLines(html.slice(node.sourceStart, node.sourceEnd)))) })
+    if (!worksite || !job.jobDescription || !job.minimumQualification) {
+      rows.push({ id, title, hold: 'public-criteria-or-india-worksite-unverified' })
+      continue
+    }
+    rows.push({ id, title, job: { ...job, ...worksite, location, sourceUrl: `${CAREERS_URL}${target}` } })
+  }
+  return rows
+}
+
+const readPublisherOnce = async (url, fetchImpl, signal) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal,
+    timeoutMs: 15000,
+    overflowError: failure('Efftronics public response exceeded its byte bound', { requestedUrl: url }),
+    fetchImpl: async (request, options) => {
+      const received = await fetchImpl(request, { ...options, credentials: 'omit',
+        headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml' } })
+      const status = received.status
+      const access = isHttpAccessChallenge(received) || received.headers.get('x-vercel-mitigated') === 'challenge'
+        || [401, 403, 406, 407, 423, 429, 451].includes(status)
+      if (access || status !== 200 || received.url !== url
+        || !/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(received.headers.get('content-type') ?? '')) {
+        void received.body?.cancel().catch(() => {})
+        const kind = access ? 'blocked_or_access_denied' : status >= 500 || status === 408 ? 'network_or_timeout' : 'surface_drift_or_fail_closed'
+        throw failure('Efftronics exact public publisher response did not qualify', {
+          failureKind: kind, status, httpStatus: status, requestedUrl: url, responseUrl: received.url,
+          abortRetries: kind !== 'network_or_timeout',
+        }, buildHttpError(received, url))
+      }
+      return received
+    },
+  })
+  const html = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.from(response.bodyBase64, 'base64'))
+  if (/<title[^>]*>\s*(?:Just a moment|Access Denied|Forbidden|Verify You Are Human|Attention Required)\b/i.test(html)) {
+    throw failure('Efftronics public publisher access blocked', {
+      requestedUrl: url, status: response.status, failureKind: 'blocked_or_access_denied',
+    })
+  }
+  return html
+}
+
+const readPublisher = async (url, fetchImpl, signal) => {
+  try {
+    return await readPublisherOnce(url, fetchImpl, signal)
+  } catch (error) {
+    if (!['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT'].includes(error.cause?.code ?? error.code)) throw error
+    await delay(500, undefined, { signal })
+    return readPublisherOnce(url, fetchImpl, signal)
+  }
+}
+
+const checkExactCareers = async (read) => {
+  const html = await read(CAREERS_URL)
+  if (!hasOfficialCareersSignal(html)) throw failure('Efftronics careers page no longer matches the verified official public jobs surface')
+  return html
+}
+
 export const createEfftronicsScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const homepageHtml = await fetchText(HOMEPAGE_URL)
-    if (!hasOfficialHomepageSignal(homepageHtml)) {
-      throw new Error('Efftronics homepage no longer matches the verified official public site')
+  async run({ fetchText, fetchImpl = fetch, signal, now = () => new Date().toISOString() } = {}) {
+    const read = fetchText ?? (url => readPublisher(url, fetchImpl, signal))
+    const homepageHtml = await read(HOMEPAGE_URL)
+    const current = hasCurrentHomepage(homepageHtml)
+    if (!current && (!fetchText || !hasOfficialHomepageSignal(homepageHtml))) {
+      throw failure('Efftronics homepage no longer matches the verified official public site')
     }
 
-    const careersHtml = await fetchText(CAREERS_URL)
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Efftronics careers page no longer matches the verified official public jobs surface')
-    }
+    const careersHtml = await checkExactCareers(read)
+    const withSource = job => ({ ...job, source: SOURCE, link: job.applyUrl || job.sourceUrl, scrapedAt: now() })
+    if (!current) return extractPublicListings(careersHtml).map(withSource)
 
-    return extractPublicListings(careersHtml).map((job) => ({
-      ...job,
-      source: SOURCE,
-      link: job.applyUrl || job.sourceUrl,
-      scrapedAt: new Date().toISOString(),
-    }))
+    const opening = readCurrentVacancies(careersHtml)
+    if (!hasCurrentHomepage(await read(HOMEPAGE_URL))) throw failure('Efftronics closing publisher declaration changed')
+    const closing = readCurrentVacancies(await checkExactCareers(read))
+    if (JSON.stringify(opening) !== JSON.stringify(closing)) throw failure('Efftronics closing vacancy roster changed')
+
+    const jobs = opening.filter(row => row.job).map(row => withSource(row.job))
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+      openingRoleIds: opening.map(row => row.id), closingRoleIds: closing.map(row => row.id),
+      heldRoles: opening.filter(row => row.hold), companyIndiaTotal: null, companyGlobalTotal: null,
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    } })
+    return attachInventoryEvidence(jobs, {
+      status: jobs.length ? 'discovery-only' : 'coverage-gap', surface: CAREERS_URL,
+      firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 4,
+      verifiedAt: now(), reason: 'paired-employer-declared-carousel-with-unverified-company-totals',
+    })
   },
 })
 

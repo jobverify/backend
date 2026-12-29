@@ -3,27 +3,32 @@ import { fileURLToPath } from 'node:url'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
+export const BIFROST_COMPANY_URL = 'https://www.bifrost.ai/company/'
+export const BIFROST_DECLARED_BOARD = 'https://jobs.ashbyhq.com/bifrost'
+
 const PROVIDER_METADATA = {
   "source": "bifrostai",
   "companyName": "Bifrost AI",
   "adapter": "script",
   "modulePath": path.join(currentDir, 'script.js'),
   "dryRunFile": path.join(currentDir, 'jobs.json'),
-  "atsPlatform": "workbook-exact-name-sentinel",
+  "atsPlatform": "official-company-careers",
+  "companyCareerPage": BIFROST_COMPANY_URL,
+  "declaredJobBoardUrl": BIFROST_DECLARED_BOARD,
+  "companyDomain": "bifrost.ai",
   "countryFilter": "India",
-  "paginationStrategy": "none",
-  "extractionStrategy": "exact-name-batch-coverage-sentinel-return-empty-until-public-surface-is-verified",
+  "paginationStrategy": "first-party-publisher-and-exact-declared-board",
+  "extractionStrategy": "current-bifrost-employer-declaration+unavailable-ashby-board",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-07-29",
-  "verifiedPublicJobCount": 0,
-  "verifiedIndiaJobCount": 0,
-  "verifiedSurfaceSummary": "Workbook batch 08 exact-name sentinel for Bifrost AI added on Wednesday, July 29, 2026. It intentionally returns zero jobs until a trustworthy public careers surface is verified for this exact company name.",
-  "backfillMode": "sentinel",
-  "originalAdapter": "script",
-  "originalAtsPlatform": "workbook-exact-name-sentinel",
-  "originalModulePath": "../workbookbatch08/failClosedSentinel.js",
-  "originalDryRunFile": "C:\\Users\\mohv\\GitHub\\jobverify_Release_26.07.04\\jobverify-backend\\scraper\\workbookbatch08\\bifrostai.jobs.json"
+  "authoritativeCurrentPublication": true,
+  "zeroResultPolicy": "evidence-required",
+  "verifiedOn": "2026-12-29",
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "verifiedInventoryStatus": "coverage-gap",
+  "verifiedSurfaceSummary": "The current Bifrost company page links its exact Ashby board, which returned HTTP 404. India and company-wide vacancy totals remain unknown, with lifecycle cleanup disabled.",
+  "backfillMode": "current-publisher-coverage-hold"
 }
 
 export default PROVIDER_METADATA

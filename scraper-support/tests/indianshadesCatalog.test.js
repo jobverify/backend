@@ -17,14 +17,15 @@ test('Indian Shades is registered as a verified parked-domain sentinel without a
   assert.equal(provider.companyCareerPage, 'http://indianshades.in/')
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-first-party-route-redirect-validation')
+  assert.equal(provider.paginationStrategy, 'verified-root-and-declared-parking-lander')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-redirect-shell-plus-parked-lander-without-public-jobs-return-empty',
+    'verified-domain-parking-declaration+same-origin-https-lander+coverage-gap',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'indianshades.in')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.modulePath, /indianshades[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Indian Shades'), false)
 })

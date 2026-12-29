@@ -6,11 +6,14 @@
     "modulePath": "../../scraper/baseten/script.js",
     "atsPlatform": "ashby",
     "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
     "zeroResultPolicy": "evidence-required",
     "parser": "custom-script",
     "paginationStrategy": "unfiltered-native-array-and-publisher-opening-closing-reconciliation",
-    "extractionStrategy": "actual-flight-renderer-binding+original-native-records+typed-locations+full-visible-criteria+explicit-unresolved-scope",
-    "verificationStatus": "offline-reader-tested-current-live-source-unverified",
-    "verifiedSurfaceSummary": "Source-local reader tested against retained actual HTTP bodies. Preserves the original native/CMS records, complete visible descriptions, title aliases and exact unavailable-role states. Missing declared program/style bodies and three unresolved role-owned JD worksite alternatives keep company and India coverage incomplete, with cleanup disabled. This registration is not current live or full-source verification."
+    "extractionStrategy": "active-flight-import-and-visible-role-links+paired-native-board-and-feed+qualified-posted-worksites",
+    "verificationStatus": "current-live-public-roster-reconciled-worksite-scope-incomplete",
+    "verifiedSurfaceSummary": "The December 29 publisher, Ashby board and feed reconcile 118 current public postings in both passes. The paired sources qualify 113 posted worksites outside India and hold two sales worksite conflicts and three remote applicant-country scopes. Company and India totals remain unknown. Lifecycle cleanup is disabled."
   }
 ]

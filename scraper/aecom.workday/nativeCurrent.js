@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {parseNativeJSON} from './nativeJSON.js'
-import {CAREERS,BOARD,SEARCH,SEARCH_HEADERS,ROLE_BASE,CLIENTS,need,nativeFailure,isNativeFailure,verifyCorporateHandoff,readBoardDeclaration,verifyClient} from './nativeDeclarations.js'
+import {CAREERS,BOARD,SEARCH,SEARCH_HEADERS,ROLE_BASE,CLIENTS,need,nativeFailure,nativeContractFailure,isNativeFailure,verifyCorporateHandoff,readBoardDeclaration,verifyClient} from './nativeDeclarations.js'
 import {readIndiaFacet,readIndiaPage,readRole,reconcileModels,reconcileIndiaEnvelope,mapRole} from './nativeModels.js'
 
 const SHA=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -11,7 +11,7 @@ const budget=(v,fallback,name)=>{if(v===undefined)return fallback;if(!Number.isS
 const cancelBody=response=>{try{Promise.resolve(response.body?.cancel()).catch(()=>{})}catch{}}
 const ORIGINALS=Symbol.for('jobverify.verified-recruitment-observations')
 export const readAecomOriginalResponses=jobs=>structuredClone(jobs?.[ORIGINALS]?.nativeOriginalResponses||[])
-const decode=bytes=>{try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{throw nativeFailure('invalid UTF-8 original body')}}
+const decode=bytes=>{try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}catch{throw nativeContractFailure('invalid UTF-8 original body')}}
 
 // All scheduled work and observer continuations share one stop boundary. The
 // original caller reason may be any value, including null or a frozen object.
@@ -70,7 +70,7 @@ export async function runNativeAecom(source,options={}){
     need(Buffer.isBuffer(result.bytes)||result.bytes instanceof Uint8Array||typeof result.html==='string','response has no original bytes')
     bytes=Buffer.from(result.bytes||result.html,'utf8')
     Object.assign(original,{bodyBase64:bytes.toString('base64'),bodyBytes:bytes.length,bodySHA256:SHA(bytes),originalBodyComplete:true})
-    need(status===200,'HTTP '+status+' at '+url);need(finalURL===url,'unexpected redirect or response identity')
+    if(status!==200)throw nativeFailure('HTTP '+status+' at '+url);need(finalURL===url,'unexpected redirect or response identity')
     if(result.html!==undefined)need(decode(bytes)===result.html,'original body and text differ')
     if(result.bodySHA256!==undefined)need(SHA(bytes)===result.bodySHA256,'original response hash differs')
     startedAt=result.startedAt||startedAt;completedAt=result.completedAt
@@ -80,7 +80,7 @@ export async function runNativeAecom(source,options={}){
     control.check()
     status=response.status;finalURL=response.url;contentType=response.headers.get('content-type')||''
     Object.assign(original,{status,finalURL,contentType,completedAt:new Date().toISOString()})
-    if(status!==200||finalURL!==url){cancelBody(response);need(status===200,'HTTP '+status+' at '+url);need(false,'unexpected redirect or response identity')}
+    if(status!==200||finalURL!==url){cancelBody(response);if(status!==200)throw nativeFailure('HTTP '+status+' at '+url);need(false,'unexpected redirect or response identity')}
     const chunks=[];let size=0,cancelled=false,reader
     if(typeof response.body?.getReader==='function')reader=response.body.getReader()
     const stopBody=()=>{
@@ -105,7 +105,7 @@ export async function runNativeAecom(source,options={}){
    requests.push({url,status,finalURL,bodyBytes:bytes.length,bodySHA256:SHA(bytes),startedAt,completedAt:completedAt||new Date().toISOString()})
    return{bytes,text}
   },readMs,'read/body')
-  const json=async(url,headers)=>{const response=await read(url,headers);try{return parseNativeJSON(response.text)}catch(error){throw nativeFailure('JSON parse failed: '+error.message)}}
+  const json=async(url,headers)=>{const response=await read(url,headers);try{return parseNativeJSON(response.text)}catch(error){throw nativeContractFailure('JSON parse failed: '+error.message)}}
   verifyCorporateHandoff((await read(CAREERS)).text)
   const declaration=readBoardDeclaration((await read(BOARD)).text)
   for(const contract of CLIENTS)verifyClient((await read(contract.url)).bytes,contract)

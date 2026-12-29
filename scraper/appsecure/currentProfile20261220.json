@@ -10,5 +10,6 @@
   "nativeEmployer": "https://www.linkedin.com/company/appsecure-security/",
   "scope": "Exact observed corporate response and literal public navigation only; programmes, CSS/browser activation, employer publication and company/criteria/country inventory currently unqualified.",
   "contextSHA256": "17eba6dbd9c67ef573994d6320b2e1fd622e20f5f931623dd9310cabab32aac7",
+  "corporateOnlyContextSHA256": "44306bcccb65edbe7d97d4c78f9b7535b43fbede9243d313d5ccd3d651377692",
   "contextScope": "Complete parser DOM tags/attributes/text/ancestry and every other raw body compared; only fully recognized single self.__next_f.push([1,JSON-string]) bodies remain unqualified. Raw programme bytes retained; no full browser equivalence or vacancy authority."
 }

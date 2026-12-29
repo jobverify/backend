@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 const loadMarutAirModule = async () => {
   try {
     return await import('../../scraper/marutair/script.js')
@@ -140,6 +141,45 @@ test('Marut Air returns zero only for the verified official empty jobs state', a
     fetchText: async (url) => url === marutAir.BRAND_PAGE_URL ? brandPageHtml : emptyJobsPageHtml,
   })
   assert.deepEqual(jobs, [])
+})
+
+test('the registered Marut Air path verifies the currently empty Odoo board across CRM and ERP', async () => {
+  const marutAir = await loadMarutAirModule()
+  const canonical = 'https://erp.marutair.com/jobs'
+  const html = emptyJobsPageHtml.replace('</head>', `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"></head>`)
+  const calls = []
+  const jobs = await marutAir.run({ now: () => '2026-12-29T13:00:00Z', async fetchImpl(url, init) {
+    calls.push(url)
+    assert([marutAir.JOBS_PAGE_URL, canonical].includes(url))
+    assert.deepEqual([init.method, init.redirect, init.credentials, init.body], ['GET', 'manual', 'omit', undefined])
+    return Object.defineProperty(new Response(html, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+  } })
+  assert.deepEqual(calls, [marutAir.JOBS_PAGE_URL, canonical])
+  assert.equal(jobs.length, 0)
+  assert.deepEqual(readInventoryEvidence(jobs), { status: 'verified-empty', surface: canonical, firstParty: true, listingComplete: true,
+    lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: 0, indiaFacetCount: 0, verifiedAt: '2026-12-29T13:00:00.000Z',
+    reason: 'The matched Marut Air Odoo Jobs publishers explicitly report no current vacancies.' })
+  assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal, null)
+  assert.equal(jobs.nativeCollectionEvidence.companyGlobalTotal, null)
+  assert.equal(jobs.nativeCollectionEvidence.configuredBoardVacancyCount, 0)
+})
+
+test('the current Marut Air path follows a matching reopened role on its canonical native Jobs host', async () => {
+  const marutAir = await loadMarutAirModule()
+  const canonical = 'https://erp.marutair.com/jobs'
+  const detail = `${canonical}/full-stack-developer-32`
+  const html = jobsPageHtml.replace('</head>', `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"></head>`)
+    .replace('<body>', '<body><h1>Our Job Opportunities</h1><p>Marut Air Systems Private Limited</p>')
+  const calls = []
+  const jobs = await marutAir.run({ maxJobs: 1, async fetchImpl(url) {
+    calls.push(url)
+    assert([marutAir.JOBS_PAGE_URL, canonical, detail].includes(url))
+    return Object.defineProperty(new Response(url === detail ? fullStackDeveloperDetailHtml : html, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+  } })
+  assert.deepEqual(calls, [marutAir.JOBS_PAGE_URL, canonical, detail])
+  assert.deepEqual(jobs.map(job => [job.sourceUrl, job.applyUrl, job.country]), [[detail, `${canonical}/apply/full-stack-developer-32`, 'India']])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
 })
 
 test('Marut Air verifies the current first-party brand page and public jobs board signals', async () => {

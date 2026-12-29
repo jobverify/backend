@@ -17,7 +17,7 @@ const replay = (edit = row => row) => {
     assert.ok(original, 'No uncaptured public request: ' + url)
     const row = edit({ ...original, body: sourceBody(original) }, index)
     assert.equal(url, row.url); assert.equal(init.method, 'GET'); assert.equal(init.body, undefined)
-    assert.equal(init.credentials, 'omit'); assert.equal(init.redirect, 'error')
+    assert.equal(init.credentials, 'omit'); assert.equal(init.redirect, 'manual')
     const response = new Response(row.body, { status: row.status, headers: row.headers })
     Object.defineProperty(response, 'url', { value: row.finalURL }); return response
   }

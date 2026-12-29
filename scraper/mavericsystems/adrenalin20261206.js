@@ -17,6 +17,8 @@ export const POSITIONS=API+'CPCandidateportalconfiguration/GetCandidatePortalCon
 const modules=['CAND_RECR_00_20','CAND_CRAC_00_16','CAND_RECR_00_20','CGEN','CANP','GENR','CORE']
 export const LABELS=API+'CMLandingpage/GetMLMLable/?CompanyId=MAVERICCLD&Language=ENG&ModuleCodes='+encodeURIComponent(JSON.stringify(modules))
 const profile=JSON.parse(readFileSync(new URL('./adrenalinProfile20261206.json',import.meta.url),'utf8'))
+const currentMain={url:PORTAL+'main-EVITJBM7.js',sha256:'abb4fdd978e0f87166a4ae095f426cdbf77a12277fca68d52df2d29041da17bf'}
+const programmeProfiles=[profile.programmes,[...profile.programmes.slice(0,-1),currentMain]]
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const check=(condition,reason)=>{if(!condition)throw Object.assign(Error('Maveric Adrenalin: '+reason),{mavericQualificationHold:true})}
 const text=value=>typeof value==='string'?value.trim():''
@@ -97,10 +99,18 @@ const qualify=(rows,catalog,labels)=>{
 const stable=rows=>[...rows].sort((a,b)=>a.JOB_REQUEST_CODE.localeCompare(b.JOB_REQUEST_CODE))
 const stableModels=rows=>[...rows].sort((a,b)=>a.native.JOB_REQUEST_CODE.localeCompare(b.native.JOB_REQUEST_CODE))
 
+export const reviewedPublicProgrammes=html=>{
+ const scripts=clientScriptDeclarations(html).filter(script=>script.attrs.src)
+  .map(script=>({attrs:script.attrs,url:new URL(script.attrs.src,PORTAL).href}))
+ const mains=scripts.filter(script=>script.url.startsWith(PORTAL)&&/^main-[\w-]+\.js$/i.test(script.url.slice(PORTAL.length)))
+ if(mains.length!==1||mains[0].url===currentMain.url&&mains[0].attrs.type!=='module')return null
+ return programmeProfiles.find(programmes=>programmes.every(programme=>scripts.filter(script=>script.url===programme.url).length===1))??null
+}
+
 export async function runCurrentMaveric(options={}){
  options.signal?.throwIfAborted()
  if(options.maxJobs!==undefined)check(Number.isSafeInteger(options.maxJobs)&&options.maxJobs>=0,'invalid caller job limit')
- const permittedGet=new Set([CAREERS,PORTAL,CONFIG,LABELS,...profile.programmes.map(p=>p.url)])
+ const permittedGet=new Set([CAREERS,PORTAL,CONFIG,LABELS,...programmeProfiles.flatMap(programmes=>programmes.map(programme=>programme.url))])
  const allowedURL=(url,method,body)=>method==='GET'?permittedGet.has(url):method==='POST'&&(
   url===POSITIONS&&body===JSON.stringify(tenantBody)||url===VACANCIES&&typeof body==='string'&&(()=>{
    try{const p=JSON.parse(body);return equal(Object.keys(p).sort(),['CompanyID','Flag','JOBID','OU_ID'])&&p.CompanyID===tenantBody.CompanyID&&p.OU_ID===tenantBody.OU_ID&&p.Flag==='OP'&&typeof p.JOBID==='string'&&p.JOBID.length<=64}catch{return false}
@@ -116,21 +126,23 @@ export async function runCurrentMaveric(options={}){
   check(receipts.reduce((sum,r)=>sum+r.bytes,0)<=40*1024*1024,'aggregate response byte budget exhausted')
   return value
  }
- const delegation=async()=>{
+ const delegation=async expectedProgrammes=>{
   const html=await read(CAREERS,'html'),doc=readNativeDocument(html)
   check(doc.nodes(n=>n.tag==='a'&&n.attrs.href===BOARD&&/find your next job/i.test(doc.text(n))).length>0,'current employer recruitment delegation changed')
   const root=await read(PORTAL,'html'),native=readNativeDocument(root)
   const bases=native.nodes(n=>n.tag==='base')
   check(bases.length>0&&bases.every(n=>n.attrs.href==='/CANDMICROSITE/'),'native document base changed')
-  const declarations=clientScriptDeclarations(root)
-  for(const programme of profile.programmes){
-   check(declarations.filter(n=>n.attrs.src&&new URL(n.attrs.src,PORTAL).href===programme.url).length===1,'public program declaration changed')
+  const programmes=reviewedPublicProgrammes(root)
+  check(programmes,'public program declaration changed')
+  check(!expectedProgrammes||programmes===expectedProgrammes,'public program declaration changed during acquisition')
+  for(const programme of programmes){
    // The reviewed capture used Response.text(), which strips the initial UTF-8
    // BOM. Preserve raw receipts, but compare the same decoded program text.
    check(sha((await read(programme.url,'js')).replace(/^\uFEFF/,''))===programme.sha256,'public inventory/encoder program changed')
   }
   const apiConfig=await read(CONFIG)
   check(apiConfig.CANDIDATE_URL===API,'public API delegation changed')
+  return programmes
  }
  const snapshot=async()=>{
   const labels=dictionary(await read(LABELS)),catalog=configModel(await read(POSITIONS,'json',JSON.stringify(tenantBody)))
@@ -139,7 +151,7 @@ export async function runCurrentMaveric(options={}){
   return{...feed,...qualify(feed.rows,catalog,labels)}
  }
  try{
-  await delegation();const opening=await snapshot()
+  const programmes=await delegation(),opening=await snapshot()
   const first=opening.records.find(r=>r.geography.country==='India')??opening.records[0]
   let jobLinkConfirmed=opening.rows.length===0
   if(first){
@@ -149,7 +161,7 @@ export async function runCurrentMaveric(options={}){
   }
   // Close the delegation and full criteria/catalog snapshots, then fetch the
   // final unfiltered inventory. No earlier listing can conceal changed details.
-  await delegation();const closing=await snapshot()
+  await delegation(programmes);const closing=await snapshot()
   const finalNativeInventoryMatch=equal(stable(opening.rows),stable(closing.rows))&&equal(stableModels(opening.records),stableModels(closing.records))
   const failures=[...opening.failures,...closing.failures]
   const reasons=[...new Set(failures.map(f=>f.reason))]

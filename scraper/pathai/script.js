@@ -6,6 +6,7 @@ import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import { PATH_AI_CATALOG } from './catalog.js'
+import { attachCurrentPathAiScope } from './currentScope.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -184,7 +185,13 @@ export const extractIndiaJobsFromGreenhousePayload = (
   })
 }
 
-export const createPathAiScraper = (options = {}) => createNativeRouteScraper(NATIVE_ROUTE_PROFILES.pathai, options)
+export const createPathAiScraper = (options = {}) => {
+  const scraper = createNativeRouteScraper(NATIVE_ROUTE_PROFILES.pathai, options)
+  return { async run(passed = {}) {
+    const jobs = await scraper.run(passed)
+    return options?.fetchPage || passed?.fetchPage ? jobs : attachCurrentPathAiScope(jobs, SOURCE)
+  } }
+}
 
 export const run = async (options = {}) => createPathAiScraper(options).run(options)
 

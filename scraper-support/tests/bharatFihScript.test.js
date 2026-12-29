@@ -96,8 +96,8 @@ test('Bharat FIH sentinel constants stay pinned to the verified broken first-par
     bharatFih.DARWINBOX_LISTING_API_URL,
     'https://bharatfih.darwinbox.in/ms/candidateapi/job/alljobs?companyId=main',
   )
-  assert.match(bharatFih.VERIFIED_SURFACE_SUMMARY, /invalid subdomain: bharatfih/i)
-  assert.match(bharatFih.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(bharatFih.VERIFIED_SURFACE_SUMMARY, /normal TLS validation/i)
+  assert.match(bharatFih.PROVIDER_METADATA.historicalVerifiedSurfaceSummary, /invalid subdomain: bharatfih/i)
 
   assert.equal(bharatFih.isTlsHostnameMismatchError(createTlsMismatchError()), true)
   assert.equal(bharatFih.isTlsHostnameMismatchError(new Error('ordinary network error')), false)

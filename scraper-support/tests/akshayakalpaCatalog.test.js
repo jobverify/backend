@@ -31,21 +31,23 @@ test('Akshayakalpa provider metadata captures the verified first-party no-public
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-homepage-plus-crawl-surface-plus-common-careers-route-validation',
+    'current-exact-corporate-publisher-review',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-crawl-surfaces-without-careers+verified-missing-common-careers-routes-return-empty',
+    'matching-official-organization-subject-and-legal-brand',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.verifiedOn, '2026-07-15')
   assert.match(provider.modulePath, /akshayakalpa[\\/]script\.js$/i)
-  assert.match(provider.verifiedSurfaceSummary, /July 15, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/akshayakalpa\.org\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/akshayakalpa\.org\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/akshayakalpa\.org\/page-sitemap\.xml/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.equal(provider.lastPublisherReviewOn, '2026-12-29')
+  assert.equal(provider.verifiedOrganizationSubject, 'https://akshayakalpa.org/#organization')
+  assert.equal(provider.verifiedLegalOrganizationName, 'Akshayakalpa Farms and Foods Private Limited')
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Akshayakalpa'), false)
 })
 

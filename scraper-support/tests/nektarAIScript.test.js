@@ -94,7 +94,7 @@ test('Nektar AI helper contract stays pinned to the verified careers landing pag
   assert.equal(nektar.SOURCE, 'nektarai')
   assert.equal(nektar.COMPANY, 'Nektar AI')
   assert.equal(nektar.OFFICIAL_BRAND_NAME, 'Nektar.ai')
-  assert.equal(nektar.VERIFIED_ON, '2026-09-13')
+  assert.equal(nektar.VERIFIED_ON, '2026-12-29')
   assert.equal(nektar.HOMEPAGE_URL, 'https://nektar.ai/')
   assert.equal(nektar.CAREERS_URL, 'https://nektar.ai/careers/')
   assert.deepEqual(nektar.FIRST_PARTY_TIMEOUT_URLS, [

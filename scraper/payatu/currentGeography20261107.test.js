@@ -31,9 +31,14 @@ test('Payatu rejects a changed detail geography for the new multi-city listing',
   ?body.replace('Pune/Delhi/BLR','Pune/Singapore/BLR'):body)}),/detail identity, location/i)
 })
 
-test('Payatu keeps new foreign and unqualified remote combinations unverified',async()=>{
- for(const value of ['Pune/Singapore/BLR','Pune/BLR/Unknown','Remote']){
+test('Payatu keeps unsupported foreign and mixed locations unverified',async()=>{
+ for(const value of ['Pune/Singapore/BLR','Pune/BLR/Unknown']){
   await assert.rejects(run({fetchText:transport((url,body)=>url==='https://bandit.fit/'
    ?body.replace('Pune/Delhi/BLR',value):body)}),/geography is unverified/)
  }
+})
+
+test('Payatu requires the role detail to confirm a remote card location',async()=>{
+ await assert.rejects(run({fetchText:transport((url,body)=>url==='https://bandit.fit/'
+  ?body.replace('Pune/Delhi/BLR','Remote'):body)}),/detail identity, location/i)
 })

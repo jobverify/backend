@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import DROPBOX_CATALOG from './catalog.js'
+import { runCurrentDropbox } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -203,7 +204,7 @@ export const createDropboxScraper = ({
   },
 })
 
-export const run = async (options = {}) => createDropboxScraper(options).run(options)
+export const run = async (options = {}) => options.fetchText ? createDropboxScraper(options).run(options) : runCurrentDropbox(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

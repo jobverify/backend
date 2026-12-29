@@ -11,7 +11,12 @@
     "parser": "custom-script",
     "paginationStrategy": "original-native-array-with-full-record-closing-reconciliation",
     "extractionStrategy": "original-lever-records+bound-native-role-schema+date-only-publication+raw-employer-and-criteria-provenance",
-    "verificationStatus": "offline-reader-tested-current-live-and-company-scope-unverified",
-    "verifiedSurfaceSummary": "Source-local reader preserves original Lever arrays and full native criteria, and binds publisher date-only publication values to matching native role schemas while retaining creation milliseconds separately. Corporate activation, all recruiting channels and country alternatives remain unverified; authoritative company and India totals remain unknown and cleanup is disabled. This registration is not current live or full-source qualification."
+    "verifiedOn": "2026-12-29",
+    "verifiedInventoryStatus": "coverage-gap",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verificationStatus": "current-publisher-handoff-board-access-held",
+    "verifiedSurfaceSummary": "The current official WatchGuard Careers page links directly to the WatchGuard Lever board. The board read produced an access-challenge indicator. The current roster and worksite countries remain unverified. Company and India totals are unknown and cleanup is disabled.",
+    "currentExtractionEvidence": "reports/scraper-fixes-20261228/WATCHGUARD.md"
   }
 ]

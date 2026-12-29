@@ -3,6 +3,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
 const fixturesDir = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -49,10 +50,10 @@ test('Numeric Technologies extracts the current first-party public openings from
 
   const jobs = numericTechnologies.extractPublicOpenings(careersHtml)
 
-  assert.equal(jobs.length, 2)
+  assert.equal(jobs.length, 1)
   assert.deepEqual(
     jobs.map((job) => job.title),
-    ['SAP Analyst', 'Senior SAP S/4 HANA Consultant'],
+    ['SAP Analyst'],
   )
   assert.deepEqual(jobs[0], {
     title: 'SAP Analyst',
@@ -77,52 +78,6 @@ test('Numeric Technologies extracts the current first-party public openings from
   })
   assert.match(jobs[0].jobDescription, /analyze and apply SAP OSS Notes/i)
   assert.match(jobs[0].jobDescription, /Work location is Warrenville,IL/i)
-  assert.deepEqual(
-    (({
-      title,
-      location,
-      city,
-      state,
-      country,
-      applyUrl,
-      jobId,
-      requisitionId,
-      experienceRequired,
-      minimumQualification,
-      postingDate,
-      requiredSkills,
-    }) => ({
-      title,
-      location,
-      city,
-      state,
-      country,
-      applyUrl,
-      jobId,
-      requisitionId,
-      experienceRequired,
-      minimumQualification,
-      postingDate,
-      requiredSkills,
-    }))(jobs[1]),
-    {
-      title: 'Senior SAP S/4 HANA Consultant',
-      location: null,
-      city: null,
-      state: null,
-      country: 'United States',
-      applyUrl: 'mailto:jobs@numerictech.com',
-      jobId: 'numerictechnologies-senior-sap-s-4-hana-consultant',
-      requisitionId: 'numerictechnologies-senior-sap-s-4-hana-consultant',
-      experienceRequired: null,
-      minimumQualification:
-        "Bachelor's degree in Computer science, Computer information systems, information technology or in a related field",
-      postingDate: '2026-02-15',
-      requiredSkills: [],
-    },
-  )
-  assert.match(jobs[1].jobDescription, /ECC to S4 HANA conversion/i)
-  assert.match(jobs[1].jobDescription, /Please submit resumes to jobs@numerictech.com/i)
 })
 
 test('Numeric Technologies run verifies the trusted surfaces and decorates the scraped openings', async () => {
@@ -148,7 +103,7 @@ test('Numeric Technologies run verifies the trusted surfaces and decorates the s
     numericTechnologies.PAGE_SITEMAP_URL,
     numericTechnologies.CAREERS_URL,
   ])
-  assert.equal(jobs.length, 2)
+  assert.equal(jobs.length, 1)
   assert.deepEqual(jobs[0], {
     title: 'SAP Analyst',
     department: null,
@@ -177,10 +132,13 @@ test('Numeric Technologies run verifies the trusted surfaces and decorates the s
     remoteStatus: null,
     scrapedAt: '2026-07-11T09:30:00.000Z',
   })
-  assert.equal(jobs[1].company, 'Numeric Technologies')
-  assert.equal(jobs[1].source, 'numerictechnologies')
-  assert.equal(jobs[1].link, 'mailto:jobs@numerictech.com')
-  assert.equal(jobs[1].postingDate, '2026-02-15')
+  assert.equal(jobs.nativeCollectionEvidence.observedVacancyCount, 2)
+  assert.deepEqual(jobs.nativeCollectionEvidence.observations[1], {
+    title: 'Senior SAP S/4 HANA Consultant', employer: 'Numeric Technologies & Systems Integrator Inc',
+    postingDate: null, location: null, application: 'email', holdReason: 'different-named-legal-employer',
+  })
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 test('Numeric Technologies fails closed when the verified homepage, sitemap, or careers page contract changes', async () => {
@@ -223,7 +181,7 @@ test('Numeric Technologies fails closed when the verified homepage, sitemap, or 
         if (url === numericTechnologies.HOMEPAGE_URL) return homepageHtml
         if (url === numericTechnologies.PAGE_SITEMAP_URL) return sitemapXml
         if (url === numericTechnologies.CAREERS_URL) {
-          return careersHtml.replace('mailto:jobs@numerictech.com', 'mailto:careers@example.com')
+          return careersHtml.replace('<h1>United States Careers</h1>', '<h1>Careers</h1>')
         }
 
         throw new Error(`Unexpected Numeric Technologies URL: ${url}`)
@@ -231,4 +189,36 @@ test('Numeric Technologies fails closed when the verified homepage, sitemap, or 
     }),
     /verified united states careers page/i,
   )
+})
+
+test('Numeric Technologies keeps a missing application channel separate from another notice’s email', async () => {
+  const numericTechnologies = await loadNumericTechnologiesModule()
+  const altered = careersHtml.replace(/Please mail resumes to[^<]+/i, 'Please see the instructions')
+    .replace('mailto:jobs@numerictech.com', 'mailto:jobs@numerictech')
+  const jobs = await numericTechnologies.run({
+    fetchText: async url => url === numericTechnologies.HOMEPAGE_URL ? homepageHtml
+      : url === numericTechnologies.PAGE_SITEMAP_URL ? sitemapXml : altered,
+  })
+  assert.equal(jobs.length, 0)
+  assert.equal(jobs.nativeCollectionEvidence.observations[0].application, null)
+  assert.equal(jobs.nativeCollectionEvidence.observations[0].holdReason, 'incomplete-role-or-application-evidence')
+  assert.equal(jobs.nativeCollectionEvidence.observations[1].application, 'email')
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+})
+
+test('Numeric Technologies stops on a terminal publisher response before any further reads', async () => {
+  const numericTechnologies = await loadNumericTechnologiesModule()
+  const requested = []
+  await assert.rejects(numericTechnologies.run({
+    fetchImpl: async (url, init) => {
+      requested.push(url)
+      assert.equal(init.method, 'GET')
+      assert.equal(init.redirect, 'manual')
+      assert.equal(init.credentials, 'omit')
+      const response = new Response(new Uint8Array([255]), { status: 403 })
+      Object.defineProperty(response, 'url', { value: url })
+      return response
+    },
+  }), { failureKind: 'blocked_or_access_denied', abortRetries: true, lifecycleCleanupAllowed: false })
+  assert.deepEqual(requested, [numericTechnologies.HOMEPAGE_URL])
 })

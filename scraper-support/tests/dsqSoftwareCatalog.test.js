@@ -31,7 +31,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('DSQ Software local catalog captures the verified unresolved first-party surface without aliases', async () => {
+test('DSQ Software local catalog records the configured origin and current DNS evidence', async () => {
   const { DSQ_SOFTWARE_CATALOG } = await loadCatalogModule()
   const dsq = await loadScraperModule()
   const provider = buildCatalogReadyProvider(DSQ_SOFTWARE_CATALOG)
@@ -43,20 +43,18 @@ test('DSQ Software local catalog captures the verified unresolved first-party su
   assert.equal(provider.companyDomain, 'dsqsoftware.com')
   assert.equal(provider.atsPlatform, 'official-company-site-unresolved')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'dns-resolution-check')
+  assert.equal(provider.paginationStrategy, 'exact-configured-origin-check')
   assert.equal(
     provider.extractionStrategy,
-    'verified-configured-host-resolution+unavailable-dns-is-not-empty-inventory+fail-closed-until-official-surface-reviewed',
+    'configured-origin-availability-with-unverified-inventory',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-15')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/dsqsoftware\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.dsqsoftware\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/dsqsoftware\.co\.in\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/dsqworld\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /DNS name does not exist/i)
-  assert.match(provider.verifiedSurfaceSummary, /No trustworthy public first-party jobs surface was reachable/i)
+  assert.match(provider.verifiedSurfaceSummary, /A and AAAA lookups returned ENOTFOUND/i)
+  assert.match(provider.verifiedSurfaceSummary, /India and company-wide vacancy totals are unknown/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /dsqsoftware[\\/]jobs\.json$/i)
 

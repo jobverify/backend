@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { AIRCEL_CATALOG } from './catalog.js'
+import { runCurrentAircel } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -22,9 +23,6 @@ export const CRAWL_SURFACE_URLS = [
   'https://aircel.com/robots.txt',
   'https://aircel.com/sitemap.xml',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -71,22 +69,6 @@ const hasMetaContent = (html, name, content) => new RegExp(
   'i',
 ).test(String(html ?? ''))
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 const isOfficialDomainUrl = (value) => {
   try {
     const hostname = new URL(value).hostname.toLowerCase()
@@ -124,7 +106,9 @@ export const isMissingCareerRoute = (page = {}) =>
   && !hasFirstPartyCareerLikeLink(page.html)
 
 export const createAircelScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage || options.fetchImpl) return runCurrentAircel(options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Aircel verified official homepage no longer matches the known public surface')

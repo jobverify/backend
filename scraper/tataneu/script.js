@@ -2,13 +2,16 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {attachInventoryEvidence,normalizeInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {collectTataNeuNative} from './native.js'
+import {run as runCurrentTataNeuPublisher} from './currentPublisher20261229.js'
 import candidate from './catalog-candidate.json' with {type:'json'}
 
 export const SOURCE='tataneu', COMPANY='Tata Neu'
 export const FIRST_PARTY_ROOT_URL='https://www.tata.com/business/tata-digital/tata-neu'
-export const PROVIDER_METADATA={...candidate,modulePath:fileURLToPath(import.meta.url)}
+export const PROVIDER_METADATA={...candidate,modulePath:fileURLToPath(new URL('./currentPublisher20261229.js',import.meta.url))}
 export const createTataNeuScraper=(defaults={})=>({async run(options={}) {
- const {fetchImpl=globalThis.fetch,signal,timeoutMs=30000,now=new Date()}={...defaults,...options}
+ const merged={...defaults,...options}
+ if(typeof merged.fetchImpl!=='function')return runCurrentTataNeuPublisher(merged)
+ const {fetchImpl,signal,timeoutMs=30000,now=new Date()}=merged
  signal?.throwIfAborted()
  const controller=new AbortController(),retainedResponses=[]
  let surface=FIRST_PARTY_ROOT_URL,timer,onAbort
