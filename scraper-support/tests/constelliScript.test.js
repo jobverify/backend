@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 const careersHtml = `
   <div class="job-card">
     <button class='accordion'>Senior Software Engineer<span class='toggle-icon'>+</span></button>
@@ -112,4 +113,52 @@ test('extractJobCards retains Constelli roles whose official card omits a city',
   assert.equal(jobs[0].title, 'Systems Engineer')
   assert.equal(jobs[0].location, 'India')
   assert.equal(jobs[0].city, null)
+})
+
+test('Constelli’s current Keka path verifies one public role and keeps unresolved location and wider coverage held', async () => {
+  const constelli = await loadConstelliModule()
+  const official = constelli.CAREERS_URL
+  const native = 'https://constelli.keka.com/careers/'
+  const identifier = '5a26b171-4df9-48c2-9895-f7d7c695c964'
+  const document = `https://constelli.keka.com/ats/documents/${identifier}/careerportal/a0f53622398843ed8a0f8b673e23c055.html`
+  const renderer = `${native}api/embedjobs/js/${identifier}`
+  const account = `${native}api/organization/default/careerportalinfo`
+  const active = `${native}api/embedjobs/default/active/${identifier}`
+  const detail = `${native}jobdetails/101`
+  const description = '<h1>Responsibilities</h1><p>Maintain public business reports and collaborate with the reporting team.</p>'
+  const rows = [{ id: 101, title: 'Reporting Analyst', description, publishedOn: '2026-12-20T05:20:00Z', jobType: 2,
+    jobLocations: [{ id: 1, city: 'Hyderabad', state: 'Telangana', countryCode: 'IN', countryName: 'India' }] },
+  { id: 102, title: 'Technical Writer', description, publishedOn: '2026-12-20T05:20:00Z', jobLocations: [] }]
+  const pages = new Map([
+    [official, [`<html><head><title>Careers - Constelli</title><link rel="canonical" href="${official}"></head><body>
+      <p>Constelli Signals Private Limited</p><a href="${native}">Open Constelli Careers in a new tab</a></body></html>`, 'text/html']],
+    [native, [`<html><script>fetch('${document}')</script></html>`, 'text/html']],
+    [document, [`<html><script>window.khConfig = {identifier:'${identifier}', domain:'${native}'}</script>
+      <script src="${renderer}"></script></html>`, 'text/html']],
+    [renderer, ['api/organization/${portalName}/careerportalinfo api/embedjobs/${portalName}/active/ khConfig.identifier job.jobLocations jobdetails/', 'text/js']],
+    [account, [JSON.stringify({ name: 'Constelli', shortName: 'Constelli', careersPortalDomain: 'constelli.keka.com',
+      jobListingSetting: { jobFields: ['jobType', 'location', 'experience', 'dateOfPosting'] } }), 'application/json']],
+    [active, [JSON.stringify(rows), 'application/json']],
+    [detail, [`<html><body><h1>Reporting Analyst</h1><div class="job-description-container">${description}</div>
+      <button id="apply-job" selectedjobid="101" selectedjobtitle="Reporting Analyst">Apply for this job</button></body></html>`, 'text/html']],
+  ])
+  const calls = []
+  const jobs = await constelli.run({
+    now: () => '2026-12-29T12:00:00Z',
+    async fetchImpl(url, init) {
+      calls.push(url)
+      assert.deepEqual([init.method, init.redirect, init.credentials], ['GET', 'manual', 'omit'])
+      assert(pages.has(url))
+      const [body, type] = pages.get(url)
+      return Object.defineProperty(new Response(body, { headers: { 'content-type': type } }), 'url', { value: url })
+    },
+  })
+
+  assert.deepEqual(calls, [official, native, document, renderer, account, active, detail, active])
+  assert.deepEqual(jobs.map(job => [job.jobId, job.country, job.applyUrl]), [['101', 'India', detail]])
+  assert.deepEqual(jobs.nativeCollectionEvidence.heldRoles, [{ id: '102', reason: 'native-work-country-unresolved' }])
+  assert.equal(jobs.nativeCollectionEvidence.closingRosterReconciled, true)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
 })

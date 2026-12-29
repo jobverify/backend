@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
@@ -254,10 +254,15 @@ const hasOlectraCanonical = (html, path) => {
   } catch { return false }
 }
 
+const hasReviewedTitle = (html, pattern) => {
+  const titles = activeHead(html).titles
+  return titles.length === 1 && pattern.test(titles[0])
+}
+
 export const hasCurrentHomepageSignal = (html) => {
   const page = String(html)
   const text = stripTags(page)
-  return /<title[^>]*>\s*Olectra-Greentech\s*<\/title>/i.test(page)
+  return hasReviewedTitle(page, /^Olectra(?:-Greentech)?$/i)
     && hasOlectraCanonical(page, '/')
     && text.includes('Pioneering Electric Buses and Electric Tippers in India.')
     && text.includes('Olectra is a leading Indian green technology company focused on electric mobility and innovative energy solutions.')
@@ -281,7 +286,7 @@ export const extractCurrentOpeningSummaries = (html) => {
   const positions = props?.careerPage?.sections?.filter(section => section.__component === 'career.open-positions') || []
   const document = readVisibleNativeDocument(page, { strict: true })
   const visible = document.text(document.nodes(node => node.tag === 'root')[0])
-  if (!/<title[^>]*>\s*Career \| Olectra-Greentech\s*<\/title>/i.test(page)
+  if (!hasReviewedTitle(page, /^Career \| Olectra(?:-Greentech)?$/i)
     || !hasOlectraCanonical(page, '/career')
     || data.page !== '/career'
     || props?.careerPage?.slug !== 'career'

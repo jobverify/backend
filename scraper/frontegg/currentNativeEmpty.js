@@ -14,7 +14,14 @@ const profiles={
  'career-v5.js':'305caf371fbc9241270d0e5c313a425c8255bad07b5015272b352352bef77917',
  'comeet-config.js':'87477659355dae72b7ddadc46a4ea242306a28af2a26269d785573a26823563b',
  'comeet.js':'68b41b6c0f06ef0adf68aaeb600fbef0a34ae8eafc3a531b2d49c084c92a2a64',
- 'api.js':'4fabdab1dad9ad4c833e6ce9d412d7a8e7ceded50b2ef51519171d105e88d348',
+ // The reviewed SDKs enumerate document.scripts and require an explicit
+ // comeet-* widget before loading recruitment content. See SDK-review-20261220.md.
+ 'api.js':[
+  '4fabdab1dad9ad4c833e6ce9d412d7a8e7ceded50b2ef51519171d105e88d348',
+  '90723306d685dc3a348b04e91567c26680fb4864859f84978b7fff178902bb7f',
+  // rc-318-10 differs from rc-317-11 only in the versionName literal.
+  '222ad26bf75a7a98f6ee8ebb71c3d960f9f8bb7739632afeb7664acd3a8f42be',
+ ],
 }
 const inlineProfiles=[
  '278221cdd265fe57db5c4c6edadc78d0df5656b4dd4e3ae92f71f39e164ab0eb',
@@ -96,7 +103,7 @@ export const readCurrentFronteggPage=html=>{
 // Inspect complete program ASTs, never execute retrieved code or infer an API.
 export const readCurrentFronteggProgram=(body,url)=>{
  const name=new URL(url).pathname.split('/').at(-1),tree=parse(body,{ecmaVersion:'latest'}),fingerprint=recruitmentProgramProfile(tree,{})
- requireProof(profiles[name]&&fingerprint===profiles[name],'reviewed current program contract changed: '+name)
+ requireProof(profiles[name]&&[profiles[name]].flat().includes(fingerprint),'reviewed current program contract changed: '+name)
  const result={name,programProfile:fingerprint,arbitraryProgramExecution:false}
  if(name==='comeet.js'){
   const declarations=[]

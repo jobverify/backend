@@ -81,7 +81,8 @@ export function inspectCareers(html,config){
   if(text.toLowerCase().includes(config.intakeEmail.toLowerCase()))nativeFacts={email:config.intakeEmail}
  }else if(config.intakeKind==='general-resume-form'){
   const forms=nodes.filter(node=>node.tag==='form'&&doc.nodes(value=>value.tag==='input'&&value.attrs.type==='file',node).length>0)
-  const form=forms.find(node=>/upload your resume/i.test(doc.text(node))&&/submit application/i.test(doc.text(node)))
+  const form=forms.find(node=>(/upload your resume/i.test(doc.text(node))&&/submit application/i.test(doc.text(node)))
+   ||config.matchesCurrentResumeForm?.(node,doc)===true)
   if(form)nativeFacts={method:(form.attrs.method||'get').toLowerCase(),action:form.attrs.action||null,name:form.attrs.name||null,
    controls:doc.nodes(node=>['input','textarea','select','button'].includes(node.tag),form).map(node=>({tag:node.tag,type:node.attrs.type||null,name:node.attrs.name||null})),
    publicFileUpload:true,applicationActionPerformed:false}

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentZoomcar } from './currentCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -10,9 +11,6 @@ export const HOMEPAGE_URL = 'https://www.zoomcar.com/'
 export const CAREERS_URL = 'https://www.zoomcar.com/careers'
 export const NON_WWW_CAREERS_URL = 'https://zoomcar.com/careers'
 export const JOBS_URL = 'https://www.zoomcar.com/jobs'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -38,22 +36,6 @@ const PUBLIC_JOB_PATTERNS = [
   /icims/i,
   /taleo/i,
 ]
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const normalizeWhitespace = (value = '') =>
   String(value ?? '')
@@ -127,7 +109,9 @@ const assertVerifiedRoute = ({
 }
 
 export const createZoomcarScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage, fetchImpl } = options
+    if (!fetchPage || fetchImpl) return runCurrentZoomcar(options, CAREERS_URL)
     const homepage = await fetchPage(HOMEPAGE_URL)
     assertVerifiedRoute({
       page: homepage,

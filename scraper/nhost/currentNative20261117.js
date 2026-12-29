@@ -23,8 +23,28 @@ export function readCurrentNhostProgramme(programme,url){
  need(push.callee.type==='MemberExpression'&&push.callee.property.name==='push'&&push.arguments.length===1&&push.arguments[0].type==='ArrayExpression','Current native career programme registration changed')
  const modules=push.arguments[0].elements[1];need(modules?.type==='ObjectExpression','Current native career modules changed')
  const module=id=>one(modules.properties.filter(p=>p.type==='Property'&&p.key.value===id),'career module '+id).value
- const roles=module(64290),component=module(35886),entry=module(15731),moduleText=n=>programme.slice(n.start,n.end)
- need(moduleText(entry).includes('.push(["/careers",function(){return o(35886)}])')&&moduleText(component).includes('m=o(64290)')&&moduleText(component).includes('m.V_.length')&&moduleText(component).includes('m.V_.map('),'Current active career component/import/publication binding changed')
+ const moduleText=n=>programme.slice(n.start,n.end)
+ // Deployment changes module IDs. The actual Next.js route entry and its
+ // component's native import identify the publication data independently.
+ const route = /^\(e,t,o\)=>\{\(window\.__NEXT_P=window\.__NEXT_P\|\|\[\]\)\.push\(\["\/careers",function\(\)\{return o\((\d+)\)\}\]\)\}$/
+ const entries = modules.properties.flatMap(property => {
+  const match = property.type === 'Property' && !property.computed && Number.isSafeInteger(property.key.value)
+   ? route.exec(moduleText(property.value)) : null
+  const componentId = match ? Number(match[1]) : null
+  return Number.isSafeInteger(componentId) ? [{ entryId: property.key.value, componentId }] : []
+ })
+ const { entryId, componentId } = one(entries, 'active careers route entry')
+ const component = module(componentId)
+ need(component.type === 'ArrowFunctionExpression' && component.params.length === 3 && component.params[2].name === 'o'
+  && component.body.type === 'BlockStatement' && moduleText(component).includes('m.V_.length')
+  && moduleText(component).includes('m.V_.map('), 'Current active career component/import/publication binding changed')
+ const imports = component.body.body.flatMap(statement => statement.type === 'VariableDeclaration' ? statement.declarations : [])
+ const imported = one(imports.filter(declaration => declaration.id.type === 'Identifier' && declaration.id.name === 'm'
+  && declaration.init?.type === 'CallExpression' && declaration.init.callee.type === 'Identifier' && declaration.init.callee.name === 'o'
+  && declaration.init.arguments.length === 1 && declaration.init.arguments[0].type === 'Literal'
+  && Number.isSafeInteger(declaration.init.arguments[0].value)), 'active careers publication import')
+ const rolesId = imported.init.arguments[0].value
+ const roles = module(rolesId)
  need(roles.type==='ArrowFunctionExpression'&&roles.params.length===3&&roles.body.type==='BlockStatement'&&roles.body.body.length===3,'Current native publication module body changed')
  const declaration=roles.body.body[2];need(declaration.type==='VariableDeclaration'&&declaration.declarations.length===1,'Current native literal role declaration changed')
  const binding=declaration.declarations[0],init=binding.init,exportText=moduleText(roles.body.body[1]);need(binding.id.type==='Identifier'&&exportText==='o.d(t,{V_:()=>'+binding.id.name+'});','Current native publication export changed')
@@ -32,7 +52,7 @@ export function readCurrentNhostProgramme(programme,url){
  const filter=init.arguments[0];need(filter.type==='ArrowFunctionExpression'&&!filter.async&&filter.params.length===1&&filter.params[0].type==='Identifier'&&filter.body.type==='UnaryExpression'&&filter.body.operator==='!'&&filter.body.argument.type==='MemberExpression'&&!filter.body.argument.computed&&filter.body.argument.object.name===filter.params[0].name&&filter.body.argument.property.name==='hidden','Unreviewed native visibility filter')
  const records=literal(init.callee.object);need(records.every(r=>r&&typeof r==='object'&&typeof r.slug==='string'&&typeof r.title==='string'&&typeof r.hidden==='boolean'),'Current native hidden publication flags/data changed')
  const published=records.filter(r=>!r.hidden);need(published.length===0,'Current native visible/published role count requires vacancy acquisition review')
- return {url,wholeOriginalProgramme:programme,wholeNativeRoleRecords:records,hiddenRoleRecords:records,publishedRoleCount:published.length,nativePublicationFilter:'row => !row.hidden',entryModule:15731,componentModule:35886,dataModule:64290,dataExport:'V_',programmesExecuted:false,completeClientDependencyClosureQualified:false,hiddenRoleRecordsAreVacancies:false}
+ return {url,wholeOriginalProgramme:programme,wholeNativeRoleRecords:records,hiddenRoleRecords:records,publishedRoleCount:published.length,nativePublicationFilter:'row => !row.hidden',entryModule:entryId,componentModule:componentId,dataModule:rolesId,dataExport:'V_',programmesExecuted:false,completeClientDependencyClosureQualified:false,hiddenRoleRecordsAreVacancies:false}
 }
 export function readCurrentNhostPage(html,url){
  const doc=readNativeDocument(html),title=one(activeHead(html).titles,'Nhost title'),canonical=one(doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'),'canonical').attrs.href

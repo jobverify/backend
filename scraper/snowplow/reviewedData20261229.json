@@ -1,0 +1,120 @@
+{
+  "version": "2026-12-29-exact-finite-public-native-data",
+  "provenance": "Retained December 29 public Snowplow employer page, declared HiBob entry, three named public client programs and published tenant site and roster. Closing publisher, exact entry, site and roster responses matched opening bytes. Client programs were verified from their content-addressed declarations at opening. Only current public data qualified, with application criteria and wider employer inventory held.",
+  "corporateBodySha256": "b7d7fbd19eab9cd0738fb33b070026945ce1de35f7119cf567cafdeb6166de71",
+  "additionalCorporateProfiles": [],
+  "requests": [
+    {
+      "requestUrl": "https://snowplow.io/careers",
+      "contentType": "text/html; charset=utf-8",
+      "bodySHA256": "b7d7fbd19eab9cd0738fb33b070026945ce1de35f7119cf567cafdeb6166de71",
+      "bodyBytes": 97386,
+      "id": "corporate"
+    },
+    {
+      "requestUrl": "https://snowplow.careers.hibob.com/jobs/bed846f2-3702-4117-b35d-c77c3177897e",
+      "contentType": "text/html",
+      "bodySHA256": "313913116fb7a17b0ba9b217e0beae6b9c6b69591e3a4d3d46c2973475454831",
+      "bodyBytes": 1342,
+      "id": "entry"
+    },
+    {
+      "requestUrl": "https://front.hibob.com/master-e255cda44837f99bb132f30a7b05a7afe3124b96/careers/main.894de4c05f6a30ad.js",
+      "contentType": "text/javascript",
+      "bodySHA256": "04274ba16177521ad5069e900e4f9e26492c0654540d8820910673d36e976084",
+      "bodyBytes": 2068989,
+      "id": "main"
+    },
+    {
+      "requestUrl": "https://front.hibob.com/master-e255cda44837f99bb132f30a7b05a7afe3124b96/careers/runtime.50a0ec9095809105.js",
+      "contentType": "text/javascript",
+      "bodySHA256": "d98d86ff410e7f4184d9929ae905443fb14b359567fc4401eca6bc8b150346f8",
+      "bodyBytes": 5530,
+      "id": "runtime"
+    },
+    {
+      "requestUrl": "https://front.hibob.com/master-e255cda44837f99bb132f30a7b05a7afe3124b96/careers/3213.586c97bb28636dff.js",
+      "contentType": "text/javascript",
+      "bodySHA256": "1ae6ca29f97c341cd66e8f00b2e19386dab44ac57d5949cbc8c517aad52454fc",
+      "bodyBytes": 240274,
+      "id": "routes"
+    },
+    {
+      "requestUrl": "https://snowplow.careers.hibob.com/api/career-site",
+      "contentType": "application/json",
+      "bodySHA256": "fa914ca5e24609544658ef303671fec563429b70006aa6f17b68801dad8ff243",
+      "bodyBytes": 3889,
+      "id": "site"
+    },
+    {
+      "requestUrl": "https://snowplow.careers.hibob.com/api/job-ad",
+      "contentType": "application/json",
+      "bodySHA256": "4e3d247c60ef750003c49e550faa1a41d103777a063dcfc6ef0ab2496712c8fd",
+      "bodyBytes": 116885,
+      "id": "feed"
+    }
+  ],
+  "entryCSP": "default-src 'self'; script-src 'self' https://front.hibob.com https://*.vimeo.com https://*.vimeocdn.com; style-src 'self' 'unsafe-inline' https://front.hibob.com https://fonts.hibob.com https://cdn.icomoon.io/fe7353d4db/ https://cloud.typography.com https://fonts.googleapis.com https://*.vimeocdn.com; font-src 'self' data: https://front.hibob.com https://fonts.hibob.com https://images.hibob.com https://cdn.icomoon.io https://cloud.typography.com https://fonts.gstatic.com https://media-process.hibob.com; img-src 'self' data: blob: https://images.hibob.com https://media-process.hibob.com https://files.hibob.com https://img.youtube.com https://i.ytimg.com https://player.vimeo.com https://*.vimeocdn.com; connect-src 'self' https://i18n.hibob.com https://*.vimeo.com https://vimeo.com https://hibob-prod-eu-west-1-s3-files-external.s3.eu-west-1.amazonaws.com https://hibob-prod-eu-west-1-s3-temp-external-files.s3.eu-west-1.amazonaws.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';",
+  "closingRequestIds": [
+    "corporate",
+    "entry",
+    "site",
+    "feed"
+  ],
+  "openingMetadataSha256": "855ad3bfbcbe8284059b22003ca974281dfbaedb3cb58534bd3f0d6ae6d92fc6",
+  "forms": {
+    "bed846f2-3702-4117-b35d-c77c3177897e": {
+      "fullRawRoleCriteriaSha256": "2c6575a9219c0e846dc6a303b4b3bb153fed447542346ec0e7bd013403b07638",
+      "applicationCriteriaReviewed": false
+    },
+    "ba971356-78ac-4710-86ac-1383cdd75a06": {
+      "fullRawRoleCriteriaSha256": "835a2d3973c80c5f446f888059bc2b4d35815edd98d34f592b11c756b865f3ed",
+      "applicationCriteriaReviewed": false
+    },
+    "724ab4ae-e09e-4fd3-a412-ac834b6c81db": {
+      "fullRawRoleCriteriaSha256": "d783654cee41b5b78edd67db5663e563d9192b41d709ec8174b5d606a4d7573b",
+      "applicationCriteriaReviewed": false
+    },
+    "06c7f607-c7b3-4895-8a1a-fa98fb34af8f": {
+      "fullRawRoleCriteriaSha256": "3b77eb77f54d8ed963fb03eac848ea2a9156760b8582a4cd212a6f243b70c82a",
+      "applicationCriteriaReviewed": false
+    },
+    "7439512f-c0e6-4c3c-9771-8aabaed2d5d9": {
+      "fullRawRoleCriteriaSha256": "d803758b6d0af138af6f87a92749fefcc28f1ee559776feeae8fd27f19610858",
+      "applicationCriteriaReviewed": false
+    },
+    "d1a74124-0a50-47fd-a565-c6b46a984322": {
+      "fullRawRoleCriteriaSha256": "3c656fd63e1b106b9eeaf55e4102d7691c4ebde6879b5854908cb246b718dc1f",
+      "applicationCriteriaReviewed": false
+    },
+    "073ee211-5603-4e2c-907e-6e74935a3678": {
+      "fullRawRoleCriteriaSha256": "954d6fba4fbdde28ef54e37df805f3cf520f0b5b0a53a5672494abba5ce3e930",
+      "applicationCriteriaReviewed": false
+    },
+    "0b14ff55-f5fb-4e83-a2fb-be41a3165f4e": {
+      "fullRawRoleCriteriaSha256": "f320e802516dcf06a84677be30f4906f1fc6916bb105359ba0012926bfbbb42e",
+      "applicationCriteriaReviewed": false
+    },
+    "c460099e-54dc-4ad4-aafd-5f2fd099a012": {
+      "fullRawRoleCriteriaSha256": "f92922a7cea3b9263a22554eefddf9772836e1506c39feae7dd6f3eba2c310b4",
+      "applicationCriteriaReviewed": false
+    },
+    "2ca301b1-a31a-44e6-99be-3b26931c0864": {
+      "fullRawRoleCriteriaSha256": "c4bde7b6230896c3410c3b3fded118cedc4ab2adcb32c8d775f86e5e8bb88ce4",
+      "applicationCriteriaReviewed": false
+    },
+    "985efaa8-7630-4427-9117-5bead937fd72": {
+      "fullRawRoleCriteriaSha256": "4cd37192bbb466d5b3e72e19cee0fd56a4ee54a88e55d82125da4afa93891034",
+      "applicationCriteriaReviewed": false
+    },
+    "06759ba0-62cb-4f37-b706-f5ba5955c6e8": {
+      "fullRawRoleCriteriaSha256": "3e8712bda18744809d524fdd1fa04edcdd324a80d666f3b6371e8bf0d98f4a85",
+      "applicationCriteriaReviewed": false
+    },
+    "7e3200af-1597-4b8b-abad-d3ebb4b5890c": {
+      "fullRawRoleCriteriaSha256": "32184c165b2a0d41e283e88ab7292dd353295b8b3c7fca4ae9587ee80958bfc3",
+      "applicationCriteriaReviewed": false
+    }
+  },
+  "countryConflicts": []
+}

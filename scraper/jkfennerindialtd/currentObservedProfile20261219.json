@@ -50,6 +50,10 @@
       "sha256": "302427c6abf259d6161d1e55bcb8bd1514f208faa3cced151e2aec0f593a83eb"
     }
   ],
+  "replacementCorporateProgramme": {
+    "url": "https://jkfenner.com/_next/static/chunks/3ckb-eme-p3v3.js",
+    "sha256": "112ba313a4bff006234572b0482c996892ad9efd119b3698e81e70555e79c26a"
+  },
   "holds": [
     "current corporate whole programme and browser activation unqualified",
     "current corporate CSS visibility and hidden streamed handoff unqualified",

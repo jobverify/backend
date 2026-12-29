@@ -1,5 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -58,6 +61,10 @@ const stripTags = (value) => String(value ?? '')
   .replace(/<[^>]+>/g, ' ')
 
 const normalizeVisibleText = (value) => normalizeWhitespace(stripTags(value)) || ''
+const copyrightYear = (text) => {
+  const years = new Set(Array.from(text.matchAll(/\bcopyright (?:© )?(2025|2026) eizen - all rights reserved\b/gi), match => match[1]))
+  if (years.size === 1) return years.values().next().value
+}
 
 const createTimeoutSignal = (timeoutMs) => {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
@@ -80,6 +87,8 @@ const defaultFetchPage = async (url) => {
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
     signal: createTimeoutSignal(15000),
+    redirect: 'manual',
+    credentials: 'omit',
   })
 
   return {
@@ -130,8 +139,7 @@ export const hasOfficialHomepageSignal = (html) => {
     && /"name"\s*:\s*"Eizen AI"/i.test(page)
     && text.includes('see + do = action intelligence')
     && text.includes('action intelligence at scale - powered by agentic ai workflows')
-    && text.includes('copyright')
-    && text.includes('2025 eizen - all rights reserved')
+    && Boolean(copyrightYear(text))
     && hasVerifiedCareersLink(page)
 }
 
@@ -145,8 +153,7 @@ export const hasOfficialCareersSignal = (html) => {
     && text.includes("we're committed to investing in your professional development and well-being.")
     && text.includes('current openings :')
     && /mailto:madhu@eigenmaps\.ai\?/i.test(page)
-    && text.includes('copyright')
-    && text.includes('2025 eizen - all rights reserved')
+    && Boolean(copyrightYear(text))
     && hasVerifiedCareersLink(page)
 }
 
@@ -246,10 +253,49 @@ export const extractPublicJobs = (html) => {
   return jobs
 }
 
+const currentPublisherDocument = (html) => {
+  const document = readVisibleNativeDocument(html)
+  const currentFooters = document.nodes(node => node.tag === 'footer' && copyrightYear(document.text(node)) === '2026')
+  const careersLink = document.nodes(node => node.tag === 'a' && node.attrs.href && URL.canParse(node.attrs.href, HOMEPAGE_URL)
+    && new URL(node.attrs.href, HOMEPAGE_URL).href === CAREERS_URL && document.text(node) === 'Careers')
+  if (currentFooters.length !== 1 || !careersLink.length) throw new Error('eizen current publisher footer or careers declaration changed')
+  return document
+}
+
+const observeCurrentOpenings = (homepage, careersPage, verifiedAt) => {
+  currentPublisherDocument(homepage)
+  const careers = currentPublisherDocument(careersPage)
+  const observations = extractPublicJobs(careersPage).map(({ title, city, requisitionId, applyUrl }) => {
+    const visibleLinks = careers.nodes(node => node.tag === 'a' && node.attrs.href && URL.canParse(node.attrs.href, CAREERS_URL)
+      && careers.text(node) === title && canonicalizeApplyUrl(node.attrs.href) === applyUrl)
+    if (visibleLinks.length !== 1) throw new Error('eizen current opening link is hidden or ambiguous')
+    return {
+      title,
+      city,
+      country: null,
+      requisitionId,
+      sourceUrl: CAREERS_URL,
+      declaredApplyUrl: applyUrl,
+      sourceDetailComplete: false,
+      applicationVisited: false,
+    }
+  })
+  const jobs = attachInventoryEvidence([], {
+    status: 'coverage-gap', surface: CAREERS_URL, firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
+    pagesFetched: 2, reportedTotal: null, indiaFacetCount: null, verifiedAt,
+    reason: 'publisher-listed-cards-have-unverified-full-criteria-work-country-and-application',
+  })
+  const evidence = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: observations.length,
+    observedVacancyCount: observations.length, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null }
+  attachSourceObservationEvidence(jobs, evidence)
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { ...evidence, observations, lifecycleCleanupAllowed: false }, configurable: true })
+  return jobs
+}
+
 export const createEizenScraper = ({ now = () => new Date().toISOString() } = {}) => ({
   async run({ fetchPage = defaultFetchPage, now: overrideNow } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
-    if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
+    if (homepage.status !== 200 || (homepage.url && homepage.url !== HOMEPAGE_URL) || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('eizen official homepage no longer matches the verified public surface')
     }
 
@@ -258,8 +304,16 @@ export const createEizenScraper = ({ now = () => new Date().toISOString() } = {}
     }
 
     const careersPage = await fetchPage(CAREERS_URL)
-    if (careersPage.status !== 200 || !hasOfficialCareersSignal(careersPage.html)) {
+    if (careersPage.status !== 200 || (careersPage.url && careersPage.url !== CAREERS_URL) || !hasOfficialCareersSignal(careersPage.html)) {
       throw new Error('eizen careers page no longer matches the verified official public surface')
+    }
+
+    const homepageYear = copyrightYear(normalizeVisibleText(homepage.html))
+    const careersYear = copyrightYear(normalizeVisibleText(careersPage.html))
+    if (homepageYear !== careersYear) throw new Error('eizen current publisher and careers context differ')
+    if (homepageYear === '2026') {
+      if (homepage.url !== HOMEPAGE_URL || careersPage.url !== CAREERS_URL) throw new Error('eizen current publisher response identity is unverified')
+      return observeCurrentOpenings(homepage.html, careersPage.html, (overrideNow || now)())
     }
 
     for (const missingRouteUrl of MISSING_ROUTE_URLS) {

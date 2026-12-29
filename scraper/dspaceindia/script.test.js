@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import {
   APPLICATION_EMAIL,
   CAREERS_LANDING_URL,
@@ -196,4 +197,38 @@ test('dSpace India retains a conflict when its India listing disagrees with the 
   assert.equal(jobs[0].applicationEmail, APPLICATION_EMAIL)
   assert.equal(jobs[0].experienceRequired, '3 years')
   assert.equal(jobs[0].postingDate, '2026-07-15')
+})
+
+test('the current public reader keeps a country conflict in the audit and preserves a matched India role', async () => {
+  const indiaCareers = 'https://www.dspace.com/en/pub/home/career/career-india.cfm'
+  const roleUrl = new URL(resultsData[0].href, CURRENT_POSITIONS_URL).href
+  const ownDetails = detailHtml.replace('<title>Software Developer (f/m/d) - dSPACE</title>', '<title>Current Positions - dSPACE</title>')
+  for (const expectedCountry of ['DE', 'IN']) {
+    const calls = []
+    const jobs = await createDSpaceIndiaScraper().run({
+      async fetchImpl(url, init) {
+        calls.push(url)
+        assert.deepEqual([init.method, init.redirect, init.credentials], ['GET', 'manual', 'omit'])
+        const documents = new Map([
+          [CAREERS_LANDING_URL, currentLandingHtml],
+          [CURRENT_POSITIONS_URL, currentPositionsHtml],
+          [indiaCareers, `<html><head><title>Career in India - dSPACE</title></head><body>
+            <p>For dSPACE India Software &amp; Technologies (Trivandrum) to: ${APPLICATION_EMAIL}</p></body></html>`],
+          [roleUrl, expectedCountry === 'DE' ? ownDetails : ownDetails.replace('"DE"', '"IN"').replace('Paderborn', 'Trivandrum')],
+        ])
+        assert(documents.has(url))
+        return Object.defineProperty(new Response(documents.get(url), { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+      },
+    })
+    assert.deepEqual(calls, [CAREERS_LANDING_URL, CURRENT_POSITIONS_URL, indiaCareers, roleUrl])
+    assert.equal(jobs.length, expectedCountry === 'IN' ? 1 : 0)
+    assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+    assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+    assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
+    assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+    assert.equal(jobs.nativeCollectionEvidence.observedBoardRows, 1)
+    assert.equal(jobs.nativeCollectionEvidence.observedIndiaListingRows, 1)
+    assert.equal(jobs.nativeCollectionEvidence.roleEvidence[0].nativeWorkLocations[0].country, expectedCountry)
+    assert.equal(jobs.nativeCollectionEvidence.roleEvidence[0].workCountryConflict, expectedCountry === 'DE')
+  }
 })

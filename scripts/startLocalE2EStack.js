@@ -25,9 +25,9 @@ import { seedJobProfileFixtures } from "./lib/jobProfileFixtures.js";
 import { runIndexManagement } from "./indexes.js";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(currentDir, "..", "..");
+const backendDir = path.dirname(currentDir);
+const repoRoot = path.dirname(backendDir);
 const frontendDir = path.resolve(repoRoot, "jobverify-frontend");
-const backendDir = path.resolve(repoRoot, "jobverify-backend");
 const mongoBinaryCacheDir = path.resolve(repoRoot, "artifacts", "mongodb-binaries");
 
 process.env.MONGOMS_DOWNLOAD_DIR = process.env.MONGOMS_DOWNLOAD_DIR || mongoBinaryCacheDir;

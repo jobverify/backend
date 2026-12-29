@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  "Verified on October 9, 2026 that https://calendly.com/careers is the live official Calendly careers page with Careers at Calendly, the current hero, location/department filters and nine role cards. The Featured heading is optional because the current page has no featured openings. All nine card IDs match https://job-boards.greenhouse.io/calendly and the complete feed at https://boards-api.greenhouse.io/v1/boards/calendly/jobs?content=true, which reports 9 live roles. All nine native application details are live and agree on titles, full descriptions and US locations (Remote - US or San Francisco (Hybrid)); no India roles. Runtime reconciles the reported total, unique IDs, current first-party cards, full decoded descriptions, location countries and a stable second complete feed before returning the India slice."
+  "The current https://calendly.com/careers renderer links to the configured public Greenhouse feed at https://boards-api.greenhouse.io/v1/boards/calendly/jobs?content=true. The https://job-boards.greenhouse.io/calendly board and two exact role details reconcile across both passes. The configured board verified two U.S. roles and zero India roles. Company-wide totals remain unknown and cleanup is disabled."
 
 export const CALENDLY_CATALOG = {
   source: 'calendly',
@@ -16,16 +16,21 @@ export const CALENDLY_CATALOG = {
   greenhouseBoardUrl: 'https://job-boards.greenhouse.io/calendly',
   greenhouseJobsApiUrl: 'https://boards-api.greenhouse.io/v1/boards/calendly/jobs',
   companyDomain: 'calendly.com',
-  verifiedPublicJobCount: 9,
-  verifiedIndiaJobCount: 0,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  verifiedInventoryStatus: 'unverified',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  zeroResultPolicy: 'evidence-required',
+  authoritativeCurrentPublication: true,
   atsPlatform: 'greenhouse',
   countryFilter: 'India',
   paginationStrategy: 'complete-greenhouse-count-and-stable-snapshot',
   extractionStrategy:
-    'verified-calendly-handoff+careers-card-ids+complete-feed+full-content+stable-snapshot+india-filter',
+    'exact-astro-program+complete-native-feed+reciprocal-board+paired-role-details',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-10-09',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

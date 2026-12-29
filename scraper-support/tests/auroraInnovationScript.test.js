@@ -80,11 +80,11 @@ test('request budget aborts a stalled transport instead of hanging', async () =>
 test('importing with another scripts dry-run flag has no execution side effects', () => {
   const code = "process.argv.push('--dry-run'); await import('./scraper/aurorainnovation/script.js'); console.log('import-only')"
   const artifact = 'scraper/aurorainnovation/jobs.json'
-  const before = statSync(artifact).mtimeMs
+  const before = statSync(artifact, { throwIfNoEntry: false })?.mtimeMs
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: process.cwd(), encoding: 'utf8', timeout: 5000 })
   assert.equal(result.status, 0, result.stderr)
   assert.equal(result.stdout.trim(), 'import-only')
-  assert.equal(statSync(artifact).mtimeMs, before, 'import must not write jobs.json')
+  assert.equal(statSync(artifact, { throwIfNoEntry: false })?.mtimeMs, before, 'import must not write jobs.json')
 })
 
 test('HTTP-200 error envelopes cannot masquerade as complete native inventories', async () => {

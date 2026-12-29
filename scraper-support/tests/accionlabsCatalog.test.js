@@ -28,7 +28,8 @@ test('Accion Labs exports native role discovery metadata with unresolved whole i
     'https://www.accionlabs.com/prague-engineering-center',
   )
   assert.equal(accionLabs.SCRAPER_METADATA.atsPlatform, 'official-company-native-postings')
-  assert.match(accionLabs.SCRAPER_METADATA.extractionStrategy, /typed-native-employer.*typed-country-only/)
+  assert.match(accionLabs.SCRAPER_METADATA.extractionStrategy, /typed-native-employer.*scoped-worksite-evidence/)
+  assert.equal(accionLabs.SCRAPER_METADATA.verifiedInventoryStatus, 'coverage-gap')
   assert.equal(accionLabs.SCRAPER_METADATA.verifiedPublicJobCount, null)
   assert.equal(accionLabs.SCRAPER_METADATA.verifiedIndiaJobCount, null)
   assert.equal(accionLabs.SCRAPER_METADATA.sourceScopeComplete, false)

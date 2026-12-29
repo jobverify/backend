@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { extractActiveCareersHandoff, readInventorySnapshot } from '../../scraper/marico/currentTurboHire.js'
 
 const loadMaricoModule = async () => {
   try {
@@ -26,17 +27,17 @@ const LISTING_PAGE_1_HTML = String.raw`<!DOCTYPE html><html><body><script id="__
 
 const LISTING_PAGE_2_HTML = String.raw`<!DOCTYPE html><html><body><script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"jobsData":{"rows":[{"id":30982,"created_on":1783209600000,"job_status":"OPEN","department":"Brand (IN116)","title":"Brand Manager - Personal Care","location":"CORPORATE CENTRE","open_positions":1,"experience_end":6,"experience_start":4,"description_external":"<div><b>Skills :</b> Brand Strategy, Consumer Insights</div><div>Own end-to-end brand growth and profitability.</div>","job_type":"FULLTIME","code":"17604","office":{"city":"CORPORATE CENTRE","country":"India","location":"CORPORATE CENTRE","name":"CORPORATE CENTRE"}}],"count":3}}},"page":"/","query":{"page":"2"},"buildId":"marico-build","isFallback":false,"gssp":true}</script></body></html>`
 
-test('Marico helpers verify the official careers handoff and keep SenseHQ URLs stable', async () => {
+test('Marico helpers recognize the current board and retain the historical SenseHQ URLs', async () => {
   const marico = await loadMaricoModule()
 
   assert.equal(marico.COMPANY, 'Marico')
   assert.equal(marico.OFFICIAL_BRAND_NAME, 'Marico Limited')
-  assert.equal(marico.VERIFIED_ON, '2026-07-16')
+  assert.equal(marico.VERIFIED_ON, '2026-12-28')
   assert.equal(marico.HOMEPAGE_URL, 'https://marico.com/')
   assert.equal(marico.OFFICIAL_CAREERS_URL, 'https://marico.com/india/careers/work-with-us')
-  assert.equal(marico.PUBLIC_BOARD_URL, 'https://marico.sensehq.com/careers')
+  assert.equal(marico.PUBLIC_BOARD_URL, 'https://marico.turbohire.co/')
   assert.equal(marico.hasOfficialCareersPageSignal(OFFICIAL_CAREERS_HTML), true)
-  assert.equal(marico.extractSenseHqCareersUrl(OFFICIAL_CAREERS_HTML), marico.PUBLIC_BOARD_URL)
+  assert.equal(marico.extractSenseHqCareersUrl(OFFICIAL_CAREERS_HTML), marico.SENSEHQ_BOARD_URL)
   assert.equal(marico.buildListingUrl(), 'https://marico.sensehq.com/careers')
   assert.equal(marico.buildListingUrl({ page: 2 }), 'https://marico.sensehq.com/careers?page=2')
   assert.equal(marico.buildJobUrl(31806), 'https://marico.sensehq.com/careers/jobs/31806')
@@ -113,12 +114,12 @@ test('run verifies the official Marico handoff, paginates the public SenseHQ boa
   assert.ok(jobs.every((job) => typeof job.scrapedAt === 'string' && job.scrapedAt.length > 0))
 })
 
-test('run falls back to the verified public board when the official Marico careers page times out from Node', async () => {
+test('Marico stops when the official publishing route times out', async () => {
   const marico = await loadMaricoModule()
   const requests = []
   const scraper = marico.createMaricoScraper({ maxPages: 1, maxJobs: 1 })
 
-  const jobs = await scraper.run({
+  await assert.rejects(scraper.run({
     fetchText: async (url) => {
       requests.push(url)
 
@@ -132,12 +133,34 @@ test('run falls back to the verified public board when the official Marico caree
 
       throw new Error(`Unexpected Marico URL: ${url}`)
     },
-  })
+  }), /fetch failed/i)
 
-  assert.deepEqual(requests, [
-    marico.OFFICIAL_CAREERS_URL,
-    marico.buildListingUrl({ page: 1 }),
-  ])
-  assert.equal(jobs.length, 1)
-  assert.equal(jobs[0].jobId, '31806')
+  assert.deepEqual(requests, [marico.OFFICIAL_CAREERS_URL])
+})
+
+test('Marico requires an active unique handoff and a complete native zero response', () => {
+  const current = OFFICIAL_CAREERS_HTML.replace('https://marico.sensehq.com/careers', 'https://marico.turbohire.co/')
+  assert.equal(extractActiveCareersHandoff(current), 'https://marico.turbohire.co/')
+  assert.equal(extractActiveCareersHandoff(current.replace('<a href=', '<a hidden href=')), null)
+  assert.equal(extractActiveCareersHandoff(current.replace('</body>',
+    '<a href="https://other.example/">APPLY NOW</a></body>')), null)
+  const complete = { Total: 0, Result: [], JobsPromotedSinceLastVisit: 0 }
+  assert.equal(readInventorySnapshot(complete), complete)
+  assert.throws(() => readInventorySnapshot({ ...complete, Total: 1 }), /completeness changed/)
+  assert.throws(() => readInventorySnapshot({ Total: 0, Result: [] }), /completeness changed/)
+})
+
+test('Marico preserves terminal TurboHire access and stops before reading any client files', async () => {
+  const marico = await loadMaricoModule()
+  const html = OFFICIAL_CAREERS_HTML.replace(marico.SENSEHQ_BOARD_URL, marico.PUBLIC_BOARD_URL)
+  const requests = []
+  await assert.rejects(marico.run({ fetchImpl: async url => {
+    requests.push(url)
+    const response = new Response(url === marico.OFFICIAL_CAREERS_URL ? html : 'Rate limited', {
+      status: url === marico.OFFICIAL_CAREERS_URL ? 200 : 429, headers: { 'content-type': 'text/html' },
+    })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } }), { status: 429, abortRetries: true })
+  assert.deepEqual(requests, [marico.OFFICIAL_CAREERS_URL, marico.PUBLIC_BOARD_URL])
 })

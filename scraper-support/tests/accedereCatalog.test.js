@@ -25,7 +25,7 @@ const loadAccedereModule = async () => {
   }
 }
 
-test('Accedere local catalog captures the verified first-party no-public-jobs surface', async () => {
+test('Accedere catalog records its authored company routes and unknown vacancy scope', async () => {
   const { ACCEDERE_CATALOG } = await loadCatalogModule()
   const accedere = await loadAccedereModule()
 
@@ -37,21 +37,24 @@ test('Accedere local catalog captures the verified first-party no-public-jobs su
   assert.equal(ACCEDERE_CATALOG.companyDomain, 'accedere.io')
   assert.equal(ACCEDERE_CATALOG.aboutPageUrl, 'https://accedere.io/about')
   assert.equal(ACCEDERE_CATALOG.contactPageUrl, 'https://accedere.io/contact')
-  assert.equal(ACCEDERE_CATALOG.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(ACCEDERE_CATALOG.atsPlatform, 'official-company-site-discovery-only')
   assert.equal(ACCEDERE_CATALOG.countryFilter, 'India')
   assert.equal(
     ACCEDERE_CATALOG.paginationStrategy,
-    'homepage-plus-about-page-plus-contact-page-plus-common-careers-route-validation',
+    'homepage-and-declared-company-routes',
   )
   assert.equal(
     ACCEDERE_CATALOG.extractionStrategy,
-    'verified-homepage+verified-about-page+verified-contact-page+no-public-ats-or-careers-links-return-empty',
+    'current-company-publisher+authored-vue-navigation+vacancy-coverage-hold',
   )
   assert.equal(ACCEDERE_CATALOG.parser, 'custom-script')
   assert.equal(ACCEDERE_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(ACCEDERE_CATALOG.verifiedOn, '2026-07-14')
+  assert.equal(ACCEDERE_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(ACCEDERE_CATALOG.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(ACCEDERE_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(ACCEDERE_CATALOG.lifecycleCleanupAllowed, false)
   assert.match(ACCEDERE_CATALOG.verifiedSurfaceSummary, /accedere\.io/i)
-  assert.match(ACCEDERE_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(ACCEDERE_CATALOG.verifiedSurfaceSummary, /vacancy totals unknown/i)
   assert.equal(ACCEDERE_CATALOG.modulePath, accedereModulePath)
 
   assert.equal(accedere.PROVIDER_METADATA.source, ACCEDERE_CATALOG.source)

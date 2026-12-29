@@ -6,9 +6,13 @@ import {mapWithConcurrency} from '../../scraper-support/utils/mapWithConcurrency
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {createRecruitmentObservationAccounting} from '../../scraper-support/utils/recruitmentObservationAccounting.js'
 import {nativeCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
+import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
 import {classifyScraperError} from '../../scraper-support/utils/failureClassification.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 export const PORTFOLIO_URL='https://www.jiostar.com/portfolio/'
+const HOTSTAR_INDIA_HOME='https://www.hotstar.com/in'
+const ACCESS_HTTP_STATUSES=new Set([401,403,405,406,407,429,451])
 const LEGAL_EMPLOYER='7018 Jiostar India Private Limited'
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const hold=message=>{throw Object.assign(new Error('[hotstar] '+message),{abortRetries:true,softFailure:true,failureKind:'coverage_gap'})}
@@ -132,7 +136,8 @@ export async function collectHotstarNative({options,metadata,validators,normaliz
   check();requireValue(++requests<=maxRequests,'Native request budget exhausted')
   const request=AbortSignal.any([signal,AbortSignal.timeout(20000)]),requestExpires=performance.now()+20000
   const guard=()=>{check();request.throwIfAborted();if(performance.now()>=requestExpires)throw new DOMException('Hotstar request deadline exceeded','TimeoutError')}
-  const method=body?'POST':'GET',startedAt=new Date().toISOString();let native,status=200,finalURL=url,mime=format==='page'?'text/html':'application/json'
+  const method=body?'POST':'GET',startedAt=new Date().toISOString()
+  let native,status=200,finalURL=url,mime=format==='page'?'text/html':'application/json',redirect
   if(format==='page'&&options.fetchPage){
    const page=await wait(()=>options.fetchPage(url,{signal:request}),request);guard();native=page.html;status=page.status;finalURL=page.url||page.finalUrl;mime=page.contentType||'text/html'
   }else if(body&&options.fetchJson){
@@ -140,8 +145,34 @@ export async function collectHotstarNative({options,metadata,validators,normaliz
   }else if(!body&&format==='json'&&options.fetchDetailJson){
    const payload=await wait(()=>options.fetchDetailJson(url,{signal:request}),request);guard();native=JSON.stringify(payload)
   }else{
-   const raw=await wait(()=>(options.fetchImpl||fetch)(url,{method,redirect:format==='page'?'follow':'error',credentials:'omit',signal:request,
+   const getResponse=target=>wait(()=>(options.fetchImpl||fetch)(target,{method,redirect:'manual',credentials:'omit',signal:request,
     headers:{Accept:format==='page'?'text/html':'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),request,late=>late?.body?.cancel())
+   let target=url,raw=await getResponse(target)
+   if(url===homepage&&format==='page'&&raw.status===302&&raw.url===homepage
+    &&raw.headers.get('location')===HOTSTAR_INDIA_HOME&&!isHttpAccessChallenge(raw)){
+    redirect={status:302,from:homepage,to:HOTSTAR_INDIA_HOME}
+    await disposeResponseBody(raw,{bestEffort:true})
+    guard();requireValue(++requests<=maxRequests,'Native request budget exhausted')
+    target=HOTSTAR_INDIA_HOME;raw=await getResponse(target)
+   }
+   if(isHttpAccessChallenge(raw)||ACCESS_HTTP_STATUSES.has(raw.status)){
+    const error=buildHttpError(raw,target)
+    error.abortRetries=true
+    controller.abort(error)
+    await disposeResponseBody(raw,{bestEffort:true})
+    throw error
+   }
+   if(raw.status>=300&&raw.status<400){
+    await disposeResponseBody(raw,{bestEffort:true})
+    hold('Native page returned an unreviewed redirect')
+   }
+   if(format==='json'&&raw.status===200&&/^text\/html\b/i.test(raw.headers.get('content-type')||'')){
+    const error=Object.assign(Error('[hotstar] Public Workday read returned an unexpected HTML document'),
+     {abortRetries:true,softFailure:true,failureKind:'coverage_gap'})
+    controller.abort(error)
+    await disposeResponseBody(raw,{bestEffort:true})
+    throw error
+   }
    let reader;const chunks=[];let bytes=0
    try{
     guard();requireValue(Number(raw.headers.get('content-length'))<=4e6,'Native body exceeds byte limit')
@@ -152,7 +183,7 @@ export async function collectHotstarNative({options,metadata,validators,normaliz
   }
   guard();requireValue(typeof native==='string'&&Buffer.byteLength(native)<=4e6,'Native body exceeds byte limit')
   aggregateBytes+=Buffer.byteLength(native);requireValue(aggregateBytes<=24e6,'Native aggregate byte limit reached')
-  receipts.push({url,method,...body?{requestBodySHA256:sha(JSON.stringify(body))}:{},status,finalURL,
+  receipts.push({url,method,...body?{requestBodySHA256:sha(JSON.stringify(body))}:{},status,finalURL,...redirect?{redirect}:{},
    bodyBytes:Buffer.byteLength(native),bodySHA256:sha(native),requestedAt:startedAt,completedAt:new Date().toISOString()})
   if(status!==200){const error=Object.assign(new Error('[hotstar] Native HTTP '+status),{status});throw Object.assign(error,classifyScraperError(error),{softFailure:true,abortRetries:true})}
   requireValue(format==='page'?['text/html','application/xhtml+xml'].includes(mime.split(';')[0].trim().toLowerCase()):mime.split(';')[0].trim().toLowerCase()==='application/json','Native response MIME changed')

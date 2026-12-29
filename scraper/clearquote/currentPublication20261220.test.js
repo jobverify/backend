@@ -23,6 +23,29 @@ for(const registered of [false,true])test((registered?'registered':'public')+' d
  assert.equal(jobs.emptyOnlyRecruitmentRecovery,undefined)
 })
 
+test('registered ClearQuote retains the reviewed publisher title with inventory held', async t => {
+ const current = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-homepage20261226.json.gz', import.meta.url))))
+ const body = Buffer.from(current.bodyBase64, 'base64').toString('utf8')
+ assert.equal(current.url, HOMEPAGE_URL)
+ const requests = []
+ t.mock.method(globalThis, 'fetch', async url => {
+  assert.equal(url, HOMEPAGE_URL)
+  requests.push(url)
+  return Object.defineProperty(new Response(body, { status: current.status, headers: current.headers }), 'url', { value: current.responseUrl })
+ })
+ const jobs = await createCatalogScraper(provider()).run()
+ assert.deepEqual(requests, [HOMEPAGE_URL, HOMEPAGE_URL])
+ assert.equal(jobs.length, 0)
+ assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+ const evidence = jobs.nativeCollectionEvidence
+ assert.equal(evidence.closingIdentityMatched, true)
+ assert.equal(evidence.companyGlobalTotal, null)
+ assert.equal(evidence.companyIndiaTotal, null)
+ assert.equal(evidence.rawVacancyRecords, null)
+ assert.deepEqual(evidence.originalCorporateDocuments.map(doc => doc.bodySHA256), [current.sha256, current.sha256])
+ assert.equal(assessSoftFailureAcquisition(provider(), jobs).cleanupOptions.replaceExisting, false)
+})
+
 for(const target of [0,1])test('changed '+(target?'closing':'opening')+' title is rejected with full fetched original retained',async t=>{
  let reads=0;const altered=html.replace(/(<title[^>]*>)[\s\S]*?(<\/title>)/,'$1Unrelated publisher$2');assert.notEqual(altered,html)
  t.mock.method(globalThis,'fetch',async()=>response(reads++===target?altered:html))

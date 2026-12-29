@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Thursday, July 16, 2026 that the official Marico India careers page at https://marico.com/india/careers/work-with-us is live and links through APPLY NOW to the public SenseHQ board at https://marico.sensehq.com/careers, and that the verified public board currently exposes 7 open jobs. Verified sample role: Senior Officer - Production at https://marico.sensehq.com/careers/jobs/31806.'
+  'Verified on December 28, 2026 that Marico India’s Work With Us page links to https://marico.turbohire.co/. Its declared TurboHire career board reported zero advertised vacancies in the unfiltered public inventory. Company-wide totals are unverified.'
 
 export const MARICO_CATALOG = {
   source: 'marico',
@@ -13,17 +13,16 @@ export const MARICO_CATALOG = {
   adapter: 'script',
   homepageUrl: 'https://marico.com/',
   companyCareerPage: 'https://marico.com/india/careers/work-with-us',
-  publicBoardUrl: 'https://marico.sensehq.com/careers',
-  sampleJobUrl: 'https://marico.sensehq.com/careers/jobs/31806',
+  publicBoardUrl: 'https://marico.turbohire.co/',
   companyDomain: 'marico.com',
-  atsPlatform: 'sensehq',
+  atsPlatform: 'turbohire',
   countryFilter: 'India',
-  paginationStrategy: 'verified-official-careers-page-plus-public-sensehq-board-pagination',
-  extractionStrategy: 'verified-official-careers-page+public-sensehq-next-data-board+india-openings-only',
+  paginationStrategy: 'unfiltered-turbohire-career-board-with-closing-validation',
+  extractionStrategy: 'verified-first-party-handoff-and-configured-turbohire-inventory',
+  authoritativeCurrentPublication: true,
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-16',
-  verifiedPublicOpeningCount: 7,
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'marico/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),

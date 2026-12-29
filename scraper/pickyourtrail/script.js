@@ -2,16 +2,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentPickyourtrail } from './currentPublic20261228.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'pickyourtrail'
 export const COMPANY = 'Pickyourtrail'
 export const CAREERS_URL = 'https://pickyourtrail.com/careers'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const decodeHtml = (value) => String(value ?? '')
   .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
@@ -100,42 +97,37 @@ export const extractListings = (html) => {
   return listings
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+function readLegacyCareers(careersHtml, now) {
+  if (!hasOfficialCareersSignal(careersHtml)) {
+    throw new Error('verified Pickyourtrail careers surface no longer matches the official public page')
+  }
+
+  const listings = extractListings(careersHtml)
+  if (listings.length === 0) {
+    throw new Error('verified Pickyourtrail careers surface no longer exposes public role cards')
+  }
+
+  return listings.map((job) => ({
+    ...job,
+    employmentType: null,
+    minimumQualification: null,
+    preferredQualification: null,
+    requiredSkills: [],
+    postingDate: null,
+    closingDate: null,
+    jobDescription: null,
+    remoteStatus: null,
+    source: SOURCE,
+    link: CAREERS_URL,
+    scrapedAt: now(),
+  }))
+}
 
 export const createPickyourtrailScraper = () => ({
-  async run({ fetchText = defaultFetchText, now = () => new Date().toISOString() } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
-
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('verified Pickyourtrail careers surface no longer matches the official public page')
-    }
-
-    const listings = extractListings(careersHtml)
-    if (listings.length === 0) {
-      throw new Error('verified Pickyourtrail careers surface no longer exposes public role cards')
-    }
-
-    return listings.map((job) => ({
-      ...job,
-      employmentType: null,
-      minimumQualification: null,
-      preferredQualification: null,
-      requiredSkills: [],
-      postingDate: null,
-      closingDate: null,
-      jobDescription: null,
-      remoteStatus: null,
-      source: SOURCE,
-      link: CAREERS_URL,
-      scrapedAt: now(),
-    }))
+  async run(options = {}) {
+    const { fetchText, now = () => new Date().toISOString() } = options
+    if (fetchText !== undefined) return readLegacyCareers(await fetchText(CAREERS_URL), now)
+    return runCurrentPickyourtrail(options, html => readLegacyCareers(html, now))
   },
 })
 

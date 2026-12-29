@@ -2,8 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { MARICO_CATALOG } from './catalog.js'
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { createPublicTurboHireTransport } from '../../scraper-support/utils/turboHirePublicTransport.js'
+import { collectCurrentTurboHire, extractActiveCareersHandoff } from './currentTurboHire.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -17,7 +18,8 @@ export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
 export const OFFICIAL_CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const PUBLIC_BOARD_URL = PROVIDER_METADATA.publicBoardUrl
-export const SAMPLE_JOB_URL = PROVIDER_METADATA.sampleJobUrl
+export const SENSEHQ_BOARD_URL = 'https://marico.sensehq.com/careers'
+export const SAMPLE_JOB_URL = 'https://marico.sensehq.com/careers/jobs/31806'
 
 const NEXT_DATA_MARKER = '<script id="__NEXT_DATA__" type="application/json">'
 
@@ -86,28 +88,8 @@ export const hasOfficialCareersPageSignal = (html) => {
 }
 
 export const extractSenseHqCareersUrl = (html) => {
-  const match = String(html ?? '').match(/href=["'](https:\/\/marico\.sensehq\.com\/careers)["']/i)
-  return normalizeWhitespace(match?.[1] || null)
-}
-
-const isOfficialPageTimeoutError = (error) => {
-  const seen = new Set()
-  let current = error
-  let sawFetchFailed = false
-  let sawConnectTimeout = false
-
-  while (current && !seen.has(current)) {
-    seen.add(current)
-
-    const message = String(current?.message ?? current)
-    const causeCode = String(current?.code ?? '')
-    if (/fetch failed/i.test(message)) sawFetchFailed = true
-    if (/UND_ERR_CONNECT_TIMEOUT/i.test(causeCode)) sawConnectTimeout = true
-
-    current = current?.cause
-  }
-
-  return sawFetchFailed && sawConnectTimeout
+  const handoff = extractActiveCareersHandoff(html)
+  return handoff === SENSEHQ_BOARD_URL ? handoff : null
 }
 
 const buildLocation = (record = {}) => {
@@ -173,10 +155,10 @@ const extractSkills = (description) => {
 }
 
 export const buildListingUrl = ({ page = 1 } = {}) =>
-  page > 1 ? `${PUBLIC_BOARD_URL}?page=${page}` : PUBLIC_BOARD_URL
+  page > 1 ? SENSEHQ_BOARD_URL + '?page=' + page : SENSEHQ_BOARD_URL
 
 export const buildJobUrl = (jobId) =>
-  new URL(`jobs/${normalizeWhitespace(jobId)}`, ensureTrailingSlash(PUBLIC_BOARD_URL)).toString()
+  new URL('jobs/' + normalizeWhitespace(jobId), ensureTrailingSlash(SENSEHQ_BOARD_URL)).toString()
 
 export const extractBoardSummary = (html) => {
   const payload = extractNextDataPayload(html)
@@ -235,67 +217,54 @@ export const extractSearchResults = (html) => {
     .filter(Boolean)
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: 'marico-html',
-  timeoutMs: 15000,
-})
-
 export const createMaricoScraper = ({
   maxPages = Number.isInteger(config.maxPages) ? config.maxPages : Number.POSITIVE_INFINITY,
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
-
+    let legacyHandoff = false
+    const publisher = createPublicTurboHireTransport({ source: 'Marico', signal: options.signal,
+      fetchImpl: options.fetchImpl, fetchText: options.fetchText,
+      allowedURL: (url, method) => method === 'GET' && (url === OFFICIAL_CAREERS_URL || legacyHandoff
+        && (url === SENSEHQ_BOARD_URL || (url.startsWith(SENSEHQ_BOARD_URL + '?page=') && /\?page=[1-9]\d*$/.test(url)))) })
     try {
-      const officialCareersHtml = await fetchText(OFFICIAL_CAREERS_URL)
-
+      const officialCareersHtml = await publisher.fetchText(OFFICIAL_CAREERS_URL)
       if (!hasOfficialCareersPageSignal(officialCareersHtml)) {
         throw new Error('Marico careers page no longer matches the verified official public surface')
       }
-
-      const senseHqUrl = extractSenseHqCareersUrl(officialCareersHtml)
-      if (senseHqUrl !== PUBLIC_BOARD_URL) {
-        throw new Error('Marico careers page no longer exposes the expected SenseHQ jobs handoff')
+      const handoff = extractActiveCareersHandoff(officialCareersHtml)
+      if (handoff === PUBLIC_BOARD_URL) {
+        return await collectCurrentTurboHire({ ...options,
+          verifyPublisher: html => hasOfficialCareersPageSignal(html) && extractActiveCareersHandoff(html) === PUBLIC_BOARD_URL })
       }
-    } catch (error) {
-      if (!isOfficialPageTimeoutError(error)) {
-        throw error
+      if (handoff !== SENSEHQ_BOARD_URL) {
+        throw new Error('Marico careers page no longer exposes a reviewed jobs handoff')
       }
-    }
+      legacyHandoff = true
 
-    const jobs = []
-    const seenJobIds = new Set()
-
-    for (let page = 1; page <= maxPages; page += 1) {
-      const html = await fetchText(buildListingUrl({ page }))
-      const pageJobs = extractSearchResults(html)
-      const summary = extractBoardSummary(html)
-
-      for (const job of pageJobs) {
-        if (seenJobIds.has(job.jobId)) continue
-        seenJobIds.add(job.jobId)
-
-        jobs.push({
-          ...job,
-          source: SOURCE,
-          link: job.applyUrl || job.sourceUrl,
-          scrapedAt: new Date().toISOString(),
-        })
-
-        if (maxJobs && jobs.length >= maxJobs) {
-          return jobs
+      const jobs = []
+      const seenJobIds = new Set()
+      for (let page = 1; page <= maxPages; page += 1) {
+        const html = await publisher.fetchText(buildListingUrl({ page }))
+        const pageJobs = extractSearchResults(html)
+        const summary = extractBoardSummary(html)
+        for (const job of pageJobs) {
+          if (seenJobIds.has(job.jobId)) continue
+          seenJobIds.add(job.jobId)
+          jobs.push({
+            ...job,
+            source: SOURCE,
+            link: job.applyUrl || job.sourceUrl,
+            scrapedAt: new Date().toISOString(),
+          })
+          if (maxJobs && jobs.length >= maxJobs) return jobs
         }
+        if (!summary.hasNext) break
       }
-
-      if (!summary.hasNext) break
+      return jobs
+    } finally {
+      publisher.close()
     }
-
-    return jobs
   },
 })
 

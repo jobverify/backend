@@ -1,5 +1,5 @@
 /**
- * Preview or rebuild the jobs text index using the bounded schema fields.
+ * Preview or rebuild the jobs text index for titles and companies.
  *
  * Usage:
  *   node scripts/rebuildJobTextIndex.js
@@ -8,27 +8,17 @@
 
 import mongoose from 'mongoose'
 import connectDB from '../db/db.js'
+import Job from '../src/models/Job.js'
 
 const INDEX_NAME = 'job_search_text'
-const INDEX_KEYS = {
-  title: 'text',
-  company: 'text',
-  experienceRequired: 'text',
-  requiredSkills: 'text',
-}
-const INDEX_OPTIONS = {
-  name: INDEX_NAME,
-  weights: {
-    title: 10,
-    company: 8,
-    requiredSkills: 5,
-    experienceRequired: 3,
-  },
-}
+const [INDEX_KEYS, INDEX_OPTIONS] = Job.schema.indexes()
+  .find(([, options]) => options.name === INDEX_NAME)
 
 const main = async () => {
+  mongoose.set('autoIndex', false)
+  mongoose.set('autoCreate', false)
   await connectDB()
-  const jobs = mongoose.connection.db.collection('jobs')
+  const jobs = mongoose.connection.db.collection(Job.collection.name)
   const current = (await jobs.listIndexes().toArray())
     .find((index) => index.name === INDEX_NAME)
 
@@ -47,7 +37,7 @@ const main = async () => {
   await jobs.createIndex(INDEX_KEYS, INDEX_OPTIONS)
 
   const stats = await mongoose.connection.db.command({
-    collStats: 'jobs',
+    collStats: Job.collection.name,
     scale: 1024 * 1024,
   })
   console.log(JSON.stringify({

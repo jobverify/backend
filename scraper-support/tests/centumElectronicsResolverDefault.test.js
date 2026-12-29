@@ -44,7 +44,7 @@ test('Centum Electronics default resolver dependency does not throw before the f
   )
 })
 
-test('Centum Electronics only retries certificate failures for the verified first-party host', async () => {
+test('Centum Electronics historical helper recognizes certificate failures for the verified first-party host', async () => {
   const centum = await loadCentumElectronicsModule()
 
   assert.equal(

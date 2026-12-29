@@ -111,7 +111,7 @@ test('Akshayakalpa scraper constants stay pinned to the verified first-party no-
     'https://akshayakalpa.org/sitemap.xml',
     'https://akshayakalpa.org/page-sitemap.xml',
   ])
-  assert.match(akshayakalpa.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(akshayakalpa.VERIFIED_SURFACE_SUMMARY, /vacancy totals remain unknown/i)
   assert.equal(akshayakalpa.hasOfficialHomepageSignal(homepageHtml), true)
   assert.equal(akshayakalpa.hasPublicJobsSignal(homepageHtml), false)
   assert.equal(akshayakalpa.hasFirstPartyCareerLikeLink(homepageHtml), false)

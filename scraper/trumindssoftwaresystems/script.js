@@ -1,10 +1,17 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicRead } from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { hydrateTurboHireJobs } from '../../scraper-support/utils/turboHireDetails.js'
+import { turboHireWorkplaces } from '../../scraper-support/utils/turboHireNativeFacts.js'
 
 import { TRUMINDS_SOFTWARE_SYSTEMS_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { verifyCurrentTrumindsBoard, verifyCurrentTrumindsPublisher } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -24,6 +31,13 @@ const DEFAULT_HEADERS = {
   'User-Agent': 'Mozilla/5.0',
   Accept: 'application/json, text/plain, */*',
 }
+const HTML_HEADERS = { 'User-Agent': DEFAULT_HEADERS['User-Agent'], Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }
+const DETAIL_PATH = /^\/api\/publicjobs\/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i
+const ACCESS_TITLE = /<title[^>]*>\s*(?:Just a moment|Vercel Security Checkpoint|Access denied|Attention required|Verify you are human)/i
+const accessRoute = /\/(?:authwall|checkpoint|login|signin|sso)(?:[/?#]|$)/i
+const currentFailure = (message, fields = {}) => firstPartyFailure(PROVIDER_METADATA.source, message, {
+  failureKind: 'surface_drift_or_fail_closed', incompleteScope: true, sourceScopeComplete: false, ...fields,
+})
 
 const normalizeWhitespace = (value) => {
   if (value == null) return null
@@ -121,11 +135,12 @@ export const hasOfficialBoardSignal = (html) => {
     && /You need to enable JavaScript to run this app\./i.test(page)
 }
 
-export const extractPublicJobs = (payload = {}) =>
+export const extractPublicJobs = (payload = {}, { nativeWorkplaces = false } = {}) =>
   (Array.isArray(payload?.Result) ? payload.Result : [])
     .map((record) => {
-      const title = normalizeWhitespace(record?.JobTitle)
-      const location = extractPrimaryLocation(record?.Location)
+      const title = decodeNativeEntities(record?.JobTitle).replace(/\s+/g, ' ').trim() || null
+      const location = nativeWorkplaces ? turboHireWorkplaces(record?.Location).find(place => place.countryCode === 'IN')?.address
+        : extractPrimaryLocation(record?.Location)
       const sourceUrl = buildPublicJobUrl(normalizeWhitespace(record?.JobIdObfuscated))
 
       if (!title || !location || !sourceUrl || !isIndiaLocation(location)) return null
@@ -155,66 +170,82 @@ export const extractPublicJobs = (payload = {}) =>
     })
     .filter(Boolean)
 
-const defaultFetchText = async (url, { signal } = {}) => {
-  signal?.throwIfAborted()
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': DEFAULT_HEADERS['User-Agent'],
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
-    redirect: 'error',
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+function createCurrentReaders(fetchImpl) {
+  async function read(url, { method = 'GET', headers, body, signal }, kind) {
+    const endpoint = new URL(url)
+    const detail = endpoint.origin === API_BASE_URL && !endpoint.username && !endpoint.password && !endpoint.hash
+      && DETAIL_PATH.test(endpoint.pathname) && endpoint.search === '?fieldVisibility=CareerPage'
+    const admitted = kind === 'html' ? method === 'GET' && [OFFICIAL_CAREERS_URL, BOARD_URL].includes(url)
+      : method === 'GET' && (url === NOAUTH_TOKEN_URL || detail) || method === 'POST' && url === FILTERED_JOBS_URL && body === '{}'
+    if (!admitted) throw currentFailure('Read is outside the reviewed public publisher and vacancy endpoints')
+    const response = await boundedDeclaredPublicRead(url, {
+      fetchImpl: (input, init) => fetchImpl(input, { ...init, headers, credentials: 'omit', cache: 'no-store' }),
+      request: { method, ...(method === 'POST' ? { body } : {}) },
+      overflowError: currentFailure('Public response exceeded its byte budget'), signal, timeoutMs: 30000,
+    })
+    signal?.throwIfAborted()
+    const bytes = Buffer.from(response.bodyBase64, 'base64')
+    const mitigation = ['cf-mitigated', 'x-amzn-waf-action', 'x-vercel-mitigated']
+      .some(header => response.headers[header]?.toLowerCase() === 'challenge')
+    if ([401, 403, 429, 451].includes(response.status) || mitigation || accessRoute.test(response.headers.location ?? '')
+      || ACCESS_TITLE.test(bytes.subarray(0, 8192).toString('utf8'))) {
+      throw currentFailure(`Terminal public access response (HTTP ${response.status})`, {
+        failureKind: 'blocked_or_access_denied', status: response.status,
+      })
+    }
+    if (response.url !== url || response.status !== 200) {
+      throw currentFailure(`Public response status or final URL changed (HTTP ${response.status})`, {
+        status: response.status,
+        ...(response.status >= 500 ? { failureKind: 'network_or_timeout' } : {}),
+      })
+    }
+    const expected = kind === 'html' ? /^text\/html\b/i : /^application\/json\b/i
+    if (!expected.test(response.headers['content-type'] ?? '')) throw currentFailure('Public response content type changed')
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      return kind === 'json' ? JSON.parse(text) : text
+    } catch {
+      throw currentFailure('Public response encoding or native JSON changed')
+    }
   }
-
-  return response.text()
-}
-
-const defaultFetchJson = async (url, options = {}) => {
-  const response = await fetch(url, {
-    method: options.method || 'GET',
-    headers: options.headers,
-    body: options.body,
-    signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
-    redirect: 'error',
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+  return {
+    fetchText: (url, { signal }) => read(url, { headers: HTML_HEADERS, signal }, 'html'),
+    fetchJson: (url, request) => read(url, request, 'json'),
   }
-
-  return response.json()
 }
 
 export const createTrumindsSoftwareSystemsScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
-    const fetchJson = options.fetchJson || defaultFetchJson
+    const legacy = !options.fetchImpl && typeof options.fetchText === 'function'
+    const readers = createCurrentReaders(options.fetchImpl ?? globalThis.fetch)
+    const fetchText = legacy ? options.fetchText : readers.fetchText
+    const fetchJson = !options.fetchImpl && options.fetchJson ? options.fetchJson : readers.fetchJson
     const now = options.now || (() => new Date().toISOString())
     const { signal } = options
     signal?.throwIfAborted()
 
-    const careersHtml = await fetchText(OFFICIAL_CAREERS_URL, { signal })
-    signal?.throwIfAborted()
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Truminds official careers page no longer matches the verified public surface')
+    async function verifyPublisher() {
+      const careersHtml = await fetchText(OFFICIAL_CAREERS_URL, { signal })
+      signal?.throwIfAborted()
+      if (legacy) {
+        if (!hasOfficialCareersSignal(careersHtml)) {
+          throw new Error('Truminds official careers page no longer matches the verified public surface')
+        }
+        if (extractTurboHireHandoffUrl(careersHtml) !== BOARD_URL) {
+          throw new Error('Truminds official careers page no longer exposes the verified TurboHire handoff')
+        }
+      }
+      const boardUrl = legacy ? BOARD_URL : verifyCurrentTrumindsPublisher(careersHtml)
+      const boardHtml = await fetchText(boardUrl, { signal })
+      signal?.throwIfAborted()
+      if (!legacy) verifyCurrentTrumindsBoard(boardHtml)
+      else if (!hasOfficialBoardSignal(boardHtml)) {
+        throw new Error('The official Truminds TurboHire board no longer matches the verified public surface')
+      }
     }
-
-    const handoffUrl = extractTurboHireHandoffUrl(careersHtml)
-    if (handoffUrl !== BOARD_URL) {
-      throw new Error('Truminds official careers page no longer exposes the verified TurboHire handoff')
-    }
-
-    const boardHtml = await fetchText(BOARD_URL, { signal })
-    signal?.throwIfAborted()
-    if (!hasOfficialBoardSignal(boardHtml)) {
-      throw new Error('The official Truminds TurboHire board no longer matches the verified public surface')
-    }
+    await verifyPublisher()
 
     const tokenPayload = await fetchJson(NOAUTH_TOKEN_URL, {
       method: 'GET',
@@ -222,11 +253,19 @@ export const createTrumindsSoftwareSystemsScraper = ({
       signal,
     })
     signal?.throwIfAborted()
+    const visitorToken = tokenPayload?.access_token
+    if (!legacy && (tokenPayload?.ShouldRedirect === true || tokenPayload?.shouldRedirect === true)) {
+      throw currentFailure('The public TurboHire session explicitly requires access', { failureKind: 'blocked_or_access_denied' })
+    }
+    if (!legacy && (typeof visitorToken !== 'string' || !/^[!-~]+$/.test(visitorToken))) {
+      throw currentFailure('The declared TurboHire anonymous visitor session is unavailable')
+    }
+    const authenticatedHeaders = buildAuthenticatedHeaders(visitorToken)
 
     const listingRequest = {
       method: 'POST',
       headers: {
-        ...buildAuthenticatedHeaders(tokenPayload?.access_token),
+        ...authenticatedHeaders,
         'Content-Type': 'application/json',
       },
       body: '{}',
@@ -235,17 +274,24 @@ export const createTrumindsSoftwareSystemsScraper = ({
     const listingsPayload = await fetchJson(FILTERED_JOBS_URL, listingRequest)
     signal?.throwIfAborted()
 
-    const jobs = extractPublicJobs(listingsPayload).map((job) => ({
+    const jobs = extractPublicJobs(listingsPayload, { nativeWorkplaces: !legacy }).map((job) => ({
       ...job,
       source: SOURCE,
       link: job.applyUrl || job.sourceUrl,
       scrapedAt: now(),
     }))
 
-    return hydrateTurboHireJobs({ source: SOURCE, orgId: ORG_ID, employer: PROVIDER_METADATA.officialBrandName,
+    const result = await hydrateTurboHireJobs({ source: SOURCE, orgId: ORG_ID, employer: PROVIDER_METADATA.officialBrandName,
       origin: ORIGIN, apiBaseUrl: API_BASE_URL, boardUrl: BOARD_URL, payload: listingsPayload, jobs,
-      fetchJson, headers: buildAuthenticatedHeaders(tokenPayload?.access_token),
-      listingUrl: FILTERED_JOBS_URL, listingRequest, maxJobs, signal, now })
+      fetchJson, headers: authenticatedHeaders, listingUrl: FILTERED_JOBS_URL, listingRequest, maxJobs, signal, now,
+      retainNativeProof: !legacy, verifyPublisher: legacy ? undefined : verifyPublisher,
+      publisherProof: legacy ? null : { careersUrl: OFFICIAL_CAREERS_URL, declaredBoardUrl: BOARD_URL,
+        employer: PROVIDER_METADATA.officialBrandName, declaredCountries: ['United States', 'India'] },
+    })
+    if (legacy) return result
+    attachInventoryEvidence(result, { ...readInventoryEvidence(result), lifecycleCleanupAllowed: false })
+    return attachSourceObservationEvidence(result, { source: SOURCE, recordKind: 'vacancy-rows',
+      observedRecordCount: listingsPayload.Total, observedVacancyCount: listingsPayload.Total, sourceScopeComplete: false })
   },
 })
 

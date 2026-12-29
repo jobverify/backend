@@ -24,6 +24,7 @@ import { classifyScraperError } from "../../scraper-support/utils/failureClassif
 import { refreshJobDatasetSummary } from "../services/jobDatasetSummaryService.js";
 import { respondWithInternalError } from "../utils/respondWithInternalError.js";
 import { removeUserAccount } from "../services/userAccountDeletion.js";
+import { isOnboardingComplete } from '../utils/onboarding.js';
 import {
   ADMIN_USER_FIELDS,
   ADMIN_USER_SORTS,
@@ -417,6 +418,7 @@ export const getUsersTable = async (req, res) => {
       const sub = subscriptions.find((s) => s.user.toString() === user._id.toString());
       return {
         ...user,
+        onboardingCompleted: isOnboardingComplete(user.profile),
         role: user.role ?? 'user',
         resumeFeaturesAllowed: Object.hasOwn(user, 'resumeFeaturesAllowed') && user.resumeFeaturesAllowed !== false,
         id: user._id,
@@ -464,6 +466,7 @@ export const getUserById = async (req, res) => {
       success: true,
       data: {
         ...user,
+        onboardingCompleted: isOnboardingComplete(user.profile),
         role: user.role ?? 'user',
         resumeFeaturesAllowed: Object.hasOwn(user, 'resumeFeaturesAllowed') && user.resumeFeaturesAllowed !== false,
         id: user._id,

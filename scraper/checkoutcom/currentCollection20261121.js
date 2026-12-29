@@ -1,9 +1,9 @@
 import {isDeepStrictEqual as same} from 'node:util'
-import {document} from '../../scraper-support/shared/rmkNativePairHtml.js'
+import {nativeDate} from '../../scraper-support/shared/nativeJobPosting.js'
 import {readLiteralModel} from '../../scraper-support/native-sources/literalModel.js'
 import {need,one,norm,scalarFields,writtenPlaceCountries} from './currentFacts20261120.js'
 import {currentNativeModel} from './currentModel20261120.js'
-import {HOME,LISTING,PROXY,BOARD,FEED,COMPANY,UUID,key,foreignCountry,typed,publisherRoot,safeURL,carrier,publication,publisherFacts,workplaceFacts,extraFacts,criteria,noAdditionalJobs,constraints} from './currentConstraints20261121.js'
+import {HOME,LISTING,BOARD,COMPANY,UUID,foreignCountry,typed,publisherRoot,safeURL,carrier,publication,publisherFacts,workplaceFacts,extraFacts,criteria,noAdditionalJobs,constraints} from './currentConstraints20261121.js'
 import {currentPublisher} from './currentPublisher20261121.js'
 export{HOME,LISTING,PROXY,BOARD,FEED,COMPANY}from './currentConstraints20261121.js'
 const sorted=values=>[...values].sort(),identity=row=>({id:row.id,title:row.title,url:row.url,application:row.application,countries:sorted(row.countries),locations:sorted(row.locations)})
@@ -24,10 +24,56 @@ export function currentBoard(html,at){
  for(const value of[model,organization,collection])publisherFacts(value,at,[BOARD,HOME,LISTING]);for(const value of[model,collection])constraints(scalarFields(value),[],{employer:COMPANY,observedAt:at,countryAlternatives:[]});carrier(p,one(p.nodes.filter(n=>n.tag==='script'&&n.attrs===state.originalScriptAttributes),'actual original native state carrier'),at,{allowed:[BOARD,HOME,LISTING]})
  return{model,rows:collection.jobPostings,organizationBinding:{id:organization.organizationId,name:organization.name,slug:organization.hostedJobsPageSlug,website:organization.publicWebsite},originalAssignment:state.originalAssignment}
 }
+function exactUtcTime(value) {
+ if (typeof value !== 'string') return null
+ try {
+  const date = nativeDate(value.replace(/\+00:00$/, 'Z'), { required: true })
+  return date.exact ? Date.parse(date.iso) : null
+ } catch { return null }
+}
+
 export function currentFeed(text,board,proxy,at){
- const model=readLiteralModel(text).value;need(model&&typeof model==='object'&&!Array.isArray(model)&&same(Object.keys(model).sort(),['apiVersion','jobs'])&&model.apiVersion==='1'&&Array.isArray(model.jobs)&&model.jobs.length<=2000,'documented full native listed feed shape differs');const seen=new Set(),rows=[]
- for(const record of model.jobs){need(record&&UUID.test(record.id)&&!seen.has(record.id)&&typeof record.isListed==='boolean'&&typeof record.title==='string'&&norm(record.title),'current native identity/title/publication malformed');seen.add(record.id);if(!record.isListed)continue;const url=BOARD+'/'+record.id,application=url+'/application';need(record.jobUrl===url&&record.applyUrl===application,'current native public/application URI differs');const allowed=[url,application],scope=workplace(record,at,allowed);extraFacts(record,at,scope.workplaces,allowed);const originalCriteria=criteria(record,at,scope.workplaces,allowed),own=one(proxy.rows.filter(r=>r.id===record.id),'current own/native proxy membership');need(norm(own.title)===norm(record.title)&&own.location===record.location&&same(sorted(own.secondaryLocations),sorted(record.secondaryLocations.map(p=>p.location)))&&foreignCountry(own.addressCountry)===scope.primaryCountry,'current own/native title/workplace country differs');need(own.publishedAt===record.publishedAt,'current own/native publication differs');for(const field of['department','team','employmentType','workplaceType','isRemote'])if(own[field]!=null&&record[field]!=null)need(own[field]===record[field],'current own/native '+field+' differs');extraFacts(own,at,scope.workplaces,allowed);if(own.descriptionHtml!=null||own.descriptionPlain!=null)criteria({...own,jobUrl:url},at,scope.workplaces,allowed);rows.push({id:record.id,title:norm(record.title),url,application,locations:scope.workplaces.map(p=>p.location),countries:scope.countries,primaryCountry:scope.primaryCountry,countryInferred:false,indiaExcluded:true,workplaces:scope.workplaces.map(({permittedCountries:_countries,...place})=>place),criteria:originalCriteria,originalRecord:structuredClone(record),originalProxyRecord:structuredClone(own)})}
- need(rows.length===board.rows.length&&rows.length===proxy.rows.length&&new Set(board.rows.map(r=>r.id)).size===board.rows.length,'current complete own/native membership differs')
- for(const brief of board.rows){const row=one(rows.filter(r=>r.id===brief.id),'current exact native brief/feed membership');need(norm(brief.title)===row.title&&brief.locationName===row.originalRecord.location&&Array.isArray(brief.secondaryLocations)&&same(sorted(brief.secondaryLocations.map(p=>p.locationName)),sorted(row.originalRecord.secondaryLocations.map(p=>p.location))),'current native brief/title/workplace differs');const scope=workplace(row.originalRecord,at,[row.url,row.application]);extraFacts(brief,at,scope.workplaces,[row.url,row.application]);for(const field of['employmentType','workplaceType'])if(brief[field]!=null&&row.originalRecord[field]!=null)need(brief[field]===row.originalRecord[field],'current native brief '+field+' differs')}
- return{model,rows}
+ const model=readLiteralModel(text).value
+ need(model&&typeof model==='object'&&!Array.isArray(model)&&same(Object.keys(model).sort(),['apiVersion','jobs'])&&model.apiVersion==='1'&&Array.isArray(model.jobs)&&model.jobs.length<=2000,'documented full native listed feed shape differs')
+ const seen = new Set(), rows = [], heldNativeRoles = [], nativeById = new Map()
+ const proxyById = new Map(proxy.rows.map(row => [row.id, row]))
+ const proxyLastFetched = proxy.originalMeta?.lastFetched
+ const cachedAt = exactUtcTime(proxyLastFetched)
+ for (const record of model.jobs) {
+  need(record&&UUID.test(record.id)&&!seen.has(record.id)&&typeof record.isListed==='boolean'&&typeof record.title==='string'&&norm(record.title),'current native identity/title/publication malformed')
+  seen.add(record.id)
+  if(!record.isListed)continue
+  const url=BOARD+'/'+record.id,application=url+'/application'
+  need(record.jobUrl===url&&record.applyUrl===application,'current native public/application URI differs')
+  const allowed=[url,application],scope=workplace(record,at,allowed)
+  extraFacts(record,at,scope.workplaces,allowed)
+  const originalCriteria=criteria(record,at,scope.workplaces,allowed)
+  const row = { id:record.id,title:norm(record.title),url,application,locations:scope.workplaces.map(p=>p.location),countries:scope.countries,
+   primaryCountry:scope.primaryCountry,countryInferred:false,indiaExcluded:true,workplaces:scope.workplaces.map(({permittedCountries:_countries,...place})=>place),
+   criteria:originalCriteria,originalRecord:structuredClone(record) }
+  nativeById.set(row.id, row)
+  const own = proxyById.get(record.id)
+  if (!own) {
+   const publishedAt = exactUtcTime(record.publishedAt)
+   need(cachedAt !== null && publishedAt !== null && publishedAt > cachedAt && publishedAt <= Date.parse(at), 'missing/ambiguous current own/native proxy membership')
+   heldNativeRoles.push({ ...row, reason: 'publisher-proxy-snapshot-precedes-native-publication', nativePublishedAt: record.publishedAt, proxyLastFetched })
+   continue
+  }
+  need(norm(own.title)===norm(record.title)&&own.location===record.location&&same(sorted(own.secondaryLocations),sorted(record.secondaryLocations.map(p=>p.location)))&&foreignCountry(own.addressCountry)===scope.primaryCountry,'current own/native title/workplace country differs')
+  need(own.publishedAt===record.publishedAt,'current own/native publication differs')
+  for(const field of['department','team','employmentType','workplaceType','isRemote'])if(own[field]!=null&&record[field]!=null)need(own[field]===record[field],'current own/native '+field+' differs')
+  extraFacts(own,at,scope.workplaces,allowed)
+  if(own.descriptionHtml!=null||own.descriptionPlain!=null)criteria({...own,jobUrl:url},at,scope.workplaces,allowed)
+  rows.push({ ...row, originalProxyRecord: structuredClone(own) })
+ }
+ need(nativeById.size===board.rows.length&&rows.length===proxy.rows.length&&new Set(board.rows.map(r=>r.id)).size===board.rows.length,'current complete own/native membership differs')
+ for (const brief of board.rows) {
+  const row = nativeById.get(brief.id)
+  need(row, 'missing/ambiguous current exact native brief/feed membership')
+  need(norm(brief.title)===row.title&&brief.locationName===row.originalRecord.location&&Array.isArray(brief.secondaryLocations)&&same(sorted(brief.secondaryLocations.map(p=>p.locationName)),sorted(row.originalRecord.secondaryLocations.map(p=>p.location))),'current native brief/title/workplace differs')
+  const scope=workplace(row.originalRecord,at,[row.url,row.application])
+  extraFacts(brief,at,scope.workplaces,[row.url,row.application])
+  for(const field of['employmentType','workplaceType'])if(brief[field]!=null&&row.originalRecord[field]!=null)need(brief[field]===row.originalRecord[field],'current native brief '+field+' differs')
+ }
+ return{model,rows,heldNativeRoles}
 }

@@ -19,7 +19,7 @@ const loadCatalogModule = async () => {
 
 const buildProvider = (catalogEntry) => hydrateProviderCatalogEntry({ ...catalogEntry, modulePath })
 
-test('Shell Recharge Solutions local catalog captures the verified brand homepage and generic Shell careers redirect', async () => {
+test('Shell Recharge Solutions local catalog records the current Shell Global handoff and unknown vacancy totals', async () => {
   const { SHELL_RECHARGE_SOLUTIONS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = buildProvider(SHELL_RECHARGE_SOLUTIONS_CATALOG)
 
@@ -27,10 +27,14 @@ test('Shell Recharge Solutions local catalog captures the verified brand homepag
   assert.equal(provider.source, 'shellrechargesolutions')
   assert.equal(provider.companyName, 'Shell Recharge Solutions')
   assert.equal(provider.companyCareerPage, 'https://shellrecharge.com/careers')
-  assert.equal(provider.atsPlatform, 'brand-homepage-plus-generic-shell-careers-redirect')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.atsPlatform, 'official-shell-group-publisher-handoff')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.verifiedSurfaceSummary, /Shell Global/i)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /current Shell Recharge Solutions vacancy authority/i)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.modulePath, modulePath)
 })
 

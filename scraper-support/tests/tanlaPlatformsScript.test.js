@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+const HISTORICAL_SAMPLE_ROLE = 'https://www.tanla.com/job-info/sr-qa-automation-engineer'
+
 const OFFICIAL_CAREERS_HTML = `
 <!doctype html>
 <html lang="en">
@@ -104,11 +106,11 @@ test('Tanla Platforms helpers stay pinned to the verified first-party careers, l
   assert.equal(tanla.SOURCE, 'tanlaplatforms')
   assert.equal(tanla.COMPANY_NAME, 'Tanla Platforms')
   assert.equal(tanla.OFFICIAL_BRAND_NAME, 'Tanla Platforms Limited')
-  assert.equal(tanla.VERIFIED_AT, '2026-08-05')
+  assert.equal(tanla.VERIFIED_AT, '2026-12-28')
   assert.equal(tanla.HOMEPAGE_URL, 'https://www.tanla.com/')
   assert.equal(tanla.OFFICIAL_CAREERS_URL, 'https://www.tanla.com/careers')
   assert.equal(tanla.OFFICIAL_JOBS_HANDOFF_URL, 'https://www.tanla.com/careers/jobs-listing')
-  assert.equal(tanla.VERIFIED_SAMPLE_JOB_URL, 'https://www.tanla.com/job-info/sr-qa-automation-engineer')
+  assert.equal(tanla.VERIFIED_SAMPLE_JOB_URL, 'https://www.tanla.com/job-info/technical-project-manager')
   assert.equal(tanla.hasOfficialCareersPageSignal(OFFICIAL_CAREERS_HTML), true)
   assert.equal(
     tanla.extractOfficialJobsListingUrl(OFFICIAL_CAREERS_HTML),
@@ -146,18 +148,18 @@ test('Tanla Platforms helpers stay pinned to the verified first-party careers, l
   assert.match(detail.jobDescription, /Tanla is an equal opportunity employer/i)
 })
 
-test('Tanla Platforms run validates the careers handoff, listing page, and detail page before returning jobs', async () => {
+test('Tanla Platforms historical replay validates the careers handoff, listing page, and detail page before returning jobs', async () => {
   const tanla = await loadModule()
   const requestedUrls = []
 
-  const jobs = await tanla.createTanlaPlatformsScraper({
+  const jobs = await tanla.createHistoricalTanlaReplay({
     maxJobs: 1,
     now: () => '2026-08-05T00:00:00.000Z',
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url === tanla.OFFICIAL_CAREERS_URL) return OFFICIAL_CAREERS_HTML
       if (url === tanla.OFFICIAL_JOBS_HANDOFF_URL) return JOBS_LISTING_HTML
-      if (url === tanla.VERIFIED_SAMPLE_JOB_URL) return DETAIL_HTML
+      if (url === HISTORICAL_SAMPLE_ROLE) return DETAIL_HTML
       throw new Error(`Unexpected URL: ${url}`)
     },
   }).run()
@@ -165,21 +167,21 @@ test('Tanla Platforms run validates the careers handoff, listing page, and detai
   assert.deepEqual(requestedUrls, [
     tanla.OFFICIAL_CAREERS_URL,
     tanla.OFFICIAL_JOBS_HANDOFF_URL,
-    tanla.VERIFIED_SAMPLE_JOB_URL,
+    HISTORICAL_SAMPLE_ROLE,
   ])
   assert.equal(jobs.length, 1)
   assert.equal(jobs[0].source, 'tanlaplatforms')
   assert.equal(jobs[0].company, 'Tanla Platforms')
   assert.equal(jobs[0].jobId, 'sr-qa-automation-engineer')
-  assert.equal(jobs[0].link, tanla.VERIFIED_SAMPLE_JOB_URL)
+  assert.equal(jobs[0].link, HISTORICAL_SAMPLE_ROLE)
   assert.equal(jobs[0].scrapedAt, '2026-08-05T00:00:00.000Z')
 })
 
-test('Tanla Platforms fails closed when the verified careers page, listing page, or detail contract drifts materially', async () => {
+test('Tanla Platforms historical replay fails closed when the verified careers page, listing page, or detail contract drifts materially', async () => {
   const tanla = await loadModule()
 
   await assert.rejects(
-    tanla.createTanlaPlatformsScraper({
+    tanla.createHistoricalTanlaReplay({
       fetchText: async (url) => {
         if (url === tanla.OFFICIAL_CAREERS_URL) {
           return OFFICIAL_CAREERS_HTML.replace('Explore Jobs', 'Learn More')
@@ -191,7 +193,7 @@ test('Tanla Platforms fails closed when the verified careers page, listing page,
   )
 
   await assert.rejects(
-    tanla.createTanlaPlatformsScraper({
+    tanla.createHistoricalTanlaReplay({
       fetchText: async (url) => {
         if (url === tanla.OFFICIAL_CAREERS_URL) return OFFICIAL_CAREERS_HTML
         if (url === tanla.OFFICIAL_JOBS_HANDOFF_URL) {
@@ -204,7 +206,7 @@ test('Tanla Platforms fails closed when the verified careers page, listing page,
   )
 
   await assert.rejects(
-    tanla.createTanlaPlatformsScraper({
+    tanla.createHistoricalTanlaReplay({
       maxJobs: 1,
       fetchText: async (url) => {
         if (url === tanla.OFFICIAL_CAREERS_URL) return OFFICIAL_CAREERS_HTML
@@ -216,10 +218,10 @@ test('Tanla Platforms fails closed when the verified careers page, listing page,
   )
 })
 
-test('Tanla Platforms returns an empty result when the live first-party host times out', async () => {
+test('Tanla Platforms historical replay returns an empty result when the live first-party host times out', async () => {
   const tanla = await loadModule()
 
-  const jobs = await tanla.createTanlaPlatformsScraper({
+  const jobs = await tanla.createHistoricalTanlaReplay({
     fetchText: async () => {
       const error = new TypeError('fetch failed')
       error.cause = {
@@ -233,16 +235,16 @@ test('Tanla Platforms returns an empty result when the live first-party host tim
   assert.deepEqual(jobs, [])
 })
 
-test('Tanla Platforms keeps listing-level jobs when a detail page times out after the verified listing has loaded', async () => {
+test('Tanla Platforms historical replay keeps listing-level jobs when a detail page times out after the verified listing has loaded', async () => {
   const tanla = await loadModule()
 
-  const jobs = await tanla.createTanlaPlatformsScraper({
+  const jobs = await tanla.createHistoricalTanlaReplay({
     maxJobs: 1,
     now: () => '2026-08-05T00:00:00.000Z',
     fetchText: async (url) => {
       if (url === tanla.OFFICIAL_CAREERS_URL) return OFFICIAL_CAREERS_HTML
       if (url === tanla.OFFICIAL_JOBS_HANDOFF_URL) return JOBS_LISTING_HTML
-      if (url === tanla.VERIFIED_SAMPLE_JOB_URL) {
+      if (url === HISTORICAL_SAMPLE_ROLE) {
         const error = new TypeError('fetch failed')
         error.cause = {
           code: 'UND_ERR_CONNECT_TIMEOUT',
@@ -256,8 +258,8 @@ test('Tanla Platforms keeps listing-level jobs when a detail page times out afte
 
   assert.equal(jobs.length, 1)
   assert.equal(jobs[0].title, 'Sr QA Automation Engineer')
-  assert.equal(jobs[0].sourceUrl, tanla.VERIFIED_SAMPLE_JOB_URL)
-  assert.equal(jobs[0].applyUrl, tanla.VERIFIED_SAMPLE_JOB_URL)
+  assert.equal(jobs[0].sourceUrl, HISTORICAL_SAMPLE_ROLE)
+  assert.equal(jobs[0].applyUrl, HISTORICAL_SAMPLE_ROLE)
   assert.equal(jobs[0].department, 'Product & Engineering')
   assert.equal(jobs[0].location, 'Hyderabad, Telangana, India')
   assert.equal(jobs[0].jobDescription, null)

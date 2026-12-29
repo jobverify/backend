@@ -8,6 +8,7 @@ import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFir
 import {attachInventoryEvidence,normalizeInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import CATALOG from './catalog.js'
+import currentClient from './reviewedClient20261228.json' with {type:'json'}
 
 const PROFILE=JSON.parse(readFileSync(new URL('./reviewedNativeData20261115.json',import.meta.url),'utf8'))
 export const SOURCE='sapiens',COMPANY='Sapiens',BOARD_URL=PROFILE.nativeBoardUrl,PROVIDER_METADATA=CATALOG
@@ -98,7 +99,13 @@ function staticPin(page,label,referenceLabel=label){
  return{originalHTML:page.text,declaredPrograms:programs,nativeApplicationQualified:false}
 }
 export function readSapiensBoard(page){const shell=staticPin(page,'board');return{url:page.url,bytes:page.bytes.length,sha256:sha(page.bytes),roleSSRQualified:false,...shell}}
-export function readSapiensClient(page){staticPin(page,'client');const value=readSapiensStrictJSON(page.text);need(same(value,PROFILE.nativeClient)&&value.companyName===COMPANY&&value.isPublished===true&&value.isBobCareerSite===true,'Own native tenant/company publication changed');return value}
+export function readSapiensClient(page){
+ staticPin(page,'client')
+ const value=readSapiensStrictJSON(page.text)
+ const reviewed = same(value, PROFILE.nativeClient) || same(value, currentClient)
+ need(reviewed&&value.companyName===COMPANY&&value.isPublished===true&&value.isBobCareerSite===true,'Own native tenant/company publication changed')
+ return value
+}
 export function readSapiensLanding(page,id){need(uuid(id),'Invalid native role UUID');const shell=staticPin(page,'landing-'+id,'board');return{url:page.url,bytes:page.bytes.length,sha256:sha(page.bytes),roleSSRQualified:false,canonicalQualified:false,...shell}}
 
 const closedNotice=/\b(?:(?:position|role|job|vacancy|opening|posting)\s+(?:(?:is|was|has\s+been)\s+(?:closed|filled|expired|unavailable|no\s+longer\s+(?:available|open))|has\s+expired)|no\s+longer\s+accepting\s+applications|applications\s+(?:for\s+(?:(?:this|the)\s+)?(?:position|role|job|vacancy|opening|posting)\s+)?are\s+closed)\b/i
@@ -155,9 +162,20 @@ export function readSapiensFeed(page){
  return{value,rows:value.jobAdDetails,eligible,held,countryConflicts,worksiteFacetOmissions,declaredIndiaIds:value.jobAdDetails.filter(row=>row.country==='India').map(row=>row.id)}
 }
 const wrapped=(value,name)=>{need(exact(value,['value']),'Native '+name+' wrapper changed');return value.value}
+const rearrangedGenericGroups = new Set(['candidateEducation', 'candidateExperience', 'candidateVolunteerExperience'])
+function matchesGenericMetadata(metadata) {
+ if (!exact(metadata, Object.keys(referenceForm.metadata))) return false
+ return Object.entries(referenceForm.metadata).every(([name, reference]) => {
+  const actual = metadata[name]
+  if (!rearrangedGenericGroups.has(name)) return same(actual, reference)
+  if (!Array.isArray(actual) || actual.length !== reference.length || !actual.every(field => record(field) && string(field.path))) return false
+  const actualByPath = new Map(actual.map(field => [field.path, field]))
+  return actualByPath.size === reference.length && reference.every(field => same(actualByPath.get(field.path), field))
+ })
+}
 export function readSapiensForm(page,row){
  need(uuid(row?.id),'Unbound native form identity');representation(page,'form-'+row.id);const value=readSapiensStrictJSON(page.text)
- need(exact(value,['metadata','data'])&&same(value.metadata,referenceForm.metadata),'Native generic17 metadata/control definitions changed')
+ need(exact(value,['metadata','data'])&&matchesGenericMetadata(value.metadata),'Native generic17 metadata/control definitions changed')
  need(exact(value.data,['jobAd','companyLists','agency','supportedFileTypes'])&&value.data.agency===null&&same(value.data.companyLists,referenceForm.data.companyLists),'Native public form authority/lookup controls changed')
  const job=value.data.jobAd;need((exact(job,Object.keys(referenceForm.data.jobAd))||exact(job,[...Object.keys(referenceForm.data.jobAd),'hideLocationInformation']))&&Object.hasOwn(job,'hideLocationInformation')===Object.hasOwn(row,'hideLocationInformation')&&job.hideLocationInformation===row.hideLocationInformation&&job.hideLocationInformation!==true&&job.type==='api'&&job.title===row.title&&job.site===row.site+', '+row.country&&job.languageCode===row.language&&job.employmentType===row.employmentType&&job.workspaceType===row.workspaceType&&same(job.postingLocations,row.postingLocations),'Current native form/feed identity or country relationship changed')
  const actual=job.applicationForm;need(exact(actual,Object.keys(referenceIntake))&&positive(actual.id),'Native form ID/schema changed')

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Saturday, August 15, 2026 that https://dagster.io/ remains the live Dagster homepage, that it now presents the AI-native DataOps marketing copy beginning with "Data your team trusts. AI that runs on it.", that https://dagster.io/company/careers still redirects to https://www.prefect.io/careers instead of an exact-name Dagster jobs page, and that the exact-name public Greenhouse board at https://job-boards.greenhouse.io/dagsterlabs still states "There are no current openings." This provider therefore treats the current Dagster surface as an honest empty sentinel until a trustworthy exact-name jobs surface reappears.'
+  'Dagster Careers redirects to the reviewed Prefect Careers publisher. The declared Prefect Ashby board verified three roles, two in the U.S. and one in the U.K., and zero India vacancies. The records keep their Prefect publisher identity. Wider Dagster and company-wide totals remain unknown and lifecycle cleanup is disabled.'
 
 export const DAGSTER_CATALOG = {
   source: 'dagster',
@@ -14,18 +14,23 @@ export const DAGSTER_CATALOG = {
   homepageUrl: 'https://dagster.io/',
   companyCareerPage: 'https://dagster.io/company/careers',
   greenhouseBoardUrl: 'https://job-boards.greenhouse.io/dagsterlabs',
+  ashbyPublicBoardUrl: 'https://jobs.ashbyhq.com/prefect',
   companyDomain: 'dagster.io',
-  verifiedPublicJobCount: 0,
-  verifiedIndiaJobCount: 0,
-  atsPlatform: 'dagster-homepage-plus-empty-greenhouse-board',
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  atsPlatform: 'ashby',
   countryFilter: 'India',
-  paginationStrategy: 'homepage-plus-prefect-redirect-plus-empty-greenhouse-board',
+  paginationStrategy: 'declared-prefect-redirect-with-opening-closing-and-final-roster',
   extractionStrategy:
-    'verified-homepage-plus-prefect-careers-redirect-plus-empty-greenhouse-board-return-empty',
+    'verified-dagster-redirect+current-prefect-ashby-declaration+native-role-countries',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   dryRunFile: 'dagster/jobs.json',
-  verifiedOn: '2026-08-15',
+  verifiedOn: '2026-12-29',
+  verifiedInventoryStatus: 'complete-configured-board',
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   modulePath: path.resolve(currentDir, 'script.js'),
 }

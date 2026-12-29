@@ -5,9 +5,15 @@ import {findExplicitNativeClosure} from '../../scraper-support/utils/sourceAvail
 import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {activeHead} from '../../scraper-support/utils/activeNativeHtml.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
+import {createHash} from 'node:crypto'
 
 const source='nipponexpress',company='Nippon Express',origin='https://www.nipponexpress.com'
 const home=origin+'/',careers=origin+'/careers/',listing=origin+'/careers/jobs/',contact=origin+'/form/special/global_career_south_asia/'
+const profile=origin+'/jp/en/corporate/about/'
+const deniedStatuses=new Set([401,402,403,406,407,429,451])
+const challengeTitle=/^(?:Just a moment|Access denied|Forbidden|Attention required|Verify (?:that )?you are human)\b/i
 const norm=value=>String(value??'').replace(/\s+/g,' ').trim()
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const need=(ok,message)=>{if(!ok)throw Object.assign(Error('[nipponexpress] current publication: '+message),{abortRetries:true,failureKind:'parser_or_contract_error'})}
@@ -17,6 +23,11 @@ const employerMatches=value=>norm(value).replace(/\.$/,'').toUpperCase()==='NIPP
 const path=value=>new URL(value,origin).href.replace(/\/$/,'')
 const live=node=>!node.inactive
 const descendants=(node,predicate)=>!live(node)?[]:[...(predicate(node)?[node]:[]),...node.children.filter(x=>typeof x!=='string').flatMap(x=>descendants(x,predicate))]
+
+function verifyPublisher(html,url,title){
+ const d=document(html),canonicals=d.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical')
+ need(canonicals.length===1&&canonicals[0].attrs.href===url&&activeHead(html).titles.some(value=>title.test(value)),'current Nippon publisher identity unavailable')
+}
 
 function declaresLink(html,from,to){
  const d=document(html)
@@ -44,7 +55,9 @@ export function readNipponPublishedCards(html){
   const descriptions=descendants(node,n=>d.hasClass(n,'cardJobTxt')),anchors=descendants(node,n=>n.tag==='a'&&n.attrs.href)
   let application=null
   if(anchors.length===1){const a=anchors[0];try{application={url:new URL(a.attrs.href,listing).href,label:d.text(a),attrs:a.attrs,disabled:Object.hasOwn(a.attrs,'disabled')||a.attrs['aria-disabled']==='true'}}catch{malformed=true}}
+  const catalogFields=Object.hasOwn(node.attrs,'data-favorite-id')?{id:node.attrs['data-favorite-id'],country:node.attrs['data-country']??null,city:node.attrs['data-city']??null}:null
   return{title:titles.length===1?d.text(titles[0]):null,fields,fieldRows,description:descriptions.map(d.text).filter(Boolean).join('\n\n')||null,
+   ...(catalogFields?{publisherCatalogFields:catalogFields}:{}),
    originalDescriptionHTML:descriptions.map(d.outer),application,originalHTML:d.outer(node),scopedText:d.text(node),malformed}
  })
 }
@@ -91,45 +104,57 @@ function scopedConstraints(row,now){
  dates.expiries.sort((a,b)=>a.iso.localeCompare(b.iso));dates.publications.sort((a,b)=>a.iso.localeCompare(b.iso));return dates
 }
 
-export function projectNipponPublishedCard(row,{handoff,observedAt=new Date().toISOString()}={}){
+const countryField=row=>row.publisherCatalogFields?.country??row.fields.Country
+
+export function projectNipponPublishedCard(row,{handoff,observedAt=new Date().toISOString(),publicCatalog=false}={}){
  const now=new Date(observedAt);need(Number.isFinite(+now),'invalid observation clock')
- need(row&&!row.malformed&&norm(row.title)&&norm(row.fields?.Category)&&norm(row.fields.Country)&&norm(row.fields.Company),'native role fields malformed or unavailable')
+ const location=publicCatalog?(row?.fields?.Location??row?.fields?.Country):row?.fields?.Country
+ need(row&&!row.malformed&&norm(row.title)&&norm(row.fields?.Category)&&norm(location)&&norm(row.fields.Company),'native role fields malformed or unavailable')
  need(employerMatches(row.fields.Company),'native employer outside exact configured Nippon Express India scope')
- const location=row.fields.Country
- need(nativeLocationCountryName(location)==='India','native job workplace outside verified India scope')
+ const rawCountry=publicCatalog?countryField(row):row.fields.Country
+ need((nativeCountryName(rawCountry)??nativeLocationCountryName(rawCountry))==='India','native job workplace outside verified India scope')
  for(const part of location.split(/[,;/|&]|\s+and\s+/i)){
   const country=nativeCountryName(norm(part));need(!country||country==='India','native mixed-country workplace')
   need(!/^(?:USA|U\.?S\.?A?\.?|United States of America)$/i.test(norm(part)),'native foreign workplace country')
  }
- need(row.application?.url===contact&&row.application.label==='Contact'&&!row.application.disabled&&handoff?.url===contact,'native current role Contact handoff unavailable')
+ if(publicCatalog&&row.application?.label==='View job'){
+  const url=new URL(row.application.url)
+  need(url.origin===origin&&!url.username&&!url.password&&!row.application.disabled,'native public job employer unverified')
+ }else need(row.application?.url===contact&&row.application.label==='Contact'&&!row.application.disabled&&handoff?.url===contact,'native current role Contact handoff unavailable')
  const dates=scopedConstraints(row,now)
  return{source,company,title:row.title,jobId:null,requisitionId:null,nativeHiringOrganization:row.fields.Company,nativeLegalEmployer:row.fields.Company,
-  country:'India',location,city:null,state:null,department:row.fields.Category,sourceUrl:listing,applyUrl:contact,link:listing,
-  sourceDescription:row.description,jobDescription:row.description,sourceNativeCard:row,sourceNativeWorkplaceField:{label:'Country',value:location},
+  country:'India',location,city:null,state:null,department:row.fields.Category,sourceUrl:listing,applyUrl:publicCatalog?null:row.application.url,link:listing,
+  sourceDescription:row.description,jobDescription:row.description,sourceNativeCard:row,sourceNativeWorkplaceField:{label:publicCatalog&&row.fields.Location?'Location':'Country',value:location},
   sourceNativeIdentity:{kind:'publisher-authored-title-employer-workplace-and-contact-tuple',title:row.title,employer:row.fields.Company,workplace:location,nativeJobId:null},
   sourceNativeApplication:handoff,nativeRolePreselectionVerified:false,backendApplicationActivationVerified:false,applicationSubmitted:false,
   postingDate:dates.publications[0]?.raw??null,closingDate:dates.expiries[0]?.raw??null,sourceNativeDates:dates,
-  sourceDetailComplete:false,sourceDetailStatus:'partial',sourceDetailFailureKind:'authored-vacancy-card-and-regional-Contact-gate-only-full-criteria-and-application-controls-unverified',
+  sourceDetailComplete:false,sourceDetailStatus:'partial',sourceDetailFailureKind:publicCatalog?'authored-public-vacancy-card-full-criteria-unverified':'authored-vacancy-card-and-regional-Contact-gate-only-full-criteria-and-application-controls-unverified',
   employmentType:null,experienceRequired:null,minimumQualification:null,preferredQualification:null,requiredSkills:[],
   sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,sourceCountryScopeUnresolved:false,scrapedAt:observedAt}
 }
 
 export async function runNipponCurrentPublication(options={}){
  options.signal?.throwIfAborted();need(!options.fetchText&&!options.fetchJson&&!options.fetchPage,'metadata-free callback transport unavailable')
- const nativeFetch=options.fetchImpl??globalThis.fetch,allowed=new Set([home,careers,listing,contact]),raw=[]
+ const publicCatalog=options.publicCatalog===true
+ const nativeFetch=options.fetchImpl??globalThis.fetch,allowed=new Set([home,careers,listing,publicCatalog?profile:contact]),raw=[]
  const timeoutMs=options.timeoutMs??180000,interval=options.requestIntervalMs??1000
  need(Number.isSafeInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=180000&&Number.isSafeInteger(interval)&&interval>=0&&interval<=10000,'invalid bounded source limits')
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(Error('Nippon source deadline exceeded')),timeoutMs)
  const io={signal:options.signal?AbortSignal.any([options.signal,controller.signal]):controller.signal,close(){clearTimeout(timer);controller.abort()}}
  let requests=0,bytes=0,lastRead=0
+ const failure=(response,url,access)=>Object.assign(Error('Nippon current public handoff HTTP '+response.status),{status:response.status,httpStatus:response.status,requestedUrl:url,
+  responseUrl:response.url,publicReadFailure:true,abortRetries:true,softFailure:true,upstreamOutage:true,failureKind:access?'blocked_or_access_denied':'upstream_unavailable',
+  sourceScopeComplete:false,lifecycleCleanupAllowed:false})
  const read=async url=>{
   io.signal.throwIfAborted();need(allowed.has(url)&&++requests<=8,'request outside bounded current first-party contract')
   const wait=interval-(Date.now()-lastRead);if(wait>0)await delay(wait,undefined,{signal:io.signal});lastRead=Date.now()
   const packet=await boundedDeclaredPublicRead(url,{signal:io.signal,timeoutMs:20000,overflowError:Error('Nippon response hard byte limit'),fetchImpl:async(u,init)=>{
    const r=await nativeFetch(u,{...init,credentials:'omit'})
    try{
-    need(r?.url===u&&r.redirected===false&&Number.isInteger(r.status)&&r.headers?.get&&r.body,'native HTTP metadata unavailable')
-    if(r.status!==200)throw Object.assign(Error('Nippon current public handoff HTTP '+r.status),{status:r.status,publicReadFailure:true})
+    need(r?.url===u&&r.redirected===false&&Number.isInteger(r.status)&&r.headers?.get,'native HTTP metadata unavailable')
+    const access=isHttpAccessChallenge(r)||deniedStatuses.has(r.status)
+    if(access||r.status!==200)throw failure(r,u,access)
+    need(r.body,'native HTTP response body unavailable')
     need(/^text\/html(?:\s*;|$)/i.test(r.headers.get('content-type')??''),'native HTML MIME unavailable')
     return r
    }catch(error){try{Promise.resolve(r?.body?.cancel(error)).catch(()=>{})}catch{}throw error}
@@ -138,33 +163,51 @@ export async function runNipponCurrentPublication(options={}){
   // The shared reader caps streamed bodies at16MiB; these smaller publication
   // limits apply after that bounded read, before decoding/parsing.
   need(body.length<=1024*1024&&bytes<=8*1024*1024,'native publication byte cap exceeded')
-  const html=new TextDecoder('utf-8',{fatal:true}).decode(body);raw.push({url,originalHTML:html});return html
+  const html=new TextDecoder('utf-8',{fatal:true}).decode(body)
+  if(activeHead(html).titles.some(title=>challengeTitle.test(title.trim())))throw failure(packet,url,true)
+  raw.push({url,status:packet.status,finalUrl:packet.url,bytes:body.length,sha256:createHash('sha256').update(body).digest('hex'),originalHTML:html});return html
  }
  const phase=async()=>{
-  declaresLink(await read(home),home,careers)
-  declaresLink(await read(careers),careers,listing)
-  const cards=readNipponPublishedCards(await read(listing)),handoff=contactHandoff(await read(contact))
+  if(publicCatalog)verifyPublisher(await read(profile),profile,/^Company Profile \| Nippon Express$/)
+  const homepage=await read(home)
+  if(publicCatalog)verifyPublisher(homepage,home,/\bNX GROUP\b.*\bNIPPON EXPRESS GROUP\b/i)
+  declaresLink(homepage,home,careers)
+  const careerPage=await read(careers)
+  if(publicCatalog)verifyPublisher(careerPage,careers,/\bNX Global Careers\b/)
+  declaresLink(careerPage,careers,listing)
+  const listingPage=await read(listing)
+  if(publicCatalog)verifyPublisher(listingPage,listing,/\bNX Global Careers\b/)
+  const cards=readNipponPublishedCards(listingPage),handoff=publicCatalog?null:contactHandoff(await read(contact))
   return{cards,handoff}
  }
  try{
   const opening=await phase(),closing=await phase(),jobs=[],held=[],observedAt=(options.now??(()=>new Date().toISOString()))()
   const opened=new Map(),closed=new Map()
-  for(const row of opening.cards)opened.set(key(row),(opened.get(key(row))??[]).concat(row))
-  for(const row of closing.cards)closed.set(key(row),(closed.get(key(row))??[]).concat(row))
+  const cardKey=row=>publicCatalog&&row.publisherCatalogFields?.id?JSON.stringify([row.publisherCatalogFields.id,row.fields.Company]):key(row)
+  for(const row of opening.cards)opened.set(cardKey(row),(opened.get(cardKey(row))??[]).concat(row))
+  for(const row of closing.cards)closed.set(cardKey(row),(closed.get(cardKey(row))??[]).concat(row))
   for(const row of opening.cards){try{
-   need(opened.get(key(row)).length===1&&closed.get(key(row))?.length===1,'native publication tuple changed or duplicate identity ambiguous')
-   const current=closed.get(key(row))[0];need(equal(row,current),'native closing whole authored card changed')
-   const job=projectNipponPublishedCard(row,{handoff:opening.handoff,observedAt}),closingJob=projectNipponPublishedCard(current,{handoff:closing.handoff,observedAt})
+   need(opened.get(cardKey(row)).length===1&&closed.get(cardKey(row))?.length===1,'native publication tuple changed or duplicate identity ambiguous')
+   const current=closed.get(cardKey(row))[0];need(equal(row,current),'native closing whole authored card changed')
+   const currentHandoff=publicCatalog?{url:row.application?.url,kind:'publisher-listed-link',rolePreselectionVerified:false,backendActivationVerified:false}:opening.handoff
+   const job=projectNipponPublishedCard(row,{handoff:currentHandoff,observedAt,publicCatalog}),closingJob=projectNipponPublishedCard(current,{handoff:publicCatalog?currentHandoff:closing.handoff,observedAt,publicCatalog})
    need(equal(job,closingJob),'native closing role/contact handoff changed');job.sourceClosingQualified=true;jobs.push(job)
-  }catch(error){held.push({reason:error.message,originalCard:row,closingCards:closed.get(key(row))??[]})}}
+  }catch(error){held.push({reason:error.message,originalCard:row,closingCards:closed.get(cardKey(row))??[]})}}
   const audit={source,openingCards:opening.cards,closingCards:closing.cards,openingContactHandoff:opening.handoff,closingContactHandoff:closing.handoff,held,originalResponses:raw,
    sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null,lifecycleCleanupAllowed:false,allNativeJobIdsUnavailable:true,rolePreselectionVerified:false,backendApplicationActivationVerified:false,applicationSubmitted:false}
+  if(publicCatalog){
+   const india=card=>(nativeCountryName(countryField(card))??nativeLocationCountryName(countryField(card)))==='India'
+   const groupIndiaCards=opening.cards.filter(india),closingGroupIndiaCards=closing.cards.filter(india)
+   Object.assign(audit,{groupIndiaCards,closingGroupIndiaCards,pairedGroupRoster:equal(opening.cards,closing.cards),
+    countryUnspecifiedCardCount:opening.cards.filter(card=>!norm(countryField(card))).length,
+    exactEmployerIndiaCardCount:groupIndiaCards.filter(card=>employerMatches(card.fields.Company)).length})
+  }
   const result=Number.isSafeInteger(options.maxJobs)&&options.maxJobs>=0?jobs.slice(0,options.maxJobs):jobs
   attachSourceObservationEvidence(result,{source,recordKind:'vacancy-rows',observedRecordCount:opening.cards.length,observedVacancyCount:opening.cards.length,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null})
   Object.defineProperty(result,'nativeCollectionEvidence',{value:audit,configurable:true})
   if(options.onAudit){let listener;try{await Promise.race([Promise.resolve().then(()=>options.onAudit(structuredClone(audit))),new Promise((_,reject)=>{listener=()=>reject(io.signal.reason);io.signal.addEventListener('abort',listener,{once:true});if(io.signal.aborted)listener()})])}finally{if(listener)io.signal.removeEventListener('abort',listener)}}
   io.signal.throwIfAborted()
-  return attachInventoryEvidence(result,{status:'coverage-gap',surface:listing,firstParty:true,pagesFetched:raw.length,listingComplete:false,reportedTotal:null,indiaFacetCount:null,verifiedAt:observedAt,
-   reason:'current-own-exact-employer-India-vacancy-cards-and-declared-regional-Contact-gate-closing-qualified;full-criteria-native-IDs-application-controls-group-inventory-and-cleanup-unverified'})
+  return attachInventoryEvidence(result,{status:'coverage-gap',surface:listing,firstParty:true,pagesFetched:raw.length,listingComplete:false,lifecycleCleanupAllowed:false,reportedTotal:null,indiaFacetCount:null,verifiedAt:observedAt,
+   reason:publicCatalog?'current-public-NX-group-roster-legal-employers-and-card-countries-preserved;exact-company-inventory-unverified':'current-own-exact-employer-India-vacancy-cards-and-declared-regional-Contact-gate-closing-qualified;full-criteria-native-IDs-application-controls-group-inventory-and-cleanup-unverified'})
  }finally{io.close()}
 }

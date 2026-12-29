@@ -1,6 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { document, decode } from '../../scraper-support/shared/rmkNativePairHtml.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { activeHead } from '../../scraper-support/utils/activeNativeHtml.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { nativeDate, nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 
@@ -12,6 +16,8 @@ export const FIRST_PARTY_ROOT_URL = 'https://www.robomq.io/'
 
 export const CAREERS_URL = 'https://www.linkedin.com/jobs/robomq-jobs-worldwide?position=1&pageNum=0'
 const EMPLOYER_URL = 'https://www.linkedin.com/company/robomq-io'
+const ACCESS_STATUSES = new Set([401, 402, 403, 406, 407, 429, 451, 999])
+const MAX_PUBLIC_BYTES = 5000000
 const activeDocument = html => {
   const doc=document(html)
   const prune=(n,inherited=false)=>{
@@ -36,11 +42,17 @@ export const createRoboMQScraper = () => ({
     if(!Number.isFinite(timeoutMs)||timeoutMs<1||timeoutMs>180000)throw Error('Invalid RoboMQ deadline')
     const controller=new AbortController(),combined=signal?AbortSignal.any([signal,controller.signal]):controller.signal
     let timer,listener,pagesFetched=0,firstParty=false
+    const responses=[]
+    let terminalAccess
     const evidence=()=>normalizeInventoryEvidence({status:'coverage-gap',surface:CAREERS_URL,firstParty,
-      listingComplete:false,pagesFetched,reportedTotal:null,indiaFacetCount:null,verifiedAt:now(),
-      reason:'Official careers links a mixed employer search; exhaustive employer inventory is unverified'})
+      listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched,reportedTotal:null,indiaFacetCount:null,verifiedAt:now(),
+      reason:terminalAccess ? `HTTP ${terminalAccess.status} held the exact public recruiting read. Current India and wider vacancy totals remain unknown.`
+        : 'The official careers link leads to a mixed employer search. Wider employer inventory remains unverified.'})
     const gap=error=>Object.assign(new Error(`RoboMQ inventory coverage gap: ${error.message}`,{cause:error}),
-      {code:'ROBOMQ_COVERAGE_GAP',inventoryEvidence:evidence()})
+      {code:'ROBOMQ_COVERAGE_GAP',inventoryEvidence:evidence(),sourceAudit:{responses,terminalAccess:terminalAccess??null,
+        companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false},
+      ...(terminalAccess ? {...terminalAccess,httpStatus:terminalAccess.status,abortRetries:true,softFailure:true,
+        upstreamOutage:true,failureKind:'blocked_or_access_denied'} : {}),lifecycleCleanupAllowed:false,sourceScopeComplete:false})
     const interrupted=new Promise((_,reject)=>{
       listener=()=>reject(combined.reason)
       combined.addEventListener('abort',listener,{once:true})
@@ -49,11 +61,46 @@ export const createRoboMQScraper = () => ({
     const inspect=async()=>{
       const read=async url=>{
         combined.throwIfAborted()
-        const r=await fetchImpl(url,{signal:combined,redirect:'manual',headers:{Accept:'text/html','User-Agent':'Mozilla/5.0'}})
-        combined.throwIfAborted()
-        requireProof(r.status===200&&r.url===url,'Native HTTP status or final identity changed')
-        const body=await r.text();combined.throwIfAborted();pagesFetched++
-        requireProof(typeof body==='string'&&body.length>0&&body.length<5000000,'Native body unavailable or exceeds bound')
+        const receipt={requestUrl:url,status:null,bodyRead:false}
+        responses.push(receipt)
+        const stop=(r,challenge)=>{
+          const http=buildHttpError(r,url)
+          terminalAccess={requestUrl:url,responseUrl:r.url,status:r.status,accessChallenge:challenge,
+            retryAfter:r.headers?.get?.('retry-after')??null,retryDelayMs:http.retryDelayMs??null}
+          Object.assign(receipt,{terminal:true,accessChallenge:challenge})
+          return http
+        }
+        const result=await boundedDeclaredPublicGet(url,{signal:combined,timeoutMs:Math.min(Math.floor(timeoutMs),30000),
+          overflowError:Error('Native body exceeds public byte bound'),fetchImpl:async(target,init)=>{
+            const r=await fetchImpl(target,{...init,credentials:'omit',headers:{...init.headers,Accept:'text/html'}})
+            const location=r.headers?.get?.('location')
+            const accountRedirect=location&&URL.canParse(location,url)
+              && /^\/(?:authwall|login|checkpoint|uas\/login)(?:\/|$)/i.test(new URL(location,url).pathname)
+            const challenge=isHttpAccessChallenge(r)
+            Object.assign(receipt,{status:r.status,responseUrl:r.url,location:location??null})
+            if(challenge||ACCESS_STATUSES.has(r.status)||accountRedirect){
+              void disposeResponseBody(r,{bestEffort:true}).catch(()=>{})
+              throw stop(r,challenge)
+            }
+            if(r.status!==200||r.url!==url){
+              void disposeResponseBody(r,{bestEffort:true}).catch(()=>{})
+              throw Object.assign(Error(`Native HTTP ${r.status} or final identity changed for ${url}`),{status:r.status})
+            }
+            if(r.body?.getReader)return r
+            const html=await r.text()
+            requireProof(typeof html==='string'&&Buffer.byteLength(html)<=MAX_PUBLIC_BYTES,'Native body unavailable or exceeds bound')
+            return Object.defineProperty(new Response(html,{status:r.status,headers:r.headers}),'url',{value:r.url})
+          },
+        })
+        const bytes=Buffer.from(result.bodyBase64,'base64')
+        requireProof(bytes.length>0&&bytes.length<=MAX_PUBLIC_BYTES,'Native body unavailable or exceeds bound')
+        const body=new TextDecoder('utf8',{fatal:true}).decode(bytes)
+        receipt.bodyRead=true
+        if(activeHead(body).titles.some(title=>/^(?:just a moment|request blocked|access denied|attention required|linkedin login|sign in|verify (?:that )?you are human)/i.test(title))
+          || /\b(?:_cf_chl_opt|challenge-running|challenge-form)\b/i.test(body.slice(0,18000))){
+          throw stop({status:receipt.status,url:receipt.responseUrl,headers:new Headers(result.headers)},true)
+        }
+        pagesFetched++
         return body
       }
       const official=activeDocument(await read(FIRST_PARTY_ROOT_URL))

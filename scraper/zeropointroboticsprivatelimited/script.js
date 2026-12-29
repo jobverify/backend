@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -19,8 +21,9 @@ export const CHECKED_ROUTE_URLS = [
   'http://www.zeropointrobotics.com/jobs',
 ]
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export const HOMEPAGE_URL = CHECKED_ROUTE_URLS[0]
+const ACCESS_DENIAL_STATUSES = new Set([401, 402, 403, 406, 407, 429, 451])
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -43,34 +46,19 @@ const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /successfactors/i,
 ]
 
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    return undefined
-  }
-
-  if (typeof AbortSignal?.timeout === 'function') {
-    return AbortSignal.timeout(timeoutMs)
-  }
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-    signal: createTimeoutSignal(15000),
+const defaultFetchPage = async (url, { signal, fetchImpl }) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal, timeoutMs: 15000, overflowError: Error('Zeropoint Robotics public response exceeded the read limit'),
+    fetchImpl: (target, options) => fetchImpl(target, { ...options, credentials: 'omit',
+      headers: { Accept: 'text/html,application/xhtml+xml' } }),
   })
-
   return {
     status: response.status,
     url: response.url,
-    html: await response.text(),
+    html: Buffer.from(response.bodyBase64, 'base64').toString('utf8'),
+    location: response.headers.location ?? null,
+    retryAfter: response.headers['retry-after'] ?? null,
+    accessChallenge: response.headers['cf-mitigated'] === 'challenge' || response.headers['x-amzn-waf-action'] === 'challenge',
   }
 }
 
@@ -87,14 +75,13 @@ const normalizeWhitespace = (value) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-const isVerifiedParkedTargetUrl = (value) => {
+const declaredParkingTarget = page => {
+  if (!REDIRECT_STATUSES.has(page.status) || typeof page.location !== 'string' || !page.location) return null
   try {
-    const url = new URL(String(value ?? ''))
-    return url.hostname.toLowerCase() === 'www.hugedomains.com'
-      && url.pathname === '/domain_profile.cfm'
-      && (url.searchParams.get('d') || '').toLowerCase() === 'zeropointrobotics.com'
+    const location = new URL(page.location, HOMEPAGE_URL).href
+    return location === PARKED_TARGET_URL ? location : null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -106,7 +93,7 @@ export const hasVerifiedParkedPageSignal = ({ status, url, html } = {}) => {
   const normalized = normalizeWhitespace(rawHtml).toLowerCase()
 
   return status === 200
-    && isVerifiedParkedTargetUrl(url)
+    && url === PARKED_TARGET_URL
     && /<title>\s*ZeropointRobotics\.com is for sale \| HugeDomains\s*<\/title>/i.test(rawHtml)
     && normalized.includes('zeropointrobotics.com is for sale')
     && normalized.includes('buy now')
@@ -114,21 +101,46 @@ export const hasVerifiedParkedPageSignal = ({ status, url, html } = {}) => {
     && !hasPublicJobsSignal(rawHtml)
 }
 
+const inventoryHold = (now, reason, pagesFetched = 0) => ({
+  status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: false,
+  listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched,
+  reportedTotal: null, indiaFacetCount: null, verifiedAt: now(), reason,
+})
+
 export const createZeropointRoboticsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    for (const routeUrl of CHECKED_ROUTE_URLS) {
-      const page = await fetchPage(routeUrl)
-
-      if (hasPublicJobsSignal(page?.html)) {
-        throw new Error(`Zeropoint Robotics Private Limited route now appears to expose public jobs: ${routeUrl}`)
+  async run({ fetchPage = defaultFetchPage, fetchImpl = fetch, signal, now = () => new Date().toISOString() } = {}) {
+    const read = async (url) => {
+      signal?.throwIfAborted()
+      const page = await fetchPage(url, { signal, fetchImpl })
+      signal?.throwIfAborted()
+      if (page?.url !== url) throw new Error('Zeropoint Robotics public response left the exact requested route')
+      const accessChallenge = page.accessChallenge === true
+        || /<title[^>]*>\s*(?:Just a moment|Access denied|Request unsuccessful|Attention required)|\bcf-chl-opt\b/i.test(page.html)
+      if (accessChallenge || ACCESS_DENIAL_STATUSES.has(page.status)) {
+        const reason = 'Zeropoint Robotics ' + (url === HOMEPAGE_URL ? 'configured homepage' : 'declared parking destination')
+          + ' returned HTTP ' + page.status + (accessChallenge ? ' with an access challenge.' : ' with restricted access.')
+        throw Object.assign(new Error(reason), {
+          status: page.status, accessChallenge, retryAfter: page.retryAfter ?? null, requestUrl: url,
+          abortRetries: true, softFailure: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied',
+          inventoryEvidence: inventoryHold(now, reason),
+        })
       }
-
-      if (!hasVerifiedParkedPageSignal(page)) {
-        throw new Error(`Zeropoint Robotics Private Limited verified parked-domain route changed materially: ${routeUrl}`)
-      }
+      return page
     }
-
-    return []
+    const homepage = await read(HOMEPAGE_URL)
+    const target = declaredParkingTarget(homepage)
+    if (!target) {
+      const reason = homepage.status === 200 && hasPublicJobsSignal(homepage.html)
+        ? 'The configured Zeropoint Robotics homepage appears to expose public jobs. Employer vacancy coverage is unverified.'
+        : 'The configured Zeropoint Robotics homepage did not establish a verified employer vacancy surface.'
+      return attachInventoryEvidence([], inventoryHold(now, reason))
+    }
+    const seller = await read(target)
+    const parked = hasVerifiedParkedPageSignal(seller)
+    const reason = parked
+      ? 'The exact Zeropoint Robotics homepage declares a verified domain-sale destination. Employer vacancy coverage is unverified.'
+      : 'The exact Zeropoint Robotics homepage declares a domain broker. Its public response did not verify employer vacancy coverage.'
+    return attachInventoryEvidence([], inventoryHold(now, reason, parked ? 1 : 0))
   },
 })
 

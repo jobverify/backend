@@ -4,5 +4,14 @@
   "authoritativeCurrentPublication": true,
   "sourceScopeComplete": false,
   "lifecycleCleanupAllowed": false,
-  "currentPublicationScope": "Selected public empty-state and department filters; current source owns rejection and holds. Company/browser/application vacancy inventory remains unqualified."
+  "verifiedOn": "2026-12-29",
+  "paginationStrategy": "first-party-homepage-careers-jobs-and-declared-module-opening-closing",
+  "extractionStrategy": "reviewed-native-empty-state-and-department-filters;vacancy-scope-held",
+  "verifiedInventoryStatus": "coverage-gap",
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "verifiedGlobalJobCount": null,
+  "verifiedSurfaceSummary": "Matched December 29 opening and closing evidence from the registered homepage, Careers, Jobs and its declared static module. The Jobs view published No Jobs Found and four department filters. The selected view yielded zero eligible records. India and company vacancy totals remain unknown.",
+  "currentPublicationScope": "Selected public empty state and department filters. The complete browser listing and application qualification remain unknown, and lifecycle cleanup is disabled.",
+  "currentExtractionEvidence": "reports/scraper-fixes-20261228/jktyreandindustriesltd-registered-public-verification.json"
 }

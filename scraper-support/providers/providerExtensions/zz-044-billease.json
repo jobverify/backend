@@ -17,10 +17,12 @@
     "extractionStrategy": "visible-corporate-role-binding+native-country+full-role-details",
     "parser": "custom-script",
     "normalizationProfile": "engineering-default",
-    "verifiedOn": "2026-10-26",
+    "verifiedOn": null,
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedSurfaceSummary": "Current visible corporate role links and reciprocal native company website bind BillEase's Manatal tenant. All native pages, original role IDs, full explicit India details and closing corporate/native snapshots are checked. Unknown native countries and differing corporate/native role sets retain partial evidence. Corporate presentation locations do not fill native country gaps, and missing original job dates remain unknown.",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedSurfaceSummary": "December 29 corporate Careers advertises 48 public role cards and declares the BillEase Manatal tenant. Earlier exact native detail access failures and unresolved worksite countries leave India and wider inventory unknown. Cleanup is disabled.",
     "catalogOverride": true
   }
 ]

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const loadModule = async () => {
   try {
@@ -106,7 +107,16 @@ test('SRM Group of Companies sentinel returns no jobs while the verified handoff
   assert.deepEqual(jobs, [])
 })
 
-test('SRM Group of Companies default fetches are bounded by AbortSignals across the verified group, careers, and board checks', async () => {
+const currentGroup = srm => officialGroupSurfaceHtml.replace('</head>',
+  `<link rel="canonical" href="${srm.GROUP_SURFACE_URL}"></head>`).replace('</main>',
+  `<a href="${srm.CAREERS_PAGE_URL}">Careers</a></main>`)
+const currentCareers = srm => officialCareersHtml.replace('</head>',
+  `<link rel="canonical" href="${srm.CAREERS_PAGE_URL}"></head>`)
+const publisherResponse = (url, body, status = 200, headers = {}) => Object.defineProperty(new Response(body, {
+  status, headers: { 'content-type': 'text/html', ...headers },
+}), 'url', { value: url })
+
+test('SRM Group of Companies default reads are bounded and reconcile the exact affiliate identity', async () => {
   const srm = await loadModule()
   const originalFetch = globalThis.fetch
   const fetchCalls = []
@@ -115,21 +125,15 @@ test('SRM Group of Companies default fetches are bounded by AbortSignals across 
     fetchCalls.push({ url, options })
 
     if (url === srm.GROUP_SURFACE_URL) {
-      return {
-        text: async () => officialGroupSurfaceHtml,
-      }
+      return publisherResponse(url, currentGroup(srm))
     }
 
     if (url === srm.CAREERS_PAGE_URL) {
-      return {
-        text: async () => officialCareersHtml,
-      }
+      return publisherResponse(url, currentCareers(srm))
     }
 
     if (url === srm.CAREERS_HANDOFF_URL) {
-      return {
-        text: async () => officialSrmTechnologiesBoardHtml,
-      }
+      return publisherResponse(url, officialSrmTechnologiesBoardHtml)
     }
 
     throw new Error(`Unexpected URL: ${url}`)
@@ -143,12 +147,47 @@ test('SRM Group of Companies default fetches are bounded by AbortSignals across 
       srm.GROUP_SURFACE_URL,
       srm.CAREERS_PAGE_URL,
       srm.CAREERS_HANDOFF_URL,
+      srm.GROUP_SURFACE_URL,
+      srm.CAREERS_PAGE_URL,
     ])
     assert.equal(fetchCalls.every((call) => call.options.signal instanceof AbortSignal), true)
-    assert.equal(fetchCalls.every((call) => call.options.redirect === 'follow'), true)
+    assert.equal(fetchCalls.every((call) => call.options.redirect === 'manual' && call.options.credentials === 'omit'), true)
+    assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+    assert.equal(readInventoryEvidence(jobs).firstParty, false)
+    assert.equal(jobs.nativeCollectionEvidence.affiliateEmployerName, 'SRM Technologies')
+    assert.equal(jobs.nativeCollectionEvidence.groupHiringAuthorityVerified, false)
   } finally {
     globalThis.fetch = originalFetch
   }
+})
+
+test('SRM Group of Companies holds a newly declared employer hiring link for verification', async () => {
+  const srm = await loadModule()
+  const requests = []
+  await assert.rejects(srm.run({ fetchImpl: async url => {
+    requests.push(url)
+    return publisherResponse(url, currentGroup(srm).replace('</main>',
+      '<a href="https://example.invalid/careers">SRM Group Careers</a></main>'))
+  } }), /new hiring authority requires verification/)
+  assert.deepEqual(requests, [srm.GROUP_SURFACE_URL])
+})
+
+test('SRM Group of Companies stops access challenges before reading the body or checking the affiliate', async () => {
+  const srm = await loadModule()
+  const requests = []
+  let pulls = 0
+  let canceled = false
+  await assert.rejects(srm.run({ fetchImpl: async url => {
+    requests.push(url)
+    const body = new ReadableStream({
+      pull() { pulls += 1 },
+      cancel() { canceled = true },
+    }, { highWaterMark: 0 })
+    return publisherResponse(url, body, 429, { 'cf-mitigated': 'challenge' })
+  } }), { status: 429, failureKind: 'blocked_or_access_denied', abortRetries: true })
+  assert.deepEqual(requests, [srm.GROUP_SURFACE_URL])
+  assert.equal(pulls, 0)
+  assert.equal(canceled, true)
 })
 
 test('SRM Group of Companies sentinel fails closed when the group, careers, or SRM Technologies-branded board surface drifts', async () => {

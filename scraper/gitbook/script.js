@@ -12,7 +12,7 @@ const USER_AGENT =
 
 export const SOURCE = 'gitbook'
 export const COMPANY = 'GitBook'
-export const VERIFIED_ON = '2026-07-25'
+export const VERIFIED_ON = '2026-12-29'
 export const CAREERS_PAGE_URL = 'https://www.gitbook.com/careers'
 export const ASHBY_PUBLIC_BOARD_URL = 'https://jobs.ashbyhq.com/GitBook'
 export const ASHBY_JOB_BOARD_URL = 'https://api.ashbyhq.com/posting-api/job-board/GitBook'
@@ -24,17 +24,18 @@ export const PROVIDER_METADATA = {
   dryRunFile: 'gitbook/jobs.json',
   companyCareerPage: CAREERS_PAGE_URL,
   companyDomain: 'gitbook.com',
-  atsPlatform: 'ashby',
+  atsPlatform: 'official-company-careers',
   countryFilter: 'Global',
-  paginationStrategy: 'single-public-ashby-job-board-get',
-  extractionStrategy: 'verified-first-party-careers-page+ashby-handoff+public-ashby-get-feed',
+  paginationStrategy: 'matched-first-party-careers-reads',
+  extractionStrategy: 'visible-publisher-role-announcement',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   verifiedOn: VERIFIED_ON,
-  ashbyPublicBoardUrl: ASHBY_PUBLIC_BOARD_URL,
-  ashbyJobBoardUrl: ASHBY_JOB_BOARD_URL,
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 25, 2026 that https://www.gitbook.com/careers is the live first-party GitBook careers page, that it exposes the Open roles section with Growth & Data (IC) and Security Engineer, and that both roles link to the public Ashby board at https://jobs.ashbyhq.com/GitBook backed by https://api.ashbyhq.com/posting-api/job-board/GitBook.',
+    'Two matching GitBook Careers responses on December 29, 2026 show the upcoming 2027 roles announcement. The visible publisher leaves current vacancy totals unknown and lifecycle cleanup disabled.',
 }
 
 const normalizeWhitespace = (value) => {

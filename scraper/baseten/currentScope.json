@@ -1320,6 +1320,28 @@
     }
   },
   "unavailableNativeAppSha256": "29d35048e2eed903125c50c51e00b2e2d9e1e3cb705ba107cf3837fea8461b42",
+  "currentPublisherTitleAliases": [
+    {
+      "id": "2d18b2aa-b6fc-4f1c-8936-33b03255a090",
+      "cmsTitle": "Training Applied Researcher",
+      "nativeTitle": "Post-Training Applied Researcher"
+    },
+    {
+      "id": "68328a94-f785-463b-a3d7-b0dfc11839b5",
+      "cmsTitle": "Training Research Engineer",
+      "nativeTitle": "Post-Training Research Engineer"
+    }
+  ],
+  "currentRoleOwnedDescriptionLocationGaps": [
+    {
+      "jobId": "8ac0d29a-caa2-49b0-9abb-75073df32c7f",
+      "issue": "The structured New York and San Francisco alternatives conflict with the role's New York office attendance requirement.",
+      "assignedNativeJDParagraphs": [
+        "Based in New York and able to be in office at least 3 days per week (Tuesday to Thursday)"
+      ],
+      "provenance": "current listed Sales Manager - Enterprise description and its exact native posting"
+    }
+  ],
   "roleOwnedDescriptionLocationGaps": [
     {
       "jobId": "4dcdf587-38f3-4363-8033-a453f54b38b0",

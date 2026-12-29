@@ -1,22 +1,29 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfficialAtsRecoveryScraper } from '../../scraper-support/utils/officialAtsRecovery.js'
+import { PROVIDER_METADATA as provider } from './catalog.js'
+import { CAREERS_URL, FEED_URL, POSITIONS_URL, runCurrentBoard } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const provider = {
-  "source": "flatironhealth",
-  "companyName": "Flatiron Health",
-  "companyDomain": "flatiron.com",
-  "companyCareerPage": "https://flatiron.com/careers",
-  "officialHomepageUrl": "https://flatiron.com/",
-  "sourceScopeComplete": false
-}
 
 export const SOURCE = provider.source
 export const COMPANY = provider.companyName
-export const CAREERS_URL = provider.companyCareerPage
+export { CAREERS_URL }
 export const DISPOSITION = 'runtime-official-ats-recovery'
-export const run = options => createOfficialAtsRecoveryScraper(provider).run(options)
+export const run = (options = {}) => {
+  const recovery = createOfficialAtsRecoveryScraper(provider)
+  if (options.fetchPage || options.fetchJson) return recovery.run(options)
+  return runCurrentBoard(options, ({ publisher, positions, witness, feed, signal }) => {
+    const pages = new Map([[CAREERS_URL, publisher], [POSITIONS_URL, positions], [witness.url, witness.html]])
+    return recovery.run({ signal,
+      fetchPage: async url => ({ url, status: pages.has(url) ? 200 : 404, html: pages.get(url) ?? '' }),
+      fetchJson: async url => {
+        if (url !== FEED_URL) throw Error('Flatiron Health board route is outside the retained response')
+        return feed
+      },
+    })
+  })
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

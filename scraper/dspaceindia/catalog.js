@@ -1,5 +1,5 @@
 ﻿export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on July 15, 2026 that https://www.dspace.com/en/pub/home/career.cfm is dSPACEâ€™s live first-party careers landing page, and that https://www.dspace.com/en/pub/home/career/jobfinder/stellen.cfm is the live first-party Current Positions board. The Current Positions page exposes the public inline Vue results contract through :filter-sections and :results-data, including the India country filter term term-land-9 and the Trivandrum location term term-ort-1031. Verified that this first-party board returned 12 live India roles on July 15, 2026, including Software Developer (f/m/d) at https://www.dspace.com/en/pub/home/career/jobfinder/stellen.cfm?fuseaction=einzel&jid=38151&t=Software%20Developer%20%28f%2Fm%2Fd%29, and that India detail pages expose first-party JobPosting metadata plus the application contact career.tvm@dspace.in.'
+  'On December 29, 2026, https://www.dspace.com/en/pub/home/career.cfm declared the official Current Positions board at https://www.dspace.com/en/pub/home/career/jobfinder/stellen.cfm and India Careers. The board published 60 rows, including 11 India and Trivandrum listing rows such as Accountant (f/m/d). Their matched JobPosting records report Paderborn, Germany. India Careers confirms the Trivandrum employer and career.tvm@dspace.in. India and company-wide vacancy totals remain unknown.'
 
 export const DSPACE_INDIA_CATALOG = {
   source: 'dspaceindia',
@@ -8,23 +8,32 @@ export const DSPACE_INDIA_CATALOG = {
   modulePath: '../../scraper/dspaceindia/script.js',
   companyCareerPage: 'https://www.dspace.com/en/pub/home/career/jobfinder/stellen.cfm',
   officialCareersLandingUrl: 'https://www.dspace.com/en/pub/home/career.cfm',
+  indiaCareersUrl: 'https://www.dspace.com/en/pub/home/career/career-india.cfm',
   jobFinderEntryUrl: 'https://www.dspace.com/en/pub/home/career/jobfinder.cfm',
   indiaCountryFilterTerm: 'term-land-9',
   indiaLocationFilterTerm: 'term-ort-1031',
   indiaLocationName: 'Trivandrum',
   applicationEmail: 'career.tvm@dspace.in',
   sampleJobUrl:
-    'https://www.dspace.com/en/pub/home/career/jobfinder/stellen.cfm?fuseaction=einzel&jid=38151&t=Software%20Developer%20%28f%2Fm%2Fd%29',
+    'https://www.dspace.com/en/pub/home/career/jobfinder/stellen.cfm?fuseaction=einzel&jid=38219&t=Accountant%20%28f%2Fm%2Fd%29',
   atsPlatform: 'official-company-site',
   countryFilter: 'India',
   paginationStrategy: 'single-inline-results-data-array',
   extractionStrategy:
-    'verified-first-party-careers-page+verified-first-party-current-positions-page+inline-results-data+india-country-filter+first-party-jobposting-detail-pages',
+    'verified-first-party-careers+inline-results-data+india-listing-filter+matched-jobposting-work-country',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'dspace.com',
-  verifiedOn: '2026-07-15',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
+  authoritativeCurrentPublication: true,
+  observedBoardRows: 60,
+  observedIndiaListingRows: 11,
+  observedNativeWorkCountryConflicts: 11,
+  verifiedInventoryStatus: 'coverage-gap',
+  verifiedIndiaJobCount: null,
+  verifiedPublicJobCount: null,
+  lifecycleCleanupAllowed: false,
 }
 
 export default DSPACE_INDIA_CATALOG

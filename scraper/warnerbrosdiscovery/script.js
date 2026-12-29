@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url'
 
 import { createPhenomScraper } from '../../scraper-support/phenom/engine.js'
 import { reviewedPhenomTitleBindingsForSource } from '../../scraper-support/phenom/reviewedTitleBindings20261108.js'
+import { confirmUnlocatedWarnerListing } from './verifiedWorksite.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,6 +13,7 @@ const scraper = createPhenomScraper({
   baseUrl: 'https://careers.wbd.com',
   searchPath: '/global/en/search-results',
   scraperDir: currentDir,
+  confirmUnlocatedListingCountry: confirmUnlocatedWarnerListing,
   nativeBoundModelTitlePreference: true,
   nativeReviewedTitleBindings: reviewedPhenomTitleBindingsForSource('warnerbrosdiscovery'),
 })

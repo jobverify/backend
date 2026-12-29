@@ -6,12 +6,14 @@ import {boundedDeclaredPublicGet} from '../../scraper-support/native-sources/bou
 import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import {qualifiedFirstPartyHTML,retained,nativeText,nativeLines,clean} from '../../scraper-support/native-sources/firstPartyNativeHtml.js'
 import {readOriginalNativeCriteria} from '../../scraper-support/native-sources/currentNativeCriteria20261106.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 export const SOURCE='svayarobotics',COMPANY='Svaya Robotics',COMPANY_DOMAIN='svayarobotics.com'
 export const HOMEPAGE_URL='https://svayarobotics.com/',CAREERS_URL=HOMEPAGE_URL+'careers/'
 const PROFILE=JSON.parse(readFileSync(new URL('./currentProfile20261119.json',import.meta.url),'utf8'))
+const RENDERER_CHANGES=JSON.parse(readFileSync(new URL('./rendererChanges20261229.json',import.meta.url),'utf8'))
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const failure=message=>firstPartyFailure(SOURCE,message,{nativeAuthorityFailure:true})
 const need=(ok,message)=>{if(!ok)throw failure(message)}
@@ -37,7 +39,17 @@ const normalizeInline=node=>{
  }
  return text
 }
-const resources=new Map(PROFILE.resources.map(row=>[row.url,row]))
+const replacedUrls=new Map(RENDERER_CHANGES.assets.map(row=>[row.previousUrl,row.url]))
+const currentSignatures=Object.fromEntries(Object.entries(PROFILE.signatures).map(([kind,signature])=>[kind,{
+ styles:signature.styles.filter(style=>!RENDERER_CHANGES.removedStyles.includes(style.href))
+  .map(style=>({...style,href:replacedUrls.get(style.href)??style.href})),
+ programs:signature.programs.map(program=>program.src?{src:replacedUrls.get(program.src)??program.src}
+  :{...program,inlineSHA256:RENDERER_CHANGES.inlinePrograms[program.inlineSHA256]??program.inlineSHA256}),
+ inlineStyles:signature.inlineStyles.map(hash=>RENDERER_CHANGES.inlineStyles[hash]??hash),
+ events:signature.events,
+}]))
+const rendererSignatures=new Map([['2026-11-19',PROFILE.signatures],['2026-12-29',currentSignatures]])
+const resources=new Map([...PROFILE.resources,...RENDERER_CHANGES.assets].map(row=>[row.url,row]))
 const presentationAttributes=new Set(PROFILE.criticalPresentationAttributes)
 function qualifyCriticalPresentation(page){
  const all=node=>[node,...node.children.filter(child=>typeof child!=='string').flatMap(all)]
@@ -53,28 +65,31 @@ function qualifyCriticalPresentation(page){
   need(presentationAttributes.has(JSON.stringify([node.tag,name,value])),'Critical native presentation attribute requires review')
  }
 }
-function inspect(html,url,kind){
+function inspect(html,url,kind,expectedRenderer){
  const page=qualifiedFirstPartyHTML(html,url,failure)
  const executable=page.raw.nodes(node=>node.tag==='script'&&/^(?:|module|(?:text|application)\/(?:java|ecma)script)$/i.test(node.attrs.type||''))
  const styles=page.raw.nodes(node=>node.tag==='link'&&node.attrs.rel==='stylesheet').map(node=>node.attrs)
  const programs=executable.map(node=>node.attrs.src?{src:resourceKey(new URL(node.attrs.src,url).href)}:{id:node.attrs.id||null,inlineSHA256:sha(normalizeInline(node))})
  const signature={styles,programs,inlineStyles:[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].map(match=>sha(match[1])),
   events:page.raw.nodes(()=>true).flatMap(node=>Object.entries(node.attrs).filter(([name])=>name.startsWith('on')).map(([attribute,value])=>({tag:node.tag,attribute,value})))}
- need(JSON.stringify(signature)===JSON.stringify(PROFILE.signatures[kind]),'Native presentation or complete renderer declaration requires review')
+ const serialized=JSON.stringify(signature)
+ const renderer=[...rendererSignatures].find(([revision,signatures])=>(!expectedRenderer||revision===expectedRenderer)
+  &&serialized===JSON.stringify(signatures[kind]))
+ need(renderer,'Native presentation or complete renderer declaration requires review')
  need(!page.raw.nodes(node=>['base','iframe','frame','frameset','object','embed'].includes(node.tag)||Object.hasOwn(node.attrs,'srcdoc')||node.tag==='meta'&&(node.attrs['http-equiv']||'').toLowerCase()==='refresh').length,'Delegated native document requires review')
  const declared=[...styles.map(node=>new URL(node.href,url).href),...executable.filter(node=>node.attrs.src&&new URL(node.attrs.src,url).host==='svayarobotics.com').map(node=>new URL(node.attrs.src,url).href)]
  need(declared.every(value=>resources.has(resourceKey(value))),'Unreviewed native executable or stylesheet')
- return {...page,html,url,declared}
+ return {...page,html,url,declared,rendererRevision:renderer[0]}
 }
-export function readSvayaHomepage(html){
- const page=inspect(html,HOMEPAGE_URL,'home')
+export function readSvayaHomepage(html,rendererRevision){
+ const page=inspect(html,HOMEPAGE_URL,'home',rendererRevision)
  need(page.title==='Leading Collaborative Robot Manufacturers - Svaya Robotics','Native homepage publisher changed')
  const links=page.visible.nodes(node=>node.tag==='a'&&node.attrs.href===CAREERS_URL)
  need(links.some(node=>/^Careers$/i.test(label(node))),'Homepage no longer links the own careers page')
  return page
 }
-export function readSvayaListing(html){
- const page=inspect(html,CAREERS_URL,'careers')
+export function readSvayaListing(html,rendererRevision){
+ const page=inspect(html,CAREERS_URL,'careers',rendererRevision)
  need(page.title==='Careers - Product - svayarobotics','Native careers publisher changed')
  const container=one(page.visible.nodes(node=>cls(node,'career-job-list')),'native own vacancy list')
  const cards=descendants(container,node=>cls(node,'job-row'))
@@ -97,9 +112,9 @@ function originalCriteriaHTML(html){
  for(let token;(token=tokens.exec(html));){depth+=token[0].startsWith('</')?-1:1;if(depth===0)return html.slice(start,tokens.lastIndex)}
  throw failure('Unbounded original own criteria carrier')
 }
-export function readSvayaRole(html,record){
+export function readSvayaRole(html,record,rendererRevision){
  need(roleURL(record.url),'Unbound native own role URL')
- const page=inspect(html,record.url,'role')
+ const page=inspect(html,record.url,'role',rendererRevision)
  qualifyCriticalPresentation(page)
  const owner=one(page.visible.nodes(node=>cls(node,'main_job_singal')),'native own role owner')
  const heading=one(descendants(owner,node=>cls(node,'top_hedding')),'native own role heading')
@@ -163,10 +178,16 @@ export async function runCurrentSvaya(options={}){
   signal.throwIfAborted();need(allowed.has(url)&&audit.receipts.length<96,'Unbound native URL or read budget exceeded')
   if(nextStart>performance.now())await delay(nextStart-performance.now(),undefined,{signal})
   signal.throwIfAborted();nextStart=performance.now()+500
+  const receipt={requestedUrl:url,url:null,status:null,bodyComplete:false};audit.receipts.push(receipt)
   const response=await boundedDeclaredPublicGet(url,{signal,timeoutMs:requestTimeoutMs,overflowError:failure('Native entity byte ceiling exceeded'),
-   fetchImpl:(requested,init)=>(options.fetchImpl||globalThis.fetch)(requested,{...init,credentials:'omit',cache:'no-store'})})
+   fetchImpl:async(requested,init)=>{
+    const original=await(options.fetchImpl||globalThis.fetch)(requested,{...init,credentials:'omit',cache:'no-store'})
+    Object.assign(receipt,{url:original.url,status:original.status,contentType:original.headers.get('content-type')})
+    await requireNativeHttpResponse(original,requested,{context:'Svaya native HTTP authority',signal:init.signal,callerSignal:options.signal??null})
+    return original
+   }})
   const body=Buffer.from(response.bodyBase64,'base64');bytes+=body.length
-  audit.receipts.push({requestedUrl:url,url:response.url,status:response.status,bytes:body.length,sha256:sha(body),contentType:response.headers['content-type']||null})
+  Object.assign(receipt,{bodyComplete:true,bytes:body.length,sha256:sha(body)})
   need(bytes<=16*1024*1024&&response.status===200&&response.url===url,'Native HTTP authority or aggregate byte budget changed')
   need((type==='css'?/^text\/css(?:;|$)/i:type==='javascript'?/^(?:text|application)\/(?:java|ecma)script(?:;|$)/i:/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i).test(response.headers['content-type']||''),'Native MIME changed')
   return new TextDecoder('utf-8',{fatal:true}).decode(body)
@@ -179,18 +200,19 @@ export async function runCurrentSvaya(options={}){
    cache.add(id)
   }
  }
- const collect=async()=>{
-  const cache=new Set(),home=readSvayaHomepage(await read(HOMEPAGE_URL,'html'));await qualifyResources(home,cache)
-  const listing=readSvayaListing(await read(CAREERS_URL,'html'));await qualifyResources(listing,cache)
+ const collect=async(expectedRenderer)=>{
+  const cache=new Set(),home=readSvayaHomepage(await read(HOMEPAGE_URL,'html'),expectedRenderer);await qualifyResources(home,cache)
+  const listing=readSvayaListing(await read(CAREERS_URL,'html'),home.rendererRevision);await qualifyResources(listing,cache)
   const roles=[]
   for(const record of listing.records){allowed.add(record.url)
-   const page=readSvayaRole(await read(record.url,'html'),record);await qualifyResources(page,cache);roles.push(page)
+   const page=readSvayaRole(await read(record.url,'html'),record,home.rendererRevision);await qualifyResources(page,cache);roles.push(page)
   }
-  return {listing:listing.records,roles}
+  return {listing:listing.records,roles,rendererRevision:home.rendererRevision}
  }
  try{
   const opening=await collect();audit.nativeOpeningRecords=opening.roles.map(page=>page.record);audit.nativeInventoryCount=opening.listing.length
-  const closing=await collect();audit.nativeClosingRecords=closing.roles.map(page=>page.record)
+  audit.rendererRevision=opening.rendererRevision
+  const closing=await collect(opening.rendererRevision);audit.nativeClosingRecords=closing.roles.map(page=>page.record)
   need(JSON.stringify(opening.listing)===JSON.stringify(closing.listing)&&JSON.stringify(audit.nativeOpeningRecords)===JSON.stringify(audit.nativeClosingRecords),'Closing native inventory, full criteria or application context changed')
   audit.closingReconciled=true;audit.decodedBytes=bytes
   const at=typeof options.now==='function'?options.now():new Date(),scrapedAt=new Date(at).toISOString()

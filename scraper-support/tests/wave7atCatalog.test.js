@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -73,7 +73,7 @@ test('Saama Technologies local catalog captures the verified first-party Jobvite
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('Aeries Technology local catalog captures the verified first-party TalentRecruit handoff', async () => {
+test('Aeries Technology local catalog captures its declared first-party Zoho board and native employer', async () => {
   const { constant, defaultExport } = await loadCatalog(
     '../../scraper/aeriestechnology/catalog.js',
     'AERIES_TECHNOLOGY_CATALOG',
@@ -86,16 +86,25 @@ test('Aeries Technology local catalog captures the verified first-party TalentRe
   assert.equal(provider.officialBrandName, 'Aeries Technology')
   assert.equal(provider.homepageUrl, 'https://aeriestechnology.com/')
   assert.equal(provider.companyCareerPage, 'https://aeriestechnology.com/careers/')
-  assert.equal(provider.jobsBoardUrl, 'https://aeriestechnology.talentrecruit.com/Search/')
-  assert.equal(provider.atsPlatform, 'talentrecruit')
-  assert.equal(provider.paginationStrategy, 'single-talentrecruit-search-service-request')
+  assert.equal(provider.jobsBoardUrl, 'https://careers.aeriestechnology.com/jobs/Careers')
+  assert.equal(provider.legacyJobsBoardUrl, 'https://aeriestechnology.talentrecruit.com/Search/')
+  assert.equal(provider.nativeEmployerName, 'ATG Business Solutions Private Limited')
+  assert.equal(provider.atsPlatform, 'zohorecruit')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.paginationStrategy, 'native-public-portal-roster-and-closing-roster-reconciliation')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+talentrecruit-search-board+searchjobsservice-api+india-listings',
+    'official-careers-handoff+verified-zoho-client+public-role-details',
   )
-  assert.equal(provider.verifiedOn, '2026-08-01')
-  assert.match(provider.verifiedSurfaceSummary, /Senior Executive\/Assistant Manager - Billing and Cash Application/i)
-  assert.match(provider.verifiedSurfaceSummary, /Senior Cybersecurity Analyst/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.match(provider.verifiedSurfaceSummary, /25 published, unlocked India rows/)
+  assert.match(provider.verifiedSurfaceSummary, /TalentRecruit board returned HTTP 404/)
+  const registered = getScraperCatalog().find(row => row.source === provider.source)
+  for (const field of ['companyCareerPage', 'jobsBoardUrl', 'legacyJobsBoardUrl', 'nativeEmployerName', 'atsPlatform',
+    'authoritativeCurrentPublication', 'companyIndiaTotal', 'companyGlobalTotal', 'lifecycleCleanupAllowed']) {
+    assert.equal(registered[field], provider[field], field)
+  }
 
   assertCatalogMatchesBacklogRow({
     provider,

@@ -22,10 +22,13 @@ for(const[label,code]of Object.entries({USA:'US','United States of America':'US'
 const definition=office=>({id:office.id,name:office.name,location:office.location,child_ids:office.child_ids,parent_id:office.parent_id})
 const key=value=>JSON.stringify(stable(value))
 
+export const tenableCountryCode=(value,rendererProof)=>names.get(clean(value).toLowerCase())
+  ||(clean(value)===rendererProof.countryAlias.nativeLabel?rendererProof.countryAlias.countryCode:null)
+
 // Supplemental facts are derived solely from current explicit native IDs and
 // country labels. The original complete GH payload still goes to the strongest
 // runtime unchanged. No office address/city/HQ label supplies a country here.
-export function auditTenableOfficeCountries(payload,records,provider,config,rendererProof){
+export function auditTenableOfficeCountries(payload,records,provider,config,rendererProof,{requireReviewedCriteria=true}={}){
   if(!payload||Object.keys(payload).join(',')!=='offices'||!Array.isArray(payload.offices))fail('invalid office envelope')
   const byId=new Map(),reasons=[],proofs=[],scope={byId:new Map(),proofs:[]}
   for(const office of payload.offices){
@@ -35,7 +38,7 @@ export function auditTenableOfficeCountries(payload,records,provider,config,rend
       ||office.parent_id!==null&&!validId(office.parent_id)||!Array.isArray(office.departments))fail('invalid or duplicate office definition')
     byId.set(office.id,office)
   }
-  const country=value=>names.get(clean(value).toLowerCase())||(clean(value)===rendererProof.countryAlias.nativeLabel?rendererProof.countryAlias.countryCode:null)
+  const country=value=>tenableCountryCode(value,rendererProof)
   const namedCountry=value=>{
     const label=clean(value),prefix=label.split(' - ')[0]
     // Free-text two-letter state prefixes such as MD/MA are not country codes.
@@ -83,7 +86,7 @@ export function auditTenableOfficeCountries(payload,records,provider,config,rend
     roleProof.reviewedGeography=reviewedGeography||null;roleProof.currentGeography=currentGeography
     // The reciprocal hierarchy supplements a known current role allocation.
     // It cannot license arbitrary new worksite text or a newly changed JD.
-    if(!reviewedGeography||key(reviewedGeography)!==key(currentGeography))roleProof.reasons.push('unreviewed-role-country-location-or-criteria-contract')
+    if(requireReviewedCriteria&&(!reviewedGeography||key(reviewedGeography)!==key(currentGeography)))roleProof.reasons.push('unreviewed-role-country-location-or-criteria-contract')
     if(!countryLabels.length||declared.some(code=>!code))roleProof.reasons.push('unresolved-native-country-label')
     if(declared.length!==1)roleProof.reasons.push('multi-country-role-allocation-unreviewed')
     if(hasUnhandledGreenhouseGeography(row))roleProof.reasons.push('unreviewed-native-geography-fields')

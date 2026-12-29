@@ -13,9 +13,9 @@ export const PRAJ_INDUSTRIES_CATALOG = {
   companyDomain: 'praj.net',
   atsPlatform: 'official-company-site-no-public-careers',
   countryFilter: 'India',
-  paginationStrategy: 'verified-careers-page-plus-darwinbox-shell-and-blocked-api-validation',
-  extractionStrategy:
-    'verified-first-party-careers-page+verified-darwinbox-handoff+reachable-public-shells+blocked-listing-api-return-empty',
+  authoritativeCurrentPublication: true,
+  paginationStrategy: 'official-careers-page-and-declared-darwinbox-route',
+  extractionStrategy: 'active-publisher-handoff+darwinbox-public-access-and-inventory-hold',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   officialCareersHandoffUrl: 'https://praj.darwinbox.in/ms/candidate/careers',
@@ -32,9 +32,9 @@ export const PRAJ_INDUSTRIES_CATALOG = {
     'https://praj.darwinbox.in/ms/candidatev2/main/careers/home',
     'https://praj.darwinbox.in/ms/candidatev2/main/careers/allJobs',
   ],
-  verifiedOn: '2026-08-14',
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary:
-    'Verified on Friday, August 14, 2026 that https://www.praj.net/careers/ remained the live official Praj Industries careers page and still exposed the SEARCH FOR JOB handoff to https://praj.darwinbox.in/ms/candidate/careers. Direct probes showed that https://praj.darwinbox.in/jobs now resolves to the blank public Darwinbox shell at https://praj.darwinbox.in/ms/candidatev2/main/careers/home, that https://praj.darwinbox.in/ms/candidate/careers returns only a minimal Please enable Javascript candidate shell, that the public home and all-jobs routes return generic candidatev2 shells with no trustworthy job content, and that the listing API at https://praj.darwinbox.in/ms/candidateapi/job/alljobs?companyId=main returns a Cloudflare 403 block in this API-only runtime. There is no trustworthy public Praj jobs surface in this environment on the verified date.',
+    'On December 28, 2026, the official Praj Industries careers page declared its SEARCH FOR JOB link to the Darwinbox candidate route. The declared route returned an HTTP 200 access challenge. The current reader records a coverage gap and leaves the company and India vacancy totals unknown. Historical fixtures retain the earlier blank shells and Cloudflare 403 response.',
   modulePath: path.resolve(currentDir, 'script.js'),
   dryRunFile: path.join(currentDir, 'jobs.json'),
 }

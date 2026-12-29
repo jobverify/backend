@@ -1,5 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -7,6 +11,9 @@ export const SOURCE = 'hanu'
 export const COMPANY = 'Hanu'
 export const HOMEPAGE_URL = 'https://www.hanu.com/'
 export const HOMEPAGE_REDIRECT_URL = 'https://www.insight.com/en_US/home.html/'
+export const INSIGHT_CAREERS_URL = 'https://www.insight.com/en_US/careers.html'
+export const INSIGHT_INDIA_CAREERS_URL = 'https://www.insight.com/en_US/careers/india.html'
+export const INSIGHT_BOARD_URL = 'https://careers.insight.com/careers?location=India&pid=171812976090&domain=insight.com&triggerGoButton=true&triggerGoButton=false'
 export const CAREERS_ROUTE_URLS = [
   'https://www.hanu.com/careers',
   'https://www.hanu.com/careers/',
@@ -14,9 +21,6 @@ export const CAREERS_ROUTE_URLS = [
   'https://www.hanu.com/jobs/',
   'https://www.hanu.com/company/careers',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const REDIRECT_STATUS_CODES = new Set([301, 302, 307, 308])
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
@@ -57,25 +61,6 @@ const normalizeComparableUrl = (value) => {
     return url.toString().replace(/\/$/, '')
   } catch {
     return input.replace(/\/$/, '')
-  }
-}
-
-const defaultFetchPage = async (url, { manualRedirect = false } = {}) => {
-  const response = await fetch(url, {
-    redirect: manualRedirect ? 'manual' : 'follow',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    headers: {
-      location: response.headers.get('location'),
-    },
-    html: await response.text(),
   }
 }
 
@@ -120,8 +105,103 @@ export const isVerifiedCareersRouteRedirect = ({ routeUrl, page = {} } = {}) => 
     && normalizeComparableUrl(page?.headers?.location) === normalizeComparableUrl(expectedTarget)
 }
 
+const currentUrls = [HOMEPAGE_URL, HOMEPAGE_REDIRECT_URL, INSIGHT_CAREERS_URL, INSIGHT_INDIA_CAREERS_URL, INSIGHT_BOARD_URL]
+const hold = message => firstPartyFailure(SOURCE, message, { failureKind: 'coverage_gap', sourceScopeComplete: false })
+
+function readInsightPage(page, expectedTitle) {
+  const titles = activeHead(page.body).titles
+  if (titles.some(title => /^(?:access denied|just a moment|verify you are human|request blocked)\b/i.test(title))) {
+    throw firstPartyFailure(SOURCE, 'The declared Insight publisher returned an access challenge', {
+      failureKind: 'blocked_or_access_denied', upstreamOutage: true, accessChallenge: true,
+      httpStatus: page.status, responseUrl: page.url, sourceScopeComplete: false,
+    })
+  }
+  if (titles.length !== 1 || titles[0] !== expectedTitle) throw hold('The current Insight publisher identity changed')
+  return readNativeDocument(page.body)
+}
+
+function hasInsightLink(doc, from, target, label) {
+  return doc.nodes(node => node.tag === 'a' && label.test(doc.text(node))
+    && Boolean(node.attrs.href) && URL.canParse(node.attrs.href, from)
+    && new URL(node.attrs.href, from).href === target).length > 0
+}
+
+function readInsightPostingMetadata(board) {
+  const scripts = board.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json'
+    && /"JobPosting"/.test(node.raw ?? ''))
+  return scripts.flatMap(node => {
+    let model
+    try {
+      model = JSON.parse(node.raw)
+    } catch {
+      throw hold('Insight recruiting posting metadata could not be verified')
+    }
+    const records = Array.isArray(model) ? model : Array.isArray(model?.['@graph']) ? model['@graph'] : [model]
+    const textValue = value => typeof value === 'string' ? value : null
+    return records.filter(record => record?.['@type'] === 'JobPosting').map(record => ({
+      title: textValue(record.title), employer: textValue(record.hiringOrganization?.name),
+      posted: textValue(record.datePosted), validThrough: textValue(record.validThrough),
+    }))
+  })
+}
+
+async function runCurrentHanu(options) {
+  const reader = createCurrentNativeReader(options, { source: SOURCE,
+    admitted: currentUrls.map(url => [url, 'html']), requestLimit: currentUrls.length,
+    redirects: [[HOMEPAGE_URL, 301, HOMEPAGE_REDIRECT_URL]] })
+  const audit = () => ({ source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    originalResponses: reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bytes, sha256 }) =>
+      ({ url: requestedUrl, finalUrl, status, bytes, sha256 })) })
+
+  try {
+    const handoff = await reader.read(HOMEPAGE_URL)
+    if (handoff.declaredTarget !== HOMEPAGE_REDIRECT_URL) throw hold('The configured Hanu domain no longer declares the current Insight handoff')
+    const homepage = readInsightPage(await reader.read(HOMEPAGE_REDIRECT_URL), 'Insight | Insight Enterprises | Insight')
+    if (!hasInsightLink(homepage, HOMEPAGE_REDIRECT_URL, INSIGHT_CAREERS_URL, /build your career at Insight/i)) {
+      throw hold('Insight no longer declares the observed Careers page on its homepage')
+    }
+    const careers = readInsightPage(await reader.read(INSIGHT_CAREERS_URL), 'Insight Careers & Job Search | Jobs at Insight | Insight')
+    if (!hasInsightLink(careers, INSIGHT_CAREERS_URL, INSIGHT_INDIA_CAREERS_URL, /^India$/i)) {
+      throw hold('Insight Careers no longer declares the observed India recruiting page')
+    }
+    const india = readInsightPage(await reader.read(INSIGHT_INDIA_CAREERS_URL), 'Insight India | Insight Jobs In India | India Jobs | Jobs at Insight in India | Insight')
+    if (!hasInsightLink(india, INSIGHT_INDIA_CAREERS_URL, INSIGHT_BOARD_URL, /^(?:view all jobs|search jobs)$/i)) {
+      throw hold('Insight India no longer declares the observed recruiting board')
+    }
+    const board = readInsightPage(await reader.read(INSIGHT_BOARD_URL), 'Careers at Insight')
+    const postingMetadata = readInsightPostingMetadata(board)
+    const hasHanuMention = [homepage, careers, india, board].some(document =>
+      document.nodes(node => node.tag === 'body').some(node => /\bHanu\b/i.test(document.text(node))))
+    if (hasHanuMention || postingMetadata.some(record => typeof record.employer === 'string' && /\bHanu\b/i.test(record.employer))) {
+      throw hold('A current Insight surface names Hanu and needs a separate employer inventory check')
+    }
+    const resumption = careers.nodes(node => /^h[1-4]$/.test(node.tag))
+      .map(node => careers.text(node).match(/recruiting activities are expected to resume on ([A-Za-z]+ \d{1,2}, \d{4})/i)?.[1])
+      .find(Boolean) ?? null
+    reader.check()
+    const jobs = []
+    const evidence = { ...audit(), publisher: 'Insight', publisherIndiaPage: INSIGHT_INDIA_CAREERS_URL,
+      publisherBoard: INSIGHT_BOARD_URL, publisherExpectedRecruitingResumption: resumption,
+      observedPublisherPostingMetadata: postingMetadata, hanuEmployerScopeVerified: false }
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: evidence })
+    return attachInventoryEvidence(jobs, { status: 'coverage-gap', firstParty: true, surface: INSIGHT_BOARD_URL,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: evidence.originalResponses.length,
+      verifiedAt: options.now?.() ?? new Date().toISOString(), reason: 'insight-recruiting-publisher-hanu-employer-scope-unverified' })
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (error && typeof error === 'object' && Object.isExtensible(error)) {
+      Object.defineProperty(error, 'nativeCollectionEvidence', { configurable: true, value: audit() })
+    }
+    throw error
+  } finally {
+    reader.close()
+  }
+}
+
 export const createHanuScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage) return runCurrentHanu(options)
     const homepageRedirect = await fetchPage(HOMEPAGE_URL, { manualRedirect: true })
     if (!isVerifiedHomepageRedirect(homepageRedirect)) {
       throw new Error('Hanu homepage redirect no longer matches the verified first-party surface')

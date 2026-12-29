@@ -1,9 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { withRetry } from '../../scraper-support/utils/retry.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { MAMMOTH_CATALOG } from './catalog.js'
+import { runCurrentMammoth } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,15 +16,13 @@ export const VERIFIED_SURFACE_SUMMARY = MAMMOTH_CATALOG.verifiedSurfaceSummary
 export const PROVIDER_METADATA = MAMMOTH_CATALOG
 export const HOMEPAGE_URL = MAMMOTH_CATALOG.companyCareerPage
 export const ABOUT_URL = MAMMOTH_CATALOG.officialAboutUrl
+export const HISTORICAL_ABOUT_URL = 'https://mammoth.io/about-us/'
 export const CAREERS_ROUTE_URLS = [
   'https://mammoth.io/careers',
   'https://mammoth.io/jobs',
   'https://mammoth.io/join-us',
   'https://mammoth.io/team',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -79,41 +78,6 @@ const isOfficialDomainUrl = (value) => {
     return false
   }
 }
-
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    return undefined
-  }
-
-  if (typeof AbortSignal?.timeout === 'function') {
-    return AbortSignal.timeout(timeoutMs)
-  }
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
-
-const defaultFetchPage = (url) => withRetry(async () => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-    signal: createTimeoutSignal(15000),
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}, {
-  attempts: 3,
-  baseDelayMs: 2000,
-  label: SOURCE,
-})
 
 export const hasPublicJobsSignal = (html) =>
   PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
@@ -188,7 +152,10 @@ export const isVerifiedMissingFirstPartyRoute = (page = {}) => {
 }
 
 export const createMammothScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run({ fetchPage, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    if (!fetchPage || fetchImpl) return runCurrentMammoth({ fetchImpl, signal, now })
+
+    // Existing parsed-page callbacks can replay the original 404 profile.
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Mammoth homepage no longer matches the verified first-party surface')
@@ -200,7 +167,7 @@ export const createMammothScraper = () => ({
       throw new Error('Mammoth homepage now exposes a first-party careers or jobs link')
     }
 
-    const aboutPage = await fetchPage(ABOUT_URL)
+    const aboutPage = await fetchPage(HISTORICAL_ABOUT_URL)
     if (aboutPage.status !== 200 || !hasOfficialAboutSignal(aboutPage.html)) {
       throw new Error('Mammoth about page no longer matches the verified first-party surface')
     }
@@ -215,7 +182,10 @@ export const createMammothScraper = () => ({
       }
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: HOMEPAGE_URL, listingComplete: false,
+      lifecycleCleanupAllowed: false, verifiedAt: now(), reason: 'mammoth-historical-corporate-vacancy-inventory-unverified',
+    })
   },
 })
 

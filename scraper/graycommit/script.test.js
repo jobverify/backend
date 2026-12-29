@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const loadModule = async () => {
   try {
@@ -130,7 +131,7 @@ test('Graycommit scraper extracts the verified India opening from the official c
 
   assert.equal(graycommit.HOMEPAGE_URL, 'https://graycommit.com/')
   assert.equal(graycommit.CAREERS_URL, 'https://www.graycommit.com/careers')
-  assert.equal(graycommit.VERIFIED_ON, '2026-08-07')
+  assert.equal(graycommit.VERIFIED_ON, '2026-12-29')
   assert.equal(graycommit.hasOfficialCareersSignal(careersHtml), true)
 
   assert.deepEqual(graycommit.extractJobCards(careersHtml), [{
@@ -254,6 +255,8 @@ test('Graycommit returns an honest zero result when the verified careers route i
     'https://www.graycommit.com/_expo/static/js/web/entry-215fea92581564a9c3e940efb96ccdb8.js',
   ])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 test('Graycommit scraper fails closed when the official careers surface changes materially', async () => {
@@ -286,4 +289,84 @@ test('Graycommit scraper fails closed when the official careers surface changes 
     }),
     /Graycommit careers surface now exposes public listings and needs a structured scraper/i,
   )
+})
+
+// Synthetic controls for the product publisher. The registered replay uses retained original bodies.
+const productHomepage = `<!doctype html><html><head>
+  <title>Graycommit Go: stock screener for NSE and US stocks</title>
+  <meta property="og:site_name" content="Graycommit"><link rel="canonical" href="https://graycommit.com">
+  </head><body><main><h1>Data, not tips. For the stocks you own.</h1></main>
+  <footer><p>Operated by Ritlo Technologies Private Limited.</p><a href="/learn">Learn</a></footer></body></html>`
+const redirectUrls = ['https://www.graycommit.com/careers', 'https://www.graycommit.com/', 'https://graycommit.com/']
+const htmlHeaders = { 'content-type': 'text/html; charset=utf-8' }
+
+function productReplay(graycommit, mutate = page => page) {
+  const calls = []
+  const jobs = graycommit.run({ fetchImpl: async (url, init) => {
+    const index = calls.length
+    assert.equal(url, redirectUrls[index])
+    assert.equal(init.method, 'GET')
+    assert.equal(init.redirect, 'manual')
+    assert.equal(init.credentials, 'omit')
+    calls.push(url)
+    const base = index === 0 ? { status: 307, headers: { ...htmlHeaders, location: '/' }, html: '' }
+      : { status: 200, headers: htmlHeaders, html: productHomepage }
+    const page = mutate({ ...base, url }, index)
+    return Object.defineProperty(new Response(page.html, { status: page.status, headers: page.headers }), 'url', { value: page.url })
+  } })
+  return { jobs, calls }
+}
+
+test('Graycommit product redirect keeps company and India vacancy inventory unknown', async () => {
+  const graycommit = await loadModule()
+  const replay = productReplay(graycommit)
+  const jobs = await replay.jobs
+  const evidence = readInventoryEvidence(jobs)
+  assert.deepEqual(replay.calls, redirectUrls)
+  assert.equal(jobs.length, 0)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.firstParty, true)
+  assert.equal(evidence.surface, graycommit.HOMEPAGE_URL)
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(evidence.listingComplete, false)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+for (const target of ['https://another.example/', 'https://graycommit.com/', '/other']) {
+  test(`Graycommit does not follow an unverified redirect to ${target}`, async () => {
+    const replay = productReplay(await loadModule(), (page, index) => index === 0
+      ? { ...page, headers: { ...htmlHeaders, location: target } } : page)
+    await assert.rejects(replay.jobs, /official careers surface changed/)
+    assert.deepEqual(replay.calls, redirectUrls.slice(0, 1))
+  })
+}
+
+for (const [name, index, change] of [
+  ['unverified product operator', 1, html => html.replace('Ritlo Technologies Private Limited', 'Different Employer')],
+  ['new hiring link', 1, html => html.replace('</footer>', '<a href="/team-now">Careers</a></footer>')],
+  ['changed apex canonical', 2, html => html.replace('https://graycommit.com', 'https://another.example')],
+]) {
+  test(`Graycommit rejects ${name} on the current product handoff`, async () => {
+    const replay = productReplay(await loadModule(), (page, offset) => offset === index ? { ...page, html: change(page.html) } : page)
+    await assert.rejects(replay.jobs, /verified (?:canonical )?product publisher or recruitment surface changed/)
+    assert.deepEqual(replay.calls, redirectUrls.slice(0, index + 1))
+  })
+}
+
+test('Graycommit stops at an HTTP 200 access challenge before the canonical page read', async () => {
+  const replay = productReplay(await loadModule(), (page, index) => index === 1
+    ? { ...page, headers: { ...htmlHeaders, 'cf-mitigated': 'challenge' } } : page)
+  await assert.rejects(replay.jobs, { status: 200, failureKind: 'blocked_or_access_denied', abortRetries: true })
+  assert.deepEqual(replay.calls, redirectUrls.slice(0, 2))
+})
+
+test('Graycommit historical Expo shell never requests a substituted offsite bundle', async () => {
+  const graycommit = await loadModule()
+  const calls = []
+  await assert.rejects(graycommit.run({ fetchText: async url => {
+    calls.push(url)
+    return currentShellHtml.replace('/_expo/', 'https://another.example/_expo/')
+  } }), /verified careers shell bundle declaration changed/)
+  assert.deepEqual(calls, [graycommit.CAREERS_URL])
 })

@@ -485,3 +485,150 @@ export function roleContract(row, dto, native, proxy, now) {
       nativeLocationAddresses:country.addresses,nativeCountryEvidence:{addresses:country.addresses,schemaCountries:native.countries,explicitRoleLocationForRemote:country.remote,...(country.method?{method:country.method,roleLocationLabel:country.roleLocationLabel}:{})},nativeCustomFields:custom,
       sourceDetailComplete:true,sourceDetailStatus:'complete',sourceAvailabilityVerified:true,sourceActive:true,scrapedAt:now,...dataOnly}}
 }
+
+// The corporate publisher currently exposes full role criteria itself. Its
+// explicit iframe delegation and reciprocal native JobPosting establish this
+// public inventory independently of unrelated CSS and application bundles.
+// The legacy DTO/program contracts above remain unchanged for their callers.
+export function publicCorporateAuthority(html) {
+  const doc = document(html)
+  check(!doc.nodes(node => node.tag === 'base').length, 'ambiguous corporate base URL')
+  const canonicalLinks = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  check(canonicalLinks.length === 1 && canonicalLinks[0].attrs.href === CAREER_PAGE_URL, 'official canonical changed')
+  check(schema(doc, 'Organization').some(value => value.name === 'Byteridge' && companyURL(value.url)), 'official employer identity changed')
+  const frames = projectedFrameContexts(doc)
+  check(frames.filter(frame => !frame.hasSrcdoc && frame.src === FRAME_URL).length === 1, 'missing visible official careers iframe')
+  check(/OPEN POSITIONS/i.test(doc.nodes(node => node.tag === 'body').map(node => doc.text(node)).join(' ')), 'missing open positions context')
+  return { corporateURL: CAREER_PAGE_URL, frameURL: FRAME_URL, frames }
+}
+
+// Keys observed in the current public corporate feed, not the private/legacy
+// DTO. Unknown fields may add eligibility and must remain held evidence.
+const publicCorporateFields = new Set(['JobId', 'JobTitle', 'JobDescription', 'JobDescriptionV2', 'JobDescriptionVideoUrl',
+  'JobCode', 'RolesAndResponsibilities', 'RolesAndResponsibilitiesV2', 'Eligibility', 'EligibilityV2', 'Department',
+  'Location', 'Experience', 'JobType', 'NumberOfVacancy', 'CreatedByName', 'CreatedByEmail', 'CreatedDate', 'UpdatedDate',
+  'CompanyName', 'CompanyLogo', 'CompanyUrl', 'ApplyUrl', 'AdditionalFields', 'Skills', 'PublishedDate', 'PromotionExpiryDate'])
+const publicObjectKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).every(key => keys.includes(key))
+
+export function publicCorporateRecord(row) {
+  check(row && typeof row === 'object' && !Array.isArray(row)
+    && Object.keys(row).every(key => publicCorporateFields.has(key)), 'unreviewed public corporate role field')
+  check(row.JobDescriptionVideoUrl == null || row.JobDescriptionVideoUrl === '', 'unread public role criteria video')
+  if (row.Experience != null) check(publicObjectKeys(row.Experience, ['MinExp', 'MaxExp'])
+    && (Object.keys(row.Experience).length === 0 || Number.isFinite(row.Experience.MinExp) && Number.isFinite(row.Experience.MaxExp)
+      && row.Experience.MinExp >= 0 && row.Experience.MaxExp >= row.Experience.MinExp), 'unreviewed public role experience fields')
+  check(Array.isArray(row.AdditionalFields), 'invalid public corporate custom fields')
+  const names = new Set()
+  for (const field of row.AdditionalFields) {
+    check(publicObjectKeys(field, ['JobCustomField', 'Value'])
+      && publicObjectKeys(field.JobCustomField, ['FieldName', 'FieldDescription', 'IsMandatory'])
+      && ['JobSummary', 'Job Type'].includes(field.JobCustomField.FieldName)
+      && typeof field.JobCustomField.FieldDescription === 'string' && typeof field.JobCustomField.IsMandatory === 'boolean'
+      && typeof field.Value === 'string', 'unreviewed public corporate custom criteria')
+    check(!names.has(field.JobCustomField.FieldName), 'duplicate public corporate custom criteria')
+    names.add(field.JobCustomField.FieldName)
+    if (field.JobCustomField.FieldName === 'Job Type') check(employmentKey(field.Value)
+      && employmentKey(field.Value) === employmentKey(row.JobType), 'corporate custom employment type conflict')
+  }
+  // Preserve all raw fields separately. Only these known logo/audit metadata
+  // values are irrelevant to closing criteria; newly introduced fields are
+  // rejected above, never silently projected away.
+  return Object.fromEntries(Object.entries(currentNativeCriteriaRecord(row))
+    .filter(([key]) => !['CompanyLogo', 'CreatedDate', 'UpdatedDate'].includes(key)))
+}
+
+export function publicCorporateRole(html, row, now) {
+  check(row && UUID.test(row.JobId) && norm(row.JobTitle) && row.ApplyUrl === jobURL(row.JobId), 'invalid advertised public role identity')
+  const record = publicCorporateRecord(row)
+  const doc = document(html), postings = schema(doc, 'JobPosting')
+  check(postings.length === 1, 'missing/ambiguous public JobPosting')
+  const posting = postings[0]
+  currentCriteriaSchemaContract(posting, row)
+  check(norm(posting.title) === norm(row.JobTitle), 'native page title mismatch')
+  check(posting.hiringOrganization.name === LEGAL_EMPLOYER && companyURL(posting.hiringOrganization.sameAs), 'native legal employer binding changed')
+  check(!row.CompanyName || ['Byteridge', LEGAL_EMPLOYER].includes(row.CompanyName), 'corporate role employer conflicts with native employer')
+  check(!row.CompanyUrl || companyURL(row.CompanyUrl), 'corporate role employer website conflicts with native employer')
+  for (const link of doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')) {
+    const value = new URL(link.attrs.href, row.ApplyUrl), expected = new URL(row.ApplyUrl)
+    check(value.origin === expected.origin && value.pathname === expected.pathname, 'native canonical role identity conflicts')
+  }
+  const visible = doc.nodes(node => node.tag === 'body').map(node => doc.text(node)).join(' ')
+  check(!explicitClosure(visible), 'public role page visibly closed')
+  const description = section(row, 'JobDescription'), responsibilities = section(row, 'RolesAndResponsibilities'), eligibility = section(row, 'Eligibility')
+  const fullDescription = [description, responsibilities, eligibility].filter(Boolean).join('\n')
+  check(plain(description).length >= 200, 'full corporate role description missing')
+  assertPublicHTML(posting.description, 'schema description')
+  check(!explicitClosure(plain(fullDescription)), 'current role criteria explicitly closed')
+  check(compact(fullDescription) === compact(posting.description), 'corporate/native full criteria disagree')
+  for (const node of doc.nodes(node => node.attrs.itemprop === 'description')) {
+    check(compact(doc.text(node)) === compact(posting.description), 'visible/native full criteria disagree')
+  }
+  const countries = [...new Set([posting.jobLocation].flat().map(place => nativeCountryName(place.address.addressCountry)))]
+  for (const node of doc.nodes(node => String(node.attrs.itemprop || '').split(/\s+/).includes('title'))) {
+    check(norm(node.attrs.content || doc.text(node)) === norm(row.JobTitle), 'visible/native role title disagrees')
+  }
+  for (const node of doc.nodes(node => String(node.attrs.itemprop || '').split(/\s+/).includes('addressCountry'))) {
+    const written = nativeCountryName(node.attrs.content || doc.text(node))
+    check(written && countries.includes(written), 'visible/native country disagrees')
+  }
+  for (const label of roleLocationLabels(html)) {
+    const written = nativeCountryName(label) || nativeLocationCountryName(label)
+    check(!written || countries.includes(written), 'visible workplace contradicts native country')
+  }
+  let country
+  typedCountryContract(row)
+  const locations = JSON.parse(row.Location)
+  if (Array.isArray(locations) && locations.length === 1 && locations[0] && typeof locations[0] === 'object'
+      && !Array.isArray(locations[0]) && Object.keys(locations[0]).length === 0) {
+    // An absent listing address is not country evidence. The same role's typed
+    // JobPosting supplies its country; a city label is retained without geocoding.
+    check(countries.length === 1, 'absent listing address has ambiguous native countries')
+    const labels = roleLocationLabels(fullDescription)
+    for (const label of labels) {
+      const written = nativeCountryName(label) || nativeLocationCountryName(label)
+      check(!written || written === countries[0], 'role workplace contradicts typed native country')
+    }
+    country = { addresses: [], indiaAddresses: [], countries, remote: labels.some(explicitIndiaRemoteLabel),
+      location: countries[0], method: 'same-role-typed-country-with-absent-corporate-address', roleLocationLabel: labels.join(' / ') }
+  } else country = roleCountry(row, fullDescription, { posting, countries })
+  const posted = dateValue(row.PublishedDate), expiry = row.PromotionExpiryDate == null ? null : dateValue(row.PromotionExpiryDate, { expiry: true })
+  check(posted.day === posting.datePosted && posted.instant <= +new Date(now), 'native/corporate publication date conflict or future publication')
+  if (expiry) {
+    check(expiry.instant > posted.instant, 'expiry precedes publication')
+    check(expiry.exact ? expiry.instant > +new Date(now) : expiry.instant - 14 * 3600000 > +new Date(now), 'role expired or expiry-day boundary is ambiguous')
+  }
+  if (posting.validThrough != null) {
+    const nativeExpiry = dateValue(posting.validThrough, { expiry: true })
+    check(expiry && (nativeExpiry.exact && expiry.exact ? nativeExpiry.instant === expiry.instant : nativeExpiry.day === expiry.day), 'native/corporate expiry disagreement')
+  }
+  if (posting.employmentType != null) check([posting.employmentType].flat().every(value => employmentKey(value) && employmentKey(value) === employmentKey(row.JobType)), 'native/corporate employment type conflict')
+  const criteria = structuredCriteria(posting), custom = customFields(row.AdditionalFields)
+  const rawRecord = currentNativeCriteriaRecord(row)
+  const nativeJobPosting = structuredClone(posting)
+  const semantic = { record, nativeJobPosting }
+  const remote = country.remote || roleLocationLabels(fullDescription).some(explicitIndiaRemoteLabel)
+  const experience = row.Experience && typeof row.Experience === 'object' && !Array.isArray(row.Experience) ? row.Experience : null
+  const experienceRequired = experience && Number.isFinite(experience.MinExp) && Number.isFinite(experience.MaxExp)
+    ? `${experience.MinExp}-${experience.MaxExp} years` : null
+  return { semantic, country: countries.includes('India') ? 'India' : countries.join(' / '), job: {
+    id: row.JobId, jobId: row.JobId, sourceJobId: row.JobId, jobCode: row.JobCode, source: 'byteridge', company: 'Byteridge', legalEmployer: LEGAL_EMPLOYER,
+    title: row.JobTitle, sourceUrl: row.ApplyUrl, applyUrl: row.ApplyUrl, link: row.ApplyUrl,
+    applicationLinkSource: 'current-corporate-careers-feed+reciprocal-native-jobposting', publicRolePageFetched: true,
+    applicationSubmitted: false, candidateActionsTaken: false, nativeHiringOrganization: structuredClone(posting.hiringOrganization),
+    country: countries.includes('India') ? 'India' : countries.join(' / '), location: remote ? 'Remote, ' + countries.join(' / ') : country.location,
+    remoteStatus: remote ? 'Remote' : null, department: row.Department || null, employmentType: row.JobType || null,
+    nativeExperience: experience, experienceRequired, sourceExperienceRequired: experienceRequired, requiredSkills: row.Skills,
+    jobDescription: [fullDescription, criteria.publishedHTML].filter(Boolean).join('\n'), sourceDescription: fullDescription,
+    nativeDescriptionSections: { JobDescriptionV2: description, RolesAndResponsibilitiesV2: responsibilities, EligibilityV2: eligibility },
+    nativeStructuredCriteria: criteria.raw, nativeSchemaDescription: posting.description, nativeCustomFields: custom,
+    nativeSourceRecord: { corporateFeedRecord: rawRecord, nativeJobPosting, nativePublicRoleHTML: html },
+    nativeCountryEvidence: { schemaCountries: countries, addresses: country.addresses, method: country.method || 'same-role-native-schema-and-corporate-workplace', roleLocationLabel: country.roleLocationLabel || null },
+    postingDate: posted.raw, postedAt: posted.raw, nativePublicationDate: posted.raw, nativePublicationPrecision: posted.precision,
+    sourcePostedDateRaw: posted.raw, sourceDateProvenance: 'current-first-party-careers-feed.PublishedDate+native-JobPosting.datePosted',
+    closingDate: expiry?.value ?? null, nativeExpiryRaw: expiry?.raw ?? null, nativeExpiryPrecision: expiry?.precision ?? null,
+    sourceClosingDateIsExact: expiry?.exact ?? false, firstEverPublication: null,
+    sourceDetailComplete: true, sourceDetailStatus: 'complete', nativeCriteriaTextComplete: true,
+    sourceRenderedCriteriaComplete: false, sourceAvailabilityVerified: true, sourceActive: true, scrapedAt: now,
+  } }
+}

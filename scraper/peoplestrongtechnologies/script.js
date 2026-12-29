@@ -1,8 +1,11 @@
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { PEOPLESTRONG_TECHNOLOGIES_CATALOG } from './catalog.js'
+import { hasCurrentPeopleStrongPortal, readCurrentPeopleStrongInventory } from './currentPortal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -22,14 +25,30 @@ export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
+const readPublicResponse = async (url, headers, { fetchImpl, signal }) => {
+  const timeout = AbortSignal.timeout(15000)
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout
+  const response = await fetchImpl(url, {
+    method: 'GET',
+    credentials: 'omit',
+    redirect: 'manual',
+    signal: requestSignal,
+    headers,
   })
+  if (isHttpAccessChallenge(response) || ![200, 404].includes(response.status)) {
+    const error = buildHttpError(response, url)
+    if ([401, 403, 429, 451].includes(response.status)) error.abortRetries = true
+    await disposeResponseBody(response, { signal: requestSignal, bestEffort: true })
+    throw error
+  }
+  return response
+}
+
+const defaultFetchPage = async (url, options) => {
+  const response = await readPublicResponse(url, {
+    'User-Agent': USER_AGENT,
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  }, options)
 
   return {
     status: response.status,
@@ -38,17 +57,14 @@ const defaultFetchPage = async (url) => {
   }
 }
 
-const defaultFetchApiText = async (url) => {
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Origin: HOMEPAGE_URL.replace(/\/$/, ''),
-      Referer: HOMEPAGE_URL,
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json,text/plain,*/*',
-      'Content-Type': 'application/json',
-    },
-  })
+const defaultFetchApiText = async (url, options) => {
+  const response = await readPublicResponse(url, {
+    Origin: HOMEPAGE_URL.replace(/\/$/, ''),
+    Referer: HOMEPAGE_URL,
+    'User-Agent': USER_AGENT,
+    Accept: 'application/json,text/plain,*/*',
+    'Content-Type': 'application/json',
+  }, options)
 
   return {
     status: response.status,
@@ -193,11 +209,19 @@ export const extractJobsFromApiResponse = (text = '') => {
 
 export const createPeopleStrongTechnologiesScraper = () => ({
   async run({
-    fetchPage = defaultFetchPage,
-    fetchApiText = defaultFetchApiText,
+    signal,
+    fetchImpl = globalThis.fetch,
+    fetchPage = (url) => defaultFetchPage(url, { fetchImpl, signal }),
+    fetchApiText = (url) => defaultFetchApiText(url, { fetchImpl, signal }),
   } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
-    if (homepage.status !== 200 || !hasPublicPortalShell(homepage.html)) {
+    if (homepage.status !== 200 || (homepage.url && homepage.url !== HOMEPAGE_URL)) {
+      throw new Error('PeopleStrong verified public portal shell no longer matches the known first-party surface')
+    }
+    if (hasCurrentPeopleStrongPortal(homepage.html)) {
+      return readCurrentPeopleStrongInventory({ fetchImpl, signal })
+    }
+    if (!hasPublicPortalShell(homepage.html)) {
       throw new Error('PeopleStrong verified public portal shell no longer matches the known first-party surface')
     }
 

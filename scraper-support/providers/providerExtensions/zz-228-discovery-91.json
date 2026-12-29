@@ -38,7 +38,7 @@
     "verifiedInventoryStatus": "unverified",
     "runtimeQualification": "actual-isolated-native-extraction-and-loopback-save-status-history-public-predicates-validated;positive-partial",
     "remediationStatus": "434global roles;17India listed;15GHBSdelegated;2parent-owned eligible/local saves;whole-employer/production unknown",
-    "verifiedSurfaceSummary": "Actual isolated source attempt 2026-10-23T01:28:35.765Z to 2026-10-23T01:28:49.278Z retained22HTTP200 bodies;native pagination and closing recheck reconcile. Global434roles across18pages contain17India listings.15GHBS IDs exactly match the separately validated registered child source;parent publishes the remaining2HSSA roles. HSSA titles come from exact native document-head metadata,not invented visible headings or microdata titles. Existing publishing rules accept2jobs;local saves2,repeat0;experienced enabled2/disabled0. Native NaviMumbai labels preserved;existing public city filter Mumbai returns2. Prior inventory and complete-check clock/counts preserved. Ownedportal corporatebacklink,tenant holcimgrou and employer HOLCIM Group bind company identity;corporate403 retained separately. Whole-employer/legal/original-first-publication and production visibility remain unknown;cleanup forbidden.",
+    "verifiedSurfaceSummary": "Current public search replay reconciles 443 native cards across 18 listing pages and separately matches all 14 India cards to the complete GHBS category. The registered parent-owned India selection is verified empty for this public roster. Wider company vacancy totals remain unknown and cleanup is disabled. Historical October 23 evidence remains separate.",
     "sourceScopeNotes": "One registered source owns each of17nativeIndia ads. GHBS namespace preserves child source/company;parent reports15delegated records and only publishes remaining2. Full native microdata descriptions retained,including AbouttheRole/DesiredProfile/JobPurpose sections;no fallback descriptions. Native post/expiry timestamps and distinct publicposting/requisition IDs preserved. HSSA document metadata supplies missing title while nativeMicrodata.title remainsnull. SourceNaviMumbai and existing storedMumbai labels retained separately without policy changes. No application,login,form,alert or script execution. No lifecycle cleanup.",
     "sourceOwnershipExclusions": [
       {
@@ -82,6 +82,18 @@
       "Navi Mumbai": 0,
       "Bangalore": 0,
       "Remote": 0
+    },
+    "authoritativeCurrentPublication": true,
+    "currentParentIndiaScope": {
+      "proofAt": "2026-12-29T14:08:20.936Z",
+      "inventoryStatus": "verified-empty",
+      "nativeGroupCardsObserved": 443,
+      "pagesReconciled": 18,
+      "nativeIndiaCardsObserved": 14,
+      "exactGhbsCardMatches": 14,
+      "parentOwnedIndiaCards": 0,
+      "companyWideTotalsVerified": false,
+      "lifecycleCleanupAllowed": false
     }
   },
   {

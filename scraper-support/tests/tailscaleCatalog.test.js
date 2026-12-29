@@ -38,21 +38,21 @@ test('Tailscale local catalog captures the verified first-party careers handoff 
   assert.equal(provider.greenhouseJobsApiUrl, 'https://boards-api.greenhouse.io/v1/boards/tailscale/jobs')
   assert.equal(provider.atsPlatform, 'greenhouse')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-first-party-careers-page-plus-single-greenhouse-jobs-api')
+  assert.equal(provider.paginationStrategy, 'paired-current-greenhouse-roster-and-office-reads')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+verified-greenhouse-board+greenhouse-jobs-api+india-location-filter',
+    'verified-careers-client+paired-native-role-criteria+published-worksites-and-offices',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'tailscale.com')
-  assert.equal(provider.verifiedOn, '2026-07-25')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-configured-board')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /tailscale[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, tailscaleModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, July 25, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/tailscale\.com\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/job-boards\.greenhouse\.io\/tailscale/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/boards-api\.greenhouse\.io\/v1\/boards\/tailscale\/jobs\?content=true/i)
+  assert.match(provider.verifiedSurfaceSummary, /current Tailscale Careers client/i)
+  assert.match(provider.verifiedSurfaceSummary, /104 roles/i)
   assert.match(provider.verifiedSurfaceSummary, /zero India openings|no India openings/i)
   assert.equal(tailscale.PROVIDER_METADATA.source, TAILSCALE_CATALOG.source)
   assert.equal(tailscale.PROVIDER_METADATA.companyName, TAILSCALE_CATALOG.companyName)

@@ -18,14 +18,19 @@ const SUREPREP_CATALOG = {
   officialProductTitle: 'SurePrep 1040 tax workflow automation solutions | Thomson Reuters',
   officialLoginTitle: 'SurePrep FileRoom Login',
   officialLoginProvider: 'Thomson Reuters Account',
-  atsPlatform: 'no-public-jobs-surface',
+  atsPlatform: 'official-thomson-reuters-careers-handoff',
   countryFilter: 'India',
-  paginationStrategy: 'fail-closed-sentinel',
+  paginationStrategy: 'exact-sureprep-product-to-declared-thomson-reuters-careers',
   extractionStrategy:
-    'verified-sureprep-root-redirect-to-thomson-reuters-product-page+verified-production-login+generic-parent-careers-link-without-sureprep-jobs',
-  verifiedOn: '2026-08-05',
+    'current-thomson-reuters-careers-sureprep-employer-scope-hold',
+  verifiedOn: '2026-12-29',
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  authoritativeCurrentPublication: true,
   verifiedSurfaceSummary:
-    'Verified on Wednesday, August 5, 2026 that https://sureprep.com/ redirected to the Thomson Reuters SurePrep product page at https://tax.thomsonreuters.com/en/sureprep, that the only job-related public handoff on that verified page was the generic Thomson Reuters careers link at https://www.thomsonreuters.com/en/careers, and that the public SurePrep login surface now lives at https://production.sureprep.com/ with the "SurePrep FileRoom Login" and "Sign in with Thomson Reuters Account" markers. No trustworthy exact-brand public SurePrep jobs inventory or role detail surface was verified, so this provider stays fail-closed and returns an empty set until that state changes.',
+    'The exact SurePrep domain redirects to its Thomson Reuters product page at https://tax.thomsonreuters.com/en/sureprep. The product page declares the Thomson Reuters group Careers publisher. Current SurePrep vacancy authority and totals remain unknown.',
 }
 
 export default SUREPREP_CATALOG

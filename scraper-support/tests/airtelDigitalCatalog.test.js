@@ -37,6 +37,7 @@ test('Airtel Digital local catalog captures the verified shared Airtel careers s
   assert.equal(AIRTEL_DIGITAL_CATALOG.companyName, 'Airtel Digital')
   assert.equal(AIRTEL_DIGITAL_CATALOG.officialBrandName, 'Airtel')
   assert.equal(AIRTEL_DIGITAL_CATALOG.adapter, 'script')
+  assert.equal(AIRTEL_DIGITAL_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(AIRTEL_DIGITAL_CATALOG.companyCareerPage, 'https://careers.airtel.com/')
   assert.equal(AIRTEL_DIGITAL_CATALOG.companyDomain, 'careers.airtel.com')
   assert.equal(
@@ -54,15 +55,15 @@ test('Airtel Digital local catalog captures the verified shared Airtel careers s
   assert.equal(AIRTEL_DIGITAL_CATALOG.countryFilter, 'India')
   assert.equal(
     AIRTEL_DIGITAL_CATALOG.paginationStrategy,
-    'verified-first-party-careers-shell-plus-shared-bundle-and-darwinbox-shell-checks',
+    'verified-parent-careers-and-reviewed-client',
   )
   assert.equal(
     AIRTEL_DIGITAL_CATALOG.extractionStrategy,
-    'verified-first-party-careers-shell+bundle-config+shared-darwinbox-shell-with-no-distinct-airtel-digital-surface',
+    'exact-airtel-careers-and-client-with-digital-scope-hold',
   )
   assert.equal(AIRTEL_DIGITAL_CATALOG.parser, 'custom-script')
   assert.equal(AIRTEL_DIGITAL_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(AIRTEL_DIGITAL_CATALOG.verifiedOn, '2026-07-15')
+  assert.equal(AIRTEL_DIGITAL_CATALOG.verifiedOn, '2026-12-29')
   assert.equal(AIRTEL_DIGITAL_CATALOG.dryRunFile, 'airteldigital/jobs.json')
   assert.match(AIRTEL_DIGITAL_CATALOG.verifiedSurfaceSummary, /https:\/\/careers\.airtel\.com\//i)
   assert.match(
@@ -71,11 +72,11 @@ test('Airtel Digital local catalog captures the verified shared Airtel careers s
   )
   assert.match(
     AIRTEL_DIGITAL_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/airtel\.darwinbox\.in\/ms\/candidatev2\/main\/careers\/allJobs/i,
+    /shared Airtel Darwinbox board/i,
   )
   assert.match(
     AIRTEL_DIGITAL_CATALOG.verifiedSurfaceSummary,
-    /no distinct Airtel Digital public jobs surface/i,
+    /Airtel Digital-specific role authority and vacancy totals remain unknown/i,
   )
   assert.equal(AIRTEL_DIGITAL_CATALOG.modulePath, airtelDigitalModulePath)
 

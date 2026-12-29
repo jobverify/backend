@@ -8,7 +8,10 @@ import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEv
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { readNativeWithSignal, nativePaginationLimits, loadNativePaginationDefaults } from '../../scraper-support/utils/nativePagination.js'
 import { nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
-import { extractActiveDescription, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { activeHead, extractActiveDescription, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { CURRENT_INDIA_CAREERS_URL } from './nativePeopleStrong.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -26,6 +29,9 @@ export const SITE_NUMBERS = [GLOBAL_SITE_NUMBER, INDIA_SITE_NUMBER]
 export const DEFAULT_LOCATION = null
 export const DEFAULT_LIMIT = 24
 export const OMEGA_INVENTORY_EVIDENCE = Symbol.for('jobverify.omega-inventory')
+const confirmedIndiaRedirect = Symbol('confirmed Omega India redirect')
+const deniedStatuses = new Set([401, 402, 403, 406, 407, 429, 451])
+const challengeTitle = /^(?:Just a moment|Access denied|Forbidden|Attention required|Verify (?:that )?you are human)\b/i
 
 const contract = message => Object.assign(new Error(`[${SOURCE}] Oracle native contract changed: ${message}`), {
   softFailure: true, upstreamOutage: false, failureKind: 'upstream_contract_changed', abortRetries: true,
@@ -369,7 +375,7 @@ const candidateSignal = (html, siteNumber) => {
 // observations while retaining any corporate denial and unknown hiring surface.
 export const createOmegaHealthcareManagementServicesScraper = (options = {}) => ({
   async run() {
-    const { fetchImpl = globalThis.fetch, fetchText, fetchJson, signal, detailConcurrency = 1,
+    const { fetchImpl = globalThis.fetch, fetchText, fetchJson, signal, detailConcurrency = 1, currentIndiaPublication = false,
       requestTimeoutMs = 12000, collectionBudgetMs = 240000, maxResponseBytes = 4 * 1024 * 1024,
       maxTotalBytes = 32 * 1024 * 1024, maxRequests = 2000, now = () => new Date().toISOString() } = options
     const limits = nativePaginationLimits(options, { maxPages: 250, maxJobs: 2000, ...loadNativePaginationDefaults(currentDir) })
@@ -401,6 +407,13 @@ export const createOmegaHealthcareManagementServicesScraper = (options = {}) => 
     const timer = setTimeout(() => budget.abort(budgetReason), collectionBudgetMs)
     if (collectionBudgetMs === 0) budget.abort(budgetReason)
     const receipts = [], boards = {}, corporate = [], jobs = []
+    const publicationFailure = (message, failureKind, receipt = receipts.at(-1)) => Object.assign(new Error(`[${SOURCE}] ${message}`), {
+      status: receipt?.status, httpStatus: receipt?.status, requestedUrl: receipt?.url, responseUrl: receipt?.finalUrl,
+      softFailure: true, abortRetries: true, failureKind, upstreamOutage: ['upstream_unavailable', 'blocked_or_access_denied'].includes(failureKind),
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      nativeCollectionEvidence: { receipt, receipts, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+        companyGlobalTotal: null, companyIndiaTotal: null },
+    })
     let indiaCareerHTML = null
     let nativeHttpFailure = () => false
     let totalResponseBytes = 0, jobLimitReached = false
@@ -487,17 +500,41 @@ export const createOmegaHealthcareManagementServicesScraper = (options = {}) => 
             Accept: kind === 'json' ? 'application/json' : 'text/html,application/xhtml+xml',
           } })
           checkRequest()
+          const mime = response.headers?.get?.('content-type') || ''
+          if (currentIndiaPublication) {
+            const location = response.headers?.get?.('location') ?? null
+            Object.assign(receipt, { status: response.status, finalUrl: response.url, mime, location, bodyRead: false })
+            const stop = async (message, failureKind) => {
+              await disposeResponseBody(response, { signal: readingSignal, bestEffort: true })
+              throw publicationFailure(message, failureKind, receipt)
+            }
+            if (isHttpAccessChallenge(response) || deniedStatuses.has(response.status)) {
+              return await stop(`Public access stopped at HTTP ${response.status} for ${url}`, 'blocked_or_access_denied')
+            }
+            if (response.url !== url) return await stop(`Unexpected public response authority for ${url}`, 'source_identity_unverified')
+            if (url === INDIA_CAREERS_URL && response.status === 301 && location && URL.canParse(location, url)
+              && new URL(location, url).href === CURRENT_INDIA_CAREERS_URL) {
+              receipt.redirectTarget = CURRENT_INDIA_CAREERS_URL
+              receipt.completedAt = now()
+              await disposeResponseBody(response, { signal: readingSignal, bestEffort: true })
+              return confirmedIndiaRedirect
+            }
+            if (response.status >= 300 && response.status < 400) return await stop(`Unverified public hiring redirect for ${url}`, 'source_identity_unverified')
+            if (response.status !== 200) return await stop(`Public hiring surface returned HTTP ${response.status} for ${url}`, 'upstream_unavailable')
+          }
           const bytes = await bodyBytes(response, readingSignal, checkRequest)
           checkRequest()
-          const mime = response.headers?.get?.('content-type') || ''
           Object.assign(receipt, { status: response.status, finalUrl: response.url || url, mime, bytes: bytes.length,
-            sha256: createHash('sha256').update(bytes).digest('hex'), completedAt: now() })
+            sha256: createHash('sha256').update(bytes).digest('hex'), completedAt: now(), ...(currentIndiaPublication ? { bodyRead: true } : {}) })
           checkRequest()
           if (response.url && new URL(response.url).href !== new URL(url).href) throw contract('unexpected response redirect')
           if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status} for ${url}`), { status: response.status, abortRetries: true })
           if (kind === 'json' && !/^application\/(?:json|[a-z0-9.+-]+\+json)(?:;|$)/i.test(mime)) throw contract('unexpected native JSON response MIME')
           if (kind === 'text' && !/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(mime)) throw contract('unexpected native document MIME')
           const text = bytes.toString('utf8')
+          if (currentIndiaPublication && kind === 'text' && activeHead(text).titles.some(title => challengeTitle.test(title.trim()))) {
+            throw publicationFailure(`Public access challenge at ${url}`, 'blocked_or_access_denied', receipt)
+          }
           checkRequest()
           const value = kind === 'json' ? JSON.parse(text) : text
           checkRequest(); return value
@@ -534,6 +571,27 @@ export const createOmegaHealthcareManagementServicesScraper = (options = {}) => 
       checkCollection(); return summary
     }
     try {
+      if (currentIndiaPublication) {
+        if (fetchText !== undefined || fetchJson !== undefined) throw publicationFailure('Current India publication requires original HTTP responses', 'parser_or_contract_error')
+        const initial = await read(INDIA_CAREERS_URL, 'text')
+        const publisherUrl = initial === confirmedIndiaRedirect ? CURRENT_INDIA_CAREERS_URL : INDIA_CAREERS_URL
+        const html = initial === confirmedIndiaRedirect ? await read(publisherUrl, 'text') : initial
+        const native = await import('./nativePeopleStrong.js')
+        nativeHttpFailure = native.isPeopleStrongHttpFailure
+        let channel
+        try { channel = native.discoverPeopleStrongIndiaChannel(html) }
+        catch (error) { throw publicationFailure(error.message, 'source_identity_unverified') }
+        if (channel?.corporateUrl !== publisherUrl) throw publicationFailure('Official India publisher did not declare its exact native jobs page', 'source_identity_unverified')
+        corporate.push({ url: publisherUrl, verified: true, channelUrl: channel.channelUrl })
+        if (publisherUrl === CURRENT_INDIA_CAREERS_URL) {
+          const portal = await read(channel.channelUrl, 'text')
+          if (!native.hasPeopleStrongPublicJobsShell(portal)) throw publicationFailure('Declared PeopleStrong route did not expose its public jobs client', 'source_identity_unverified')
+        }
+        return await native.runPeopleStrongIndia({ channel, corporate, fetchImpl, now,
+          signal: collectionSignal, callerSignal: signal, check: checkCollection, consume, receipts,
+          requestTimeoutMs, maxResponseBytes, maxRequests, limits, detailConcurrency,
+          readCorporate: () => read(publisherUrl, 'text') })
+      }
       for (const url of [GLOBAL_CAREERS_URL, INDIA_CAREERS_URL]) {
         try {
           const corporateHTML = await read(url, 'text')
@@ -636,6 +694,7 @@ export const createOmegaHealthcareManagementServicesScraper = (options = {}) => 
 })
 
 export const run = async (options = {}) => createOmegaHealthcareManagementServicesScraper(options).run()
+export const runCurrentIndiaPublication = async (options = {}) => createOmegaHealthcareManagementServicesScraper({ ...options, currentIndiaPublication: true }).run()
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

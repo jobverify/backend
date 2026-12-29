@@ -172,7 +172,7 @@ test('Customer Analytics local catalog captures the verified inline current oppo
   })
 })
 
-test('Mawai Infotech local provider captures the verified form-only careers page fail-closed contract', async () => {
+test('Mawai Infotech local provider captures the verified canonical career areas', async () => {
   const modulePath = path.resolve(currentDir, '../../scraper/mawaiinfotech/script.js')
   const providerModule = await loadModule('../../scraper/mawaiinfotech/provider.js', 'provider module')
   const scriptModule = await loadModule('../../scraper/mawaiinfotech/script.js', 'scraper module')
@@ -184,20 +184,21 @@ test('Mawai Infotech local provider captures the verified form-only careers page
   assert.equal(provider.officialBrandName, 'Mawai Infotech Limited')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.homepageUrl, 'https://www.mawai.com/')
-  assert.equal(provider.companyCareerPage, 'https://www.mawai.com/carrer-sap')
+  assert.equal(provider.companyCareerPage, 'https://mawai.com/careers/')
   assert.equal(provider.companyDomain, 'mawai.com')
-  assert.equal(provider.atsPlatform, 'official-company-careers-form-only')
+  assert.equal(provider.atsPlatform, 'official-company-careers-page')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-validation')
   assert.equal(
     provider.extractionStrategy,
-    'verified-careers-form+generic-role-categories-without-openings+fail-closed-sentinel',
+    'canonical-careers-page+verified-career-areas+coverage-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /SAP Consultants/i)
-  assert.match(provider.verifiedSurfaceSummary, /Technical Experts/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.match(provider.verifiedSurfaceSummary, /four career areas/i)
+  assert.match(provider.verifiedSurfaceSummary, /India and company-wide totals remain unknown/i)
   assert.equal(provider.modulePath, modulePath)
   assert.deepEqual(scriptModule.PROVIDER_METADATA, provider)
 

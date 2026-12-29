@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { pathToFileURL } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -72,7 +72,7 @@ test('Velocity Software Solutions local catalog captures the verified first-part
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('Lavender Technology local catalog captures the verified exact-name homepage and fail-closed no-careers contract', async () => {
+test('Lavender Technology local and registered catalogs preserve the verified contact publisher and vacancy hold', async () => {
   const { constant, defaultExport } = await loadCatalog(
     '../../scraper/lavendertechnology/catalog.js',
     'LAVENDER_TECHNOLOGY_CATALOG',
@@ -84,16 +84,21 @@ test('Lavender Technology local catalog captures the verified exact-name homepag
   assert.equal(provider.officialBrandName, 'Lavender Technologies')
   assert.equal(provider.homepageUrl, 'https://lavendertechnologies.com/')
   assert.equal(provider.companyCareerPage, 'https://lavendertechnologies.com/')
-  assert.equal(provider.atsPlatform, 'first-party-homepage-without-public-careers-surface')
-  assert.equal(provider.paginationStrategy, 'homepage-only-no-careers-or-jobs-surface')
+  assert.equal(provider.atsPlatform, 'official-company-site-contact-only')
+  assert.equal(provider.paginationStrategy, 'homepage-and-declared-contact-client')
   assert.equal(
     provider.extractionStrategy,
-    'verified-exact-name-homepage+no-public-careers-surface+fail-closed-sentinel',
+    'verified-exact-name-publisher+reviewed-contact-client+unverified-recruiting-scope',
   )
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Home About Products Contact Get Quote/i)
-  assert.match(provider.verifiedSurfaceSummary, /no public careers or jobs page/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.match(provider.verifiedSurfaceSummary, /contact shell/i)
+  assert.match(provider.verifiedSurfaceSummary, /Open Graph site could not be resolved/i)
   assert.match(provider.verifiedSurfaceSummary, /Alappuzha, Kerala, India/i)
+  const registered = getScraperCatalog().find(row => row.source === provider.source)
+  for (const field of ['companyCareerPage', 'officialBrandName', 'officialContactLocation', 'declaredOpenGraphSiteUrl',
+    'authoritativeCurrentPublication', 'companyIndiaTotal', 'companyGlobalTotal', 'lifecycleCleanupAllowed']) {
+    assert.equal(registered[field], provider[field], field)
+  }
 
   assertCatalogMatchesBacklogRow({
     provider,
@@ -135,7 +140,7 @@ test('Bitwise Solutions local catalog captures the verified exact-name careers p
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('Wissen Technology local catalog captures the verified first-party openings page and contact handoff', async () => {
+test('Wissen Technology local catalog captures the verified canonical careers page and Zoho employer board', async () => {
   const { constant, defaultExport } = await loadCatalog(
     '../../scraper/wissentechnology/catalog.js',
     'WISSEN_TECHNOLOGY_CATALOG',
@@ -148,17 +153,22 @@ test('Wissen Technology local catalog captures the verified first-party openings
   assert.equal(provider.homepageUrl, 'https://www.wissen.com/')
   assert.equal(provider.companyCareerPage, 'https://www.wissen.com/career/opportunities-wissen-technology')
   assert.equal(provider.contactPageUrl, 'https://www.wissen.com/contact/writetous')
-  assert.equal(provider.atsPlatform, 'first-party-webflow-openings-page-with-contact-handoff')
-  assert.equal(provider.paginationStrategy, 'single-first-party-webflow-openings-page')
+  assert.equal(provider.handoffBoardUrl, 'https://careers.wissen.com/jobs/Careers')
+  assert.equal(provider.declaredBoardUrl, 'https://wissen.zohorecruit.in/jobs/Careers')
+  assert.equal(provider.orgId, '80238000000244522')
+  assert.equal(provider.pageId, '80238000000244670')
+  assert.equal(provider.atsPlatform, 'zohorecruit')
+  assert.equal(provider.paginationStrategy, 'paired-zoho-native-portal-and-public-inventory')
   assert.equal(
     provider.extractionStrategy,
-    'verified-webflow-openings-page+cms-job-items+detail-route-deduping+write-to-us-contact-handoff',
+    'verified-employer-embed+zoho-public-listing+paired-full-native-role-details',
   )
-  assert.equal(provider.verifiedOn, '2026-08-06')
-  assert.match(provider.verifiedSurfaceSummary, /Senior Level Java Technical Lead/i)
-  assert.match(provider.verifiedSurfaceSummary, /Data Engineer/i)
-  assert.match(provider.verifiedSurfaceSummary, /Data Architect/i)
-  assert.match(provider.verifiedSurfaceSummary, /www\.wissen\.com\/contact\/writetous/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /the same Careers page/i)
+  assert.match(provider.verifiedSurfaceSummary, /company-wide vacancy totals remain unknown/i)
 
   assertCatalogMatchesBacklogRow({
     provider,

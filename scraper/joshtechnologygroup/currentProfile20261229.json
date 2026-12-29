@@ -1,0 +1,158 @@
+{
+  "source": "joshtechnologygroup",
+  "verifiedOn": "2026-12-29",
+  "physicalHomepage": "https://joshtechnologygroup.com/",
+  "physicalCareers": "https://joshtechnologygroup.com/careers",
+  "documents": [
+    {
+      "url": "https://www.joshtechnologygroup.com/",
+      "status": 308,
+      "kind": "html",
+      "bytes": 146,
+      "sha256": "d8b9b5d07b5dccfe11f7aa080a0e57511f86c41ef0eac56282932082e763bbf8",
+      "location": "https://joshtechnologygroup.com/"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/",
+      "status": 200,
+      "kind": "html",
+      "bytes": 567303,
+      "sha256": "0f6bd60e59d2fa7aa3f1d9dbf25121f674e735ee458568b46adb2beebbbd91b9"
+    },
+    {
+      "url": "https://www.joshtechnologygroup.com/careers/",
+      "status": 308,
+      "kind": "html",
+      "bytes": 154,
+      "sha256": "510e5bac50caf53723b70b22585200b4f1fe83affcd75d734c998f2cb469c98c",
+      "location": "https://joshtechnologygroup.com/careers/"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers/",
+      "status": 308,
+      "kind": "html",
+      "bytes": 122,
+      "sha256": "e2aa7eb8acb11af468fb3fd0d6802ec0331061bcdb2443995f1e222f14f6f815",
+      "location": "/careers"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers",
+      "status": 200,
+      "kind": "html",
+      "bytes": 145372,
+      "sha256": "4a5536eb06980d9d230b5da41b32d42323368f6424cf81e5bdc0dd6f840925b2"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg",
+      "status": 200,
+      "kind": "html",
+      "bytes": 66619,
+      "sha256": "c16410d1608ce08107b4955f8784b40074b74bcdf23bcf70a33896240ee06f3a"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers/senior-software-quality-analyst",
+      "status": 200,
+      "kind": "html",
+      "bytes": 68130,
+      "sha256": "b1f4bd38368004c5d3d9134bd2b972a6430a865fbb596f842511a88dd72d7652"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/07809z7cbs2_s.css",
+      "status": 200,
+      "kind": "stylesheet",
+      "bytes": 2063,
+      "sha256": "ab0ccc53bf4b7cdb5d826f482a999061a671fbdb5c0e2eab25a8b785f857d2a8"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/3p_bzlx2lh4t0.css",
+      "status": 200,
+      "kind": "stylesheet",
+      "bytes": 104316,
+      "sha256": "fe8e94ada5ee2201c83329f827cdca58c51237b43ff3a180eb25f346a4db2477"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/35dfrbfzr63tg.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 26945,
+      "sha256": "a7aea1d714c71f2af3aab9455749d20cc5fc8a379bc35bc8843a43decc0d7ed6"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/2fkqc0ew3hqr4.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 235845,
+      "sha256": "e88d68f37a8b0d689fa32430b7b1639c383eef7a9b5171a2e9405ad99433d9b2"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/2jrxrtl-zr6ml.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 164802,
+      "sha256": "15cf5a957b1c232a0637a6997c077f4ceaafe92d4c446e87555111a0350e8773"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/turbopack-3xd-7z66s-4wg.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 9974,
+      "sha256": "439be7f075d69bbf510ceca09cbc0856956be6f1268f40948a2566148e13de07"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/3409mvdbkd6p6.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 25325,
+      "sha256": "1dc622df5d0b977baee39ec97509a8822d2f2e3e48b31b092e09f1327500939f"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/09g4o5p_6e-j0.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 42291,
+      "sha256": "f0f724e4f37853656f79ea2f2cd302ef4e972eba323ba7ba106c19439217548c"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/0dbojbiuaovpl.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 14599,
+      "sha256": "8f33f1ae7b5db4a1f3ba9ac95275baf8c73fcc274bba69fd98f1b13f219b0a4c"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/1yen-rt8rta3z.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 13638,
+      "sha256": "ac062b44448520562602b4a41cae113737a8db9d89aa172cccc155c07649270c"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/_next/static/immutable/chunks/0c-rxdxrcqt1n.js",
+      "status": 200,
+      "kind": "programme",
+      "bytes": 10647,
+      "sha256": "c9d4215fee3168be7f174a8c9deb4c536b9cdbddedfcc36513242e663fea64b7"
+    }
+  ],
+  "roles": [
+    {
+      "url": "https://joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg",
+      "title": "Inside Sales Strategist @PODxJTG",
+      "canonical": "https://www.joshtechnologygroup.com/careers/inside-sales-strategist-podxjtg",
+      "applyUrl": "https://jtg.pod.ai/candidate-registrations/inside-sales-strategist-lateral-2026/37bcee124e/"
+    },
+    {
+      "url": "https://joshtechnologygroup.com/careers/senior-software-quality-analyst",
+      "title": "Senior Software Quality Analyst",
+      "canonical": "https://www.joshtechnologygroup.com/careers/senior-software-quality-analyst",
+      "applyUrl": "https://jtg.pod.ai/candidate-registrations/senior-software-quality-analyst-lateral-hiring/136a0095af/"
+    }
+  ]
+}

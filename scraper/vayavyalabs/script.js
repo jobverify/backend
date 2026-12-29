@@ -1,8 +1,13 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createFirstPartyDocumentReader, firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { activeHead, decodeNativeEntities, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -28,6 +33,7 @@ const CITY_METADATA = {
   belagavi: { city: 'Belagavi', state: 'Karnataka' },
   bengaluru: { city: 'Bengaluru', state: 'Karnataka' },
   bangalore: { city: 'Bengaluru', state: 'Karnataka' },
+  pune: { city: 'Pune', state: 'Maharashtra' },
 }
 
 const repairMojibake = (value) => {
@@ -156,6 +162,11 @@ const extractListItems = (html) => Array.from(
 
 const getLocationMetadata = (value) => {
   const normalized = normalizeWhitespace(value)
+  if (/(?:^|,)\s*United States(?: of America)?$/i.test(normalized ?? '')) {
+    const [city, state] = normalized.split(',').map(part => part.trim())
+    return { location: normalized, city: city === normalized ? null : city,
+      state: /United States/i.test(state ?? '') ? null : state ?? null, country: 'United States' }
+  }
   if (!normalized) {
     return {
       location: 'India',
@@ -345,17 +356,185 @@ export const extractJobDetail = (card, html) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 20000,
+const PUBLISHER_NAME = 'Vayavya Labs Pvt. Ltd.'
+const detailUnavailable = new Set([404, 410, 500, 502, 503, 504])
+const fail = (message, fields = {}) => firstPartyFailure(SOURCE, message, {
+  failureKind: 'surface_drift_or_fail_closed', sourceScopeComplete: false, ...fields,
 })
 
+const isExactRoleUrl = (value) => {
+  if (!URL.canParse(value)) return false
+  const url = new URL(value)
+  return url.origin === new URL(HOMEPAGE_URL).origin && !url.username && !url.password && !url.search && !url.hash
+    && /^\/current_opening\/[a-z\d-]+\/$/.test(url.pathname)
+}
+
+const readPublicResponse = async (url, init, fetchImpl) => {
+  const request = () => fetchImpl(url, { ...init, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml' } })
+  let response
+  try {
+    response = await request()
+  } catch (error) {
+    if (!['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT'].includes(error.cause?.code ?? error.code)) throw error
+    await delay(500, undefined, { signal: init.signal })
+    response = await request()
+  }
+  const status = response.status
+  const access = isHttpAccessChallenge(response) || response.headers.get('x-vercel-mitigated') === 'challenge'
+    || [401, 403, 406, 407, 423, 429, 451].includes(status)
+    || /\/(?:authwall|checkpoint|login|sign-in|signin|sso)(?:[/?#]|$)/i.test(response.headers.get('location') ?? '')
+  if (access || response.url !== url || status !== 200) {
+    void response.body?.cancel().catch(() => {})
+    const unavailableDetail = !access && response.url === url && detailUnavailable.has(status)
+      && response.headers.get('retry-after') === null && isExactRoleUrl(url)
+    throw fail(`original public response returned HTTP ${status}`, {
+      status, httpStatus: status, requestedUrl: url, responseUrl: response.url, unavailableDetail,
+      failureKind: access ? 'blocked_or_access_denied' : status >= 500 ? 'network_or_timeout' : 'surface_drift_or_fail_closed',
+    })
+  }
+  return response
+}
+
+const readPublisherDocument = (page, expectedTitle) => {
+  const document = readNativeDocument(page.body)
+  const { titles, metas } = activeHead(page.body)
+  if (titles.some(title => /^(?:Just a moment|Access Denied|Forbidden|Verify You Are Human|Attention Required)\b/i.test(title))) {
+    throw fail('public publisher access restricted', {
+      failureKind: 'blocked_or_access_denied', status: page.status, requestedUrl: page.url,
+    })
+  }
+  const names = new Set([`${PUBLISHER_NAME} - ${expectedTitle}`, `${expectedTitle} - ${PUBLISHER_NAME}`])
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  if (!titles.length || titles.some(title => !names.has(normalizeWhitespace(title))) || !canonicals.length
+    || canonicals.some(node => node.attrs.href !== page.url) || document.nodes(node => node.tag === 'base').length) {
+    throw fail(`exact publisher identity changed at ${page.url}`, { unverifiedDetail: isExactRoleUrl(page.url) })
+  }
+  return { document, metas }
+}
+
+const readCurrentRoster = async (reader) => {
+  const homepage = readPublisherDocument(await reader.read(HOMEPAGE_URL), 'Home').document
+  if (!homepage.nodes(node => node.tag === 'a' && toAbsoluteUrl(node.attrs.href) === CAREERS_URL
+    && /^(?:careers|job openings)$/i.test(homepage.text(node))).length) throw fail('homepage Careers declaration changed')
+
+  const careers = readPublisherDocument(await reader.read(CAREERS_URL), 'Careers').document
+  const heading = careers.nodes(node => /^h[1-4]$/.test(node.tag) && careers.text(node) === 'Current Openings')
+  const containers = careers.nodes(node => careers.hasClass(node, 'premium-blog-post-outer-container') && careers.hasClass(node, 'current-openings'))
+  if (heading.length !== 1 || !containers.length || containers.length > 48) throw fail('current vacancy section or card bounds changed')
+  const seen = new Set()
+  return containers.map(container => {
+    const names = careers.nodes(node => node.tag === 'h2' && careers.hasClass(node, 'premium-blog-entry-title'), container)
+    const links = names.length === 1 ? careers.nodes(node => node.tag === 'a', names[0]) : []
+    const title = links.length === 1 ? normalizeWhitespace(careers.text(links[0])) : null
+    const sourceUrl = links.length === 1 ? toAbsoluteUrl(links[0].attrs.href, CAREERS_URL) : null
+    if (!title || !isExactRoleUrl(sourceUrl) || seen.has(sourceUrl)) throw fail('current vacancy role link changed')
+    seen.add(sourceUrl)
+    return { title, sourceUrl, department: normalizeDepartment(container.attrs.class) }
+  })
+}
+
+const paragraphLines = (document, editor) => document.nodes(node => node.tag === 'p', editor).flatMap(paragraph => {
+  const lines = ['']
+  for (const child of paragraph.children) {
+    if (child?.tag === 'br' && !child.inert) lines.push('')
+    else lines[lines.length - 1] += typeof child === 'string' ? decodeNativeEntities(child) : document.text(child)
+  }
+  return lines.map(normalizeWhitespace).filter(Boolean)
+})
+
+const qualifyWorksite = (location) => {
+  if (!location) return null
+  if (/(?:^|,)\s*United States(?: of America)?$/i.test(location)) return getLocationMetadata(location)
+  const parts = location.split(/\s*[|/]\s*/)
+  const cities = parts.map(part => {
+    const match = /^([a-z]+)(?:\s*,\s*(Karnataka|Maharashtra|client location|India))?(?:\s*,\s*India)?(?:\s*\(\s*\d+\s+days?\s+WFO\s*\))?$/i.exec(part)
+    const city = match && CITY_METADATA[match[1].toLowerCase()]
+    if (!city || (/^(?:Karnataka|Maharashtra)$/i.test(match[2] ?? '') && match[2].toLowerCase() !== city.state.toLowerCase())) return null
+    return city.city
+  })
+  return cities.every(Boolean) ? getLocationMetadata(cities.join(' / ')) : null
+}
+
+const readCurrentDetail = (card, page) => {
+  const { document, metas } = readPublisherDocument(page, card.title)
+  const title = document.nodes(node => node.tag === 'h2' && normalizeWhitespace(document.text(node)) === card.title)
+  const articles = document.nodes(node => node.attrs['data-elementor-type'] === 'wp-post')
+  if (title.length !== 1 || articles.length !== 1) return { hold: 'role-heading-or-content-root-unverified', status: page.status }
+  const [article] = articles
+  const editors = document.nodes(node => node.attrs['data-widget_type'] === 'text-editor.default'
+    && document.hasClass(node, 'elementor-widget-text-editor'), article)
+  const fields = editors.map(editor => ({ editor, lines: paragraphLines(document, editor) }))
+    .filter(entry => entry.lines.some(line => /^location\s*:/i.test(line)))
+  if (fields.length !== 1) return { hold: 'role-detail-or-worksite-unverified', status: page.status }
+  const [{ editor, lines }] = fields
+  const locationLines = lines.filter(line => /^location\s*:/i.test(line))
+  const sourceLocation = locationLines.length === 1 ? normalizeWhitespace(locationLines[0].replace(/^location\s*:\s*/i, '')) : null
+  const worksite = qualifyWorksite(sourceLocation)
+  if (!worksite) return { hold: 'role-worksite-unverified', status: page.status }
+  if (worksite.country === 'United States') return { hold: 'confirmed-foreign-worksite', status: page.status, sourceLocation, country: worksite.country }
+
+  const jobDescription = normalizeWhitespace(document.text(editor))
+  const dates = dedupe(metas.filter(meta => meta.property === 'article:published_time').map(meta => meta.content))
+  if (!jobDescription || jobDescription.length < 100 || dates.length > 1
+    || (dates.length && !/^\d{4}-\d{2}-\d{2}T/.test(dates[0]))) return { hold: 'role-criteria-or-date-unverified', status: page.status }
+  const applyLinks = document.nodes(node => node.tag === 'a' && /\bapply\b/i.test(document.text(node))
+    && /^mailto:[^?]+@vayavyalabs\.com(?:\?|$)/i.test(node.attrs.href ?? ''), article)
+  const declaredApply = dedupe(applyLinks.map(node => normalizeMailtoUrl(node.attrs.href)))
+  const experience = lines.find(line => /^(?:years of )?experience\s*:/i.test(line))
+  const education = lines.find(line => /^(?:education requirement|qualifications?)\s*:/i.test(line))
+  const requisitionId = slugify(new URL(card.sourceUrl).pathname.split('/').at(-2))
+  return { job: {
+    title: card.title, company: COMPANY, department: card.department, ...worksite, sourceLocation,
+    jobId: `${SOURCE}-${requisitionId}`, requisitionId, sourceUrl: card.sourceUrl,
+    applyUrl: declaredApply.length === 1 ? declaredApply[0] : null, employmentType: null,
+    experienceRequired: experience ? normalizeExperience(experience.replace(/^[^:]+:\s*/, '')) : extractExperienceFromBody(jobDescription),
+    minimumQualification: education ? normalizeWhitespace(education.replace(/^[^:]+:\s*/, '')) : null,
+    preferredQualification: null, requiredSkills: dedupe(document.nodes(node => node.tag === 'li', editor).map(document.text)),
+    postingDate: dates[0]?.slice(0, 10) ?? null, closingDate: null, jobDescription,
+    remoteStatus: /\bWFO\b/i.test(sourceLocation) ? 'On-site' : null, sourceDetailComplete: true,
+    sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+  } }
+}
+
+const runCurrentPublisher = async (options, decorate, now) => {
+  const reader = createFirstPartyDocumentReader({ ...options,
+    fetchImpl: (url, init) => readPublicResponse(url, init, options.fetchImpl ?? fetch),
+  }, { source: SOURCE, urls: [HOMEPAGE_URL, CAREERS_URL], roleURL: isExactRoleUrl })
+  try {
+    const opening = await readCurrentRoster(reader)
+    const jobs = [], held = []
+    for (const card of opening) {
+      reader.allowRole(card.sourceUrl)
+      let detail
+      try {
+        detail = readCurrentDetail(card, await reader.read(card.sourceUrl))
+      } catch (error) {
+        if (!error.unavailableDetail && !error.unverifiedDetail) throw error
+        detail = { hold: error.unavailableDetail ? 'detail-http-unavailable' : 'detail-identity-unverified', status: error.status ?? 200 }
+      }
+      if (detail.job) jobs.push(decorate(detail.job))
+      else held.push({ title: card.title, url: card.sourceUrl, ...detail })
+    }
+    const closing = await readCurrentRoster(reader)
+    const identities = cards => cards.map(({ title, sourceUrl }) => `${sourceUrl} ${title}`).sort()
+    if (JSON.stringify(identities(opening)) !== JSON.stringify(identities(closing))) throw fail('first-party closing vacancy roster changed')
+    reader.check()
+    attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: opening.length,
+      observedVacancyCount: opening.length, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null })
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { openingIds: identities(opening), closingIds: identities(closing),
+      held, companyIndiaTotal: null, companyGlobalTotal: null, lifecycleCleanupAllowed: false } })
+    return attachInventoryEvidence(jobs, { status: jobs.length ? 'discovery-only' : 'coverage-gap', surface: CAREERS_URL,
+      firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: reader.stats().requests,
+      verifiedAt: now(), reason: 'matched-first-party-roster-with-partial-detail-and-company-scope' })
+  } finally { reader.close() }
+}
+
 export const createVayavyaLabsScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText, ...options } = {}) {
+    const decorate = detail => ({ ...detail, source: SOURCE, link: detail.sourceUrl, companyCareerPage: CAREERS_URL,
+      companyDomain: COMPANY_DOMAIN, atsPlatform: ATS_PLATFORM, scrapedAt: now() })
+    if (!fetchText || options.fetchImpl) return runCurrentPublisher(options, decorate, now)
+
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Vayavya Labs verified homepage no longer matches the trusted first-party surface')
@@ -366,17 +545,7 @@ export const createVayavyaLabsScraper = ({ now = () => new Date().toISOString() 
 
     const jobs = await Promise.all(cards.map(async (card) => {
       const detailHtml = await fetchText(card.sourceUrl)
-      const detail = extractJobDetail(card, detailHtml)
-
-      return {
-        ...detail,
-        source: SOURCE,
-        link: detail.sourceUrl,
-        companyCareerPage: CAREERS_URL,
-        companyDomain: COMPANY_DOMAIN,
-        atsPlatform: ATS_PLATFORM,
-        scrapedAt: now(),
-      }
+      return decorate(extractJobDetail(card, detailHtml))
     }))
 
     if (jobs.length === 0) {

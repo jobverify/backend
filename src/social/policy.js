@@ -4,6 +4,9 @@ export const PLATFORMS = ['linkedin', 'instagram'];
 export const BATCH_MS = 10 * 60_000;
 export const GRACE_MS = 15 * 60_000;
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const DAY_MS = 86400_000;
+const IST_OFFSET_MS = 330 * 60_000;
+const DAILY_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export const socialError = (message, status = 400) => Object.assign(new Error(message), { statusCode: status });
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
   ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
@@ -16,13 +19,39 @@ export function dueSocialSlot(now = new Date()) {
 }
 
 export function parseSocialSlot(value, now = new Date()) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(value)) throw socialError('Choose a valid publishing date and slot.');
+  const parts = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:00(?:\.000)?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!parts) throw socialError('Choose a valid posting date and time.');
+  const calendar = new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])));
   const slot = new Date(value);
-  if (!Number.isFinite(slot.getTime()) || slot <= now || slot - now > 30 * 86400_000 || slot.getUTCMinutes() !== 30
-    || ![4, 12].includes(slot.getUTCHours()) || slot.getUTCSeconds() || slot.getUTCMilliseconds()) {
-    throw socialError('Choose a future 10:00 or 18:00 IST slot within 30 days.');
+  if (calendar.getUTCFullYear() !== Number(parts[1]) || calendar.getUTCMonth() !== Number(parts[2]) - 1 || calendar.getUTCDate() !== Number(parts[3])
+    || !Number.isFinite(slot.getTime()) || slot <= now || slot - now > 30 * DAY_MS || slot.getUTCSeconds() || slot.getUTCMilliseconds()) {
+    throw socialError('Choose a future posting time within 30 days.');
   }
   return slot;
+}
+
+export function normalizeSocialSchedule(value = { dailyTimes: ['10:00', '18:00'] }) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => key !== 'dailyTimes')
+    || !Array.isArray(value.dailyTimes) || !value.dailyTimes.length || value.dailyTimes.length > 12
+    || value.dailyTimes.some(time => typeof time !== 'string' || !DAILY_TIME.test(time)) || new Set(value.dailyTimes).size !== value.dailyTimes.length) {
+    throw socialError('Choose 1 to 12 different daily posting times.');
+  }
+  return { dailyTimes: [...value.dailyTimes].sort() };
+}
+
+export function nextSocialSlot(times, occupied = [], now = new Date()) {
+  const { dailyTimes } = normalizeSocialSchedule({ dailyTimes: times });
+  const unavailable = new Set(occupied.map(value => new Date(value).getTime()));
+  const india = new Date(now.getTime() + IST_OFFSET_MS);
+  const midnight = Date.UTC(india.getUTCFullYear(), india.getUTCMonth(), india.getUTCDate()) - IST_OFFSET_MS;
+  for (let day = 0; day <= 30; day++) {
+    for (const time of dailyTimes) {
+      const [hours, minutes] = time.split(':').map(Number);
+      const timestamp = midnight + day * DAY_MS + (hours * 60 + minutes) * 60_000;
+      if (timestamp > now.getTime() && timestamp - now.getTime() <= 30 * DAY_MS && !unavailable.has(timestamp)) return new Date(timestamp);
+    }
+  }
+  throw socialError('No daily posting time is available within 30 days.', 409);
 }
 
 const text = value => typeof value === 'string' ? value.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '';

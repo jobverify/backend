@@ -17,7 +17,7 @@ const loadAircelCatalog = async () => {
   }
 }
 
-test('Aircel provider metadata captures the verified first-party no-public-careers surface without aliases', async () => {
+test('Aircel provider metadata captures the verified homepage and its disclosure reference without aliases', async () => {
   const { AIRCEL_CATALOG } = await loadAircelCatalog()
   const provider = hydrateProviderCatalogEntry(AIRCEL_CATALOG)
 
@@ -25,23 +25,28 @@ test('Aircel provider metadata captures the verified first-party no-public-caree
   assert.equal(provider.companyName, 'Aircel')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyCareerPage, 'https://aircel.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-disclosure-homepage-with-unverified-vacancies')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-homepage-plus-common-careers-and-crawl-route-404-validation')
+  assert.equal(provider.paginationStrategy, 'registered-official-homepage-only')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-missing-careers-and-crawl-routes-return-empty',
+    'bounded-publisher-and-disclosure-reference',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'aircel.com')
   assert.equal(provider.verifiedOn, '2026-07-15')
   assert.match(provider.modulePath, /aircel[\\/]script\.js$/i)
-  assert.match(provider.verifiedSurfaceSummary, /July 15, 2026/i)
+  assert.match(provider.historicalVerifiedSurfaceSummary, /July 15, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/aircel\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/aircel\.com\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/aircel\.com\/robots\.txt/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.historicalVerifiedSurfaceSummary, /https:\/\/aircel\.com\/careers/i)
+  assert.match(provider.historicalVerifiedSurfaceSummary, /https:\/\/aircel\.com\/robots\.txt/i)
+  assert.equal(provider.observedDisclosureHrefReference, 'https://aircel.com/0_webportal_2022/nclt.html')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Aircel'), false)
 })
 

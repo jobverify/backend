@@ -1,8 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
 import { normalizeScrapedJob } from '../../scraper-support/utils/normalizeScrapedJob.js'
+import { collectWordPressRoles, hasCurrentWordPressHomepage, WORDPRESS_CAREERS_URL } from './wordpressCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -49,16 +51,20 @@ const buildAbsoluteUrl = (value, baseUrl = HOMEPAGE_URL) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/javascript,application/xml;q=0.9,*/*;q=0.8',
-  },
-  attempts: 3,
-  baseDelayMs: 2000,
-  timeoutMs: 20000,
-  label: SOURCE,
-})
+const isOriginalBundleUrl = url => /^https:\/\/www\.ninestarsglobal\.com\/assets\/index-[A-Za-z0-9_-]+\.js$/.test(url)
+const challengePage = /<title[^>]*>\s*(?:just a moment|access denied|attention required)|cf-chl-|sucuri_cloudproxy_js|\/cdn-cgi\/challenge-platform\//i
+
+function createPublisherReader(options) {
+  const fetchPublic = options.fetchImpl ?? (options.fetchPage ? null : globalThis.fetch)
+  const fetchImpl = fetchPublic && ((url, init) => fetchPublic(url, { ...init, headers: { ...init.headers,
+    'User-Agent': USER_AGENT, Accept: isOriginalBundleUrl(url) ? 'application/javascript,*/*;q=0.8'
+      : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+  }))
+  return createCurrentNativeReader({ ...options, fetchImpl }, { source: SOURCE,
+    admitted: [[HOMEPAGE_URL, 'html'], [CAREERS_HANDOFF_URL, 'html'], [WORDPRESS_CAREERS_URL, 'html']],
+    learnedURL: (url, kind) => kind === 'javascript' && isOriginalBundleUrl(url),
+  })
+}
 
 export const hasOfficialHomepageSignal = (html) => {
   const page = String(html ?? '')
@@ -252,27 +258,44 @@ const buildNormalizedJob = (job, now) => normalizeScrapedJob({
 export const createNinestarsInformationTechnologiesPvtLtdScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({ fetchText = defaultFetchText, now: overrideNow } = {}) {
-    const homepageHtml = await fetchText(HOMEPAGE_URL)
-    if (!hasOfficialHomepageSignal(homepageHtml)) {
-      throw new Error('Ninestars Information Technologies Pvt Ltd verified official homepage no longer matches the known first-party surface')
-    }
-
-    const careersHandoffHtml = await fetchText(CAREERS_HANDOFF_URL)
-    if (!hasOfficialCareersHandoffSignal(careersHandoffHtml)) {
-      throw new Error('Ninestars Information Technologies Pvt Ltd verified first-party careers handoff no longer matches the known redirect shell')
-    }
-
-    const bundleUrl = extractBundleAssetUrl(homepageHtml)
-    if (!bundleUrl) {
-      throw new Error('Ninestars Information Technologies Pvt Ltd verified official homepage no longer exposes the known client bundle')
-    }
-
-    const bundleJs = await fetchText(bundleUrl)
-    const bundleJobs = extractBundleJobs(bundleJs)
+  async run(options = {}) {
+    const { fetchText, now: overrideNow } = options
     const timestampFactory = overrideNow || now
+    const reader = fetchText ? null : createPublisherReader(options)
+    const readPage = fetchText ?? (async url => {
+      const page = await reader.read(url)
+      if (!isOriginalBundleUrl(url) && challengePage.test(page.body)) {
+        throw firstPartyFailure(SOURCE, 'Publisher returned a public access challenge', { status: page.status,
+          accessChallenge: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied' })
+      }
+      return page.body
+    })
+    try {
+      const homepageHtml = await readPage(HOMEPAGE_URL)
+      if (hasCurrentWordPressHomepage(homepageHtml)) {
+        if (!reader) throw firstPartyFailure(SOURCE, 'Original HTTP metadata is required for the WordPress careers route')
+        return await collectWordPressRoles(readPage, timestampFactory())
+      }
+      if (!hasOfficialHomepageSignal(homepageHtml)) {
+        throw new Error('Ninestars Information Technologies Pvt Ltd verified official homepage no longer matches the known first-party surface')
+      }
 
-    return bundleJobs.map((job) => buildNormalizedJob(job, timestampFactory))
+      const careersHandoffHtml = await readPage(CAREERS_HANDOFF_URL)
+      if (!hasOfficialCareersHandoffSignal(careersHandoffHtml)) {
+        throw new Error('Ninestars Information Technologies Pvt Ltd verified first-party careers handoff no longer matches the known redirect shell')
+      }
+
+      const bundleUrl = extractBundleAssetUrl(homepageHtml)
+      if (!bundleUrl) {
+        throw new Error('Ninestars Information Technologies Pvt Ltd verified official homepage no longer exposes the known client bundle')
+      }
+
+      reader?.allow(bundleUrl, 'javascript')
+      const bundleJobs = extractBundleJobs(await readPage(bundleUrl))
+      return bundleJobs.map(job => buildNormalizedJob(job, timestampFactory))
+    } finally {
+      reader?.close()
+    }
   },
 })
 

@@ -1,7 +1,14 @@
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ACULIFE_PROVIDER } from './catalog.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = ACULIFE_PROVIDER.source
 export const COMPANY = ACULIFE_PROVIDER.companyName
@@ -15,7 +22,6 @@ export const NO_PUBLIC_JOB_ROUTE_URLS = [
   'https://www.aculife.co.in/current-openings', 'https://www.aculife.co.in/join-us',
   'https://www.aculife.co.in/work-with-us',
 ]
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 const normalizeWhitespace = value => String(value ?? '').replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"')
   .replace(/&#39;|&apos;|&rsquo;/gi, "'").replace(/\s+/g, ' ').trim()
@@ -26,14 +32,32 @@ const matchesOfficialPage = (actual, expected) => {
       && a.search === e.search && a.hash === e.hash
   } catch { return false }
 }
-const defaultFetchPage = async (url, { signal, requestTimeoutMs = 20000 } = {}) => {
+const publisherFailure = (message, fields) => firstPartyFailure(SOURCE, message, { failureKind: 'coverage_gap', sourceScopeComplete: false, ...fields })
+
+const defaultFetchPage = async (url, { signal, requestTimeoutMs, fetchImpl = globalThis.fetch }) => {
   signal?.throwIfAborted()
-  const timeout = AbortSignal.timeout(Math.max(1, Math.min(20000, Number(requestTimeoutMs) || 20000)))
-  const response = await fetch(url, {
-    headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
-    redirect: 'follow', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  const response = await boundedDeclaredPublicGet(url, { signal,
+    timeoutMs: Math.max(1, Math.min(20000, Number(requestTimeoutMs) || 20000)),
+    overflowError: publisherFailure('official response exceeded the body bound'),
+    fetchImpl: async (input, init) => {
+      const native = await fetchImpl(input, { ...init, credentials: 'omit', cache: 'no-store' })
+      await requireNativeHttpResponse(native, input, { context: 'Aculife current public page', signal: init.signal, callerSignal: signal })
+      if (native.redirected || !/^text\/html\b/i.test(native.headers.get('content-type') ?? '')) {
+        await disposeResponseBody(native, { signal: init.signal, bestEffort: true })
+        throw publisherFailure('the exact current HTML response changed', { status: native.status })
+      }
+      return native
+    },
   })
-  return { status: response.status, url: response.url, html: await response.text() }
+  const bytes = Buffer.from(response.bodyBase64, 'base64')
+  const html = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  if (activeHead(html).titles.some(title => /^(?:checking your browser|just a moment|forbidden|access denied|verify (?:that )?you are human)\b/i.test(title))) {
+    throw publisherFailure('the public publisher returned an access interstitial', { status: response.status, accessChallenge: true,
+      upstreamOutage: true, failureKind: 'blocked_or_access_denied' })
+  }
+  return { status: response.status, url: response.url, html,
+    receipt: { url: response.url, status: response.status, bytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex') } }
 }
 export const hasOfficialHomepageSignal = html => {
   const raw = String(html ?? ''), text = normalizeWhitespace(raw)
@@ -65,21 +89,35 @@ const hasNewJobsSurface = html => {
 }
 export const isMissingPublicJobRoute = page => Number(page?.status) === 404
 export const createAculifeScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, signal, requestTimeoutMs = 20000, now = () => new Date().toISOString() } = {}) {
+  async run({ fetchPage, fetchImpl, signal, requestTimeoutMs = 20000, now = () => new Date().toISOString() } = {}) {
     const request = { signal, requestTimeoutMs }
+    const current = fetchPage === undefined
+    const read = current ? url => defaultFetchPage(url, { ...request, fetchImpl }) : url => fetchPage(url, request)
     signal?.throwIfAborted()
-    const homepage = await fetchPage(HOMEPAGE_URL, request)
+    const homepage = await read(HOMEPAGE_URL)
     signal?.throwIfAborted()
     if (homepage.status !== 200) throw new Error('HTTP ' + homepage.status + ' for ' + HOMEPAGE_URL)
     if (!matchesOfficialPage(homepage.url, HOMEPAGE_URL) || !hasOfficialHomepageSignal(homepage.html)) throw new Error('Aculife verified official homepage authority changed')
     if (hasNewJobsSurface(homepage.html)) throw new Error('Aculife public jobs or hiring handoff surface changed')
-    const career = await fetchPage(CAREER_PAGE_URL, request)
+    if (current && !readNativeDocument(homepage.html).nodes(node => node.tag === 'a' && node.attrs.href
+      && URL.canParse(node.attrs.href, HOMEPAGE_URL) && matchesOfficialPage(new URL(node.attrs.href, HOMEPAGE_URL).href, CAREER_PAGE_URL)).length) {
+      throw publisherFailure('the current homepage no longer declares the configured Careers page')
+    }
+    const career = await read(CAREER_PAGE_URL)
     signal?.throwIfAborted()
     if (career.status !== 200) throw new Error('HTTP ' + career.status + ' for ' + CAREER_PAGE_URL)
     if (!matchesOfficialPage(career.url, CAREER_PAGE_URL) || !hasOfficialCareerFormSignal(career.html)) throw new Error('Aculife verified first-party career form authority changed')
     if (hasNewJobsSurface(career.html)) throw new Error('Aculife public jobs or hiring handoff surface changed')
-    return attachInventoryEvidence([], {
-      status: 'discovery-only', surface: CAREER_PAGE_URL, firstParty: true, listingComplete: false,
+    const jobs = []
+    if (current) {
+      const audit = { source: SOURCE, recordKind: 'hiring-signals', observedRecordCount: 1, observedVacancyCount: 0,
+        generalIntakeDeclared: true, responses: [homepage.receipt, career.receipt], sourceScopeComplete: false,
+        companyIndiaTotal: null, companyGlobalTotal: null, lifecycleCleanupAllowed: false }
+      attachSourceObservationEvidence(jobs, audit)
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+    }
+    return attachInventoryEvidence(jobs, {
+      status: 'discovery-only', surface: CAREER_PAGE_URL, firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
       pagesFetched: 2, reportedTotal: null, indiaFacetCount: null, verifiedAt: now(),
       reason: 'first-party-general-application-form-does-not-enumerate-or-prove-active-vacancy-inventory',
     })

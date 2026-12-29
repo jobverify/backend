@@ -11,7 +11,7 @@ import { canProcessClassifiedJobAlerts } from '../services/jobAlertClassificatio
 import { normalizeJobListResponseJob } from '../controllers/jobController.js';
 import { applyPublicJobVisibility } from '../utils/publicJobVisibility.js';
 import { safeSourceUrl } from '../utils/jobProvenance.js';
-import { approvalDigest, BATCH_MS, defaultSocialCaptions, dueSocialSlot, factsDigest, GRACE_MS, parseSocialSlot, PLATFORMS, socialError, socialFacts, validateCaptions } from './policy.js';
+import { approvalDigest, BATCH_MS, defaultSocialCaptions, factsDigest, GRACE_MS, nextSocialSlot, normalizeSocialSchedule, parseSocialSlot, PLATFORMS, socialError, socialFacts, validateCaptions } from './policy.js';
 import { normalizeVideoPreferences } from './videoPolicy.js';
 import { encryptSocialToken } from './security.js';
 
@@ -34,8 +34,12 @@ function invalidateRendering(post, state = 'queued') {
   post.generation = { ...post.generation, state: exhausted ? 'failed' : state, ...(exhausted ? { retryable: false, reason: 'runner_failed' } : {}), leaseToken: undefined, leaseUntil: null, uploads: {}, completionDigest: null };
 }
 
+const nonExpiringAccount = account => account._id === 'instagram' && account.authMode === 'unified' && account.neverExpires === true
+  && !account.expiresAt && /^\d+$/.test(account.configId || '') && /^\d+$/.test(account.clientBusinessId || '');
+const accountLifetimeValid = (account, now) => account.expiresAt ? account.expiresAt > now : nonExpiringAccount(account);
 export const publicSocialAccount = account => ({ platform: account._id, destination: account.destination || '', label: account.label || '', revision: account.revision,
-  status: account.expiresAt && account.expiresAt <= new Date() ? 'reconnect' : account.status, expiresAt: account.expiresAt, scopes: account.scopes || [] });
+  status: account.status === 'ready' && !accountLifetimeValid(account, new Date()) ? 'reconnect' : account.status,
+  expiresAt: account.expiresAt ?? null, neverExpires: nonExpiringAccount(account), scopes: account.scopes || [] });
 export const publicSocialDelivery = delivery => {
   const row = { ...asObject(delivery) };
   delete row.providerState; delete row.leaseToken; delete row.__v;
@@ -140,11 +144,14 @@ export async function setSocialImage(id, revision, image, admin) {
 }
 
 export async function approveSocialPost(id, body, admin, { now = new Date() } = {}) {
-  const slot = parseSocialSlot(body.slot, now);
+  const scheduleMode = body.scheduleMode ?? 'custom';
+  if (!['custom', 'next', 'now'].includes(scheduleMode) || (scheduleMode !== 'custom' && body.slot !== undefined)) throw socialError('Choose when to post.');
+  const requestedSlot = scheduleMode === 'custom' ? parseSocialSlot(body.slot, now) : null;
   const platforms = body.platforms ?? PLATFORMS;
   if (!Array.isArray(platforms) || !platforms.length || platforms.length > 2 || new Set(platforms).size !== platforms.length || platforms.some(platform => !PLATFORMS.includes(platform))) throw socialError('Choose LinkedIn and/or Instagram.');
-  return socialTransaction(async session => {
+  return socialTransaction(async (session, settings) => {
     const post = await postForEdit(id, body.revision, session);
+    if (scheduleMode === 'now' && settings.paused) throw socialError('Publishing is paused. Turn it on to post now.', 409);
     const reel = post.instagramMediaType === 'reel';
     if ((!reel || platforms.includes('linkedin')) && !post.image?.hash) throw socialError('Upload and preview the image before approval.');
     if (reel && platforms.includes('instagram') && (post.generation?.state !== 'ready' || !post.video?.mp4?.hash || !post.video?.cover?.hash || !post.video?.subtitles?.hash || post.video.factsHash !== post.factsHash)) throw socialError('Generate and preview the ready video before approval.');
@@ -155,10 +162,16 @@ export async function approveSocialPost(id, body, admin, { now = new Date() } = 
     if (job.factsHash !== post.factsHash) throw socialError('Job facts changed. Refresh the draft and preview it again.', 409);
     const accounts = await SocialAccount.find().session(session).lean();
     const selected = accounts.filter(account => platforms.includes(account._id));
-    if (selected.length !== platforms.length || selected.some(account => account.status !== 'ready' || !account.destination || !account.expiresAt || account.expiresAt <= now)) throw socialError('Connect valid publishing accounts before approval.', 409);
+    if (selected.length !== platforms.length || selected.some(account => account.status !== 'ready' || !account.destination || !accountLifetimeValid(account, now))) throw socialError('Connect valid publishing accounts before approval.', 409);
     const previous = await SocialDelivery.find({ post: id }).session(session).lean();
     const remaining = selected.filter(account => !previous.some(delivery => delivery.platform === account._id && delivery.destination === account.destination && delivery.status === 'published'));
     if (!remaining.length) throw socialError('The selected destinations are already published.', 409);
+    let slot = requestedSlot || new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+    if (scheduleMode === 'next') {
+      const occupied = await SocialDelivery.find({ platform: { $in: remaining.map(account => account._id) }, post: { $ne: post._id }, reserved: true,
+        slot: { $gt: now, $lte: new Date(now.getTime() + 30 * 86400_000) } }).select('slot').session(session).lean();
+      slot = nextSocialSlot(settings.schedule?.dailyTimes || normalizeSocialSchedule().dailyTimes, occupied.map(delivery => delivery.slot), now);
+    }
     await invalidate(post, session);
     const approvalAccounts = remaining.map(account => ({ platform: account._id, destination: account.destination, revision: account.revision }));
     const hash = approvalDigest(post, approvalAccounts);
@@ -167,7 +180,7 @@ export async function approveSocialPost(id, body, admin, { now = new Date() } = 
         $set: { accountRevision: account.revision, slot, reserved: true, status: 'queued', phase: 'prepare',
           snapshot: { facts: post.facts, factsHash: post.factsHash, caption: post.captions[account._id], image: post.image, approvalHash: hash, ...(reel && account._id === 'instagram' ? { instagramMediaType: 'reel', video: post.video } : {}) },
           providerState: {}, attempts: 0, reason: '' },
-        $unset: { batchId: 1, batchDeadline: 1, nextPollAt: 1, publishStartedAt: 1, providerId: 1, startedAt: 1, leaseUntil: 1, leaseToken: 1 },
+        $unset: { batchId: 1, batchDeadline: 1, nextPollAt: 1, publishStartedAt: 1, providerId: 1, startedAt: 1, leaseUntil: 1, leaseToken: 1, queueSeenAt: 1 },
       }, { session, upsert: true, runValidators: true });
     }
     post.approvalHash = hash; post.approvalAccounts = approvalAccounts; post.approvedBy = admin; post.approvedAt = now; post.status = 'approved'; post.revision++;
@@ -182,29 +195,39 @@ export async function cancelSocialPost(id, revision, admin) {
   });
 }
 export async function saveSocialSettings(body, admin) {
-  if (!Number.isInteger(body.revision) || body.revision < 0 || (body.paused !== undefined && typeof body.paused !== 'boolean') || (body.paused === undefined && body.instagramDrafts === undefined)) throw socialError('A settings value and current revision are required.');
+  if (!Number.isInteger(body.revision) || body.revision < 0 || (body.paused !== undefined && typeof body.paused !== 'boolean') || (body.paused === undefined && body.instagramDrafts === undefined && body.schedule === undefined)) throw socialError('A settings value and current revision are required.');
+  const schedule = body.schedule === undefined ? null : normalizeSocialSchedule(body.schedule);
   return socialTransaction(async (session, settings) => {
     if (body.revision !== settings.revision) throw socialError('Publishing settings changed. Refresh and try again.', 409);
     if (body.paused !== undefined) settings.paused = body.paused;
+    if (schedule) settings.schedule = schedule;
     if (body.instagramDrafts !== undefined) {
       const prefs = normalizeVideoPreferences(body.instagramDrafts, settings.instagramDrafts);
       settings.instagramDrafts = { ...settings.instagramDrafts, ...prefs, configuredBy: admin, configuredAt: new Date() };
     }
     settings.revision++;
-    await socialAudit(admin, body.instagramDrafts !== undefined ? 'social_video_preferences_saved' : body.paused ? 'social_publishing_paused' : 'social_publishing_resumed', 'SocialSettings', null, session);
-    return { paused: settings.paused, revision: settings.revision, instagramDrafts: settings.instagramDrafts };
+    await socialAudit(admin, schedule ? 'social_schedule_saved' : body.instagramDrafts !== undefined ? 'social_video_preferences_saved' : body.paused ? 'social_publishing_paused' : 'social_publishing_resumed', 'SocialSettings', null, session);
+    return { paused: settings.paused, revision: settings.revision, instagramDrafts: settings.instagramDrafts, schedule: settings.schedule.toObject() };
   });
 }
 
 async function expireDeliveries(now, session) {
-  await SocialDelivery.updateMany({ status: 'queued', slot: { $lte: new Date(now.getTime() - GRACE_MS) }, batchId: { $exists: false } }, { $set: { status: 'missed', reason: 'schedule_missed' } }, { session });
-  await SocialDelivery.updateMany({ status: { $in: pending }, batchDeadline: { $lte: now }, publishStartedAt: { $exists: false } },
-    { $set: { status: 'failed', reason: 'batch_deadline', reserved: false }, $unset: { leaseToken: 1, leaseUntil: 1 } }, { session });
-  await SocialDelivery.updateMany({ $and: [
+  const stale = new Date(now.getTime() - GRACE_MS);
+  const missedWhere = { status: 'queued', slot: { $lte: stale }, batchId: { $exists: false },
+    $or: [{ queueSeenAt: null }, { queueSeenAt: { $lte: stale } }] };
+  const failedWhere = { status: { $in: pending }, batchDeadline: { $lte: now }, publishStartedAt: { $exists: false } };
+  const uncertainWhere = { $and: [
     { $or: [{ status: 'submitted' }, { status: { $in: pending }, batchDeadline: { $lte: now }, publishStartedAt: { $exists: true } }] },
     { $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }] },
-  ] },
+  ] };
+  const posts = await SocialDelivery.distinct('post', { $or: [missedWhere, failedWhere, uncertainWhere] }).session(session);
+  const missed = await SocialDelivery.updateMany(missedWhere, { $set: { status: 'missed', reason: 'schedule_missed' } }, { session });
+  await SocialDelivery.updateMany(failedWhere,
+    { $set: { status: 'failed', reason: 'batch_deadline', reserved: false }, $unset: { leaseToken: 1, leaseUntil: 1 } }, { session });
+  await SocialDelivery.updateMany(uncertainWhere,
     { $set: { status: 'uncertain', reason: 'publish_outcome_unknown' }, $unset: { leaseToken: 1, leaseUntil: 1 } }, { session });
+  await finalizeSocialPosts(posts, session);
+  return missed.modifiedCount;
 }
 async function validateDispatch(delivery, session, now) {
   const post = await SocialPost.findById(delivery.post).session(session);
@@ -212,7 +235,7 @@ async function validateDispatch(delivery, session, now) {
   const account = accounts.find(item => item._id === delivery.platform);
   let status; let reason;
   if ((delivery.snapshot.instagramMediaType === 'reel' && (post?.generation?.state !== 'ready' || !post?.video?.mp4?.hash)) || !post?.approvalHash || post.approvalHash !== delivery.snapshot.approvalHash || approvalDigest(post, post.approvalAccounts) !== post.approvalHash) { status = 'needs_review'; reason = 'approval_changed'; }
-  else if (!account || account.status !== 'ready' || account.destination !== delivery.destination || account.revision !== delivery.accountRevision || !account.expiresAt || account.expiresAt <= now) { status = 'failed'; reason = 'account_reconnect_required'; }
+  else if (!account || account.status !== 'ready' || account.destination !== delivery.destination || account.revision !== delivery.accountRevision || !accountLifetimeValid(account, now)) { status = 'failed'; reason = 'account_reconnect_required'; }
   else if (!await canProcessClassifiedJobAlerts()) { status = 'needs_review'; reason = 'classification_not_ready'; }
   else {
     const job = await eligibleSocialJob(String(post.job), now, session);
@@ -236,32 +259,44 @@ async function batchSummary(batch, now, outcome) {
     deliveries: rows.map(row => ({ platform: row.platform, status: row.status, reason: row.reason, providerId: row.providerId, permalink: row.permalink })) };
 }
 
+async function finalizeSocialPosts(posts, session) {
+  for (const id of posts) {
+    const rows = await SocialDelivery.find({ post: id }).select('status').session(session).lean();
+    if (rows.some(row => pending.includes(row.status))) continue;
+    const status = rows.every(row => row.status === 'published') ? 'complete' : rows.every(row => row.status === 'cancelled') ? 'cancelled' : 'needs_review';
+    await SocialPost.updateOne({ _id: id, status: { $ne: status } }, { $set: { status }, $inc: { revision: 1 } }, { session });
+  }
+}
+
 async function finishSocialBatch(batch, result) {
   if (!batch || !result.done || result.outcome === 'paused') return;
   await socialTransaction(async (session, settings) => {
     if (settings.activeBatch?.id === batch.id) settings.lastRunOutcome = result.outcome;
     const posts = await SocialDelivery.distinct('post', { batchId: batch.id }).session(session);
-    for (const id of posts) {
-      const rows = await SocialDelivery.find({ post: id }).select('status').session(session).lean();
-      if (rows.some(row => pending.includes(row.status))) continue;
-      const status = rows.every(row => row.status === 'published') ? 'complete' : rows.every(row => row.status === 'cancelled') ? 'cancelled' : 'needs_review';
-      await SocialPost.updateOne({ _id: id, status: { $ne: status } }, { $set: { status }, $inc: { revision: 1 } }, { session });
-    }
+    await finalizeSocialPosts(posts, session);
   });
 }
 
 export async function runSocialBatch({ batchId, runId, now = new Date(), provider, assets } = {}) {
-  const due = dueSocialSlot(now);
   const claim = await socialTransaction(async (session, settings) => {
-    await expireDeliveries(now, session); settings.lastRunAt = now;
-    if (batchId && (typeof batchId !== 'string' || batchId !== settings.activeBatch?.id)) throw socialError('Unknown publishing batch.', 409);
     let batch = settings.activeBatch;
-    if (!batchId && (!batch || batch.slot.getTime() !== due.slot.getTime())) {
+    const live = batch && batch.deadline > now && await SocialDelivery.exists({ batchId: batch.id, status: { $in: pending } }).session(session);
+    // A healthy older batch may hold the queue while media is prepared. Keep
+    // those due posts eligible; a scheduler outage or pause still expires them.
+    if (!settings.paused && live) await SocialDelivery.updateMany({ status: 'queued', reserved: true, batchId: { $exists: false }, slot: { $lte: now } }, { $set: { queueSeenAt: now } }, { session });
+    const missed = await expireDeliveries(now, session); settings.lastRunAt = now;
+    if (batchId && (typeof batchId !== 'string' || batchId !== batch?.id)) {
+      const previous = typeof batchId === 'string' && await SocialDelivery.find({ batchId }).select('status slot batchDeadline').session(session).lean();
+      if (!previous?.length || previous.some(row => pending.includes(row.status))) throw socialError('Unknown publishing batch.', 409);
+      return { batch: { id: batchId, slot: previous[0].slot, deadline: previous[0].batchDeadline } };
+    }
+    if (!batchId && !live) {
       if (settings.paused) { settings.lastRunOutcome = 'paused'; return { outcome: 'paused' }; }
-      if (!due.claimable) { settings.lastRunOutcome = 'missed'; return { outcome: 'missed' }; }
-      batch = { id: randomUUID(), slot: due.slot, startedAt: now, deadline: new Date(now.getTime() + BATCH_MS), runId: String(runId || '') };
+      const next = await SocialDelivery.findOne({ status: 'queued', reserved: true, batchId: { $exists: false }, slot: { $lte: now } }).sort({ slot: 1 }).select('slot').session(session).lean();
+      if (!next) { settings.lastRunOutcome = missed ? 'missed' : 'no_work'; return { outcome: settings.lastRunOutcome }; }
+      batch = { id: randomUUID(), slot: next.slot, startedAt: now, deadline: new Date(now.getTime() + BATCH_MS), runId: String(runId || '') };
       settings.activeBatch = batch;
-      await SocialDelivery.updateMany({ slot: due.slot, status: 'queued', reserved: true, batchId: { $exists: false } }, { $set: { batchId: batch.id, batchDeadline: batch.deadline } }, { session });
+      await SocialDelivery.updateMany({ slot: next.slot, status: 'queued', reserved: true, batchId: { $exists: false } }, { $set: { batchId: batch.id, batchDeadline: batch.deadline } }, { session });
     }
     if (!batch || batch.deadline <= now) return { batch, outcome: batch ? undefined : 'no_work' };
     if (settings.paused) { settings.lastRunOutcome = 'paused'; return { batch, outcome: 'paused' }; }
@@ -345,6 +380,20 @@ export async function runSocialBatch({ batchId, runId, now = new Date(), provide
   return result;
 }
 
+export async function dispatchDueSocialPosts({ now = new Date(), provider, assets, clock = Date.now } = {}) {
+  if (!provider && !process.env.SOCIAL_GITHUB_REPOSITORY_ID) return { done: true, outcome: 'not_configured', deliveries: [] };
+  if (!await SocialDelivery.exists({ status: { $in: pending } })) return { done: true, outcome: 'no_work', deliveries: [] };
+  const started = clock(); let result;
+  // The per-delivery leases also coordinate this minute tick with GitHub's
+  // existing runner. Never start another step after this tick's soft budget.
+  for (let step = 0; step < 6 && clock() - started < 20_000; step++) {
+    const current = new Date(now.getTime() + Math.max(0, clock() - started));
+    result = await runSocialBatch({ now: current, runId: 'cloudflare-minute-tick', provider, assets });
+    if (['paused', 'no_work', 'missed'].includes(result.outcome) || (result.nextPollAt && new Date(result.nextPollAt) > current)) break;
+  }
+  return result;
+}
+
 export async function maintainSocialPublishing({ now = new Date(), provider } = {}) {
   if (!provider && !process.env.SOCIAL_GITHUB_REPOSITORY_ID) return;
   await socialTransaction(session => expireDeliveries(now, session));
@@ -355,6 +404,7 @@ export async function maintainSocialPublishing({ now = new Date(), provider } = 
   const impl = await defaultProvider(provider);
   for (const account of accounts) {
     if (account.expiresAt <= now) { await SocialAccount.updateOne({ _id: account._id, revision: account.revision }, { $set: { status: 'reconnect' } }); continue; }
+    if (account._id === 'instagram' && account.authMode === 'unified') continue;
     if (account._id === 'instagram' && now - (account.tokenIssuedAt || 0) < 86400_000) continue;
     const leased = await SocialAccount.findOneAndUpdate({ _id: account._id, revision: account.revision, $or: [{ refreshLeaseUntil: null }, { refreshLeaseUntil: { $lte: now } }] }, { $set: { refreshLeaseUntil: new Date(now.getTime() + 60_000) } });
     if (!leased) continue;

@@ -19,7 +19,7 @@ const loadCatalogModule = async () => {
 
 const buildProvider = (catalogEntry) => hydrateProviderCatalogEntry({ ...catalogEntry, modulePath })
 
-test('IVTL Infoview Technologies local catalog captures the verified Works Applications India homepage handoff with no public careers surface', async () => {
+test('IVTL Infoview Technologies preserves the India publisher and its current contact declaration', async () => {
   const { IVTL_INFOVIEW_TECHNOLOGIES_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = buildProvider(IVTL_INFOVIEW_TECHNOLOGIES_CATALOG)
 
@@ -28,11 +28,14 @@ test('IVTL Infoview Technologies local catalog captures the verified Works Appli
   assert.equal(provider.companyName, 'IVTL Infoview Technologies')
   assert.equal(provider.officialBrandName, 'Works Applications (India)')
   assert.equal(provider.companyCareerPage, 'https://india.worksap.co.jp/')
-  assert.equal(provider.atsPlatform, 'official-homepage-no-public-careers')
-  assert.equal(provider.paginationStrategy, 'single-first-party-homepage-contact-validation-return-empty')
-  assert.equal(provider.extractionStrategy, 'verified-first-party-homepage+legacy-infoview-branding+contact-only-handoff+no-public-openings')
+  assert.equal(provider.contactPageUrl, 'https://india.worksap.co.jp/contact/')
+  assert.equal(provider.countryFilter, 'India')
+  assert.equal(provider.atsPlatform, 'official-homepage-contact-only')
+  assert.equal(provider.paginationStrategy, 'first-party-homepage-and-declared-contact-read')
+  assert.equal(provider.extractionStrategy, 'verified-works-applications-india+declared-contact-page+coverage-hold')
   assert.equal(provider.companyDomain, 'india.worksap.co.jp')
-  assert.equal(provider.verifiedOn, '2026-07-18')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.verifiedSurfaceSummary, /Works Applications \(India\)/i)
   assert.match(provider.verifiedSurfaceSummary, /wai-hr@worksap\.co\.jp/i)
   assert.equal(provider.modulePath, modulePath)

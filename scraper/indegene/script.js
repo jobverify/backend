@@ -1,22 +1,18 @@
-import http from 'http'
-import https from 'https'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { CAREERS_ROOT, runCurrentIndegene } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
 
-export const CAREERS_ROOT = 'https://careers.indegene.com/'
+export { CAREERS_ROOT }
 export const SEARCH_PAGE_URL = 'https://careers.indegene.com/search/?createNewAlert=false&q=&optionsFacetsDD_country=IN&optionsFacetsDD_customfield1=&locale=en_GB'
 export const SEARCH_API_URL = 'https://careers.indegene.com/services/recruiting/v1/jobs'
 export const COMPANY_NAME = 'Indegene'
 
 const DEFAULT_LOCALE = 'en_GB'
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-const REQUEST_TIMEOUT_MS = 20000
-const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 const INDIA_STATE_CODES = {
   AN: 'Andaman and Nicobar Islands',
@@ -130,96 +126,6 @@ const isIndiaRecord = (record = {}) => {
 
 const buildLocation = (state) => state ? `${state}, India` : 'India'
 
-// On August 4, 2026 the public careers host served an expired certificate
-// in this worker, so keep a source-local transport for the official search
-// shell and jobs API.
-const requestIndegeneText = (
-  url,
-  {
-    method = 'GET',
-    headers = {},
-    body = null,
-    timeoutMs = REQUEST_TIMEOUT_MS,
-    redirectsRemaining = 5,
-  } = {},
-) => new Promise((resolve, reject) => {
-  let urlObject
-
-  try {
-    urlObject = new URL(url)
-  } catch (error) {
-    reject(error)
-    return
-  }
-
-  const requestHeaders = {
-    'Accept-Encoding': 'identity',
-    ...headers,
-  }
-  const bodyText = body == null ? null : String(body)
-  if (bodyText != null && requestHeaders['Content-Length'] == null && requestHeaders['content-length'] == null) {
-    requestHeaders['Content-Length'] = Buffer.byteLength(bodyText)
-  }
-
-  const transport = urlObject.protocol === 'http:' ? http : https
-  const request = transport.request(urlObject, {
-    method,
-    headers: requestHeaders,
-    rejectUnauthorized: urlObject.protocol === 'https:' ? true : undefined,
-  }, (response) => {
-    const status = Number(response.statusCode || 0)
-    const location = response.headers.location
-
-    if (location && REDIRECT_STATUSES.has(status)) {
-      response.resume()
-
-      if (redirectsRemaining <= 0) {
-        reject(new Error(`Too many redirects for ${urlObject}`))
-        return
-      }
-
-      const nextMethod = status === 303 ? 'GET' : method
-      const nextBody = status === 303 ? null : bodyText
-      const nextUrl = new URL(location, urlObject).toString()
-      requestIndegeneText(nextUrl, {
-        method: nextMethod,
-        headers,
-        body: nextBody,
-        timeoutMs,
-        redirectsRemaining: redirectsRemaining - 1,
-      }).then(resolve, reject)
-      return
-    }
-
-    const chunks = []
-    response.on('data', (chunk) => {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
-    })
-    response.on('end', () => {
-      const text = Buffer.concat(chunks).toString('utf8')
-      if (status < 200 || status >= 300) {
-        reject(new Error(`HTTP ${status} for ${urlObject}`))
-        return
-      }
-
-      resolve({
-        status,
-        text,
-        headers: response.headers,
-      })
-    })
-  })
-
-  request.setTimeout(timeoutMs, () => {
-    request.destroy(new Error(`HTTP timeout after ${timeoutMs}ms for ${urlObject}`))
-  })
-  request.on('error', reject)
-  if (bodyText != null) {
-    request.write(bodyText)
-  }
-  request.end()
-})
-
 export const buildSearchRequestPayload = (pageNumber = 0) => ({
   keywords: '',
   locale: DEFAULT_LOCALE,
@@ -278,62 +184,27 @@ export const extractSearchResults = (payload) => {
     .filter(Boolean)
 }
 
-const fetchJson = async (url, options = {}) => JSON.parse(
-  (
-    await requestIndegeneText(url, {
-      method: options.method || 'GET',
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'application/json,text/plain,*/*',
-        ...(options.headers || {}),
-      },
-      body: options.body,
-    })
-  ).text,
-)
-
 export const extractCsrfToken = (html) => normalizeWhitespace(
   extractFirst(/"X-CSRF-Token"\s*:\s*"([^"]+)"/i, html),
 )
-
-const fetchSearchPageSession = async () => {
-  const response = await requestIndegeneText(SEARCH_PAGE_URL, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  const html = response.text
-  const csrfToken = extractCsrfToken(html)
-  const setCookieHeader = response.headers['set-cookie']
-  const cookieHeader = (Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader])
-    .filter(Boolean)
-    .map((value) => String(value).split(';', 1)[0])
-    .join('; ') || null
-
-  if (!csrfToken) {
-    throw new Error('Missing Indegene search CSRF token')
-  }
-
-  return {
-    csrfToken,
-    cookieHeader,
-  }
-}
 
 export const createIndegeneScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   maxPages = Number.isInteger(config.maxPages) ? config.maxPages : Number.POSITIVE_INFINITY,
   now = () => new Date(),
-  fetchSearchPageSession: fetchSearchPageSessionImpl = fetchSearchPageSession,
-  fetchJson: fetchJsonImpl = fetchJson,
+  fetchSearchPageSession: fetchSearchPageSessionImpl,
+  fetchJson: fetchJsonImpl,
 } = {}) => ({
   async run(options = {}) {
+    const getSession = options.fetchSearchPageSession ?? fetchSearchPageSessionImpl
+    const requestJson = options.fetchJson ?? fetchJsonImpl
+    if (!getSession && !requestJson) return runCurrentIndegene(options)
+    if (typeof getSession !== 'function' || typeof requestJson !== 'function') {
+      throw new TypeError('Indegene historical search parsing requires both injected callbacks')
+    }
+
     const limit = Number.isInteger(options.maxJobs) ? options.maxJobs : maxJobs
     const pageLimit = Number.isInteger(options.maxPages) ? options.maxPages : maxPages
-    const getSession = options.fetchSearchPageSession || fetchSearchPageSessionImpl
-    const requestJson = options.fetchJson || fetchJsonImpl
     const scrapedAt = normalizeScrapedAt((options.now || now)())
     const session = await getSession()
     const jobs = []

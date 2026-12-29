@@ -1,3 +1,4 @@
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { mapJobsWithInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,33 +22,6 @@ export const DARWINBOX_ORIGIN = 'https://affle.darwinbox.in'
 export const OFFICIAL_CAREERS_HANDOFF_URL = `${DARWINBOX_ORIGIN}/ms/candidate/careers`
 export const PUBLIC_ALL_JOBS_URL = `${DARWINBOX_ORIGIN}/ms/candidatev2/${COMPANY_ID}/careers/allJobs`
 
-const decodeHtmlEntities = (value) => String(value ?? '')
-  .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number.parseInt(code, 10)))
-  .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
-  .replace(/&nbsp;|&#160;/gi, ' ')
-  .replace(/&#038;|&amp;/gi, '&')
-  .replace(/&quot;|&ldquo;|&rdquo;/gi, '"')
-  .replace(/&#39;|&apos;|&rsquo;|&#8217;/gi, "'")
-  .replace(/&lt;/gi, '<')
-  .replace(/&gt;/gi, '>')
-
-const normalizeWhitespace = (value) => {
-  const normalized = decodeHtmlEntities(value)
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\u00a0/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  return normalized || null
-}
-
-const extractTitle = (html = '') => {
-  const match = String(html ?? '').match(/<title[^>]*>([\s\S]*?)<\/title>/i)
-  return normalizeWhitespace(match?.[1])
-}
-
 const normalizeComparableUrl = (value) => {
   try {
     const url = new URL(String(value ?? ''))
@@ -61,33 +35,38 @@ const normalizeComparableUrl = (value) => {
 const sameUrl = (left, right) => normalizeComparableUrl(left) === normalizeComparableUrl(right)
 
 export const extractDarwinboxHandoffUrl = (html = '') => {
-  const page = String(html ?? '')
+  const doc = readNativeDocument(String(html ?? ''))
+  const [link] = doc.nodes(node => node.tag === 'a'
+    && /darwinbox\.in/i.test(node.attrs.href ?? '')
+    && /openings|careers|jobs/i.test(doc.text(node)))
+  if (!link) return null
 
-  for (const match of page.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const href = match[1]
-    const text = normalizeWhitespace(match[2]) || ''
-
-    if (!/darwinbox\.in/i.test(href)) continue
-    if (!/current openings|openings|careers|jobs/i.test(text)) continue
-
-    try {
-      return new URL(href, CAREERS_PAGE_URL).toString().replace(/\/+$/g, '')
-    } catch {
-      return null
-    }
+  try {
+    return new URL(link.attrs.href, CAREERS_PAGE_URL).toString().replace(/\/+$/g, '')
+  } catch {
+    return null
   }
-
-  return null
 }
 
 const hasOfficialCareersPageSignal = (html = '') => {
   const page = String(html ?? '')
-  const text = normalizeWhitespace(page) || ''
+  const { titles } = activeHead(page)
+  if (titles.length !== 1) return false
 
-  return /^Affle Career$/i.test(extractTitle(page) || '')
-    && text.includes('Why Affle')
+  const doc = readNativeDocument(page)
+  const [body] = doc.nodes(node => node.tag === 'body')
+  const text = body ? doc.text(body) : ''
+  const hasPublisherCopy = text.includes('Why Affle')
     && text.includes("At Affle, we're on a mission")
     && /Check Our Current Openings/i.test(text)
+  if (!hasPublisherCopy) return false
+  if (/^Affle Career$/i.test(titles[0])) return true
+
+  // The publisher now uses a generic title with the exact corporate canonical.
+  const canonical = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  return titles[0] === 'Career'
+    && canonical.length === 1
+    && canonical[0].attrs.href === CAREERS_PAGE_URL
 }
 
 export const hasOfficialCareersHandoffSignal = (html = '') => {

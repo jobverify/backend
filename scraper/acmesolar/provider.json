@@ -8,8 +8,8 @@
   "companyCareerPage": "https://www.acmesolar.in/career",
   "atsPlatform": "official-company-careers-spa-cv-intake",
   "countryFilter": "India",
-  "paginationStrategy": "current-public-native-context-and-closing-reconciliation-with-unknown-vacancy-inventory",
-  "extractionStrategy": "current-first-party-client-and-handoff+native-context-retention+executable-script-structure+unknown-inventory+bounded-caller-observer",
+  "paginationStrategy": "paired-current-careers-document-and-declared-client",
+  "extractionStrategy": "public-careers-client-and-declared-general-intake",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
   "zeroResultPolicy": "evidence-required",
@@ -17,10 +17,10 @@
   "verifiedAt": null,
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
-  "verifiedInventoryStatus": "discovery-only",
+  "verifiedInventoryStatus": "coverage-gap",
   "sourceScopeComplete": false,
   "sourceListingComplete": false,
   "lifecycleCleanupAllowed": false,
-  "verifiedSurfaceSummary": "Current first-party SPA route controllers publish a general CV/cover-letter application form and careers@acme.in. Applicant intake, culture and employee biographies are not vacancy inventory. Current source counts and countries remain unknown.",
+  "verifiedSurfaceSummary": "The Careers client declares a general résumé intake route. The reader keeps India and company vacancy totals unknown until role inventory is verified.",
   "catalogOverride": true
 }

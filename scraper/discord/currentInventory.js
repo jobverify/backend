@@ -1,5 +1,5 @@
 import {parse} from 'acorn'
-import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {decodeNativeEntities,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {greenhouseLocationLabels,hasUnhandledGreenhouseGeography} from '../../scraper-support/utils/greenhouseLocations.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
@@ -78,11 +78,21 @@ const officeCountry=office=>{
  const label=clean(office.location??office.name)
  return /^Remote \(US\)$/.test(label)?'US':country(label.split(',').at(-1))
 }
+const chicagoWorksite='This position is US-based only. We are seeking candidates located in the Los Angeles, New York City, or Chicago metro areas, or who are willing to relocate to one of those areas. Relocation assistance may be available.'
+function ownedChicagoWorksite(boardId,job,office){
+ if(boardId!=='discord'||String(job.id)!=='8992991002'||office.id!==4147621002||office.name!=='Chicago, IL'||office.location!==null
+  ||job.location?.name!=='Chicago, IL, Los Angeles, CA, New York, NY'||typeof job.content!=='string')return null
+ const doc=readNativeDocument(/<p\b/i.test(job.content)?job.content:decodeNativeEntities(job.content))
+ const declarations=doc.nodes(node=>node.tag==='p'&&!node.inert).map(doc.text).filter(text=>
+  /^(?:This (?:position|role) is (?:US-based|remote|based|open (?:to|in))|We are seeking candidates located)\b/i.test(text))
+ if(declarations.length!==1||declarations[0]!==chicagoWorksite)return null
+ return{jobId:String(job.id),officeId:office.id,label:office.name,country:'United States',statement:chicagoWorksite}
+}
 
 export function qualifyDiscordForeignInventory(payloads){
  try{
   if(payloads.length!==3||payloads.some((row,index)=>row.boardId!==BOARDS[index]))return null
-  const records=[],ids=new Set(),aliases=new Map()
+  const records=[],ids=new Set(),aliases=new Map(),worksiteProofs=new Map()
   const alias=(label,code)=>{
    const key=clean(label).toLowerCase()
    if(!key)return
@@ -99,7 +109,13 @@ export function qualifyDiscordForeignInventory(payloads){
     ids.add(id)
     for(const office of job.offices){
      const code=officeCountry(office)
-     if(!code||code==='IN')return null
+     if(!code){
+      const proof=ownedChicagoWorksite(boardId,job,office)
+      if(!proof)return null
+      worksiteProofs.set(id,proof)
+      continue
+     }
+     if(code==='IN')return null
      alias(office.name,code);alias(office.location,code)
      if(office.location)alias(office.location.split(',')[0],code)
      // These primary display variants are qualified by explicit countries in
@@ -113,14 +129,15 @@ export function qualifyDiscordForeignInventory(payloads){
    }
   }
   const ordered=[...aliases.keys()].sort((a,b)=>b.length-a.length)
-  const resolve=label=>{
+  const resolve=(label,proof)=>{
    const direct=country(label)
    if(direct)return [direct]
+   const localLabel=proof?.label.toLowerCase(),known=localLabel?[...ordered,localLabel].sort((a,b)=>b.length-a.length):ordered
    let remaining=clean(label).toLowerCase();const codes=[]
    while(remaining){
-    const key=ordered.find(key=>remaining===key||remaining.startsWith(key)&&/^(?:\s+or\s+|,\s*)/.test(remaining.slice(key.length)))
+    const key=known.find(key=>remaining===key||remaining.startsWith(key)&&/^(?:\s+or\s+|,\s*)/.test(remaining.slice(key.length)))
     if(!key)return null
-    codes.push(aliases.get(key));remaining=remaining.slice(key.length).replace(/^(?:\s+or\s+|,\s*)/,'')
+    codes.push(key===localLabel?'US':aliases.get(key));remaining=remaining.slice(key.length).replace(/^(?:\s+or\s+|,\s*)/,'')
    }
    return codes.length?codes:null
   }
@@ -128,11 +145,11 @@ export function qualifyDiscordForeignInventory(payloads){
   for(const job of records){
    const labels=greenhouseLocationLabels(job),codes=[]
    if(!clean(job.location?.name)||!labels.length)return null
-   for(const label of labels){const found=resolve(label);if(!found||found.includes('IN'))return null;codes.push(...found)}
+   for(const label of labels){const found=resolve(label,worksiteProofs.get(String(job.id)));if(!found||found.includes('IN'))return null;codes.push(...found)}
    for(const code of new Set(codes))countryCounts[code]=(countryCounts[code]??0)+1
    if(new Set(codes).size===1)jobCountries[job.id]=display.of(codes[0])
   }
-  return {globalJobCount:records.length,boardCounts:Object.fromEntries(payloads.map(row=>[row.boardId,row.payload.jobs.length])),
+  return {globalJobCount:records.length,boardCounts:Object.fromEntries(payloads.map(row=>[row.boardId,row.payload.jobs.length])),worksiteProofs:[...worksiteProofs.values()],
    countryCounts,jobCountries,signature:JSON.stringify(payloads.map(row=>({boardId:row.boardId,jobs:row.payload.jobs.toSorted((a,b)=>a.id-b.id)})))}
  }catch{return null}
 }
@@ -147,12 +164,16 @@ export async function qualifyDiscordIndiaZero(jobs,payloads,{html,code,fetchJson
   closing=qualifyDiscordForeignInventory(reads)
  }
  const complete=Boolean(opening&&closing&&opening.signature===closing.signature)
- if(complete)for(const job of jobs)if(opening.jobCountries[job.jobId])job.country=opening.jobCountries[job.jobId]
- Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:'discord',globalJobCount:opening?.globalJobCount??null,
+ for(const job of jobs){
+  if(complete&&opening.jobCountries[job.jobId])job.country=opening.jobCountries[job.jobId]
+  Object.assign(job,{sourceScopeComplete:false,sourceCompanyWideScopeComplete:false,lifecycleCleanupAllowed:false})
+ }
+ Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{source:'discord',globalJobCount:opening?.globalJobCount??null,
   boardCounts:opening?.boardCounts??null,countryCounts:opening?.countryCounts??null,closingCensusMatched:complete,
-  publicInventoryComplete:complete,sourceScopeComplete:complete,lifecycleCleanupAllowed:complete}})
+  worksiteProofs:opening?.worksiteProofs??[],closingWorksiteProofs:closing?.worksiteProofs??[],
+  publicInventoryComplete:complete,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false}})
  return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'coverage-gap',surface:SURFACE,firstParty:true,
-  listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched,reportedTotal:complete?opening.globalJobCount:null,
+  listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched,reportedTotal:complete?opening.globalJobCount:null,
   indiaFacetCount:complete?0:null,verifiedAt:now(),reason:complete?
    'Current declared three-board inventory; explicit native foreign countries; stable complete closing census; zero India roles.':
    'Current all-board contract, complete country partition, output limit or closing census remains unverified.'})

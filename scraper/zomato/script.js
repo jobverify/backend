@@ -1,9 +1,10 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { CURRENT_CAREERS_URL, readEternalPublication } from '../eternal/currentPublication.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const CAREER_PAGE_URL = 'https://www.eternal.com/careers/'
+export const CAREER_PAGE_URL = CURRENT_CAREERS_URL
 export const LEGACY_CAREER_PAGE_URL = 'https://www.zomato.com/careers'
 
 const normalizeWhitespace = (value) => String(value ?? '')
@@ -32,24 +33,10 @@ const extractCareersBundleUrl = (html) => {
   return new URL(match[0], CAREER_PAGE_URL).toString()
 }
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.text()
-}
-
 export const createZomatoScraper = () => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
+    const { fetchText, fetchImpl } = options
+    if (!fetchText || fetchImpl) return readEternalPublication('zomato', options)
     const html = await fetchText(buildSearchUrl())
 
     if (pageIndicatesReferralOnlyHiring(html)) {

@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { DECLARED_LINKEDIN_JOBS, LINKEDIN_COMPANY, SNAPDEAL_HOMEPAGE } from './currentLinkedIn.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SNAPDEAL_CATALOG = {
@@ -8,27 +10,25 @@ export const SNAPDEAL_CATALOG = {
   companyName: 'Snapdeal',
   officialBrandName: 'Snapdeal',
   adapter: 'script',
-  companyCareerPage: 'https://www.snapdeal.com/',
-  officialCareersPageUrl: 'https://www.snapdeal.com/',
+  companyCareerPage: SNAPDEAL_HOMEPAGE,
+  officialCareersPageUrl: SNAPDEAL_HOMEPAGE,
   officialAboutPageUrl: 'https://www.snapdeal.com/page/about-us',
-  officialCareersHandoffUrl: 'https://www.linkedin.com/company/snapdeal/',
-  linkedinCompanyPageUrl: 'https://www.linkedin.com/company/snapdeal/',
-  linkedinWorldwideJobsUrl: 'https://www.linkedin.com/jobs/snapdeal-jobs-worldwide?f_C=2100709',
-  publicLinkedInJobsUrl: 'https://www.linkedin.com/jobs/search/?f_C=2100709&geoId=102713980',
+  officialCareersHandoffUrl: LINKEDIN_COMPANY,
+  linkedinCompanyPageUrl: LINKEDIN_COMPANY,
+  linkedinWorldwideJobsUrl: DECLARED_LINKEDIN_JOBS,
   companyDomain: 'snapdeal.com',
   atsPlatform: 'linkedin-guest-search',
   countryFilter: 'India',
-  paginationStrategy: 'single-public-company-search-page',
-  extractionStrategy:
-    'official-homepage-and-about-page-linkedin-handoff+public-linkedin-company-search+public-detail-jsonld',
+  authoritativeCurrentPublication: true,
+  paginationStrategy: 'employer-declared-linkedin-see-jobs',
+  extractionStrategy: 'official-homepage-linkedin-company-handoff+declared-job-search-access-hold',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-14',
-  verifiedPublicJobCount: 3,
-  verifiedIndiaJobCount: 3,
-  verifiedSampleJobUrl: 'https://in.linkedin.com/jobs/view/lead-software-engineer-at-snapdeal-4450897171',
+  verifiedOn: '2026-12-28',
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
   verifiedSurfaceSummary:
-    'Verified on Friday, August 14, 2026 that both the official Snapdeal homepage at https://www.snapdeal.com/ and the official about page at https://www.snapdeal.com/page/about-us still expose a Careers footer link, but that live link now points to the public LinkedIn company page at https://www.linkedin.com/company/snapdeal/ instead of the historical Darwinbox portal. Also verified that the LinkedIn company page exposes the Snapdeal organization with org id 2100709, that its See jobs control points to https://www.linkedin.com/jobs/snapdeal-jobs-worldwide?f_C=2100709, and that the public India jobs search at https://www.linkedin.com/jobs/search/?f_C=2100709&geoId=102713980 exposed 3 India roles on the verified date, including Lead Software Engineer, Senior Manager / Associate Director - HR, and Training Content & Video Production Intern in Gurugram.',
+    "Snapdeal's current canonical homepage declares its LinkedIn company profile. The reciprocal profile confirms organization 2100709 and declares the exact public See jobs route, which returned HTTP 429. India and company-wide vacancy inventories are unknown.",
   dryRunFile: 'snapdeal/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

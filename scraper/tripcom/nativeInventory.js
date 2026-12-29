@@ -1,6 +1,11 @@
 import {createHash} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
+import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
+import {activeHead} from '../../scraper-support/utils/activeNativeHtml.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 export const SOURCE='tripcom'
 export const COMPANY='Trip.com'
@@ -10,6 +15,8 @@ export const LOCATION_API_URL=CAREERS_URL+'api/oversea/getLocation'
 export const PAGE_SIZE=20 // Both 10 and 20 are advertised by the current public client.
 export const COUNTRY_CODE='IND'
 const CDN='https://ak-s-cw.tripcdn.com/modules/hrteam/careers-trip-abroad-ares/'
+const deniedStatuses=new Set([401,402,403,406,407,429,451])
+const challengeTitle=/^(?:Just a moment|Access denied|Forbidden|Attention required|Verify (?:that )?you are human)\b/i
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const clean=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const check=(condition,message)=>{if(!condition)throw Object.assign(Error('Trip.com native contract: '+message),{code:'TRIPCOM_NATIVE_CONTRACT',abortRetries:true})}
@@ -71,9 +78,10 @@ export function projectNativeHtml(input) {
  return {text,complete:reasons.length===0,reasons:[...new Set(reasons)]}
 }
 
-export const buildJobsRequestBody=(page=1)=>{
+export const buildJobsRequestBody=(page=1,{countryCode}={})=>{
  check(Number.isSafeInteger(page)&&page>0,'invalid native page')
- return JSON.stringify({condition:{keyword:'',jobId:[],kind:[],country:[],city:[],bucode:[],jobFamilyGroupCode:[],jobFamilyCode:[]},pager:{index:String(page),size:String(PAGE_SIZE)},head:{language:'en-US'}})
+ check(countryCode===undefined||countryCode===COUNTRY_CODE,'unverified current country selector')
+ return JSON.stringify({condition:{keyword:'',jobId:[],kind:[],country:countryCode?[countryCode]:[],city:[],bucode:[],jobFamilyGroupCode:[],jobFamilyCode:[]},pager:{index:String(page),size:String(PAGE_SIZE)},head:{language:'en-US'}})
 }
 const identity=row=>{
  check(row&&typeof row==='object'&&!Array.isArray(row),'invalid native role')
@@ -141,7 +149,7 @@ function projectRole(row,{taxonomy,links={},now,detail=false}={}){
 }
 export const extractJobsFromPayload=payload=>parsePayload(payload).rows.map(row=>projectRole(row).job)
 
-function readPublicShell(html){
+export function readPublicShell(html){
  const match=String(html).match(/i18n_base_language\s*=\s*({[^]*?})\s*;?\s*<\/script>/i)
  check(match,'missing current public translations')
  let strings;try{strings=JSON.parse(match[1])['en-US']}catch{check(false,'invalid public translation JSON')}
@@ -163,6 +171,62 @@ function readPublicShell(html){
  return {main:main[0],chunks,links,hiringContexts}
 }
 
+export function verifyPublicTripcomClient({main,routes,listClient,detailClient}){
+ check(main.includes('url:"api/oversea/getOverseaJobAd",data:')&&main.includes('url:"api/oversea/getLocation",data:')&&main.includes('this.sendPost(')&&main.includes('head:{language:')&&main.includes('OverseasCareers.MokaApplyPC')&&main.includes('OverseasCareers.AvatureApply'),'current public readonly service contract changed')
+ check(routes.includes('path:"/joblist"')&&routes.includes('path:"/job-detail"'),'public route contract changed')
+ check(listClient.includes('pageSizeOptions:["10","20"]')&&listClient.includes('jobId:[]')&&listClient.includes('jobFamilyCode:[]')&&listClient.includes('OverseasCareersCountry')&&listClient.includes('OverseasCareersWorkPlace'),'public complete listing/location contract changed')
+ check(/condition:\{fromId:\[\w+\]\},atsApiType:\w+,pager:\{index:1,size:10\}/.test(detailClient)&&detailClient.includes('.get("fromId")||')&&detailClient.includes('.get("jobId")')&&detailClient.includes('e.requirements'),'public full detail contract changed')
+ return {publicCountryFilter:listClient.includes('country:this.state.selectCountry')&&listClient.includes('selectCountry:[]')}
+}
+
+async function currentIndiaInventory({request,enumerate,taxonomy,fetchDetails,shell,receipts,options,signal,now,cap}){
+ const reasons=shell.hiringContexts.filter(value=>!value.nativeBoard).map(value=>'separate-country-hiring-context:'+value.countryCode)
+ const snapshot=async()=>{
+  const geo=await taxonomy({indiaOnly:true})
+  const india=await enumerate(COUNTRY_CODE),overseas=await enumerate(),visible=new Map(overseas.rows.map(row=>[identity(row).key,row]))
+  const indiaReconciled=india.rows.every(row=>canonical(row)===canonical(visible.get(identity(row).key)))
+  const details=indiaReconciled?await fetchDetails(india,geo,reasons):new Map()
+  return {geo,india,overseas,details,indiaReconciled}
+ }
+ const opening=await snapshot()
+ const closingShell=readPublicShell(await request(CAREERS_URL))
+ check(canonical(closingShell)===canonical(shell),'current Careers declarations changed before closing')
+ const closing=await snapshot()
+ const indiaStable=opening.indiaReconciled&&closing.indiaReconciled
+   &&canonical(opening.geo.raw)===canonical(closing.geo.raw)
+   &&canonical(opening.india.rows)===canonical(closing.india.rows)
+ const overseasStable=canonical(opening.overseas.rows)===canonical(closing.overseas.rows)
+ if(!indiaStable)reasons.push('current-india-facet-or-native-taxonomy-changed')
+ if(!overseasStable)reasons.push('current-overseas-roster-changed')
+ const eligible=[]
+ if(indiaStable)for(const row of opening.india.rows){
+  const id=identity(row),first=opening.details.get(id.key),last=closing.details.get(id.key)
+  if(!first||!last||canonical(first.row)!==canonical(last.row)||canonical(first.job.nativeCountryEvidence)!==canonical(last.job.nativeCountryEvidence)){
+   reasons.push('india-role-detail-not-reconciled:'+id.key);continue
+  }
+  reasons.push(...first.reasons.map(reason=>reason+':'+id.key))
+  if(first.full&&last.full&&first.job.country==='India'&&first.job.company===COMPANY&&first.job.sourceActive)eligible.push(first.job)
+ }
+ const views=opening.overseas.rows.map(row=>projectRole(row,{taxonomy:opening.geo,now}).job)
+ const observation={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:opening.overseas.total,observedVacancyCount:opening.overseas.total,
+  sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null}
+ const audit={...observation,corporateHiringContexts:shell.hiringContexts,overseasStable,indiaStable,
+  openingOverseasCount:opening.overseas.total,closingOverseasCount:closing.overseas.total,
+  openingIndiaFacetCount:opening.india.total,closingIndiaFacetCount:closing.india.total,
+  observedIndiaFacetCount:indiaStable?opening.india.total:null,indiaCityCount:opening.geo.raw.byCountry[COUNTRY_CODE].length,
+  unassignedEmployerCount:views.filter(job=>!job.company).length,unassignedCountryCount:views.filter(job=>!job.country).length,
+  overseasRoleIds:opening.overseas.rows.map(row=>identity(row).key),
+  reasons:[...new Set(reasons)],lifecycleCleanupAllowed:false,retainedResponses:receipts}
+ const jobs=eligible.slice(0,cap).map(job=>({...job,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false}))
+ attachSourceObservationEvidence(jobs,observation)
+ Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
+ if(options.onNativeEvidence)await options.onNativeEvidence(audit)
+ signal.throwIfAborted()
+ return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
+  reportedTotal:null,indiaFacetCount:null,pagesFetched:opening.india.pages+closing.india.pages+opening.overseas.pages+closing.overseas.pages,
+  verifiedAt:now,reason:'tripcom-india-facet-and-overseas-roster-observed-exact-employer-inventory-unverified'})
+}
+
 export function createTripcomScraper(defaults={}){return {async run(runOptions={}){
  const options={...defaults,...runOptions}
  options.signal?.throwIfAborted()
@@ -175,7 +239,36 @@ export function createTripcomScraper(defaults={}){return {async run(runOptions={
  const request=async(url,body)=>{
   signal.throwIfAborted();check(body?[JOBS_API_URL,LOCATION_API_URL].includes(url):allowed.has(url),'request outside current public readonly contract')
   const origin=new URL(url).origin,wait=interval-(Date.now()-(last.get(origin)||0));if(wait>0)await delay(wait,undefined,{signal});last.set(origin,Date.now())
-  const response=await bounded(()=>(options.fetchImpl??globalThis.fetch)(url,{method:body?'POST':'GET',redirect:'manual',signal,headers:body?{Accept:'application/json','Content-Type':'application/json'}:{Accept:'text/html,application/javascript,*/*'},...(body?{body}:{} )}))
+  const method=body?'POST':'GET',headers=body?{Accept:'application/json','Content-Type':'application/json'}:{Accept:'text/html,application/javascript,*/*'}
+  if(options.currentIndiaScope){
+   const receipt={url,method,requestBody:body?JSON.parse(body):null}
+   receipts.push(receipt)
+   const unavailable=(message,kind)=>Object.assign(Error(message),{status:receipt.status,httpStatus:receipt.status,requestedUrl:url,responseUrl:receipt.responseUrl,
+    failureKind:kind,softFailure:true,abortRetries:true,upstreamOutage:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+   const response=await boundedDeclaredPublicRead(url,{signal,timeoutMs:20000,request:{method,...(body?{body}:{})},overflowError:Error('Trip.com public response limit exceeded'),fetchImpl:async(input,init)=>{
+    const current=await(options.fetchImpl??globalThis.fetch)(input,{...init,headers,credentials:'omit'})
+    Object.assign(receipt,{status:current.status,responseUrl:current.url,contentType:current.headers.get('content-type')})
+    const access=isHttpAccessChallenge(current)||deniedStatuses.has(current.status)
+    if(access||current.status!==200||current.url!==url){
+     await disposeResponseBody(current,{signal:init.signal,bestEffort:true})
+     throw unavailable('Trip.com public HTTP '+current.status+' at '+url,access?'blocked_or_access_denied':'upstream_unavailable')
+    }
+    return current
+   }})
+   const bytes=Buffer.from(response.bodyBase64,'base64'),text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+   Object.assign(receipt,{bodyBytes:bytes.length,bodySHA256:hash(bytes)})
+   check(bytes.length<=5000000,'oversized native response')
+   const mime=receipt.contentType||''
+   if(/^text\/html\b/i.test(mime)&&activeHead(text).titles.some(title=>challengeTitle.test(title.trim())))throw unavailable('Trip.com public access challenge at '+url,'blocked_or_access_denied')
+   check((body?/^application\/json\b/i:/^(?:text\/html|(?:application|text)\/(?:x-)?(?:javascript|ecmascript))\b/i).test(mime),'native response content type changed')
+   if(!body)return text
+   let value
+   try{value=JSON.parse(text)}catch{check(false,'invalid native JSON')}
+   if(deniedStatuses.has(Number(value?.retCode))||/^(?:login required|authentication required|access denied|session expired)\b/i.test(value?.retMessage||''))
+    throw unavailable('Trip.com public query rejected anonymous access at '+url,'blocked_or_access_denied')
+   return value
+  }
+  const response=await bounded(()=>(options.fetchImpl??globalThis.fetch)(url,{method,redirect:'manual',credentials:'omit',signal,headers,...(body?{body}:{})}))
   const bytes=await bounded(()=>{const method=response.text;signal.throwIfAborted();return Reflect.apply(method,response,[])})
   receipts.push({url,method:body?'POST':'GET',requestBody:body?JSON.parse(body):null,status:response.status,bodyBytes:Buffer.byteLength(bytes),bodySHA256:hash(bytes)})
   if(response.status!==200)throw Object.assign(Error('Trip.com public HTTP '+response.status+'; stopped without retry'),{status:response.status,abortRetries:true,softFailure:true,upstreamOutage:true,failureKind:[401,403,429].includes(response.status)?'public_access_denied':'public_http_failure'})
@@ -187,17 +280,17 @@ export function createTripcomScraper(defaults={}){return {async run(runOptions={
   if(!body)return bytes
   try{return JSON.parse(bytes)}catch{check(false,'invalid native JSON')}
  }
- const taxonomy=async()=>{
+ const taxonomy=async({indiaOnly=false}={})=>{
   const read=async body=>{const p=await request(LOCATION_API_URL,JSON.stringify({...body,head:{language:'en-US'}}));check(p.retCode==='201'&&Array.isArray(p.retValue),'public location taxonomy contract changed');const seen=new Set();for(const value of p.retValue){check(value&&value.type===body.type&&clean(value.code)&&clean(value.name)&&!seen.has(value.code),'invalid/duplicate public location taxonomy');seen.add(value.code)}return p.retValue}
   const countries=await read({countryCode:'',type:'OverseasCareersCountry'});check(countries.length>0&&countries.some(c=>c.code==='IND'&&c.name==='India'),'unreviewed country scope')
-  const allCities=await read({countryCode:'',citycode:'',type:'OverseasCareersWorkPlace'}),cities=new Map(),raw={countries,allCities,byCountry:{}}
-  for(const country of countries){const rows=await read({countryCode:country.code,citycode:'',type:'OverseasCareersWorkPlace'});raw.byCountry[country.code]=rows;for(const city of rows){const values=cities.get(city.code)||[];values.push({cityCode:city.code,cityName:city.name,countryCode:country.code,countryName:country.name});cities.set(city.code,values)}}
+  const allCities=indiaOnly?null:await read({countryCode:'',citycode:'',type:'OverseasCareersWorkPlace'}),cities=new Map(),raw={countries,allCities,byCountry:{}}
+  for(const country of countries.filter(value=>!indiaOnly||value.code===COUNTRY_CODE)){const rows=await read({countryCode:country.code,citycode:'',type:'OverseasCareersWorkPlace'});raw.byCountry[country.code]=rows;for(const city of rows){const values=cities.get(city.code)||[];values.push({cityCode:city.code,cityName:city.name,countryCode:country.code,countryName:country.name});cities.set(city.code,values)}}
   return {countries,cities,raw}
  }
- const enumerate=async()=>{
+ const enumerate=async countryCode=>{
   let total=null,rows=[],pages=0;const ids=new Set(),keys=new Set()
   for(let page=1;page<=10000;page++){
-   const current=parsePayload(await request(JOBS_API_URL,buildJobsRequestBody(page)));pages++
+   const current=parsePayload(await request(JOBS_API_URL,buildJobsRequestBody(page,{countryCode})));pages++
    if(total===null)total=current.total;check(current.total===total,'pagination reported total changed')
    check(current.rows.length<=PAGE_SIZE,'native page exceeds requested size')
    check(current.rows.length>0||rows.length===total,'premature empty native pagination')
@@ -210,12 +303,8 @@ export function createTripcomScraper(defaults={}){return {async run(runOptions={
  try{
   const shell=readPublicShell(await request(CAREERS_URL));for(const url of [shell.main,shell.chunks[995],shell.chunks[240],shell.chunks[187]])allowed.add(url)
   const main=await request(shell.main),routes=await request(shell.chunks[995]),listClient=await request(shell.chunks[240]),detailClient=await request(shell.chunks[187])
-  check(main.includes('url:"api/oversea/getOverseaJobAd",data:')&&main.includes('url:"api/oversea/getLocation",data:')&&main.includes('this.sendPost(')&&main.includes('head:{language:')&&main.includes('OverseasCareers.MokaApplyPC')&&main.includes('OverseasCareers.AvatureApply'),'current public readonly service contract changed')
-  check(routes.includes('path:"/joblist"')&&routes.includes('path:"/job-detail"'),'public route contract changed')
-  check(listClient.includes('pageSizeOptions:["10","20"]')&&listClient.includes('jobId:[]')&&listClient.includes('jobFamilyCode:[]')&&listClient.includes('OverseasCareersCountry')&&listClient.includes('OverseasCareersWorkPlace'),'public complete listing/location contract changed')
-  check(/condition:\{fromId:\[\w+\]\},atsApiType:\w+,pager:\{index:1,size:10\}/.test(detailClient)&&detailClient.includes('.get("fromId")||')&&detailClient.includes('.get("jobId")')&&detailClient.includes('e.requirements'),'public full detail contract changed')
-  const openingTaxonomy=await taxonomy(),opening=await enumerate(),roles=[],reasons=shell.hiringContexts.filter(c=>!c.nativeBoard).map(c=>'unenumerated-country-hiring-context:'+c.countryCode)
-  const fetchDetails=async(snapshot,geo)=>{
+  const client=verifyPublicTripcomClient({main,routes,listClient,detailClient})
+  const fetchDetails=async(snapshot,geo,reasons)=>{
    const result=new Map()
    for(const row of snapshot.rows){
     const id=identity(row),payload=parsePayload(await request(JOBS_API_URL,buildDetailRequestBody(row)))
@@ -228,7 +317,12 @@ export function createTripcomScraper(defaults={}){return {async run(runOptions={
    }
    return result
   }
-  const details=await fetchDetails(opening,openingTaxonomy),closingTaxonomy=await taxonomy(),closing=await enumerate(),closingDetails=await fetchDetails(closing,closingTaxonomy)
+  if(options.currentIndiaScope){
+   check(client.publicCountryFilter,'current public client country selector changed')
+   return await currentIndiaInventory({request,enumerate,taxonomy,fetchDetails,shell,receipts,options,signal,now,cap})
+  }
+  const openingTaxonomy=await taxonomy(),opening=await enumerate(),roles=[],reasons=shell.hiringContexts.filter(c=>!c.nativeBoard).map(c=>'unenumerated-country-hiring-context:'+c.countryCode)
+  const details=await fetchDetails(opening,openingTaxonomy,reasons),closingTaxonomy=await taxonomy(),closing=await enumerate(),closingDetails=await fetchDetails(closing,closingTaxonomy,reasons)
   if(canonical(openingTaxonomy.raw)!==canonical(closingTaxonomy.raw))reasons.push('native-location-taxonomy-changed-during-closing')
   if(canonical(opening.rows)!==canonical(closing.rows))reasons.push('native-global-inventory-changed-during-closing')
   const eligible=[]

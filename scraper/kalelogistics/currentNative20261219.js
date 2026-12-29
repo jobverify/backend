@@ -1,9 +1,18 @@
 import {isDeepStrictEqual} from 'node:util'
 import {parse} from 'acorn'
 import {activeHead,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
+import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import {beginCurrentDeadline,createCurrentReader,need} from './currentRead20261219.js'
 import profile from './currentProfile20261219.json' with {type:'json'}
 export {beginCurrentDeadline} from './currentRead20261219.js'
+
+const reviewedCorporateDigests = new Set([
+  profile.documents[0].sha256,
+  '822143ac6821425e2cae254ecd1dbb60c7ac3aebc5e0eda4c262c4a4762b95f6',
+  'ea102bffcea1b849fa02aaaba15914851ba71fbb5590671df7c359a40519146c',
+])
+
+const reviewedNativeAccessIndicator = '0504dd77101d94d01bfabed24e8f0791742f54a36a1cbb1a364be232e2fa01c4'
 
 function inspectPrefix(text,index){
  const doc=index<2?readNativeDocument(text):null
@@ -27,9 +36,21 @@ export async function runCurrentKale(options={},entry=beginCurrentDeadline()){
  const io=createCurrentReader(options,[...profile.documents.map(p=>[p.url,p.kind]),[profile.configurationURL,'html']],{maxReads:4,entry})
  const audit={source:'kalelogistics',recordKind:'vacancy-rows',originals:[],configurationURL:profile.configurationURL,sourceScopeComplete:false,listingComplete:false,publicInventoryComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,observedRecordCount:null,observedVacancyCount:null,qualifiedIndiaRecords:0,publisherProgramsExecuted:false,wholeBrowserProgrammeDependencyQualified:false,productionWrites:false,holds:profile.holds}
  try{
-  for(const[index,p]of profile.documents.entries()){
-   const original=await io.read(p.url);audit.originals.push({url:p.url,kind:p.kind,body:original.text,sha256:original.sha256})
-   need(original.sha256===p.sha256,'complete original current prefix changed: '+p.url);inspectPrefix(original.text,index);io.check()
+  for (const [index, p] of profile.documents.entries()) {
+   const original = await io.read(p.url)
+   if (index === 1 && original.sha256 === reviewedNativeAccessIndicator) {
+    io.check()
+    audit.originals.push({ url: p.url, kind: p.kind, sha256: original.sha256, status: original.status, accessChallenge: true })
+    throw firstPartyFailure('kalelogistics', 'public board returned an access-challenge script', {
+     status: original.status, httpStatus: original.status, requestedUrl: p.url, responseUrl: p.url,
+     failureKind: 'blocked_or_access_denied', accessChallenge: true, upstreamOutage: true, sourceScopeComplete: false,
+    })
+   }
+   audit.originals.push({ url: p.url, kind: p.kind, body: original.text, sha256: original.sha256 })
+   const reviewed = index === 0 ? reviewedCorporateDigests.has(original.sha256) : original.sha256 === p.sha256
+   need(reviewed, 'complete original current prefix changed: ' + p.url)
+   inspectPrefix(original.text,index)
+   io.check()
   }
   await io.read(profile.configurationURL)
   need(false,'public configuration unexpectedly available; listing/country/criteria contract remains unqualified')

@@ -1,6 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readCurrentAccionRoles } from './currentNative.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
 import CURRENT_NATIVE_METADATA from '../../scraper-support/providers/providerExtensions/zz-013-accionlabs.json' with { type: 'json' }
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -63,22 +68,55 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url, options = {}) => {
-  const response = await fetch(url, {
+const hasDeclaredUsRedirect = (page) => page?.status === 301
+  && page.finalUrl === US_OPPORTUNITIES_URL && page.declaredTarget === CAREERS_URL
+
+const defaultFetchPage = async (url, { signal: caller, fetchImpl = fetch } = {}) => {
+  const deadline = AbortSignal.timeout(15000)
+  const signal = caller ? AbortSignal.any([caller, deadline]) : deadline
+  const response = await fetchImpl(url, {
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
-    redirect: 'follow',
-    signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+    redirect: 'manual',
+    credentials: 'omit',
+    signal,
   })
+  if (caller?.aborted) {
+    disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    caller.throwIfAborted()
+  }
+  const finalUrl = response.url
+  const status = response.status
+  const headers = response.headers
+  if (url === US_OPPORTUNITIES_URL && finalUrl === url && status === 301
+    && !isHttpAccessChallenge(response) && headers.get('location') === CAREERS_URL) {
+    disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    return { status, url, finalUrl, declaredTarget: CAREERS_URL }
+  }
+  try {
+    await requireNativeHttpResponse({ status, url: finalUrl, headers }, url,
+      { context: 'Accion Labs public Careers response', signal, callerSignal: caller ?? null })
+  } catch (error) {
+    disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    throw error
+  }
+  const text = await response.text()
+  caller?.throwIfAborted()
+  if (/<title[^>]*>\s*(?:just a moment|verify you are human|access denied)\b|<form\b[^>]*\bid=["']challenge-form["']/i.test(text)) {
+    throw firstPartyFailure(SOURCE, 'Public recruiting route returned an access challenge', {
+      httpStatus: status, responseUrl: finalUrl, sourceScopeComplete: false, accessChallenge: true,
+      upstreamOutage: true, failureKind: 'blocked_or_access_denied',
+    })
+  }
 
   return {
-    ok: response.ok,
-    status: response.status,
+    ok: true,
+    status,
     url,
-    finalUrl: response.url,
-    text: await response.text(),
+    finalUrl,
+    text,
   }
 }
 
@@ -140,14 +178,17 @@ export const isVerifiedUsOpportunitiesRedirect = (page = {}) => {
 }
 
 export const createAccionLabsScraper = () => ({
-  async run({ fetchPage: providedFetch = defaultFetchPage, signal, now, onAudit } = {}) {
+  async run({ fetchPage: providedFetch, fetchImpl, signal, now, onAudit } = {}) {
     const fetchPage = async url => {
       signal?.throwIfAborted()
+      if (!providedFetch || fetchImpl) return defaultFetchPage(url, { signal, fetchImpl })
       const page = await providedFetch(url, { signal })
       signal?.throwIfAborted()
-      if ((page?.finalUrl || page?.url) !== url && !(url === US_OPPORTUNITIES_URL && page.finalUrl === CAREERS_URL)) {
-        throw new Error('Accion Labs current first-party response identity changed')
+      if (url === US_OPPORTUNITIES_URL && (page?.finalUrl === CAREERS_URL || hasDeclaredUsRedirect(page))) {
+        return page
       }
+      await requireNativeHttpResponse({ status: page?.status, url: page?.finalUrl || page?.url,
+        headers: new Headers(page?.headers) }, url, { context: 'Accion Labs injected public Careers response', signal })
       return page
     }
     const homepage = await fetchPage(HOMEPAGE_URL)
@@ -172,7 +213,7 @@ export const createAccionLabsScraper = () => ({
     }
 
     const usOpportunitiesPage = await fetchPage(US_OPPORTUNITIES_URL)
-    if (!isVerifiedUsOpportunitiesRedirect(usOpportunitiesPage)) {
+    if (!hasDeclaredUsRedirect(usOpportunitiesPage) && !isVerifiedUsOpportunitiesRedirect(usOpportunitiesPage)) {
       throw new Error('The official Accion Labs US opportunities route no longer redirects to the verified non-listing careers surface')
     }
 
@@ -185,7 +226,11 @@ export const createAccionLabsScraper = () => ({
       throw new Error('The official Accion Labs Prague Engineering Center page appears to expose public job listings')
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: CAREERS_URL, firstParty: true, listingComplete: false,
+      lifecycleCleanupAllowed: false, pagesFetched: 4, verifiedAt: now?.() ?? new Date().toISOString(),
+      reason: 'public-careers-and-general-cv-intake-without-verified-vacancy-inventory',
+    })
   },
 })
 

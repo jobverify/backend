@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
 const loadAesTechnologiesModule = async () => {
   try {
@@ -102,4 +103,74 @@ test('run fetches the AES Technologies careers listing and detail page and decor
   assert.equal(jobs.length, 1)
   assert.equal(jobs[0].source, 'aestechnologies')
   assert.equal(jobs[0].link, jobs[0].applyUrl)
+})
+
+const careers = 'https://careers.advanceecomsolutions.com/careers'
+const suspension = 'https://careers.advanceecomsolutions.com/cgi-sys/suspendedpage.cgi'
+
+function publicPages(pages) {
+  let reads = 0
+  return {
+    async fetchImpl(url, options) {
+      const [expected, body, status = 200, headers = {}] = pages[reads++] ?? []
+      assert.equal(url, expected)
+      assert.equal(options.method, 'GET')
+      assert.equal(options.redirect, 'manual')
+      assert.equal(options.credentials, 'omit')
+      assert.equal(options.body, undefined)
+      const response = new Response(body, { status, headers: { 'content-type': 'text/html', ...headers } })
+      Object.defineProperty(response, 'url', { value: expected })
+      return response
+    },
+    assertComplete() { assert.equal(reads, pages.length) },
+  }
+}
+
+test('AES Technologies records the exact careers suspension redirect as unknown inventory', async () => {
+  const aes = await loadAesTechnologiesModule()
+  const transport = publicPages([[careers, '<title>302 Found</title>', 302, { location: suspension }]])
+  const jobs = await aes.run({ fetchImpl: transport.fetchImpl })
+  transport.assertComplete()
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(jobs.length, 0)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.listingComplete, false)
+  assert.equal(inventory.pagesFetched, 1)
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('AES Technologies binds suspension to the exact observed status and hostname', async () => {
+  const aes = await loadAesTechnologiesModule()
+  const wrongHost = publicPages([[careers, '', 302, { location: 'https://different.example/cgi-sys/suspendedpage.cgi' }]])
+  await assert.rejects(aes.run({ fetchImpl: wrongHost.fetchImpl }), error => error.status === 302 && error.abortRetries)
+  wrongHost.assertComplete()
+
+  const wrongStatus = publicPages([[careers, '', 307, { location: suspension }]])
+  await assert.rejects(aes.run({ fetchImpl: wrongStatus.fetchImpl }), error => error.status === 307 && error.abortRetries)
+  wrongStatus.assertComplete()
+})
+
+test('AES Technologies preserves actual access challenges before checking a suspension redirect', async () => {
+  const aes = await loadAesTechnologiesModule()
+  const challenged = publicPages([[careers, '<title>Just a moment</title>', 302, { location: suspension }]])
+  await assert.rejects(aes.run({ fetchImpl: challenged.fetchImpl }), error => error.status === 302
+    && error.failureKind === 'blocked_or_access_denied' && error.abortRetries && error.accessChallenge)
+  challenged.assertComplete()
+})
+
+test('AES Technologies default reads keep the published detail path and leave application links unrequested', async () => {
+  const aes = await loadAesTechnologiesModule()
+  const detailUrl = 'https://careers.advanceecomsolutions.com/job-detail/319'
+  const detailWithCountry = sampleDetailHtml.replace('Key Responsibility', 'Location: India. Key Responsibility')
+  const current = publicPages([[careers, sampleListingHtml], [detailUrl, detailWithCountry]])
+  const jobs = await aes.run({ fetchImpl: current.fetchImpl })
+  current.assertComplete()
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].jobId, 'aestechnologies-319')
+
+  const foreign = publicPages([[careers, sampleListingHtml.replace(detailUrl, 'https://different.example/job-detail/319')]])
+  await assert.rejects(aes.run({ fetchImpl: foreign.fetchImpl }), /role outside the verified detail routes/)
+  foreign.assertComplete()
 })

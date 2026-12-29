@@ -1,0 +1,90 @@
+{
+  "reviewedOn": "2026-12-29",
+  "scope": "Exact public PropTiger careers programmes and configured empty openings with general intake",
+  "documents": [
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0g385~bosa1e3.js",
+      "sha256": "26acf13199252bfa55874df724bb24fd194356f92e0291fadc0d419831728351",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0p0un0j-s6e3s.js",
+      "sha256": "2c93ac865dbaa100fed85fb9149a4635684ef4fc11e07dd71d4591fee009b568",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0g57ne6vlsh8z.js",
+      "sha256": "b32810e99ae2b8fa19ab64f4a7b9a865bf060f0587323981c1289975da7b6536",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/turbopack-053cnvdu7-nz7.js",
+      "sha256": "8bdf6d0f98ce91c731e395bd3bcfc572ce9e6aa77713e081f79ee676ccbdf73d",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/12dhi_96hq757.js",
+      "sha256": "7eb7095b26161d214bcb3d425729017cdc932157e1055e1037cf5182fb54702b",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0qrdyfly~ibxw.js",
+      "sha256": "d6854f67f07d29eea83124cedef255d01a2cbd12f3a9c63372519f3d8b75ec94",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0wskr28c4jqyb.js",
+      "sha256": "a68d8ca270476d81f7c24225a7ddb1bc1ef93b626e3bc41853cd1c3af9cafb7a",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0a~9uee-md4i..js",
+      "sha256": "637193ca6f4ea47d940ac5ce95f0f1d1a4f7776fdc1812fb270984186fe7fbf2",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0mdh8686u-aii.js",
+      "sha256": "64e86e6f9f388a33de3ff20547793a65eab7eab9efd22594b28f7c9ceaf16684",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0~xsfa46ru.-w.js",
+      "sha256": "f970278fb833b921c2563035ef248f17d6be5e9c15430055c5f36432cacb4ddb",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/15.t4zzz67dqq.js",
+      "sha256": "a12689d1e1b8c2479d79940ff722f936dda8c4d3480f049c68acd0840c79c6e1",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/16i743juuqor-.js",
+      "sha256": "5eccddaf1ac08da3343c47910f450dbd7b18ca59a8722ffc88c049121cacd56c",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/03~yq9q893hmn.js",
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://www.proptiger.com/_next/static/chunks/0-k_4atqhlmp..js",
+      "sha256": "d668505daf1c857fe2513bd52c1992af10cd83b50a19eb301a4e2352b1bb4d12",
+      "status": 200,
+      "location": null
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+﻿{
+    "source":  "smallcase",
+    "capture":  "reports/scraper-fixes-20261220-latest/smallcase-current-20261222/registered-cohort-v2/20261222T034153082Z-registered-capture",
+    "meaning":  "Genuine current complete HTTP200 homepage; registered source stopped at unchanged whole-inline-data hash; no board or role response",
+    "files":  [
+                  {
+                      "file":  "home.html.gz",
+                      "bytes":  25165,
+                      "sha256":  "cded9e3a7bc1c1bebe7a4f6d2bacd612911bc2eb64c1b41d6c25a09d9c7b3ddb"
+                  },
+                  {
+                      "file":  "receipt.json",
+                      "bytes":  562,
+                      "sha256":  "0725d246c43ad859ff2c11344bfc080b218fbdfcb79cb6de8308f485cfbba3f2"
+                  },
+                  {
+                      "file":  "response.json",
+                      "bytes":  957,
+                      "sha256":  "366251fbba1b311f7916265ab3523f4fe5316f4c03b1c82c933c17c165056a08"
+                  }
+              ]
+}

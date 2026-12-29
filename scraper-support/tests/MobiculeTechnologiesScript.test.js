@@ -90,6 +90,7 @@ test('Mobicule Technologies validates the current greytHR company, published fee
     }],
   ])
   assert.equal(mobicule.hasCurrentCareersSignal(firstParty), true)
+  assert.equal(mobicule.hasCurrentCareersSignal(firstParty.replace('<a href=', '<a hidden href=')), false)
   const jobs = await mobicule.run({
     fetchText: async url => url === mobicule.CAREERS_URL ? firstParty : '<title>Jobs at MOBICULE TECHNOLOGIES PRIVATE LIMITED</title>',
     fetchJson: async url => responses.get(url),
@@ -105,4 +106,63 @@ test('Mobicule Technologies validates the current greytHR company, published fee
     fetchText: async url => url === mobicule.CAREERS_URL ? firstParty : '<title>Jobs at MOBICULE TECHNOLOGIES PRIVATE LIMITED</title>',
     fetchJson: async url => responses.get(url),
   }), /geography is unverified/i)
+})
+
+test('Mobicule retains a native on-hold slug conflict and qualifies the independent Bangalore detail', async () => {
+  const mobicule = await loadScriptModule()
+  const firstParty = careersHtml.replace('https://mobicule.zohorecruit.com/jobs/Careers', mobicule.CAREERS_PORTAL_URL)
+  const listedManager = {
+    id: '20300000-4400-4f00-aa00-a00000000003', slug: 'project-manager', title: 'Project Manager',
+    req_id: 1079, locations: ['26'], job_type: 'Full-time',
+  }
+  const business = {
+    id: 'f36fda6b-36a7-4c23-abf1-ba5778938c90', slug: 'business-development-executive', title: 'Business Development Executive',
+    req_id: 1041, locations: ['1', '3', '4'], job_type: 'Full-time',
+  }
+  const managerDetail = { job_status: 'on_hold', job: { ...listedManager,
+    id: '8e6aebc1-6e21-4774-bef7-961a3ef366b0', req_id: 1010, locations: ['1'],
+    published_on_career_page: null, apply_url: mobicule.CAREERS_PORTAL_URL + listedManager.slug,
+    description: '<p>Previous job criteria.</p>',
+  } }
+  const filterValues = [{ id: '1', name: 'Mumbai' }, { id: '3', name: 'Chennai' },
+    { id: '4', name: 'Bangalore' }, { id: '26', name: 'Pune' }]
+  const responses = new Map([
+    [mobicule.COMPANY_API_URL, { company_name: 'MOBICULE TECHNOLOGIES PRIVATE LIMITED' }],
+    [mobicule.FILTERS_API_URL, { category: [{ name: 'Location', values: filterValues }] }],
+    [mobicule.CAREERS_API_URL, { data: [listedManager, business] }],
+    [`${mobicule.DETAIL_API_ROOT}${listedManager.slug}/`, managerDetail],
+    [`${mobicule.DETAIL_API_ROOT}${business.slug}/`, { job_status: 'published', job: {
+      ...business, apply_url: mobicule.CAREERS_PORTAL_URL + business.slug, description: '<p>Develop partnerships and qualify client opportunities.</p>',
+      published_on_career_page: '2026-12-08T11:59:01.812170Z',
+    } }],
+  ])
+  const options = { fetchText: async url => url === mobicule.CAREERS_URL ? firstParty : '<title>Jobs at MOBICULE TECHNOLOGIES PRIVATE LIMITED</title>',
+    fetchJson: async url => { assert(responses.has(url)); return responses.get(url) } }
+  const jobs = await mobicule.run(options)
+  assert.deepEqual(jobs.map(role => [role.title, role.location, role.atsPlatform]), [['Business Development Executive', 'Mumbai, Chennai, Bangalore, India', 'greythr']])
+  assert.deepEqual(jobs.nativeCollectionEvidence.heldNativeRecords, [{ slug: listedManager.slug,
+    listedJobId: listedManager.id, detailJobId: managerDetail.job.id, reason: 'native-slug-resolves-to-different-on-hold-requisition' }])
+  assert.equal(jobs.nativeCollectionEvidence.nativeDetails.length, 2)
+  assert.equal(jobs.nativeCollectionEvidence.lifecycleCleanupAllowed, false)
+
+  managerDetail.job_status = 'published'
+  await assert.rejects(mobicule.run(options), /greytHR detail changed: project-manager/)
+  managerDetail.job_status = 'on_hold'
+  filterValues[2].name = 'Bangalore, United States'
+  await assert.rejects(mobicule.run(options), /geography is unverified/)
+})
+
+test('Mobicule stops at the denied greytHR filter read', async () => {
+  const mobicule = await loadScriptModule()
+  const firstParty = careersHtml.replace('https://mobicule.zohorecruit.com/jobs/Careers', mobicule.CAREERS_PORTAL_URL)
+  const calls = []
+  await assert.rejects(mobicule.run({
+    fetchText: async url => url === mobicule.CAREERS_URL ? firstParty : '<title>Jobs at MOBICULE TECHNOLOGIES PRIVATE LIMITED</title>',
+    fetchJson: async url => {
+      calls.push(url)
+      if (url === mobicule.COMPANY_API_URL) return { company_name: 'MOBICULE TECHNOLOGIES PRIVATE LIMITED' }
+      throw Object.assign(new Error('HTTP 403'), { status: 403 })
+    },
+  }), error => error.status === 403)
+  assert.deepEqual(calls, [mobicule.COMPANY_API_URL, mobicule.FILTERS_API_URL])
 })

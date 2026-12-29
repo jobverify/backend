@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeInventoryEvidence, attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { document } from '../../scraper-support/shared/rmkNativePairHtml.js'
 import { PROFILE_URL, LISTING_URL, exactEmployer, extractNativeCards, verifyProfile, extractNativeDetail } from './native.js'
 export { extractNativeCards } from './native.js'
@@ -10,6 +12,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = 'letstransport'
 export const COMPANY = 'LetsTransport'
 export const FIRST_PARTY_ROOT_URL = 'https://letstransport.in/we-are-hiring/'
+const terminalStatuses = new Set([401, 402, 403, 406, 407, 429, 451, 999])
 
 export const createLetsTransportScraper = () => ({
   async run({ fetchImpl = globalThis.fetch, timeoutMs = 60000, signal, now = () => new Date().toISOString(), maxJobs } = {}) {
@@ -19,7 +22,7 @@ export const createLetsTransportScraper = () => ({
       code: 'LETSTRANSPORT_COVERAGE_GAP', sourceListingComplete: false,
       sourceScopeComplete: false, lifecycleCleanupAllowed: false,
       inventoryEvidence: normalizeInventoryEvidence({ status: 'coverage-gap', surface: FIRST_PARTY_ROOT_URL,
-        firstParty: false, listingComplete: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
+        firstParty: false, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
         verifiedAt: new Date().toISOString(), reason }),
     })
     signal?.throwIfAborted()
@@ -35,59 +38,90 @@ export const createLetsTransportScraper = () => ({
     try {
       return await Promise.race([cancelled, (async () => {
         const read = async url => {
-        const response = await fetchImpl(url, { signal: controller.signal,
-          redirect: 'manual', headers: { accept: 'text/html' } })
-        controller.signal.throwIfAborted()
-        pagesFetched++
-        if (response?.status !== 200 || response.url !== url) throw gap(`Native recruitment HTTP ${response?.status ?? 'unknown'} or redirect identity unavailable`)
-        let body
-        if (response.body?.getReader) {
-          const reader = response.body.getReader(), chunks = []
-          let bytes = 0, ended = false
-          const cancel = () => { Promise.resolve(reader.cancel()).catch(() => {}) }
-          controller.signal.addEventListener('abort', cancel, { once: true })
-          try {
-            for (;;) {
-              const part = await reader.read()
-              controller.signal.throwIfAborted()
-              if (part.done) { ended = true; break }
-              bytes += part.value.byteLength
-              if (bytes > 5 * 1024 * 1024) throw gap('Native body exceeds byte bound')
-              chunks.push(Buffer.from(part.value))
-            }
-            body = Buffer.concat(chunks).toString('utf8')
-          } finally {
-            controller.signal.removeEventListener('abort', cancel)
-            if (!ended) cancel()
-            try { reader.releaseLock() } catch {}
+          const response = await fetchImpl(url, { method: 'GET', signal: controller.signal,
+            redirect: 'manual', credentials: 'omit', headers: { accept: 'text/html' } })
+          if (controller.signal.aborted) {
+            if (response) void disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+            controller.signal.throwIfAborted()
           }
-        } else body = await response.text()
-        controller.signal.throwIfAborted()
-        if (typeof body !== 'string' || !body.trim() || Buffer.byteLength(body, 'utf8') > 5 * 1024 * 1024) throw gap('Official careers body unavailable or oversized')
-        return body
+          pagesFetched++
+          const status = response?.status
+          const location = response?.headers?.get?.('location')
+          const challenged = Boolean(response && isHttpAccessChallenge(response))
+          const accountRedirect = location && URL.canParse(location, url)
+            && /^\/(?:authwall|login|checkpoint|uas\/login)(?:\/|$)/i.test(new URL(location, url).pathname)
+          const accessError = () => Object.assign(gap(`Native recruitment access held at HTTP ${status ?? 'unknown'}`), {
+            status, requestUrl: url, retryAfter: response?.headers?.get?.('retry-after') ?? null,
+            accessChallenge: challenged, abortRetries: true, terminalNativeAccess: true,
+          })
+          if (terminalStatuses.has(status) || challenged || accountRedirect) {
+            void disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+            throw accessError()
+          }
+          if (status !== 200 || response.url !== url) {
+            if (response) void disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+            throw gap(`Native recruitment HTTP ${status ?? 'unknown'} or redirect identity unavailable`)
+          }
+          let body
+          if (response.body?.getReader) {
+            const reader = response.body.getReader(), chunks = []
+            let bytes = 0, ended = false
+            const cancel = () => { Promise.resolve(reader.cancel()).catch(() => {}) }
+            controller.signal.addEventListener('abort', cancel, { once: true })
+            try {
+              for (;;) {
+                const part = await reader.read()
+                controller.signal.throwIfAborted()
+                if (part.done) { ended = true; break }
+                bytes += part.value.byteLength
+                if (bytes > 5 * 1024 * 1024) throw gap('Native body exceeds byte bound')
+                chunks.push(Buffer.from(part.value))
+              }
+              body = Buffer.concat(chunks).toString('utf8')
+            } finally {
+              controller.signal.removeEventListener('abort', cancel)
+              if (!ended) cancel()
+              try { reader.releaseLock() } catch {}
+            }
+          } else body = await response.text()
+          controller.signal.throwIfAborted()
+          if (typeof body !== 'string' || !body.trim() || Buffer.byteLength(body, 'utf8') > 5 * 1024 * 1024) throw gap('Official careers body unavailable or oversized')
+          if (/<title[^>]*>\s*(?:just a moment|request blocked|access denied|attention required|linkedin login|sign in)|\b(?:_cf_chl_opt|challenge-running|challenge-form)\b/i.test(body.slice(0, 18000))) {
+            throw Object.assign(accessError(), { accessChallenge: true })
+          }
+          return body
         }
         const page = document(await read(FIRST_PARTY_ROOT_URL))
         if (!page.text(page.root).includes('recruitment@letstransport.team')) throw gap('Official recruitment surface changed')
         if (!page.nodes(n => n.tag === 'a' && (() => { try { return exactEmployer(n.attrs.href) } catch { return false } })()).length) throw gap('Resume-email recruitment surface lacks verified employer-publisher handoff')
         verifyProfile(await read(PROFILE_URL))
         const cards = extractNativeCards(await read(LISTING_URL)), jobs = [], detailGaps = []
+        let accessHold
         for (const card of cards) {
-          const requested = new URL(card.url)
-          requested.hostname = 'www.linkedin.com'
           try {
-            const detail = extractNativeDetail(await read(requested.href), card, scrapedAt)
+            const detail = extractNativeDetail(await read(card.url), card, scrapedAt)
             if (detail) jobs.push({ ...detail, source: SOURCE, company: COMPANY, scrapedAt,
               companyCareerPage: FIRST_PARTY_ROOT_URL, atsPlatform: 'linkedin-employer-internship-subset' })
           } catch (error) {
             controller.signal.throwIfAborted()
             detailGaps.push(`${card.id}: ${error.message}`)
+            if (error.terminalNativeAccess) { accessHold = error; break }
           }
         }
-        if (JSON.stringify(cards) !== JSON.stringify(extractNativeCards(await read(LISTING_URL)))) throw gap('Employer listing changed during traversal')
+        if (!accessHold) {
+          try {
+            if (JSON.stringify(cards) !== JSON.stringify(extractNativeCards(await read(LISTING_URL)))) throw gap('Employer listing changed during traversal')
+          } catch (error) {
+            if (!error.terminalNativeAccess) throw error
+            accessHold = error
+            detailGaps.push(error.message)
+          }
+        }
+        if (accessHold && !jobs.length) throw Object.assign(accessHold, { observedNativeCardCount: cards.length })
         if (!jobs.length) throw gap('No independently active India internship verified; full employer inventory unknown')
         return attachInventoryEvidence(jobs.slice(0, maxJobs), { status: 'coverage-gap', surface: LISTING_URL,
-          firstParty: true, listingComplete: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
-          verifiedAt: scrapedAt, reason: 'Official exact LinkedIn profile and reciprocal domain verified. Native India internship subset only; six legacy external postings conflict with expired 2021/2022 ATS detail pages. Full employer scope and external application destinations remain unproven.' + (detailGaps.length ? ` Detail coverage gaps: ${detailGaps.join('; ')}` : '') })
+          firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
+          verifiedAt: scrapedAt, reason: 'The exact LinkedIn employer profile and reciprocal domain were verified. Individually verified India internships are reported with partial scope. Wider vacancy totals and external application destinations remain unknown.' + (detailGaps.length ? ` Detail coverage gaps: ${detailGaps.join(' | ')}` : '') })
       })()])
     } catch (error) {
       controller.abort()

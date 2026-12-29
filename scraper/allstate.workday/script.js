@@ -148,7 +148,11 @@ const API_BASE = 'https://jobsapi-internal.m-cloud.io/api/'
 const SEARCH_PROGRAM_GRAPHS = ['searchPrograms20261116.json','searchPrograms20261128.json']
   .map(name => JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8')))
 const CURRENT_SEARCH_PLAN = JSON.parse(readFileSync(new URL('searchPrograms20261206.json',import.meta.url),'utf8'))
-const CURRENT_SEARCH_PLANS = [CURRENT_SEARCH_PLAN, JSON.parse(readFileSync(new URL('searchPrograms20261218.json',import.meta.url),'utf8'))]
+const CURRENT_SEARCH_PLANS = [
+  CURRENT_SEARCH_PLAN,
+  JSON.parse(readFileSync(new URL('searchPrograms20261218.json', import.meta.url), 'utf8')),
+  JSON.parse(readFileSync(new URL('searchPrograms20261228.json', import.meta.url), 'utf8')),
+]
 const currentPlanFor = nodes => {
   const observed = nodes.map(node=>({attrs:node.attrs,
     bodySHA256:createHash('sha256').update(normalizeSearchTelemetry(node.raw||'')).digest('hex')}))

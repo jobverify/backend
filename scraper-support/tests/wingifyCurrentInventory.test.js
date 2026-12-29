@@ -58,14 +58,36 @@ test('Wingify reconciles its current first-party Keka plus Teamtailor union and 
 test('Wingify marks every returned job and attached inventory evidence partial while geography is unresolved', async () => {
   const jobs = await execute()
   assert.ok(jobs.every((job) => job.sourceListingComplete === false))
+  assert.ok(jobs.every((job) => job.sourceScopeComplete === false && job.lifecycleCleanupAllowed === false))
   const evidence = readInventoryEvidence(jobs)
   assert.equal(evidence.listingComplete, false)
   assert.equal(evidence.status, 'coverage-gap')
   assert.equal(evidence.firstParty, true)
   assert.equal(evidence.reportedTotal, 31)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
   assert.match(evidence.reason, /136690/)
   assert.match(evidence.reason, /Latin America/)
   assert.match(evidence.reason, /IN/)
+})
+
+test('Wingify uses the live AB Tasty publisher declaration after the old numeric marker disappears', async () => {
+  const jobs = await execute({ mutateText: (body, url) => {
+    if (url !== wingify.AB_TASTY_BOARD_URL) return body
+    const changed = body.replace(/\b106804\b/g, '')
+    assert.notEqual(changed, body)
+    return changed
+  } })
+  assert.equal(jobs.length, 16)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, 31)
+})
+
+test('Wingify verifies the active Teamtailor issuer before reading its RSS', async () => {
+  requests.length = 0
+  const mutateText = (body, url) => url === wingify.AB_TASTY_BOARD_URL
+    ? body.replace(/<meta\b[^>]*property=["']og:site_name["'][^>]*>/i, '<meta property="og:site_name" content="Different Publisher">')
+    : body
+  await assert.rejects(execute({ mutateText }), /Teamtailor AB Tasty public board identity/)
+  assert.equal(requests.includes(wingify.AB_TASTY_RSS_URL), false)
 })
 
 test('Wingify rejects unrecognized handoff hosts, duplicate rows, stale IDs, and mismatched first-party titles', async () => {

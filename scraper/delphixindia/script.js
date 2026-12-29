@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import DELPHIX_INDIA_CATALOG from './catalog.js'
+import { runCurrentDelphix } from './currentScope.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -226,7 +227,12 @@ export const extractDelphixIndiaJobs = (leverJobs = []) => {
     })
 }
 
-export const createDelphixIndiaScraper = (options = {}) => createDeclaredJobFeedScraper(DECLARED_JOB_FEED_PROFILES.delphixindia, options)
+export const createDelphixIndiaScraper = (defaults = {}) => ({ name: SOURCE, async run(passed = {}) {
+  const options = { ...defaults, ...passed }
+  const profile = DECLARED_JOB_FEED_PROFILES.delphixindia
+  return options.fetchPage || options.fetchJson || options.fetchText
+    ? createDeclaredJobFeedScraper(profile).run(options) : runCurrentDelphix(profile, options)
+} })
 
 export const run = async (options = {}) => createDelphixIndiaScraper(options).run(options)
 

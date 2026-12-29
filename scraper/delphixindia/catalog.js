@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on October 3, 2026 that https://www.delphix.com/ redirects to the live Delphix product page at https://www.perforce.com/products/delphix, and that the official Perforce careers page at https://www.perforce.com/careers links Browse Open Positions to the public Lever board at https://jobs.lever.co/perforce. All six current postings in the public Lever API at https://api.lever.co/v0/postings/perforce?mode=json also appear on the board. One role is in Pune, Maharashtra, but no role is Delphix-branded, so there are 0 Delphix India roles.'
+  'Perforce Careers declares the current Perforce Delphix product page and the Perforce Lever board. The visible board and native feed agree on 12 roles, including five India postings explicitly assigned to QAC, ALM, Puppet or Akana. The configured board has zero Delphix India roles. Company-wide totals remain unknown and cleanup is disabled.'
 
 export const DELPHIX_INDIA_CATALOG = {
   source: 'delphixindia',
@@ -23,12 +23,18 @@ export const DELPHIX_INDIA_CATALOG = {
   verifiedIndiaLocationName: 'Pune, Maharashtra',
   atsPlatform: 'lever',
   countryFilter: 'India',
-  paginationStrategy: 'official-homepage-redirect-plus-careers-validation-plus-lever-api',
+  paginationStrategy: 'matched-current-perforce-board-and-lever-feed-reads',
   extractionStrategy:
-    'verified-delphix-homepage-redirect+verified-perforce-careers-page+verified-lever-board+lever-postings-api+board-api-zero-check+delphix-brand-filter+india-location-filter',
+    'official-perforce-product-and-careers-declarations+lever-post-identity+worksite-and-product-filter',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-10-03',
+  verifiedOn: '2026-12-29',
+  verifiedInventoryStatus: 'complete-configured-board',
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
 }
 

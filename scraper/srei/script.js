@@ -1,9 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { composeAbortSignals } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { SREI_CATALOG } from './catalog.js'
+import { readCurrentSrei } from './currentPublicPositions.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,10 +17,6 @@ export const PORTAL_ORIGIN = PROVIDER_METADATA.portalOrigin
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-const REQUEST_TIMEOUT_MS = 15000
-
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
   .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -31,37 +28,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchPage = async (url, { signal } = {}) => {
-  signal?.throwIfAborted()
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-  const requestSignal = composeAbortSignals(signal, controller.signal)
-
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: requestSignal,
-    })
-
-    signal?.throwIfAborted()
-    requestSignal.throwIfAborted()
-    const html = await response.text()
-    signal?.throwIfAborted()
-    requestSignal.throwIfAborted()
-    return { status: response.status, url: response.url, html }
-  } catch (error) {
-    signal?.throwIfAborted()
-    requestSignal.throwIfAborted()
-    throw error
-  } finally {
-    clearTimeout(timeout)
-  }
-}
 
 export const hasOfficialCareersSignal = (html = '') => {
   const rawHtml = String(html ?? '')
@@ -108,7 +74,9 @@ export const hasPublicJobListingsSignal = (html = '') => (
 )
 
 export const createSreiScraper = () => ({
-  async run({ fetchPage: rawFetchPage = defaultFetchPage, signal } = {}) {
+  async run(options = {}) {
+    const { fetchPage: rawFetchPage, fetchImpl, signal } = options
+    if (!rawFetchPage || fetchImpl) return readCurrentSrei(options)
     signal?.throwIfAborted()
     const fetchPage = async (url, options = {}) => {
       signal?.throwIfAborted()
@@ -122,7 +90,7 @@ export const createSreiScraper = () => ({
       }
     }
     const careersPage = await fetchPage(CAREERS_URL)
-    if (careersPage.status !== 200 || !hasOfficialCareersSignal(careersPage.html)) {
+    if (careersPage.status !== 200 || careersPage.url !== CAREERS_URL || !hasOfficialCareersSignal(careersPage.html)) {
       throw new Error('SREI verified first-party careers page no longer matches the known public surface')
     }
 
@@ -133,11 +101,11 @@ export const createSreiScraper = () => ({
 
     const jobListingsPage = await fetchPage(JOB_LISTINGS_URL)
     if (hasBlockedEmployWiseShellSignal(jobListingsPage)) {
-      return []
-    }
-
-    if (jobListingsPage.status === 200 && hasPublicJobListingsSignal(jobListingsPage.html)) {
-      throw new Error('SREI public jobs surface no longer matches the verified unresolved state')
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: JOB_LISTINGS_URL, firstParty: false, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: new Date().toISOString(), reason: 'The supplied EmployWise shell lacks the native positions response.',
+      })
     }
 
     throw new Error('SREI public jobs surface no longer matches the verified unresolved state')

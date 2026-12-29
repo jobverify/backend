@@ -2,19 +2,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { ABOUT_URL, COMPANY, CORPORATE_JOBS_URL, FIELD_JOBS_HANDOFF_URL, SOURCE, runCurrentCareers } from './currentCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = 'neptuneretailsolutions'
-export const COMPANY = 'Neptune Retail Solutions'
+export { ABOUT_URL, COMPANY, CORPORATE_JOBS_URL, FIELD_JOBS_HANDOFF_URL, SOURCE }
 export const VERIFIED_ON = '2026-08-03'
 export const LEGACY_QUOTIENT_URL = 'https://www.quotient.com/'
 export const HOMEPAGE_URL = 'https://neptuneretailsolutions.com/'
-export const ABOUT_URL = 'https://neptuneretailsolutions.com/about-us/'
-export const FIELD_JOBS_HANDOFF_URL = 'https://neptuneretailsolutions.pinpointhq.com/'
 export const FIELD_JOBS_URL = 'https://neptuneretailsolutions.pinpointhq.com/jobs'
 export const FIELD_JOBS_RSS_URL = 'https://neptuneretailsolutions.pinpointhq.com/jobs.rss'
-export const CORPORATE_JOBS_URL = 'https://neptuneretailsolutions.bamboohr.com/careers'
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
@@ -187,7 +184,9 @@ const defaultFetchText = (url) => fetchTextWithRetry(url, {
 })
 
 export const createNeptuneRetailSolutionsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const { fetchPage = defaultFetchPage, fetchText = defaultFetchText } = options
+    if (options.fetchPage === undefined && options.fetchText === undefined) return runCurrentCareers(options)
     const legacyHomepage = await fetchPage(LEGACY_QUOTIENT_URL)
 
     if (

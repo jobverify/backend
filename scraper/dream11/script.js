@@ -1,7 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { DREAM11_CATALOG } from './catalog.js'
+import { identifiesCurrentDreamSportsShell, readCurrentDreamSportsEvidence, readDream11PublicPage, requireDream11PublicAccess } from './currentDreamSports.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,6 +17,7 @@ export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
 export const PARENT_CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const PARENT_CAREERS_LANDING_URL = PROVIDER_METADATA.parentCareersLandingUrl
+export const HISTORICAL_PARENT_CAREERS_URL = PROVIDER_METADATA.historicalParentCareersUrl
 export const LINKED_CAREERS_URL = PROVIDER_METADATA.linkedCareersUrl
 export const DREAM11_REDIRECT_ROUTE_URLS = [
   'https://www.dream11.com/careers',
@@ -34,9 +37,6 @@ export const PARENT_MISSING_ROUTE_URLS = [
   'https://www.dreamsports.group/lifeatdreamsports/openings',
   'https://www.dreamsports.group/lifeatdreamsports/careers',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_SIGNAL_PATTERNS = [
   /\bapply now\b/i,
@@ -64,22 +64,6 @@ const normalizeWhitespace = (value = '') => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const getFinalUrl = (page, fallbackUrl) => page?.url || page?.finalUrl || fallbackUrl
 
@@ -130,34 +114,21 @@ export const hasParentCareersLandingSignal = (html = '') => {
     && /\bLIFE AT DREAM SPORTS\b/i.test(normalized)
     && /Game On\.\s*Build Big\./i.test(normalized)
     && /\bSporta Technologies Pvt Ltd\b/i.test(normalized)
-    && !PUBLIC_JOB_SIGNAL_PATTERNS.some((pattern) => pattern.test(normalized))
+    && !hasPublicJobSignal(rawHtml)
 }
 
 export const createDream11Scraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
-    if (
-      homepage.status !== 200
-      || !hasOfficialHomepageSignal(homepage.html)
-    ) {
-      throw new Error('Dream11 verified official Dream11 homepage no longer matches the known public surface')
+  async run({ fetchPage = readDream11PublicPage, fetchImpl, signal, now = () => new Date() } = {}) {
+    const readPage = async url => {
+      signal?.throwIfAborted()
+      const page = await fetchPage(url, { fetchImpl, signal })
+      signal?.throwIfAborted()
+      return requireDream11PublicAccess(page, url)
     }
 
-    for (const routeUrl of DREAM11_REDIRECT_ROUTE_URLS) {
-      const routePage = await fetchPage(routeUrl)
-      if (!isVerifiedDream11RedirectedNoTrustRoute(routePage, routeUrl)) {
-        throw new Error(`Dream11 verified Dream11 no-trust route changed: ${getFinalUrl(routePage, routeUrl)}`)
-      }
-    }
+    const parentCareersPage = await readPage(PARENT_CAREERS_URL)
+    if (identifiesCurrentDreamSportsShell(parentCareersPage)) return readCurrentDreamSportsEvidence(readPage, now)
 
-    for (const routeUrl of DREAM11_MISSING_ROUTE_URLS) {
-      const routePage = await fetchPage(routeUrl)
-      if (!isVerifiedMissingRoute(routePage, routeUrl)) {
-        throw new Error(`Dream11 verified Dream11 no-trust route changed: ${getFinalUrl(routePage, routeUrl)}`)
-      }
-    }
-
-    const parentCareersPage = await fetchPage(PARENT_CAREERS_URL)
     if (
       parentCareersPage.status !== 200
       || getFinalUrl(parentCareersPage, PARENT_CAREERS_URL) !== PARENT_CAREERS_LANDING_URL
@@ -166,14 +137,14 @@ export const createDream11Scraper = () => ({
       throw new Error('Dream11 verified Dream Sports careers landing page no longer matches the known public surface or now exposes public jobs')
     }
 
-    for (const routeUrl of PARENT_MISSING_ROUTE_URLS) {
-      const routePage = await fetchPage(routeUrl)
-      if (!isVerifiedMissingRoute(routePage, routeUrl)) {
-        throw new Error(`Dream11 verified Dream11 or Dream Sports alternate job route changed: ${getFinalUrl(routePage, routeUrl)}`)
-      }
+    const homepage = await readPage(HOMEPAGE_URL)
+    if (homepage.status !== 200 || getFinalUrl(homepage, HOMEPAGE_URL) !== HOMEPAGE_URL || !hasOfficialHomepageSignal(homepage.html)) {
+      throw new Error('Dream11 verified official Dream11 homepage no longer matches the known public surface')
     }
 
-    return []
+    return attachInventoryEvidence([], { status: 'coverage-gap', surface: PARENT_CAREERS_URL, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2, verifiedAt: now(),
+      reason: 'dream-sports-historical-culture-publication-without-vacancy-inventory;dream11-india-and-company-scope-unknown' })
   },
 })
 

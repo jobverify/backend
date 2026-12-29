@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
 import THINKSYS_SOFTWARE_CATALOG from './catalog.js'
+import { runCurrentThinksys } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,9 +11,6 @@ export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const INDIA_LOCATION_PATTERN = /\b(?:india|noida|gurugram|hyderabad|bengaluru|pune|remote)\b/i
 
@@ -41,15 +37,6 @@ const toAbsoluteUrl = (value) => {
     return null
   }
 }
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 const cleanTitle = (value) => normalizeWhitespace(value)
   .replace(/\s*\|\s*ThinkSys\s*$/i, '')
@@ -103,7 +90,10 @@ export const extractJobDetail = (html = '', sourceUrl) => {
 }
 
 export const createThinksysSoftwareScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText, fetchImpl, signal, now: runNow = now } = {}) {
+    if (!fetchText || fetchImpl) return runCurrentThinksys({ fetchImpl, signal, now: runNow })
+
+    // Existing text callbacks can replay the original role-card profile.
     const careersHtml = await fetchText(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified Thinksys Software careers surface changed materially')
@@ -137,7 +127,7 @@ export const createThinksysSoftwareScraper = ({ now = () => new Date().toISOStri
         remoteStatus: /\bremote\b/i.test(card.location) ? 'Remote' : 'On-site',
         source: SOURCE,
         link: detail.applyUrl,
-        scrapedAt: now(),
+        scrapedAt: runNow(),
       })
     }
 

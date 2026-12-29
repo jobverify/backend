@@ -39,7 +39,7 @@ test('pagination JSON decoding permits only the current document break choices a
   for (const [pagination, expected] of [
     [{ exact: true, targetPages: 2 }, { type: 'integer', enum: [2, 5] }],
     [{ exact: true, targetPages: 1 }, { type: 'null' }],
-    [{ exact: false, targetPages: 2 }, { anyOf: [{ type: 'integer', enum: [2, 5] }, { type: 'null' }] }],
+    [{ exact: false, targetPages: 2 }, { type: 'null' }],
   ]) {
     await generateResumeText('layout choices', { fetchImpl, paginationRepair: true, pagination, paginationBreakIds: [2, 5] });
     assert.deepEqual(schema.properties.breakBefore, expected);

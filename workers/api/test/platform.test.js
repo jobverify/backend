@@ -127,6 +127,7 @@ test('delegating pipelines moves recovery ownership to the Node runner', async (
   const tasks = await loadMaintenanceTasks(executionEnvironment());
   assert.equal(tasks.some(task => task.name === 'pipeline-recovery'), false);
   assert.equal(tasks.some(task => task.name === 'user-alerts'), true);
+  assert.equal(tasks.some(task => task.name === 'whatsapp-channel'), true);
 });
 
 test('internal forwarding replaces spoofed proxy chains and preserves request body/cookies', async () => {

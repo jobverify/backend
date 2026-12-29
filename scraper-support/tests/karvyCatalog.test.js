@@ -20,7 +20,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Karvy local catalog captures the verified no-trustworthy-public-jobs sentinel state', async () => {
+test('Karvy local catalog records the suspended publisher and unknown employer inventory', async () => {
   const { KARVY_CATALOG } = await loadCatalogModule()
   const karvy = await loadScriptModule()
   const provider = hydrateProviderCatalogEntry(KARVY_CATALOG)
@@ -40,26 +40,26 @@ test('Karvy local catalog captures the verified no-trustworthy-public-jobs senti
   assert.equal(provider.companyCareerPage, 'https://www.karvyonline.com/join-us/career/')
   assert.equal(provider.companyDomain, 'karvy.com')
   assert.equal(provider.legacyCompanyDomain, 'karvyonline.com')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'official-company-site-unresolved-listing-contract')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'inactive-exact-domain-plus-first-party-legacy-root-handoff-plus-stale-resume-page-validation',
+    'verified-karvy-online-publisher-and-declared-surface',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-exact-name-domain-not-jobs+verified-legacy-redirect-shell-and-parked-lander+legacy-first-party-root-and-stale-resume-page-return-empty',
+    'legacy-publisher-authority+hosting-suspension-and-unverified-vacancy-holds',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-13')
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.karvy\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /Porkbun/i)
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.karvyonline\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /\/lander/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.karvyonline\.com\/join-us\/career\//i)
-  assert.match(provider.verifiedSurfaceSummary, /redirect/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /redirect to a hosting suspension page/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
 
   assert.equal(karvy.PROVIDER_METADATA.source, provider.source)
   assert.equal(karvy.PROVIDER_METADATA.companyName, provider.companyName)

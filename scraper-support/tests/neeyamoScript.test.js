@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+
 const loadNeeyamoModule = async () => {
   try {
     return await import('../../scraper/neeyamo/script.js')
@@ -181,7 +183,43 @@ test('extractSearchResults keeps only Neeyamo India listings and uses the detail
   }])
 })
 
-test('run fetches the Neeyamo careers page, post-filters India roles, and only then loads the India detail page', async () => {
+test('the current Neeyamo path binds an active India card to its own job and reconciles the roster', async () => {
+  const neeyamo = await loadNeeyamoModule()
+  const listing = neeyamo.LISTING_URL
+  const detail = 'https://www.neeyamo.com/job-postings/sales-manager'
+  const page = (url, title, content) => `<html><head><title>${title} | Neeyamo</title><link rel="canonical" href="${url}">
+    <meta property="og:site_name" content="Neeyamo"></head><body>${content}</body></html>`
+  const pages = new Map([
+    [listing, page(listing, 'Careers', `<a href="${detail}"><div class="field-careers-title">Sales Manager</div>
+      <div class="field-careers-location">India</div></a><a href="/job-postings/finance-associate">
+      <div class="field-careers-title">Finance Associate</div><div class="field-careers-location">Germany</div></a>`)],
+    [detail, page(detail, 'Sales Manager', '<h1>Sales Manager</h1><div class="careers-city">Pune</div>'
+      + '<div class="careers-department">Sales &amp; Business Development</div><div class="careers-sections">'
+      + '<div class="careers-tab-pane" id="tab-0"><p>Develop regional relationships and lead the sales team in serving workforce customers.</p></div>'
+      + '<div class="careers-tab-pane" id="tab-1"><p>Bring 4 - 7 years of experience supporting enterprise customers.</p></div></div>'
+      + '<a href="#apply-now">Apply Now</a><div id="apply-now"><p>Apply for this role.</p></div>')],
+  ])
+  const calls = []
+  const jobs = await neeyamo.run({ now: () => '2026-12-29T13:00:00Z', async fetchImpl(url, init) {
+    calls.push(url)
+    assert.deepEqual([init.method, init.redirect, init.credentials, init.body], ['GET', 'manual', 'omit', undefined])
+    assert(pages.has(url))
+    return Object.defineProperty(new Response(pages.get(url), { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+  } })
+  assert.deepEqual(calls, [listing, detail, listing])
+  assert.deepEqual(jobs.map(job => [job.jobId, job.location, job.applyUrl]), [['sales-manager', 'Pune, India', `${detail}#apply-now`]])
+  assert.equal(jobs[0].postingDate, null)
+  assert.equal(jobs[0].closingDate, null)
+  assert.equal(jobs[0].experienceRequired, '4 - 7 years')
+  assert.equal(jobs.nativeCollectionEvidence.observedNativeCards, 2)
+  assert.equal(jobs.nativeCollectionEvidence.observedIndiaCards, 1)
+  assert.equal(jobs.nativeCollectionEvidence.rosterReconciled, true)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+})
+
+test('historical Neeyamo fixture run filters India roles and loads the matching detail', async () => {
   const neeyamo = await loadNeeyamoModule()
   const requestedUrls = []
   const scraper = neeyamo.createNeeyamoScraper({ maxJobs: 1 })

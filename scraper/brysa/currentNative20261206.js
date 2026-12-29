@@ -10,9 +10,15 @@ const BOARD='https://null.zohorecruit.eu/jobs/Careers'
 // the current Brysa publisher; the discovery search is not authority evidence.
 const WEBSITE='https://www.brysa.co.uk/?utm_source=chatgpt.com'
 const REDIRECT='https://brysa.ai/?utm_source=chatgpt.com'
-const CLIENTS=[
- ['https://static.zohocdn.com/recruit/javascript/career-website-common.67c9938d709580c6a75f8bc7b6538152.js','bebcd3250e6214b6af8dcd04eb3408dccf46c7ec0ab556b0a2eb0ea8947e66e3'],
- ['https://static.zohocdn.com/recruit/javascript/career-website-detailapply.032c54927f87a6f2c52fd1b0d077a85d.js','53eecc07ab0d72f92c72f5c978a7c74a17d679e145eb8f6ff4442e0f5cac5a75'],
+const CLIENT_PROFILES=[
+ {
+  common:['https://static.zohocdn.com/recruit/javascript/career-website-common.67c9938d709580c6a75f8bc7b6538152.js','bebcd3250e6214b6af8dcd04eb3408dccf46c7ec0ab556b0a2eb0ea8947e66e3'],
+  detailapply:['https://static.zohocdn.com/recruit/javascript/career-website-detailapply.032c54927f87a6f2c52fd1b0d077a85d.js','53eecc07ab0d72f92c72f5c978a7c74a17d679e145eb8f6ff4442e0f5cac5a75'],
+ },
+ {
+  common:['https://static.zohocdn.com/recruit/javascript/career-website-common.bc1cf3578d906185d8d91593cb9457d7.js','12ca4d9c431013a541e0aaac189317f345198214b6cee216bbd83c5397c6aeff'],
+  detailapply:['https://static.zohocdn.com/recruit/javascript/career-website-detailapply.19e80cc4f06aa2c7973032a68df6fcfb.js','6065a06933effe42771de2dff5f8ed4003b38371e85ae349475cdc33e4d00c7a'],
+ },
 ]
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const norm=value=>String(value??'').replace(/\s+/g,' ').trim()
@@ -22,6 +28,8 @@ const bound=(value,fallback,max)=>{const n=value??fallback;current(Number.isInte
 const activeFrames=node=>(node.activeFrame===true?1:0)+(!node.inert?(node.children||[]).reduce((sum,child)=>sum+(typeof child==='object'?activeFrames(child):0),0):0)
 const scopeKeys='applynow|blocktype|cvid|detaillayout|facetfields|is_chatbot_enabled|isenabled|issystem|layout|name|register|remote|sort_by|sort_order|subtitle|sysname|title|type'
 const foreignCountries=new Set(['United Kingdom','United States','United States of America','Canada','Australia','Germany','France','Ireland','Netherlands','Singapore','Japan','New Zealand','South Africa','United Arab Emirates'])
+const accessStatuses=new Set([401,403,429,451])
+const accessTitle=/<title[^>]*>\s*(?:Just a moment|Vercel Security Checkpoint|Access denied|Attention required|Verify you are human)/i
 
 function literal(node){
  if(node?.type==='Literal')return node.value
@@ -93,8 +101,12 @@ function nativeScripts(html){
  for(const script of scripts.filter(s=>/\b(?:jobs|moduleMeta|portalPageJson|meta)\s*(?:=|\[|\.)/.test(s)))noDataMutation(parse(script,{ecmaVersion:'latest'}))
  return scripts
 }
-function controllerDeclaration(html,url){
- current(readNativeDocument(html).nodes(n=>n.tag==='script'&&n.attrs.src===url).length===1,'native controller declaration changed')
+const controllerUrls=(doc,kind)=>doc.nodes(n=>n.tag==='script'&&n.attrs.src?.includes('/career-website-'+kind+'.')).map(n=>n.attrs.src)
+export function selectBrysaControllerProfile(doc){
+ const common=controllerUrls(doc,'common')
+ const clients=CLIENT_PROFILES.find(profile=>profile.common[0]===common[0])
+ current(common.length===1&&clients,'native controller declaration changed')
+ return structuredClone(clients)
 }
 const astShape=node=>JSON.stringify(node,(key,value)=>['start','end','raw'].includes(key)?undefined:value)
 const expectedBoot=astShape(parse(`document.addEventListener("DOMContentLoaded", function() {
@@ -126,7 +138,8 @@ function listing(html){
  const program=parse(boot[0],{ecmaVersion:'latest'}),initializers=program.body.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='CallExpression'&&node.expression.callee.type==='MemberExpression'&&node.expression.callee.object.name==='document'&&node.expression.callee.property.name==='addEventListener')
  current(initializers.length===1&&astShape(initializers[0])===expectedBoot,'native rendering initializer changed')
  current(doc.nodes(n=>n.attrs.id==='career-website-main').length===1,'native rendering target missing')
- controllerDeclaration(html,CLIENTS[0][0]);employer(data.meta);rendering(data.pageJson,data.moduleMeta)
+ data.clients=selectBrysaControllerProfile(doc)
+ employer(data.meta);rendering(data.pageJson,data.moduleMeta)
  current(Array.isArray(data.jobs),'native inventory array missing')
  for(const row of data.jobs){
   current(plain(row)&&/^\d+$/.test(row.id)&&norm(row.Posting_Title).length>=3&&row.Posting_Title===row.Job_Opening_Name,'native listing identity missing')
@@ -137,12 +150,12 @@ function listing(html){
 }
 
 // Exact public navigation helper from the pinned current controller.
-function detailUrl(row){
- const slug=encodeURIComponent(row.Posting_Title.replace(/["\~`!@#$%^&\*\(\)=+\[\]\{\}\|:;<>\\\/,\.\?'\s]+/g,'-'))
+export function detailUrl(row){
+ const slug=encodeURIComponent(row.Posting_Title.replace(/["~`!@#$%^&*()=+[\]{}|:;<>\\/,.?'\s]+/g,'-'))
  return BOARD+'/'+row.id+'/'+slug+'?source=CareerSite'
 }
 
-function detailData(html){
+function detailData(html,clients){
  const scripts=nativeScripts(html),blocks=scripts.filter(s=>/\bvar\s+jobs\s*=/.test(s))
  current(blocks.length===1,'one active native role declaration required')
  const program=parse(blocks[0],{ecmaVersion:'latest'}),wanted=new Set(['jobs','meta','moduleMeta','portalPageJson']),data={}
@@ -159,7 +172,11 @@ function detailData(html){
   }
  }
  current(Object.keys(data).length===4&&Array.isArray(data.jobs)&&data.jobs.length===1,'native role payload missing or ambiguous')
- for(const [url] of CLIENTS)controllerDeclaration(html,url)
+ const doc=readNativeDocument(html)
+ for(const [kind,[url]] of Object.entries(clients)){
+  const declared=controllerUrls(doc,kind)
+  current(declared.length===1&&declared[0]===url,'native controller declaration changed')
+ }
  current(blocks[0].includes('initializeMeta(false,false);'),'native role initialization changed')
  return data
 }
@@ -228,13 +245,16 @@ export async function runCurrentBrysa({fetchImpl=globalThis.fetch,signal,maxDeta
   combined.throwIfAborted();current(++requests<=requestLimit,'source request bound reached')
   const response=await fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',headers:{Accept:'text/html,application/javascript'},signal:AbortSignal.any([combined,AbortSignal.timeout(15000)])})
   if(response.status!==200&&!(allowEmployerRedirect&&response.status===301)){
-   const error=buildHttpError(response,url);if([403,429].includes(response.status))error.abortRetries=true
+   const error=buildHttpError(response,url);if(accessStatuses.has(response.status))error.abortRetries=true
    await response.body?.cancel().catch(()=>{});throw error
   }
   current(!response.url||response.url===url,'native HTTP response URL changed')
   const reader=response.body?.getReader(),chunks=[];let bytes=0
   if(reader)try{for(;;){const part=await reader.read();if(part.done)break;bytes+=part.value.length;current(bytes<=4*1024*1024,'response body bound reached');chunks.push(Buffer.from(part.value))}}finally{await reader.cancel().catch(()=>{})}
   combined.throwIfAborted();const body=Buffer.concat(chunks).toString(),location=response.headers.get('location')
+  if(['cf-mitigated','x-amzn-waf-action','x-vercel-mitigated'].some(name=>response.headers.get(name)?.toLowerCase()==='challenge')||accessTitle.test(body)){
+   throw Object.assign(Error('Brysa public access challenge for '+url),{status:response.status,failureKind:'blocked_or_access_denied',softFailure:true,upstreamOutage:true,abortRetries:true})
+  }
   receipts.push({url,method:'GET',status:response.status,location,bytes,sha256:sha(body)})
   if(allowEmployerRedirect){current(response.status===301&&location===REDIRECT,'native employer website redirect changed');return body}
   return body
@@ -242,12 +262,13 @@ export async function runCurrentBrysa({fetchImpl=globalThis.fetch,signal,maxDeta
  for(const url of [HOME,ABOUT,CONTACT])publisher(await read(url),url)
  const opening=listing(await read(BOARD));current(opening.jobs.length<=detailLimit,'native inventory exceeds detail bound')
  await read(opening.meta.org_info.website,true);publisher(await read(REDIRECT),HOME)
- current(sha(await read(CLIENTS[0][0]))===CLIENTS[0][1],'unreviewed native common controller')
+ const {common:[commonUrl,commonHash],detailapply:[detailUrlToVerify,detailHash]}=opening.clients
+ current(sha(await read(commonUrl))===commonHash,'unreviewed native common controller')
  let detailClientRead=false
  for(const row of opening.jobs){
   const url=detailUrl(row),html=await read(url);let data
-  try{data=detailData(html)}catch(error){if(combined.aborted)throw error;heldRecords.push({jobId:row.id,title:row.Posting_Title,reason:error.message});continue}
-  if(!detailClientRead){current(sha(await read(CLIENTS[1][0]))===CLIENTS[1][1],'unreviewed native detail controller');detailClientRead=true}
+  try{data=detailData(html,opening.clients)}catch(error){if(combined.aborted)throw error;heldRecords.push({jobId:row.id,title:row.Posting_Title,reason:error.message});continue}
+  if(!detailClientRead){current(sha(await read(detailUrlToVerify))===detailHash,'unreviewed native detail controller');detailClientRead=true}
   try{const value=role(data,row,url);if(value.job)jobs.push(value.job);else if(value.closed)closedRecords.push(value.closed);else foreignRecords.push(value.foreign)}
   catch(error){if(combined.aborted||error.abortRetries||[403,429].includes(error.status))throw error;heldRecords.push({jobId:row.id,title:row.Posting_Title,reason:error.message})}
  }

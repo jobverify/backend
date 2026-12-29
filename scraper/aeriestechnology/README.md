@@ -1,5 +1,13 @@
-Aeries Technology uses the public TalentRecruit board actively declared by the
-official careers page. The registered entry point is `runNativeAeries`.
+The registered entry point is `runNativeAeries`. Aeries Technology's current
+official careers page declares its PeoplePlus Zoho portal. The portal identifies
+ATG Business Solutions Private Limited as the native employer. The scraper
+reconciles published India records with their public role details and the closing
+roster. Company-wide totals remain unknown and lifecycle cleanup is disabled.
+
+The previously declared TalentRecruit search board returned HTTP 404 during the
+December 29 verification. The historical contract is described below.
+
+## December 7 TalentRecruit contract
 
 The December 7 repair recognizes the exact HTTP 200 `{"d":""}` response only
 under the reviewed current public contract. The complete controller explicitly

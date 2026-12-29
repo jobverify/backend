@@ -944,8 +944,8 @@
     "companyDomain": "www.kalelogistics.com",
     "atsPlatform": "darwinbox",
     "countryFilter": "India",
-    "paginationStrategy": "complete-native-public-pagination-with-total-reconciliation",
-    "extractionStrategy": "verified-official-handoff+complete-public-darwinbox-inventory",
+    "paginationStrategy": "bounded-official-handoff",
+    "extractionStrategy": "verified-official-handoff+terminal-native-response",
     "parser": "custom-script",
     "normalizationProfile": "engineering-default",
     "zeroResultPolicy": "evidence-required",
@@ -953,14 +953,14 @@
     "catalogOverride": true,
     "bindingEvidence": {
       "verified": true,
-      "checkedAt": "2026-10-19T19:34:14.709Z",
+      "checkedAt": "2026-12-29T09:12:48.560Z",
       "officialURL": "https://www.kalelogistics.com/careers",
       "httpStatus": 200,
       "matchedLinks": [
         "https://kale.darwinbox.in/ms/candidatev2/main/careers/home"
       ],
-      "inventorySurface": "https://kale.darwinbox.in/ms/candidateapi/job/alljobs?companyId=main",
-      "bindingMethod": "official-company-page-links-to-exact-inventory-tenant",
+      "inventorySurface": null,
+      "bindingMethod": "official-company-page-links-to-exact-recruiting-tenant",
       "checks": [
         {
           "requestedURL": "https://www.kalelogistics.com/careers",
@@ -969,11 +969,13 @@
         }
       ]
     },
-    "verifiedAt": "2026-10-19T19:32:31.223Z",
-    "verifiedInventoryStatus": "complete-inventory",
-    "verifiedPublicJobCount": 3,
-    "verifiedIndiaJobCount": 3,
-    "verificationNotes": "Fresh complete inventory and an exact public tenant link on the official company page verified during catalog remediation. Historical counts do not certify later runs."
+    "verifiedAt": "2026-12-29T09:12:48.560Z",
+    "verifiedInventoryStatus": "coverage-gap",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verificationNotes": "The verified employer Careers page continues to link the exact Darwinbox tenant. The retained current board response was HTTP 200 with an access-challenge script. India and company vacancy totals remain unknown."
   },
   {
     "source": "unacademy",

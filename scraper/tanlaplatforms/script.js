@@ -1,9 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { TANLA_PLATFORMS_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runCurrentTanla } from './currentWebflow.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -18,9 +18,6 @@ export const OFFICIAL_CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const OFFICIAL_JOBS_HANDOFF_URL = PROVIDER_METADATA.officialJobsHandoffUrl
 export const VERIFIED_SAMPLE_JOB_URL = PROVIDER_METADATA.verifiedSampleJobUrl
 export const COUNTRY_FILTER = PROVIDER_METADATA.countryFilter
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number.parseInt(code, 10)))
@@ -134,15 +131,6 @@ const extractExperienceRequired = (html) => {
 
   return null
 }
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 20000,
-})
 
 export const hasConnectTimeoutFailure = (error) => {
   const code = String(error?.cause?.code ?? error?.code ?? '')
@@ -326,9 +314,9 @@ export const extractJobDetail = (html = '', listing = {}) => {
   }
 }
 
-export const createTanlaPlatformsScraper = ({
-  maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
-  fetchText = defaultFetchText,
+export const createHistoricalTanlaReplay = ({
+  maxJobs = null,
+  fetchText,
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run() {
@@ -392,7 +380,14 @@ export const createTanlaPlatformsScraper = ({
   },
 })
 
-export const run = async (options = {}) => createTanlaPlatformsScraper(options).run()
+export const createTanlaPlatformsScraper = ({
+  maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
+  now = () => new Date().toISOString(),
+} = {}) => ({
+  run: ({ fetchImpl, signal } = {}) => runCurrentTanla({ fetchImpl, signal, now, maxJobs }),
+})
+
+export const run = async (options = {}) => createTanlaPlatformsScraper(options).run(options)
 
 const isDirectExecution = (() => {
   if (!process.argv[1]) return false

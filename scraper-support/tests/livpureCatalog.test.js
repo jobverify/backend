@@ -40,7 +40,7 @@ test('Livpure local catalog captures the verified first-party empty PeopleStrong
   assert.equal(provider.jobListingsUrl, 'https://livpurerecruit-careers.peoplestrong.com/home')
   assert.equal(
     provider.jobsApiUrl,
-    'https://livpurerecruit-careers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20',
+    'https://livpurerecruit-careers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45',
   )
   assert.equal(provider.companyDomain, 'livpuresmart.com')
   assert.equal(provider.atsPlatform, 'peoplestrong')
@@ -48,22 +48,24 @@ test('Livpure local catalog captures the verified first-party empty PeopleStrong
   assert.equal(provider.verifiedPublicJobCount, 0)
   assert.equal(
     provider.paginationStrategy,
-    'official-homepage-plus-peoplestrong-offset-limit-api-empty-board',
+    'declared-peoplestrong-public-roster-stability',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+direct-peoplestrong-handoff+peoplestrong-jobs-api-empty-board',
+    'verified-livpure-homepage+exact-peoplestrong-tenant+stable-native-roster',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-16')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /livpure[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /July 16, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.livpuresmart\.com\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/livpurerecruit-careers\.peoplestrong\.com\/home/i)
-  assert.match(provider.verifiedSurfaceSummary, /api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=20/i)
-  assert.match(provider.verifiedSurfaceSummary, /0 public jobs/i)
+  assert.match(provider.verifiedSurfaceSummary, /api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=45/i)
+  assert.match(provider.verifiedSurfaceSummary, /zero postings/i)
+  assert.match(provider.verifiedSurfaceSummary, /Wider Livpure vacancy totals are unknown/i)
 
   assert.equal(livpure.PROVIDER_METADATA.source, LIVPURE_CATALOG.source)
   assert.equal(livpure.PROVIDER_METADATA.companyName, LIVPURE_CATALOG.companyName)

@@ -1,0 +1,22 @@
+{
+    "at":  "2026-12-21T02:09:54.1476706Z",
+    "source":  "dittoinsurance",
+    "synthetic":  false,
+    "scope":  "Two complete independent HTTP200 authority responses only, not full source inventory",
+    "packets":  [
+                    {
+                        "requestedUrl":  "https://joinditto.in/",
+                        "path":  "scraper/dittoinsurance/test-data/current-authority-20261221-home.html",
+                        "bytes":  422588,
+                        "sha256":  "9b7b03571b6e8de76f9b5800ffe8d4c88382c50bbcec8f21379695db5b97c3a3",
+                        "originalReceipt":  "reports/scraper-fixes-20261220-latest/dittoinsurance/declared-corporate-v1-01/receipt.json"
+                    },
+                    {
+                        "requestedUrl":  "https://careers.joinditto.in/",
+                        "path":  "scraper/dittoinsurance/test-data/current-authority-20261221-listing.html",
+                        "bytes":  8795,
+                        "sha256":  "6fcf0db232e2a00b4b83d6734a8d7a145df78e99cfae06b0810ed9f45865ecef",
+                        "originalReceipt":  "reports/scraper-fixes-20261220-latest/dittoinsurance/configured-careers-v1-01/receipt.json"
+                    }
+                ]
+}

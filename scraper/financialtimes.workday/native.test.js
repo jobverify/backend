@@ -3,7 +3,6 @@ import test from 'node:test'
 
 globalThis.fetch=()=>{throw Error('Offline Financial Times network tripwire')}
 const load=()=>import('./script.js')
-import { fixture,replay } from '../../scraper-support/native-sources/declaredGreenhouse/fixtureReplay.js'
 const offices=[
  {id:1,name:'APAC',parent_id:null,child_ids:[2,3]},
  {id:2,name:'India',parent_id:1,child_ids:[3]},
@@ -28,6 +27,7 @@ test('FT country resolves through exact native office ancestry without interpret
 
 test('registered FT broader reader retains all genuine original posts, career surfaces and published program handoffs',async()=>{
  const {getScraperCatalog,createCatalogScraper}=await import('../../scraper-support/providers/index.js')
+ const {fixture,replay}=await import('../../scraper-support/native-sources/declaredGreenhouse/fixtureReplay.js')
  const r=replay();let records
  const jobs=await createCatalogScraper(getScraperCatalog().find(p=>p.source==='financialtimes')).run({...r.options,fetchJson:undefined,onRecords:value=>{records=value}})
  const audit=r.audits[0],expected=fixture.oracle.financialtimes.records
@@ -189,6 +189,50 @@ test('FT retains complete primary proof but stops at denied advertised fellowshi
  assert.equal(jobs.sourceAudit.additionalRecruitmentScopes[0].status,403)
  assert.equal(t.calls.at(-1),'https://www.ft.com/maisiefellowship');assert.equal(t.calls.includes('https://www.ft.com/brittanfellowship'),false)
 })
+
+for (const responseKind of ['unavailable', 'different-tenant', 'access-denied']) {
+ test('registered FT reconciles the paired editorial listings with native response ' + responseKind, async () => {
+  const { getScraperCatalog, createCatalogScraper } = await import('../../scraper-support/providers/index.js')
+  const t = transport()
+  const editorial = 'https://aboutus.ft.com/careers/what-we-do/editorial-early-careers'
+  const ids = ['5013194101', '5052645101']
+  const roles = ids.map(id => 'https://job-boards.eu.greenhouse.io/financialtimes33/jobs/' + id)
+  const original = t.options.fetchPage
+  t.options.fetchPage = async url => {
+   if (roles.includes(url)) {
+    t.calls.push(url)
+    if (responseKind === 'access-denied') {
+     return { url, status: 200, headers: { 'x-amzn-waf-action': 'challenge' }, body: html }
+    }
+    const location = responseKind === 'unavailable' ? '/financialtimes33?error=true' : '/different-tenant?error=true'
+    return { url, status: 302, headers: { location } }
+   }
+   const reply = await original(url)
+   if (url === 'https://aboutus.ft.com/careers/') {
+    reply.body = html.replace('</body>', `<a href="${editorial}">Editorial Early Careers</a></body>`)
+   }
+   if (url === editorial) {
+    const links = roles.map(roleUrl => `<a href="${roleUrl}">Fellowship posting</a>`).join('')
+    reply.body = html.replace('</body>', links + '</body>')
+   }
+   return reply
+  }
+
+  const provider = getScraperCatalog().find(row => row.source === 'financialtimes')
+  let audit
+  const jobs = await createCatalogScraper(provider).run({ ...t.options, onAudit: value => { audit = value } })
+  assert.equal(audit.nativeInventoryComplete, true)
+  assert.equal(audit.wholeCompanyIndia, null)
+  assert.equal(audit.lifecycleCleanupAllowed, false)
+  assert.equal(jobs.length, 2)
+  assert.deepEqual(t.calls.filter(url => url.startsWith('https://job-boards.eu.greenhouse.io/')),
+   responseKind === 'access-denied' ? roles.slice(0, 1) : roles)
+  assert.deepEqual(audit.unavailableAdvertisedRoles.map(role => role.id), responseKind === 'unavailable' ? ids : [])
+  assert.deepEqual(audit.reasons.filter(reason => reason.startsWith('advertised-role-unreconciled:')),
+   responseKind === 'unavailable' ? [] : ids.map(id => 'advertised-role-unreconciled:' + id))
+  assert.equal(audit.deniedAdditionalScope, responseKind === 'access-denied')
+ })
+}
 
 test('FT retains structured public criteria, current talent classification and strict original calendar dates',async()=>{
  const m=await load(),g=m.buildOfficeGraph({offices})

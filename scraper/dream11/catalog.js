@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  "Verified on Friday, August 7, 2026 that https://www.dream11.com/ is still the live Dream11 homepage, that it still shows a first-party Careers entry plus Sporta Technologies Private Limited footer/legal copy, and that https://www.dream11.com/careers, https://www.dream11.com/careers/, https://www.dream11.com/jobs, and https://www.dream11.com/join-us still resolve back to the Dream11 homepage while https://www.dream11.com/about-us/careers remains a first-party 404 route. Verified that https://www.dreamsports.group/careers still redirects to https://www.dreamsports.group/lifeatdreamsports, whose canonical still points at https://www.dreamsports.group/careers and whose current public content is a Dream Sports brand-and-culture page headed 'Game On. Build Big.' and 'LIFE AT DREAM SPORTS' with benefits and culture copy but no trustworthy public jobs board or application links. Verified that likely alternate parent jobs routes including https://www.dreamsports.group/jobs, https://www.dreamsports.group/openings, https://www.dreamsports.group/careers/jobs, https://www.dreamsports.group/careers/openings, https://www.dreamsports.group/lifeatdreamsports/jobs, https://www.dreamsports.group/lifeatdreamsports/openings, and https://www.dreamsports.group/lifeatdreamsports/careers return 404 on the verified date, so there is still no trustworthy public jobs surface attributable to Dream11 right now."
+  'On December 29, 2026, the public Dream Sports client and site navigation declared https://www.dreamsports.group/lifeatdreamsports. The public site names Sporta Technologies Private Limited in Mumbai and lists Dream11 at https://www.dream11.com/ as a distinct brand. The Life at Dream Sports payload contains benefits, culture content and testimonials with no declared vacancy listing. Dream11 India and company-wide vacancy totals remain unknown.'
 
 export const DREAM11_CATALOG = {
   source: 'dream11',
@@ -13,19 +13,23 @@ export const DREAM11_CATALOG = {
   parentCompanyName: 'Dream Sports',
   adapter: 'script',
   homepageUrl: 'https://www.dream11.com/',
-  companyCareerPage: 'https://www.dreamsports.group/careers',
+  companyCareerPage: 'https://www.dreamsports.group/lifeatdreamsports',
   parentCareersLandingUrl: 'https://www.dreamsports.group/lifeatdreamsports',
+  historicalParentCareersUrl: 'https://www.dreamsports.group/careers',
   linkedCareersUrl: 'https://www.dreamsports.group/careers/',
+  parentCareersClientUrl: 'https://www.dreamsports.group/static/js/main.5988c033.js',
+  nativeCareersUrl: 'https://www.dreamsports.group/api/public/page/careers',
+  publicSiteUrl: 'https://www.dreamsports.group/api/public/site',
   parentCompanyDomain: 'dreamsports.group',
   companyDomain: 'dream11.com',
   atsPlatform: 'official-company-site-no-public-careers',
   countryFilter: 'India',
-  paginationStrategy: 'verified-dream11-homepage-plus-parent-dream-sports-careers-handoff',
-  extractionStrategy:
-    'verified-dream11-homepage+verified-dream11-direct-careers-routes-return-home-or-404+verified-parent-dream-sports-careers-redirect+verified-parent-careers-brand-page-without-public-jobs+verified-alternate-routes-return-empty',
+  paginationStrategy: 'verified-dream-sports-client-and-public-careers-content',
+  extractionStrategy: 'parent-publisher+declared-public-brand-and-careers-content+dream11-inventory-hold',
   parser: 'custom-script',
+  authoritativeCurrentPublication: true,
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-07',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'dream11/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),

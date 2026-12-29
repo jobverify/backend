@@ -4,7 +4,7 @@ import SocialDelivery from '../models/SocialDelivery.js';
 import SocialPost from '../models/SocialPost.js';
 import { PLATFORMS, socialError } from './policy.js';
 import { encryptSocialToken } from './security.js';
-import { socialAccountConfig, socialAccountSetup, socialProvider, SOCIAL_SCOPES } from './providers.js';
+import { socialAccountConfig, socialAccountSetup, socialProvider } from './providers.js';
 import { publicSocialAccount, socialAudit, socialTransaction } from './service.js';
 
 const stateHash = state => createHash('sha256').update(state).digest('hex');
@@ -30,7 +30,9 @@ export async function beginSocialConnection(platform, admin, { env = process.env
   const state = randomBytes(32).toString('base64url');
   await socialTransaction(async (session) => {
     const account = await SocialAccount.findById(platform).session(session) || new SocialAccount({ _id: platform });
-    account.pendingOAuth = { hash: stateHash(state), admin: String(admin), destination: config.destination, revision: account.revision, expiresAt: new Date(now.getTime() + 10 * 60_000) };
+    account.pendingOAuth = { hash: stateHash(state), admin: String(admin), destination: config.destination, clientId: config.clientId,
+      authMode: config.authMode, configId: config.configId, redirectURI: config.redirectURI,
+      revision: account.revision, expiresAt: new Date(now.getTime() + 10 * 60_000) };
     await account.save({ session });
   });
   return { url: provider.authorizationUrl(platform, state) };
@@ -41,12 +43,18 @@ export async function completeSocialConnection(platform, admin, code, state, { e
   const challenge = await socialTransaction(async session => {
     const account = await SocialAccount.findById(platform).session(session).select('+pendingOAuth');
     const pending = account?.pendingOAuth;
-    if (!pending || pending.hash !== stateHash(state) || pending.admin !== String(admin) || pending.destination !== config.destination || pending.expiresAt <= now || pending.revision !== account.revision) throw socialError('This connection request expired or belongs to another administrator.', 409);
+    if (!pending || pending.hash !== stateHash(state) || pending.admin !== String(admin) || pending.destination !== config.destination
+      || pending.clientId !== config.clientId || pending.authMode !== config.authMode || pending.configId !== config.configId || pending.redirectURI !== config.redirectURI
+      || pending.expiresAt <= now || pending.revision !== account.revision) throw socialError('This connection request expired or belongs to another administrator.', 409);
     account.pendingOAuth = undefined; await account.save({ session }); return pending;
   });
   const tokens = await provider.exchange(platform, code);
-  if (tokens.destination !== config.destination || !Array.isArray(tokens.scopes) || SOCIAL_SCOPES[platform].some(scope => !tokens.scopes.includes(scope))
-    || !Number.isFinite(tokens.expiresIn) || tokens.expiresIn < 60) throw socialError('The account or granted permissions do not match the configured destination.', 409);
+  const unified = platform === 'instagram' && config.authMode === 'unified';
+  const neverExpires = unified && tokens.neverExpires === true && tokens.expiresIn === null;
+  const finiteLifetime = tokens.neverExpires !== true && Number.isFinite(tokens.expiresIn) && tokens.expiresIn >= 60 && tokens.expiresIn <= 370 * 86400;
+  if (tokens.destination !== config.destination || !Array.isArray(tokens.scopes) || config.scopes.some(scope => !tokens.scopes.includes(scope))
+    || (!neverExpires && !finiteLifetime)
+    || (unified && (tokens.authMode !== 'unified' || tokens.configId !== config.configId || typeof tokens.clientBusinessId !== 'string' || !/^\d+$/.test(tokens.clientBusinessId)))) throw socialError('The account or granted permissions do not match the configured destination.', 409);
   return socialTransaction(async session => {
     await assertAccountIdle(platform, session);
     const account = await SocialAccount.findById(platform).session(session);
@@ -55,7 +63,8 @@ export async function completeSocialConnection(platform, admin, code, state, { e
     Object.assign(account, { destination: tokens.destination, label: tokens.label, scopes: tokens.scopes, status: 'ready',
       accessToken: encryptSocialToken(tokens.accessToken, env.SOCIAL_TOKEN_ENCRYPTION_KEY),
       refreshToken: tokens.refreshToken ? encryptSocialToken(tokens.refreshToken, env.SOCIAL_TOKEN_ENCRYPTION_KEY) : undefined,
-      expiresAt: new Date(now.getTime() + tokens.expiresIn * 1000), tokenIssuedAt: now,
+      expiresAt: neverExpires ? null : new Date(now.getTime() + tokens.expiresIn * 1000), tokenIssuedAt: now,
+      authMode: config.authMode, configId: unified ? config.configId : undefined, clientBusinessId: unified ? tokens.clientBusinessId : undefined, neverExpires,
       refreshExpiresAt: tokens.refreshExpiresIn ? new Date(now.getTime() + tokens.refreshExpiresIn * 1000) : undefined,
       connectedBy: admin,
     });
@@ -68,7 +77,7 @@ export async function disconnectSocialAccount(platform, admin) {
   platformGuard(platform);
   return socialTransaction(async session => {
     await assertAccountIdle(platform, session); await invalidateAccountApprovals(platform, session);
-    await SocialAccount.updateOne({ _id: platform }, { $set: { status: 'disconnected' }, $inc: { revision: 1 }, $unset: { accessToken: 1, refreshToken: 1, pendingOAuth: 1, expiresAt: 1, refreshExpiresAt: 1 } }, { session, upsert: true });
+    await SocialAccount.updateOne({ _id: platform }, { $set: { status: 'disconnected', neverExpires: false }, $inc: { revision: 1 }, $unset: { accessToken: 1, refreshToken: 1, pendingOAuth: 1, expiresAt: 1, refreshExpiresAt: 1, authMode: 1, configId: 1, clientBusinessId: 1 } }, { session, upsert: true });
     await socialAudit(admin, 'social_account_disconnected', 'SocialAccount', null, session, platform);
     return { platform, status: 'disconnected' };
   });

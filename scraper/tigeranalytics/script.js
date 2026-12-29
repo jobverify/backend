@@ -2,12 +2,13 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { CAREER_PAGE_URL, runCurrentTigerAnalytics } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
 
 export const API_BASE_URL = 'https://tiger-analytics.sensehq.com/careers'
-export const CAREER_PAGE_URL = 'https://www.tigeranalytics.com/about-us/current-openings/'
+export { CAREER_PAGE_URL }
 
 const NEXT_DATA_MARKER = '<script id="__NEXT_DATA__" type="application/json">'
 
@@ -188,27 +189,14 @@ export const extractSearchResults = (html) => {
     .filter(Boolean)
 }
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.text()
-}
-
 export const createTigerAnalyticsScraper = ({
   maxPages = Number.isInteger(config.maxPages) ? config.maxPages : Number.POSITIVE_INFINITY,
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
+    if (!options.fetchText) return runCurrentTigerAnalytics({ ...options,
+      maxPages: options.maxPages ?? maxPages, maxJobs: options.maxJobs ?? maxJobs })
+    const { fetchText } = options
     const jobs = []
     const seenJobIds = new Set()
 

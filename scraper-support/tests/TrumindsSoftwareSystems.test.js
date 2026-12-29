@@ -133,15 +133,18 @@ test('Truminds Software Systems local catalog captures the verified first-party 
   )
   assert.equal(provider.atsPlatform, 'turbohire')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'official-careers-page-handoff-plus-public-turbohire-api')
+  assert.equal(provider.paginationStrategy, 'verified-streamed-careers-handoff-plus-paired-native-inventory')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+turbohire-board+noauth-token+filteredjobs-api',
+    'verified-current-employer-handoff+turbohire-board+full-native-role-details',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.companyDomain, 'truminds.com')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /View Job Positions/i)
-  assert.match(provider.verifiedSurfaceSummary, /truminds\.turbohire\.co/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.match(provider.verifiedSurfaceSummary, /both its United States and India controls/i)
+  assert.match(provider.verifiedSurfaceSummary, /India and company-wide vacancy totals remain unknown/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /trumindssoftwaresystems[\\/]jobs\.json$/i)
 

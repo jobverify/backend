@@ -20,7 +20,7 @@ const loadScraperModule = async () => {
   }
 }
 
-test('KreditBee local catalog documents the verified fail-closed first-party careers shell state', async () => {
+test('KreditBee local catalog documents the published Darwinbox portal and access hold', async () => {
   const { KREDITBEE_CATALOG } = await loadCatalogModule()
   const kreditbee = await loadScraperModule()
   const provider = hydrateProviderCatalogEntry(KREDITBEE_CATALOG)
@@ -37,20 +37,24 @@ test('KreditBee local catalog documents the verified fail-closed first-party car
     'https://www.kreditbee.in/careers/Team-Lead',
   ])
   assert.equal(provider.companyDomain, 'kreditbee.in')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-trustworthy-public-jobs-surface')
+  assert.equal(provider.atsPlatform, 'darwinbox')
+  assert.equal(KREDITBEE_CATALOG.publicPortalUrl, 'https://kreditbee.darwinbox.in/ms/candidatev2/main/careers/home')
+  assert.equal(KREDITBEE_CATALOG.nativeCompanyConfigUrl,
+    'https://kreditbee.darwinbox.in/ms/candidateapi/getCompanyConfig?is_preview=false&companyId=main')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'careers-shell-plus-sitemap-and-detail-route-verification')
+  assert.equal(provider.paginationStrategy, 'verified-first-party-careers-handoff-plus-darwinbox-access-check')
   assert.equal(
     provider.extractionStrategy,
-    'verified-react-shell-careers-page+limited-sitemap-signal+non-verifiable-detail-routes-return-empty',
+    'active-kreditbee-client+published-darwinbox-configuration+scoped-access-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-16')
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.kreditbee\.in\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.kreditbee\.in\/careers\/data-engineer/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.kreditbee\.in\/careers\/Team-Lead/i)
-  assert.match(provider.verifiedSurfaceSummary, /returns an empty array/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /Cloudflare HTTP 403/)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/)
   assert.match(provider.modulePath, /kreditbee[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /kreditbee[\\/]jobs\.json$/i)
 

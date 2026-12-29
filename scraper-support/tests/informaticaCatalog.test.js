@@ -8,7 +8,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('Informatica is registered as a verified first-party redirect-only zero-job scraper without aliases', () => {
+test('Informatica registers the exact current Salesforce search with unknown employer vacancy totals', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'informatica')
 
   assert.ok(provider, 'Expected Informatica provider to be registered in customProviders.json')
@@ -17,14 +17,18 @@ test('Informatica is registered as a verified first-party redirect-only zero-job
   assert.equal(provider.companyCareerPage, 'https://www.informatica.com/about-us/careers.html')
   assert.equal(provider.atsPlatform, 'official-company-careers-redirect')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-redirect-handoff-validation')
+  assert.equal(provider.paginationStrategy, 'paired-exact-salesforce-handoff-and-declared-public-feeds')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-redirect-to-salesforce-jobs-shell-zero-jobs',
+    'current-informatica-handoff-and-salesforce-keyword-scope-evidence',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'informatica.com')
+  assert.equal(provider.salesforceRecruitingSearchUrl, 'https://www.salesforce.com/company/careers/jobs/?search=informatica&pagesize=20&bc=DB')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /informatica[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Informatica'), false)
 })

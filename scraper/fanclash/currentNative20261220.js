@@ -1,7 +1,23 @@
-import{normalizeInventoryEvidence}from'../../scraper-support/utils/inventoryEvidence.js'
+import{attachInventoryEvidence,normalizeInventoryEvidence}from'../../scraper-support/utils/inventoryEvidence.js'
 import{beginCurrentDeadline,checkCurrentEntry,createCurrentReader,need}from'./currentRead20261219.js'
 import{waitCurrentValue}from'./currentAwait20261220.js'
-const HOME='https://fanclash.com/'
+import{FANCLASH_CATALOG}from'./catalog.js'
+const HOME=FANCLASH_CATALOG.homepageUrl
+
+function parkedDomainCoverage(stats,audit,cause){
+ const receipt=stats.receipts[0]
+ if(cause?.accessChallenge||stats.requests!==1||stats.receipts.length!==1||receipt?.requestedURL!==HOME
+  ||receipt.finalURL!==HOME||receipt.status!==302||receipt.bodyComplete!==false
+  ||receipt.headers?.location!==FANCLASH_CATALOG.parkedDomainRedirectUrl)return null
+ Object.assign(audit,stats)
+ const jobs=attachInventoryEvidence([],{
+  status:'coverage-gap',surface:HOME,firstParty:false,listingComplete:false,pagesFetched:1,reportedTotal:null,indiaFacetCount:null,
+  lifecycleCleanupAllowed:false,verifiedAt:receipt.completedAt,reason:'verified-domain-sale-redirect-without-employer-authority',
+ })
+ Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
+ return jobs
+}
+
 export async function runCurrentFanclash(options={},legacy){
  const entry=beginCurrentDeadline(),captured={};let caller,sourceMs=120000,io,page,physicalFailure,legacyMode=false,ready=false
  const audit={source:'fanclash',configuredEntry:HOME,originalHomepageHTML:null,companyGlobalTotal:null,companyIndiaTotal:null,rawVacancyRecords:null,qualifiedIndiaJobs:null,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,firstPartyEmployerQualified:false,programmesExecuted:false,applicationEndpointFetched:false,applicationsSubmitted:false,redirectFollowed:false,alternateProtocolAttempted:false,qualificationHold:'Configured transport observations only; domain-sale redirects are not employer recruitment authority. Vacancy membership, countries, complete criteria, company counts and cleanup remain unknown.'}
@@ -22,7 +38,15 @@ export async function runCurrentFanclash(options={},legacy){
   if(captured.fetchPage){legacyMode=true;need(typeof legacy==='function','legacy diagnostics unavailable');const result=await bounded(()=>legacy({fetchPage:async(...args)=>(await bounded(()=>captured.fetchPage(...args),io)).value}),io);io.check();ready=true;return result.value}
   try{page=await io.read(HOME)}catch(error){physicalFailure=io.isObservedHTTPError(error);throw error}
   audit.originalHomepageHTML=page.text;io.check();throw Error('Configured newly accessible publisher remains unreviewed')
- }catch(original){caller?.throwIfAborted();let cause=original;if(!physicalFailure)try{check();io?.check()}catch(expired){cause=expired}if(legacyMode||!io)throw cause;throw gap(cause)}
+ }catch(original){
+  caller?.throwIfAborted()
+  let cause=original
+  if(!physicalFailure)try{check();io?.check()}catch(expired){cause=expired}
+  if(legacyMode||!io)throw cause
+  const coverage=physicalFailure&&parkedDomainCoverage(io.stats(),audit,cause)
+  if(coverage)return coverage
+  throw gap(cause)
+ }
  finally{closeOwned(io,ready||!physicalFailure,caller,gap,legacyMode)}
 }
 function closeOwned(io,checkCompletion,caller,gap,legacyMode){try{io?.close({checkCompletion})}catch(error){caller?.throwIfAborted();if(legacyMode)throw error;throw gap(error)}finally{caller?.throwIfAborted()}}

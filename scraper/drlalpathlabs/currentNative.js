@@ -44,8 +44,10 @@ const documents={
  role:['Diagnostic Centre and Pathology Lab for Blood Test | Dr Lal PathLabs','dcc51a8ef7dbe2c15e51659a6541e8eb098fb6c51a62c93ef92c6c3094492e39','27b6447ba1932691318a26bd7185080fd2d43dcb06271d7457eacab8a97467cf'],
 }
 const deployments=[{id:'20261113',buildId:'E9KQC0EiB74sBCg9QwRS8',assets,documents}]
-const currentDeploymentURL=new URL('./currentProfile20261207.json',import.meta.url)
-if(fs.existsSync(currentDeploymentURL))deployments.push(JSON.parse(fs.readFileSync(currentDeploymentURL,'utf8')))
+for(const filename of ['./currentProfile20261207.json','./currentProfile20261229.json']){
+ const reviewedDeploymentURL=new URL(filename,import.meta.url)
+ if(fs.existsSync(reviewedDeploymentURL))deployments.push(JSON.parse(fs.readFileSync(reviewedDeploymentURL,'utf8')))
+}
 const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]*)*$/
 function qualifyDrLalDocument(html,url,expectedDeployment=null){
  const isRole=url.startsWith(rolePrefix),slug=isRole?url.slice(rolePrefix.length):null,profile=documents[isRole?'role':url]
@@ -144,7 +146,8 @@ export async function runCurrentDrLal(options={}){
   else response=await fetch(url,{...init,headers})
   // Only public HTTP metadata enters the generic reader's audit. Neither
   // cookies nor the in-memory guest credential are included in evidence.
-  return {status:response.status,url:response.url,body:response.body,headers:new Headers([...response.headers].filter(([key])=>['content-type','location','etag','last-modified'].includes(key.toLowerCase())))}
+  const publicHeaders=['content-type','location','etag','last-modified','cf-mitigated','x-amzn-waf-action','retry-after']
+  return {status:response.status,url:response.url,body:response.body,headers:new Headers([...response.headers].filter(([key])=>publicHeaders.includes(key.toLowerCase())))}
  }},{source:'drlalpathlabs',admitted:[[CV_URL,'html'],[CAREERS_URL,'html'],[LIST_URL,'html'],[tokenURL,'json'],[postsURL,'json']],
   requests:[[tokenURL,{method:'POST',body:'{}'}]],learnedURL:url=>learned.has(url)})
  const document=async url=>{

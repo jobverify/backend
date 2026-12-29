@@ -3,6 +3,9 @@ import { fileURLToPath } from 'url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -29,7 +32,9 @@ const normalizeWhitespace = (value) => {
   return normalized || null
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
+const defaultFetchText = (url, { fetchImpl, signal } = {}) => fetchTextWithRetry(url, {
+  fetchImpl,
+  signal,
   headers: {
     'User-Agent': USER_AGENT,
     Accept: url === PAGES_API_URL
@@ -62,25 +67,55 @@ export const hasPublicCareersPage = (pages) => extractPublishedPageSlugs(pages)
 
 export const extractOpenings = () => []
 
+const currentClientUrl = html => {
+  const document = readNativeDocument(html)
+  if (!activeHead(html).titles.includes('IPR Technologies')
+    || document.nodes(node => node.tag === 'div' && node.attrs.id === 'root' && !node.inert).length !== 1) return null
+  const entries = document.nodes(node => node.tag === 'script' && !node.inert
+    && /^\/static\/js\/main\.[a-f0-9]{8}\.js$/i.test(node.attrs.src ?? ''))
+  return entries.length === 1 ? new URL(entries[0].attrs.src, CAREER_PAGE_URL).href : null
+}
+
+const hasReviewedCorporateRoutes = program => {
+  const paths = new Set(Array.from(program.matchAll(/(?:\bpath|"path")\s*:\s*["'](\/[a-z0-9_/:*-]*)["']/gi), match => match[1]))
+  const reviewed = ['/', '/projects', '/products', '/services', '/privacy-policy', '/team']
+  return program.includes('IPR Technologies Pvt. Ltd') && paths.size === reviewed.length && reviewed.every(route => paths.has(route))
+    && !/\b(?:careers?|Current Openings|Job Openings|Join Our Team)\b/i.test(program)
+}
+
 export const createIPRTechnologiesScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const homepageHtml = await fetchText(CAREER_PAGE_URL)
+  async run({ fetchText, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    let declaredClient = null
+    const transport = createBoundedPublicCareerTransport({
+      source: 'iprtechnologies', fetchImpl, signal,
+      allowedURL: (url, method) => method === 'GET' && [CAREER_PAGE_URL, declaredClient].includes(url),
+    })
+    try {
+      const homepageHtml = fetchText ? await fetchText(CAREER_PAGE_URL) : await transport.fetchText(CAREER_PAGE_URL)
+      declaredClient = currentClientUrl(homepageHtml)
+      if (declaredClient) {
+        const program = fetchText ? await fetchText(declaredClient) : await transport.fetchScript(declaredClient)
+        if (!hasReviewedCorporateRoutes(program)) throw Error('IPR Technologies current corporate navigation requires verification')
+        return attachInventoryEvidence([], {
+          status: 'coverage-gap', surface: CAREER_PAGE_URL, firstParty: true, listingComplete: false,
+          lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+          verifiedAt: now(), reason: 'iprtechnologies-current-corporate-client-scope',
+        })
+      }
+      if (!hasOfficialSiteSignal(homepageHtml)) return []
 
-    if (!hasOfficialSiteSignal(homepageHtml)) {
-      return []
+      const pagesPayload = fetchText ? await fetchText(PAGES_API_URL) : await defaultFetchText(PAGES_API_URL, { fetchImpl, signal })
+      const pages = parsePublishedPages(pagesPayload)
+      if (hasPublicCareersPage(pages)) {
+        throw new Error('IPR Technologies site now exposes a public careers page; scraper needs an update')
+      }
+      const jobs = extractOpenings(homepageHtml, pages)
+      return maxJobs ? jobs.slice(0, maxJobs) : jobs
+    } finally {
+      transport.close()
     }
-
-    const pagesPayload = await fetchText(PAGES_API_URL)
-    const pages = parsePublishedPages(pagesPayload)
-
-    if (hasPublicCareersPage(pages)) {
-      throw new Error('IPR Technologies site now exposes a public careers page; scraper needs an update')
-    }
-
-    const jobs = extractOpenings(homepageHtml, pages)
-    return maxJobs ? jobs.slice(0, maxJobs) : jobs
   },
 })
 
@@ -97,7 +132,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
     console.log(`Dry run - wrote ${jobs.length} jobs to jobs.json`)
   } else {
-    const result = await saveToDB(jobs, 'iprtechnologies')
+    const result = await saveToDB(jobs, 'iprtechnologies', { replaceExisting: false })
     console.log('DB result:', result)
     process.exit(0)
   }

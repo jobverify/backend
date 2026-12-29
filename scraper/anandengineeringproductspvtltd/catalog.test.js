@@ -17,8 +17,13 @@ test('Anand Engineering Products Pvt Ltd. is registered on its verified first-pa
   assert.equal(provider.paginationStrategy, 'elementor-load-more-pages')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+first-party-listing-cards+job-details',
+    'official-careers+paired-wordpress-roles-and-publication-dates+declared-unit-directory',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'anandengg.in')

@@ -36,19 +36,20 @@ test('SRM Technologies Pvt.Ltd catalog captures the verified first-party handoff
   assert.equal(provider.companyDomain, 'srmtech.com')
   assert.equal(provider.atsPlatform, 'zoho-recruit')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-handoff-plus-single-zoho-public-api-request')
+  assert.equal(provider.paginationStrategy, 'homepage-handoff+native-board-roster+closing-reconciliation')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage-open-positions-handoff+verified-zoho-board+public-job-openings-api+india-country-filter',
+    'verified-homepage-handoff+bound-zoho-roster+verified-india-role-details',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-05')
-  assert.equal(provider.verifiedPublicPostingCount, 20)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedPublicPostingCount, 25)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /srmtechnologiespvtltd[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Wednesday, August 5, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /Open Positions/i)
-  assert.match(provider.verifiedSurfaceSummary, /jobs\/Careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /Job_Openings/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /View Open Roles/i)
+  assert.match(provider.verifiedSurfaceSummary, /25 role identities.*17 with verified India details/i)
+  assert.match(provider.verifiedSurfaceSummary, /lifecycle cleanup is disabled/i)
 })

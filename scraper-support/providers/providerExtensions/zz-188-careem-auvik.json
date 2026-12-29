@@ -15,10 +15,13 @@
     "source": "auvik",
     "companyName": "Auvik",
     "catalogOverride": true,
-    "verifiedOn": "2026-11-05",
-    "verifiedPublicJobCount": 12,
-    "verifiedIndiaJobCount": 0,
-    "verifiedSurfaceSummary": "The current first-party native loader registration and complete public Greenhouse inventory reconcile twice. Twelve full native roles return no verified India records; some native location scope remains unresolved. The shared reader honors zero caps and production per-origin pacing. Company inventory scope and lifecycle cleanup remain unqualified.",
-    "sourceScopeNotes": "Retain unresolved native worksite countries and full criteria. Zero result caps make no requests and leave native totals unknown. Foreign or unresolved native roles cannot become India through company defaults or city names."
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedInventoryStatus": "unverified",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedSurfaceSummary": "The December 28 report observed eight native rows with unresolved India worksite scope. Two exact December 29 registered publisher reads timed out before HTTP and the same URL timed out through the system HTTP client. An independent rendering confirms the branded Auvik Careers context. Current verified public and India vacancy totals are unknown.",
+    "sourceScopeNotes": "A current verified native binding, full roster and worksite review are needed to qualify the configured India scope. The latest registered check stopped before Greenhouse and lifecycle cleanup is disabled."
   }
 ]

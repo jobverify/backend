@@ -11,7 +11,7 @@ const modelSHA=value=>createHash('sha256').update(JSON.stringify(value)).digest(
 // board. Observe only its exact read graph; no canonical vacancy can be
 // qualified while its UI/board/criteria/application/company scope is unknown.
 export async function collectCurrentNativeObservations({publisherProof,textReader,pageReader,jsonReader,guarded,lifecycle,onAudit,
- verifyNavigation,nativeCountry,assertUrls,publicReference,failure}){
+ verifyNavigation,nativeCountry,mountedNativeCountryEvidence,assertUrls,publicReference,failure}){
  const check=(ok,message)=>{if(!ok)throw Object.assign(failure('current anonymous native '+message),{sourceScopeComplete:false,lifecycleCleanupAllowed:false})}
  check(publisherProof.opening.nativeObservationOnly===true&&publisherProof.opening.nativeBoardDeclared===false
   &&publisherProof.opening.declaredAPI===API&&publisherProof.opening.declaredLimit===100,'public read binding changed')
@@ -47,30 +47,45 @@ export async function collectCurrentNativeObservations({publisherProof,textReade
  const closingOfficial=await guarded(()=>textReader(CAREERS,{signal:lifecycle}))
  publisherProof.closing=await guarded(()=>verifyCurrentPublisher({official:closingOfficial,readPage:url=>guarded(()=>pageReader(url,{signal:lifecycle})),verifyNavigation}))
  check(publisherProof.closing.nativeObservationOnly===true&&publisherProof.closing.nativeBoardDeclared===false
-  &&publisherProof.closing.deploymentMain===publisherProof.opening.deploymentMain,'closing current deployment tuple changed')
+  &&publisherProof.closing.deploymentMain===publisherProof.opening.deploymentMain
+  &&publisherProof.closing.currentUIInventoryQualified===publisherProof.opening.currentUIInventoryQualified,'closing current deployment tuple changed')
+ const currentUIInventoryQualified=publisherProof.opening.currentUIInventoryQualified===true
  const records=opening.content.map((row,index)=>{
-  const detail=details[index],listingCountry=nativeCountry(row),detailCountry=nativeCountry(detail),countryCode=listingCountry&&listingCountry===detailCountry?listingCountry:null
+  const detail=details[index]
+  const countryReader=currentUIInventoryQualified?mountedNativeCountryEvidence:nativeCountry
+  const listingCountry=countryReader(row),detailCountry=countryReader(detail)
+  const match=listingCountry&&modelSHA(listingCountry)===modelSHA(detailCountry)?listingCountry:null
+  const countryCode=currentUIInventoryQualified?match?.primary??null:match
   return{nativeId:row.id,title:row.name,nativeCountryCode:countryCode,sourceCountryScopeUnresolved:countryCode===null,
+   ...(currentUIInventoryQualified&&match?{nativeCountryCodes:match.countries,nativeRenderedCountryCodes:match.rendered}:{}),
    nativeChannelIdentityBound:true,sourceUIIdentityQualified:false,sourceEmployerQualified:false,sourceDetailComplete:false,
    sourceRenderedCriteriaComplete:false,sourceAvailabilityVerified:false,sourceApplicationQualificationComplete:false,
    sourceScopeComplete:false,lifecycleCleanupAllowed:false,sourceNativeListingRecord:structuredClone(row),sourceNativeDetailRecord:structuredClone(detail)}
  })
  const publicRecords=opening.content.filter((row,index)=>row.visibility==='PUBLIC'&&(details[index].visibility==null||details[index].visibility==='PUBLIC')).length
+ const hasIndia=record=>record.nativeCountryCode==='IN'||record.nativeCountryCodes?.includes('IN')
+ const configuredIndiaEmpty=currentUIInventoryQualified&&publicRecords===records.length
+  &&records.every(record=>record.nativeCountryCodes?.length&&!hasIndia(record))
  const evidence=Object.freeze({source:'gcore',observedNativeRecords:opening.content.length,observedPublicRecords:publicRecords,
-  explicitIndiaRecords:records.filter(r=>r.nativeCountryCode==='IN').length,unknownCountryRecords:records.filter(r=>r.nativeCountryCode===null).length,
+  explicitIndiaRecords:records.filter(hasIndia).length,unknownCountryRecords:records.filter(r=>r.nativeCountryCode===null).length,
   nativeEnumerationComplete:true,nativeEnumerationScope:'only-the-current-bounded-anonymous-api-channel',nativeBoardRead:false,boardIdsMatchApi:null,
-  currentUIInventoryQualified:false,criteriaQualificationComplete:false,applicationQualificationComplete:false,employerQualificationComplete:false,
-  sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,verifiedEmpty:false,
+  currentUIInventoryQualified,criteriaQualificationComplete:false,applicationQualificationComplete:false,employerQualificationComplete:false,
+  sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,
+  verifiedEmpty:configuredIndiaEmpty&&publicRecords===0,configuredIndiaEmpty,
   publisherJavaScriptExecuted:false,applicationActions:0,records,currentPublisherProof:publisherProof,
   rawOpeningNativePayload:structuredClone(opening),rawClosingNativePayload:structuredClone(closing),
   rawNativeListingRecords:structuredClone(opening.content),rawNativeDetailRecords:details,rawClosingNativeListingRecords:structuredClone(closing.content),
-  reasons:['current-native-client-declares-api-not-legacy-board','native-api-cohort-is-not-company-or-india-inventory',
-   'current-board-ui-rendered-criteria-employer-availability-application-company-scopes-unqualified','all-canonical-job-output-withheld-even-for-native-india-observations']})
+  reasons:configuredIndiaEmpty?['The current Open positions widget reconciles its complete public roles with explicit non-India countries. Wider vacancy totals remain unknown.']:
+   ['current-native-client-declares-api-not-legacy-board','native-api-cohort-is-not-company-or-india-inventory',
+    'current-board-ui-rendered-criteria-employer-availability-application-company-scopes-unqualified','all-canonical-job-output-withheld-even-for-native-india-observations']})
  const jobs=[]
  attachSourceObservationEvidence(jobs,{source:'gcore',recordKind:publicRecords===opening.content.length?'vacancy-rows':'mixed',observedRecordCount:opening.content.length,observedVacancyCount:publicRecords,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:evidence})
  if(onAudit)await guarded(()=>onAudit(structuredClone(evidence)))
- attachInventoryEvidence(jobs,{status:'discovery-only',surface:API,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
-  pagesFetched:2,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:evidence.reasons.join(';')})
+ attachInventoryEvidence(jobs,{status:configuredIndiaEmpty?(publicRecords?'complete-inventory':'verified-empty'):'discovery-only',
+  surface:configuredIndiaEmpty?publisherProof.opening.surface:API,firstParty:true,listingComplete:configuredIndiaEmpty,lifecycleCleanupAllowed:false,
+  pagesFetched:configuredIndiaEmpty?opening.content.length+6+publisherProof.opening.resources.length+publisherProof.closing.resources.length:2,
+  reportedTotal:configuredIndiaEmpty?publicRecords:null,indiaFacetCount:configuredIndiaEmpty?0:null,
+  verifiedAt:configuredIndiaEmpty?new Date().toISOString():null,reason:evidence.reasons.join(';')})
  return{jobs,evidence}
 }

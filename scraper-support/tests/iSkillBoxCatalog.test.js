@@ -26,7 +26,7 @@ const loadISkillBoxModule = async () => {
   }
 }
 
-test('iSkillBox local catalog captures the verified homepage and no-public-jobs career shell without aliases', async () => {
+test('iSkillBox local catalog records the reviewed corporate training application', async () => {
   const { ISKILLBOX_CATALOG } = await loadISkillBoxCatalog()
   const iskillbox = await loadISkillBoxModule()
   const provider = hydrateProviderCatalogEntry(ISKILLBOX_CATALOG)
@@ -40,22 +40,23 @@ test('iSkillBox local catalog captures the verified homepage and no-public-jobs 
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-homepage-plus-contact-style-career-shell-validation',
+    'verified-publisher-shells-and-declared-public-client',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-contact-style-career-shell-without-public-job-listings-return-empty',
+    'verified-corporate-training-app-employer-coverage-gap',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'iskillbox.com')
-  assert.equal(provider.verifiedOn, '2026-08-02')
+  assert.equal(provider.verifiedOn, '2026-12-28')
   assert.match(provider.modulePath, /iskillbox[\\/]script\.js$/i)
   assert.equal(provider.modulePath, iskillboxModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Sunday, August 2, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 28, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/iskillbox\.com\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/iskillbox\.com\/career\//i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals are unknown/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'iSkillBox'), false)
 
   assert.equal(iskillbox.PROVIDER_METADATA.source, ISKILLBOX_CATALOG.source)
@@ -81,7 +82,7 @@ test('iSkillBox backlog row matches directly from local provider metadata withou
   )
 })
 
-test('getScraperCatalog includes iSkillBox as a verified no-public-jobs sentinel provider', () => {
+test('getScraperCatalog includes iSkillBox with the reviewed publication policy', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'iskillbox')
 
   assert.ok(provider)
@@ -90,6 +91,7 @@ test('getScraperCatalog includes iSkillBox as a verified no-public-jobs sentinel
   assert.equal(provider.companyCareerPage, 'https://iskillbox.com/career/')
   assert.equal(provider.companyDomain, 'iskillbox.com')
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.modulePath, /iskillbox[\\/]script\.js$/i)
 })
 

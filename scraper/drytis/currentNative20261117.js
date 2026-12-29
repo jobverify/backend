@@ -5,9 +5,10 @@ import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvid
 import {createCurrentReader,need} from './currentRead20261117.js'
 const HOME='https://drytis.com/',CAREERS=HOME+'careers/',LEGACY_PROGRAMS=[HOME+'assets/live-widget.js',HOME+'assets/one-tap.js'],PROGRAMS=[...LEGACY_PROGRAMS,HOME+'assets/site-home.js'],profile=JSON.parse(readFileSync(new URL('./reviewedCurrent20261117.json',import.meta.url)))
 const current=JSON.parse(readFileSync(new URL('./reviewedCurrent20261208.json',import.meta.url)))
+const december29=JSON.parse(readFileSync(new URL('./reviewedCurrent20261229.json',import.meta.url)))
 // Select one complete cohort from its homepage, retaining each cohort's exact
 // careers title and own-program declarations. Never combine old/new bodies.
-const profiles=[{...profile,titles:['drytis — Built with AI. Perfected by engineers.','Careers — Drytis'],requiredPrograms:[LEGACY_PROGRAMS,LEGACY_PROGRAMS]},current]
+const profiles=[{...profile,titles:['drytis — Built with AI. Perfected by engineers.','Careers — Drytis'],requiredPrograms:[LEGACY_PROGRAMS,LEGACY_PROGRAMS]},current,december29]
 const holds=['unqualified-third-party-rendering-and-employer-wide-inventory','newsletter-not-application-or-vacancy','no-typed-native-country-full-criteria-or-per-role-employer-inventory']
 export async function runCurrentDrytis(options={}){
  const io=createCurrentReader(options,[[HOME,'html'],[CAREERS,'html'],...PROGRAMS.map(url=>[url,'javascript'])],{maxReads:8})

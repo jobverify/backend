@@ -14,7 +14,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('PropTiger catalog captures the verified first-party empty careers board surface', async () => {
+test('PropTiger catalog records the configured empty openings and general intake with unknown wider scope', async () => {
   const {
     PROPTIGER_CATALOG,
     default: defaultCatalog,
@@ -33,26 +33,27 @@ test('PropTiger catalog captures the verified first-party empty careers board su
   assert.equal(PROPTIGER_CATALOG.countryFilter, 'India')
   assert.equal(
     PROPTIGER_CATALOG.paginationStrategy,
-    'whole-own-careers-flight-general-form-and-thirteen-declared-programmes-opening-closing',
+    'paired-careers-page-and-declared-programmes',
   )
   assert.equal(
     PROPTIGER_CATALOG.extractionStrategy,
-    'native-empty-openings-and-general-intake-model+one-hiring-signal-not-a-vacancy+company-country-criteria-and-application-scope-held',
+    'reviewed-native-openings-and-general-intake',
   )
   assert.equal(PROPTIGER_CATALOG.parser, 'custom-script')
   assert.equal(PROPTIGER_CATALOG.normalizationProfile, 'engineering-default')
   assert.equal(
     PROPTIGER_CATALOG.officialReachOutFormAction,
-    'https://www.proptiger.com/responsive/jhr/careers/right-opportunity',
+    'https://www.proptiger.com/api/careers?type=right-opportunity',
   )
-  assert.equal(PROPTIGER_CATALOG.verifiedOn, '2026-07-17')
-  assert.match(PROPTIGER_CATALOG.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
-  assert.match(PROPTIGER_CATALOG.verifiedSurfaceSummary, /Build your Career at PropTiger/i)
+  assert.equal(PROPTIGER_CATALOG.verifiedOn, null)
+  assert.equal(PROPTIGER_CATALOG.lastPublisherReviewOn, '2026-12-29')
+  assert.equal(PROPTIGER_CATALOG.verifiedPublicJobCount, null)
+  assert.equal(PROPTIGER_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(PROPTIGER_CATALOG.verifiedInventoryStatus, 'discovery-only')
+  assert.equal(PROPTIGER_CATALOG.lifecycleCleanupAllowed, false)
+  assert.match(PROPTIGER_CATALOG.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(PROPTIGER_CATALOG.verifiedSurfaceSummary, /There are currently no jobs available/i)
-  assert.match(
-    PROPTIGER_CATALOG.verifiedSurfaceSummary,
-    /responsive\/jhr\/careers\/right-opportunity/i,
-  )
+  assert.match(PROPTIGER_CATALOG.verifiedSurfaceSummary, /Wider India and company vacancy totals remain unknown/i)
   assert.equal(PROPTIGER_CATALOG.modulePath, propTigerModulePath)
   assert.match(PROPTIGER_CATALOG.dryRunFile, /proptiger[\\/]jobs\.json$/i)
 })

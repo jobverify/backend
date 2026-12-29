@@ -1,11 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CAREER_URL, SOURCE, runCurrentBluestone } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = 'bluestone'
 export const COMPANY = 'Bluestone'
-export const CAREER_URL = 'https://www.bluestone.com/career'
+export { CAREER_URL, SOURCE }
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /\b(?:current|open) (?:job )?positions?\b/i,
@@ -26,22 +26,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; Jobverify Bluestone scraper)',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
 export const hasOfficialCareerSignal = (html) => {
   const page = String(html ?? '')
   const normalized = normalizeWhitespace(page)
@@ -55,7 +39,9 @@ export const hasPublicJobsSignal = (html) =>
   PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
 
 export const createBluestoneScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const {fetchPage}=options
+    if(!fetchPage||options.fetchImpl)return runCurrentBluestone(options)
     const careerPage = await fetchPage(CAREER_URL)
 
     if (careerPage.status !== 200 || !hasOfficialCareerSignal(careerPage.html)) {

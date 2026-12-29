@@ -242,5 +242,7 @@ test('current Bito catalog uses native India scope and evidence-required zero ha
   assert.equal(provider.atsPlatform, 'freshteam')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.zeroResultPolicy, 'evidence-required')
-  assert.equal(bito.PROVIDER_METADATA.verifiedOn, '2026-10-26')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedOn, bito.PROVIDER_METADATA.verifiedOn)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
 })

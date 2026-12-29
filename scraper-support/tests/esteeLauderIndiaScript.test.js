@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const careersHubHtml = `
 <!DOCTYPE html>
@@ -34,25 +35,14 @@ const careersHubHtml = `
 </html>
 `
 
-const brandJobsHtml = careersHubHtml.replace(
-  '<title>Careers - The Estee Lauder Companies Inc.</title>',
-  '<title>Brands - The Estee Lauder Companies Inc.</title>',
-)
+const categoryFixture = (title, slug) => careersHubHtml
+  .replace('<title>Careers -', `<title>${title} -`)
+  .replace('href="https://www.elcompanies.com/en/careers"', `href="https://www.elcompanies.com/en/careers/${slug}"`)
 
-const corporateJobsHtml = careersHubHtml.replace(
-  '<title>Careers - The Estee Lauder Companies Inc.</title>',
-  '<title>Corporate - The Estee Lauder Companies Inc.</title>',
-)
-
-const retailJobsHtml = careersHubHtml.replace(
-  '<title>Careers - The Estee Lauder Companies Inc.</title>',
-  '<title>Retail - The Estee Lauder Companies Inc.</title>',
-)
-
-const technologyJobsHtml = careersHubHtml.replace(
-  '<title>Careers - The Estee Lauder Companies Inc.</title>',
-  '<title>Technology - The Estee Lauder Companies Inc.</title>',
-)
+const brandJobsHtml = categoryFixture('Brands', 'brand-jobs')
+const corporateJobsHtml = categoryFixture('Corporate', 'corporate-jobs')
+const retailJobsHtml = categoryFixture('Retail', 'retail-jobs')
+const technologyJobsHtml = categoryFixture('Technology', 'technology-jobs')
 
 const pageNotFoundHtml = `
 <!DOCTYPE html>
@@ -97,7 +87,7 @@ test('Estee Lauder India scraper helpers stay pinned to the verified empty first
   assert.equal(esteeLauderIndia.SOURCE, 'esteelauderindia')
   assert.equal(esteeLauderIndia.COMPANY, 'Estee Lauder India')
   assert.equal(esteeLauderIndia.OFFICIAL_BRAND_NAME, 'The Estee Lauder Companies')
-  assert.equal(esteeLauderIndia.VERIFIED_ON, '2026-07-15')
+  assert.equal(esteeLauderIndia.VERIFIED_ON, '2026-12-29')
   assert.equal(esteeLauderIndia.CAREERS_URL, 'https://www.elcompanies.com/en/careers')
   assert.equal(esteeLauderIndia.SEARCH_JOBS_URL, 'https://www.elcompanies.com/en/careers/search-jobs')
   assert.deepEqual(esteeLauderIndia.EMPTY_CAREERS_ROUTE_DEFINITIONS, [
@@ -139,7 +129,7 @@ test('Estee Lauder India scraper helpers stay pinned to the verified empty first
   assert.equal(esteeLauderIndia.hasPublicJobsSignal(publicJobsHtml), true)
 })
 
-test('Estee Lauder India returns [] only while the verified first-party careers pages stay empty', async () => {
+test('Estee Lauder India records the declared careers shells with unknown vacancy scope', async () => {
   const esteeLauderIndia = await loadEsteeLauderIndiaModule()
   const requestedUrls = []
 
@@ -167,10 +157,6 @@ test('Estee Lauder India returns [] only while the verified first-party careers 
         return { status: 200, url, html: technologyJobsHtml }
       }
 
-      if (url === esteeLauderIndia.SEARCH_JOBS_URL) {
-        return { status: 200, url, html: pageNotFoundHtml }
-      }
-
       throw new Error(`Unexpected Estee Lauder India URL: ${url}`)
     },
   })
@@ -178,12 +164,17 @@ test('Estee Lauder India returns [] only while the verified first-party careers 
   assert.deepEqual(requestedUrls, [
     esteeLauderIndia.CAREERS_URL,
     ...esteeLauderIndia.EMPTY_CAREERS_ROUTE_DEFINITIONS.map((route) => route.url),
-    esteeLauderIndia.SEARCH_JOBS_URL,
   ])
   assert.deepEqual(jobs, [])
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.widgetLocations.length, 5)
 })
 
-test('Estee Lauder India fails closed when the verified careers shell, empty category pages, or missing search route drift', async () => {
+test('Estee Lauder India fails closed when the publisher identity or declared category changes', async () => {
   const esteeLauderIndia = await loadEsteeLauderIndiaModule()
 
   await assert.rejects(
@@ -229,7 +220,7 @@ test('Estee Lauder India fails closed when the verified careers shell, empty cat
         throw new Error(`Unexpected Estee Lauder India URL: ${url}`)
       },
     }),
-    /verified empty careers page changed/i,
+    /declared careers category changed/i,
   )
 
   await assert.rejects(
@@ -240,28 +231,41 @@ test('Estee Lauder India fails closed when the verified careers shell, empty cat
         }
 
         if (url === esteeLauderIndia.EMPTY_CAREERS_ROUTE_DEFINITIONS[0].url) {
-          return { status: 200, url, html: brandJobsHtml }
-        }
-
-        if (url === esteeLauderIndia.EMPTY_CAREERS_ROUTE_DEFINITIONS[1].url) {
-          return { status: 200, url, html: corporateJobsHtml }
-        }
-
-        if (url === esteeLauderIndia.EMPTY_CAREERS_ROUTE_DEFINITIONS[2].url) {
-          return { status: 200, url, html: retailJobsHtml }
-        }
-
-        if (url === esteeLauderIndia.EMPTY_CAREERS_ROUTE_DEFINITIONS[3].url) {
-          return { status: 200, url, html: technologyJobsHtml }
-        }
-
-        if (url === esteeLauderIndia.SEARCH_JOBS_URL) {
-          return { status: 200, url, html: careersHubHtml }
+          return { status: 200, url: 'https://other.example/careers/brand-jobs', html: brandJobsHtml }
         }
 
         throw new Error(`Unexpected Estee Lauder India URL: ${url}`)
       },
     }),
-    /verified missing search-jobs route changed/i,
+    /verified careers publisher response changed/i,
   )
+})
+
+test('an alternate visitor location and an unpopulated widget do not change publisher authority', async () => {
+  const { CAREERS_URL, EMPTY_CAREERS_ROUTE_DEFINITIONS, run } = await loadEsteeLauderIndiaModule()
+  const pages = [careersHubHtml, brandJobsHtml, corporateJobsHtml, retailJobsHtml, technologyJobsHtml].map(html =>
+    html.replace('>India<', '>United States<').replace('>Chennai<', '>New York<').replace('No jobs available.', ''))
+  const expected = [CAREERS_URL, ...EMPTY_CAREERS_ROUTE_DEFINITIONS.map(route => route.url)]
+  const calls = []
+  const jobs = await run({ fetchPage: async url => {
+    const index = calls.push(url) - 1
+    assert.equal(url, expected[index])
+    return { status: 200, url, html: pages[index] }
+  } })
+  assert.deepEqual(calls, expected)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(jobs.nativeCollectionEvidence.widgetLocations[0].country, 'United States')
+  assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal, null)
+})
+
+test('a category access denial is terminal before another declared page is read', async () => {
+  const { CAREERS_URL, EMPTY_CAREERS_ROUTE_DEFINITIONS, run } = await loadEsteeLauderIndiaModule()
+  const firstCategory = EMPTY_CAREERS_ROUTE_DEFINITIONS[0].url
+  const calls = []
+  await assert.rejects(run({ fetchPage: async url => {
+    calls.push(url)
+    if (url === CAREERS_URL) return { status: 200, url, html: careersHubHtml }
+    return { status: 403, url, html: '<title>Access Denied</title>' }
+  } }), { status: 403, abortRetries: true, failureKind: 'blocked_or_access_denied' })
+  assert.deepEqual(calls, [CAREERS_URL, firstCategory])
 })

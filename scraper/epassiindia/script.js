@@ -1,10 +1,11 @@
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { PROVIDER_METADATA } from './catalog.js'
 
 export const SOURCE = 'epassiindia'
 export const COMPANY = 'Epassi India'
 export const OFFICIAL_BRAND = 'Epassi'
-export const VERIFIED_ON = '2026-10-09'
+export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const CAREERS_URL = 'https://www.epassi.com/careers'
 export const JOBYLON_COMPANY_ID = 2253
 export const JOBYLON_VERSION = 'v1'
@@ -16,8 +17,7 @@ export const JOBYLON_EMBED_URL =
 export const JOBYLON_DETAIL_HOST = 'emp.jobylon.com'
 export const DISPOSITION =
   'verified-first-party-careers-page-plus-public-jobylon-embed-and-detail-pages'
-export const VERIFIED_SURFACE_SUMMARY =
-  "Verified on 2026-10-09 that https://www.epassi.com/careers remains the first-party careers page, with Jobylon company id 2253 exposing 17 distinct Epassi vacancies across two complete embedded pages. All 17 public Jobylon details were fetched and their requisition URLs, titles, employer identities and country coverage verified; no public roles exposed India as a location. Sixteen roles publish European addresses. Requisition 389049 has an unpublished summary location and blank structured address, while its full role description explicitly states a full-time, Europe-based role. Ambiguous country coverage, identity drift, missing embedded pages and required-detail failures remain errors; collection limits remain incomplete."
+export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
 const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 

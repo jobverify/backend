@@ -468,3 +468,23 @@ export const FACTSET_CURRENT_DEPLOYMENT = {
     }
   ]
 }
+
+// The December 28 corporate shell retained the reviewed DOM and script
+// declarations, with only the active renderer path updated.
+const refreshedRenderer = 'https://www.factset.com/assets/index-oe2UijLK.js'
+const previousRendererPath = new URL(FACTSET_CURRENT_DEPLOYMENT.rendererURL).pathname
+const refreshedRendererPath = new URL(refreshedRenderer).pathname
+const updateRenderer = entry => entry.attrs.src === previousRendererPath
+  ? { ...entry, attrs: { ...entry.attrs, src: refreshedRendererPath } }
+  : entry
+
+export const FACTSET_REVIEWED_DEPLOYMENTS = {
+  [FACTSET_CURRENT_DEPLOYMENT.rendererURL]: FACTSET_CURRENT_DEPLOYMENT,
+  [refreshedRenderer]: {
+    ...FACTSET_CURRENT_DEPLOYMENT,
+    rendererURL: refreshedRenderer,
+    rendererSHA256: '61ffab01745a39c873a998522e0be3bb30ea344fc1487b2f3ee87507a68e344c',
+    scripts: FACTSET_CURRENT_DEPLOYMENT.scripts.map(updateRenderer),
+    elements: FACTSET_CURRENT_DEPLOYMENT.elements.map(updateRenderer),
+  },
+}

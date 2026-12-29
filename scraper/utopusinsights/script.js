@@ -60,7 +60,7 @@ export const createUtopusInsightsScraper = () => ({
       firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 0, verifiedAt: now(), reason: 'caller-cap-zero-no-public-reads' })
     const transport = createBoundedPublicCareerTransport({ source: SOURCE, ...options,
       allowedURL: (url, method) => method === 'GET' && [CAREERS_URL, OPEN_POSITIONS_URL, BAMBOOHR_SCRIPT_URL, BAMBOOHR_EMBED_URL].includes(url) })
-    const { fetchText, fetchScript } = transport
+    const { fetchText, fetchScript, fetchJsonText } = transport
     try {
     const careersHtml = await fetchText(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
@@ -78,17 +78,17 @@ export const createUtopusInsightsScraper = () => ({
     const client = await fetchScript(BAMBOOHR_SCRIPT_URL)
     if (createHash('sha256').update(client).digest('hex') !== BAMBOOHR_CLIENT_SHA256)
       throw Error('Utopus current declared BambooHR client changed; native response contract unqualified')
-    const bambooHrEmbedHtml = await fetchText(BAMBOOHR_EMBED_URL)
-    if (!bambooHrEmbedHtml.trim()) {
+    const widgetText = await fetchJsonText(BAMBOOHR_EMBED_URL)
+    if (!widgetText.trim()) {
       throw Object.assign(Error('Utopus current BambooHR JSON widget response is empty; no verified inventory'), {
         abortRetries: true, incompleteScope: true, softFailure: true, upstreamOutage: true, failureKind: 'source_inventory_unavailable',
         sourceScopeComplete: false, lifecycleCleanupAllowed: false,
         recruitmentObservations: { source: SOURCE, nativeInventoryReads: [{ url: BAMBOOHR_EMBED_URL, method: 'GET', usable: false,
-          httpStatus: 200, bodyBytes: Buffer.byteLength(bambooHrEmbedHtml), bodySHA256: createHash('sha256').update(bambooHrEmbedHtml).digest('hex') }],
+          httpStatus: 200, bodyBytes: Buffer.byteLength(widgetText), bodySHA256: createHash('sha256').update(widgetText).digest('hex') }],
           failures: [{ stage: 'native-widget', failureKind: 'empty-native-json-response' }], sourceScopeComplete: false, lifecycleCleanupAllowed: false },
       })
     }
-    if (!hasEmptyOpeningsSignal(bambooHrEmbedHtml)) throw Error('Utopus native widget is nonempty or malformed; full public role qualification required')
+    if (!hasEmptyOpeningsSignal(widgetText)) throw Error('Utopus native widget is nonempty or malformed; full public role qualification required')
     return attachInventoryEvidence([], { status: 'coverage-gap', surface: OPEN_POSITIONS_URL, firstParty: true,
       listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 4, verifiedAt: now(), reason: 'observed-declared-widget-empty;company-inventory-unqualified' })
     } finally { transport.close() }

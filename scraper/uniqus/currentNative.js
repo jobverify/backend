@@ -4,13 +4,14 @@ import {attachInventoryEvidence,readInventoryEvidence} from '../../scraper-suppo
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
 import {readNativeDocument,activeHead} from '../../scraper-support/utils/activeNativeHtml.js'
+import {WISSEN_TECHNOLOGY_CATALOG} from '../wissentechnology/catalog.js'
 import {createCurrentPublicTransport} from './currentPublicTransport.js'
 const profiles={
  uniqus:{source:'uniqus',company:'Uniqus',companyDomain:'uniqus.com',officialUrl:'https://uniqus.com/careers/',
   boardUrl:'https://uniqusus.zohorecruit.com/jobs/Careers-at-Uniqus',pageName:'Careers-at-Uniqus',orgId:'717173000000454128',pageId:'717173000003530045',nativeCompany:'Uniqus Consultech Inc'},
  wissentechnology:{source:'wissentechnology',company:'Wissen Technology',companyDomain:'wissen.com',
-  corporateUrl:'https://wissen.com/career/opportunities-wissen-technology',boardUrl:'https://careers.wissen.com/jobs/Careers',
-  orgId:'80238000000244522',pageId:'80238000000244670',nativeCompany:'Wissen Technology Pvt. Ltd.',allowDetailOnlyState:true},
+  corporateUrl:WISSEN_TECHNOLOGY_CATALOG.companyCareerPage,boardUrl:WISSEN_TECHNOLOGY_CATALOG.handoffBoardUrl,
+  orgId:WISSEN_TECHNOLOGY_CATALOG.orgId,pageId:WISSEN_TECHNOLOGY_CATALOG.pageId,nativeCompany:'Wissen Technology Pvt. Ltd.',allowDetailOnlyState:true},
  scaleflex:{source:'scaleflex',company:'Scaleflex',companyDomain:'scaleflex.com',officialUrl:'https://portals.scaleflex.com/s/xJfYX5yl/en/home',
   boardUrl:'https://scaleflex.zohorecruit.eu/jobs/Careers',orgId:'76849000000413527',pageId:'76849000000413673',nativeCompany:'Scaleflex',
   organizationType:'staffing',employerClientName:'Scaleflex'},

@@ -8,6 +8,7 @@ export const INSTABASE_CATALOG = {
   companyName: 'Instabase',
   officialBrandName: 'Instabase',
   adapter: 'script',
+  authoritativeCurrentPublication: true,
   modulePath: path.resolve(currentDir, 'script.js'),
   companyCareerPage: 'https://www.instabase.com/careers/jobs',
   officialCareersLandingUrl: 'https://www.instabase.com/careers',
@@ -20,9 +21,9 @@ export const INSTABASE_CATALOG = {
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'instabase.com',
-  verifiedOn: '2026-07-16',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary:
-    'Verified on July 16, 2026 that https://www.instabase.com/careers is the live first-party Instabase careers landing page, that https://www.instabase.com/careers/jobs is the live first-party jobs page handing applicants to the official Instabase Greenhouse board, and that verified public board detail URLs include the Bengaluru, India posting at https://job-boards.greenhouse.io/instabase/jobs/8560504002. This scraper consumes the standard Greenhouse jobs API at https://boards-api.greenhouse.io/v1/boards/instabase/jobs?content=true for structured extraction.',
+    'The current Instabase Careers and Jobs pages remain available. The Jobs page still declares https://boards-api.greenhouse.io/v1/boards/instabase/jobs?content=true, which returns HTTP 404. The two role links redirect to the Greenhouse error page. India and company-wide vacancy totals remain unknown.',
   dryRunFile: 'instabase/jobs.json',
 }
 

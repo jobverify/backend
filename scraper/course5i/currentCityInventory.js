@@ -45,8 +45,10 @@ function publisherConfig(html,maxCities){
  const selects=doc.nodes(n=>n.tag==='select'&&n.attrs.id==='countrySelect')
  requireCurrent(selects.length===1,'native country configuration missing or ambiguous')
  const options=doc.nodes(n=>n.tag==='option'&&n.attrs.value,selects[0]).map(n=>({slug:n.attrs.value,country:doc.text(n)}))
- requireCurrent(options.length===2&&options.some(o=>o.slug==='india'&&o.country==='India')
-  &&options.some(o=>o.slug==='united-states'&&o.country==='United States'),'native country configuration is unqualified')
+ requireCurrent(options.length>=1&&options.length<=2&&new Set(options.map(o=>o.slug)).size===options.length
+  &&options.some(o=>o.slug==='india'&&o.country==='India')
+  &&options.every(o=>(o.slug==='india'&&o.country==='India')
+   ||(o.slug==='united-states'&&o.country==='United States')),'native country configuration is unqualified')
  // The pinned active controller deliberately sets these display:none blocks to
  // block when their country is selected. Inspect their raw tree only as its
  // country/city configuration; inactive content never supplies a role or JD.

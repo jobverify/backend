@@ -8,20 +8,25 @@ import {
 } from '../providers/index.js'
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 
-test('Feathersoft is registered against the verified official homepage and empty careers shell without aliases', () => {
+test('Feathersoft is registered against its official careers declaration and exact Zoho tenant without aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'feathersoft')
 
   assert.ok(provider, 'Expected Feathersoft provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Feathersoft')
   assert.equal(provider.companyCareerPage, 'https://www.feathersoft.com/careers/')
-  assert.equal(provider.atsPlatform, 'official-company-careers')
+  assert.equal(provider.atsPlatform, 'zoho-recruit')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'official-homepage-handoff-plus-empty-careers-shell')
+  assert.equal(provider.paginationStrategy, 'official-careers-iframe-to-exact-zoho-tenant-with-matched-closing-roster')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-empty-careers-shell',
+    'bounded-native-zoho-list-and-declared-public-detail-observations',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'feathersoft.com')

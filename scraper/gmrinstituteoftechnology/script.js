@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { readCurrentGmrit } from './currentCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,9 +11,6 @@ export const HOMEPAGE_URL = 'https://gmrit.edu.in/'
 export const CAREERS_URL = 'https://gmrit.edu.in/careers.php'
 export const APPLY_URL = 'https://gmrit.edu.in/applynow.php'
 export const APPLY_EMAIL = 'opportunities@gmrit.edu.in'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const decodeHtml = (value) => String(value ?? '')
   .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
@@ -133,31 +130,26 @@ export const extractPublicListings = (html) => {
   return jobs
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
 export const createGmritScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText, now: overrideNow } = {}) {
-    const homepageHtml = await fetchText(HOMEPAGE_URL)
+  async run(options = {}) {
+    const { fetchText, fetchImpl, now: overrideNow, signal } = options
+    const timestamp = overrideNow ?? now
+    const readJobs = html => extractPublicListings(html).map(job => ({ ...job, source: SOURCE,
+      link: job.applyUrl || job.sourceUrl, scrapedAt: typeof timestamp === 'function' ? timestamp() : timestamp }))
+    if (!fetchText || fetchImpl) return readCurrentGmrit({ source: SOURCE, homepage: HOMEPAGE_URL, careers: CAREERS_URL,
+      verifyHomepage: hasOfficialHomepageSignal, readJobs }, { ...options, now: timestamp })
+
+    signal?.throwIfAborted()
+    const homepageHtml = await fetchText(HOMEPAGE_URL, { signal })
+    signal?.throwIfAborted()
 
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('GMR Institute of Technology homepage no longer matches the verified careers handoff')
     }
 
-    const careersHtml = await fetchText(CAREERS_URL)
-
-    return extractPublicListings(careersHtml).map((job) => ({
-      ...job,
-      source: SOURCE,
-      link: job.applyUrl || job.sourceUrl,
-      scrapedAt: (overrideNow || now)(),
-    }))
+    const careersHtml = await fetchText(CAREERS_URL, { signal })
+    signal?.throwIfAborted()
+    return readJobs(careersHtml)
   },
 })
 

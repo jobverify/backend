@@ -26,6 +26,14 @@
       "kind": "javascript"
     }
   ],
+  "additionalNativeConsumers": [
+    {
+      "url": "https://static.zohocdn.com/recruit/javascript/career-website-common.bc1cf3578d906185d8d91593cb9457d7.js",
+      "bytes": 2399103,
+      "sha256": "12ca4d9c431013a541e0aaac189317f345198214b6cee216bbd83c5397c6aeff",
+      "kind": "javascript"
+    }
+  ],
   "controller": {
     "source": "function L(){const l=document.getElementById(\"openings-root\");if(!l)return;l.querySelectorAll(\".job-toggle\").forEach(e=>{e.addEventListener(\"click\",()=>{const o=e.closest(\".job-card\"),n=o?.querySelector(\".job-details\");if(!o||!n)return;const t=e.getAttribute(\"aria-expanded\")===\"true\";e.setAttribute(\"aria-expanded\",String(!t)),n.setAttribute(\"aria-hidden\",String(t)),n.style.maxHeight=t?\"0\":`${n.scrollHeight}px`,o.classList.toggle(\"is-open\",!t),e.querySelector(\".job-toggle-icon\")?.classList.toggle(\"rotate-180\",!t);const s=e.querySelector(\".job-toggle-label\");s&&(s.textContent=t?\"View details\":\"Hide details\")})});const a=document.getElementById(\"openings-search\"),d=document.getElementById(\"openings-search-clear\"),m=document.getElementById(\"openings-search-arrow\"),u=document.getElementById(\"openings-location\"),g=document.getElementById(\"openings-department\"),y=document.getElementById(\"openings-empty\");function i(){const e=(a?.value||\"\").trim().toLowerCase(),o=u?.value||\"all\",n=g?.value||\"all\";let t=0;l.querySelectorAll(\".job-group\").forEach(s=>{const h=n===\"all\"||s.dataset.department===n;let c=0;s.querySelectorAll(\".job-card\").forEach(r=>{const E=(r.dataset.locations||\"\").split(\",\").map(b=>b.trim()),p=h&&(o===\"all\"||E.includes(o))&&(e===\"\"||(r.dataset.title||\"\").toLowerCase().includes(e));r.hidden=!p,p&&c++}),s.hidden=c===0,t+=c}),y?.classList.toggle(\"hidden\",t>0),d?.classList.toggle(\"opacity-0\",e===\"\"),m?.classList.toggle(\"opacity-0\",e!==\"\")}a?.addEventListener(\"input\",i),u?.addEventListener(\"change\",i),g?.addEventListener(\"change\",i),d?.addEventListener(\"click\",()=>{a&&(a.value=\"\",i(),a.focus())})}L();",
     "sha256": "885107719c47d741631acdef73a8dd51a6ed7b4be43575d679ce938a57f22f1b"

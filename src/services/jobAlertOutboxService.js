@@ -14,17 +14,30 @@ const RECIPIENT_PAGE_SIZE = 100;
 const MAX_PAGES_PER_SLICE = 10;
 class AlertEventClaimLostError extends Error {}
 
+const waitForIngestionConnection = async (connection, signal) => {
+  signal?.throwIfAborted();
+  // A scraper can leave the client idle while preparing a large batch.
+  if (connection === mongoose.connection && connection.readyState !== 1) {
+    const { default: connectDB } = await import('../../db/db.js');
+    await connectDB();
+  }
+  signal?.throwIfAborted();
+};
+
 export const persistJobChangesWithAlertOutbox = async (JobModel, operations, { enqueueAlerts = true, signal } = {}) => {
   if (!operations.length) return { upsertedCount: 0, modifiedCount: 0, upsertedIds: {} };
   // Maintenance callers may explicitly suppress alerts. Normal ingestion has
   // no nontransactional fallback, including on standalone MongoDB servers.
-  if (!enqueueAlerts) return JobModel.bulkWrite(operations, { ordered: false });
+  const connection = JobModel.db;
+  if (!enqueueAlerts) {
+    await waitForIngestionConnection(connection, signal);
+    return JobModel.bulkWrite(operations, { ordered: false });
+  }
   const combined = { upsertedCount: 0, modifiedCount: 0, matchedCount: 0, insertedCount: 0, deletedCount: 0, upsertedIds: {} };
   for (let offset = 0; offset < operations.length; offset += INGESTION_BATCH_SIZE) {
-    signal?.throwIfAborted();
     // Bound the transaction lifetime while retaining each job's alert obligation.
     // Earlier committed batches are safe to replay after a later batch fails.
-    const result = await retryMongoOperation(() => JobModel.db.transaction(async session => {
+    const writeBatch = async session => {
       const result = await JobModel.bulkWrite(operations.slice(offset, offset + INGESTION_BATCH_SIZE), { ordered: true, session });
       const ids = Object.values(result.upsertedIds ?? {});
       if (ids.length) {
@@ -35,7 +48,11 @@ export const persistJobChangesWithAlertOutbox = async (JobModel, operations, { e
         } })), { ordered: true, session });
       }
       return result;
-    }), { signal });
+    };
+    const result = await retryMongoOperation(async () => {
+      await waitForIngestionConnection(connection, signal);
+      return connection.transaction(writeBatch);
+    }, { signal });
     for (const key of ['upsertedCount', 'modifiedCount', 'matchedCount', 'insertedCount', 'deletedCount']) combined[key] += result[key] ?? 0;
     for (const [index, id] of Object.entries(result.upsertedIds ?? {})) combined.upsertedIds[offset + Number(index)] = id;
   }

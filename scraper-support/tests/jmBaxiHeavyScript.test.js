@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-const fixturesDir = new URL('../../scraper/jmbaxiheavy/fixtures/', import.meta.url)
+const fixturesDir = new URL('../../scraper/jmbaxiheavy/fixtures/current-20261222/', import.meta.url)
 
 const readFixture = (name) => readFileSync(new URL(name, fixturesDir), 'utf8')
 
-const homepageHtml = readFixture('homepage.html')
-const careersHtml = readFixture('career.html')
-const jobSearchHtml = readFixture('job-search.html')
-const jobListHtml = readFixture('job-list.html')
+const homepageHtml = readFixture('page-1.html')
+const careersHtml = readFixture('page-2.html')
+const jobSearchHtml = readFixture('page-3.html')
+const jobListHtml = readFixture('page-4.html')
 const jobListResponse = JSON.parse(readFixture('job-list-empty.json'))
 
 const loadModule = async () => {
@@ -22,13 +22,10 @@ const loadModule = async () => {
 
 test('JM Baxi Heavy keeps the verified first-party careers surface constants pinned', async () => {
   const jmBaxiHeavy = await loadModule()
-  const liveLikeHomepageHtml = homepageHtml
-    .replace(/J M Baxi Group, founded in 1916/gi, 'Welcome to J M Baxi Group Founded in 1916')
-    .replace(/Here['’]s to creating opportunities!?/gi, "India's maritime and trade landscape")
-  const liveLikeJobSearchHtml = jobSearchHtml
-    .replace(/Select Department Engineering/gi, 'Select Department Operations')
-    .replace(/Select Location Navi Mumbai/gi, 'Find Authentic Jobs')
-  const liveLikeJobListHtml = jobListHtml.replace(/<title>\s*Job Search \| J M Baxi\s*<\/title>/i, '<title>Job List | J M Baxi</title>')
+  const revisedHomepageHtml = homepageHtml.replace("Here's to creating opportunities.", "India's maritime and trade landscape")
+  const alternateJobListTitle = jobListHtml.replace(/<title>\s*Job List \| J M Baxi\s*<\/title>/i, '<title>Job Search | J M Baxi</title>')
+  assert.notEqual(revisedHomepageHtml, homepageHtml)
+  assert.notEqual(alternateJobListTitle, jobListHtml)
 
   assert.equal(jmBaxiHeavy.SOURCE, 'jmbaxiheavy')
   assert.equal(jmBaxiHeavy.COMPANY, 'JM Baxi Heavy')
@@ -39,21 +36,17 @@ test('JM Baxi Heavy keeps the verified first-party careers surface constants pin
     jmBaxiHeavy.JOB_LIST_URL,
     'https://www.jmbaxi.com/career/job-list.html?home_action=home_search&home_department=Engineering',
   )
-  assert.equal(
-    jmBaxiHeavy.JOB_LIST_POST_URL,
-    'https://www.jmbaxi.com/career/job-list.html',
-  )
+  assert.equal(jmBaxiHeavy.JOB_LIST_POST_URL, jmBaxiHeavy.JOB_LIST_URL)
   assert.equal(
     jmBaxiHeavy.RESUME_SUBMIT_URL,
     'https://jmbone.darwinbox.in/ms/candidate/careers/others?apply=1',
   )
   assert.equal(jmBaxiHeavy.hasOfficialHomepageSignal(homepageHtml), true)
-  assert.equal(jmBaxiHeavy.hasOfficialHomepageSignal(liveLikeHomepageHtml), true)
+  assert.equal(jmBaxiHeavy.hasOfficialHomepageSignal(revisedHomepageHtml), true)
   assert.equal(jmBaxiHeavy.hasCareersPageSignal(careersHtml), true)
   assert.equal(jmBaxiHeavy.hasJobSearchPageSignal(jobSearchHtml), true)
-  assert.equal(jmBaxiHeavy.hasJobSearchPageSignal(liveLikeJobSearchHtml), true)
   assert.equal(jmBaxiHeavy.hasJobListShellSignal(jobListHtml), true)
-  assert.equal(jmBaxiHeavy.hasJobListShellSignal(liveLikeJobListHtml), true)
+  assert.equal(jmBaxiHeavy.hasJobListShellSignal(alternateJobListTitle), true)
   assert.equal(jmBaxiHeavy.isVerifiedNoJobsResponse(jobListResponse), true)
 })
 
@@ -79,7 +72,7 @@ test('JM Baxi Heavy scraper returns no jobs while the verified first-party job b
       assert.equal(options.method, 'POST')
       assert.equal(options.headers['X-Requested-With'], 'XMLHttpRequest')
       assert.equal(options.headers.Referer, jmBaxiHeavy.JOB_LIST_URL)
-      assert.equal(options.body, 'action=joblist&search_by_text=&selectedDesignationOpt=%5B%5D&selectedDepartmentOpt=%5B%22Engineering%22%5D&selectedLocationOpt=%5B%5D&page=1')
+      assert.equal(options.body, 'action=joblist&search_by_text=&selectedDepartmentOpt%5B%5D=Engineering&page=1')
 
       return jobListResponse
     },

@@ -237,7 +237,7 @@ test('CI Infotech preserves legacy card text while holding unqualified current p
   assert.equal(ciInfotech.SOURCE, 'ciinfotech')
   assert.equal(ciInfotech.COMPANY, 'CI Infotech')
   assert.equal(ciInfotech.CAREERS_URL, 'https://ciinfotech.net/current-openings/')
-  assert.equal(ciInfotech.VERIFIED_ON, '2026-07-18')
+  assert.equal(ciInfotech.VERIFIED_ON, '2026-12-29')
   assert.equal(ciInfotech.hasOfficialOpeningsSignal(CI_INFOTECH_HTML), true)
 
   const jobs = ciInfotech.parseOpeningCards(CI_INFOTECH_HTML)
@@ -283,7 +283,7 @@ test('Appcino Technologies stays fail-closed while recruiting remains on the gen
   assert.equal(appcino.SOURCE, 'appcinotechnologies')
   assert.equal(appcino.COMPANY, 'Appcino Technologies')
   assert.equal(appcino.CAREERS_URL, 'https://xebia.com/careers/')
-  assert.equal(appcino.VERIFIED_ON, '2026-07-18')
+  assert.equal(appcino.VERIFIED_ON, '2026-12-29')
   assert.equal(appcino.hasParentCareersHubSignal(APPCINO_SENTINEL_HTML), true)
   assert.equal(appcino.hasAppcinoSpecificInventory(APPCINO_SENTINEL_HTML), false)
 

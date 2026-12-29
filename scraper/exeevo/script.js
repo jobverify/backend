@@ -1,9 +1,10 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { CAREER_PAGE_URL, runCurrentPublisher } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const CAREER_PAGE_URL = 'https://exeevo.com/about-us/careers/'
+export { CAREER_PAGE_URL }
 export const BAMBOOHR_JOBS_URL = 'https://exeevo.bamboohr.com/jobs/'
 
 export const hasOfficialCareersSignal = (html) =>
@@ -15,20 +16,10 @@ export const hasEmptyOpeningsSignal = (html) =>
 export const hasBambooHrHandoff = (html) =>
   /https:\/\/exeevo\.bamboohr\.com\/jobs\/|career opportunities/i.test(html || '')
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  return response.text()
-}
-
 export const createExeevoScraper = () => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
+    if (!options.fetchText) return runCurrentPublisher(options)
+    const { fetchText } = options
     const html = await fetchText(CAREER_PAGE_URL)
 
     if (!hasOfficialCareersSignal(html)) {

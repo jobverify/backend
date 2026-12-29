@@ -44,14 +44,18 @@ for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
   const code = String.fromCharCode(a, b)
   if (regionNames.of(code) !== code && !['ZZ', 'EU', 'UN', 'XA', 'XB', 'QO'].includes(code)) countries.add(code)
 }
-const locationCountry = location => {
+const recognizedLocationCountry = location => {
   const parts = text(location).split(',').map(part => part.trim())
   // Native RMK appends postal codes after the explicit country code.
   const last = parts.at(-1)
   const brazilPostal = parts.at(-2) === 'BR' && /^\d{2}\.\d{3}-\d{3}$/.test(last)
   const suffix = parts.length > 1 && /\d/.test(last) && (/^[\da-z -]+$/i.test(last) || brazilPostal) ? parts.at(-2) : last
   const code = /^(India|IN)$/i.test(suffix) ? 'IN' : suffix.toUpperCase()
-  requireProof(countries.has(code), `Unknown native location country: ${location}`)
+  return countries.has(code) ? code : null
+}
+const locationCountry = location => {
+  const code = recognizedLocationCountry(location)
+  requireProof(code !== null, `Unknown native location country: ${location}`)
   return code
 }
 export const readRmkLocationCountry = locationCountry
@@ -99,7 +103,7 @@ const nativeUrl = (href, config, pattern) => {
   return url.href
 }
 
-export function parseRmkListing(html, config) {
+export function parseRmkListing(html, config, { holdUnknownCountries = false } = {}) {
   verifyTenant(html, config)
   html = nativeDom(html)
   const labels = elements(html, 'span', tag => classHas(tag, 'paginationLabel')).map(text)
@@ -119,10 +123,11 @@ export function parseRmkListing(html, config) {
     requireProof(new Set(additional).size === 1, 'Conflicting grouped location counts')
     const locations = rawLocations.map(value => value.replace(/\s*\+\d+\s+more…?$/i, '').trim())
     requireProof(locations.length > 0 && locations.every(Boolean), 'Native listing location missing')
-    const codes = locations.map(locationCountry)
+    const codes = locations.map(holdUnknownCountries === true ? recognizedLocationCountry : locationCountry)
     requireProof(new Set(codes).size === 1, 'Mixed native listing country scope')
     return { jobId: new URL(sourceUrl).pathname.split('/').at(-2), title, sourceUrl,
-      location: locations.join('; '), locations, expectedLocationCount: locations.length + additional[0], countryCode: codes[0], country: codes[0] === 'IN' ? 'India' : regionNames.of(codes[0]) }
+      location: locations.join('; '), locations, expectedLocationCount: locations.length + additional[0], countryCode: codes[0], country: codes[0] === null ? null : codes[0] === 'IN' ? 'India' : regionNames.of(codes[0]),
+      ...(codes[0] === null ? { nativeCountryUnresolved: true, nativeListingRowContentHTML: row } : {}) }
   })
   requireProof(jobs.length === end - start + 1 && new Set(jobs.map(j => j.jobId)).size === jobs.length, 'Native page count or unique IDs do not reconcile')
   const offsets = [...String(html).matchAll(/<a\b([^>]*)>/gi)].map(m => attr(m[1], 'href')).filter(href => /(?:[?&])startrow=/.test(href))

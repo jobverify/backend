@@ -1,11 +1,17 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { classifyScraperError } from '../../scraper-support/utils/failureClassification.js'
+import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const CAREERS_PAGE_URL = 'https://www.maxlinear.com/company/careers'
 export const INTERNATIONAL_JOBS_URL = 'https://careersintl-maxlinear.icims.com/jobs/search?ss=1'
-export const SEARCH_PAGE_URL = `${INTERNATIONAL_JOBS_URL}&in_iframe=1`
+export const SEARCH_PAGE_URL = INTERNATIONAL_JOBS_URL
 
 const COMPANY_NAME = 'MaxLinear'
 const SOURCE = 'maxlinear'
@@ -90,11 +96,22 @@ const isValidListingsPageUrl = (value) => {
 
   try {
     const url = new URL(normalized)
-    return /\/jobs\/search$/i.test(url.pathname)
+    return url.origin === ICIMS_HOST && !url.username && !url.password
+      && /^\/jobs\/search$/i.test(url.pathname)
       && /^\d+$/.test(url.searchParams.get('pr') || '')
   } catch {
     return false
   }
+}
+
+const declaredDetailUrl = value => {
+  const absolute = toAbsoluteUrl(value, ICIMS_HOST)
+  if (!absolute || !URL.canParse(absolute)) return null
+  const url = new URL(absolute)
+  if (url.origin !== ICIMS_HOST || url.username || url.password || url.hash
+    || !/^\/jobs\/\d+\/[^/]+\/job\/?$/i.test(url.pathname)
+    || [...url.searchParams].some(([name, value]) => name !== 'in_iframe' || value !== '1')) return null
+  return url.href
 }
 
 const extractJobPathInfo = (value = '') => {
@@ -190,17 +207,34 @@ const extractDescriptionFields = (lines) => {
   }
 }
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, { headers: DEFAULT_HEADERS })
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
+const defaultFetchText = async (url, { fetchImpl, signal }) => {
+  let response
+  try {
+    response = await fetchTextWithRetry(url, {
+      fetchImpl, signal, headers: DEFAULT_HEADERS, label: SOURCE, timeoutMs: 15000, attempts: 1,
+      method: 'GET', credentials: 'omit', redirect: 'manual', includeResponseMetadata: true,
+    })
+  } catch (error) {
+    signal?.throwIfAborted()
+    const classification = classifyScraperError(error)
+    if (classification.failureKind === 'blocked_or_access_denied') {
+      throw Object.assign(new Error(error.message, { cause: error }), {
+        ...classification, status: error.status, abortRetries: true, lifecycleCleanupAllowed: false,
+      })
+    }
+    throw error
   }
-  return response.text()
+  if (response.status !== 200 || response.url !== url) {
+    throw Object.assign(new Error('MaxLinear exact public response changed at ' + url), {
+      status: response.status, abortRetries: true,
+    })
+  }
+  return response.html
 }
 
 export const buildSearchUrl = (pageIndex = 0) => (
   pageIndex > 0
-    ? `${ICIMS_HOST}/jobs/search?pr=${pageIndex}&in_iframe=1`
+    ? `${ICIMS_HOST}/jobs/search?pr=${pageIndex}`
     : SEARCH_PAGE_URL
 )
 
@@ -209,29 +243,51 @@ export const buildDetailUrl = ({ jobId, slug }) => (
 )
 
 export const buildDetailFetchUrl = ({ jobId, slug }) => {
-  const detailUrl = buildDetailUrl({ jobId, slug })
-  return detailUrl ? `${detailUrl}?in_iframe=1` : null
+  return buildDetailUrl({ jobId, slug })
+}
+
+const readInternationalLink = document => {
+  const links = document.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string'
+    && /^(?:Browse all|Search) International Jobs$/i.test(document.text(node) || node.attrs['aria-label'] || ''))
+  const urls = unique(links.map(node => toAbsoluteUrl(node.attrs.href, CAREERS_PAGE_URL)))
+  return urls.length === 1 ? urls[0] : null
+}
+
+const readPublisher = html => {
+  const source = String(html ?? '')
+  const { titles } = activeHead(source)
+  const document = readVisibleNativeDocument(source)
+  const official = titles.length === 1 && /^Careers\s*-\s*MaxLinear$/i.test(titles[0])
+    && document.nodes(node => /^h[1-6]$/.test(node.tag)).some(node => /^Find Your Future with MaxLinear$/i.test(document.text(node)))
+  return { official, boardUrl: readInternationalLink(document) }
 }
 
 export const hasOfficialCareersPageSignal = (html = '') => {
-  const source = String(html ?? '')
-  return /\bFind Your Future with MaxLinear\b/i.test(source)
-    && /Browse all International Jobs/i.test(source)
-    && /careersintl-maxlinear\.icims\.com\/jobs\/search/i.test(source)
-    && /IND-KA-Bangalore/i.test(source)
+  const publisher = readPublisher(html)
+  return publisher.official && publisher.boardUrl === INTERNATIONAL_JOBS_URL
 }
 
-export const extractInternationalJobsUrl = (html = '') => {
-  const source = String(html ?? '')
-  const match = source.match(/href=["'](https:\/\/careersintl-maxlinear\.icims\.com\/jobs\/search[^"']+)["'][^>]*>\s*Browse all International Jobs/i)
-  return normalizeUrl(match?.[1])
+export const extractInternationalJobsUrl = (html = '') => readInternationalLink(readVisibleNativeDocument(String(html ?? '')))
+
+const readPublishedJobCards = html => {
+  const document = readNativeDocument(html)
+  const sliders = document.nodes(node => document.hasClass(node, 'jobs-slider'))
+  if (sliders.length !== 1) return []
+  return document.nodes(node => document.hasClass(node, 'card'), sliders[0]).flatMap(card => {
+    const headings = document.nodes(node => node.tag === 'h5' && document.hasClass(node, 'title'), card)
+    const locations = document.nodes(node => document.hasClass(node, 'location'), card)
+    const links = document.nodes(node => node.tag === 'a' && document.text(node) === 'View Listing', card)
+    if (headings.length !== 1 || locations.length !== 1 || links.length !== 1) return []
+    const title = document.text(headings[0]), location = document.text(locations[0])
+    const sourceUrl = declaredDetailUrl(links[0].attrs.href)
+    return title && location && sourceUrl ? [{ title, location, sourceUrl, india: isIndiaLocation(location) }] : []
+  })
 }
 
 export const hasOfficialJobsPageSignal = (html = '') => {
   const source = String(html ?? '')
   return /\bJob Listings at MaxLinear\b/i.test(source)
     && /\biCIMS_JobCardItem\b/i.test(source)
-    && /IND-KA-Bangalore/i.test(source)
     && /careersintl-maxlinear\.icims\.com\/jobs\/\d+\//i.test(source)
 }
 
@@ -246,13 +302,14 @@ export const extractJobCards = (html = '') => {
       if (!isIndiaLocation(locationValue)) return null
 
       const linkMatch = cardHtml.match(/<a[^>]+href=["']([^"']*\/jobs\/\d+\/[^"'?#\s<>]+\/job(?:\?[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/i)
-      const { jobId, slug } = extractJobPathInfo(linkMatch?.[1])
+      const detailReadUrl = declaredDetailUrl(linkMatch?.[1])
+      const { jobId, slug } = extractJobPathInfo(detailReadUrl)
       const title = stripTags(linkMatch?.[2])
       const { city, location } = normalizeIndiaLocation(locationValue)
 
-      if (!jobId || !slug || !title || !location) return null
+      if (!detailReadUrl || !jobId || !slug || !title || !location) return null
 
-      return {
+      const card = {
         title,
         company: COMPANY_NAME,
         department: extractField(cardHtml, 'Category'),
@@ -272,6 +329,8 @@ export const extractJobCards = (html = '') => {
         closingDate: null,
         jobDescription: stripTags(cardHtml.match(/<div[^>]*class=["'][^"']*description[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]),
       }
+      Object.defineProperty(card, 'detailReadUrl', { value: detailReadUrl })
+      return card
     })
     .filter(Boolean)
 }
@@ -329,23 +388,10 @@ export const extractJobDetail = (html = '', listing = {}) => {
 }
 
 export const extractNextPageUrl = (html = '') => {
-  const source = String(html ?? '')
-  const nextMatch = source.match(/<link[^>]+rel=["']next["'][^>]+href=["']([^"']+)["']/i)
-  const normalizedNextLink = normalizeUrl(toAbsoluteUrl(nextMatch?.[1], ICIMS_HOST))
-  if (isValidListingsPageUrl(normalizedNextLink)) {
-    return normalizedNextLink
-  }
-
-  for (const match of source.matchAll(/<a\b[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    if (!/Next page of results/i.test(match[2])) continue
-
-    const candidateUrl = normalizeUrl(toAbsoluteUrl(match[1], ICIMS_HOST))
-    if (isValidListingsPageUrl(candidateUrl)) {
-      return candidateUrl
-    }
-  }
-
-  return null
+  const document = readNativeDocument(html)
+  const next = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'next'
+    || node.tag === 'a' && /Next page of results/i.test(document.text(node)))
+  return next.map(node => normalizeUrl(toAbsoluteUrl(node.attrs.href, ICIMS_HOST))).find(isValidListingsPageUrl) || null
 }
 
 export const createMaxLinearScraper = ({
@@ -356,27 +402,61 @@ export const createMaxLinearScraper = ({
   async run({
     fetchText: overrideFetchText,
     maxJobs: overrideMaxJobs = maxJobs,
+    fetchImpl,
+    signal,
   } = {}) {
     const fetchTextImpl = overrideFetchText || fetchText
-    const careersHtml = await fetchTextImpl(CAREERS_PAGE_URL)
-
-    if (!hasOfficialCareersPageSignal(careersHtml)) {
+    const read = async url => {
+      signal?.throwIfAborted()
+      const html = await fetchTextImpl(url, { fetchImpl, signal })
+      signal?.throwIfAborted()
+      return html
+    }
+    const careersHtml = await read(CAREERS_PAGE_URL)
+    const { official, boardUrl } = readPublisher(careersHtml)
+    if (!official) {
       throw new Error('MaxLinear careers page no longer matches the verified official public surface')
     }
-
-    const extractedJobsUrl = extractInternationalJobsUrl(careersHtml)
-    if (extractedJobsUrl !== INTERNATIONAL_JOBS_URL) {
+    if (boardUrl !== INTERNATIONAL_JOBS_URL) {
       throw new Error('MaxLinear official careers handoff no longer points to the verified international iCIMS jobs board')
     }
+
+    let pagesFetched = 1
+    const nativeEvidence = {
+      source: SOURCE, employerPublisherUrl: CAREERS_PAGE_URL, internationalJobsUrl: boardUrl,
+      publisherJobCards: readPublishedJobCards(careersHtml),
+      sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false,
+    }
+    const inventory = (status, reason) => ({
+      status, reason, surface: CAREERS_PAGE_URL, firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
+      pagesFetched, reportedTotal: null, indiaFacetCount: null, verifiedAt: now(),
+    })
+    const finish = jobs => {
+      const evidence = inventory(jobs.length ? 'discovery-only' : 'coverage-gap', 'international-board-with-unknown-company-inventory')
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: nativeEvidence, configurable: true })
+      return attachInventoryEvidence(jobs, evidence)
+    }
+    const publisherFailure = (error, classification) => Object.assign(new Error(error?.message || String(error), { cause: error }), {
+      ...classification, status: error?.status, abortRetries: error?.abortRetries === true || classification.failureKind === 'blocked_or_access_denied',
+      nativeEvidence, inventoryEvidence: inventory('coverage-gap', 'declared-international-board-access-or-verification-unavailable'),
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    })
 
     const jobs = []
     const seenJobIds = new Set()
     const visitedListingPages = new Set()
-    let nextPageUrl = buildSearchUrl()
+    let nextPageUrl = boardUrl
 
     while (nextPageUrl && !visitedListingPages.has(nextPageUrl)) {
       visitedListingPages.add(nextPageUrl)
-      const listingHtml = await fetchTextImpl(nextPageUrl)
+      let listingHtml
+      try {
+        listingHtml = await read(nextPageUrl)
+      } catch (error) {
+        signal?.throwIfAborted()
+        throw publisherFailure(error, classifyScraperError(error))
+      }
+      pagesFetched++
 
       if (!hasOfficialJobsPageSignal(listingHtml)) {
         throw new Error('MaxLinear iCIMS listings page no longer matches the verified public jobs surface')
@@ -386,14 +466,15 @@ export const createMaxLinearScraper = ({
         if (!listing.jobId || seenJobIds.has(listing.jobId)) continue
         seenJobIds.add(listing.jobId)
 
-        const { jobId, slug } = extractJobPathInfo(listing.sourceUrl)
         let job = listing
 
         try {
-          const detailHtml = await fetchTextImpl(buildDetailFetchUrl({ jobId, slug }))
+          const detailHtml = await read(listing.detailReadUrl)
           job = extractJobDetail(detailHtml, listing)
-        } catch {
-          job = listing
+        } catch (error) {
+          signal?.throwIfAborted()
+          const classification = classifyScraperError(error)
+          if (classification.failureKind === 'blocked_or_access_denied') throw publisherFailure(error, classification)
         }
 
         jobs.push({
@@ -404,14 +485,14 @@ export const createMaxLinearScraper = ({
         })
 
         if (overrideMaxJobs && jobs.length >= overrideMaxJobs) {
-          return jobs
+          return finish(jobs)
         }
       }
 
       nextPageUrl = extractNextPageUrl(listingHtml)
     }
 
-    return jobs
+    return finish(jobs)
   },
 })
 

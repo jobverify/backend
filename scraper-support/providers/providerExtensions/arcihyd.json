@@ -15,8 +15,10 @@
   "verifiedAt": null,
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
+  "verifiedInventoryStatus": "unverified",
   "zeroResultPolicy": "evidence-required",
   "sourceCompanyWideScopeComplete": false,
   "lifecycleCleanupAllowed": false,
-  "verifiedSurfaceSummary": "Current first-party portal exposes two advertisements and seven post types. The collector preserves original public advertisement, selection, schedule and general criteria plus native date-only publication and closing fields. Only an explicit post placement joined to its exact current named-office country can qualify an India workplace. Institutional country, nationality, headquarters and examination city cannot replace role geography. Other post countries, exact expiry instants and whole-employer/lifecycle coverage remain unproved. Restricted workers without installed renderer platform primitives retain the native PDF environment limitation and current candidate counts; no browser/member/application fallback."
+  "authoritativeCurrentPublication": true,
+  "verifiedSurfaceSummary": "The December 29 Careers page declares the exact public Vacancies page. Both pages returned HTTP 200, and the current Vacancies content presents an Archived navigation link. Current public and India vacancy totals remain unverified and lifecycle cleanup is disabled. Published current advertisements remain subject to the existing exact post and worksite checks."
 }

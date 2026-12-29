@@ -14,6 +14,7 @@ import {
 import { RENEW_CATALOG } from './catalog.js'
 
 import { runPublishedReNewPartial } from '../renewpower/publishedLinkedIn.js'
+import { runCurrentOfficialReNewAlias } from './currentOfficial20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -69,8 +70,11 @@ export const createReNewScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run(options = {}) {
-    if (!Object.hasOwn(options, 'fetchText') || options.fetchPublishedText) {
+    if (options.fetchPublishedText) {
       return runPublishedReNewPartial({ ...options, maxPages: options.maxPages ?? maxPages, maxJobs: options.maxJobs ?? maxJobs, now: options.now ?? now, source: SOURCE, company: COMPANY })
+    }
+    if (!Object.hasOwn(options, 'fetchText')) {
+      return runCurrentOfficialReNewAlias({ ...options, maxJobs: options.maxJobs ?? maxJobs, now: options.now ?? now })
     }
     const { fetchText = defaultFetchText } = options
     const searchUrl = buildSearchUrl()

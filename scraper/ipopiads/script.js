@@ -1,5 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, composeAbortSignals, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -61,13 +64,20 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .trim()
 
 const defaultFetchPage = async (url, options = {}) => {
-  const response = await fetch(url, {
-    redirect: options.redirect || 'follow',
+  const response = await (options.fetchImpl ?? globalThis.fetch)(url, {
+    method: 'GET', credentials: 'omit', redirect: options.redirect ?? 'manual',
+    signal: composeAbortSignals(options.signal, AbortSignal.timeout(15000)),
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.7',
     },
   })
+  if (isHttpAccessChallenge(response) || [401, 403, 405, 406, 407, 429, 451].includes(response.status)) {
+    const error = buildHttpError(response, url)
+    error.abortRetries = true
+    await disposeResponseBody(response, { bestEffort: true })
+    throw error
+  }
 
   return {
     status: response.status,
@@ -150,13 +160,27 @@ const hasVerifiedLegacyDomainBridge = (page = {}) =>
   && isExpectedHomepageUrl(page?.location)
 
 export const createIpopiAdsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const legacyPage = await fetchPage(LEGACY_COMPANY_URL, { redirect: 'manual' })
+  async run({ fetchPage, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    const readPage = fetchPage ?? ((url, options) => defaultFetchPage(url, { ...options, fetchImpl, signal }))
+    let homepage
+    if (!fetchPage) {
+      try {
+        homepage = await readPage(HOMEPAGE_URL)
+      } catch (error) {
+        if ((error?.cause?.code ?? error?.code) !== 'CERT_HAS_EXPIRED') throw error
+        return attachInventoryEvidence([], {
+          status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: true, listingComplete: false,
+          lifecycleCleanupAllowed: false, pagesFetched: 0, reportedTotal: null, indiaFacetCount: null,
+          verifiedAt: now(), reason: 'ipopiads-registered-publisher-certificate-expired',
+        })
+      }
+    }
+    const legacyPage = await readPage(LEGACY_COMPANY_URL, { redirect: 'manual' })
     if (!hasVerifiedLegacyDomainBridge(legacyPage)) {
       throw new Error('Ipopi Ads verified legacy domain bridge no longer matches the known first-party surface')
     }
 
-    const homepage = await fetchPage(HOMEPAGE_URL)
+    homepage ??= await readPage(HOMEPAGE_URL)
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
       throw new Error('Ipopi Ads verified homepage no longer matches the known first-party surface')
     }
@@ -164,7 +188,7 @@ export const createIpopiAdsScraper = () => ({
       throw new Error('Ipopi Ads homepage now appears to expose a public jobs surface')
     }
 
-    const privacy = await fetchPage(PRIVACY_URL)
+    const privacy = await readPage(PRIVACY_URL)
     if (privacy.status !== 200 || !hasOfficialPrivacySignal(privacy.html)) {
       throw new Error('Ipopi Ads verified privacy page no longer matches the known first-party surface')
     }
@@ -172,7 +196,7 @@ export const createIpopiAdsScraper = () => ({
       throw new Error('Ipopi Ads privacy page now appears to expose a public jobs surface')
     }
 
-    const terms = await fetchPage(TERMS_URL)
+    const terms = await readPage(TERMS_URL)
     if (terms.status !== 200 || !hasOfficialTermsSignal(terms.html)) {
       throw new Error('Ipopi Ads verified terms page no longer matches the known first-party surface')
     }
@@ -180,7 +204,7 @@ export const createIpopiAdsScraper = () => ({
       throw new Error('Ipopi Ads terms page now appears to expose a public jobs surface')
     }
 
-    const blog = await fetchPage(BLOG_URL)
+    const blog = await readPage(BLOG_URL)
     if (blog.status !== 200 || !hasOfficialBlogSignal(blog.html)) {
       throw new Error('Ipopi Ads verified blog no longer matches the known first-party surface')
     }
@@ -188,18 +212,18 @@ export const createIpopiAdsScraper = () => ({
       throw new Error('Ipopi Ads blog now appears to expose a public jobs surface')
     }
 
-    const robots = await fetchPage(ROBOTS_URL)
+    const robots = await readPage(ROBOTS_URL)
     if (robots.status !== 200 || !robotsHasExpectedSitemapSignal(robots.html)) {
       throw new Error('Ipopi Ads verified robots surface no longer exposes the expected sitemap')
     }
 
-    const sitemap = await fetchPage(SITEMAP_URL)
+    const sitemap = await readPage(SITEMAP_URL)
     if (sitemap.status !== 200 || sitemapHasCareerLikeUrl(sitemap.html)) {
       throw new Error('Ipopi Ads verified sitemap no longer matches the known careers-free surface')
     }
 
     for (const routeUrl of NO_PUBLIC_CAREERS_ROUTE_URLS) {
-      const routePage = await fetchPage(routeUrl)
+      const routePage = await readPage(routeUrl)
       if (!isVerifiedMissingCareerRoute(routePage)) {
         throw new Error(`Ipopi Ads verified no-public-careers route changed: ${routePage.url || routeUrl}`)
       }
@@ -219,6 +243,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false })
   }
 }

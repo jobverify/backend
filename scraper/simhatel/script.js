@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'simhatel'
@@ -185,7 +188,7 @@ export const hasOfficialAboutSignal = (html) => {
     && normalized.includes('iit mandi, himachal pradesh, india')
 }
 
-export const hasOfficialContactSignal = (html) => {
+const hasLegacyContactSignal = (html) => {
   const normalized = normalizeWhitespace(html).toLowerCase()
 
   return extractTitle(html) === 'Simhatel - Pioneering Drone Technology & AI Solutions'
@@ -196,6 +199,20 @@ export const hasOfficialContactSignal = (html) => {
     && normalized.includes('iit mandi, himachal pradesh, india')
     && normalized.includes('simhatel technology private limited')
 }
+
+const hasCurrentBusinessContactSignal = (html) => {
+  if (extractTitle(html) !== 'Simhatel - Pioneering Drone Technology & AI Solutions') return false
+  const doc = readNativeDocument(html)
+  const heading = (tag, title) => doc.nodes(node => node.tag === tag && doc.text(node) === title).length === 1
+  const supportAddress = doc.nodes(node => node.tag === 'a' && node.attrs.href === 'mailto:support@simhatel.com'
+    && doc.text(node) === 'support@simhatel.com')
+  const contactForms = doc.nodes(node => node.tag === 'form'
+    && ['Name', 'Email', 'Company', 'Message'].every(label => doc.text(node).includes(label)))
+  return heading('h1', 'Get in touch.') && heading('h2', 'Send a message')
+    && heading('h3', COMPANY) && supportAddress.length > 0 && contactForms.length === 1
+}
+
+export const hasOfficialContactSignal = (html) => hasLegacyContactSignal(html) || hasCurrentBusinessContactSignal(html)
 
 export const hasOfficialSitemapSignal = (xml) => {
   const urls = new Set(extractSitemapUrls(xml))
@@ -285,11 +302,19 @@ export const createSimhatelScraper = () => ({
     }
 
     const contactPage = await fetchPage(CONTACT_URL)
-    if (contactPage.status !== 200 || !hasOfficialContactSignal(contactPage.html)) {
+    const legacyContact = contactPage.status === 200 && hasLegacyContactSignal(contactPage.html)
+    const currentBusinessContact = contactPage.status === 200 && !legacyContact && hasCurrentBusinessContactSignal(contactPage.html)
+    if (!legacyContact && !currentBusinessContact) {
       throw new Error('Simhatel verified contact page no longer matches the known first-party surface')
     }
     if (hasPublicJobsSignal(contactPage.html) || hasFirstPartyCareerLikeLink(contactPage.html)) {
       throw new Error('Simhatel contact page now appears to expose a public jobs surface')
+    }
+
+    if (currentBusinessContact) {
+      return attachInventoryEvidence([], { status: 'coverage-gap', surface: CONTACT_URL, firstParty: true,
+        listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 3, reportedTotal: null,
+        indiaFacetCount: null, verifiedAt: new Date().toISOString(), reason: 'simhatel-current-corporate-contact-without-vacancy-inventory' })
     }
 
     const sitemap = await fetchPage(SITEMAP_URL)

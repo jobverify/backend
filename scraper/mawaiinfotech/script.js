@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
 import provider from './provider.js'
+import { extractMawaiCareerAreas, readMawaiCareers, retainMawaiCareerAreas } from './currentCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,8 +11,6 @@ export const SOURCE = provider.source
 export const COMPANY = provider.companyName
 export const CAREERS_URL = provider.companyCareerPage
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
-
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;/gi, ' ')
@@ -21,15 +18,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialCareersSignal = (html = '') => {
   const page = String(html ?? '')
@@ -49,22 +37,19 @@ const hasPublicOpeningSignal = (html = '') =>
   /Job Code\s*:|View Job|More Details|<a[^>]+href="[^"]*\/jobs\//i.test(String(html ?? ''))
 
 export const createMawaiInfotechScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
-    if (!hasOfficialCareersSignal(careersHtml)) {
-      throw new Error('Mawai Infotech careers page no longer matches the verified first-party surface')
+  async run({ fetchText, fetchImpl = globalThis.fetch, signal, now = () => new Date().toISOString() } = {}) {
+    signal?.throwIfAborted()
+    const careersHtml = await (fetchText ? fetchText(CAREERS_URL) : readMawaiCareers(CAREERS_URL, { fetchImpl, signal }))
+    signal?.throwIfAborted()
+    const scope = { url: CAREERS_URL, source: SOURCE, now }
+    if (fetchText && hasOfficialCareersSignal(careersHtml)) {
+      const categories = extractRoleCategories(careersHtml)
+      if (hasPublicOpeningSignal(careersHtml) || categories.length !== 4) {
+        throw new Error('Mawai Infotech generic role categories no longer match the archived careers contract')
+      }
+      return retainMawaiCareerAreas(categories, scope)
     }
-
-    if (hasPublicOpeningSignal(careersHtml)) {
-      throw new Error('Mawai Infotech generic role categories no longer match the verified fail-closed contract')
-    }
-
-    const categories = extractRoleCategories(careersHtml)
-    if (categories.length < 4) {
-      throw new Error('Mawai Infotech careers page no longer matches the generic role categories contract')
-    }
-
-    return []
+    return retainMawaiCareerAreas(extractMawaiCareerAreas(careersHtml, CAREERS_URL), scope)
   },
 })
 

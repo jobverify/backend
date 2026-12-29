@@ -8,7 +8,7 @@ export const CURRENT_CAREERS_URL='https://www.riotgames.com/en/work-with-us'
 const source='riotgames',norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const requireProof=(condition,message)=>{if(!condition)throw Error('['+source+'] '+message)}
-const foreignCountries=new Set(['USA','China','Australia','Korea','Ireland','Germany','Japan'])
+const foreignCountries=new Set(['USA','China','Australia','Korea','Ireland','Germany','Japan','UK'])
 const nativeLocation=value=>{
  const label=norm(value)
  const country=label==='Singapore'?'Singapore':label.includes(',')?label.split(',').at(-1).trim():null

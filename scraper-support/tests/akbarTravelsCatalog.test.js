@@ -32,22 +32,22 @@ test('Akbar Travels provider metadata captures the verified first-party careers 
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-root-redirect-plus-first-party-careers-copy-plus-missing-common-job-routes',
+    'exact-india-homepage-and-careers-redirects',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-root-redirect+verified-india-homepage+verified-careers-copy-email-resume-handoff-without-public-listings+verified-missing-common-job-routes-return-empty',
+    'verified-india-publisher-and-resume-intake-observation',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'akbartravels.com')
-  assert.equal(provider.verifiedOn, '2026-07-15')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.modulePath, /akbartravels[\\/]script\.js$/i)
-  assert.match(provider.verifiedSurfaceSummary, /July 15, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.akbartravels\.com\/careers/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /root redirects to its India homepage/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.akbartravels\.com\/in\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /hr@akbartravels\.com/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /resume instructions/i)
+  assert.match(provider.verifiedSurfaceSummary, /no public vacancy cards/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Akbar Travels'), false)
 })
 

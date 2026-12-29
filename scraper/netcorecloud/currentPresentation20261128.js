@@ -16,6 +16,27 @@ const profiles = new Map([
   [ENCODER_URL, '41a1af4ee0a42cad855b9bcd2215bb7686e5cd9f9af3fc06dfbc1593b219aa27'],
   [BOARD_SCRIPT_URL, '19e078b0f0328cf36adce43b62e3db3dcf624b8630349c3c3ab8668955c0bbf4'],
 ])
+const nativeProfiles = new Map([
+  [profiles.get(ENCODER_URL), { name: 'native-20261128', client: profiles.get(BOARD_SCRIPT_URL) }],
+  ['bc535028f29f66d34b744894cb709099be52519bb83b5188fac1a1f4936f943e', {
+    name: 'native-20261228', client: 'a95629d430160b246e4a7194f90bc1979e099df93230eeccb3d3342ce0ff90d5',
+  }],
+])
+const presentationProfiles = [
+  {
+    name: 'current-20261128', entryUrl: ENTRY_URL, routeUrl: ROUTE_URL, stylesUrl: STYLES_URL,
+    entrySha256: profiles.get(ENTRY_URL), routeSha256: profiles.get(ROUTE_URL), stylesSha256: profiles.get(STYLES_URL),
+    categoryRoot: 'wr', component: 'kr',
+  },
+  {
+    name: 'current-20261228', entryUrl: PRESENTATION_URL + 'assets/index-q_ZdnEq3.js',
+    routeUrl: PRESENTATION_URL + 'assets/routes-DQOETEBu.js', stylesUrl: PRESENTATION_URL + 'assets/styles-B2ITUIUA.css',
+    entrySha256: 'e97d983d98a9289c8b7effd89db12e78c924f6f60eb8a031684d42419e6a2afe',
+    routeSha256: 'cd62f19848e36903d8eabaef8c1ed52d8eb8ae00a02bb8625f1bf1f4e065b54f',
+    stylesSha256: 'b6ecdee045f69e81cbca9d7164a759c90fc9acd2ec248e8172e253f6841d5af3',
+    categoryRoot: 'Dr', component: 'Mr',
+  },
+]
 const requireContract = (condition, message) => { if (!condition) throw new Error('Netcore ' + message) }
 const categories = ['customer_success', 'engineering', 'marketing', 'others', 'product', 'sales']
 const executable = node => node.tag === 'script' && node.attrs.src && !Object.hasOwn(node.attrs, 'nomodule')
@@ -24,9 +45,10 @@ const declared = (doc, url, base, predicate = executable) => doc.nodes(node => {
   if (!predicate(node)) return false
   try { return new URL(node.attrs.src || node.attrs.href, base).href === url } catch { return false }
 }).length === 1
-const checkedProgram = async (url, getPage) => {
+const sha256 = body => createHash('sha256').update(body).digest('hex')
+const checkedProgram = async (url, getPage, expected = profiles.get(url)) => {
   const body = await getPage(url)
-  requireContract(createHash('sha256').update(body).digest('hex') === profiles.get(url), url === BOARD_SCRIPT_URL
+  requireContract(sha256(body) === expected, url === BOARD_SCRIPT_URL
     ? 'complete public inventory contract changed materially' : 'complete public client/program contract changed: ' + url)
   return body
 }
@@ -43,16 +65,20 @@ export const verifyCurrentPresentation = async (html, getPage) => {
   const values = links.map(node => node.attrs.href).sort()
   requireContract(links.length === 6 && JSON.stringify(values) === JSON.stringify(categories.map(category => 'https://netcore.ai/careers-list?job_category=' + category).sort())
     && links.every(node => doc.nodes(candidate => candidate === node, sections[0]).length === 1), 'current presentation category handoff changed')
-  requireContract(declared(doc, ENTRY_URL, PRESENTATION_URL, node => executable(node) && node.attrs.type === 'module')
-    && declared(doc, STYLES_URL, PRESENTATION_URL, node => node.tag === 'link' && node.attrs.rel === 'stylesheet'), 'current presentation entry/styles handoff changed')
-  const entry = await checkedProgram(ENTRY_URL, getPage)
-  requireContract(entry.includes('component:ol(()=>Wu(()=>import(`./routes-rr1TnxQN.js`),[]),`component`)'), 'current presentation lazy route producer changed')
-  const route = await checkedProgram(ROUTE_URL, getPage)
-  requireContract(route.includes('wr=`https://netcore.ai/careers-list?job_category=`')
-    && route.includes('href:`${wr}${e.slug}`') && route.includes('export{kr as component}')
+  const matches = presentationProfiles.filter(profile => declared(doc, profile.entryUrl, PRESENTATION_URL,
+    node => executable(node) && node.attrs.type === 'module')
+    && declared(doc, profile.stylesUrl, PRESENTATION_URL, node => node.tag === 'link' && node.attrs.rel === 'stylesheet'))
+  requireContract(matches.length === 1, 'current presentation entry/styles handoff changed')
+  const [profile] = matches
+  const entry = await checkedProgram(profile.entryUrl, getPage, profile.entrySha256)
+  const routeFile = new URL(profile.routeUrl).pathname.split('/').at(-1)
+  requireContract(entry.includes('component:ol(()=>Wu(()=>import(`./' + routeFile + '`),[]),`component`)'), 'current presentation lazy route producer changed')
+  const route = await checkedProgram(profile.routeUrl, getPage, profile.routeSha256)
+  requireContract(route.includes(profile.categoryRoot + '=`https://netcore.ai/careers-list?job_category=`')
+    && route.includes('href:`${' + profile.categoryRoot + '}${e.slug}`') && route.includes('export{' + profile.component + ' as component}')
     && categories.every(category => route.includes('slug:`' + category + '`')), 'current presentation category consumer changed')
-  await checkedProgram(STYLES_URL, getPage)
-  return 'current-20261128'
+  await checkedProgram(profile.stylesUrl, getPage, profile.stylesSha256)
+  return profile.name
 }
 
 // Reviewed complete bodies bind the board origin -> netcoreai/prod/us1,
@@ -64,14 +90,18 @@ export const verifyNativeReadPrograms = async (boardHtml, boardUrl, getPage) => 
   const globals = await checkedProgram(GLOBALS_URL, getPage)
   requireContract(globals.includes('mnhServer.employerShortName = (mnhServer.host.split("."))[0]')
     && globals.includes('mnhServer.protocol = "https://" + mnhServer.host'), 'native origin producer contract changed')
-  const encoder = await checkedProgram(ENCODER_URL, getPage)
+  const encoder = await getPage(ENCODER_URL)
+  const profile = nativeProfiles.get(sha256(encoder))
+  requireContract(profile, 'complete public client/program contract changed: ' + ENCODER_URL)
   requireContract(encoder.includes('encoderFactory.getQStringObject = function(cvSource, pageType, reqId)')
     && encoder.includes('qStringContext.requester.code = ""') && encoder.includes('qStringContext.bufilter = -1'), 'native public context producer contract changed')
-  const client = await checkedProgram(BOARD_SCRIPT_URL, getPage)
+  const client = await checkedProgram(BOARD_SCRIPT_URL, getPage, profile.client)
   requireContract(client.includes('url: careersFactory.smaclifyUrl + "/careers/reqlist/get"')
     && client.includes('$scope.thePage.reqsListPageVars.reqList = response.data.reqDetailsBOList;')
     && client.includes('input.filterByBuId = $scope.basePage.basePageVars.qStringContext.bufilter;')
     && client.includes('pageType === "jd" ? careersFactory.getRequisitionV2(input)')
     && client.includes('url: `${baseUrl}/d17/careers/requisition/object`')
+    && client.includes('url: careersFactory.smaclifyUrl + "/jobboard/details_by_shortname/get/" + clientShortName + "/"')
     && client.includes('let region = (inClientList).indexOf(csn) == -1 ? "us1" : "in1";'), 'complete public inventory contract changed materially')
+  return profile.name
 }

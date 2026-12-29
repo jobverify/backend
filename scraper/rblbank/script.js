@@ -1,9 +1,13 @@
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 
 import { RBLBANK_CATALOG } from './catalog.js'
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -19,6 +23,13 @@ export const PORTAL_ORIGIN = PROVIDER_METADATA.portalOrigin
 export const JOB_LISTINGS_URL = PROVIDER_METADATA.jobListingsUrl
 export const DEFAULT_PAGE_SIZE = 20
 export const DEFAULT_SEARCH_BODY = {}
+
+const CURRENT_PAGE_SIZE = 45
+const CURRENT_CLIENT = 'main-SSHG5BZH.js'
+const CURRENT_CLIENT_SHA256 = 'f255eaef417a180fb1294fecd0989c5683d04a3486a6cb79f222c89f6b692310'
+const CURRENT_JOB_CLIENT = 'chunk-B9jDUxET.js'
+const CURRENT_JOB_CLIENT_SHA256 = 'bc8e9eea70fbd7540d4a16b73eb0698792d45232809cc591ddf9ec5b8a8754c8'
+const DETAIL_PARTS = 'basic,organisational,descriprion,workflow,skill,qualification,certification,language,applied'
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
@@ -258,19 +269,144 @@ export const extractSearchResults = (payload = {}) => {
   return jobs
 }
 
+const hasCurrentPortalClient = (html) => hasPublicPortalShell(html)
+  && readNativeDocument(html).nodes((node) => node.tag === 'script' && node.attrs.type === 'module'
+    && /^main-[A-Z0-9]+\.js$/.test(node.attrs.src || '')).map((node) => node.attrs.src).join() === CURRENT_CLIENT
+
+const sha256 = (text) => createHash('sha256').update(text).digest('hex')
+const nativeDetailDay = (value) => typeof value === 'string' ? value.split(' ')[0] : null
+
+const confirmCurrentPublisher = async (transport, allowedGet) => {
+  if (!hasOfficialCareersPageSignal(await transport.fetchText(CAREERS_PAGE_URL))) {
+    throw inventoryUnavailable('current first-party PeopleStrong declaration changed')
+  }
+  allowedGet.add(JOB_LISTINGS_URL)
+  if (!hasCurrentPortalClient(await transport.fetchText(JOB_LISTINGS_URL))) {
+    throw inventoryUnavailable('current PeopleStrong portal client declaration changed')
+  }
+  const clientUrl = new URL(CURRENT_CLIENT, JOB_LISTINGS_URL).href
+  allowedGet.add(clientUrl)
+  const client = await transport.fetchScript(clientUrl)
+  if (sha256(client) !== CURRENT_CLIENT_SHA256 || !client.includes('baseUrl:`/api/cp/rest/altone/cp/`')
+    || !client.includes('this.makePostReq(`jobs/v1?offset=`+t+`&limit=`+r+o,s)')
+    || !client.includes('this.makeGetReq(`job/`+t+`/v2?part=`+r+`&isReqId=`+o)')
+    || !client.includes('this.offset=0,this.limit=45,this.totalRecords=-1')
+    || !client.includes('{path:`job`,loadChildren:()=>import(`./' + CURRENT_JOB_CLIENT + '`).then(i=>i.JobModule)}')) {
+    throw inventoryUnavailable('current PeopleStrong public roster and role routes changed')
+  }
+  const jobClientUrl = new URL(CURRENT_JOB_CLIENT, JOB_LISTINGS_URL).href
+  allowedGet.add(jobClientUrl)
+  const jobClient = await transport.fetchScript(jobClientUrl)
+  if (sha256(jobClient) !== CURRENT_JOB_CLIENT_SHA256
+    || !jobClient.includes('this.jobService.getjoblist(this.paginationTO.offset,this.paginationTO.limit,this.queryParams,o)')
+    || !jobClient.includes('this.requisitionCode=this.parser.transform(w.reqCode),this.commonService.getJobDetails(this.requisitionCode,`' + DETAIL_PARTS + '`)')) {
+    throw inventoryUnavailable('current PeopleStrong anonymous job query declarations changed')
+  }
+}
+
+const readCurrentIndex = async (transport, allowedSearch, { pageSize, maxPages }) => {
+  const rows = [], ids = new Set()
+  let total
+  for (let index = 0; index < maxPages; index += 1) {
+    const url = buildApiUrl({ offset: index * pageSize, limit: pageSize })
+    allowedSearch.add(url)
+    const result = await transport.fetchJson(url, { method: 'POST', body: '{}',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' } })
+    const reported = result?.totalRecords
+    const pageRows = result?.response === null && reported === 0 ? [] : result?.response
+    total ??= reported
+    if (result?.messageCode?.code !== 200 || !Number.isSafeInteger(reported) || reported < 0 || reported !== total
+      || !Array.isArray(pageRows) || pageRows.length !== Math.min(pageSize, total - rows.length)) {
+      throw inventoryUnavailable('current public roster count or page boundary is unqualified')
+    }
+    for (const row of pageRows) {
+      if (typeof row?.jobCode !== 'string' || !/^[A-Za-z0-9/&-]+$/.test(row.jobCode) || ids.has(row.jobCode)) {
+        throw inventoryUnavailable('current public roster has a duplicate or unqualified role code')
+      }
+      ids.add(row.jobCode)
+      rows.push(row)
+    }
+    if (rows.length === total) return { total, rows, pagesFetched: index + 1 }
+  }
+  throw inventoryUnavailable('current public roster did not reconcile within the page budget')
+}
+
+const readCurrentRole = async (transport, allowedGet, row, now) => {
+  const slug = row.jobCode.replaceAll('/', '_').replaceAll('&', '@')
+  const roleUrl = `${PORTAL_ORIGIN}/job/detail/${slug}`
+  if (row.jobDetailUrl !== roleUrl) throw inventoryUnavailable('current public role link does not identify its native role')
+  allowedGet.add(roleUrl)
+  if (!hasCurrentPortalClient(await transport.fetchText(roleUrl))) {
+    throw inventoryUnavailable('current public role view does not declare its portal client')
+  }
+  const detailUrl = `${PORTAL_ORIGIN}/api/cp/rest/altone/cp/job/${slug}/v2?part=${DETAIL_PARTS}&isReqId=false`
+  allowedGet.add(detailUrl)
+  const payload = await transport.fetchJson(detailUrl)
+  const detail = payload?.response
+  if (payload?.messageCode?.code !== 200 || detail?.requisitionCode !== row.jobCode
+    || !/^\d+$/.test(String(detail.requisitionId || '')) || row.requisitionId != null && String(row.requisitionId) !== String(detail.requisitionId)
+    || detail.requisitionStatus !== 'OPEN' || normalizeWhitespace(detail.jobTitle) !== normalizeWhitespace(row.jobTitle)
+    || detail.locationHierarchyComplete !== row.locationHierarchyComplete
+    || nativeDetailDay(detail.CandidatePortalStartDate) !== row.jobPostedDate
+    || nativeDetailDay(detail.CandidatePortalEndDate) !== row.jobClosureDate
+    || !normalizeWhitespace(detail.jobDescription)) {
+    throw inventoryUnavailable('current public role criteria or native identity do not match the listing')
+  }
+  const [job] = extractSearchResults({ response: [row] })
+  const qualifications = Array.isArray(detail.qualifications) ? detail.qualifications.map(normalizeWhitespace).filter(Boolean) : []
+  return { ...job, requisitionId: String(detail.requisitionId), source: SOURCE, scrapedAt: now(),
+    jobDescription: normalizeWhitespace(detail.jobDescription), minimumQualification: qualifications.join(', ') || job.minimumQualification,
+    sourceNativeRoleUrl: roleUrl, sourceNativeDetailUrl: detailUrl, sourceNativeLocation: detail.locationHierarchyComplete,
+    sourceNativeListingRecord: structuredClone(row), sourceApplicationState: 'unverified',
+    sourceUrl: null, applyUrl: null, link: null, sourceCountryScopeUnresolved: !job.country,
+    sourceScopeComplete: false, sourceListingComplete: false, lifecycleCleanupAllowed: false }
+}
+
+const runCurrentPublication = async ({ fetchImpl, requestIntervalMs, signal, pageSize, maxPages, now }) => {
+  const allowedGet = new Set([CAREERS_PAGE_URL]), allowedSearch = new Set()
+  const transport = createBoundedPublicCareerTransport({ source: COMPANY, fetchImpl, requestIntervalMs, signal,
+    allowedURL: (url, method, body) => method === 'GET' && body == null && allowedGet.has(url)
+      || method === 'POST' && body === '{}' && allowedSearch.has(url) })
+  try {
+    await confirmCurrentPublisher(transport, allowedGet)
+    const opening = await readCurrentIndex(transport, allowedSearch, { pageSize, maxPages })
+    const jobs = []
+    for (const row of opening.rows) jobs.push(await readCurrentRole(transport, allowedGet, row, now))
+    const closing = await readCurrentIndex(transport, allowedSearch, { pageSize, maxPages })
+    if (!isDeepStrictEqual(opening, closing)) throw inventoryUnavailable('opening and closing current public roster changed')
+    const audit = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: jobs.length, observedVacancyCount: jobs.length,
+      configuredListingTotal: opening.total, companyIndiaTotal: null, companyGlobalTotal: null, sourceScopeComplete: false,
+      lifecycleCleanupAllowed: false, records: jobs.map(({ jobId, country, sourceNativeRoleUrl, sourceNativeDetailUrl,
+        sourceNativeLocation, sourceApplicationState }) => ({ jobId, country, sourceNativeRoleUrl, sourceNativeDetailUrl,
+        sourceNativeLocation, sourceApplicationState })) }
+    attachSourceObservationEvidence(jobs, audit)
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+    return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: JOB_LISTINGS_URL, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: opening.pagesFetched, reportedTotal: opening.total,
+      indiaFacetCount: null, verifiedAt: now(), reason: 'matched-public-peoplestrong-roster;application-and-company-scope-unverified' })
+  } finally {
+    transport.close()
+  }
+}
+
 export const createRblBankScraper = () => ({
   async run({
     fetchPage = defaultFetchPage,
     fetchJson = defaultFetchJson,
-    pageSize = DEFAULT_PAGE_SIZE,
+    fetchImpl,
+    requestIntervalMs,
+    pageSize,
     maxPages = 1000,
     now = () => new Date().toISOString(),
     signal,
   } = {}) {
     signal?.throwIfAborted()
+    const current = fetchImpl || fetchPage === defaultFetchPage && fetchJson === defaultFetchJson
+    pageSize ??= current ? CURRENT_PAGE_SIZE : DEFAULT_PAGE_SIZE
     if (!Number.isSafeInteger(pageSize) || pageSize < 1 || !Number.isSafeInteger(maxPages) || maxPages < 1) {
       throw new TypeError('RBL Bank requires positive bounded page size and page limit')
     }
+    if (current) return runCurrentPublication({ fetchImpl, requestIntervalMs, signal, pageSize, maxPages, now })
     const readPage = async url => {
       signal?.throwIfAborted()
       const page = await fetchPage(url, { signal })

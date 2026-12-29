@@ -21,7 +21,7 @@ export function normalizeVideoPreferences(input = {}, previous = {}) {
   if (inputFilters.experienceYear !== undefined && typeof inputFilters.experienceYear !== 'string') throw socialError('Choose a valid experience year.');
   if (inputFilters.sortBy !== undefined && !['all', 'popularity', 'latest', 'oldest'].includes(inputFilters.sortBy)) throw socialError('Choose a valid sort value.');
   const filters = normalizeProfilePreferenceFilters(inputFilters);
-  if (!['', 'unspecified', ...Array.from({ length: 16 }, (_, index) => String(index))].includes(filters.experienceYear)) throw socialError('Choose a valid experience year.');
+  if (inputFilters.experienceYear !== undefined && filters.experienceYear !== inputFilters.experienceYear.trim()) throw socialError('Choose a valid experience year.');
   if (filters.jobType.some(value => !['Intern', 'Full-time Fresher', 'Full-time Experienced', 'Contract'].includes(value))) throw socialError('Choose a valid job type.');
   if (filters.roleDomain.some(value => !ROLE_DOMAIN_OPTIONS.includes(value))) throw socialError('Choose a valid role domain.');
   if (filters.workArrangement.some(value => !WORK_ARRANGEMENT_OPTIONS.includes(value))) throw socialError('Choose a valid work mode.');

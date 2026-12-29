@@ -5,7 +5,8 @@ import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-su
 
 export const CAREERS_URL = 'https://blenheimchalcot.com/careers'
 const API = 'https://boards-api.greenhouse.io/v1/boards/'
-const BOARDS = [['blenheimchalcot', 'Blenheim Chalcot'], ['blenheimchalcotindia', 'Blenheim Chalcot India']]
+const BOARD = 'blenheimchalcot'
+const COMPANY = 'Blenheim Chalcot'
 const check = (ok, message) => { if (!ok) throw new Error(`Blenheim Chalcot native: ${message}`) }
 const text = value => typeof value === 'string' && value.trim().length > 0
 const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b)
@@ -54,7 +55,7 @@ function identity(row, board) {
   check(!['active','published','is_published'].some(k=>row[k]===false)
     && !(row.visibility!=null && !/^(public|published)$/i.test(String(row.visibility)))
     && !(row.status!=null && !/^(open|active|published)$/i.test(String(row.status))), 'native public visibility/status conflict')
-  check(row.company_name===BOARDS.find(([token])=>token===board)?.[1], 'listing/detail native company identity conflict')
+  check(row.company_name===COMPANY, 'listing/detail native company identity conflict')
   check(Number.isSafeInteger(row.id) && row.id>0 && text(row.title), 'posting identity/title invalid')
   check(Number.isSafeInteger(row.internal_job_id) && row.internal_job_id>0 && text(row.requisition_id), 'internal/requisition identity missing')
   check(text(row.absolute_url), 'URL identity missing')
@@ -101,7 +102,7 @@ function portfolioAssignments(row) {
   const assignments=[]
   const add=(name,evidence)=>{if(!assignments.some(a=>a.name===name))assignments.push({name,evidence,legalEmployerQualified:false})}
   const label=business(row)
-  if (!BOARDS.some(([,name])=>name===label)) add(label, 'native metadata.Business')
+  if (label!==COMPANY) add(label, 'native metadata.Business')
   for(const [name,pattern] of [['Agilisys',/join our growing team at Agilisys/i],['Salary Finance',/As a Customer Service Associate at Salary Finance|One of our FinTech ventures, Salary Finance/i]]) {
     const match=row.content.match(pattern)
     if(match)add(name,match[0])
@@ -118,49 +119,49 @@ export async function runNative({ fetchJson=(url,options)=>fetchJsonWithRetry(ur
   const moduleURL=html.match(/https:\/\/blenheimchalcot\.com\/hubfs\/hub_generated\/module_assets\/[^"'\s]+module_Job_Listings\.min\.js/)?.[0]
   check(moduleURL,'official module handoff missing')
   const module=await get(moduleURL,'text')
-  const endpoints=[...new Set(module.match(/https:\/\/boards-api\.greenhouse\.io\/v1\/boards\/[a-z0-9]+\/jobs\?content=true/g))]
-  check(endpoints.length===2 && BOARDS.every(([b])=>endpoints.includes(`${API}${b}/jobs?content=true`)) && /combinedJobs=\[\.\.\.ukData\.jobs,\.\.\.indiaData\.jobs\]/.test(module), 'official module board handoff changed')
-  const jobs=[], reasons=[], boardEvidence=[], observed=new Map()
-  for(const [board,company] of BOARDS) {
-    const boardMeta=await get(`${API}${board}`);upstream(boardMeta);check(boardMeta.name===company,'board company identity conflict')
-    let rawList
-    const details=new Map()
-    const provider=expandApiPortalProviderTemplate({source:'blenheimchalcot',companyName:company,companyCareerPage:CAREERS_URL,countryFilter:'India',atsPlatform:'greenhouse',template:'greenhouse',templateOptions:{boardToken:board},config:{
-      pagination:{maxPages:1},mapping:{postingDate:'first_published'},recordFilter:{include:[{field:'_selected',pattern:'^true$'}]},
-      detail:{enabled:true,required:true,concurrency:1,urlTemplate:`${API}${board}/jobs/{{jobId}}?questions=false`,mapping:{jobDescription:'content'}}
-    }})
-    const boardJobs=await runApiPortalScraper({provider,fetchJson:async url=>{
-      if(url===`${API}${board}/jobs?content=true`) {
-        rawList=listing(await get(url),board)
-        return {...rawList,jobs:rawList.jobs.map(row=>{const country=scope(row);if(!['india','foreign'].includes(country))reasons.push(`${board}:${row.id}:${country}`);return {...row,_selected:country==='india'}})}
-      }
-      const id=Number(new URL(url).pathname.split('/').at(-1)),row=rawList.jobs.find(r=>r.id===id)
-      check(row && url===`${API}${board}/jobs/${id}?questions=false`,'unexpected role URL')
-      const value=detail(await get(url),row,board,company);details.set(id,value);return value
-    }})
-    const evidence=readInventoryEvidence(boardJobs)
-    if(!evidence?.listingComplete)reasons.push(`${board}:shared-inventory-incomplete`)
-    check(equal(rawList,listing(await get(`${API}${board}/jobs?content=true`),board)), 'listing changed during closure')
-    for(const [id,value] of details) check(equal(value,detail(await get(`${API}${board}/jobs/${id}?questions=false`),rawList.jobs.find(r=>r.id===id),board,company)), 'role detail changed during closure')
-    boardEvidence.push({board,company,reportedTotal:rawList.meta.total,publicPostingIDs:rawList.jobs.map(r=>r.id),selectedPublicPostingIDs:[...details.keys()]})
-    for(const job of boardJobs) {
-      const value=details.get(job.jobId)
-      if(observed.has(job.jobId)){check(equal(observed.get(job.jobId),value),'cross-board duplicate posting identity conflict');continue}
-      observed.set(job.jobId,value)
-      const published=instant(value.first_published,'first_published'),closing=instant(value.application_deadline,'application_deadline')
-      jobs.push({...job,postingDate:published??undefined,company:value.company_name,sourceDescription:value.content,jobDescription:value.content,scrapedAt:now,
-        nativeBoard:board,nativeCompanyName:value.company_name,nativeBusiness:business(value),nativePortfolioAssignments:portfolioAssignments(value),nativeLegalEmployer:null,
-        nativeInternalJobId:value.internal_job_id,nativeRequisitionId:value.requisition_id,nativeLocationOriginal:value.location,nativeOfficesOriginal:value.offices,nativeListingOriginal:rawList.jobs.find(r=>r.id===job.jobId),
-        nativeFirstPublicationDate:published,nativePublicationDate:published,nativePublicationDateSource:published?'Greenhouse.first_published':null,nativePublicationDatePrecision:published?'instant':null,
-        nativeCreatedAt:value.created_at??null,nativeUpdatedAt:value.updated_at??null,nativeClosingDate:closing,nativeClosingDatePrecision:closing?'instant':null,closingDate:closing,
-        ...(published?{postedAt:published}:{}),publicationDateQualified:Boolean(published),nativeDateUnknown:!published,nativePostingStatus:'listed-public-Job-Board-API',
-        sourceDetailComplete:true,sourceDetailStatus:'public-native-full-JD',sourceListingComplete:false,sourceScopeComplete:false,
-        applicationAccessValidated:false,applicationEligibilityQualified:false,applicationSubmitted:false,applicationAccess:'configured-native-URL-only',
-      })
+  const endpoints=module.match(/https:\/\/boards-api\.greenhouse\.io\/v1\/boards\/[a-z0-9]+\/jobs\?content=true/g)
+  check(endpoints?.includes(`${API}${BOARD}/jobs?content=true`), 'official module board handoff changed')
+  const jobs=[], reasons=[]
+  const board=BOARD, company=COMPANY
+  const boardMeta=await get(`${API}${board}`);upstream(boardMeta);check(boardMeta.name===company,'board company identity conflict')
+  let rawList
+  const details=new Map()
+  const provider=expandApiPortalProviderTemplate({source:'blenheimchalcot',companyName:company,companyCareerPage:CAREERS_URL,countryFilter:'India',atsPlatform:'greenhouse',template:'greenhouse',templateOptions:{boardToken:board},config:{
+    pagination:{maxPages:1},mapping:{postingDate:'first_published'},recordFilter:{include:[{field:'_selected',pattern:'^true$'}]},
+    detail:{enabled:true,required:true,concurrency:1,urlTemplate:`${API}${board}/jobs/{{jobId}}?questions=false`,mapping:{jobDescription:'content'}}
+  }})
+  const boardJobs=await runApiPortalScraper({provider,fetchJson:async url=>{
+    if(url===`${API}${board}/jobs?content=true`) {
+      rawList=listing(await get(url),board)
+      return {...rawList,jobs:rawList.jobs.map(row=>{const country=scope(row);if(!['india','foreign'].includes(country))reasons.push(`${board}:${row.id}:${country}`);return {...row,_selected:country==='india'}})}
     }
+    const id=Number(new URL(url).pathname.split('/').at(-1)),row=rawList.jobs.find(r=>r.id===id)
+    check(row && url===`${API}${board}/jobs/${id}?questions=false`,'unexpected role URL')
+    const value=detail(await get(url),row,board,company);details.set(id,value);return value
+  }})
+  const evidence=readInventoryEvidence(boardJobs)
+  if(!evidence?.listingComplete)reasons.push(`${board}:shared-inventory-incomplete`)
+  check(equal(rawList,listing(await get(`${API}${board}/jobs?content=true`),board)), 'listing changed during closure')
+  for(const [id,value] of details) check(equal(value,detail(await get(`${API}${board}/jobs/${id}?questions=false`),rawList.jobs.find(r=>r.id===id),board,company)), 'role detail changed during closure')
+  const reportedTotal=rawList.meta.total
+  const boardEvidence=[{board,company,reportedTotal,publicPostingIDs:rawList.jobs.map(r=>r.id),selectedPublicPostingIDs:[...details.keys()]}]
+  const seenPostingIDs=new Set()
+  for(const job of boardJobs) {
+    if(seenPostingIDs.has(job.jobId))continue
+    seenPostingIDs.add(job.jobId)
+    const value=details.get(job.jobId)
+    const published=instant(value.first_published,'first_published'),closing=instant(value.application_deadline,'application_deadline')
+    jobs.push({...job,postingDate:published??undefined,company:value.company_name,sourceDescription:value.content,jobDescription:value.content,scrapedAt:now,
+      nativeBoard:board,nativeCompanyName:value.company_name,nativeBusiness:business(value),nativePortfolioAssignments:portfolioAssignments(value),nativeLegalEmployer:null,
+      nativeInternalJobId:value.internal_job_id,nativeRequisitionId:value.requisition_id,nativeLocationOriginal:value.location,nativeOfficesOriginal:value.offices,nativeListingOriginal:rawList.jobs.find(r=>r.id===job.jobId),
+      nativeFirstPublicationDate:published,nativePublicationDate:published,nativePublicationDateSource:published?'Greenhouse.first_published':null,nativePublicationDatePrecision:published?'instant':null,
+      nativeCreatedAt:value.created_at??null,nativeUpdatedAt:value.updated_at??null,nativeClosingDate:closing,nativeClosingDatePrecision:closing?'instant':null,closingDate:closing,
+      ...(published?{postedAt:published}:{}),publicationDateQualified:Boolean(published),nativeDateUnknown:!published,nativePostingStatus:'listed-public-Job-Board-API',
+      sourceDetailComplete:true,sourceDetailStatus:'public-native-full-JD',sourceListingComplete:false,sourceScopeComplete:false,
+      applicationAccessValidated:false,applicationEligibilityQualified:false,applicationSubmitted:false,applicationAccess:'configured-native-URL-only',
+    })
   }
-  const reportedTotal=boardEvidence.reduce((n,b)=>n+b.reportedTotal,0)
   for(const job of jobs)Object.assign(job,{sourceObservedNativeRecords:reportedTotal,sourceObservedNativeIndiaRecords:jobs.length,sourceCheckedNativeEnumerationComplete:reasons.length===0,sourceNativeBoardEvidence:boardEvidence,sourceNativeScopeConflicts:reasons})
-  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,pagesFetched:4,reportedTotal,indiaFacetCount:jobs.length,verifiedAt:now,
-    reason:`advertised-two-board-union-rechecked-whole-company-employer-coverage-unknown${reasons.length?':'+[...new Set(reasons)].join(','):''}`})
+  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,pagesFetched:2,reportedTotal,indiaFacetCount:jobs.length,verifiedAt:now,
+    reason:`primary-board-rechecked-whole-company-employer-coverage-unknown${reasons.length?':'+[...new Set(reasons)].join(','):''}`})
 }

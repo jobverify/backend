@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Saturday, July 18, 2026 that http://www.udsquare.com/ resolved to an MSP Square homepage at https://mspsquare.com/ exposing About, Contact, Managed Helpdesk, Managed Security SOC, and Resource Bank navigation, but no public careers or jobs navigation. Because the assigned first-party domain does not expose a public job-bearing surface, this provider is fail-closed.'
+  'Verified on December 28, 2026 that http://www.udsquare.com/ declares http://www.mspsquare.com/, which redirects through https://www.mspsquare.com/ to the current canonical https://mspsquare.com/. Its branded homepage exposes Services, About, Why MSP Square and Contact navigation without a public careers or vacancies link. The configured publisher provides no India or company-wide vacancy total.'
 
 export const U_AND_D_SQUARE_SOLUTIONS_CATALOG = {
   source: 'uandsquaresolutions',
@@ -17,11 +17,11 @@ export const U_AND_D_SQUARE_SOLUTIONS_CATALOG = {
   companyDomain: 'udsquare.com',
   atsPlatform: 'redirected-first-party-homepage-contract',
   countryFilter: 'India',
-  paginationStrategy: 'first-party-domain-redirect-to-msp-square-homepage',
-  extractionStrategy: 'verified-domain-handoff-without-public-careers-or-job-links-return-empty',
+  paginationStrategy: 'verified-domain-redirect-chain-plus-declared-publisher-pages',
+  extractionStrategy: 'verified-msp-square-publisher-and-declared-hiring-evidence',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'uandsquaresolutions/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),

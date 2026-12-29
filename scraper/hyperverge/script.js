@@ -1,3 +1,5 @@
+import { holdHyperVergeCards, readCurrentHyperVerge } from './currentCards.js'
+
 export const CAREERS_URL = 'https://hyperverge.co/careers/'
 
 const COMPANY = 'HyperVerge'
@@ -88,32 +90,28 @@ export const extractJobCards = (html) => getApplyCards(html)
   })
   .filter(Boolean)
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.text()
-}
-
 export const createHyperVergeScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
+  async run(options = {}) {
+    const { fetchText, fetchImpl, signal, now } = options
+    if (!fetchText || fetchImpl) return readCurrentHyperVerge(options, CAREERS_URL)
+    signal?.throwIfAborted()
+    const careersHtml = await fetchText(CAREERS_URL, { signal })
+    signal?.throwIfAborted()
 
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('HyperVerge official careers surface changed; refusing to scrape')
     }
 
-    return extractJobCards(careersHtml).map((job) => ({
-      ...job,
-      source: 'hyperverge',
-      link: job.applyUrl,
-      scrapedAt: new Date().toISOString(),
+    const positions = extractJobCards(careersHtml).map(job => ({
+      title: job.title, authoredWorksite: job.city, employmentType: job.employmentType,
+      declaration: { kind: 'unverified-application', url: job.applyUrl },
+      sourceDetailComplete: false, applicationUrlQualified: false,
     }))
+    const timestamp = typeof now === 'function' ? now() : now
+    signal?.throwIfAborted()
+    return holdHyperVergeCards(CAREERS_URL, { positions, authoredCards: positions.length }, {
+      firstParty: false, verifiedAt: timestamp ?? new Date().toISOString(),
+    })
   },
 })
 

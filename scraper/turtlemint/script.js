@@ -20,10 +20,12 @@ const MODULE_TEXT = HEADING + ' Join us to reshape the insurance landscape-explo
   + ' But we’re always excited to meet exceptional talent. If you believe you’d thrive at Turtlemint and want to be part of something meaningful, we’d love to hear from you. Reach out to us at: careers@turtlemint.com'
 const SCRIPT_URLS = new Set([
   'https://www.googletagmanager.com/gtag/js?id=G-Q464ED3KJ2',
+  'https://www.googletagmanager.com/gtag/js?id=G-YS2HXE4STB',
   'https://www.turtlemint.com/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js?ver=96a846e1d7b789c39ab9',
   'https://www.turtlemint.com/wp-includes/js/dist/script-modules/block-library/navigation/view.min.js?ver=1bf28ded04f9f188bdcb',
   'https://www.turtlemint.com/wp-content/themes/fintech/assets/js/jquery.min.js?ver=3.7.1',
   'https://www.turtlemint.com/wp-content/themes/fintech/assets/js/tmf-scripts.min.js',
+  'https://www.turtlemint.com/wp-content/themes/fintech/assets/ga-events/ga-events.js?ver=1797513198',
   'https://www.turtlemintinsurance.com/wp-content/themes/turtlemint/expert-calling-widget/widget.js',
 ])
 const purpose = value => {
@@ -119,7 +121,7 @@ export const createTurtlemintScraper = () => ({
         requirePage(page?.status === 200 && page.url === FIRST_PARTY_ROOT_URL, 'HTTP failure or unverified redirect')
         validateEmptyPage(page.html)
         return attachInventoryEvidence([], { status: 'verified-empty', surface: FIRST_PARTY_ROOT_URL,
-          firstParty: true, listingComplete: true, pagesFetched: 1, reportedTotal: 0, indiaFacetCount: 0,
+          firstParty: true, listingComplete: true, lifecycleCleanupAllowed: false, pagesFetched: 1, reportedTotal: 0, indiaFacetCount: 0,
           verifiedAt: new Date().toISOString(), reason: 'closed-visible-first-party-careers-module-explicit-no-active-openings-and-email-only-contact' })
       }
       return await Promise.race([collect(), aborted])

@@ -6,8 +6,24 @@
     "modulePath": "../../scraper/cohere/script.js",
     "zeroResultPolicy": "evidence-required",
     "parser": "cohere-native-public-scope-reconciliation",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "companyGlobalTotal": null,
+    "companyIndiaTotal": null,
     "paginationStrategy": "full-native-board-feed-role-opening-closing-identity-and-original-clock-reconciliation",
     "extractionStrategy": "unchanged-rich-native-ashby-audit+role-owned-explicit-applicant-scope-receipts+dynamic-public-inventory-qualification",
-    "verifiedSurfaceSummary": "Runtime preserves the full shared native role audit, private activation unknowns and original geography. A separate source-owned receipt qualifies only current complete first-party-bound public inventories and role-specific India eligibility, with opening/detail/closing and original response-clock guards. No static zero or completeness claim."
+    "verifiedSurfaceSummary": "December 29 originals reconcile 141 Cohere Ashby postings. Three roles use the explicit Czech Republic country alias. An APAC role and a German hybrid role retain incomplete applicant scope. India and company totals remain unknown and cleanup is disabled.",
+    "runtimeValidation": {
+      "checkedAt": "2026-12-29T12:36:37.112Z",
+      "method": "current-paired-exact-public-board-feed-and-original-role-replay",
+      "outcome": "native-roster-reconciled-with-unresolved-role-scope",
+      "observedNativeRecords": 141,
+      "originalHttp200Responses": 147,
+      "qualifiedNonIndiaRecords": 139,
+      "unresolvedRoleWorksites": 2,
+      "returnedIndiaJobs": 0,
+      "sourceScopeComplete": false,
+      "lifecycleCleanupAllowed": false
+    }
   }
 ]

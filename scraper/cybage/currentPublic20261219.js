@@ -6,12 +6,14 @@ import{disposeResponseBody}from'../../scraper-support/shared/responseBodyDisposa
 import{attachInventoryEvidence}from'../../scraper-support/utils/inventoryEvidence.js'
 import{attachSourceObservationEvidence}from'../../scraper-support/utils/sourceObservationEvidence.js'
 const entry='https://www.cybage.com/careers/open-positions',apply='https://careers.cybage.com/PublicPages/UserLogin.aspx'
+const currentListingTitle='Build Your Career with Cybage | Explore New Job Opportunities'
 const cities=new Map([['Pune','Maharashtra'],['Hyderabad','Telangana']])
 const need=(ok,message)=>{if(!ok)throw Object.assign(Error('Cybage current public contract: '+message),{abortRetries:true,failureKind:'parser_or_contract_error',sourceScopeComplete:false,lifecycleCleanupAllowed:false})}
 const cls=(n,c)=>(n.attrs.class||'').split(/\s+/).includes(c)
 function page(html,url,title){
  const doc=readVisibleNativeDocument(html,{strict:true}),titles=activeHead(html).titles,canonical=doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical')
- need(titles.length===1&&titles[0]===title+' | Cybage Corporate'&&canonical.length===1&&canonical[0].attrs.href===url&&!doc.nodes(n=>n.tag==='base').length,'publisher title, canonical or base changed')
+ const matchesTitle=titles[0]===title+' | Cybage Corporate'||(url===entry&&titles[0]===currentListingTitle)
+ need(titles.length===1&&matchesTitle&&canonical.length===1&&canonical[0].attrs.href===url&&!doc.nodes(n=>n.tag==='base').length,'publisher title, canonical or base changed')
  const globalNodes=doc.nodes,visible=new Set(globalNodes(()=>true))
  const inside=(node,predicate)=>!visible.has(node)?[]:[...(predicate(node)?[node]:[]),...node.children.filter(n=>typeof n!=='string').flatMap(n=>inside(n,predicate))]
  doc.nodes=(predicate,subtree)=>subtree?inside(subtree,predicate):globalNodes(predicate)

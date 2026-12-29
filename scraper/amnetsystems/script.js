@@ -1,7 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { AMNET_SYSTEMS_CATALOG } from './catalog.js'
+import { runCurrentAmnet } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,10 +11,7 @@ export const PROVIDER_METADATA = AMNET_SYSTEMS_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-export const LEGACY_CURRENT_OPENINGS_URL = PROVIDER_METADATA.legacyCurrentOpeningsUrl
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export const LEGACY_CURRENT_OPENINGS_URL = 'https://amnet-systems.com/about/life-at-amnet/current-openings/'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<[^>]+>/g, ' ')
@@ -47,27 +46,12 @@ export const isVerifiedMissingLegacyOpeningsRoute = ({ status, html } = {}) =>
   status === 404
   && /Page not found(?:\s*-\s*Amnet)?/i.test(String(html ?? ''))
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(15000),
-  })
-
-  return {
-    status: response.status,
-    url,
-    finalUrl: response.url || url,
-    html: await response.text(),
-  }
-}
-
 export const createAmnetSystemsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const careersPage = await fetchPage(CAREERS_URL)
+  async run({ fetchPage, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    if (!fetchPage || fetchImpl) return runCurrentAmnet({ fetchImpl, signal, now })
+
+    // Existing parsed-page callbacks can replay the original résumé and legacy 404 profile.
+    const careersPage = await fetchPage(PROVIDER_METADATA.historicalCareersUrl)
     if (!hasOfficialCareersSignal(careersPage.html) || !hasEmailOnlyCurrentOpenings(careersPage.html)) {
       throw new Error('Amnet Systems careers page no longer matches the verified email-only first-party surface')
     }
@@ -81,7 +65,10 @@ export const createAmnetSystemsScraper = () => ({
       throw new Error('Amnet Systems legacy current openings route no longer matches the verified first-party 404 contract')
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: PROVIDER_METADATA.historicalCareersUrl, listingComplete: false,
+      lifecycleCleanupAllowed: false, verifiedAt: now(), reason: 'amnet-historical-resume-intake-vacancy-inventory-unverified',
+    })
   },
 })
 

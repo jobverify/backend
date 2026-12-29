@@ -15,6 +15,7 @@ test('getScraperCatalog includes IPR Technologies as a no-public-careers scraper
   assert.equal(provider.atsPlatform, 'official-company-site')
   assert.equal(provider.companyCareerPage, 'https://iprtechnologies.com/')
   assert.equal(provider.companyDomain, 'iprtechnologies.com')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.parser, 'custom-script')
   assert.match(provider.modulePath, /iprtechnologies[\\/]script\.js$/i)
 })

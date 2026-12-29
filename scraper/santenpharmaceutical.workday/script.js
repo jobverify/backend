@@ -1,14 +1,15 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runRemainingRecruitmentBatchSource } from '../../scraper-support/utils/remainingRecruitmentBatch20261103.js'
+import { CAREERS, COMPANY, SOURCE, runCurrentSanten } from './currentBoard.js'
 
-export const SOURCE = "santenpharmaceutical"
-export const COMPANY = "Santen Pharmaceutical"
-export const CAREERS_URL = "https://www.santen.com/"
-export const DISPOSITION = 'runtime-verified-recruitment'
+export { COMPANY, SOURCE }
+export const CAREERS_URL = CAREERS
+export const DISPOSITION = 'runtime-native-selected-inventory'
 export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Current extraction is implemented; complete and empty company inventories remain unverified.'
-export const run = options => runRemainingRecruitmentBatchSource(SOURCE, options)
+export const VERIFIED_SURFACE_SUMMARY = 'Verifies the publisher-linked SmartRecruiters primary India country selection at runtime. Employer-wide recruitment and other remote work locations remain unverified.'
+export const run = (options = {}) => !options.fetchImpl && !options.transport && (options.fetchPage || options.fetchJson || options.fetchText)
+  ? runRemainingRecruitmentBatchSource(SOURCE, options) : runCurrentSanten(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

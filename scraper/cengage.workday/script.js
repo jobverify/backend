@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runWorkdayScraper } from '../../scraper-support/myworkday/engine.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readMigratedCengagePublisher } from './currentPublicPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = 'cengage'
@@ -15,6 +16,9 @@ export const VERIFIED_SURFACE_SUMMARY = 'The current corporate handoff, complete
 export const run = async (options = {}) => {
   const signal = AbortSignal.any([...(options.signal ? [options.signal] : []), AbortSignal.timeout(120000)])
   signal.throwIfAborted()
+  const migrated = await readMigratedCengagePublisher({ originalCareersUrl: CAREERS_URL, boardUrl: BOARD_URL,
+    signal, fetchImpl: options.fetchImpl })
+  if (migrated) return migrated
   let jobs
   try {
     jobs = await runWorkdayScraper({ ...options, signal, source: SOURCE, company: COMPANY,

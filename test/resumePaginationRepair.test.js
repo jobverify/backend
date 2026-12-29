@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPaginationRepairPlan, applyPaginationRepair } from '../resume-tailoring/resumePaginationRepair.js';
+import { buildPaginationRepairPlan, applyPaginationRepair, paginationRepairSchema } from '../resume-tailoring/resumePaginationRepair.js';
 import { RESUME_LATEX_PREAMBLE } from '../src/utils/resumeLatexFormat.js';
 import { resumeLatexStructureIssue } from '../src/utils/resumeLatexStructure.js';
 
@@ -60,6 +60,29 @@ test('one-page repair removes physical breaks and never shrinks fonts or margins
   const repaired = applyPaginationRepair(plan, '{"spacing":"compact","breakBefore":null}');
   assert.doesNotMatch(repaired.slice(RESUME_LATEX_PREAMBLE.length), /\\newpage|\\vspace\*\{24pt\}/);
   assert.ok(repaired.startsWith(RESUME_LATEX_PREAMBLE));
+});
+
+for (const pagination of [{ exact: true, targetPages: 1 }, { exact: false, targetPages: 2 }]) {
+  test(`already compact natural-flow overflow cannot spend its repair on the same ${pagination.targetPages}-page layout`, () => {
+    const compact = applyPaginationRepair(planFor(pagination), '{"spacing":"compact","breakBefore":null}');
+    assert.equal(buildPaginationRepairPlan(compact, pagination, { pageCount: 3 }), null);
+    assert.ok(buildPaginationRepairPlan(compact, pagination), 'initial layout planning still accepts compact source blocks');
+  });
+}
+
+test('compact overflow can still remove an existing forced page break', () => {
+  const compact = repairAt(planFor(), 'section');
+  const plan = buildPaginationRepairPlan(compact, { exact: false, targetPages: 2 }, { pageCount: 3 });
+  assert.ok(plan);
+  const repaired = applyPaginationRepair(plan, '{"spacing":"compact","breakBefore":null}');
+  assert.doesNotMatch(repaired.slice(RESUME_LATEX_PREAMBLE.length), /\\newpage/);
+});
+
+test('a two-page ceiling only offers natural flow and cannot reinsert forced break padding', () => {
+  const pagination = { exact: false, targetPages: 2 };
+  const plan = planFor(pagination);
+  assert.deepEqual(paginationRepairSchema(pagination, [0, 1]).properties.breakBefore, { type: 'null' });
+  assert.throws(() => repairAt(plan, 'section'), { code: 'pagination_repair_invalid' });
 });
 
 test('layout choices cannot inject content or use unlisted breaks', () => {

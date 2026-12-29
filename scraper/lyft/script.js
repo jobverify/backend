@@ -1,4 +1,5 @@
 import { createNativeRouteScraper, NATIVE_ROUTE_PROFILES } from '../../scraper-support/native-sources/declaredGreenhouseRoutes/nativeCareers.js'
+import { createCountryScopedGreenhouseScraper } from '../../scraper-support/native-sources/declaredGreenhouse/configuredBoardScope.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -6,6 +7,7 @@ import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { LYFT_CATALOG } from './catalog.js'
+import { resolveLyftWorksites } from './currentWorksites.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -212,7 +214,12 @@ export const extractIndiaJobsFromGreenhousePayload = (
     })
 }
 
-export const createLyftScraper = (options = {}) => createNativeRouteScraper(NATIVE_ROUTE_PROFILES.lyft, options)
+export const createLyftScraper = (options = {}) => {
+  const profile = NATIVE_ROUTE_PROFILES.lyft
+  return createCountryScopedGreenhouseScraper(profile, options, {
+    native: createNativeRouteScraper(profile, options), resolveUnmapped: resolveLyftWorksites,
+  })
+}
 
 export const run = async (options = {}) => createLyftScraper(options).run(options)
 

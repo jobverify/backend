@@ -8,7 +8,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('GUVI is registered as a verified first-party jobs-shell sentinel without alias churn', () => {
+test('GUVI registers its first-party marketplace guard and preserves the employer identity', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'guvi')
 
   assert.ok(provider, 'Expected GUVI provider to be registered in customProviders.json')
@@ -20,8 +20,9 @@ test('GUVI is registered as a verified first-party jobs-shell sentinel without a
   assert.equal(provider.paginationStrategy, 'single-first-party-jobs-page')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage-plus-verified-first-party-zero-openings-jobs-shell-return-empty',
+    'verified-first-party-marketplace-shell-employer-coverage-gap',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'guvi.in')

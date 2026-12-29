@@ -1,6 +1,10 @@
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
@@ -15,6 +19,20 @@ export const ZAPPYHIRE_API_ORIGIN = 'https://nestdigital.zappyhire-multitenant-b
 export const CONFIG_URL = `${ZAPPYHIRE_API_ORIGIN}/api/careers/configurations/`
 export const FILTER_PARAMS_URL = `${ZAPPYHIRE_API_ORIGIN}/api/careers/filter-params/`
 export const DEFAULT_PAGE_SIZE = 100
+
+const CURRENT_CLIENT = 'main.f94e024399ba5120.js'
+const CURRENT_CLIENT_SHA256 = 'cde6ea526a0c6fd389b2f05ad63e2510c36df7679143635bf8186ad6a75c8348'
+const CONTACT_URL = 'https://nestdigital.com/contact/'
+const INDIA_WORKSITES = new Map([
+  ['bangalore-karnataka', ['Bangalore, Karnataka', 'https://bengaluruurban.nic.in/en/history/']],
+  ['kochi-kerala', ['Kochi, Kerala', CONTACT_URL]],
+  ['kochi ntp-kerala', ['Kochi NTP, Kerala', CONTACT_URL]],
+  ['trivandrum-kerala', ['Trivandrum, Kerala', 'https://trivandrum.nic.in/en/about-district/']],
+  ['coimbatore-tamil nadu', ['Coimbatore, Tamil Nadu', 'https://coimbatore.nic.in/']],
+  ['hyderabad-telangana', ['Hyderabad, Telangana', 'https://hyderabad.telangana.gov.in/']],
+  ['pune-maharashtra', ['Pune, Maharashtra', 'https://pune.gov.in/en/about-pune/']],
+  ['new delhi-delhi', ['New Delhi, Delhi', 'https://dmnewdelhi.delhi.gov.in/']],
+])
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
@@ -149,6 +167,22 @@ const nativeLocationCountry = (locations) => {
   return codes.every((value) => /^[A-Z]{2}$/.test(value || '')) && new Set(codes).size === 1 ? codes[0] : null
 }
 
+const currentWorksite = (locations) => {
+  if (!Array.isArray(locations) || locations.length !== 1) return null
+  const [native] = locations
+  const authoredWorksite = typeof native?.city === 'string' ? native.city.trim() : ''
+  if (/[/<>,;]/.test(authoredWorksite)) return null
+  const known = INDIA_WORKSITES.get(authoredWorksite.toLowerCase())
+  const nativeCode = nativeCountryCode(native)
+  if (known) {
+    if (native?.country_code != null && native.country_code !== '' && nativeCode !== 'IN') return null
+    const [location, corroborationUrl] = known
+    return { country: 'India', location: `${location}, India`, authoredWorksite, corroborationUrl }
+  }
+  const country = nativeLocationCountry(locations)
+  return country ? { country, location: normalizeLocation(locations, null, country), authoredWorksite } : null
+}
+
 const normalizeLocation = (locations = [], fallbackValue = null, country = null) => {
   const selected = country === 'India' && Array.isArray(locations)
     ? locations.find((location) => nativeCountryCode(location) === 'IN' || nativeIndiaLabel(location)) : locations?.[0]
@@ -206,7 +240,20 @@ const pickCareerPageApplyUrl = (jobBoardUrls = [], jobId) => {
     || `${JOBS_HOST_URL}apply/?job=${encodeURIComponent(String(jobId ?? ''))}&source=1`
 }
 
-const normalizeJob = (hit, detailPayload, now) => {
+const readDeclaredApplyUrl = (jobBoardUrls, jobId) => {
+  if (!Array.isArray(jobBoardUrls)) return null
+  const careerEntries = jobBoardUrls.filter((item) => item?.name === 'Career Page')
+  if (careerEntries.length !== 1) return null
+  const href = careerEntries[0].url
+  if (typeof href !== 'string' || !URL.canParse(href)) return null
+  const url = new URL(href)
+  return url.origin === new URL(JOBS_HOST_URL).origin && url.pathname === '/apply/'
+    && !url.username && !url.password && !url.hash && url.searchParams.size === 2
+    && url.searchParams.get('job') === jobId && url.searchParams.get('source') === '1'
+    && href === url.href ? href : null
+}
+
+const normalizeJob = (hit, detailPayload, now, current = false) => {
   const summary = hit?._source ?? {}
   const detail = detailPayload?.results ?? {}
   if (detailPayload?.status !== 1 || !Number.isSafeInteger(summary.job) || summary.job <= 0
@@ -215,9 +262,11 @@ const normalizeJob = (hit, detailPayload, now) => {
   }
   const requisitionId = normalizeWhitespace(detail.id ?? summary.job)
   const title = normalizeWhitespace(detail.title ?? summary.title)
-  const country = nativeLocationCountry(detail.location)
-  const location = normalizeLocation(detail.location, summary.location, country)
-  const applyUrl = pickCareerPageApplyUrl(detail.job_board_urls, requisitionId)
+  const worksite = current ? currentWorksite(detail.location) : null
+  const country = current ? worksite?.country ?? null : nativeLocationCountry(detail.location)
+  const location = worksite?.location ?? normalizeLocation(detail.location, summary.location, country)
+  const applyUrl = current ? readDeclaredApplyUrl(detail.job_board_urls, requisitionId)
+    : pickCareerPageApplyUrl(detail.job_board_urls, requisitionId)
 
   if (!title || !requisitionId) {
     return null
@@ -232,7 +281,7 @@ const normalizeJob = (hit, detailPayload, now) => {
     country,
     jobId: `${SOURCE}-${requisitionId}`,
     requisitionId: String(requisitionId),
-    sourceUrl: applyUrl,
+    sourceUrl: current && applyUrl ? buildJobDetailUrl(detail.id) : applyUrl,
     applyUrl,
     employmentType: normalizeEmploymentType(detail.job_type ?? summary.job_type),
     experienceRequired: normalizeExperienceRequired(detail.experience, detail.max_experience),
@@ -245,6 +294,7 @@ const normalizeJob = (hit, detailPayload, now) => {
     jobDescription: stripTags(detail.description),
     sourceNativeRecord: structuredClone(detail),
     sourceNativeListingRecord: structuredClone(summary),
+    ...(current ? { sourceNativeDetailUrl: buildJobDetailUrl(detail.id), sourceWorksiteEvidence: worksite } : {}),
     sourceCountryScopeUnresolved: country === null,
     sourceScopeComplete: false,
     sourceListingComplete: false,
@@ -255,6 +305,129 @@ const normalizeJob = (hit, detailPayload, now) => {
   }
 }
 
+const currentPublicationError = (message) => new Error(`NeST Digital current public recruitment changed: ${message}`)
+
+const readCurrentBoard = async (transport, allowed) => {
+  const careers = await transport.fetchText(CAREERS_URL)
+  const document = readNativeDocument(careers)
+  if (!hasOfficialCareersSignal(careers) || document.nodes((node) => node.tag === 'base').length
+    || !document.nodes((node) => node.tag === 'a' && node.attrs.href === JOBS_HOST_URL
+      && /^(?:EXPLORE NOW|View (?:All )?Jobs)$/i.test(document.text(node))).length) {
+    throw currentPublicationError('official careers link no longer declares the verified public board')
+  }
+
+  allowed.add(JOBS_HOST_URL)
+  const portal = await transport.fetchText(JOBS_HOST_URL)
+  const board = readNativeDocument(portal)
+  const bases = board.nodes((node) => node.tag === 'base')
+  const scripts = board.nodes((node) => node.tag === 'script' && node.attrs.type === 'module'
+    && /^main\.[a-f0-9]+\.js$/.test(node.attrs.src || ''))
+  if (!isDeepStrictEqual(activeHead(portal).titles, ['Nest Digital Careers'])
+    || bases.length > 1 || bases.length === 1 && bases[0].attrs.href !== '/'
+    || scripts.length !== 1 || scripts[0].attrs.src !== CURRENT_CLIENT) {
+    throw currentPublicationError('public board no longer declares the reviewed client')
+  }
+
+  const clientUrl = new URL(CURRENT_CLIENT, JOBS_HOST_URL).href
+  allowed.add(clientUrl)
+  const client = await transport.fetchScript(clientUrl)
+  if (createHash('sha256').update(client).digest('hex') !== CURRENT_CLIENT_SHA256
+    || !client.includes('const Ke_endpoint="zappyhire-multitenant-be-prod.zappyhire.com/"')
+    || !client.includes('loadConfig(){let e="nestdigital",i=`https://${e}.${Ke_endpoint}api/careers/configurations/`')
+    || !client.includes('api/careers/filter-params/') || !client.includes('api/jobs/jobsearch/')
+    || !client.includes('api/careers/jobs/${e}/${i}')) {
+    throw currentPublicationError('reviewed client no longer declares the exact anonymous recruitment reads')
+  }
+
+  allowed.add(CONFIG_URL)
+  if (!hasZappyhireConfigSignal(await transport.fetchJson(CONFIG_URL))) {
+    throw currentPublicationError('tenant configuration no longer identifies NeST Digital')
+  }
+  allowed.add(FILTER_PARAMS_URL)
+  if (!hasZappyhireFilterParamsSignal(await transport.fetchJson(FILTER_PARAMS_URL))) {
+    throw currentPublicationError('tenant career filters changed')
+  }
+}
+
+const readCurrentIndex = async (transport, allowed, pageSize) => {
+  const hits = [], models = [], ids = new Set()
+  let total
+  for (let page = 1; ; page += 1) {
+    const url = buildJobsApiUrl({ page, pageSize })
+    allowed.add(url)
+    const payload = await transport.fetchJson(url)
+    const pageHits = extractJobHits(payload)
+    const { value, relation } = payload.results.total ?? {}
+    total ??= value
+    if (!Number.isSafeInteger(value) || value < 0 || relation !== 'eq' || value !== total
+      || pageHits.length !== Math.min(pageSize, total - hits.length)) {
+      throw currentPublicationError('public index has inconsistent totals or page boundaries')
+    }
+    for (const hit of pageHits) {
+      const summary = hit?._source
+      if (summary?.client !== SOURCE || !Number.isSafeInteger(summary.job) || summary.job <= 0
+        || !normalizeWhitespace(summary.title) || ids.has(summary.job)) {
+        throw currentPublicationError('public index has a duplicate or unbound role identity')
+      }
+      ids.add(summary.job)
+    }
+    models.push(payload)
+    hits.push(...pageHits)
+    if (hits.length === total) return { hits, models, total }
+  }
+}
+
+const runCurrentPublication = async ({ fetchImpl, requestIntervalMs, signal, pageSize, now }) => {
+  const allowed = new Set([CAREERS_URL])
+  const transport = createBoundedPublicCareerTransport({ source: COMPANY, fetchImpl, requestIntervalMs, signal,
+    allowedURL: (url, method, body) => method === 'GET' && body == null && allowed.has(url) })
+  try {
+    await readCurrentBoard(transport, allowed)
+    const opening = await readCurrentIndex(transport, allowed, pageSize)
+    const jobs = []
+    for (const hit of opening.hits) {
+      const detailUrl = buildJobDetailUrl(hit._source.job)
+      allowed.add(detailUrl)
+      jobs.push(normalizeJob(hit, await transport.fetchJson(detailUrl), now, true))
+    }
+    const closing = await readCurrentIndex(transport, allowed, pageSize)
+    if (closing.total !== opening.total || !isDeepStrictEqual(opening.hits, closing.hits)) {
+      throw currentPublicationError('opening and closing published role records differ')
+    }
+    return { jobs, opening, closing }
+  } finally {
+    transport.close()
+  }
+}
+
+const finalizeObservation = async ({ normalizedJobs, nativeSearchModels, signal, onNativeAudit, current }) => {
+  signal?.throwIfAborted()
+  const audit = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: normalizedJobs.length,
+    observedVacancyCount: normalizedJobs.length, sourceScopeComplete: false, companyGlobalTotal: null,
+    companyIndiaTotal: null, lifecycleCleanupAllowed: false, metadataFreeControl: !current,
+    ...(current ? { configuredIndexTotal: current.opening.total, configuredIndexMatched: true,
+      closingSearchModels: current.closing.models } : {}),
+    unknownCountryObservations: normalizedJobs.filter((job) => job.sourceCountryScopeUnresolved).length,
+    countryVerifiedIndiaObservations: normalizedJobs.filter((job) => job.country === 'India').length,
+    nativeSearchModels, records: normalizedJobs.map((job) => ({ jobId: job.jobId, title: job.title,
+      country: job.country, sourceCountryScopeUnresolved: job.sourceCountryScopeUnresolved,
+      ...(current ? { sourceNativeDetailUrl: job.sourceNativeDetailUrl, sourceWorksiteEvidence: job.sourceWorksiteEvidence,
+        declaredApplicationUrl: job.applyUrl } : {}),
+      originalNativeRecord: job.sourceNativeRecord, originalListingRecord: job.sourceNativeListingRecord })) }
+  attachSourceObservationEvidence(normalizedJobs, audit)
+  Object.defineProperty(normalizedJobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+  try {
+    await onNativeAudit?.(structuredClone(audit))
+  } finally {
+    signal?.throwIfAborted()
+  }
+  return attachInventoryEvidence(normalizedJobs, { status: 'coverage-gap', surface: CAREERS_URL,
+    firstParty: Boolean(current), listingComplete: false, lifecycleCleanupAllowed: false,
+    pagesFetched: nativeSearchModels.length, reportedTotal: current?.opening.total, indiaFacetCount: null,
+    reason: current ? 'matched-configured-index-and-role-owned-worksites;company-and-unresolved-worksite-scope-unknown'
+      : 'native-role-country-required;company-scope-and-complete-inventory-unqualified' })
+}
+
 export const createNestDigitalScraper = ({
   pageSize = DEFAULT_PAGE_SIZE,
   now = () => new Date().toISOString(),
@@ -262,10 +435,18 @@ export const createNestDigitalScraper = ({
   async run({
     fetchText: suppliedFetchText = defaultFetchText,
     fetchJson: suppliedFetchJson = defaultFetchJson,
+    fetchImpl,
+    requestIntervalMs,
     signal,
     onNativeAudit,
   } = {}) {
     signal?.throwIfAborted()
+    const safePageSize = normalizePageSize(pageSize)
+    if (fetchImpl || suppliedFetchText === defaultFetchText && suppliedFetchJson === defaultFetchJson) {
+      const current = await runCurrentPublication({ fetchImpl, requestIntervalMs, signal, pageSize: safePageSize, now })
+      return finalizeObservation({ normalizedJobs: current.jobs, nativeSearchModels: current.opening.models,
+        signal, onNativeAudit, current })
+    }
     const request = async (fetcher, url) => {
       signal?.throwIfAborted()
       const requestSignal = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(20000)])
@@ -291,7 +472,6 @@ export const createNestDigitalScraper = ({
     }
 
     const normalizedJobs = [], nativeSearchModels = []
-    const safePageSize = normalizePageSize(pageSize)
 
     for (let page = 1; ; page += 1) {
       const payload = await fetchJson(buildJobsApiUrl({ page, pageSize: safePageSize }))
@@ -325,27 +505,7 @@ export const createNestDigitalScraper = ({
       throw new Error('NeST Digital verified jobs API changed materially: no India jobs normalized from current search results')
     }
 
-    signal?.throwIfAborted()
-    const metadataFreeControl = suppliedFetchText !== defaultFetchText || suppliedFetchJson !== defaultFetchJson
-    const audit = { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: normalizedJobs.length,
-      observedVacancyCount: normalizedJobs.length, sourceScopeComplete: false, companyGlobalTotal: null,
-      companyIndiaTotal: null, lifecycleCleanupAllowed: false, metadataFreeControl,
-      unknownCountryObservations: normalizedJobs.filter((job) => job.sourceCountryScopeUnresolved).length,
-      countryVerifiedIndiaObservations: normalizedJobs.filter((job) => job.country === 'India').length,
-      nativeSearchModels, records: normalizedJobs.map((job) => ({ jobId: job.jobId, title: job.title,
-        country: job.country, sourceCountryScopeUnresolved: job.sourceCountryScopeUnresolved,
-        originalNativeRecord: job.sourceNativeRecord, originalListingRecord: job.sourceNativeListingRecord })) }
-    attachSourceObservationEvidence(normalizedJobs, audit)
-    Object.defineProperty(normalizedJobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
-    try {
-      await onNativeAudit?.(structuredClone(audit))
-    } finally {
-      signal?.throwIfAborted()
-    }
-    return attachInventoryEvidence(normalizedJobs, { status: 'coverage-gap', surface: CAREERS_URL,
-      firstParty: !metadataFreeControl, listingComplete: false, lifecycleCleanupAllowed: false,
-      pagesFetched: nativeSearchModels.length, reportedTotal: null, indiaFacetCount: null,
-      reason: 'native-role-country-required;company-scope-and-complete-inventory-unqualified' })
+    return finalizeObservation({ normalizedJobs, nativeSearchModels, signal, onNativeAudit })
   },
 })
 

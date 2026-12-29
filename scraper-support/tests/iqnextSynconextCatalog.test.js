@@ -5,28 +5,28 @@ import companyAliases from '../providers/companyAliases.json' with { type: 'json
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('IQnext (Synconext) is registered as a verified first-party zero-job scraper without aliases', () => {
+test('IQnext (Synconext) registers the first-party Webflow opening collection', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'iqnextsynconext')
 
   assert.ok(provider, 'Expected IQnext (Synconext) provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'IQnext (Synconext)')
   assert.equal(provider.companyCareerPage, 'https://www.iqnext.io/careers')
-  assert.equal(provider.atsPlatform, 'official-careers-page-wellfound-handoff')
+  assert.equal(provider.atsPlatform, 'official-company-careers-webflow')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'first-party-careers-handoff-validation')
+  assert.equal(provider.paginationStrategy, 'unfiltered-webflow-collection-with-closing-validation')
   assert.equal(
     provider.extractionStrategy,
-    'verified-iqnext-homepage+verified-careers-wellfound-handoff+verified-readable-wellfound-board-listing-extraction',
+    'verified-first-party-webflow-roles-and-application-declarations',
   )
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'iqnext.io')
-  assert.equal(provider.verifiedOn, '2026-08-15')
-  assert.equal(provider.verifiedPublicJobCount, 1)
-  assert.equal(provider.verifiedIndiaJobCount, 1)
-  assert.match(provider.verifiedSurfaceSummary, /View 1 job/i)
-  assert.match(provider.verifiedSurfaceSummary, /Enterprise Sales Manager \(B2B, SaaS\)/i)
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.equal(provider.verifiedPublicJobCount, undefined)
+  assert.equal(provider.verifiedIndiaJobCount, undefined)
+  assert.match(provider.verifiedSurfaceSummary, /Sales Development Representative \(SDR\) Intern/i)
   assert.match(provider.modulePath, /iqnextsynconext[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'IQnext (Synconext)'), false)
 })

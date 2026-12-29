@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { document as parseDocument, norm, decode } from '../../scraper-support/shared/rmkNativePairHtml.js'
 import { nativeDate, nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
 import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 
 export const SOURCE = 'renewbuy'
@@ -11,6 +12,8 @@ export const HOMEPAGE_URL = 'https://www.renewbuy.com/'
 export const CAREERS_URL = 'https://www.renewbuy.com/careers'
 export const PROFILE_URL = 'https://www.linkedin.com/company/renewbuyofficial/'
 export const JOBS_URL = 'https://www.linkedin.com/jobs/renewbuy-jobs-worldwide?f_C=9350817&location=India'
+const CURRENT_COMPANY_WEBSITE = 'https://www.insurancedekho.com/'
+const CURRENT_TERMS_URL = 'https://www.insurancedekho.com/term-use'
 const INDIA_STATES=new Set(['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'])
 const requireFact = (value, reason) => { if (!value) throw new Error('RenewBuy ' + reason) }
 const one = (values, label) => { requireFact(values.length === 1, 'missing or ambiguous ' + label); return values[0] }
@@ -35,9 +38,25 @@ function profile(html) {
   requireFact(doc.text(one(byClass(doc, 'h1', 'top-card-layout__title'), 'company title')) === COMPANY_NAME, 'company title changed')
   const link = one(doc.nodes(n => n.tag === 'a' && n.attrs['data-tracking-control-name'] === 'about_website'), 'native company website')
   const redirect = linkedinURL(link.attrs.href), target = new URL(redirect.searchParams.get('url'))
-  requireFact(redirect.pathname === '/redir/redirect' && redirect.searchParams.getAll('url').length === 1 && target.href === HOMEPAGE_URL && doc.text(link).replace(/\/$/,'') === HOMEPAGE_URL.replace(/\/$/,''), 'native company website identity changed')
+  requireFact(redirect.pathname === '/redir/redirect' && redirect.searchParams.getAll('url').length === 1
+    && [HOMEPAGE_URL, CURRENT_COMPANY_WEBSITE].includes(target.href)
+    && doc.text(link).replace(/\/$/,'') === target.href.replace(/\/$/,''), 'native company website identity changed')
   const handoffs = doc.nodes(n => n.tag === 'a' && n.attrs.href?.includes('/jobs/renewbuy-jobs-worldwide'))
   requireFact(handoffs.length > 0 && handoffs.every(n => { const u = linkedinURL(n.attrs.href); return u.pathname === '/jobs/renewbuy-jobs-worldwide' && u.searchParams.getAll('f_C').length === 1 && u.searchParams.get('f_C') === '9350817' }), 'native company ID changed')
+  return target.href
+}
+
+function confirmCurrentCompanyWebsite(html) {
+  const doc = readNativeDocument(html)
+  const canonical = doc.nodes(n => n.tag === 'link' && n.attrs.rel === 'canonical')
+  const legalLink = doc.nodes(n => n.tag === 'a' && n.attrs.href && doc.text(n) === 'Terms of Use'
+    && URL.canParse(n.attrs.href, CURRENT_COMPANY_WEBSITE)
+    && new URL(n.attrs.href, CURRENT_COMPANY_WEBSITE).href === CURRENT_TERMS_URL)
+  const text = doc.nodes(n => n.tag === 'root').map(n => doc.text(n)).join(' ')
+  requireFact(canonical.length === 1 && canonical[0].attrs.href === CURRENT_COMPANY_WEBSITE
+    && doc.nodes(n => n.tag === 'base').length === 0 && legalLink.length > 0
+    && /\bD2C Insurance Broking (?:Private|Pvt\.?) (?:Limited|Ltd\.?)(?:\b|\s)/i.test(text),
+    'current linked website legal publisher changed')
 }
 function board(html) {
   const doc = document(html), countText = doc.text(one(byClass(doc,'span','results-context-header__job-count'),'native count'))
@@ -164,12 +183,18 @@ export const createRenewBuyScraper = () => ({
         if(readSignal.aborted){cancel(readSignal.reason);readSignal.throwIfAborted()}
         requireFact(response.url===url,'response authority changed')
         const challenge=isHttpAccessChallenge(response)&&(!official||response.status!==403)
+        if(official&&!challenge&&response.status===503){
+          pages++;cancel();return {status:503,html:null}
+        }
         if(official&&!challenge)requireFact(response.status===403,'official surface changed; review newly available content')
         if(challenge||requireSuccess&&response.status!==200){
           pages++
           const error=Object.assign(buildHttpError(response,url),{requestUrl:url,finalUrl:response.url})
           error.message='RenewBuy native source unavailable: '+error.message
           throw error
+        }
+        if(!official&&!requireSuccess&&response.status!==200){
+          pages++;cancel();return {status:response.status,html:null}
         }
         phase='body'
         let html=''
@@ -188,10 +213,16 @@ export const createRenewBuyScraper = () => ({
     }
     const task=(async()=>{
       const checkedAt=now();requireFact(Number.isFinite(Date.parse(checkedAt)),'invalid verification time')
-      const blocked=[],officialAvailability=[];let corporateTimedOut=false
+      const blocked=[],officialAvailability=[];let corporateTimedOut=false,corporateUnavailable=false
       for(const url of [HOMEPAGE_URL,CAREERS_URL]){
         if(corporateTimedOut){officialAvailability.push({url,status:null,state:'not-read-after-same-origin-timeout'});continue}
-        try{const page=await read(url,false,true);requireFact(page.status===403&&/forbidden/i.test(page.html),'official surface changed; review newly available content');blocked.push(page.status);officialAvailability.push({url,status:page.status,state:'unavailable-http'})}
+        if(corporateUnavailable){officialAvailability.push({url,status:null,state:'not-read-after-upstream-503'});continue}
+        try{
+          const page=await read(url,false,true)
+          requireFact(page.status===503||page.status===403&&/forbidden/i.test(page.html),'official surface changed; review newly available content')
+          corporateUnavailable=page.status===503
+          blocked.push(page.status);officialAvailability.push({url,status:page.status,state:'unavailable-http'})
+        }
         catch(error){
           controller.signal.throwIfAborted()
           if(!nativeRecovery||!requestTimeouts.has(error))throw error
@@ -199,11 +230,15 @@ export const createRenewBuyScraper = () => ({
           officialAvailability.push({url,status:null,state:'unavailable',failureKind:'request-timeout',phase:error.phase,...(error.observedHTTPStatus!=null?{observedHTTPStatus:error.observedHTTPStatus}:{})})
         }
       }
-      if(!nativeRecovery)return attachInventoryEvidence([],{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:pages,reportedTotal:null,indiaFacetCount:null,verifiedAt:checkedAt,reason:'Official homepage and careers HTTP '+blocked.join('/')+'; inventory unknown; corporate outbound hiring handoff unverified.'})
-      let unavailableProfile=null
-      try{const company=await read(PROFILE_URL,true);profile(company.html)}catch(error){
+      const officialSurfaces=blocked.length===2?'Official homepage and careers':'Official homepage'
+      if(!nativeRecovery)return attachInventoryEvidence([],{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:pages,reportedTotal:null,indiaFacetCount:null,verifiedAt:checkedAt,reason:officialSurfaces+' HTTP '+blocked.join('/')+'; inventory unknown; corporate outbound hiring handoff unverified.'})
+      let unavailableProfile=null,linkedWebsite=null
+      try{const company=await read(PROFILE_URL,true);linkedWebsite=profile(company.html)}catch(error){
         if(error.requestUrl!==PROFILE_URL||![403,429].includes(error.status))throw error
         unavailableProfile=error
+      }
+      if(linkedWebsite===CURRENT_COMPANY_WEBSITE){
+        confirmCurrentCompanyWebsite((await read(linkedWebsite,true)).html)
       }
       const listing=await read(JOBS_URL,true);const inventory=board(listing.html),jobs=[]
       let interruption=null
@@ -216,9 +251,9 @@ export const createRenewBuyScraper = () => ({
       }
       if(unavailableProfile&&!jobs.length)throw unavailableProfile
       if(!interruption){const confirm=await read(JOBS_URL,true);requireFact(JSON.stringify(board(confirm.html))===JSON.stringify(inventory),'native inventory changed during collection')}
-      const identityReason=unavailableProfile?'profile HTTP '+unavailableProfile.status+' unavailable; each role independently verifies native company ID 9350817, exact RenewBuy employer/profile, and visible/structured Company: RenewBuy.com (D2C Insurance Broking Private Limited) self-identification':'native reciprocal company website verified'
-      Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:SOURCE,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,officialAvailability},enumerable:false})
-      const corporateReason=corporateTimedOut?'corporate request timeout; corporate availability and outbound handoff unknown':'corporate outbound handoff unavailable (HTTP 403)'
+      const identityReason=unavailableProfile?'profile HTTP '+unavailableProfile.status+' unavailable; each role independently verifies native company ID 9350817, exact RenewBuy employer/profile, and visible/structured Company: RenewBuy.com (D2C Insurance Broking Private Limited) self-identification':linkedWebsite===CURRENT_COMPANY_WEBSITE?'current profile website and its public D2C legal identity verified':'native reciprocal company website verified'
+      Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:SOURCE,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null,officialAvailability,...(linkedWebsite===CURRENT_COMPANY_WEBSITE?{linkedWebsite}:{})},enumerable:false})
+      const corporateReason=corporateTimedOut?'corporate request timeout; corporate availability and outbound handoff unknown':'corporate outbound handoff unavailable (HTTP '+blocked.join('/')+')'
       return attachInventoryEvidence(jobs,{status:'discovery-only',surface:JOBS_URL,firstParty:false,listingComplete:false,pagesFetched:pages,reportedTotal:inventory.count,indiaFacetCount:null,verifiedAt:checkedAt,reason:'Employer-published LinkedIn subset verified through exact RenewBuy company ID 9350817; '+identityReason+'; '+corporateReason+', pagination incomplete; no cleanup.'+(interruption?' '+interruption:'')})
     })()
     try{return await Promise.race([task,deadline])}catch(error){

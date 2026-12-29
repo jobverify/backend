@@ -1,5 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
 
 import ADITYA_BIRLA_FASHION_CATALOG from './catalog.js'
 import { readFashionNative } from './currentNative.js'
@@ -9,7 +12,8 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = ADITYA_BIRLA_FASHION_CATALOG.source
 export const COMPANY = ADITYA_BIRLA_FASHION_CATALOG.companyName
 export const CAREERS_URL = ADITYA_BIRLA_FASHION_CATALOG.companyCareerPage
-export const FASHION_RETAIL_OPENINGS_URL = ADITYA_BIRLA_FASHION_CATALOG.officialCareersHandoffUrl
+export const APPAREL_RETAIL_ENTRY_URL = ADITYA_BIRLA_FASHION_CATALOG.officialCareersHandoffUrl
+export const FASHION_RETAIL_OPENINGS_URL = ADITYA_BIRLA_FASHION_CATALOG.fashionRetailOpeningsUrl
 export const GROUP_JOB_SEARCH_URL = ADITYA_BIRLA_FASHION_CATALOG.groupJobSearchUrl
 export const STORE_MANAGER_OPENINGS_URL = ADITYA_BIRLA_FASHION_CATALOG.storeManagerOpeningsUrl
 export const VERIFIED_SURFACE_SUMMARY = ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary
@@ -30,44 +34,42 @@ const normalizeWhitespace = (value) => String(value ?? '')
 
 const sameUrl = (left, right) => String(left ?? '').replace(/\/+$/, '') === String(right ?? '').replace(/\/+$/, '')
 const normalizeFashionRetailHandoffUrl = (value) => (
-  sameUrl(value, 'https://careers.adityabirla.com/apparel-retail')
+  sameUrl(value, APPAREL_RETAIL_ENTRY_URL)
     ? FASHION_RETAIL_OPENINGS_URL
     : value
 )
 
+const terminalAccessStatus = new Set([401, 403, 406, 407, 429, 451])
+
 const defaultFetchPage = async (url, options = {}) => {
+  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000)
   const response = await fetch(url, {
+    method: 'GET', redirect: 'manual', credentials: 'omit',
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       ...options.headers,
     },
-    signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+    signal,
   })
+  if (terminalAccessStatus.has(response.status) || isHttpAccessChallenge(response)) {
+    await requireNativeHttpResponse(response, url, { context: 'ABFRL publisher response', signal, callerSignal: options.signal })
+  }
 
   return {
     status: response.status,
     url: response.url,
+    redirected: response.redirected,
+    location: response.headers.get('location'),
     html: await response.text(),
   }
 }
 
 const extractAnchorUrlByText = (html, labelPattern) => {
-  for (const match of String(html ?? '').matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const [, href, text] = match
-
-    if (!labelPattern.test(normalizeWhitespace(text))) {
-      continue
-    }
-
-    try {
-      return new URL(href, CAREERS_URL).toString()
-    } catch {
-      continue
-    }
-  }
-
-  return null
+  const document = readNativeDocument(String(html ?? ''))
+  const links = document.nodes(node => node.tag === 'a' && node.attrs.href && labelPattern.test(document.text(node)))
+  const targets = new Set(links.flatMap(node => URL.canParse(node.attrs.href, CAREERS_URL) ? [new URL(node.attrs.href, CAREERS_URL).href] : []))
+  return targets.size === 1 ? targets.values().next().value : null
 }
 
 export const hasOfficialCareersSignal = (html) => {
@@ -118,7 +120,13 @@ export const createAdityaBirlaFashionScraper = () => ({
       signal?.throwIfAborted()
       const page = await providedFetch(url, { ...options, signal })
       signal?.throwIfAborted()
-      if (page?.url !== url) throw new Error('Aditya Birla Fashion current first-party response identity changed')
+      if (page?.url !== url || page.redirected === true) throw new Error('Aditya Birla Fashion current first-party response identity changed')
+      if (terminalAccessStatus.has(page.status) || page.accessChallenge || /<title[^>]*>\s*(?:Access Denied|Just a moment|Verify you are human|Request Rejected)/i.test(page.html ?? '')) {
+        throw Object.assign(new Error('Aditya Birla Fashion public recruiting surface reached an access boundary'), {
+          status: page.status, abortRetries: true, accessChallenge: true, softFailure: true, upstreamOutage: true,
+          failureKind: 'blocked_or_access_denied', lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+        })
+      }
       return page
     }
     const careersPage = await fetchPage(CAREERS_URL)
@@ -127,12 +135,20 @@ export const createAdityaBirlaFashionScraper = () => ({
       throw new Error('Aditya Birla Fashion careers page no longer matches the verified official careers surface')
     }
 
-    const handoffUrls = extractVerifiedHandoffUrls(careersPage.html)
+    const declaredSector = extractAnchorUrlByText(careersPage.html, /^view more openings$/i)
+    const declaredStoreManager = extractAnchorUrlByText(careersPage.html, /^store manager openings in abfrl$/i)
     if (
-      handoffUrls.fashionRetailOpeningsUrl !== FASHION_RETAIL_OPENINGS_URL
-      || handoffUrls.storeManagerOpeningsUrl !== STORE_MANAGER_OPENINGS_URL
+      ![APPAREL_RETAIL_ENTRY_URL, FASHION_RETAIL_OPENINGS_URL].includes(declaredSector)
+      || declaredStoreManager !== STORE_MANAGER_OPENINGS_URL
     ) {
       throw new Error('Aditya Birla Fashion careers page no longer matches the verified official careers surface')
+    }
+    if (declaredSector === APPAREL_RETAIL_ENTRY_URL) {
+      const entry = await fetchPage(declaredSector)
+      if (entry.status !== 308 || !entry.location || !URL.canParse(entry.location, declaredSector)
+        || new URL(entry.location, declaredSector).href !== FASHION_RETAIL_OPENINGS_URL) {
+        throw Error('Aditya Birla Fashion apparel entry no longer redirects to the verified Fashion & Retail sector')
+      }
     }
 
     const fashionRetailPage = await fetchPage(FASHION_RETAIL_OPENINGS_URL)
@@ -152,7 +168,8 @@ export const createAdityaBirlaFashionScraper = () => ({
         if (page.status !== 200 || typeof page.html !== 'string') throw new Error('Aditya Birla Fashion current native response unavailable')
         return page.html
       }
-      return readFashionNative({ read, searchHtml: groupJobSearchPage.html, sectorHtml: fashionRetailPage.html, storeManagerStatus: storeManagerPage.status, signal, onAudit, now, maxJobs })
+      return readFashionNative({ read, searchHtml: groupJobSearchPage.html, sectorHtml: fashionRetailPage.html, storeManagerStatus: storeManagerPage.status,
+        publisherPageReads: 4 + Number(declaredSector === APPAREL_RETAIL_ENTRY_URL), signal, onAudit, now, maxJobs })
     }
 
     throw new Error('Aditya Birla Fashion store manager openings surface no longer matches the verified broken public handoff')

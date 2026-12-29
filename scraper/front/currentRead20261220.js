@@ -19,10 +19,10 @@ export function createCurrentReader(options,admitted,{redirects={},maxReads=100,
   check();need(allowed.has(url)&&!inFlight&&receipts.length<maxReads,'unbound/concurrent/excessive native read');inFlight=true
   let receipt,observedHTTPError,requestStarted
   try{
-   if(next>performance.now())try{await delay(next-performance.now(),undefined,{signal})}catch(error){check();throw error}
-   check();next=performance.now()+interval;receipt={requestedURL:url,method:'GET',requestedAt:new Date().toISOString(),bodyComplete:false};receipts.push(receipt)
+   while(next>performance.now())try{await delay(Math.ceil(next-performance.now()),undefined,{signal})}catch(error){check();throw error}
+   check();receipt={requestedURL:url,method:'GET',requestedAt:new Date().toISOString(),bodyComplete:false};receipts.push(receipt)
    requestStarted=performance.now();const original=await boundedDeclaredPublicRead(url,{signal,timeoutMs:requestMs,overflowError:firstPartyFailure(SOURCE,'original native16MiB byte ceiling exceeded'),fetchImpl:async(requested,init)=>{
-    checkRequest(caller,check,init.signal,requestStarted,requestMs);const response=await(fetchImpl??globalThis.fetch)(requested,{...init,credentials:'omit',cache:'no-store'})
+    checkRequest(caller,check,init.signal,requestStarted,requestMs);const pending=(fetchImpl??globalThis.fetch)(requested,{...init,credentials:'omit',cache:'no-store'});next=performance.now()+interval;const response=await pending
     try{
      checkRequest(caller,check,init.signal,requestStarted,requestMs);const metadata=readResponseMetadata(response,receipt,requested,()=>checkRequest(caller,check,init.signal,requestStarted,requestMs),caller,error=>{observedHTTPError=error});checkRequest(caller,check,init.signal,requestStarted,requestMs)
      if(redirects[requested]&&metadata.status===redirects[requested].status&&!isHttpAccessChallenge(metadata)){
@@ -35,7 +35,12 @@ export function createCurrentReader(options,admitted,{redirects={},maxReads=100,
    check();if(receipt.bodyNotRead)return{text:null,sha256:null,status:original.status,location:original.headers.location??null};const bytes=Buffer.from(original.bodyBase64,'base64');total+=bytes.length;Object.assign(receipt,{bodyComplete:true,bodyBytes:bytes.length,bodySHA256:sha(bytes)})
    need(total<=32*1024*1024,'aggregate native32MiB byte ceiling exceeded')
    const kind=allowed.get(url),mime=original.headers['content-type']??'';if(kind==='binary'){need(/^application\/javascript(?:;|$)/i.test(mime),'original declared native binary MIME changed');return {bytes,sha256:receipt.bodySHA256,status:original.status,location:original.headers.location??null,text:null}}const pattern=kind==='json'?/^application\/json(?:;|$)/i:kind==='stylesheet'?/^text\/css(?:;|$)/i:kind==='html'?/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i:/^(?:application|text)\/(?:x-)?(?:java|ecma)script(?:;|$)/i
-   need(pattern.test(mime),'original native MIME changed');const text=new TextDecoder('utf8',{fatal:true}).decode(bytes);check();return {text,sha256:receipt.bodySHA256,status:original.status,location:original.headers.location??null}
+   need(pattern.test(mime),'original native MIME changed')
+   const text = new TextDecoder('utf8', { fatal: true }).decode(bytes)
+   const age = original.headers.age ?? ''
+   const cacheAgeSeconds = /^\d{1,10}$/.test(age) ? Number(age) : null
+   check()
+   return { text, sha256: receipt.bodySHA256, status: original.status, location: original.headers.location ?? null, cacheAgeSeconds }
   }catch(error){caller?.throwIfAborted();if(observedHTTPError)throw observedHTTPError;check();throw error}
   finally{if(receipt)receipt.completedAt=new Date().toISOString();inFlight=false}
  }}

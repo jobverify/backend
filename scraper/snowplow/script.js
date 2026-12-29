@@ -8,7 +8,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'snowplow'
 export const COMPANY = 'Snowplow'
-export const VERIFIED_ON = '2026-10-26'
+export const VERIFIED_ON = CATALOG.verifiedOn
 export const CAREERS_PAGE_URL = 'https://snowplow.io/careers'
 export const HIBOB_CAREER_SITE_URL = 'https://snowplow.careers.hibob.com/'
 export const HIBOB_CAREER_SITE_API_URL = 'https://snowplow.careers.hibob.com/api/career-site'

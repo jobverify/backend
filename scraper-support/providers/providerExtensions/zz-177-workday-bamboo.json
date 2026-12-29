@@ -25,6 +25,16 @@
     "companyName": "Utopus Insights",
     "catalogOverride": true,
     "extractionStrategy": "current-first-party-HTML-or-Duda-page-model+declared-BambooHR-widget-client+declared-JSON-inventory-contract-unresolved",
-    "sourceScopeNotes": "Current first-party HTML and Duda page models are parsed as their native representations. The active published widget and exact reviewed public client establish the format=json response contract. A blank HTTP200 body is an unresolved native inventory failure, never verified empty. Nonempty models still require complete role, employer and country qualification. Company completeness and lifecycle cleanup remain unqualified."
+    "verifiedOn": "2026-12-29",
+    "verifiedAt": "2026-12-29T12:18:32.467Z",
+    "verifiedInventoryStatus": "coverage-gap",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedGlobalJobCount": null,
+    "sourceScopeComplete": false,
+    "sourceListingComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "currentExtractionEvidence": "reports/scraper-fixes-20261228/utopusinsights-registered-widget-live.json",
+    "sourceScopeNotes": "The Duda Careers and Open Positions models bind the exact reviewed BambooHR client and its declared JSON widget. The current widget returns HTTP 200 with a blank entity and HTML MIME. Valid nonempty models still require role, employer and country qualification. India and company vacancy totals remain unknown, and lifecycle cleanup is disabled."
   }
 ]

@@ -1,0 +1,58 @@
+﻿{
+    "at":  "2026-12-22T01:51:35.9285170Z",
+    "scope":  "Five original retained public source responses copied losslessly into gzip; no synthetic replacement, Node or HTTP",
+    "sourceScopeComplete":  false,
+    "companyIndiaTotal":  null,
+    "fixtures":  [
+                     {
+                         "name":  "publisher.html",
+                         "file":  "publisher.html.gz",
+                         "original":  "reports/scraper-fixes-20261220-latest/ultraviolette-current-20261222/20261222T001925919Z-v1-capture/response-1/body.bin",
+                         "url":  "https://www.ultraviolette.com/careers",
+                         "bytes":  43179,
+                         "sha256":  "6e730a0a86720c3bc01bff65d5902785e6db8db0992c4be757e08cdd56c57a5c",
+                         "gzipBytes":  6368,
+                         "gzipSHA256":  "c12668bfd9cbfe244225c7f392b79cb472ccd93644075bda2b85408f68e9195b"
+                     },
+                     {
+                         "name":  "careers-chunk.js",
+                         "file":  "careers-chunk.js.gz",
+                         "original":  "reports/scraper-fixes-20261220-latest/ultraviolette-current-20261222/20261222T001925919Z-v1-capture/response-2/body.bin",
+                         "url":  "https://www.ultraviolette.com/_next/static/chunks/pages/careers-0be69a13af6c11ef.js",
+                         "bytes":  19130,
+                         "sha256":  "a03a5903dd52b17eb78411e482a210a730e2cb086cead7ba747374af2c65ab5a",
+                         "gzipBytes":  5163,
+                         "gzipSHA256":  "bf8a1700ab18c02b36b87cbcb92d4bdf08884ba2197a688499e96978fdae9079"
+                     },
+                     {
+                         "name":  "board.html",
+                         "file":  "board.html.gz",
+                         "original":  "reports/scraper-fixes-20261220-latest/ultraviolette-current-20261222/20261222T003607433Z-v2-capture/response/body.bin",
+                         "url":  "https://ultraviolette.zohorecruit.in/jobs/Careers",
+                         "bytes":  2247538,
+                         "sha256":  "42b68515cb961c556f61a4e3f405a99e140b62827129d82a7f5d4662bbb8ae9c",
+                         "gzipBytes":  464112,
+                         "gzipSHA256":  "8e7f5341abb69ed416d2415ec522f283e0e892ee74911db95ac9f12031fc52bf"
+                     },
+                     {
+                         "name":  "common.js",
+                         "file":  "common.js.gz",
+                         "original":  "reports/scraper-fixes-20261220-latest/ultraviolette-current-20261222/20261222T011056495Z-v5-capture/response/body.bin",
+                         "url":  "https://static.zohocdn.com/recruit/javascript/career-website-common.11c660ed9c1aa8a0d7ce33fe771a41f8.js",
+                         "bytes":  2398675,
+                         "sha256":  "247f6bd23192b3861379d208dd9d7b6bc7d1205da665757e99063b0ad69ca05b",
+                         "gzipBytes":  511194,
+                         "gzipSHA256":  "7265658041f148988043f72484a5d00fa26dc8d755229a2bae9dbc58a7cdd728"
+                     },
+                     {
+                         "name":  "first-detail.html",
+                         "file":  "first-detail.html.gz",
+                         "original":  "reports/scraper-fixes-20261220-latest/ultraviolette-current-20261222/20261222T013022186Z-v6-capture/response/body.bin",
+                         "url":  "https://ultraviolette.zohorecruit.in/jobs/Careers/89246000010545109/Engineering-Manager---VCU-and-Cluster?source=CareerSite",
+                         "bytes":  1781594,
+                         "sha256":  "5fead7cac5b731ee862ac7e9e865be7a47d4ad60ae81b22e46e05acfb26f29a1",
+                         "gzipBytes":  369667,
+                         "gzipSHA256":  "6a54c03d647f157d0607a04c7d2c2be75f6f1d298960e0f15dd3721ab762bcdc"
+                     }
+                 ]
+}

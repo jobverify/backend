@@ -1,12 +1,15 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { collectCurrentNativeRoles, hasCurrentCareersSignal, hasCurrentHomepageSignal, HOME, CAREERS } from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'iqnextsynconext'
 export const COMPANY = 'IQnext (Synconext)'
-export const HOMEPAGE_URL = 'https://www.iqnext.io/'
-export const CAREERS_URL = 'https://www.iqnext.io/careers'
+export const HOMEPAGE_URL = HOME
+export const CAREERS_URL = CAREERS
 export const WELLFOUND_JOBS_URL = 'https://wellfound.com/company/iqnext/jobs'
 
 const USER_AGENT =
@@ -49,14 +52,18 @@ const createTimeoutSignal = (timeoutMs) => {
 export const defaultFetchPage = async (url, {
   fetchImpl = fetch,
   timeoutMs = 15000,
+  signal,
 } = {}) => {
+  const signals = [signal, createTimeoutSignal(timeoutMs)].filter(Boolean)
   const response = await fetchImpl(url, {
+    method: 'GET',
+    credentials: 'omit',
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
-    signal: createTimeoutSignal(timeoutMs),
-    redirect: 'follow',
+    signal: signals.length > 0 ? AbortSignal.any(signals) : undefined,
+    redirect: 'manual',
   })
 
   return {
@@ -71,7 +78,7 @@ export const defaultFetchPage = async (url, {
   }
 }
 
-export const hasOfficialHomepageSignal = (html) => {
+const hasHistoricalHomepageSignal = (html) => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeWhitespace(rawHtml)
 
@@ -83,7 +90,7 @@ export const hasOfficialHomepageSignal = (html) => {
     && normalized.includes('Trusted by forward thinking buildings')
 }
 
-export const hasOfficialCareersSignal = (html) => {
+const hasHistoricalCareersSignal = (html) => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeWhitespace(rawHtml)
 
@@ -96,6 +103,9 @@ export const hasOfficialCareersSignal = (html) => {
     && normalized.includes('Why Join IQnext')
     && normalized.includes('Transforming an Industry')
 }
+
+export const hasOfficialHomepageSignal = html => hasHistoricalHomepageSignal(html) || hasCurrentHomepageSignal(html)
+export const hasOfficialCareersSignal = html => hasHistoricalCareersSignal(html) || hasCurrentCareersSignal(html)
 
 export const extractWellfoundJobsUrl = (html) => {
   for (const match of String(html ?? '').matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>/gi)) {
@@ -243,32 +253,63 @@ export const extractAccessibleWellfoundJobs = (page = {}) => {
   })
 }
 
+function httpFailure(page, url) {
+  const headers = page.headers instanceof Headers ? page.headers : new Headers(page.headers)
+  const response = { ...page, headers }
+  if (page.status === 200 && !isHttpAccessChallenge(response)) return null
+  const error = buildHttpError(response, url)
+  if (page.status === 429) error.abortRetries = true
+  return error
+}
+
 export const createIqnextSynconextScraper = () => ({
   async run({
     fetchPage = defaultFetchPage,
     now = () => new Date().toISOString(),
+    signal,
   } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
+    const get = async url => {
+      signal?.throwIfAborted()
+      const page = await fetchPage(url, { signal })
+      signal?.throwIfAborted()
+      const failure = httpFailure(page, url)
+      if (failure) throw failure
+      if (page.url !== url) throw new Error('IQnext (Synconext) verified public route changed authority')
+      if (/<title[^>]*>\s*(?:Just a moment|Access denied|Security Check)|\bcf-chl-opt\b/i.test(page.html)) {
+        throw Object.assign(new Error('IQnext (Synconext) public access challenge'), { status: page.status, abortRetries: true })
+      }
+      return page.html
+    }
+    const homepage = await get(HOMEPAGE_URL)
+    const current = hasCurrentHomepageSignal(homepage)
 
-    if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {
+    if (!current && !hasHistoricalHomepageSignal(homepage)) {
       throw new Error('IQnext (Synconext) verified official homepage no longer matches the known public surface')
     }
 
-    const careersPage = await fetchPage(CAREERS_URL)
+    const careersPage = await get(CAREERS_URL)
+    if (current) return collectCurrentNativeRoles({ openingHtml: careersPage, get, now, source: SOURCE, company: COMPANY })
 
-    if (careersPage.status !== 200 || !hasOfficialCareersSignal(careersPage.html)) {
+    if (!hasHistoricalCareersSignal(careersPage)) {
       throw new Error('IQnext (Synconext) verified careers page no longer matches the known public surface')
     }
 
-    const wellfoundJobsUrl = extractWellfoundJobsUrl(careersPage.html)
+    const wellfoundJobsUrl = extractWellfoundJobsUrl(careersPage)
     if (wellfoundJobsUrl !== WELLFOUND_JOBS_URL) {
       throw new Error('IQnext (Synconext) careers page no longer exposes the verified Wellfound jobs handoff')
     }
 
-    const wellfoundBoard = await fetchPage(WELLFOUND_JOBS_URL)
+    const wellfoundBoard = await fetchPage(WELLFOUND_JOBS_URL, { signal })
+    signal?.throwIfAborted()
     if (isVerifiedWellfoundChallenge(wellfoundBoard)) {
-      return []
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: WELLFOUND_JOBS_URL, firstParty: false, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: 3, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: now(), reason: 'Historical IQnext Wellfound board returned HTTP 403 access challenge',
+      })
     }
+    const failure = httpFailure(wellfoundBoard, WELLFOUND_JOBS_URL)
+    if (failure) throw failure
 
     if (hasAccessibleWellfoundJobsSignal(wellfoundBoard)) {
       return extractAccessibleWellfoundJobs(wellfoundBoard).map((job) => ({

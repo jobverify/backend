@@ -2,7 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentSonata } from './currentDarwinbox.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -11,9 +11,6 @@ export const SOURCE = 'sonata'
 export const COMPANY = 'Sonata Software'
 export const CAREERS_URL = 'https://www.sonata-software.com/careers'
 export const JOB_LISTINGS_URL = 'https://dev2024.sonata-software.com/careers/job-postings'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const decodeHtml = (value) => String(value ?? '')
   .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number.parseInt(code, 10)))
@@ -142,23 +139,18 @@ export const extractSearchResults = (html = '') => {
   }).filter(Boolean)
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
 export const createSonataScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
   async run({
-    fetchText = defaultFetchText,
+    historicalListingHtml, fetchPage, fetchImpl, fetchText, signal,
     now = () => new Date().toISOString(),
   } = {}) {
-    const html = await fetchText(JOB_LISTINGS_URL)
+    if (historicalListingHtml === undefined) {
+      if (fetchText) throw TypeError('Current Sonata collection requires original HTTP responses through fetchPage or fetchImpl')
+      return runCurrentSonata({ readPage: fetchPage, fetchImpl, signal, now })
+    }
+    const html = historicalListingHtml
 
     if (!hasOfficialSonataJobListingsSignal(html)) {
       throw new Error('Sonata official job listings page no longer matches the verified first-party public surface')

@@ -1,4 +1,5 @@
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { runCurrentVestas } from './currentPublisher20261229.js'
 
 const BASE_URL = 'https://careers.vestas.com'
 const SEARCH_PATH = '/search/?q=&locationsearch=India'
@@ -117,23 +118,10 @@ export const extractJobDetail = (html, listing = {}) => {
   }
 }
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; Jobverify Vestas scraper)',
-      Accept: 'text/html,application/xhtml+xml',
-    },
-  })
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.text()
-}
-
 export const createVestasScraper = () => ({
-  async run({
-    maxPages = config.maxPages,
-    maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
-    fetchText = defaultFetchText,
-  } = {}) {
+  async run(options = {}) {
+    const { maxPages = config.maxPages, maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null, fetchText } = options
+    if (!fetchText || options.fetchImpl) return runCurrentVestas(options)
     const jobs = []
     const seenJobIds = new Set()
     let startRow = 0

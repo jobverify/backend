@@ -21,11 +21,14 @@ test('Systra Engineering is registered against the verified first-party careers 
   assert.equal(provider.paginationStrategy, 'first-party-wordpress-jobs-listing-api-plus-detail-pages')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-careers-page+wp-json-jobs-listing+detail-pages+icims-apply-links',
+    'verified-homepage+verified-careers-page+wp-json-jobs-listing+detail-pages+icims-apply-links+declared-unfiltered-board-zero',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'systra.com')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.match(provider.verifiedSurfaceSummary, /India-specific count and wider Systra vacancy totals are unknown/)
   assert.match(provider.modulePath, /systraengineering[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, COMPANY), false)
 })

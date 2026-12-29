@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, composeAbortSignals, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { MAD_STREET_DEN_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -50,14 +52,36 @@ const normalizeComparableUrl = (value) => {
   }
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
+const isChallengeDocument = html => /<title[^>]*>\s*(?:Just a moment|Attention Required|Access Denied)/i.test(html)
+  && /cf-chl-|challenge-platform|verify you are human|errors\.edgesuite\.net/i.test(html)
+
+const stopOnChallengeDocument = (page, url) => {
+  if (!isChallengeDocument(page.html)) return
+  throw Object.assign(Error(`Mad Street Den access challenge for ${url}`), {
+    accessChallenge: true, abortRetries: true, status: page.status, httpStatus: page.status,
+    softFailure: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied',
+    lifecycleCleanupAllowed: false, sourceScopeComplete: false,
+  })
+}
+
+const defaultFetchPage = async (url, { fetchImpl, signal }) => {
+  const response = await fetchImpl(url, {
+    method: 'GET',
+    credentials: 'omit',
+    signal: composeAbortSignals(signal, AbortSignal.timeout(15000)),
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
-    redirect: 'follow',
+    redirect: 'manual',
   })
+
+  if (isHttpAccessChallenge(response) || url !== JOBLIST_API_URL && [401, 403, 405, 406, 407, 429, 451].includes(response.status)) {
+    const error = buildHttpError(response, url)
+    error.abortRetries = true
+    await disposeResponseBody(response, { bestEffort: true })
+    throw error
+  }
 
   return {
     status: response.status,
@@ -65,8 +89,6 @@ const defaultFetchPage = async (url) => {
     html: await response.text(),
   }
 }
-
-const defaultFetchDarwinboxBoardPage = async (url = DARWINBOX_PUBLIC_BOARD_URL) => defaultFetchPage(url)
 
 export const extractOfficialDarwinboxHandoffUrl = (html = '') => {
   const match = String(html ?? '').match(
@@ -156,10 +178,16 @@ export const textExposesPublicJobs = (text = '') => {
 
 export const createMadStreetDenScraper = () => ({
   async run({
-    fetchPage = defaultFetchPage,
-    fetchDarwinboxBoardPage = defaultFetchDarwinboxBoardPage,
+    fetchPage,
+    fetchDarwinboxBoardPage,
+    fetchImpl = globalThis.fetch,
+    signal,
   } = {}) {
-    const careersPage = await fetchPage(CAREERS_URL)
+    const readDefault = url => defaultFetchPage(url, { fetchImpl, signal })
+    const readPage = fetchPage ?? readDefault
+    const readBoard = fetchDarwinboxBoardPage ?? readDefault
+    const careersPage = await readPage(CAREERS_URL)
+    stopOnChallengeDocument(careersPage, CAREERS_URL)
 
     if (
       careersPage.status !== 200
@@ -169,12 +197,14 @@ export const createMadStreetDenScraper = () => ({
       throw new Error('Mad Street Den careers page no longer matches the verified first-party surface')
     }
 
-    const jobListApiResponse = await fetchPage(JOBLIST_API_URL)
+    const jobListApiResponse = await readPage(JOBLIST_API_URL)
+    stopOnChallengeDocument(jobListApiResponse, JOBLIST_API_URL)
     if (!isVerifiedJobListApiFailure(jobListApiResponse)) {
       throw new Error('Mad Street Den joblist API no longer matches the verified invalid-url contract')
     }
 
-    const darwinboxBoardPage = await fetchDarwinboxBoardPage(DARWINBOX_PUBLIC_BOARD_URL)
+    const darwinboxBoardPage = await readBoard(DARWINBOX_PUBLIC_BOARD_URL)
+    stopOnChallengeDocument(darwinboxBoardPage, DARWINBOX_PUBLIC_BOARD_URL)
     const darwinboxBoardText = normalizeWhitespace(darwinboxBoardPage.html)
     const hasVerifiedShell = hasVerifiedDarwinboxShellSignal(darwinboxBoardPage)
 
@@ -200,6 +230,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false })
   }
 }

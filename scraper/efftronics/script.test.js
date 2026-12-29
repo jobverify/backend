@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import {
   APPLY_URL,
@@ -260,4 +261,83 @@ test('fails closed when the Efftronics careers page shape changes', async () => 
     }),
     /Efftronics careers page no longer matches the verified official public jobs surface/i,
   )
+})
+
+const currentHomepage = homepageHtml.replace('</head>', `<link rel="canonical" href="${HOMEPAGE_URL}"></head>`)
+const currentCareers = `<!doctype html><head><title>Careers | Efftronics Systems Pvt. Ltd.</title></head>
+  <h1>Join us</h1>
+  <h3 class="splHeading">Current Vacancies</h3>
+  <h4>Walk-in Interviews every Tuesday at 9:00 AM @ Mangalagiri</h4>
+  <div id="carousel" class="carousel" data-ride="carousel">
+    <div class="card-container"><h3 class="prefession">Solution Support Engineer</h3>
+      <p class="qualification">Diploma in Electronics</p><p class="text-center">Customer support</p>
+      <a href="#" data-toggle="modal" data-target="#cseModal">Details</a>
+    </div>
+  </div>
+  <h3 class="splHeading">Career Development with Efftronics</h3>
+  <div class="modal jobModal" id="cseModal" role="dialog">
+    <h2 class="modal-title">Solution Support Engineer</h2>
+    <div><h4>Qualification</h4><h5>Diploma in Electronics</h5></div>
+    <div><h4>Job Location</h4><h5>Anywhere in India</h5></div>
+    <h3>Job Responsibilities</h3><p>Help customers install and maintain the firm’s connected monitoring equipment.</p>
+    <a href="${APPLY_URL}">Apply Now</a>
+  </div>`
+
+const publisherResponse = (url, html) => Object.defineProperty(new Response(html, { headers: { 'content-type': 'text/html' } }),
+  'url', { value: url })
+
+test('Efftronics rechecks only the exact timed-out URL and reconciles the active India role details', async () => {
+  const requests = []
+  const jobs = await createEfftronicsScraper().run({ fetchImpl: async (url, options) => {
+    requests.push(url)
+    assert.equal(options.method, 'GET')
+    assert.equal(options.credentials, 'omit')
+    assert.equal(options.redirect, 'manual')
+    if (requests.length === 1) throw Object.assign(Error('Connection timed out'), { code: 'UND_ERR_CONNECT_TIMEOUT' })
+    assert([HOMEPAGE_URL, CAREERS_URL].includes(url))
+    return publisherResponse(url, url === HOMEPAGE_URL ? currentHomepage : currentCareers)
+  } })
+  assert.deepEqual(requests, [HOMEPAGE_URL, HOMEPAGE_URL, CAREERS_URL, HOMEPAGE_URL, CAREERS_URL])
+  assert.deepEqual(jobs.map(job => [job.sourceUrl, job.location, job.country, job.city]), [
+    [`${CAREERS_URL}#cseModal`, 'Anywhere in India', 'India', null],
+  ])
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+})
+
+test('Efftronics holds a role if its active details do not show a worksite', async () => {
+  const hiddenWorksite = currentCareers.replace('<h5>Anywhere in India</h5>', '<h5 hidden>Anywhere in India</h5>')
+  const jobs = await createEfftronicsScraper().run({
+    fetchImpl: async url => publisherResponse(url, url === HOMEPAGE_URL ? currentHomepage : hiddenWorksite),
+  })
+  assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(jobs.nativeCollectionEvidence.heldRoles[0].hold, 'public-criteria-or-india-worksite-unverified')
+})
+
+test('Efftronics rejects a closing role change with the same modal identity', async () => {
+  let careersReads = 0
+  await assert.rejects(createEfftronicsScraper().run({ fetchImpl: async url => {
+    if (url === HOMEPAGE_URL) return publisherResponse(url, currentHomepage)
+    careersReads += 1
+    return publisherResponse(url, careersReads === 1 ? currentCareers : currentCareers.replace('Diploma in Electronics', 'Degree in Electronics'))
+  } }), /closing vacancy roster changed/)
+})
+
+test('Efftronics stops a header-declared public access challenge before reading the body', async () => {
+  let calls = 0
+  let pulls = 0
+  let canceled = false
+  await assert.rejects(createEfftronicsScraper().run({ fetchImpl: async (url) => {
+    calls += 1
+    const body = new ReadableStream({
+      pull() { pulls += 1 },
+      cancel() { canceled = true },
+    }, { highWaterMark: 0 })
+    return Object.defineProperty(new Response(body, { status: 200, headers: { 'cf-mitigated': 'challenge' } }),
+      'url', { value: url })
+  } }), { failureKind: 'blocked_or_access_denied', abortRetries: true, status: 200, requestedUrl: HOMEPAGE_URL })
+  assert.equal(calls, 1)
+  assert.equal(pulls, 0)
+  assert.equal(canceled, true)
 })

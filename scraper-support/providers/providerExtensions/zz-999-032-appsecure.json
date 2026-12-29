@@ -5,10 +5,11 @@
   "sourceScopeComplete": false,
   "sourceListingComplete": false,
   "lifecycleCleanupAllowed": false,
-  "firstParty": false,
-  "verifiedOn": null,
-  "paginationStrategy": "configured308+literalHTTPS-canonical+literal-native-employer+corporate-closing;company-scope-unqualified",
-  "extractionStrategy": "current-corporate-generic-hiring-observation+raw-unqualified-public-employer;explicit-legacy-adapters-separated",
+  "firstParty": true,
+  "verifiedOn": "2026-12-29",
+  "paginationStrategy": "configured308+literalHTTPS-canonical+matched-corporate-closing;company-scope-unqualified",
+  "extractionStrategy": "current-corporate-about-and-company-profile-declaration;recruitment-inventory-unqualified",
   "parser": "current-publication-partial-hold",
-  "verifiedSurfaceSummary": "Current configured about page declares a same-origin HTTPS canonical through308. The current canonical page contains a generic careers email invitation and the literal public LinkedIn employer link. These observations do not establish vacancies, country eligibility, full criteria, browser activation or company inventory. Historical independent founder-post/search URLs are not current default acquisition authority. Generic recovery cannot replace current source evidence."
+  "verifiedSurfaceSummary": "The configured AppSecure About response declares its same-origin HTTPS canonical with HTTP 308. The current matching About documents preserve the literal company-profile link. The previous generic careers email is absent from both current documents. Native, India and company vacancy totals remain unknown, and lifecycle cleanup is disabled.",
+  "currentExtractionEvidence": "reports/scraper-fixes-20261228/appsecure-registered-replay.json"
 }

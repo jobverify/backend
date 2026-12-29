@@ -1,0 +1,21 @@
+[
+  {
+    "source": "front",
+    "catalogOverride": true,
+    "authoritativeCurrentPublication": true,
+    "atsPlatform": "ashby-current-native-publication",
+    "paginationStrategy": "bounded-opening-and-closing-corporate-feed-api-and-declared-own-roles",
+    "extractionStrategy": "current-corporate-binding+full-native-role-criteria+explicit-native-country+role-level-holds",
+    "parser": "current-front-native-publication",
+    "verifiedOn": null,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "sourceScopeComplete": false,
+    "backfillMode": "live-parser",
+    "zeroResultPolicy": "evidence-required",
+    "bindingEvidence": null,
+    "remediationStatus": "current-native-publication-extraction",
+    "currentExtractionEvidence": "reports/scraper-fixes-20261220-latest/front/verification.json",
+    "verifiedSurfaceSummary": "The current registered Front parser reconciles configured corporate SSR links, the existing public feed and native API, and complete own-role server data and JobPosting criteria across opening and closing reads. Native records retain original descriptions, dates, employer and explicit country evidence; the existing pipeline applies India eligibility. Cosmetic account/theme flags do not invalidate role criteria. Unqualified roles remain held. Company-wide totals and rendered application scope remain unknown; lifecycle cleanup is disabled. See currentExtractionEvidence for the latest bounded verification outcome."
+  }
+]

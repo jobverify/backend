@@ -98,3 +98,20 @@ test('same configured query can serve complete native HTML without a locale redi
  const c=captured(),jobs=await motorRun({...c.options,fetchImpl:async(url,init)=>url===CAREER_PAGE_URL?Object.defineProperty(new Response(text(board),{status:200,headers:board.headers}),'url',{value:url}):c.options.fetchImpl(url,init)})
  assert.equal(jobs.length,11);assert.equal(jobs.nativeCollectionEvidence.opening.board.url,CAREER_PAGE_URL);assert.equal(readInventoryEvidence(jobs).listingComplete,true)
 })
+
+test('additional mandatory metadata criteria holds only its role and retains the original requirement',async()=>{
+ const clause='Applicants must hold a current Chartered Engineer certification.'
+ const c=captured((url,html)=>{
+  if(url!==first.url)return html
+  const doc=readNativeDocument(html,{sourceRanges:true}),metadata=doc.nodes(n=>n.tag==='dl'&&(n.attrs.class??'').split(/\s+/).includes('job-description__desc-list'))[0]
+  assert(metadata)
+  const original=html.slice(metadata.sourceStart,metadata.sourceEnd),changed=original.replace(/<\/dl>\s*$/,'<dt>Required professional qualification</dt><dd>'+clause+'</dd></dl>')
+  assert.notEqual(changed,original)
+  return html.slice(0,metadata.sourceStart)+changed+html.slice(metadata.sourceEnd)
+ })
+ const jobs=await motorRun(c.options),audit=jobs.nativeCollectionEvidence,id=first.url.split('/').at(-1)
+ assert.equal(jobs.length,10);assert(!jobs.some(job=>job.jobId===id));assert.equal(audit.holds.length,2)
+ assert(audit.holds.some(hold=>hold.jobId===id));assert(audit.holds.some(hold=>hold.jobId===holdID))
+ for(const stage of [audit.opening,audit.closing])assert(stage.details.find(packet=>packet.jobId===id).originalHTML.includes(clause))
+ assert(jobs.every(job=>job.sourceDetailComplete));assert.equal(audit.lifecycleCleanupAllowed,false)
+})

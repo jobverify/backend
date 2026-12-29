@@ -12,15 +12,16 @@ export const ISKILLBOX_CATALOG = {
   officialHomepageUrl: 'https://iskillbox.com/',
   atsPlatform: 'official-company-site-no-public-careers',
   countryFilter: 'India',
-  paginationStrategy: 'verified-homepage-plus-contact-style-career-shell-validation',
+  paginationStrategy: 'verified-publisher-shells-and-declared-public-client',
   extractionStrategy:
-    'verified-homepage+verified-contact-style-career-shell-without-public-job-listings-return-empty',
+    'verified-corporate-training-app-employer-coverage-gap',
+  authoritativeCurrentPublication: true,
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'iskillbox.com',
-  verifiedOn: '2026-08-02',
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary:
-    'Verified on Sunday, August 2, 2026 that https://iskillbox.com/ is the live exact-name iSkillBox homepage and that https://iskillbox.com/career/ is the live first-party Career page. The verified career page title now renders as "Career &#8211; iSkillbox Corporate Training", but it remains a contact-style shell for ISKILLBOX LEARNING TECHNOLOGIES PRIVATE LIMITED with phone and office-address details and still does not expose public job cards, job detail pages, ATS handoffs, or other trustworthy public listings. There is no trustworthy public jobs surface on the exact-name iSkillBox domain.',
+    'Verified on December 28, 2026 that https://iskillbox.com/ and https://iskillbox.com/career/ load the same first-party training and enterprise enquiry application. The current public client repeats the verified iSkillBox corporate contact details. Company and India vacancy totals are unknown.',
   dryRunFile: 'iskillbox/jobs.json',
 }
 

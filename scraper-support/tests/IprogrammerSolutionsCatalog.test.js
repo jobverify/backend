@@ -17,7 +17,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Iprogrammer Solutions local catalog records the redesigned official careers route without claiming unverified inventory', async () => {
+test('Iprogrammer Solutions local catalog records the held official homepage with unknown inventory', async () => {
   const { IPROGRAMMER_SOLUTIONS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(IPROGRAMMER_SOLUTIONS_CATALOG)
 
@@ -27,22 +27,22 @@ test('Iprogrammer Solutions local catalog records the redesigned official career
   assert.equal(provider.officialBrandName, 'iProgrammer Solutions')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.homepageUrl, 'https://iprogrammer.com/')
-  assert.equal(provider.companyCareerPage, 'https://iprogrammer.com/current-openings-pune/')
+  assert.equal(provider.companyCareerPage, 'https://iprogrammer.com/')
   assert.equal(provider.companyDomain, 'iprogrammer.com')
-  assert.equal(provider.atsPlatform, 'official-first-party-job-listing-page')
+  assert.equal(provider.atsPlatform, 'official-homepage-and-employer-announcement')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-first-party-openings-page')
-  assert.equal(provider.extractionStrategy, 'job-card-listing-with-detail-links')
+  assert.equal(provider.paginationStrategy, 'exact-homepage-before-employer-announcement')
+  assert.equal(provider.extractionStrategy, 'native-http-boundary-and-employer-authority')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-10-03')
-  assert.match(provider.verifiedSurfaceSummary, /October 3, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /current-openings/i)
-  assert.match(provider.verifiedSurfaceSummary, /redirect.*homepage/i)
-  assert.match(provider.verifiedSurfaceSummary, /localhost application URLs/i)
-  assert.equal(provider.verificationDisposition, 'official-careers-route-redirects-to-homepage-no-verified-current-inventory')
-  assert.equal(Object.hasOwn(provider, 'verifiedPublicJobCount'), false)
-  assert.equal(Object.hasOwn(provider, 'verifiedIndiaJobCount'), false)
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.lastPublisherReviewOn, '2026-12-27')
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 403 from the exact iProgrammer Solutions homepage/i)
+  assert.equal(provider.verificationDisposition, 'official-homepage-http-403')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedObservedIndiaSubsetCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /iprogrammersolutions[\\/]jobs\.json$/i)
 })

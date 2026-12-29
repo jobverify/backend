@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hasPublisherLink, runCurrentPublisherHandoff } from '../../scraper-support/native-sources/currentPublisherHandoff.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,9 +12,8 @@ export const CAREERS_URL = 'https://waferspace.com/careers'
 export const JOBS_URL = 'https://waferspace.com/jobs'
 export const ACL_CAREERS_URL = 'https://www.acldigital.com/careers'
 export const ACL_INDIA_JOBS_URL = 'https://recruitment.acldigital.com/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export const DECLARED_ACL_CAREERS_URL = 'https://www.acldigital.com/careers/'
+export const DECLARED_ACL_INDIA_SEARCH_URL = 'https://recruitment.acldigital.com/Search/'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -120,24 +120,41 @@ export const hasGenericAclCareersHandoff = (html) => {
     && /jobs in the usa/i.test(page)
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
+const currentProfile = {
+  source: SOURCE,
+  urls: [HOMEPAGE_URL, REDIRECT_TARGET_URL, DECLARED_ACL_CAREERS_URL, ACL_CAREERS_URL, DECLARED_ACL_INDIA_SEARCH_URL],
+  redirects: [[HOMEPAGE_URL, 301, REDIRECT_TARGET_URL], [DECLARED_ACL_CAREERS_URL, 301, ACL_CAREERS_URL]],
+  async observe({ readDocument, requireRedirect, requireScope }) {
+    await requireRedirect(HOMEPAGE_URL, REDIRECT_TARGET_URL, 'Wafer Space no longer declares the observed ACL Digital publisher')
+    const semiconductor = await readDocument(REDIRECT_TARGET_URL)
+    requireScope(semiconductor.titles.some(title => /semiconductor industry\s*\|\s*ACL Digital$/i.test(title))
+      && hasPublisherLink(semiconductor.document, REDIRECT_TARGET_URL, DECLARED_ACL_CAREERS_URL, /^(?:join the team|careers)$/i),
+    'The ACL Digital semiconductor page no longer declares the observed Careers link')
+    await requireRedirect(DECLARED_ACL_CAREERS_URL, ACL_CAREERS_URL, 'The declared ACL Digital Careers canonical URL changed')
+    const careers = await readDocument(ACL_CAREERS_URL)
+    requireScope(careers.titles.includes('Careers - ACL Digital')
+      && hasPublisherLink(careers.document, ACL_CAREERS_URL, DECLARED_ACL_INDIA_SEARCH_URL, /^jobs in India$/i),
+    'ACL Digital Careers no longer declares the observed Jobs in India search')
+    const india = await readDocument(DECLARED_ACL_INDIA_SEARCH_URL)
+    requireScope(india.titles.includes('ACL Digital') && india.titles.includes('Job Portal'),
+      'The declared India search no longer identifies the ACL Digital job portal')
+    const documents = [semiconductor.document, careers.document, india.document]
+    requireScope(!documents.some(document => document.nodes(node => node.tag === 'body')
+      .some(node => /\bWafer\s+Space\b/i.test(document.text(node)))),
+    'An observed ACL Digital recruiting surface names Wafer Space and needs a separate employer inventory check')
+    const hasEmptySearchCopy = india.document.nodes(node => node.tag === 'body')
+      .some(node => /\bno jobs found\b/i.test(india.document.text(node)))
+    return { surface: DECLARED_ACL_INDIA_SEARCH_URL,
+      reason: 'current-acl-digital-india-search-wafer-space-employer-scope-unverified',
+      observations: { publisher: 'ACL Digital', publisherIndiaSearch: DECLARED_ACL_INDIA_SEARCH_URL,
+        hasEmptySearchCopy, waferSpaceEmployerScopeVerified: false } }
+  },
 }
 
 export const createWaferSpaceScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage) return runCurrentPublisherHandoff(options, currentProfile)
     const homepage = await fetchPage(HOMEPAGE_URL)
 
     if ((homepage.url || '') === REDIRECT_TARGET_URL

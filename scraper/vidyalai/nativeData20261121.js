@@ -84,19 +84,31 @@ export function projectNativeDetail(html,record){
  return{shellSHA256:sha(splice(html,ranges)),originalHTMLSHA256:sha(html),record:{...record,nativeMetadata:metadata.map(n=>({...n.attrs})),nativeDetailPublicationHTML:publicationHTML,nativeDetailHTML:html,jobDescription:descriptionHTML,jobDescriptionText:descriptionText,applyUrl:applicationURLs[0],fields}}
 }
 
+const reviewedBoards=new Map([[profile.boardShellSHA256,profile.roles]])
+for(const [shell,board] of Object.entries(profile.additionalReviewedBoards)){
+ const roles=Object.entries(profile.roles).filter(([route])=>!board.omittedRoutes.includes(route))
+ reviewedBoards.set(shell,Object.fromEntries(roles.map(([route,role])=>[route,{...role,...board.roleOverrides[route]}])))
+}
 export const inspectNativeBoard=html=>{
- const value=projectNativeBoard(html);need(profile.ready&&value.shellSHA256===profile.boardShellSHA256&&value.records.length===Object.keys(profile.roles).length,'whole native board/program/style contract changed')
- for(const record of value.records)need(profile.roles[record.route]?.cardShellSHA256===record.cardShellSHA256,'native card identity/employer/country/fields/markup changed')
+ const value=projectNativeBoard(html),reviewed=reviewedBoards.get(value.shellSHA256)
+ need(profile.ready&&reviewed&&value.records.length===Object.keys(reviewed).length,'whole native board/program/style contract changed')
+ for(const record of value.records)need(reviewed[record.route]?.cardShellSHA256===record.cardShellSHA256,'native card identity/employer/country/fields/markup changed')
  return value
 }
-export const inspectNativeDetail=(html,record)=>{
- const value=projectNativeDetail(html,record),reviewed=profile.roles?.[record.route]
+const inspectReviewedDetail=(html,record,reviewed)=>{
+ const value=projectNativeDetail(html,record)
  // Route-owned public session variants keep every program/style byte significant.
  need(profile.ready&&reviewed&&[reviewed.detailShellSHA256,...(reviewed.additionalReviewedDetailShellSHA256s??[])].includes(value.shellSHA256),'whole native detail/program/style contract changed')
  need(sha(value.record.jobDescription)===reviewed.criteriaSHA256&&sha(JSON.stringify(value.record.nativeMetadata))===reviewed.metadataSHA256,'full native criteria/metadata changed')
  need(value.record.applyUrl===reviewed.applicationDeclaration,'native application declaration changed')
+ if(reviewed.workLocationEvidence){
+  const doc=tree(value.record.jobDescription),evidence=reviewed.workLocationEvidence
+  need(value.record.location===evidence.city&&doc.nodes(node=>node.tag==='p'&&doc.text(node)===evidence.sourceText).length===1,'reviewed native work location changed')
+  value.record.workLocationEvidence={...evidence}
+ }
  return value.record
 }
+export const inspectNativeDetail=(html,record)=>inspectReviewedDetail(html,record,profile.roles[record.route])
 
 export async function runNativeVidyalai(options={}){
  options.signal?.throwIfAborted()
@@ -127,19 +139,23 @@ export async function runNativeVidyalai(options={}){
   // Changed corporate programs are not executed or qualified as browser behavior.
   const home=await read(HOME,'initial');need([profile.homeSHA256,...profile.additionalReviewedCorporateSHA256s].includes(sha(home)),'whole current corporate native authority changed')
   const firstHTML=await read(BOARD,'initial'),first=inspectNativeBoard(firstHTML),records=[]
-  for(const record of first.records)records.push(inspectNativeDetail(await read(record.url,'initial'),record))
+  const roleProfiles=reviewedBoards.get(first.shellSHA256)
+  for(const record of first.records)records.push(inspectReviewedDetail(await read(record.url,'initial'),record,roleProfiles[record.route]))
   const closingHome=await read(HOME,'closing');need(closingHome===home,'corporate closing snapshot changed')
   const lastHTML=await read(BOARD,'closing'),last=inspectNativeBoard(lastHTML);need(lastHTML===firstHTML,'native listing closing snapshot changed')
   for(let index=0;index<last.records.length;index++){
-   const current=inspectNativeDetail(await read(last.records[index].url,'closing'),last.records[index]);need(current.nativeDetailHTML===records[index].nativeDetailHTML,'full criteria/identity/fields closing snapshot changed')
+   const record=last.records[index],current=inspectReviewedDetail(await read(record.url,'closing'),record,roleProfiles[record.route]);need(current.nativeDetailHTML===records[index].nativeDetailHTML,'full criteria/identity/fields closing snapshot changed')
   }
   const now=typeof options.now==='function'?options.now():options.now??new Date().toISOString();need(Number.isFinite(Date.parse(now)),'invalid observation clock')
+  // Reviewed work locations accompany the raw model. Publication qualification requires the rendered and application surfaces.
   const verifiedAt=new Date(now).toISOString(),nativePayload=records.map(record=>({source:SOURCE,company:COMPANY,title:record.title,jobId:record.route,requisitionId:null,sourceUrl:record.url,link:null,applyUrl:null,nativeApplicationDeclaration:record.applyUrl,
    location:record.location,city:record.location==='Remote'?null:record.location,state:null,country:null,countryCode:null,sourceCountryScopeUnresolved:true,remoteStatus:record.location==='Remote'?'Remote':null,department:record.department,employmentType:record.nativeEmploymentType,
    jobDescription:record.jobDescription,postingDate:null,closingDate:null,sourcePublicationDateUnavailable:true,nativePublicationText:record.nativePublicationText,nativeDetailPublicationHTML:record.nativeDetailPublicationHTML,
    sourceScopeComplete:false,lifecycleCleanupAllowed:false,sourceListingComplete:false,sourceDetailComplete:false,criteriaComplete:true,renderedUIQualified:false,applicationVerified:false,scrapedAt:verifiedAt,nativeRawModel:record}))
   const observations={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:records.length,observedVacancyCount:records.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null}
-  const evidence={...observations,nativePayload,fullRawCriteriaRecords:records.length,unknownWorkCountryRecords:records.length,configuredRawBoardComplete:true,completeInventory:false,closingReconciled:true,lifecycleCleanupAllowed:false,renderedUIQualified:false,applicationVerified:false,receipts}
+  const verifiedWorkCountryRecords=records.filter(record=>record.workLocationEvidence).length
+  const evidence={...observations,nativePayload,fullRawCriteriaRecords:records.length,verifiedWorkCountryRecords,unknownWorkCountryRecords:records.length-verifiedWorkCountryRecords,
+   configuredRawBoardComplete:true,completeInventory:false,closingReconciled:true,lifecycleCleanupAllowed:false,renderedUIQualified:false,applicationVerified:false,receipts}
   for(const callback of[options.onNativeEvidence,options.onAudit])if(callback)await bounded(()=>callback(structuredClone(evidence)),signals)
   if(options.onRecords)await bounded(()=>options.onRecords(structuredClone(nativePayload)),signals)
   const jobs=attachSourceObservationEvidence(cap==null?nativePayload:nativePayload.slice(0,cap),observations)

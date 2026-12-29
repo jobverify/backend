@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { JOBS_PAGE_URL, runCurrentMarutAir } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -12,7 +13,7 @@ export const SOURCE = 'marutair'
 export const COMPANY = 'Marut Air'
 export const BASE_URL = 'https://crm.marutair.com'
 export const BRAND_PAGE_URL = 'https://marutair.com/about-us/'
-export const JOBS_PAGE_URL = `${BASE_URL}/jobs`
+export { JOBS_PAGE_URL }
 
 export const PRIMARY_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
@@ -41,12 +42,12 @@ const normalizeOptionalValue = (value) => {
   return normalized || null
 }
 
-const buildAbsoluteUrl = (value) => {
+const buildAbsoluteUrl = (value, base = `${BASE_URL}/`) => {
   const normalized = normalizeOptionalValue(value)
   if (!normalized) return null
 
   try {
-    return new URL(normalized, `${BASE_URL}/`).toString()
+    return new URL(normalized, base).toString()
   } catch {
     return normalized
   }
@@ -124,8 +125,6 @@ export const createMarutAirFetchText = ({
   }
 }
 
-const defaultFetchText = createMarutAirFetchText()
-
 export const hasBrandPageSignal = (html) => {
   const page = String(html ?? '')
   const text = stripTags(page)
@@ -188,8 +187,6 @@ export const createMarutAirBrandPageFetchText = ({
   }
 }
 
-const defaultFetchBrandPageText = createMarutAirBrandPageFetchText()
-
 export const hasJobsPageSignal = (html) => {
   const page = String(html ?? '')
   const text = stripTags(page)
@@ -211,8 +208,8 @@ export const hasVerifiedEmptyJobsPageSignal = (html) => {
     && !/<a[^>]+href=["'][^"']*\/jobs\/(?!apply\/)[^"']*-\d+\/?["']/i.test(page)
 }
 
-export const extractJobCards = (html) => {
-  if (!hasJobsPageSignal(html)) {
+export const extractJobCards = (html, { requireHistoricalSignal = true } = {}) => {
+  if (requireHistoricalSignal && !hasJobsPageSignal(html)) {
     throw new Error('Expected verified Marut Air jobs page with public listings')
   }
 
@@ -255,6 +252,7 @@ export const extractJobDetail = (detailHtml, listing) => {
   const title = normalizeOptionalValue(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1])
   const applyUrl = buildAbsoluteUrl(
     html.match(/<a[^>]+href="([^"]*\/jobs\/apply\/[^"]+)"[^>]*>\s*Apply Now!?/i)?.[1],
+    listing.detailUrl,
   )
 
   if (
@@ -302,18 +300,18 @@ export const createMarutAirScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   now = () => new Date(),
 } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-    fetchBrandPageText = defaultFetchBrandPageText,
-    maxJobs: overrideMaxJobs,
-    now: overrideNow,
-  } = {}) {
+  async run(options = {}) {
+    const { fetchText, fetchBrandPageText, maxJobs: overrideMaxJobs, now: overrideNow } = options
+    const limit = Number.isInteger(overrideMaxJobs) ? overrideMaxJobs : maxJobs
+    if (!fetchText || options.fetchImpl) {
+      return runCurrentMarutAir(options, { extractJobCards, extractJobDetail, scrapedAt: normalizeScrapedAt((overrideNow || now)()), limit })
+    }
     let brandPageHtml
 
     try {
       brandPageHtml = await fetchText(BRAND_PAGE_URL)
     } catch (error) {
-      if (!errorHasHttpStatus(error, 307)) throw error
+      if (!errorHasHttpStatus(error, 307) || !fetchBrandPageText) throw error
       brandPageHtml = await fetchBrandPageText(BRAND_PAGE_URL)
     }
 
@@ -338,7 +336,6 @@ export const createMarutAirScraper = ({
       throw new Error('Expected verified Marut Air jobs page with India listings')
     }
 
-    const limit = Number.isInteger(overrideMaxJobs) ? overrideMaxJobs : maxJobs
     const selectedListings = limit ? indiaListings.slice(0, limit) : indiaListings
     const scrapedAt = normalizeScrapedAt((overrideNow || now)())
     const jobs = []

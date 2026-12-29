@@ -11,11 +11,12 @@ const loadMetricStreamCatalog = async () => {
   }
 }
 
-test('MetricStream catalog records the independently verified India subset and unresolved primary conflict', async () => {
+test('MetricStream catalog retains current scope holds and its historical recruitment evidence', async () => {
   const {
     METRICSTREAM_CATALOG,
     default: defaultCatalog,
   } = await loadMetricStreamCatalog()
+  const legacy = METRICSTREAM_CATALOG.legacyRecruitmentVerification
 
   assert.equal(defaultCatalog, METRICSTREAM_CATALOG)
   assert.equal(METRICSTREAM_CATALOG.source, 'metricstream')
@@ -38,36 +39,42 @@ test('MetricStream catalog records the independently verified India subset and u
     'https://career5.successfactors.eu/career?company=metricstre&career_ns=job_listing_summary&navBarLevel=JOB_SEARCH&',
   )
   assert.equal(
-    METRICSTREAM_CATALOG.verifiedSampleJobUrl,
+    legacy.verifiedSampleJobUrl,
     'https://in.linkedin.com/jobs/view/delivery-manager-at-metricstream-4468518584',
   )
-  assert.equal(METRICSTREAM_CATALOG.atsPlatform, 'official-first-party-job-cards+employer-linkedin-partial+legacy-successfactors')
+  assert.equal(legacy.atsPlatform, 'official-first-party-job-cards+employer-linkedin-partial+legacy-successfactors')
   assert.equal(METRICSTREAM_CATALOG.countryFilter, 'India')
-  assert.equal(METRICSTREAM_CATALOG.paginationStrategy, 'first-party-role-cards+partial-employer-linkedin-snapshot+legacy-successfactors-dwr')
+  assert.equal(legacy.paginationStrategy, 'first-party-role-cards+partial-employer-linkedin-snapshot+legacy-successfactors-dwr')
   assert.equal(
-    METRICSTREAM_CATALOG.extractionStrategy,
+    legacy.extractionStrategy,
     'verified-first-party-homepage+country-conflict-preserved+employer-linkedin-identity-country-jd-expiry+partial-india-subset+legacy-successfactors',
   )
   assert.equal(METRICSTREAM_CATALOG.parser, 'custom-script')
   assert.equal(METRICSTREAM_CATALOG.normalizationProfile, 'engineering-default')
-  assert.match(METRICSTREAM_CATALOG.verifiedOn, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(legacy.verifiedOn, /^\d{4}-\d{2}-\d{2}$/)
+  assert.equal(METRICSTREAM_CATALOG.verifiedOn, null)
+  assert.equal(METRICSTREAM_CATALOG.verifiedSampleJobUrl, null)
   assert.equal(METRICSTREAM_CATALOG.sourceListingComplete, false)
+  assert.equal(METRICSTREAM_CATALOG.sourceScopeComplete, false)
+  assert.equal(METRICSTREAM_CATALOG.lifecycleCleanupAllowed, false)
   assert.equal(METRICSTREAM_CATALOG.verifiedPublicJobCount, null)
   assert.equal(METRICSTREAM_CATALOG.verifiedIndiaJobCount, null)
-  assert.equal(METRICSTREAM_CATALOG.verifiedObservedIndiaSubsetCount, 1)
+  assert.equal(METRICSTREAM_CATALOG.verifiedObservedIndiaSubsetCount, null)
+  assert.equal(legacy.verifiedObservedIndiaSubsetCount, 1)
   assert.equal(METRICSTREAM_CATALOG.linkedinEmployerUrl, 'https://www.linkedin.com/company/metricstream')
   assert.equal(METRICSTREAM_CATALOG.linkedinJobsUrl, 'https://www.linkedin.com/company/metricstream/jobs')
   assert.equal(METRICSTREAM_CATALOG.dryRunFile, 'metricstream/jobs.json')
-  assert.ok(METRICSTREAM_CATALOG.verifiedSurfaceSummary.includes(METRICSTREAM_CATALOG.verifiedOn))
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /partial.*India subset/i)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /LinkedIn/i)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /global.*unknown/i)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.metricstream\.com\//)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.metricstream\.com\/about-us\/careers\.htm/)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /https:\/\/career5\.successfactors\.eu\/career\?company=metricstre/)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /four first-party role cards/i)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /conflicting country scope/i)
-  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /head-of-services/i)
+  assert.match(METRICSTREAM_CATALOG.verifiedSurfaceSummary, /listing\/detail country conflict and a mismatched title/i)
+  assert.ok(legacy.verifiedSurfaceSummary.includes(legacy.verifiedOn))
+  assert.match(legacy.verifiedSurfaceSummary, /partial.*India subset/i)
+  assert.match(legacy.verifiedSurfaceSummary, /LinkedIn/i)
+  assert.match(legacy.verifiedSurfaceSummary, /global.*unknown/i)
+  assert.match(legacy.verifiedSurfaceSummary, /https:\/\/www\.metricstream\.com\//)
+  assert.match(legacy.verifiedSurfaceSummary, /https:\/\/www\.metricstream\.com\/about-us\/careers\.htm/)
+  assert.match(legacy.verifiedSurfaceSummary, /https:\/\/career5\.successfactors\.eu\/career\?company=metricstre/)
+  assert.match(legacy.verifiedSurfaceSummary, /four first-party role cards/i)
+  assert.match(legacy.verifiedSurfaceSummary, /conflicting country scope/i)
+  assert.match(legacy.verifiedSurfaceSummary, /head-of-services/i)
   assert.match(METRICSTREAM_CATALOG.modulePath, /metricstream[\\/]script\.js$/i)
 })
 

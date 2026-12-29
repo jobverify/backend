@@ -1,17 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runCurrentFeathersoft, SOURCE, HOMEPAGE_URL, CAREERS_URL } from './currentZoho20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = 'feathersoft'
+export { SOURCE, HOMEPAGE_URL, CAREERS_URL }
 export const COMPANY = 'Feathersoft'
-export const HOMEPAGE_URL = 'https://www.feathersoft.com/'
-export const CAREERS_URL = 'https://www.feathersoft.com/careers/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<[^>]+>/g, ' ')
@@ -114,17 +109,10 @@ export const hasPublicJobBoardSignal = (html) =>
   PUBLIC_JOB_BOARD_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
   || extractPublicJobLinks(html).length > 0
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
 export const createFeathersoftScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run(options = {}) {
+    const { fetchText } = options
+    if (!fetchText || options.fetchImpl) return runCurrentFeathersoft(options)
     const homepageHtml = await fetchText(HOMEPAGE_URL)
 
     if (!hasOfficialHomepageSignal(homepageHtml)) {

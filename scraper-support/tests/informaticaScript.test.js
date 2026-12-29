@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { buildScrapers } from '../providers/index.js'
 
 const fixturesDir = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -21,6 +22,34 @@ const loadInformaticaModule = async () => {
     assert.fail('Expected Informatica scraper module at ../../scraper/informatica/script.js')
   }
 }
+
+test('registered Informatica rejects a redirect that changes the declared employer search', async () => {
+  const { CAREERS_URL } = await loadInformaticaModule()
+  const calls = []
+  await assert.rejects(buildScrapers().find(source => source.name === 'informatica').run({ async fetchImpl(url, init) {
+    calls.push([url, init.method, init.redirect, init.credentials])
+    const location = 'https://careers.salesforce.com/en/jobs/?search=another-employer&pagesize=20#results'
+    const response = new Response(null, { status: 301, headers: { location } })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } }), /exact public Informatica Careers handoff changed/)
+  assert.deepEqual(calls, [[CAREERS_URL, 'GET', 'manual', 'omit']])
+})
+
+test('registered Informatica stops on the original denial along the declared handoff', async () => {
+  const { CAREERS_URL, REDIRECT_TARGET_URL } = await loadInformaticaModule()
+  const calls = []
+  const legacyRequested = REDIRECT_TARGET_URL.split('#')[0]
+  await assert.rejects(buildScrapers().find(source => source.name === 'informatica').run({ async fetchImpl(url) {
+    calls.push(url)
+    const response = url === CAREERS_URL ? new Response(null, { status: 301, headers: { location: REDIRECT_TARGET_URL } })
+      : new Response(null, { status: 403 })
+    Object.defineProperty(response, 'url', { value: url })
+    return response
+  } }), error => error.httpStatus === 403 && error.failureKind === 'blocked_or_access_denied'
+    && error.responseUrl === legacyRequested && error.nativeCollectionEvidence.lifecycleCleanupAllowed === false)
+  assert.deepEqual(calls, [CAREERS_URL, legacyRequested])
+})
 
 test('Informatica validates the verified careers redirect into the Salesforce jobs shell', async () => {
   const informatica = await loadInformaticaModule()

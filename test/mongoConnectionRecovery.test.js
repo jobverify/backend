@@ -6,6 +6,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import Job from '../src/models/Job.js';
 import JobAlertOutbox from '../src/models/JobAlertOutbox.js';
 import connectDB from '../db/db.js';
+import { saveToDB } from '../scraper-support/utils/saveToDB.js';
 
 test('scraper connection recovery preserves transaction ownership', { timeout: 90_000 }, async t => {
   const mongo = new MongoMemoryReplSet({
@@ -137,6 +138,55 @@ test('scraper connection recovery preserves transaction ownership', { timeout: 9
       assert.equal(await Job.countDocuments({ fingerprint: 'connection-recovery' }), 1);
     } finally {
       connect.mock.restore();
+    }
+  });
+
+  await t.test('scraper bulk persistence rechecks readiness after preparing eligible jobs', async t => {
+    const connection = mongoose.connection;
+    const client = connection.getClient();
+    const startSession = connection.startSession.bind(connection);
+    const now = new Date();
+    const source = 'local-bulk-readiness-fixture';
+    let staleBeforeWrite = false;
+    let startedSessions = 0;
+    const sessionMock = t.mock.method(connection, 'startSession', (...args) => {
+      if (staleBeforeWrite) {
+        startedSessions++;
+        assert.equal(connection.readyState, 1, 'readiness must be restored before starting the write session');
+        assert.equal(connection.getClient(), client, 'readiness recovery must preserve the active pool');
+      }
+      return startSession(...args);
+    });
+    try {
+      const result = await saveToDB([{
+        jobId: 'R-late-heartbeat', requisitionId: 'R-late-heartbeat', title: 'Software Engineer',
+        company: 'Local connection recovery fixture', jobType: 'Full-time Experienced',
+        location: 'Bengaluru, India', country: 'India',
+        sourceUrl: 'https://example.invalid/jobs/late-heartbeat',
+        applyUrl: 'https://example.invalid/jobs/late-heartbeat',
+        sourceDescription: 'Build and test production APIs. Two years of software development experience is required.',
+        postingDate: now.toISOString(), sourceDetailComplete: true,
+      }], source, {
+        now, enrichPublicExperience: false, descriptionRewriteMode: 'off',
+        refreshDatasetSummary: false, replaceExisting: false,
+        onStage({ stage, status }) {
+          if (stage === 'bulkWrite' && status === 'start') {
+            connection._lastHeartbeatAt = Date.now() - 60_000;
+            assert.equal(connection.readyState, 0);
+            staleBeforeWrite = true;
+          }
+        },
+      });
+
+      assert.equal(result.inserted, 1);
+      assert.equal(startedSessions, 1);
+      const job = await Job.findOne({ source, requisitionId: 'R-late-heartbeat' });
+      assert.ok(job);
+      assert.equal(await JobAlertOutbox.countDocuments({ job: job._id, kind: 'job_published' }), 1);
+    } finally {
+      sessionMock.mock.restore();
+      connection._lastHeartbeatAt = null;
+      connection.onOpen();
     }
   });
 });

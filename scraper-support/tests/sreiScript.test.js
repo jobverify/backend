@@ -106,7 +106,7 @@ const loadModule = async () => {
   }
 }
 
-test('SREI helpers stay pinned to the verified first-party careers handoff from Friday, July 17, 2026', async () => {
+test('SREI helpers stay pinned to the verified first-party careers handoff', async () => {
   const srei = await loadModule()
 
   assert.equal(srei.SOURCE, 'srei')
@@ -117,7 +117,7 @@ test('SREI helpers stay pinned to the verified first-party careers handoff from 
     'https://www.myemploywise.com/asperm/servlet/website?customer_code=srei',
   )
   assert.equal(srei.PORTAL_ORIGIN, 'https://www.myemploywise.com')
-  assert.equal(srei.VERIFIED_ON, '2026-07-17')
+  assert.equal(srei.VERIFIED_ON, '2026-12-29')
   assert.match(srei.VERIFIED_SURFACE_SUMMARY, /SREI/i)
   assert.equal(srei.hasOfficialCareersSignal(careersPageHtml), true)
   assert.equal(
@@ -178,7 +178,7 @@ test('SREI still returns [] when the current first-party careers page and Employ
   assert.deepEqual(jobs, [])
 })
 
-test('SREI default fetches are bounded by AbortSignals while validating the unresolved EmployWise shell', async () => {
+test('SREI bounds each request and stops on an unqualified EmployWise client', async () => {
   const srei = await loadModule()
   const originalFetch = globalThis.fetch
   const fetchCalls = []
@@ -186,35 +186,24 @@ test('SREI default fetches are bounded by AbortSignals while validating the unre
   globalThis.fetch = async (url, options = {}) => {
     fetchCalls.push({ url, options })
 
-    if (url === srei.CAREERS_URL) {
-      return {
-        status: 200,
-        url,
-        text: async () => careersPageHtml,
-      }
-    }
-
-    if (url === srei.JOB_LISTINGS_URL) {
-      return {
-        status: employWiseShellPage.status,
-        url: employWiseShellPage.url,
-        text: async () => employWiseShellPage.html,
-      }
-    }
-
-    throw new Error(`Unexpected URL: ${url}`)
+    assert([srei.CAREERS_URL, srei.JOB_LISTINGS_URL].includes(url))
+    const html = url === srei.CAREERS_URL
+      ? careersPageHtml.replace('Careers | SREI', 'Careers | Srei | Srei Infrastructure Financing Solutions')
+      : employWiseShellPage.html
+    const result = new Response(html, { status: 200, headers: { 'content-type': 'text/html' } })
+    Object.defineProperty(result, 'url', { value: url })
+    return result
   }
 
   try {
-    const jobs = await srei.createSreiScraper().run()
-
-    assert.deepEqual(jobs, [])
+    await assert.rejects(srei.createSreiScraper().run(), /reviewed public EmployWise positions client changed/i)
     assert.deepEqual(fetchCalls.map((call) => call.url), [
       srei.CAREERS_URL,
       srei.JOB_LISTINGS_URL,
     ])
     assert.equal(fetchCalls.every((call) => call.options.signal instanceof AbortSignal), true)
     assert.equal(fetchCalls.every((call) => call.options.signal.aborted === false), true)
+    assert.equal(fetchCalls.every((call) => call.options.method === 'GET' && call.options.redirect === 'manual'), true)
   } finally {
     globalThis.fetch = originalFetch
   }

@@ -73,7 +73,6 @@ test('Algonomy accepts the live Paycor board even when the normalized body no lo
       closingDate: null,
       openingsCount: null,
       jobDescription: null,
-      companyCareerPage: 'https://www.algonomy.com.br/en/careers/',
       companyCareerPage: 'https://algonomy.com/careers/',
     },
   ])
@@ -118,8 +117,60 @@ test('Algonomy reports the official ADA migration without relabeling parent jobs
   const evidence = readInventoryEvidence(jobs)
   assert.equal(evidence?.status, 'discovery-only')
   assert.equal(evidence?.surface, a.CAREERS_URL)
+  assert.equal(evidence?.firstParty, false)
   assert.equal(evidence?.listingComplete, false)
   assert.match(evidence?.reason || '', /ADA Global Darwinbox/i)
+})
+
+test('Algonomy does not count a corroborated ADA home page as its own jobs inventory', async () => {
+  const a = await loadModule()
+  const html = `<html><head>
+    <title>ADA Global | The Data &amp; AI Experience Company</title>
+    <link rel="canonical" href="https://adaglobal.com/">
+  </head><body>
+    <h1>We are the Data and AI Experience Company</h1>
+    <a href="https://adaglobal.com/newsroom/ada-acquires-algonomy-strengthening-its-intelligent-growth-platform-for-a-fully-agentic-experience/">Learn more about ADA's acquisition of Algonomy</a>
+    <a href="https://adaglobal.com/careers/">Careers</a>
+  </body></html>`
+  const jobs = await a.run({ fetchText: async url => {
+    assert.equal(url, a.CAREERS_URL)
+    return { status: 200, url: 'https://adaglobal.com/', html }
+  } })
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(jobs.length, 0)
+  assert.equal(evidence?.status, 'coverage-gap')
+  assert.equal(evidence?.firstParty, false)
+  assert.equal(evidence?.reportedTotal, null)
+  assert.equal(evidence?.indiaFacetCount, null)
+  assert.equal(evidence?.lifecycleCleanupAllowed, false)
+})
+
+test('Algonomy keeps the confirmed cause and unknown totals after the exact publisher connection times out', async () => {
+  const a = await loadModule()
+  const urlCalls = []
+  const cause = Object.assign(new Error('Connect Timeout Error'), { code: 'UND_ERR_CONNECT_TIMEOUT' })
+  const failure = new TypeError('fetch failed', { cause })
+
+  await assert.rejects(a.run({ fetchText: async url => {
+    urlCalls.push(url)
+    throw failure
+  } }), error => {
+    assert.equal(error.cause, failure)
+    assert.equal(error.failureKind, 'network_or_timeout')
+    assert.equal(error.upstreamOutage, true)
+    assert.equal(error.lifecycleCleanupAllowed, false)
+    assert.deepEqual(error.sourceAudit, {
+      source: a.SOURCE,
+      transportFailure: { requestedUrl: a.CAREERS_URL, code: 'UND_ERR_CONNECT_TIMEOUT' },
+      publicRequestReceipts: [],
+      companyIndiaTotal: null,
+      companyGlobalTotal: null,
+      sourceScopeComplete: false,
+      lifecycleCleanupAllowed: false,
+    })
+    return true
+  })
+  assert.deepEqual(urlCalls, [a.CAREERS_URL])
 })
 
 test('Algonomy refuses an unlinked legacy Paycor board even if old marketing copy remains', async () => {

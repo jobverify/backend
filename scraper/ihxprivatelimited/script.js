@@ -1,7 +1,15 @@
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,9 +17,6 @@ export const SOURCE = 'ihxprivatelimited'
 export const COMPANY = 'IHX Private Limited'
 export const HOMEPAGE_URL = 'https://www.ihx.in/'
 export const VERIFIED_LINKEDIN_JOBS_URL = 'https://www.linkedin.com/company/ihx-india/jobs/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const OFFICIAL_SIGNALS = [
   'Home - IHX Private Limited.',
@@ -96,32 +101,92 @@ export const pageExposesFirstPartyJobRecords = (html) => {
     || normalized.includes('open roles')
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
+const publisherFailure = (message, fields) => firstPartyFailure(SOURCE, message, {
+  failureKind: 'coverage_gap', sourceScopeComplete: false, ...fields,
 })
 
-export const createIhxPrivateLimitedScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const homepageHtml = await fetchText(HOMEPAGE_URL)
+async function readCurrentPublication({ signal, fetchImpl = globalThis.fetch }) {
+  let page
+  try {
+    page = await boundedDeclaredPublicGet(HOMEPAGE_URL, { signal,
+      overflowError: publisherFailure('configured homepage exceeded the public response bound'),
+      fetchImpl: async (url, init) => {
+        const response = await fetchImpl(url, { ...init, credentials: 'omit', cache: 'no-store' })
+        await requireNativeHttpResponse(response, url, { context: 'IHX configured public homepage', signal: init.signal, callerSignal: signal })
+        if (response.redirected || !/^text\/html\b/i.test(response.headers.get('content-type') ?? '')) {
+          await disposeResponseBody(response, { signal: init.signal, bestEffort: true })
+          throw publisherFailure('configured homepage lost its exact HTML identity', { status: response.status })
+        }
+        return response
+      },
+    })
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (error instanceof Error) {
+      error.abortRetries = true
+      if (!error.failureKind && (error.name === 'TimeoutError' || error.message === 'fetch failed')) {
+        Object.assign(error, { failureKind: 'network_or_timeout', softFailure: true, sourceScopeComplete: false,
+          lifecycleCleanupAllowed: false })
+      }
+    }
+    throw error
+  }
 
+  const bytes = Buffer.from(page.bodyBase64, 'base64')
+  const html = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  const titles = activeHead(html).titles
+  if (titles.some(title => /^(?:checking your browser|just a moment|forbidden|access denied|verify (?:that )?you are human)\b/i.test(title))) {
+    throw publisherFailure('configured homepage returned an access interstitial', { status: page.status,
+      accessChallenge: true, upstreamOutage: true, failureKind: 'blocked_or_access_denied' })
+  }
+  const doc = readNativeDocument(html)
+  const canonicals = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const sections = doc.nodes(node => node.tag === 'section' && node.attrs.id === 'careers')
+  if (!hasOfficialHomepageSignal(html) || titles.length !== 1 || titles[0] !== 'Home - IHX Private Limited.'
+    || canonicals.length !== 1 || canonicals[0].attrs.href !== HOMEPAGE_URL || sections.length !== 1
+    || doc.nodes(node => node.tag === 'base').length) {
+    throw publisherFailure('current publisher or Careers section identity changed')
+  }
+
+  const isHandoff = (node, document) => node.tag === 'a' && document.text(node) === 'Explore Opportunities'
+  const handoffs = doc.nodes(node => isHandoff(node, doc), sections[0])
+  const visible = readVisibleNativeDocument(html)
+  const visibleHandoffs = visible.nodes(node => isHandoff(node, visible))
+  if (handoffs.length !== 1 || handoffs[0].attrs.href !== VERIFIED_LINKEDIN_JOBS_URL
+    || visibleHandoffs.length !== 1 || visibleHandoffs[0].attrs.href !== VERIFIED_LINKEDIN_JOBS_URL
+    || pageExposesFirstPartyJobRecords(html)) {
+    throw publisherFailure('the authored hiring declaration or vacancy scope changed')
+  }
+
+  const jobs = []
+  const audit = { source: SOURCE, recordKind: 'hiring-signals', observedRecordCount: 1, observedVacancyCount: 0,
+    sourceScopeComplete: false, lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null,
+    declaredRecruitingLink: { url: VERIFIED_LINKEDIN_JOBS_URL, label: 'Explore Opportunities' },
+    response: { url: page.url, status: page.status, bodyComplete: true, bytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex') } }
+  attachSourceObservationEvidence(jobs, audit)
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
+  attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: true,
+    listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 1, reportedTotal: null, indiaFacetCount: null,
+    reason: 'The configured IHX Careers section declares a LinkedIn recruiting link. India and company vacancy counts remain unknown.' })
+  signal?.throwIfAborted()
+  return jobs
+}
+
+export const createIhxPrivateLimitedScraper = () => ({
+  async run({ fetchText, fetchImpl, signal } = {}) {
+    if (fetchText === undefined) return readCurrentPublication({ fetchImpl, signal })
+
+    const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('IHX Private Limited homepage no longer matches the verified official careers surface')
     }
-
-    const exploreOpportunitiesUrl = extractExploreOpportunitiesUrl(homepageHtml)
-    if (exploreOpportunitiesUrl !== VERIFIED_LINKEDIN_JOBS_URL) {
+    if (extractExploreOpportunitiesUrl(homepageHtml) !== VERIFIED_LINKEDIN_JOBS_URL) {
       throw new Error('IHX Private Limited careers section no longer links to the verified LinkedIn handoff')
     }
-
     if (pageExposesFirstPartyJobRecords(homepageHtml)) {
       throw new Error('IHX Private Limited first-party public job records now appear on the verified official site')
     }
-
     return []
   },
 })

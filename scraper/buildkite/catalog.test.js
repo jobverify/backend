@@ -25,7 +25,7 @@ test('Buildkite is registered as a bounded current first-party careers plus Gree
   )
   assert.equal(provider.parser, 'bound-current-public-greenhouse-board')
   assert.equal(provider.zeroResultPolicy, 'evidence-required')
-  assert.equal(provider.sourcePublicInventoryProgramReviewedOn, '2026-11-03')
+  assert.equal(provider.sourcePublicInventoryProgramReviewedOn, '2026-12-29')
   assert.equal(provider.configuredBoardProofRequiresLiveEvidence, true)
   assert.equal(provider.verifiedPublicJobCount, null)
   assert.equal(provider.verifiedIndiaJobCount, null)

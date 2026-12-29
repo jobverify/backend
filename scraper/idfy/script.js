@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { IDFY_CATALOG } from './catalog.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { hydrateTurboHireJobs } from '../../scraper-support/utils/turboHireDetails.js'
+import { decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -159,7 +160,8 @@ export const buildFilteredJobsRequestBody = () => JSON.stringify(LIVE_FILTER_BOD
 export const extractPublicJobs = (payload = {}) =>
   (Array.isArray(payload?.Result) ? payload.Result : [])
     .map((record) => {
-      const title = normalizeWhitespace(record?.JobTitle)
+      // Preserve the same native title identity used by the strict detail verifier.
+      const title = decodeNativeEntities(record?.JobTitle).replace(/\s+/g, ' ').trim() || null
       const location = extractPrimaryLocation(record?.Location)
       const sourceUrl = buildPublicJobUrl(normalizeWhitespace(record?.JobIdObfuscated))
 

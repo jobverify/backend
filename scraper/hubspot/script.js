@@ -1,5 +1,6 @@
 import {runPublicLinkedIn,fetchPublicPage} from './publicLinkedIn.js'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { runHubSpotPublication } from './currentPublication.js'
 
 const GRAPHQL_URL = 'https://wtcfns.hubspot.com/careers/graphql'
 const CAREERS_URL = 'https://www.hubspot.com/careers/jobs'
@@ -167,4 +168,4 @@ export const createHubSpotScraper = ({now=()=>new Date().toISOString()}={})=>({
   return runPublicLinkedIn({...options,fetchPage,now:options.now||now})
  }
 })
-export const run = (options={})=>createHubSpotScraper().run(options)
+export const run = (options = {}) => options.fetchGraphql ? createHubSpotScraper().run(options) : runHubSpotPublication(options)

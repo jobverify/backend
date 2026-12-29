@@ -15,7 +15,10 @@ const SOURCE = 'aplazo'
 const MAX_BODY_BYTES = 3000000
 const MAX_TOTAL_BYTES = MAX_BODY_BYTES * 4
 const PRODUCT_CAROUSEL_URL = 'https://static.parastorage.com/services/editor-elements-library/dist/siteAssets/media/Carousel.b605841e.html?compId=comp-mkg43zpd&deviceType=desktop&locale=es&viewMode=site&imageSizingStrategy=fit'
-const PRODUCT_COMPONENT_MODEL_SHA256 = '1f920a2bec9bce195c00e201aabe89befc301ed6de425972dbd5b9927d8a5a46'
+const PRODUCT_COMPONENT_MODEL_SHA256 = new Set([
+  '1f920a2bec9bce195c00e201aabe89befc301ed6de425972dbd5b9927d8a5a46',
+  '5f21f899bd915bd0c1c54fd3018a5bc424991a390e9fa04efe6e3e3ade6eeadd',
+])
 const PRODUCT_SECTION_PURPOSE_SHA256 = 'd9db94305527debbd89e482f999b04da56909a852bebc28658a9a43fcce0a660'
 const unavailable = (message, status = null) => Object.assign(new Error(`[aplazo] ${message}`), {
   softFailure: true, abortRetries: true, failureKind: [401, 403, 429].includes(status) ? 'blocked_or_access_denied' : 'source_identity_unverified',
@@ -88,7 +91,7 @@ const checkHandoff = page => {
   const productSections = doc.nodes(n => n.tag === 'section' && n.attrs.id === 'comp-mhmjzecr')
   const productModels = rawDocument.nodes(n => n.tag === 'script' && n.attrs.id === 'wix-warmup-data')
   const productModelReviewed = productModels.length === 1 && productModels[0].attrs.type === 'application/json'
-    && createHash('sha256').update(productModels[0].raw || '').digest('hex') === PRODUCT_COMPONENT_MODEL_SHA256
+    && PRODUCT_COMPONENT_MODEL_SHA256.has(createHash('sha256').update(productModels[0].raw || '').digest('hex'))
   const productFrame = frame => {
     const component = parents.get(frame)
     let section = component

@@ -1,16 +1,13 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'intelligencebureau'
 export const COMPANY = 'Intelligence Bureau'
 export const VACANCIES_PAGE_URL = 'https://www.mha.gov.in/en/notifications/vacancies'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
 
 const IB_TITLE_PATTERN =
   /\b(intelligence bureau|assistant central intelligence officer|acio|security assistant|junior intelligence officer)\b/i
@@ -100,35 +97,45 @@ export const extractOpenings = (html, sourceUrl = VACANCIES_PAGE_URL) => {
     .filter(Boolean)
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+const isDeclaredVacanciesUrl = (url, method) => {
+  const target = new URL(url)
+  return method === 'GET' && (target.href === VACANCIES_PAGE_URL
+    || target.href.startsWith(VACANCIES_PAGE_URL + '?') && /^\?page=\d+$/.test(target.search) && !target.hash)
+}
 
 export const createIntelligenceBureauScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText, fetchImpl, signal } = {}) {
+    const transport = createBoundedPublicCareerTransport({
+      source: SOURCE, allowedURL: isDeclaredVacanciesUrl, fetchImpl, signal,
+    })
     const pendingUrls = [VACANCIES_PAGE_URL]
     const visitedUrls = new Set()
     const jobsById = new Map()
 
-    while (pendingUrls.length > 0) {
-      const url = pendingUrls.shift()
-      if (visitedUrls.has(url)) continue
-      visitedUrls.add(url)
+    try {
+      while (pendingUrls.length > 0) {
+        const url = pendingUrls.shift()
+        if (visitedUrls.has(url)) continue
+        visitedUrls.add(url)
 
-      const html = await fetchText(url)
-      if (!hasOfficialVacanciesSignal(html)) {
-        throw new Error('Intelligence Bureau official MHA vacancies surface changed')
+        const html = fetchText ? await fetchText(url) : await transport.fetchText(url)
+        if (!hasOfficialVacanciesSignal(html)) {
+          throw new Error('Intelligence Bureau official MHA vacancies surface changed')
+        }
+
+        extractOpenings(html, url).forEach((job) => jobsById.set(job.jobId, job))
+        extractPageUrls(html).forEach((pageUrl) => {
+          if (!visitedUrls.has(pageUrl)) pendingUrls.push(pageUrl)
+        })
       }
-
-      extractOpenings(html, url).forEach((job) => jobsById.set(job.jobId, job))
-      extractPageUrls(html).forEach((pageUrl) => {
-        if (!visitedUrls.has(pageUrl)) pendingUrls.push(pageUrl)
-      })
+    } catch (error) {
+      if (error?.publicReadFailure && error.httpStatus === 403) {
+        Object.assign(error, { abortRetries: true, softFailure: true, upstreamOutage: true,
+          failureKind: 'blocked_or_access_denied', lifecycleCleanupAllowed: false, sourceScopeComplete: false })
+      }
+      throw error
+    } finally {
+      transport.close()
     }
 
     return [...jobsById.values()].map((job) => ({
@@ -150,6 +157,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false })
   }
 }

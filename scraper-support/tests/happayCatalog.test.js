@@ -30,7 +30,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('Happay local catalog captures the verified first-party careers pages and unresolved jobs shortcode surface', async () => {
+test('Happay local catalog records the current Careers publisher and general hiring contact', async () => {
   const { HAPPAY_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const happay = await loadScriptModule()
   const provider = buildCatalogReadyProvider(HAPPAY_CATALOG)
@@ -48,21 +48,22 @@ test('Happay local catalog captures the verified first-party careers pages and u
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-first-party-careers-pages-without-public-job-listings',
+    'current-careers-and-declared-hiring-contact',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+verified-jobs-shortcode-page-return-empty',
+    'current-happay-careers+first-party-general-hiring-contact',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'happay.com')
-  assert.equal(provider.verifiedOn, '2026-07-17')
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/happay\.com\/careers\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/happay\.com\/jobs\//i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.verifiedSurfaceSummary, /Current Openings/i)
-  assert.match(provider.verifiedSurfaceSummary, /\[jobs per_page/i)
+  assert.match(provider.verifiedSurfaceSummary, /general Happay hiring contact/i)
   assert.match(provider.verifiedSurfaceSummary, /Makemytrip/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /happay[\\/]jobs\.json$/i)

@@ -451,7 +451,7 @@ const extractLegacyGoogleDocDetail = (value, listing = {}) => {
 }
 
 export const createMediBuddyScraper = ({ maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null } = {}) =>
-  createNativeMediCollector({ maxJobs, defaultFetchText })
+  createNativeMediCollector({ maxJobs })
 const createLegacyMediBuddyScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({

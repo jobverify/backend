@@ -1,6 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { withUnverifiedPublicSurface } from '../../scraper-support/utils/unverifiedPublicSurface.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { KARVY_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -14,6 +19,10 @@ export const LEGACY_HOMEPAGE_URL = PROVIDER_METADATA.legacyHomepageUrl
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const LANDER_URL = 'https://www.karvyonline.com/lander'
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
+
+const SUSPENSION_PATH = '/cgi-sys/suspendedpage.cgi'
+const SUSPENSION_URL = new URL(SUSPENSION_PATH, LEGACY_HOMEPAGE_URL).href
+const LEGACY_CAREER_URLS = [CAREERS_URL, CAREERS_URL.slice(0, -1), CAREERS_URL.slice(0, -1) + '.html']
 
 const PUBLIC_JOB_PATTERNS = [
   /\bcurrent openings\b/i,
@@ -52,15 +61,10 @@ export const hasPublicJobsSignal = (html = '') =>
 
 export const hasParkedHomepageSignal = (html = '') => {
   const normalized = normalizeWhitespace(html).toLowerCase()
-  return (
-    normalized.includes('porkbun marketplace')
+  return normalized.includes('porkbun marketplace')
     && normalized.includes('this domain is for sale')
     && normalized.includes('karvy.com is for sale')
     && normalized.includes('buy now price')
-  ) || (
-    normalized.includes('403 forbidden')
-    && !hasPublicJobsSignal(html)
-  )
 }
 
 export const hasCloudflareTimeoutSignal = (html = '') => {
@@ -76,8 +80,15 @@ export const hasCompromisedLegacyHomepageSignal = (html = '') =>
   COMPROMISED_LEGACY_HOMEPAGE_PATTERN.test(normalizeWhitespace(html))
   && !hasPublicJobsSignal(html)
 
-export const hasRedirectToLanderSignal = (html = '') =>
-  /window\.location\.href\s*=\s*["']\/lander["']/i.test(String(html ?? ''))
+export const hasRedirectToLanderSignal = (html = '') => {
+  const document = readNativeDocument(html, { sourceRanges: true })
+  const scripts = document.nodes(node => node.tag === 'script' && node.sourceNamespace === 'html'
+    && Number.isInteger(node.sourceEnd)
+    && !node.attrs.src && !Object.hasOwn(node.attrs, 'nomodule')
+    && /^(?:|(?:text|application)\/(?:java|ecma)script)$/i.test(node.attrs.type || ''))
+  return scripts.length === 1
+    && /^window\.onload\s*=\s*function\s*\(\s*\)\s*\{\s*window\.location\.href\s*=\s*(["'])\/lander\1\s*;?\s*\}\s*;?$/.test(scripts[0].raw.trim())
+}
 
 export const hasParkedLanderSignal = (html = '') => {
   const page = String(html ?? '')
@@ -111,94 +122,74 @@ export const hasStaleCareerPageSignal = (html = '') => {
     && !hasPublicJobsSignal(page)
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    ok: response.ok,
-    status: response.status,
-    url: url,
-    finalUrl: response.url,
-    html: await response.text(),
-  }
+const findLegacyCareerLink = html => {
+  const document = readVisibleNativeDocument(html)
+  const urls = document.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string'
+    && URL.canParse(node.attrs.href, LEGACY_HOMEPAGE_URL))
+    .map(node => new URL(node.attrs.href, LEGACY_HOMEPAGE_URL).href)
+  return LEGACY_CAREER_URLS.find(url => urls.includes(url))
 }
 
-const buildUpstreamUnavailableError = (surfaceName, page = {}) => Object.assign(
-  new Error(`Karvy ${surfaceName} appears compromised; current job inventory is unavailable: ${page.finalUrl || page.url || LEGACY_HOMEPAGE_URL}`),
-  {
-    softFailure: true,
-    upstreamOutage: true,
-    abortRetries: true,
-    failureType: 'upstream_unavailable',
-    failureKind: 'upstream_unavailable',
-  },
+const upstreamUnavailable = (fail, message, status) => Object.assign(
+  fail(message, { status, failureKind: 'upstream_unavailable' }), { upstreamOutage: true },
 )
 
 export const createKarvyScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    for (const url of PARKED_HOMEPAGE_URLS) {
-      const page = await fetchPage(url)
-      if (hasPublicJobsSignal(page.html)) {
-        throw new Error(`Karvy parked exact-name domain now exposes public jobs: ${url}`)
-      }
-      if (![200, 403].includes(Number(page.status)) || !hasParkedHomepageSignal(page.html)) {
-        throw new Error(`Karvy parked exact-name domain contract changed: ${url}`)
-      }
-    }
-
-    const legacyHomepage = await fetchPage(LEGACY_HOMEPAGE_URL)
-    if (hasPublicJobsSignal(legacyHomepage.html)) {
-      throw new Error('Karvy legacy homepage now exposes public jobs')
-    }
-
-    if (hasCompromisedLegacyHomepageSignal(legacyHomepage.html)) {
-      throw buildUpstreamUnavailableError('legacy homepage', legacyHomepage)
-    }
-
-    if (Number(legacyHomepage.status) === 522 && hasCloudflareTimeoutSignal(legacyHomepage.html)) {
-      return []
-    }
-
-    if (Number(legacyHomepage.status) === 200 && hasRedirectToLanderSignal(legacyHomepage.html)) {
-      const careersPage = await fetchPage(CAREERS_URL)
-      if (hasPublicJobsSignal(careersPage.html)) {
-        throw new Error('Karvy stale career page now exposes public job listings')
-      }
-      if (Number(careersPage.status) !== 200 || !hasRedirectToLanderSignal(careersPage.html)) {
-        throw new Error('Karvy legacy career handoff no longer matches the verified parked redirect surface')
+  async run({ fetchPage, now = () => new Date().toISOString(), ...options } = {}) {
+    return withUnverifiedPublicSurface({
+      source: SOURCE, urls: [LEGACY_HOMEPAGE_URL, LANDER_URL, ...LEGACY_CAREER_URLS], options, injected: fetchPage,
+    }, async ({ read, fail, responses }) => {
+      const readPublisher = async url => {
+        let page
+        try {
+          page = await read(url)
+        } catch (error) {
+          const receipt = responses.at(-1)
+          if (receipt?.status === 302 && receipt.requestUrl === url && receipt.finalUrl === url
+            && [SUSPENSION_PATH, SUSPENSION_URL].includes(receipt.location)) {
+            throw upstreamUnavailable(fail, 'Karvy Online redirects to a hosting suspension page', receipt.status)
+          }
+          throw error
+        }
+        if (isHttpAccessChallenge({ headers: new Headers(page.headers) })) {
+          throw Object.assign(fail('Karvy Online public response reports an access challenge', {
+            status: page.status, failureKind: 'blocked_or_access_denied',
+          }), { upstreamOutage: true, accessChallenge: true })
+        }
+        return page
       }
 
-      const landerPage = await fetchPage(LANDER_URL)
-      if (hasPublicJobsSignal(landerPage.html)) {
-        throw new Error('Karvy parked legacy lander now exposes public job listings')
-      }
-      if (Number(landerPage.status) !== 200 || !hasParkedLanderSignal(landerPage.html)) {
-        throw new Error('Karvy parked legacy lander no longer matches the verified parked-domain surface')
+      const homepage = await readPublisher(LEGACY_HOMEPAGE_URL)
+      if (hasCompromisedLegacyHomepageSignal(homepage.html)) {
+        throw upstreamUnavailable(fail, 'Karvy legacy homepage appears compromised', homepage.status)
       }
 
-      return []
-    }
+      if (hasRedirectToLanderSignal(homepage.html)) {
+        const lander = await readPublisher(LANDER_URL)
+        if (hasParkedLanderSignal(lander.html) && !hasPublicJobsSignal(lander.html)) {
+          throw upstreamUnavailable(fail, 'Karvy Online serves a parking page', lander.status)
+        }
+        throw fail('Karvy parked legacy lander requires a current publisher review', { failureKind: 'source_identity_unverified' })
+      }
 
-    if (Number(legacyHomepage.status) !== 200 || !hasOfficialLegacyRootSignal(legacyHomepage.html)) {
-      throw new Error('Karvy legacy homepage no longer matches the verified first-party careers handoff surface')
-    }
+      const declaredCareerUrl = hasOfficialLegacyRootSignal(homepage.html) && findLegacyCareerLink(homepage.html)
+      if (!declaredCareerUrl) {
+        throw fail('Karvy legacy homepage requires a current first-party careers handoff review', {
+          failureKind: 'source_identity_unverified',
+        })
+      }
 
-    const careersPage = await fetchPage(CAREERS_URL)
-    if (hasPublicJobsSignal(careersPage.html)) {
-      throw new Error('Karvy stale career page now exposes public job listings')
-    }
-    if (Number(careersPage.status) !== 200 || !hasStaleCareerPageSignal(careersPage.html)) {
-      throw new Error('Karvy stale career page no longer matches the verified resume-only contract')
-    }
+      const careers = await readPublisher(declaredCareerUrl)
+      if (!hasStaleCareerPageSignal(careers.html)) {
+        throw fail('Karvy legacy career page requires a current publisher review', { failureKind: 'source_identity_unverified' })
+      }
 
-    return []
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: declaredCareerUrl, firstParty: true, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: responses.length, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: now(), reason: 'legacy-resume-intake-with-unknown-vacancy-inventory',
+      })
+    })
   },
 })
 

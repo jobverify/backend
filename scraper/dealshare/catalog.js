@@ -14,14 +14,15 @@ export const DEAL_SHARE_CATALOG = {
   companyDomain: 'dealshare.in',
   atsPlatform: 'official-company-site-no-public-careers',
   countryFilter: 'India',
-  paginationStrategy: 'homepage-plus-spa-about-hub-plus-access-denied-direct-careers-route',
-  extractionStrategy:
-    'verified-homepage+verified-about-hub-spa-shell+verified-spa-bundle-about-and-careers-copy-without-openings+verified-direct-careers-route-access-denied-return-empty',
+  paginationStrategy: 'paired-homepage-and-public-about-hub',
+  extractionStrategy: 'verified-homepage-handoff+exact-public-about-client-navigation+unknown-vacancy-inventory',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-08',
-  verifiedSurfaceSummary:
-    'Verified on August 8, 2026 that https://www.dealshare.in/ is the live DealShare homepage, that its About Us and Careers links both point to the first-party about hub at https://about.dealshare.in/, that the about hub currently serves a first-party SPA shell, and that its published JS bundle still contains the verified about-hub and careers-route copy. Direct navigation to https://about.dealshare.in/careers returned an AccessDenied response during live checks, while the current SPA bundle still contains only employer-branding, culture, testimonial, and contact copy with no public openings, apply links, ATS handoff, or structured JobPosting data, so the first-party surface still exposes no trustworthy public jobs surface.',
+  verifiedOn: '2026-12-28',
+  zeroResultPolicy: 'evidence-required',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedSurfaceSummary: 'The current DealShare homepage sends both About Us and Careers navigation to its public About hub. The reviewed public client declares the Careers route. Earlier direct access was denied. Current vacancy inventory, work countries, and employer-wide totals remain unverified.',
   modulePath: path.resolve(currentDir, 'script.js'),
 }
 

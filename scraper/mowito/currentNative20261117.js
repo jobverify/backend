@@ -6,7 +6,10 @@ import {readLiteralModel} from '../../scraper-support/native-sources/literalMode
 import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 
 const SOURCE='mowito',HOME='https://www.mowito.ai/',BOARD='https://www.linkedin.com/company/mowito/jobs/?viewAsMember=true'
-const HOME_SHA='fabc8d0b0b7cb6bc9cfd52942a12283680e17242f61b17628309123b1ba8382b'
+const HOME_SHAS=new Set([
+ 'fabc8d0b0b7cb6bc9cfd52942a12283680e17242f61b17628309123b1ba8382b', // 2026-11-17
+ 'a2e7cb1b08b538214e3e83ca9694bbb5e7f2a0ca77174e3bc319c3b61a68e23f', // 2026-12-29
+])
 const USER_AGENT='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const fail=(message,fields)=>{throw firstPartyFailure(SOURCE,message,fields)}
@@ -20,8 +23,9 @@ function employerHandoff(body){
  need(links.length===1&&doc.text(links[0])==='LinkedIn'&&doc.nodes(node=>node.tag==='div'&&node.attrs.class==='rt-text-style-h4'&&doc.text(node)==='Careers').length===1&&doc.nodes(node=>node.tag==='a'&&node.attrs.href==='mailto:careers@mowito.in').length===1,'Missing exact active employer Careers handoff')
  // The complete current corporate input is a finite reviewed profile. Its
  // product-pilot inline "Apply now" is retained; it is not vacancy evidence.
- need(sha(body)===HOME_SHA,'Whole reviewed current corporate HTML authority changed')
- return {officialHome:HOME,employer:'Mowito',declaredCareersBoard:BOARD,nativeCorporateStructuredData:models,homepageSHA256:sha(body),corporateCountryNotRoleCountry:true,productPilotIsVacancy:false}
+ const homepageSHA256=sha(body)
+ need(HOME_SHAS.has(homepageSHA256),'Whole reviewed current corporate HTML authority changed')
+ return {officialHome:HOME,employer:'Mowito',declaredCareersBoard:BOARD,nativeCorporateStructuredData:models,homepageSHA256,corporateCountryNotRoleCountry:true,productPilotIsVacancy:false}
 }
 export async function runCurrentMowito(options={}){
  options.signal?.throwIfAborted()

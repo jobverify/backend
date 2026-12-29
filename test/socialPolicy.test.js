@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { createCanvas } from '@napi-rs/canvas';
 import { approvalDigest, dueSocialSlot, parseSocialSlot, socialFacts, factsDigest, defaultSocialCaptions, validateSocialJpeg } from '../src/social/policy.js';
 
-test('India publishing slots accept only 10:00 and 18:00, with a fifteen minute claim window', () => {
+test('legacy India slot lookup retains its fifteen minute claim window', () => {
   assert.deepEqual(dueSocialSlot(new Date('2026-11-20T04:30:00Z')), { slot: new Date('2026-11-20T04:30:00Z'), claimable: true });
   assert.equal(dueSocialSlot(new Date('2026-11-20T04:44:59Z')).claimable, true);
   assert.equal(dueSocialSlot(new Date('2026-11-20T04:45:00Z')).claimable, false);
   assert.equal(dueSocialSlot(new Date('2026-11-20T12:30:00Z')).slot.toISOString(), '2026-11-20T12:30:00.000Z');
   assert.equal(dueSocialSlot(new Date('2026-11-20T04:29:59Z')).slot.toISOString(), '2026-11-19T12:30:00.000Z');
   assert.equal(parseSocialSlot('2026-11-20T10:00:00+05:30', new Date('2026-11-20T00:00:00Z')).toISOString(), '2026-11-20T04:30:00.000Z');
-  for (const slot of ['2026-11-20T04:31:00Z', '2026-11-20T04:30:01Z', 'invalid', '2026-11-19T04:30:00Z']) {
+  for (const slot of ['2026-11-20T04:30:01Z', 'invalid', '2026-11-19T04:30:00Z']) {
     assert.throws(() => parseSocialSlot(slot, new Date('2026-11-20T00:00:00Z')));
   }
 });

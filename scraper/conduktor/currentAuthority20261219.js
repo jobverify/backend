@@ -26,7 +26,13 @@ export async function runCurrentConduktor(options={}){
  options.signal?.throwIfAborted()
  need(!options.fetchText&&!options.fetchPage&&!options.fetchJson,'original status/final URL fetchImpl is required')
  const reader=createCurrentNativeReader(options,{source:SOURCE,admitted:[[CAREERS,'html'],[ROLES,'html']]}),originalResponses=[],passes=[]
- const audit=()=>({source:SOURCE,recordKind:'hiring-signals',observedRecordCount:passes.length?1:0,observedVacancyCount:0,observedRecruitingState:'explicit-no-open-roles',companyGlobalTotal:null,companyIndiaTotal:null,companyIndiaZeroProven:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,opening:passes[0]??null,closing:passes[1]??null,originalResponses,transport:reader.stats(),holds:['first-party-empty-state-is-an-observation-not-a-reconciled-company-inventory','native-rendering-and-other-recruiting-channels-not-qualified']})
+ const audit=()=>{
+  const opening=passes[0]??null
+  return{source:SOURCE,recordKind:'hiring-signals',observedRecordCount:opening?1:0,observedVacancyCount:0,
+   observedRecruitingState:opening?'explicit-no-open-roles':null,companyGlobalTotal:null,companyIndiaTotal:null,companyIndiaZeroProven:false,
+   sourceScopeComplete:false,lifecycleCleanupAllowed:false,opening,closing:passes[1]??null,originalResponses,transport:reader.stats(),
+   holds:[opening?'first-party-empty-state-is-an-observation-not-a-reconciled-company-inventory':'first-party-recruiting-state-unverified','native-rendering-and-other-recruiting-channels-not-qualified']}
+ }
  try{
   for(const phase of ['opening','closing']){const pass=[];for(const url of[CAREERS,ROLES]){const page=await reader.read(url);originalResponses.push({...page,phase,requestedUrl:url});pass.push(surface(page.body,url));reader.check()}passes.push(pass)}
   need(same(passes[0],passes[1]),'closing recruiting declarations changed')

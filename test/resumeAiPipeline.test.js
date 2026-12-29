@@ -4,6 +4,8 @@ import { prepareResumeRuntime, processResumeDocument } from '../resume-tailoring
 import { preparationMetadata, requirePreparedResume } from '../src/services/resumePreparationService.js';
 import { RESUME_LATEX_PREAMBLE } from '../src/utils/resumeLatexFormat.js';
 import { compilerFailure } from '../resume-tailoring/latexCompiler.js';
+import { applyPaginationRepair } from '../resume-tailoring/resumePaginationRepair.js';
+import { generateResumeText } from '../resume-tailoring/resumeRuntime.js';
 
 const source = { text: 'Alex Example\nalex@example.com\nEXPERIENCE\nExample Corp\nSoftware Engineer | Jan 2022 - Present\nDeveloped Java services and automated tests.\nEDUCATION\nExample University\nBSc Computer Science | 2018 - 2022', links: ['mailto:alex@example.com'] };
 const latex = RESUME_LATEX_PREAMBLE + String.raw`\begin{center}
@@ -20,6 +22,7 @@ const latex = RESUME_LATEX_PREAMBLE + String.raw`\begin{center}
 \end{document}`;
 const compiled = { pdf: Buffer.from('%PDF-test'), text: source.text, links: source.links, pageCount: 2 };
 const supported = JSON.stringify({ evidence: 'All generated claims match the original source facts.', supported: true, missingFacts: [], unsupportedClaims: [] });
+const compactItemList = /\\resumeItemListStart\[[^\]]*,topsep=0pt(?:,|\])/;
 
 test('pipeline separately compares source claims and returns only validated documents', async () => {
   const calls = [];
@@ -148,6 +151,54 @@ test('three-page output uses a short layout-only repair and still receives the i
   assert.ok(events.some(event => event.policyVersion === 'abey-tailoring-v3'));
 });
 
+test('a dense two-page base fits the wording repair within the worker budget', async () => {
+  const narrative = 'Developed Java services and automated tests for internal APIs, with the goal of ensuring that those APIs could operate reliably.';
+  const shortened = 'Developed Java services and automated tests for reliable internal APIs.';
+  const additionalBullets = '\n\u2022 Maintained monitoring dashboards and automated integration tests for internal services.'.repeat(62);
+  const original = { ...source, pageCount: 2,
+    text: source.text.replace('Developed Java services and automated tests.', `\u2022 ${narrative}${additionalBullets}`) };
+  const requests = [], documents = [], modelRequests = [];
+  const result = await processResumeDocument({ mode: 'base', source: original }, {
+    generate: async (prompt, options) => {
+      if (options.comparison) { requests.push('comparison'); return supported; }
+      if (options.preparationPlan) {
+        requests.push('initial layout');
+        return applyPaginationRepair(options.preparationPlan, '{"spacing":"original","breakBefore":null}');
+      }
+      requests.push('wording repair');
+      return generateResumeText(prompt, { ...options, fetchImpl: async (url, request) => {
+        if (url.endsWith('/apply-template')) return { ok: true, json: async () => ({ prompt }) };
+        if (url.endsWith('/tokenize')) return { ok: true, json: async () => ({ tokens: [1, 2, 3] }) };
+        assert.ok(url.endsWith('/v1/chat/completions'));
+        const body = JSON.parse(request.body);
+        modelRequests.push(body);
+        const item = JSON.parse(body.messages[0].content.split('\n').at(-1)).bullets.find(item => item.text === narrative);
+        assert.ok(item);
+        const content = JSON.stringify({ edits: [{ id: item.id, text: shortened }] });
+        return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content } }] }) };
+      } });
+    },
+    compile: async document => {
+      documents.push(document);
+      const revised = document.includes(shortened);
+      const compact = compactItemList.test(document);
+      return { ...compiled, text: revised ? original.text.replace(narrative, shortened) : original.text,
+        pageCount: revised && compact ? 2 : 3 };
+    },
+  });
+  assert.deepEqual(requests, ['initial layout', 'wording repair', 'comparison']);
+  assert.equal(modelRequests.length, 1);
+  assert.ok(modelRequests[0].max_tokens <= 1536);
+  assert.doesNotMatch(modelRequests[0].messages[0].content, /\\documentclass|failedLatex/);
+  assert.equal(documents.length, 3);
+  assert.doesNotMatch(documents[0], compactItemList);
+  assert.ok(documents[1].includes(narrative));
+  assert.match(documents[1], compactItemList);
+  assert.equal(result.pageCount, 2);
+  assert.ok(result.latex.includes(shortened));
+  assert.equal(result.latex.split('Maintained monitoring dashboards').length - 1, 62);
+});
+
 test('a full repair is declined before inference when the measured generation cannot fit the remaining budget', async t => {
   let now = Date.now(), generations = 0;
   const deadline = now + 28 * 60000;
@@ -261,29 +312,27 @@ test('invalid layout JSON is rejected without another document generation or an 
   assert.equal(compilations, 1);
 });
 
-test('pagination-only overflow preserves the finite original entries and wording', async () => {
-  const original = { pageCount: 1, links: source.links, text: 'Alex Example\nalex@example.com\nEXPERIENCE\nExample Corp | Jan 2022 - Present\nSoftware Engineer\n• Developed Java services and automated tests for reliable internal APIs and supported production issues.\nEDUCATION\nExample University | 2018 - 2022\nBSc Computer Science' };
-  let generations = 0, compilations = 0, blocks;
+test('compact spacing preserves the original wording when it resolves one-page base overflow', async () => {
+  const narrative = 'Developed Java services and automated tests for reliable internal APIs and supported production issues.';
+  const original = { ...source, pageCount: 1, text: source.text.replace('Developed Java services and automated tests.', `\u2022 ${narrative}`) };
+  let generations = 0, compilations = 0;
   const result = await processResumeDocument({ mode: 'base', source: original }, {
-    generate: async (prompt, options) => {
+    generate: async (_prompt, options) => {
       if (options.comparison) return supported;
-      if (++generations === 1) {
-        blocks = options.layout.preservationBlocks;
-        assert.ok(blocks?.length);
-        assert.equal(options.layout.condenseOriginal, undefined);
-      } else {
-        assert.deepEqual(options.layout.preservationBlocks, blocks);
-        assert.equal(options.layout.condenseOriginal, undefined);
-        assert.equal(options.paginationRepair, true);
-        assert.doesNotMatch(prompt, /Developed Java|Condense each narrative bullet/);
-        return '{"spacing":"compact","breakBefore":null}';
-      }
-      return latex;
+      generations++;
+      assert.ok(options.preparationPlan);
+      return applyPaginationRepair(options.preparationPlan, '{"spacing":"original","breakBefore":null}');
     },
-    compile: async () => ({ ...compiled, text: original.text, pageCount: ++compilations === 1 ? 2 : 1 }),
+    compile: async document => {
+      compilations++;
+      assert.ok(document.includes(narrative));
+      const compact = compactItemList.test(document);
+      return { ...compiled, text: original.text, pageCount: compact ? 1 : 2 };
+    },
   });
   assert.equal(result.pageCount, 1);
-  assert.equal(generations, 2);
+  assert.equal(generations, 1);
+  assert.equal(compilations, 2);
 });
 
 test('a failed comparison never publishes a document and permits only one repair', async () => {

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const loadModule = async () => {
   try {
     return await import('./script.js')
@@ -367,6 +369,9 @@ test('NimbleWork run fetches the verified first-party pages in sequence and norm
 
   assert.equal(jobs[4].jobType, 'Full-time Experienced')
   assert.match(jobs[4].jobDescription, /Apply via careers@nimblework\.com/i)
+  assert.equal(jobs.nativeCollectionEvidence.observedNativeRoleCount, jobs.length)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
 })
 
 test('NimbleWork fails closed when the verified homepage, careers, or current openings surface drifts', async () => {
@@ -411,26 +416,25 @@ test('NimbleWork fails closed when the verified homepage, careers, or current op
   )
 })
 
-test('NimbleWork returns [] when homepage, careers, and current openings all match the verified Cloudflare challenge shell', async () => {
+test('NimbleWork preserves the first Cloudflare HTTP 403 and leaves the response body unread', async () => {
   const nimble = await loadModule()
   assert.ok(nimble)
 
   const requestedUrls = []
-  const jobs = await nimble.createNimbleWorkScraper().run({
+  let opened = 0
+  await assert.rejects(nimble.createNimbleWorkScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
       return {
         status: 403,
         url,
-        html: challengeHtml,
+        get html() { opened++; return challengeHtml },
       }
     },
-  })
+  }), error => error.httpStatus === 403 && error.failureKind === 'blocked_or_access_denied' && error.abortRetries
+    && error.inventoryEvidence.status === 'coverage-gap' && error.inventoryEvidence.reportedTotal === null
+    && error.nativeCollectionEvidence.receipts[0].bodyComplete === false)
 
-  assert.deepEqual(requestedUrls, [
-    nimble.HOMEPAGE_URL,
-    nimble.CAREERS_URL,
-    nimble.CURRENT_OPENINGS_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(requestedUrls, [nimble.HOMEPAGE_URL])
+  assert.equal(opened, 0)
 })

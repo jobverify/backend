@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../utils/sourceObservationEvidence.js'
+
 const careersPage = {
   status: 200,
   url: 'https://innovaccer.com/careers',
@@ -230,4 +233,100 @@ test('Innovaccer fails closed when the verified jobs page drifts materially', as
     }),
     /verified Innovaccer jobs page/i,
   )
+})
+
+const currentCareers = {
+  status: 200,
+  url: 'https://innovaccer.ai/careers',
+  html: `<!doctype html><head><title>Careers</title></head><body>
+    <div>Transforming healthcare together for a better future.</div>
+    <a href="/careers/jobs"><div>view open positions</div><div>view open positions</div></a>
+    <a href="https://innovaccer.com/careers/jobs">apply now</a>
+  </body>`,
+}
+
+const currentCard = (id, title, location) => `<div role="listitem"><div class="job-info-wrapper">
+  <a class="link-block-11" href="https://apply.workable.com/j/${id}"><div class="job-title">${title}</div></a>
+  <div class="job-location">${location}</div>
+</div></div>`
+
+const currentJobs = {
+  status: 200,
+  url: 'https://innovaccer.ai/careers/jobs',
+  html: `<!doctype html><head><title>Jobs</title></head><body>
+    <section id="view-jobs"><div class="display-fs-48">Job Openings<br></div>
+      ${currentCard('49B99EC5C1', '4980 - Senior Product Manager', 'Noida, Uttar Pradesh, India')}
+      ${currentCard('09A78CB207', 'AVP-Sales- Patient Access &amp; Contact Center', 'United States')}
+      ${currentCard('3835341495', 'Data Ops Engineer', 'Noida')}
+      <template>${currentCard('995613157E', 'Hidden Role', 'Noida, India')}</template>
+    </section>
+  </body>`,
+}
+
+const currentRedirect = { status: 301, url: careersPage.url, location: 'https://innovaccer.ai:443/careers' }
+
+test('Innovaccer follows the exact current careers handoff and holds publisher cards for native criteria', async () => {
+  const { run } = await loadInnovaccerModule()
+  const calls = []
+  const pages = [currentRedirect, currentCareers, currentJobs]
+  const result = await run({
+    fetchImpl: async (url, init) => {
+      const page = pages[calls.push(url) - 1]
+      assert.equal(url, page.url)
+      assert.equal(init.method, 'GET')
+      assert.equal(init.redirect, 'manual')
+      assert.equal(init.credentials, 'omit')
+      const headers = page.location ? { location: page.location } : { 'content-type': 'text/html' }
+      return Object.defineProperty(new Response(page.html ?? null, { status: page.status, headers }), 'url', { value: url })
+    },
+    fetchJson: () => assert.fail('The current publisher cards do not authorize a widget request'),
+    maxJobs: 1,
+  })
+  assert.deepEqual(calls, pages.map(page => page.url))
+  assert.equal(result.length, 0)
+  const evidence = readInventoryEvidence(result)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
+  const observations = readSourceObservationEvidence(result, 'innovaccer')
+  assert.equal(observations.observedVacancyCount, 3)
+  assert.equal(observations.companyIndiaTotal, null)
+  assert.equal(observations.companyGlobalTotal, null)
+  const audit = result.nativeCollectionEvidence
+  assert.equal(audit.observedIndiaRoleCount, 1)
+  assert.deepEqual(audit.roleCards.map(role => [role.jobId, role.indiaExplicit]), [
+    ['49B99EC5C1', true], ['09A78CB207', false], ['3835341495', false],
+  ])
+})
+
+test('Innovaccer rejects redirects to an unreviewed destination or route', async () => {
+  const { run } = await loadInnovaccerModule()
+  for (const location of ['https://other.example/careers', 'https://innovaccer.ai/careers?region=IN']) {
+    const calls = []
+    await assert.rejects(run({ fetchPage: async url => {
+      calls.push(url)
+      return { ...currentRedirect, location }
+    } }), /verified Innovaccer careers page/i)
+    assert.deepEqual(calls, [careersPage.url])
+  }
+})
+
+test('Innovaccer requires an active first-party link to the exact current Jobs page', async () => {
+  const { run } = await loadInnovaccerModule()
+  const calls = []
+  const page = { ...currentCareers, html: currentCareers.html.replace('href="/careers/jobs"', 'hidden href="/careers/jobs"') }
+  await assert.rejects(run({ fetchPage: async url => [currentRedirect, page][calls.push(url) - 1] }),
+    /no longer declares the verified jobs page/i)
+  assert.deepEqual(calls, [careersPage.url, currentCareers.url])
+})
+
+test('Innovaccer stops at denied or challenged current publisher responses', async () => {
+  const { run } = await loadInnovaccerModule()
+  for (const failure of [{ status: 403 }, { status: 200, accessChallenge: true }]) {
+    const calls = []
+    await assert.rejects(run({ fetchPage: async url => [currentRedirect, { ...currentCareers, ...failure }][calls.push(url) - 1] }),
+      error => error.failureKind === 'blocked_or_access_denied' && error.status === failure.status && error.abortRetries)
+    assert.deepEqual(calls, [careersPage.url, currentCareers.url])
+  }
 })

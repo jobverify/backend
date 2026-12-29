@@ -51,7 +51,7 @@ test('PVR INOX helper exports stay pinned to the verified generic careers shell 
   assert.equal(pvrInox.SOURCE, 'pvrinox')
   assert.equal(pvrInox.COMPANY, 'PVR INOX')
   assert.equal(pvrInox.OFFICIAL_BRAND_NAME, 'PVR INOX')
-  assert.equal(pvrInox.VERIFIED_ON, '2026-07-17')
+  assert.equal(pvrInox.VERIFIED_ON, '2026-12-28')
   assert.equal(pvrInox.HOMEPAGE_URL, 'https://www.pvrcinemas.com/')
   assert.deepEqual(pvrInox.CAREERS_ROUTE_URLS, [
     'https://www.pvrcinemas.com/careers-us',
@@ -63,35 +63,31 @@ test('PVR INOX helper exports stay pinned to the verified generic careers shell 
   assert.equal(pvrInox.hasPublicJobsSignal(PUBLIC_JOBS_HTML), true)
 })
 
-test('PVR INOX sentinel returns [] only while the public careers routes stay on the verified generic SPA shell', async () => {
+test('PVR INOX holds an unreviewed Careers client after the exact careers page', async () => {
   const pvrInox = await loadModule()
   const requestedUrls = []
 
-  const jobs = await pvrInox.createPvrInoxScraper().run({
+  await assert.rejects(pvrInox.createPvrInoxScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
       return { status: 200, url, html: GENERIC_SPA_HTML }
     },
-  })
+  }), /verified Careers route or client declaration changed materially/i)
 
-  assert.deepEqual(requestedUrls, pvrInox.CAREERS_ROUTE_URLS)
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(requestedUrls, [pvrInox.CAREERS_URL])
 })
 
-test('PVR INOX sentinel fails closed when a verified route drifts or starts exposing public jobs', async () => {
+test('PVR INOX holds a changed careers publisher or newly exposed jobs for review', async () => {
   const pvrInox = await loadModule()
 
   await assert.rejects(
     pvrInox.createPvrInoxScraper().run({
       fetchPage: async (url) => {
-        if (url === pvrInox.CAREERS_ROUTE_URLS[0]) {
-          return { status: 200, url, html: GENERIC_SPA_HTML }
-        }
-
+        assert.equal(url, pvrInox.CAREERS_URL)
         return { status: 200, url, html: '<html><body><h1>Unexpected</h1></body></html>' }
       },
     }),
-    /verified careers route changed materially/i,
+    /verified Careers route or client declaration changed materially/i,
   )
 
   await assert.rejects(
@@ -99,9 +95,19 @@ test('PVR INOX sentinel fails closed when a verified route drifts or starts expo
       fetchPage: async (url) => ({
         status: 200,
         url,
-        html: url === pvrInox.CAREERS_ROUTE_URLS[1] ? PUBLIC_JOBS_HTML : GENERIC_SPA_HTML,
+        html: PUBLIC_JOBS_HTML,
       }),
     }),
-    /public jobs surface/i,
+    /verified Careers route or client declaration changed materially/i,
   )
+})
+
+test('PVR INOX stops on terminal access at the configured careers page', async () => {
+  const pvrInox = await loadModule()
+  const calls = []
+  await assert.rejects(pvrInox.run({ fetchPage: async url => {
+    calls.push(url)
+    return { status: 403, url, html: 'Access denied' }
+  } }), error => error.failureKind === 'blocked_or_access_denied' && error.abortRetries === true)
+  assert.deepEqual(calls, [pvrInox.CAREERS_URL])
 })

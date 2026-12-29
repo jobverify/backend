@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readNativeDocument, decodeNativeEntities, extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.js'
 import { disposeResponseReader } from '../../scraper-support/shared/responseBodyDisposal.js'
 
@@ -239,7 +240,7 @@ export const createFinzlyNativeInventory = (defaults = {}) => ({
     }
     const initialPages = await collectOptionalPages()
     requireIdentity(hash(await pageAt(initial.clientUrl, 'client')) === REVIEWED_CLIENTS.get(new URL(initial.clientUrl).pathname), 'current filtering client contract changed')
-    const jobs = new Map(), pageIds = new Set(), detailStates = new Map()
+    const jobs = new Map(), pageIds = new Set(), detailStates = new Map(), individualRoleHolds = []
     for (const row of initial.roles.values()) {
       let html, raw
       try {
@@ -253,77 +254,91 @@ export const createFinzlyNativeInventory = (defaults = {}) => ({
         if (error instanceof FinzlyIdentityError) throw error
         reasons.add('native-detail-unavailable:' + row.url); continue
       }
-      const doc = readVisibleNativeDocument(html)
-      verifyPage(doc, row.url)
-      const heading = clean(doc.text(one(doc.nodes(n => n.tag === 'h1'), 'role heading')))
-      const nativeTitle = clean(raw?.title?.rendered)
-      const alias = row.url === CAREERS_URL + 'production-support-analyst-payments/' && row.title === 'Production Support Analyst'
-        && heading === 'Production Support Analyst \u2013 Payments'
-      requireIdentity(Number.isSafeInteger(raw?.id) && raw.id > 0 && !pageIds.has(raw.id) && raw.parent === PARENT_PAGE_ID && raw.type === 'page'
-        && raw.link === row.url && raw.slug === new URL(row.url).pathname.split('/').at(-2)
-        // Yoast REST metadata is optional. The current HTML has already bound
-        // its canonical URL and employer; supplied REST metadata must agree.
-        && (raw.yoast_head_json == null || raw.yoast_head_json.og_site_name === 'Finzly, Inc.' && raw.yoast_head_json.canonical === row.url)
-        && doc.nodes(n => n.tag === 'body' && cls(n, 'page-id-' + raw.id) && cls(n, 'parent-pageid-' + PARENT_PAGE_ID)).length === 1
-        && folded(nativeTitle) === folded(heading) && (folded(row.title) === folded(heading) || alias), 'role, page, parent, title or employer identity conflicts')
-      pageIds.add(raw.id)
-      detailStates.set(raw.id, pageState(raw))
-      if (raw.status !== 'publish' || raw.content?.protected !== false) { reasons.add(`native-page-not-published:${raw.id}`); continue }
-      const fragments = nativeFragments(raw.content?.rendered), anchors = fragments.filter(fragment => {
-        const d = readNativeDocument(fragment.html)
-        return d.nodes(n => roleHeading(n, d)).length > 0
-      })
-      const containers = doc.nodes(n => cls(n, 'container-wrap') && descendants(n, child => child.tag === 'h1' && clean(doc.text(child)) === heading).length === 1)
-      if (anchors.length !== 1 || containers.length !== 1) { reasons.add(`full-native-description-unavailable:${raw.id}`); continue }
-      const container = roleContentTree(containers[0]), nativeItems = fragments.map(fragment => ({ ...fragment, text: extractActiveDescription(fragment.html) || '' }))
-      if (closedNotice(doc.text(container)) || nativeItems.some(item => closedNotice(item.text))) {
-        reasons.add(`native-role-no-longer-open:${raw.id}`); continue
+      // Acquired role content can disagree without invalidating healthy siblings.
+      // Acquisition identity, caller cancellation and global inventory checks stay outside this boundary.
+      try {
+        const doc = readVisibleNativeDocument(html)
+        verifyPage(doc, row.url)
+        const heading = clean(doc.text(one(doc.nodes(n => n.tag === 'h1'), 'role heading')))
+        const nativeTitle = clean(raw?.title?.rendered)
+        const alias = row.url === CAREERS_URL + 'production-support-analyst-payments/' && row.title === 'Production Support Analyst'
+          && heading === 'Production Support Analyst \u2013 Payments'
+        requireIdentity(Number.isSafeInteger(raw?.id) && raw.id > 0 && !pageIds.has(raw.id) && raw.parent === PARENT_PAGE_ID && raw.type === 'page'
+          && raw.link === row.url && raw.slug === new URL(row.url).pathname.split('/').at(-2)
+          // Yoast REST metadata is optional. The current HTML has already bound
+          // its canonical URL and employer; supplied REST metadata must agree.
+          && (raw.yoast_head_json == null || raw.yoast_head_json.og_site_name === 'Finzly, Inc.' && raw.yoast_head_json.canonical === row.url)
+          && doc.nodes(n => n.tag === 'body' && cls(n, 'page-id-' + raw.id) && cls(n, 'parent-pageid-' + PARENT_PAGE_ID)).length === 1
+          && folded(nativeTitle) === folded(heading) && (folded(row.title) === folded(heading) || alias), 'role, page, parent, title or employer identity conflicts')
+        pageIds.add(raw.id)
+        detailStates.set(raw.id, pageState(raw))
+        if (raw.status !== 'publish' || raw.content?.protected !== false) { reasons.add(`native-page-not-published:${raw.id}`); continue }
+        const fragments = nativeFragments(raw.content?.rendered), anchors = fragments.filter(fragment => {
+          const d = readNativeDocument(fragment.html)
+          return d.nodes(n => roleHeading(n, d)).length > 0
+        })
+        const containers = doc.nodes(n => cls(n, 'container-wrap') && descendants(n, child => child.tag === 'h1' && clean(doc.text(child)) === heading).length === 1)
+        if (anchors.length !== 1 || containers.length !== 1) { reasons.add(`full-native-description-unavailable:${raw.id}`); continue }
+        const container = roleContentTree(containers[0]), nativeItems = fragments.map(fragment => ({ ...fragment, text: extractActiveDescription(fragment.html) || '' }))
+        if (closedNotice(doc.text(container)) || nativeItems.some(item => closedNotice(item.text))) {
+          reasons.add(`native-role-no-longer-open:${raw.id}`); continue
+        }
+        const nativeBlocks = nativeItems.filter(item => item.text && !metadataLabels.has(folded(item.text)))
+        const visibleBlocks = descendants(container, node => cls(node, 'wpb_text_column'))
+        const visibleTexts = visibleBlocks.map(node => clean(doc.text(node))).filter(text => text && !metadataLabels.has(folded(text)))
+        const equalContent = (a, b) => a.replace(/\s/g, '') === b.replace(/\s/g, '')
+        const complete = nativeBlocks.length > 0 && nativeBlocks.every(item => visibleTexts.some(text => equalContent(text, item.text)))
+          && visibleTexts.every(text => nativeBlocks.some(item => equalContent(text, item.text)))
+        if (!complete) {
+          reasons.add(`full-native-description-mismatch:${raw.id}`); continue
+        }
+        const description = nativeBlocks.map(item => item.text).join('\n\n'), nativeHtml = nativeBlocks.map(item => item.html).join('\n\n')
+        const applicationBlocks = nativeBlocks.filter(item => {
+          const d = readNativeDocument(item.html)
+          return d.nodes(n => /^h[1-6]$/.test(n.tag) && /^apply:?$/i.test(clean(d.text(n)))).length
+            && d.nodes(n => n.tag === 'a' && n.attrs.href === 'mailto:careers@finzly.com').length
+        })
+        const application = applicationBlocks.some(item => visibleBlocks.some(node => equalContent(clean(doc.text(node)), item.text)
+          && descendants(node, n => n.tag === 'a' && n.attrs.href === 'mailto:careers@finzly.com').length))
+        if (!application) { reasons.add(`native-application-unavailable:${raw.id}`); continue }
+        const nativeLocation = nativeHeader(raw.content.rendered, fragments, 'Location'), location = headerField(doc, 'Location')
+        const scope = scopedLocation(row, location, nativeLocation, raw.id, reasons, office)
+        if (!scope || scope.foreign || !row.visible) continue
+        if ([raw.country, raw.countryCode, raw.acf?.country, raw.acf?.countryCode].some(country => country != null && !['India', 'IN', 'IND'].includes(country))) {
+          reasons.add(`native-country-scope-conflicts:${raw.id}`); continue
+        }
+        jobs.set(row.url, { source: 'finzly', company: 'Finzly', nativeEmployerBrand: 'Finzly', jobId: String(raw.id), requisitionId: null,
+          title: heading, sourceUrl: row.url, applyUrl: 'mailto:careers@finzly.com', link: row.url, applicationEmail: 'careers@finzly.com', applicationMethod: 'email',
+          country: 'India', city: scope.city, location: scope.locations.join(' / '), locations: scope.locations,
+          remoteStatus: scope.remote ? 'Remote' : null, department: row.department,
+          employmentType: headerField(doc, 'Full/Part Time'), experienceRequired: headerField(doc, 'Experience Level'),
+          sourceNativeWorkingHours: headerField(doc, 'Working Hours'),
+          jobDescription: description, sourceDescription: description, jobDescriptionHtml: nativeHtml,
+          nativeDescriptionSHA256: hash(nativeHtml), sourceNativeDescriptionFragmentCount: nativeBlocks.length, sourceDetailComplete: true,
+          postingDate: null, closingDate: null, sourcePublicationDateUnavailable: true,
+          sourceNativePageDates: { created: raw.date ?? null, createdGMT: raw.date_gmt ?? null, modified: raw.modified ?? null, modifiedGMT: raw.modified_gmt ?? null,
+            meaning: 'WordPress document creation/modification; not job publication' },
+          sourceNativeCountryEvidence: { method: 'matching-native-role-location-labels', listing: row.location, visibleDetail: location, nativeDetail: nativeLocation },
+          sourceNativeEmployerEvidence: { brand: 'Finzly', siteName: one(doc.nodes(n => n.tag === 'meta' && n.attrs.property === 'og:site_name'), 'native site brand').attrs.content,
+            nativePageId: raw.id, parentPageId: raw.parent, legalEmployer: null },
+          sourceNativeStatusEvidence: { pageStatus: raw.status, currentlyAdvertised: true, vacancyStatus: null },
+          sourceAdvertisedRoleCount: initial.roles.size, requiredSkills: [], minimumQualification: null, preferredQualification: null,
+          sourcePublishedCareerPageCount: initialPages?.total ?? null,
+          sourceNativeForeignOfficeEvidence: office,
+          companyCareerPage: CAREERS_URL, companyDomain: 'finzly.com', atsPlatform: 'first-party-wordpress-careers', scrapedAt: new Date(now()).toISOString(),
+          sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+        })
+      } catch (error) {
+        signal?.throwIfAborted()
+        if (!(error instanceof FinzlyIdentityError)) throw error
+        reasons.add('native-role-identity-conflict:' + row.url)
+        individualRoleHolds.push({
+          sourceUrl: row.url, jobId: Number.isSafeInteger(raw?.id) ? String(raw.id) : null,
+          country: null, sourceCountryVerified: false, sourceDetailComplete: false,
+          nativeListing: { ...row }, nativeDetailHTML: html, nativePage: raw,
+          reason: error.message, errorName: error.name,
+        })
       }
-      const nativeBlocks = nativeItems.filter(item => item.text && !metadataLabels.has(folded(item.text)))
-      const visibleBlocks = descendants(container, node => cls(node, 'wpb_text_column'))
-      const visibleTexts = visibleBlocks.map(node => clean(doc.text(node))).filter(text => text && !metadataLabels.has(folded(text)))
-      const equalContent = (a, b) => a.replace(/\s/g, '') === b.replace(/\s/g, '')
-      const complete = nativeBlocks.length > 0 && nativeBlocks.every(item => visibleTexts.some(text => equalContent(text, item.text)))
-        && visibleTexts.every(text => nativeBlocks.some(item => equalContent(text, item.text)))
-      if (!complete) {
-        reasons.add(`full-native-description-mismatch:${raw.id}`); continue
-      }
-      const description = nativeBlocks.map(item => item.text).join('\n\n'), nativeHtml = nativeBlocks.map(item => item.html).join('\n\n')
-      const applicationBlocks = nativeBlocks.filter(item => {
-        const d = readNativeDocument(item.html)
-        return d.nodes(n => /^h[1-6]$/.test(n.tag) && /^apply:?$/i.test(clean(d.text(n)))).length
-          && d.nodes(n => n.tag === 'a' && n.attrs.href === 'mailto:careers@finzly.com').length
-      })
-      const application = applicationBlocks.some(item => visibleBlocks.some(node => equalContent(clean(doc.text(node)), item.text)
-        && descendants(node, n => n.tag === 'a' && n.attrs.href === 'mailto:careers@finzly.com').length))
-      if (!application) { reasons.add(`native-application-unavailable:${raw.id}`); continue }
-      const nativeLocation = nativeHeader(raw.content.rendered, fragments, 'Location'), location = headerField(doc, 'Location')
-      const scope = scopedLocation(row, location, nativeLocation, raw.id, reasons, office)
-      if (!scope || scope.foreign || !row.visible) continue
-      if ([raw.country, raw.countryCode, raw.acf?.country, raw.acf?.countryCode].some(country => country != null && !['India', 'IN', 'IND'].includes(country))) {
-        reasons.add(`native-country-scope-conflicts:${raw.id}`); continue
-      }
-      jobs.set(row.url, { source: 'finzly', company: 'Finzly', nativeEmployerBrand: 'Finzly', jobId: String(raw.id), requisitionId: null,
-        title: heading, sourceUrl: row.url, applyUrl: 'mailto:careers@finzly.com', link: row.url, applicationEmail: 'careers@finzly.com', applicationMethod: 'email',
-        country: 'India', city: scope.city, location: scope.locations.join(' / '), locations: scope.locations,
-        remoteStatus: scope.remote ? 'Remote' : null, department: row.department,
-        employmentType: headerField(doc, 'Full/Part Time'), experienceRequired: headerField(doc, 'Experience Level'),
-        sourceNativeWorkingHours: headerField(doc, 'Working Hours'),
-        jobDescription: description, sourceDescription: description, jobDescriptionHtml: nativeHtml,
-        nativeDescriptionSHA256: hash(nativeHtml), sourceNativeDescriptionFragmentCount: nativeBlocks.length, sourceDetailComplete: true,
-        postingDate: null, closingDate: null, sourcePublicationDateUnavailable: true,
-        sourceNativePageDates: { created: raw.date ?? null, createdGMT: raw.date_gmt ?? null, modified: raw.modified ?? null, modifiedGMT: raw.modified_gmt ?? null,
-          meaning: 'WordPress document creation/modification; not job publication' },
-        sourceNativeCountryEvidence: { method: 'matching-native-role-location-labels', listing: row.location, visibleDetail: location, nativeDetail: nativeLocation },
-        sourceNativeEmployerEvidence: { brand: 'Finzly', siteName: one(doc.nodes(n => n.tag === 'meta' && n.attrs.property === 'og:site_name'), 'native site brand').attrs.content,
-          nativePageId: raw.id, parentPageId: raw.parent, legalEmployer: null },
-        sourceNativeStatusEvidence: { pageStatus: raw.status, currentlyAdvertised: true, vacancyStatus: null },
-        sourceAdvertisedRoleCount: initial.roles.size, requiredSkills: [], minimumQualification: null, preferredQualification: null,
-        sourcePublishedCareerPageCount: initialPages?.total ?? null,
-        sourceNativeForeignOfficeEvidence: office,
-        companyCareerPage: CAREERS_URL, companyDomain: 'finzly.com', atsPlatform: 'first-party-wordpress-careers', scrapedAt: new Date(now()).toISOString(),
-        sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
-      })
     }
     const closingPages = await collectOptionalPages()
     if (initialPages && closingPages && (initialPages.total !== closingPages.total
@@ -345,6 +360,12 @@ export const createFinzlyNativeInventory = (defaults = {}) => ({
       })
     const selected = maxJobs ? healthy.slice(0, maxJobs) : healthy
     if (selected.length !== healthy.length) reasons.add('source-job-limit')
+    attachSourceObservationEvidence(selected, { source: 'finzly', recordKind: 'vacancy-rows',
+      observedRecordCount: initial.roles.size, observedVacancyCount: initial.roles.size,
+      sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null })
+    Object.defineProperty(selected, 'nativeCollectionEvidence', { configurable: true, value: {
+      ...selected.nativeCollectionEvidence, lifecycleCleanupAllowed: false, individualRoleHolds, unresolved: [...reasons],
+    } })
     return attachInventoryEvidence(selected, { status: 'discovery-only', firstParty: true, surface: CAREERS_URL, listingComplete: false,
       reportedTotal: null, indiaFacetCount: null, pagesFetched: requests, verifiedAt: new Date(now()).toISOString(),
       reason: 'finzly-native-incomplete:' + [...reasons].join(';') })

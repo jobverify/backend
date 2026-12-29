@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import Click from '../models/Click.js';
 import PlanPurchase from '../models/PlanPurchase.js';
 import { PREMIUM_PLAN_IDS, PREMIUM_ACCESS_ROLES } from '../constants/accessPlans.js';
+import { onboardingCompleteExpression } from '../utils/onboarding.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PLAN_LABELS = { free: 'Free', monthly: 'Monthly', semester: 'Semester', yearly: 'Yearly', expired: 'Expired' };
@@ -78,8 +79,8 @@ export function buildAdminUserFilter(filters, now = new Date()) {
   if (filters.verified === 'false') query.isVerified = { $ne: true };
   if (filters.status === 'active') query.deactivated = { $ne: true };
   if (filters.status === 'deactivated') query.deactivated = true;
-  if (filters.onboarding === 'complete') query.onboardingCompleted = true;
-  if (filters.onboarding === 'incomplete') query.onboardingCompleted = { $ne: true };
+  if (filters.onboarding === 'complete') expressions.push(onboardingCompleteExpression);
+  if (filters.onboarding === 'incomplete') expressions.push({ $not: [onboardingCompleteExpression] });
   if (filters.resume === 'true') expressions.push(resumeEnabledExpression);
   if (filters.resume === 'false') expressions.push({ $not: [resumeEnabledExpression] });
   if (filters.activity === 'recent') query.lastLoginAt = { $gte: start, $lte: now };
@@ -141,7 +142,7 @@ export async function loadAdminUserInsights(value, now = new Date()) {
   const summary = {
     total: { $sum: 1 }, enabled: countWhen({ $not: [isTrue('$deactivated')] }),
     deactivated: countWhen(isTrue('$deactivated')), verified: countWhen(isTrue('$isVerified')),
-    onboarded: countWhen(isTrue('$onboardingCompleted')), telegramLinked: countWhen(linkedTelegramExpression),
+    onboarded: countWhen(onboardingCompleteExpression), telegramLinked: countWhen(linkedTelegramExpression),
     resumeEnabled: countWhen(resumeEnabledExpression), premium: countWhen(premium),
     expiringSoon: countWhen({ $and: [premium, { $lte: ['$premium.expiresAt', new Date(now.getTime() + 7 * DAY_MS)] }] }),
     newUsers: countWhen(inPeriod('$createdAt', start, end)), previousNewUsers: countWhen(inPeriod('$createdAt', previousStart, previousEnd)),

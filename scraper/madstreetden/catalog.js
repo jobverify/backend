@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Saturday, August 15, 2026 that https://www.madstreetden.com/careers/ remains the live exact-name first-party careers page for Mad Street Den, that it still renders a Current Openings shell with a Darwinbox fallback link to https://msd.darwinbox.in/ms/candidate/careers/others?apply=1, that https://www.madstreetden.com/api/joblist.php still returns the first-party 401 body {"status":0,"message":"Invalid Url"}, and that the linked public Darwinbox board at https://msd.darwinbox.in/ms/candidatev2/main/careers/allJobs now serves a verified raw shell or branded stub in HTML rather than stable job content while the browser-rendered public view can still resolve to the empty-state "No jobs found" contract. There is no trustworthy public jobs surface for Mad Street Den on the verified first-party hiring flow.'
+  'Verified on Saturday, August 15, 2026 that https://www.madstreetden.com/careers/ remained the first-party careers page, with a Darwinbox handoff, an Invalid Url response from https://www.madstreetden.com/api/joblist.php, and a raw shell or branded stub at the Darwinbox board https://msd.darwinbox.in/ms/candidatev2/main/careers/allJobs. The historical browser capture displayed "No jobs found". On December 29, 2026 the exact configured first-party careers URL returned an HTTP 200 access challenge. Current India and company-wide vacancy totals remain unknown.'
 
 export const MAD_STREET_DEN_CATALOG = {
   source: 'madstreetden',
@@ -24,6 +24,7 @@ export const MAD_STREET_DEN_CATALOG = {
     'verified-first-party-careers-page+verified-joblist-invalid-url-response+verified-darwinbox-empty-signal-or-shell-return-empty',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
+  authoritativeCurrentPublication: true,
   verifiedOn: '2026-08-15',
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'madstreetden/jobs.json',

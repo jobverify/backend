@@ -14,12 +14,22 @@
   "extractionStrategy": "fresh-official-careers-handoff+exact-native-employer+all-matching-detail-countries-and-public-dates",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-10-23",
+  "verifiedOn": null,
+  "lastPublisherReviewOn": "2026-12-28",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
+  "verifiedInventoryStatus": "coverage-gap",
   "officialCareersPageUrl": "https://www.robomq.io/",
-  "verifiedSurfaceSummary": "October 23, 2026: fresh RoboMQ official Careers link leads to a mixed LinkedIn search. Four first-page listings match exact RoboMQ employer identity; all four details verified against native organization sameAs and visible title/employer. Three are explicitly India; one US excluded. No exhaustive employer count or pagination is certified; partial discovery prevents lifecycle cleanup. Public dates and exact expiry preserved; one old role remains age-ineligible. ADP Recruiting links are product documentation and are not employer recruiting feeds.",
-  "observedNativeEmployerJobs": 4,
-  "observedIndiaJobs": 3,
-  "sourceListingComplete": false
+  "verifiedSurfaceSummary": "The December 28 RoboMQ homepage declared an exact public employer search. That search returned HTTP 429 before any role detail could be read. Current India and company-wide vacancy totals remain unknown, and lifecycle cleanup is disabled.",
+  "observedNativeEmployerJobs": null,
+  "observedIndiaJobs": null,
+  "historicalPublisherObservation": {
+    "observedOn": "2026-10-23",
+    "nativeEmployerJobs": 4,
+    "indiaJobs": 3
+  },
+  "authoritativeCurrentPublication": true,
+  "sourceListingComplete": false,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false
 }

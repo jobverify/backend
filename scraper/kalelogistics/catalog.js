@@ -12,15 +12,20 @@
   darwinboxCompanyId: 'main',
   atsPlatform: 'darwinbox',
   countryFilter: 'India',
-  paginationStrategy: 'browser-session-darwinbox-pagination',
-  extractionStrategy: 'official-careers-page+darwinbox-listing-api',
+  paginationStrategy: 'bounded-official-handoff',
+  extractionStrategy: 'verified-official-handoff+terminal-native-response',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'kalelogistics.com',
-  verifiedOn: '2026-07-16',
-  verifiedPublicPostingCount: 2,
+  verifiedOn: '2026-12-29',
+  verifiedInventoryStatus: 'coverage-gap',
+  verifiedPublicPostingCount: null,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on July 16, 2026 that https://www.kalelogistics.com/careers is the live first-party Kale Logistics careers page and links View Opportunities to the official Darwinbox portal at https://kale.darwinbox.in/ms/candidatev2/main/careers/home. Direct non-browser requests to the public Darwinbox listing API were Cloudflare-protected during verification, but the public candidate portal remained scrapeable through the repo browser-session Darwinbox flow and returned 2 India jobs.',
+    'The current first-party Careers page https://www.kalelogistics.com/careers links View Opportunities to https://kale.darwinbox.in/ms/candidatev2/main/careers/home. The captured board returned HTTP 200 with an access-challenge script. Current India and company vacancy totals remain unknown and cleanup is disabled.',
 }
 
 export default KALE_LOGISTICS_CATALOG

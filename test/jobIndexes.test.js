@@ -56,7 +56,7 @@ test("Job schema can advance source lifecycle misses without scanning all jobs",
   );
 });
 
-test("Job text search index stays bounded to card-sized search fields", () => {
+test("Job text search indexes only titles and companies", () => {
   const textIndex = getJobIndexes().find(({ options }) => (
     options.name === "job_search_text"
   ));
@@ -65,7 +65,9 @@ test("Job text search index stays bounded to card-sized search fields", () => {
   assert.deepEqual(textIndex.key, {
     title: "text",
     company: "text",
-    experienceRequired: "text",
-    requiredSkills: "text",
+  });
+  assert.deepEqual(textIndex.options.weights, {
+    title: 10,
+    company: 8,
   });
 });

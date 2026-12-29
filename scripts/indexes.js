@@ -57,8 +57,11 @@ const { default: SocialPost } = await import('../src/models/SocialPost.js');
 const { default: SocialDelivery } = await import('../src/models/SocialDelivery.js');
 const { default: SocialAccount } = await import('../src/models/SocialAccount.js');
 const { default: SocialSettings } = await import('../src/models/SocialSettings.js');
+const { default: WhatsAppChannelSettings } = await import('../src/models/WhatsAppChannelSettings.js');
+const { default: WhatsAppChannelBatch } = await import('../src/models/WhatsAppChannelBatch.js');
 
 const MODELS = [
+  ['WhatsAppChannelSettings', WhatsAppChannelSettings], ['WhatsAppChannelBatch', WhatsAppChannelBatch],
   ['SocialPost', SocialPost], ['SocialDelivery', SocialDelivery],
   ['SocialAccount', SocialAccount], ['SocialSettings', SocialSettings],
   ["Job", Job],

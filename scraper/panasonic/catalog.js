@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { INDIA_CAREERS_URL, INDIA_CORPORATE_URL } from './currentIndiaCareers.js'
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const PANASONIC_CATALOG = {
@@ -9,23 +11,21 @@ export const PANASONIC_CATALOG = {
   officialBrandName: 'Panasonic',
   adapter: 'script',
   modulePath: path.resolve(currentDir, 'script.js'),
-  companyCareerPage: 'https://careers.na.panasonic.com/corporate/jobs/locations/country/India',
-  officialIndiaCorporatePageUrl: 'https://www.panasonic.com/in/corporate.html',
-  officialGlobalCareersUrl: 'https://careers.na.panasonic.com/',
-  officialCorporateCareersUrl: 'https://careers.na.panasonic.com/corporate',
-  officialLocationsUrl: 'https://careers.na.panasonic.com/corporate/jobs/locations',
-  officialJobsApiUrl: 'https://careers.na.panasonic.com/api/jobs',
-  companyDomain: 'careers.na.panasonic.com',
-  atsPlatform: 'jibe-icims-api',
+  companyCareerPage: INDIA_CORPORATE_URL,
+  officialIndiaCorporatePageUrl: INDIA_CORPORATE_URL,
+  officialCareersHandoffUrl: INDIA_CAREERS_URL,
+  officialGlobalCareersUrl: 'https://holdings.panasonic/global/corporate/careers.html',
+  companyDomain: 'panasonic.com',
+  atsPlatform: 'official-company-careers',
   countryFilter: 'India',
-  paginationStrategy: 'public-api-page-parameter',
-  extractionStrategy:
-    'verified-panasonic-india-corporate-handoff+verified-corporate-india-route+public-jibe-api-country-filter',
+  authoritativeCurrentPublication: true,
+  paginationStrategy: 'official-india-corporate-handoff',
+  extractionStrategy: 'verified-india-employer-handoff+terminal-tls-coverage-hold',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-25',
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 25, 2026 that the official Panasonic India corporate page at https://www.panasonic.com/in/corporate.html exposes Careers[Global site], that Panasonic\'s official corporate careers surface at https://careers.na.panasonic.com/corporate/jobs/locations lists India and the India route at https://careers.na.panasonic.com/corporate/jobs/locations/country/India still exposes country=India through window.searchConfig, and that the first-party public Jibe API at https://careers.na.panasonic.com/api/jobs returned 21 India jobs including Line Maintenance Manager - India and Software Engineer III - Fullstack + Kubernetes + Devops.',
+    `Panasonic India's canonical corporate page declares its local careers portal at ${INDIA_CAREERS_URL}. The certificate-verified public request reached an expired TLS certificate before receiving an HTTP response. India and company-wide vacancy inventories are unknown.`,
   dryRunFile: 'panasonic/jobs.json',
 }
 

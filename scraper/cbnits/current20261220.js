@@ -17,9 +17,18 @@ export const CURRENT_ENTITIES=Object.freeze([
  Object.freeze({url:'https://www.cbnits.com/_next/static/chunks/275-bcd724d24f4395ab.js',bytes:11012,sha256:'30393e89ab83f8d47e4c81c64ecd6f87b9469c294fa11b48e7166bda7ad6cc4c'}),
  Object.freeze({url:'https://api.cbnits.com/api/v1/career/getallCareerPost/1'}),
 ])
+const DECEMBER_29_ENTITIES=Object.freeze([
+ Object.freeze({url:CURRENT_ENTITIES[0].url,bytes:59637,sha256:'054446f83e650839863b3c6fb6571608b721b47b86c79ffd8817995a5c4693b0'}),
+ CURRENT_ENTITIES[1],
+ Object.freeze({url:'https://www.cbnits.com/_next/static/chunks/275-f18f64434931d907.js',bytes:10998,sha256:'987bc2b8b50b285a9b39f1d19f8891b6d9bc023f82b6e251197d893712c61250'}),
+ CURRENT_ENTITIES[3],
+])
+const reviewedCohorts=[DECEMBER_29_ENTITIES,CURRENT_ENTITIES]
 export const isCurrentCareerBundleURL=url=>url===CURRENT_ENTITIES[1].url
 const fail=message=>{throw Object.assign(Error('CBNITS current '+message),{failureKind:'coverage_gap',abortRetries:true})}
-const qualify=(text,index)=>{
+const hasReviewedBytes=(text,profile)=>typeof text==='string'&&Buffer.byteLength(text,'utf8')===profile.bytes
+ && createHash('sha256').update(text).digest('hex')===profile.sha256
+const qualify=(text,index,profile)=>{
  if(typeof text!=='string')fail('entity is not original text')
  if(index===3){
   let value
@@ -28,8 +37,7 @@ const qualify=(text,index)=>{
    ||value.success!==true||!Array.isArray(value.data)||value.data.length!==0)fail('native page requires a newly reviewed inventory contract')
   return
  }
- const profile=CURRENT_ENTITIES[index],bytes=Buffer.from(text,'utf8')
- if(bytes.length!==profile.bytes||createHash('sha256').update(bytes).digest('hex')!==profile.sha256)fail('whole document/program cohort changed')
+ if(!hasReviewedBytes(text,profile))fail('whole document/program cohort changed')
 }
 
 export const runCurrentCareerView=async({html,bundle,fetchText,check,now})=>{
@@ -37,15 +45,20 @@ export const runCurrentCareerView=async({html,bundle,fetchText,check,now})=>{
   sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,
   browserEquivalent:false,requests,closingMatched:false,
   qualification:'Reviewed current static career page/route/helper with anonymous empty first API page; unread browser dependencies and company scope remain held'}
- const record=(raw,index,phase)=>{requests.push({url:CURRENT_ENTITIES[index].url,phase,raw});check();qualify(raw,index);check()}
+ let cohort=CURRENT_ENTITIES
+ const record=(raw,index,phase)=>{
+  requests.push({url:cohort[index].url,phase,raw});check()
+  if(index===0&&phase==='opening')cohort=reviewedCohorts.find(candidate=>hasReviewedBytes(raw,candidate[0]))??CURRENT_ENTITIES
+  qualify(raw,index,cohort[index]);check()
+ }
  try{
   record(html,0,'opening');record(bundle,1,'opening')
-  record(await fetchText(CURRENT_ENTITIES[2].url),2,'opening')
-  record(await fetchText(CURRENT_ENTITIES[3].url),3,'opening')
-  for(let index=0;index<4;index++)record(await fetchText(CURRENT_ENTITIES[index].url),index,'closing')
+  record(await fetchText(cohort[2].url),2,'opening')
+  record(await fetchText(cohort[3].url),3,'opening')
+  for(let index=0;index<4;index++)record(await fetchText(cohort[index].url),index,'closing')
   audit.closingMatched=true
   const jobs=attachInventoryEvidence([],{
-   status:'discovery-only',surface:CURRENT_ENTITIES[0].url,firstParty:true,listingComplete:false,
+   status:'discovery-only',surface:cohort[0].url,firstParty:true,listingComplete:false,
    lifecycleCleanupAllowed:false,pagesFetched:2,reportedTotal:null,indiaFacetCount:null,
    verifiedAt:now(),reason:'reviewed-current-careers-api-first-page-empty-company-and-browser-scope-unproven',
   })

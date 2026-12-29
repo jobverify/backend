@@ -3,29 +3,13 @@ import { runReviewedThirdWaveDarwinboxInventory } from '../stanplus/nativeInvent
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { guardPerfiosHandoff } from './publicHandoff.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'perfios'
 export const CAREERS_PAGE_URL = 'https://perfios.ai/careers/'
 export const DARWINBOX_URL = 'https://perfios.darwinbox.in/'
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/136.0.0.0 Safari/537.36',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
-
-const hasDarwinboxHandoff = (html) => /perfios\.darwinbox\.in/i.test(String(html ?? ''))
-const isDarwinboxLoginOnly = (html) => (
-  /<title[^>]*>\s*Perfios\s*:\s*Login\s*<\/title>/i.test(String(html ?? ''))
-  && /single sign on/i.test(String(html ?? ''))
-  && /Perfios SSO/i.test(String(html ?? ''))
-)
 
 const nativeSpec = {
   "source": "perfios",
@@ -40,7 +24,14 @@ const nativeSpec = {
 nativeSpec.review = JSON.parse(readFileSync(new URL('./reviewedNativeScope.json', import.meta.url), 'utf8'))
 
 export const createPerfiosScraper = (defaults = {}) => ({
-  run: (options = {}) => runReviewedThirdWaveDarwinboxInventory(nativeSpec, { ...defaults, ...options }),
+  run(options = {}) {
+    const settings = { ...defaults, ...options }
+    const fetchImpl = guardPerfiosHandoff(settings.fetchImpl ?? globalThis.fetch, {
+      publisherUrl: CAREERS_PAGE_URL,
+      handoffUrl: nativeSpec.corporateHandoff,
+    })
+    return runReviewedThirdWaveDarwinboxInventory(nativeSpec, { ...settings, fetchImpl })
+  },
 })
 
 export const run = async (options = {}) => createPerfiosScraper().run(options)

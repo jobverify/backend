@@ -192,6 +192,11 @@
           "scriptURL": "https://www.plivo.com/_astro/JobsPage.DnD3gZT1.js",
           "scriptSHA256": "cf56dcacfe1a2264d9e2609182c2ca754ec7a7dd575a21ee5af2501a39d89d8f",
           "scriptSpecifier": "/_astro/JobsPage.DnD3gZT1.js"
+        },
+        {
+          "scriptURL": "https://www.plivo.com/_astro/JobsPage.DSExquZU.js",
+          "scriptSHA256": "dc5c09c508ffd55bfb69958967fc7459c7ed21cf37d479e29d76dda7869a78dd",
+          "scriptSpecifier": "/_astro/JobsPage.DSExquZU.js"
         }
       ]
     },
@@ -276,6 +281,11 @@
           "scriptURL": "https://www.affirm.com/sections-Jobs-65cbf014b3c569923b18.js",
           "scriptSpecifier": "/sections-Jobs-65cbf014b3c569923b18.js",
           "scriptSHA256": "142cb6de171f70dde22443e3b1c7e1ee4eafa52ffe55f6912eada982fd0b50e1"
+        },
+        {
+          "scriptURL": "https://www.affirm.com/sections-Jobs-14accb116b63f460f736.js",
+          "scriptSpecifier": "/sections-Jobs-14accb116b63f460f736.js",
+          "scriptSHA256": "36287c67d91b654a477d5eb31d941fdd611cea47d3e2f90ae7b92f9910f03a9b"
         }
       ]
     },
@@ -306,6 +316,11 @@
           "scriptURL": "https://cymulate.com/wp-content/cache/min/1/wp-content/themes/cymulateTheme/app/blocks/cy-careers-search/assets/block.js?ver=1793608799",
           "scriptSHA256": "45dd1d0101af2a6753528f0a7818036d65bf9d76322730653be6b41150910801",
           "scriptSpecifier": "https://cymulate.com/wp-content/cache/min/1/wp-content/themes/cymulateTheme/app/blocks/cy-careers-search/assets/block.js?ver=1793608799"
+        },
+        {
+          "scriptURL": "https://cymulate.com/wp-content/cache/min/1/wp-content/themes/cymulateTheme/app/blocks/cy-careers-search/assets/block.js?ver=1798445363",
+          "scriptSHA256": "45dd1d0101af2a6753528f0a7818036d65bf9d76322730653be6b41150910801",
+          "scriptSpecifier": "https://cymulate.com/wp-content/cache/min/1/wp-content/themes/cymulateTheme/app/blocks/cy-careers-search/assets/block.js?ver=1798445363"
         }
       ]
     },
@@ -336,6 +351,11 @@
           "scriptURL": "https://tailscale.com/_next/static/chunks/44640-94f2d044bde7e9bf.js",
           "scriptSpecifier": "/_next/static/chunks/44640-94f2d044bde7e9bf.js",
           "scriptSHA256": "ceca4395d0f0f6c1488c9219c7cce53aead98b57945bf2e8dda2a7bdd89879e6"
+        },
+        {
+          "scriptURL": "https://tailscale.com/_next/static/chunks/27866-c6a727a55f5142ee.js",
+          "scriptSpecifier": "/_next/static/chunks/27866-c6a727a55f5142ee.js",
+          "scriptSHA256": "25094f7593521fff59642b244b30217e9657ffde64d442cb946504bc3121e825"
         }
       ]
     },

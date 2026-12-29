@@ -112,6 +112,26 @@ test('Matrix Labs scraper constants stay pinned to the verified first-party resu
   )
 })
 
+test('registered Matrix Labs stops at a career page refusal without reading adjacent paths', async t => {
+  const { createCatalogScraper, getScraperCatalog } = await import('../providers/index.js')
+  const matrixLabs = await loadModule()
+  const provider = getScraperCatalog().find(row => row.source === matrixLabs.SOURCE)
+  assert(provider)
+  const requested = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    requested.push(url)
+    assert.equal(init.credentials, 'omit')
+    assert([matrixLabs.HOMEPAGE_URL, matrixLabs.CAREERS_URL].includes(url))
+    const response = url === matrixLabs.HOMEPAGE_URL
+      ? new Response(homepageHtml, { status: 200 }) : new Response(null, { status: 403 })
+    return Object.defineProperty(response, 'url', { value: url })
+  })
+  await assert.rejects(createCatalogScraper(provider).run(), {
+    status: 403, failureKind: 'blocked_or_access_denied', abortRetries: true, lifecycleCleanupAllowed: false,
+  })
+  assert.deepEqual(requested, [matrixLabs.HOMEPAGE_URL, matrixLabs.CAREERS_URL])
+})
+
 test('Matrix Labs returns no jobs only while the verified official careers page remains resume-only', async () => {
   const matrixLabs = await loadModule()
   const requestedUrls = []

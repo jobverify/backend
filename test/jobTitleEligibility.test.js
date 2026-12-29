@@ -17,7 +17,8 @@ test('public Mongo queries hide saved jobs with excluded titles and preserve cal
   const now = new Date('2026-11-18T06:00:00Z');
   t.mock.timers.enable({ apis: ['Date'], now: now.getTime() });
   const titles = ['Sales Engineer', 'PreSales Consultant', 'Product MANAGER', 'hr Business Partner', 'Engineer (HR)',
-    'Digital MARKETING Specialist', 'Account Executive', 'eXeCuTiVe Assistant',
+    'Digital MARKETING Specialist', 'Account Executive', 'eXeCuTiVe Assistant', 'RELATIONSHIP Associate', 'Talent AcQuIsItIoN',
+    'FiElD Engineer', 'Operations Lead (ZONAL)', 'Oilfield Engineer',
     'Software Engineer', 'Chrome Engineer', 'Threading Engineer', 'Thrift Platform Engineer', 'Caller excluded engineer'];
   await collection.insertMany(titles.map(title => ({ title, status: 'active', isPublicIndia: true, postedAt: now, source: 'title-fixture',
     jobType: 'Intern', sourceDescription: 'Work with sales, your manager, HR, marketing and the executive team.' })));
@@ -34,7 +35,7 @@ test('public Mongo queries hide saved jobs with excluded titles and preserve cal
   const [diagnostics] = await collection.aggregate(buildPublicationDiagnosticPipeline({ sources: ['title-fixture'], now })).toArray();
   const report = summarizePublicationDiagnostics(diagnostics, { sources: ['title-fixture'], now });
   assert.equal(report.sources[0].visibleJobs, 5);
-  assert.deepEqual(report.sources[0].blockingReasonCounts, { excluded_job_title: 8 });
+  assert.deepEqual(report.sources[0].blockingReasonCounts, { excluded_job_title: 13 });
   assert.equal((await refreshJobDatasetSummary()).totalJobs, 5);
-  assert.equal(await collection.countDocuments(), 13);
+  assert.equal(await collection.countDocuments(), titles.length);
 });

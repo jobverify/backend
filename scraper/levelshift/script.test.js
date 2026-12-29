@@ -82,3 +82,14 @@ test('LevelShift default JSON fetch retries the India listing API with a narrow 
     /application\/x-www-form-urlencoded/i,
   )
 })
+
+test('LevelShift current listing leaves certificate and access failures terminal', async () => {
+  const error = new Error('unable to verify the first certificate', { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' } })
+  const fallback = () => assert.fail('A current listing must stop at the certificate or access boundary')
+  await assert.rejects(defaultFetchJson(buildIndiaListingUrl(), {
+    verifiedCurrentListing: true, insecureFetchJsonImpl: fallback, fetchImpl: async () => { throw error },
+  }), error)
+  await assert.rejects(defaultFetchJson(buildIndiaListingUrl(), {
+    verifiedCurrentListing: true, insecureFetchJsonImpl: fallback, fetchImpl: async () => new Response(null, { status: 403 }),
+  }), { status: 403 })
+})

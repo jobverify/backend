@@ -117,7 +117,7 @@ const loadHoonartekModule = async () => {
   }
 }
 
-test('Hoonartek helpers stay pinned to the verified first-party careers page and SenseHQ contract from July 16, 2026', async () => {
+test('Hoonartek helpers retain the historical public SenseHQ paths and current verification metadata', async () => {
   const hoonartek = await loadHoonartekModule()
 
   assert.equal(hoonartek.SOURCE, 'hoonartek')
@@ -127,8 +127,8 @@ test('Hoonartek helpers stay pinned to the verified first-party careers page and
   assert.equal(hoonartek.JOBS_API_URL, 'https://hoonartek.sensehq.com/careers/api/postings')
   assert.equal(hoonartek.JOB_DETAIL_BASE_URL, 'https://hoonartek.sensehq.com/careers/jobs/')
   assert.equal(hoonartek.JOB_DETAIL_API_BASE_URL, 'https://hoonartek.sensehq.com/careers/api/postings/')
-  assert.equal(hoonartek.VERIFIED_ON, '2026-07-16')
-  assert.match(hoonartek.VERIFIED_SURFACE_SUMMARY, /Azure Data Engineer/i)
+  assert.equal(hoonartek.VERIFIED_ON, '2026-12-29')
+  assert.match(hoonartek.VERIFIED_SURFACE_SUMMARY, /21 roles had compatible India worksite evidence/i)
   assert.equal(hoonartek.hasOfficialCareersSignal(careersPage), true)
   assert.equal(hoonartek.hasValidListingPayload(listPayload), true)
   assert.equal(hoonartek.buildJobDetailUrl(55244), 'https://hoonartek.sensehq.com/careers/jobs/55244')

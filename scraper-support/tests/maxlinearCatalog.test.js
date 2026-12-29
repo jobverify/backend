@@ -20,6 +20,10 @@ test('getScraperCatalog includes MaxLinear as an official iCIMS script provider'
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'maxlinear.com')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /maxlinear[\\/]script\.js$/i)
 })
 

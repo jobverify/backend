@@ -1,168 +1,93 @@
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+
 export const SOURCE = 'datagrokranalytics'
 export const COMPANY = 'Datagrokr Analytics'
-export const HOMEPAGE_URL = 'https://datagrokr.com/'
-export const CAREERS_ROUTE_URLS = [
-  'https://datagrokr.com/careers',
-  'https://datagrokr.com/careers/',
-  'https://datagrokr.com/jobs',
-  'https://datagrokr.com/jobs/',
-]
-export const UNRESOLVED_CANDIDATE_URLS = [
-  'https://datagrokranalytics.com/',
-  'https://www.datagrokranalytics.com/',
-  'https://datagrokranalytics.in/',
-  'https://www.datagrokranalytics.in/',
-  'https://datagrokr.ai/',
-  'https://www.datagrokr.ai/',
-  'https://datagrokranalytics.co.in/',
-  'https://www.datagrokranalytics.co.in/',
-]
+export const HOMEPAGE_URL = 'https://www.datagrokr.co/'
+export const INTERNSHIP_URL = 'https://www.datagrokr.co/internship'
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+const APPLICATION_CONTACT = 'mailto:hrteam@datagrokr.co?subject=Internship%20application'
 
-const PUBLIC_JOBS_SIGNAL_PATTERNS = [
-  /\bcurrent openings\b/i,
-  /\bopen positions\b/i,
-  /\bopen roles\b/i,
-  /\bjob openings\b/i,
-  /\bjob description\b/i,
-  /\bsearch jobs\b/i,
-  /\bview jobs\b/i,
-  /\bapply now\b/i,
-  /jobs\.lever\.co/i,
-  /boards\.greenhouse\.io/i,
-  /job-boards\.greenhouse\.io/i,
-  /ashbyhq\.com/i,
-  /myworkdayjobs/i,
-  /workdayjobs/i,
-  /smartrecruiters/i,
-  /jobvite/i,
-  /greenhouse\.io/i,
-  /recruitcrm/i,
-]
-
-const normalizeWhitespace = (value) => String(value ?? '')
-  .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-  .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/gi, ' ')
-  .replace(/&#39;|&apos;|&rsquo;|&#x27;/gi, "'")
-  .replace(/&quot;/gi, '"')
-  .replace(/&amp;/gi, '&')
-  .replace(/\u00a0/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
-
-const isDatagrokrDomain = (value) => {
-  try {
-    return new URL(value || HOMEPAGE_URL).hostname === 'datagrokr.com'
-  } catch {
-    return false
-  }
+const defaultFetchPage = async (url, { signal } = {}) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal,
+    overflowError: Error('DataGrokr public page exceeded the read boundary'),
+    fetchImpl: (request, init) => fetch(request, { ...init, credentials: 'omit', cache: 'no-store' }),
+  })
+  const html = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(response.bodyBase64, 'base64'))
+  return { ...response, html }
 }
 
-const defaultFetchPage = async (url) => {
-  try {
-    const response = await fetch(url, {
-      redirect: 'follow',
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
+const requireCurrentPage = (page, requestedUrl) => {
+  const blocked = [401, 402, 403, 406, 407, 429, 451].includes(page?.status)
+    || page?.headers?.['cf-mitigated'] === 'challenge'
+    || /cf-chl-|challenge-platform|verify you are human/i.test(page?.html ?? '')
+  if (blocked || page?.status !== 200 || page.url !== requestedUrl || typeof page.html !== 'string') {
+    throw Object.assign(new Error('DataGrokr public page did not qualify ' + requestedUrl), {
+      failureKind: blocked ? 'blocked_or_access_denied' : 'source_inventory_unavailable',
+      abortRetries: true,
     })
-
-    return {
-      status: response.status,
-      url: response.url,
-      html: await response.text(),
-      error: null,
-    }
-  } catch (error) {
-    return {
-      status: null,
-      url,
-      html: '',
-      error,
-    }
   }
+  return page.html
 }
 
-export const hasPublicJobsSignal = (html) =>
-  PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
-
-export const hasVerifiedUnrelatedHomepageSignal = (html) => {
-  const normalized = normalizeWhitespace(html).toLowerCase()
-
-  return normalized.includes('chicken road')
-    && normalized.includes('support@chickenroad.com')
-    && (normalized.includes('casino') || normalized.includes('crash jatek') || normalized.includes('curacao'))
-    && !normalized.includes('datagrokr analytics')
-    && !hasPublicJobsSignal(html)
+const hasPublisherSignal = html => {
+  const document = readNativeDocument(html)
+  const { titles } = activeHead(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const publisher = document.nodes(node => node.tag === 'footer')
+    .some(node => document.text(node).includes('Engineering office: DataGrokr Analytics Private Limited'))
+  const internship = document.nodes(node => node.tag === 'a' && /^(?:Internship|See Careers)/i.test(document.text(node)))
+    .some(node => URL.canParse(node.attrs.href, HOMEPAGE_URL) && new URL(node.attrs.href, HOMEPAGE_URL).href === INTERNSHIP_URL)
+  return titles.length === 1 && titles[0] === 'DataGrokr | Data Modernization, AI & Cloud Engineering'
+    && canonicals.length === 1 && canonicals[0].attrs.href === HOMEPAGE_URL && publisher && internship
 }
 
-export const isVerifiedUnrelatedCareers404 = (page = {}) => {
-  if (!isDatagrokrDomain(page.url || HOMEPAGE_URL)) {
-    return false
-  }
-
-  if (Number(page.status) !== 404 || hasPublicJobsSignal(page.html)) {
-    return false
-  }
-
-  const normalized = normalizeWhitespace(page.html).toLowerCase()
-  return normalized.includes('404 - page not found - chicken road')
-    && normalized.includes('support@chickenroad.com')
-    && normalized.includes('chicken road')
-    && !normalized.includes('datagrokr analytics')
+const hasInternshipSignal = html => {
+  const document = readNativeDocument(html)
+  const { titles } = activeHead(html)
+  const headings = document.nodes(node => /^h[1-6]$/.test(node.tag)).map(document.text)
+  const contact = document.nodes(node => node.tag === 'a'
+    && node.attrs.href === APPLICATION_CONTACT && document.text(node) === 'Apply now')
+  const vacancyMarkup = document.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json'
+    && /"JobPosting"/.test(node.raw ?? ''))
+  return titles.length === 1 && titles[0] === 'Internship | DataGrokr'
+    && headings.includes('How the six months breaks down') && headings.includes('How to apply')
+    && contact.length === 1 && vacancyMarkup.length === 0
 }
 
-export const isUnresolvedCandidateDomainError = (error) => {
-  if (!error) return false
+export const createDatagrokrAnalyticsScraper = ({ now = () => new Date().toISOString() } = {}) => ({
+  async run({ fetchPage = defaultFetchPage, signal } = {}) {
+    signal?.throwIfAborted()
+    const homepage = requireCurrentPage(await fetchPage(HOMEPAGE_URL, { signal }), HOMEPAGE_URL)
+    if (!hasPublisherSignal(homepage)) throw Error('DataGrokr current corporate identity or internship link changed')
+    signal?.throwIfAborted()
+    const internship = requireCurrentPage(await fetchPage(INTERNSHIP_URL, { signal }), INTERNSHIP_URL)
+    if (!hasInternshipSignal(internship)) throw Error('DataGrokr current internship intake changed')
+    signal?.throwIfAborted()
 
-  const code = String(error?.code || error?.cause?.code || '').toUpperCase()
-  const message = String(error?.message || '').toLowerCase()
-  const causeMessage = String(error?.cause?.message || '').toLowerCase()
-  const combined = `${message} ${causeMessage}`
-
-  return code === 'ENOTFOUND'
-    || code === 'EAI_AGAIN'
-    || combined.includes('enotfound')
-    || combined.includes('name could not be resolved')
-    || combined.includes('getaddrinfo')
-}
-
-export const createDatagrokrAnalyticsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
-
-    if (homepage.status !== 200 || !hasVerifiedUnrelatedHomepageSignal(homepage.html)) {
-      throw new Error(
-        'Datagrokr Analytics homepage no longer matches the verified unrelated July 13, 2026 surface',
-      )
-    }
-
-    for (const careersRouteUrl of CAREERS_ROUTE_URLS) {
-      const careersRoute = await fetchPage(careersRouteUrl)
-
-      if (!isVerifiedUnrelatedCareers404(careersRoute)) {
-        throw new Error(
-          'Datagrokr Analytics careers-like routes changed materially or now expose public jobs',
-        )
-      }
-    }
-
-    for (const candidateUrl of UNRESOLVED_CANDIDATE_URLS) {
-      const candidatePage = await fetchPage(candidateUrl)
-
-      if (!isUnresolvedCandidateDomainError(candidatePage.error)) {
-        throw new Error(
-          `Datagrokr Analytics candidate first-party domain now resolves or is no longer unresolved: ${candidateUrl}`,
-        )
-      }
-    }
-
-    return []
+    const jobs = attachInventoryEvidence([], {
+      status: 'coverage-gap',
+      surface: INTERNSHIP_URL,
+      firstParty: true,
+      listingComplete: false,
+      pagesFetched: 2,
+      lifecycleCleanupAllowed: false,
+      verifiedAt: now(),
+      reason: 'current-employer-internship-program-and-general-application-contact',
+    })
+    attachSourceObservationEvidence(jobs, {
+      source: SOURCE,
+      recordKind: 'hiring-signals',
+      observedRecordCount: 1,
+      observedVacancyCount: 0,
+      sourceScopeComplete: false,
+      companyGlobalTotal: null,
+      companyIndiaTotal: null,
+    })
+    return jobs
   },
 })
 

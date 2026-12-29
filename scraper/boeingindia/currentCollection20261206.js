@@ -62,10 +62,13 @@ export function parseCurrentBoeingDetail(html,listing,stamp){
  const links=doc.nodes(n=>n.tag==='a'&&doc.hasClass(n,'job-apply'),section)
  need(links.length>0,'native application declaration missing')
  const applyURL=links[0].attrs.href
+ // The native role declares both revisionless requisitions and positive numeric
+ // revisions. Match the complete requisition segment, not a substring prefix.
+ const applicationPath=new RegExp('^/EXTERNAL_CAREERS/job/[^/]+/[^/]+_'+requisitionId+'(?:-[1-9]\\d*)?/apply$')
  for(const link of links){
   const address=new URL(link.attrs.href)
   need(address.origin==='https://boeing.wd1.myworkdayjobs.com'&&!address.username&&!address.password&&!address.search&&!address.hash
-   &&address.pathname.startsWith('/EXTERNAL_CAREERS/job/')&&address.pathname.endsWith('/apply')&&address.pathname.includes('_'+requisitionId+'-')
+   &&applicationPath.test(address.pathname)
    &&link.attrs.href===applyURL&&link.attrs['data-apply-url']===applyURL&&link.attrs['data-job-id']===listing.jobId&&link.attrs['data-job-organization-id']==='185','native application identity changed')
  }
  const visibleLocation=doc.text(one(doc.nodes(n=>doc.hasClass(n,'job-description__job-location'),section),'native visible workplace missing'))

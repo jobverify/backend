@@ -9,23 +9,26 @@ const SOURCE = 'srmgroupofcompanies'
 const COMPANY = 'SRM Group of Companies'
 const CAREERS_PAGE_URL = 'https://www.srmtech.com/careers/'
 
-test('SRM Group of Companies is registered as a verified SRM Group sentinel that stops on the SRM Technologies-branded public board mismatch', () => {
+test('SRM Group of Companies registers the related publisher and holds unverified Group vacancy scope', () => {
   const provider = getScraperCatalog().find((item) => item.source === SOURCE)
 
   assert.ok(provider, 'Expected SRM Group of Companies provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, COMPANY)
   assert.equal(provider.companyCareerPage, CAREERS_PAGE_URL)
-  assert.deepEqual(provider.alternateCareerPages, [
-    'https://www.srmtech.com/who-we-are/',
-    'https://careers.srmtech.com/jobs/Careers',
-  ])
+  assert.equal(provider.groupProfileUrl, 'https://www.srmtech.com/who-we-are/')
+  assert.equal(provider.affiliateCareersPortalUrl, 'https://careers.srmtech.com/jobs/Careers')
+  assert.equal(provider.affiliateEmployerName, 'SRM Technologies')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.companyIndiaTotal, null)
+  assert.equal(provider.companyGlobalTotal, null)
   assert.equal(provider.atsPlatform, 'zoho-recruit-exact-brand-mismatch')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'group-surface-plus-public-srm-tech-board-validation')
+  assert.equal(provider.paginationStrategy, 'matched-group-profile-and-affiliate-publisher-reads')
   assert.equal(
     provider.extractionStrategy,
-    'verified-srm-group-surface+verified-srm-tech-careers-page+public-srm-tech-board-return-empty',
+    'verified-group-history+declared-affiliate-employer-board+unverified-group-inventory',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

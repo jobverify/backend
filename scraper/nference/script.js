@@ -1,8 +1,11 @@
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { NFERENCE_CATALOG } from './catalog.js'
 
@@ -23,6 +26,8 @@ export const EXPECTED_KEKA_DOMAIN = PROVIDER_METADATA.kekaDomain
 export const EXPECTED_PORTAL_NAME = PROVIDER_METADATA.kekaPortalName
 export const EXPECTED_PORTAL_BRAND = PROVIDER_METADATA.kekaPortalBrand
 export const EXPECTED_PORTAL_DOMAIN = PROVIDER_METADATA.kekaPortalDomain
+export const CURRENT_KEKA_CLIENT_URL = new URL(`api/embedjobs/js/${EXPECTED_IDENTIFIER}`, EXPECTED_KEKA_DOMAIN).href
+const CURRENT_KEKA_CLIENT_SHA256 = '176878893ddcd1a0dabb3b84d1c8a98bde7c16c6ace1af2871db06c741fa022b'
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
@@ -75,16 +80,32 @@ export const extractOfficialKekaHandoffUrl = (html) => {
   return normalizeDomain(match?.[0] ?? null)
 }
 
-export const hasOfficialCareersSignal = (html) => {
+const hasCurrentCareersSignal = (html) => {
+  const { titles } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Innovate with us | nference') return false
+
+  const document = readNativeDocument(html)
+  const canonical = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const headings = document.nodes(node => node.tag === 'h1' || node.tag === 'h2').map(document.text)
+  const indiaLinks = document.nodes(node => node.tag === 'a'
+    && ['Careers in India', 'India opportunities'].includes(document.text(node))
+    && normalizeComparableUrl(node.attrs.href) === normalizeComparableUrl(OFFICIAL_CAREERS_HANDOFF_URL))
+  return canonical.length === 1 && canonical[0].attrs.href === CAREERS_URL
+    && headings.includes('Help build what comes next.') && headings.includes('Find your next role')
+    && indiaLinks.length > 0
+}
+
+const hasLegacyCareersSignal = (html) => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeWhitespace(rawHtml) || ''
-
   return /<title[^>]*>\s*nference\s*\|\s*careers\s*<\/title>/i.test(rawHtml)
     && normalized.includes('nference India')
     && /Make an Impact/i.test(rawHtml)
     && /advanced AI-based solutions in healthcare diagnostics and therapeutics/i.test(rawHtml)
     && extractOfficialKekaHandoffUrl(rawHtml) === OFFICIAL_CAREERS_HANDOFF_URL
 }
+
+export const hasOfficialCareersSignal = (html) => hasLegacyCareersSignal(html) || hasCurrentCareersSignal(html)
 
 export const extractEmbeddedCareersDocumentPath = (html) =>
   String(html ?? '').match(/fetch\(['"]([^'"]+careerportal\/[^'"]+\.html)['"]\)/i)?.[1] ?? null
@@ -226,9 +247,11 @@ export const createNferenceScraper = ({
     now = () => new Date().toISOString(),
   } = {}) {
     const careersHtml = await fetchText(CAREERS_URL)
+    const legacyPublisher = hasLegacyCareersSignal(careersHtml)
+    const currentPublisher = !legacyPublisher && hasCurrentCareersSignal(careersHtml)
 
     if (
-      !hasOfficialCareersSignal(careersHtml)
+      (!currentPublisher && !legacyPublisher)
       || extractOfficialKekaHandoffUrl(careersHtml) !== OFFICIAL_CAREERS_HANDOFF_URL
     ) {
       throw new Error('Nference verified first-party careers page no longer matches the trusted public handoff')
@@ -240,7 +263,15 @@ export const createNferenceScraper = ({
       throw new Error('Nference verified Keka job surface changed materially')
     }
 
-    const embeddedCareersUrl = new URL(embeddedDocumentPath, OFFICIAL_CAREERS_HANDOFF_URL).toString()
+    const embeddedDocument = new URL(embeddedDocumentPath, OFFICIAL_CAREERS_HANDOFF_URL)
+    const tenantDocumentPrefix = `/ats/documents/${EXPECTED_IDENTIFIER}/careerportal/`
+    if (embeddedDocument.origin !== new URL(OFFICIAL_CAREERS_HANDOFF_URL).origin
+      || embeddedDocument.username || embeddedDocument.password || embeddedDocument.search || embeddedDocument.hash
+      || !embeddedDocument.pathname.startsWith(tenantDocumentPrefix)
+      || !/^[a-z0-9-]+\.html$/i.test(embeddedDocument.pathname.slice(tenantDocumentPrefix.length))) {
+      throw new Error('Nference verified Keka job surface changed materially')
+    }
+    const embeddedCareersUrl = embeddedDocument.href
     const embeddedCareersHtml = await fetchText(embeddedCareersUrl)
     const careerConfig = extractCareerConfig(embeddedCareersHtml)
 
@@ -265,7 +296,30 @@ export const createNferenceScraper = ({
       throw new Error('Nference verified Keka surface no longer matches the exact company identity')
     }
 
-    const jobs = extractSearchResults(await fetchJson(ACTIVE_JOBS_URL), careerConfig)
+    const payload = await fetchJson(ACTIVE_JOBS_URL)
+    if (currentPublisher && Array.isArray(payload) && payload.length === 0) {
+      const document = readNativeDocument(embeddedCareersHtml)
+      const clients = document.nodes(node => node.tag === 'script' && node.attrs.src === CURRENT_KEKA_CLIENT_URL)
+      if (clients.length !== 1) throw Error('Nference Keka active inventory client declaration changed')
+      const client = await fetchText(CURRENT_KEKA_CLIENT_URL)
+      if (createHash('sha256').update(client).digest('hex') !== CURRENT_KEKA_CLIENT_SHA256) {
+        throw Error('Nference Keka active inventory client changed')
+      }
+      if (!hasExpectedPortalIdentity(await fetchJson(CAREER_PORTAL_INFO_URL))) {
+        throw Error('Nference Keka tenant changed during inventory verification')
+      }
+      const closing = await fetchJson(ACTIVE_JOBS_URL)
+      if (!Array.isArray(closing) || closing.length !== 0) {
+        throw Error('Nference Keka active inventory changed during verification')
+      }
+      return attachInventoryEvidence([], {
+        status: 'verified-empty', surface: OFFICIAL_CAREERS_HANDOFF_URL, firstParty: true, listingComplete: true,
+        pagesFetched: 2, reportedTotal: 0, indiaFacetCount: null, lifecycleCleanupAllowed: false,
+        reason: 'matching-unfiltered-active-arrays-on-the-configured-nference-keka-board', verifiedAt: now(),
+      })
+    }
+
+    const jobs = extractSearchResults(payload, careerConfig)
     const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
 
     return selectedJobs.map((job) => ({

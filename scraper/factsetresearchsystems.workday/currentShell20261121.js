@@ -1,6 +1,6 @@
 import {parse} from 'acorn'
 import {createHash} from 'node:crypto'
-import {FACTSET_CURRENT_DEPLOYMENT} from './currentDeployment20261219.js'
+import {FACTSET_REVIEWED_DEPLOYMENTS} from './currentDeployment20261219.js'
 import {readNativeDocument,readNativeAttributeTokens,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 import {readVisibleNativeDocument} from '../../scraper-support/utils/visibleNativeHtml.js'
 
@@ -42,7 +42,6 @@ function literal(node){
  return Object.fromEntries(entries)
 }
 const stylesheetByRenderer={
- [FACTSET_CURRENT_DEPLOYMENT.rendererURL]:FACTSET_CURRENT_DEPLOYMENT.stylesheet,
  'https://www.factset.com/assets/index-CJaIwYkV.js':'/assets/index-CRBZvXdm.css',
  'https://www.factset.com/assets/index--Pj3DBjZ.js':'/assets/index-BEfadAGS.css',
 }
@@ -56,7 +55,8 @@ const expected={
 // model. Telemetry release strings are retained as provenance rather than a
 // fingerprint of recruitment authority. CMS/native consumers remain separate.
 export function readFactSetCorporateShell(html,rendererURL){
- const current=rendererURL===FACTSET_CURRENT_DEPLOYMENT.rendererURL
+ const deployment=Object.hasOwn(FACTSET_REVIEWED_DEPLOYMENTS,rendererURL)?FACTSET_REVIEWED_DEPLOYMENTS[rendererURL]:null
+ const current=deployment!==null
  need(typeof html==='string'&&!html.startsWith('\uFEFF')&&!html.includes('\uFFFD'),'invalid UTF-8 corporate shell')
  const original=readNativeDocument(html,{sourceRanges:current}),visible=readVisibleNativeDocument(html,{strict:true})
  const documentRoot=one(original.nodes(node=>node.tag==='html'))
@@ -73,7 +73,7 @@ export function readFactSetCorporateShell(html,rendererURL){
  const links=original.nodes(node=>node.tag==='link')
  need(links.every(node=>['canonical','preload','preconnect','icon','stylesheet'].includes(node.attrs.rel)))
  const stylesheet=one(links.filter(node=>node.attrs.rel==='stylesheet'))
- need(stylesheet.attrs.href===stylesheetByRenderer[rendererURL])
+ need(stylesheet.attrs.href===(deployment?.stylesheet??stylesheetByRenderer[rendererURL]))
  const scripts=original.nodes(node=>node.tag==='script'),nonces=scripts.filter(node=>Object.hasOwn(node.attrs,'nonce'))
  let nonce=null
  if(nonces.length){
@@ -86,9 +86,9 @@ export function readFactSetCorporateShell(html,rendererURL){
   need(rows.every(({node})=>(node.tag==='root'||node.sourceNamespace==='html'&&!node.inert&&!node.nativeTagUnqualified)
    &&node.children.every(child=>typeof child!=='string'||!child.trim())),'reviewed complete HTML execution context changed')
   const elements=rows.map(({node,parent})=>({tag:node.tag,parent,attrs:orderedAttrs(Object.fromEntries(Object.entries(node.attrs).filter(([key])=>node.tag!=='script'||key!=='nonce')))}))
-  need(same(elements,FACTSET_CURRENT_DEPLOYMENT.elements),'reviewed complete HTML element attributes or topology changed')
-  need(nonce!==null&&nonces.length===FACTSET_CURRENT_DEPLOYMENT.scripts.length)
-  need(scripts.length===FACTSET_CURRENT_DEPLOYMENT.scripts.length,'reviewed ordered corporate scripts changed')
+  need(same(elements,deployment.elements),'reviewed complete HTML element attributes or topology changed')
+  need(nonce!==null&&nonces.length===deployment.scripts.length)
+  need(scripts.length===deployment.scripts.length,'reviewed ordered corporate scripts changed')
   for(const [index,script]of scripts.entries()){
    const ancestors=[];for(let parent=parents.get(script);parent;parent=parents.get(parent))ancestors.unshift(parent)
    need(script.sourceNamespace==='html'&&!script.nativeTagUnqualified
@@ -99,7 +99,7 @@ export function readFactSetCorporateShell(html,rendererURL){
    need(/^<script[\t\n\f\r >]/i.test(opening)&&! /\/\s*>$/.test(opening)&&Number.isInteger(script.sourceCloseStart)
     &&attributes.length===Object.keys(script.attrs).length&&new Set(attributes.map(([key])=>key)).size===attributes.length
     &&same(Object.fromEntries(attributes),script.attrs),'reviewed raw corporate script declaration changed')
-   const spec=FACTSET_CURRENT_DEPLOYMENT.scripts[index],attrs=Object.fromEntries(Object.entries(script.attrs).filter(([key])=>key!=='nonce'))
+   const spec=deployment.scripts[index],attrs=Object.fromEntries(Object.entries(script.attrs).filter(([key])=>key!=='nonce'))
    need(same(attrs,spec.attrs),'reviewed corporate script attributes changed')
    if(!spec.metadata)need(Buffer.byteLength(script.raw??'')===spec.bytes
     &&createHash('sha256').update(script.raw??'').digest('hex')===spec.sha256,'reviewed corporate script entity changed')

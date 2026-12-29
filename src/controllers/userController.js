@@ -27,6 +27,7 @@ import { createTelegramLinkToken } from "../services/telegramLinkService.js";
 import { clearAuthCookie } from "../utils/authCookies.js";
 import { removeUserAccount } from "../services/userAccountDeletion.js";
 import { InactiveAccountError } from '../services/activeAccountWrite.js';
+import { isOnboardingComplete } from '../utils/onboarding.js';
 
 const MAX_PROFILE_TEXT_LENGTH = 80;
 const MAX_PROFILE_ITEMS = 20;
@@ -168,7 +169,7 @@ const buildProfilePayload = (user, savedJobsCount) => ({
   access: buildAccessSummary(user),
   profile: user.profile,
   profileOverview: buildProfileOverview(user, savedJobsCount),
-  onboardingCompleted: user.onboardingCompleted,
+  onboardingCompleted: isOnboardingComplete(user.profile),
   gettingStartedStatus: user.gettingStartedStatus,
   channelFollowAcknowledged: user.channelFollowAcknowledged === true,
   lastLoginAt: user.lastLoginAt,
@@ -230,14 +231,7 @@ export const updateUserProfile = async (req, res) => {
         user.profile.preferredJobTypes = compatibility.preferredJobTypes;
       }
 
-      // Ensure profile defaults are maintained if object properties are missing
-      // user.profile is a nested schema, so modification tracking handles subdoc changes.
-      user.onboardingCompleted = Boolean(
-        user.profile.branch &&
-        user.profile.passingYear &&
-        user.profile.preferredJobTypes?.length > 0 &&
-        user.profile.locationPreference?.length > 0
-      );
+      user.onboardingCompleted = isOnboardingComplete(user.profile);
       const updatedUser = await user.save();
       const savedJobsCount = await countAvailableSavedJobs(updatedUser, req.siteSettings);
 

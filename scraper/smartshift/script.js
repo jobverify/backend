@@ -1,3 +1,5 @@
+import { runCurrentSmartshift } from './currentPublisher20261229.js'
+
 export const SOURCE = 'smartshift'
 export const COMPANY = 'Smartshift'
 export const OFFICIAL_BRAND = 'Smartshift'
@@ -145,7 +147,9 @@ const assertVerifiedCompanySurface = (html = '') => {
 }
 
 export const createSmartshiftScraper = ({ careersUrl = CAREERS_URL } = {}) => ({
-  async run({ fetchHtml = defaultFetchHtml } = {}) {
+  async run(options = {}) {
+    const { fetchHtml = defaultFetchHtml } = options
+    if (careersUrl === CAREERS_URL && (fetchHtml === defaultFetchHtml || options.fetchImpl)) return runCurrentSmartshift(options)
     const html = await fetchHtml(careersUrl)
     assertVerifiedCompanySurface(html)
 

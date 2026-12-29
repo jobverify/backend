@@ -16,6 +16,11 @@ const hash=v=>createHash('sha256').update(v).digest('hex'),clean=v=>typeof v==='
 const canonical=v=>JSON.stringify(v,(_,r)=>r&&typeof r==='object'&&!Array.isArray(r)?Object.fromEntries(Object.keys(r).sort().map(k=>[k,r[k]])):r)
 const fail=(ok,message)=>{if(!ok){const error=new Error('Kidvento native inventory: '+message);error.abortRetries=true;error.failureKind='parser_or_contract_error';throw error}}
 const positive=v=>/^[1-9]\d*$/.test(String(v))&&Number.isSafeInteger(Number(v))
+const ACCESS_STATUSES=new Set([401,403,429,451])
+const ACCESS_TITLE=/<title[^>]*>\s*(?:Just a moment|Vercel Security Checkpoint|Access denied|Attention required|Verify you are human)/i
+const accessError=(url,status)=>Object.assign(new Error(`Kidvento public access boundary for ${url} (HTTP ${status})`),{
+ status,failureKind:'blocked_or_access_denied',softFailure:true,upstreamOutage:true,abortRetries:true,
+})
 const recordFields=new Set(['id','title','departmentIdentifier','departmentName','description','excerpt','jobType','experience','salaryRange','salaryRangeFormat','publishedOn','publishedSinceDays','skillNames','jobLocations','jobNumber'])
 const locationFields=new Set(['id','name','city','state','countryCode','countryName','locationIdentifier'])
 const regions=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
@@ -80,8 +85,9 @@ function detailProof(native,html){
  const parents=new Map();function index(node){if(typeof node==='string')return;for(const child of node.children)if(typeof child==='object'){parents.set(child,node);index(child)}}visible.nodes(n=>n.tag==='root').forEach(index)
  const icons=visible.nodes(n=>visible.hasClass(n,'ki-location')),expectedLocations=Array.isArray(native.jobLocations)?native.jobLocations.map(l=>clean(l?.name)||clean(l?.city)).join(', '):null
  const geography=expectedLocations===null?false:expectedLocations?icons.length===1&&clean(visible.text(parents.get(icons[0])))===clean(expectedLocations):icons.length===0
- const reviewed=hash(html)===baselines.$detailHashes[ROOT+'jobdetails/'+id]
- return {id,identity,criteria,geography,reviewed,complete:identity&&criteria&&geography&&reviewed,sha256:hash(html),description:description.text}
+ const sha256=hash(html),expected=baselines.$detailHashes[ROOT+'jobdetails/'+id]
+ const reviewed=Array.isArray(expected)?expected.includes(sha256):expected===sha256
+ return {id,identity,criteria,geography,reviewed,complete:identity&&criteria&&geography&&reviewed,sha256,description:description.text}
 }
 
 export async function runNativeInventory(options={}){
@@ -90,14 +96,19 @@ export async function runNativeInventory(options={}){
  const scope=createCurrentSourceScope({baselines,kekaRootUrl:ROOT}),receipts=[]
  async function request(url){
   signal?.throwIfAborted();const deadline=signal?AbortSignal.any([signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000)
-  const response=await fetchImpl(url,{method:'GET',redirect:'manual',signal:deadline,headers:{'User-Agent':'JobverifyScraper/1.0',Accept:'application/json,text/html,application/javascript'}});deadline.throwIfAborted()
+  const response=await fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',signal:deadline,headers:{'User-Agent':'JobverifyScraper/1.0',Accept:'application/json,text/html,application/javascript'}});deadline.throwIfAborted()
+  if(ACCESS_STATUSES.has(response?.status)||['cf-mitigated','x-amzn-waf-action','x-vercel-mitigated'].some(key=>response?.headers?.get(key)?.toLowerCase()==='challenge')){
+   await response.body?.cancel().catch(()=>{});throw accessError(url,response.status)
+  }
   fail(response?.status===200&&response.url===url,'HTTP status or response identity changed: '+url)
   const json=url.includes('/api/')&&!url.includes('/api/embedjobs/js/'),renderer=Object.hasOwn(baselines.$renderers,url)
   const contentType=response.headers?.get('content-type')||''
   fail(json?/^application\/json\b/i.test(contentType):renderer?/(?:java|ecma)script/i.test(contentType)||(url===RENDERER&&/^text\/js\b/i.test(contentType)):/^text\/html\b/i.test(contentType),'HTTP content type changed: '+url)
   fail(response.body?.getReader,'streaming native body unavailable');const reader=response.body.getReader(),chunks=[];let bytes=0
   try{for(;;){const {done,value}=await reader.read();deadline.throwIfAborted();if(done)break;bytes+=value.byteLength;fail(bytes<=4000000,'response budget exceeded');chunks.push(Buffer.from(value))}}catch(error){await disposeResponseReader(reader,{signal,bestEffort:true});throw error}finally{reader.releaseLock()}
-  const body=Buffer.concat(chunks).toString('utf8');receipts.push({url,status:response.status,responseUrl:response.url,bytes,sha256:hash(body)})
+  const body=Buffer.concat(chunks).toString('utf8')
+  if(/^text\/html\b/i.test(contentType)&&ACCESS_TITLE.test(body))throw accessError(url,response.status)
+  receipts.push({url,status:response.status,responseUrl:response.url,bytes,sha256:hash(body)})
   if(renderer)scope.observeRenderer(url,body)
   if(Object.hasOwn(baselines,url)&&!json&&!renderer)scope.observe(url,body)
   return body

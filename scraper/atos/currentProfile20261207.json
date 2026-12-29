@@ -194,7 +194,23 @@
         "content-location": null,
         "x-content-type-options": null,
         "x-frame-options": null
-      }
+      },
+      "additionalHeaderContexts": [
+        {
+          "content-type": null,
+          "refresh": null,
+          "content-security-policy": null,
+          "content-security-policy-report-only": null,
+          "x-content-security-policy": null,
+          "x-webkit-csp": null,
+          "content-disposition": null,
+          "link": null,
+          "location": "https://www.atos.ai/",
+          "content-location": null,
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        }
+      ]
     },
     "https://www.atos.ai/?utm_source=atos.net&utm_medium=301": {
       "status": 200,

@@ -15,7 +15,11 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right)
 const label = value => typeof value === 'object' && value ? String(value.name || '').trim() : String(value || '').trim()
 // A scope label is not a postal country. Preserve its original spelling/type.
-const scopeName = value => countryName(value) || (/^(?:European Union|EU)$/i.test(label(value)) ? 'region:European Union' : null)
+const scopeName = value => {
+  const name = label(value)
+  if (/^Czech Republic$/i.test(name)) return countryName('CZ')
+  return countryName(value) || (/^(?:European Union|EU)$/i.test(name) ? 'region:European Union' : null)
+}
 const schemaKeys = new Set(['@context', '@type', 'title', 'description', 'directApply', 'identifier', 'datePosted', 'hiringOrganization',
   'jobLocation', 'employmentType', 'baseSalary', 'jobLocationType', 'applicantLocationRequirements', 'validThrough', 'url'])
 const geoIssues = new Set(['native-applicant-country-conflicts-with-explicit-worksites', 'native-role-schema-country-or-address-unreconciled'])
@@ -236,7 +240,9 @@ const qualify = (audit, transport, contract, observedAt) => {
     if (!feed || feed.apiVersion !== '1' || !Array.isArray(feed.jobs) || Object.keys(feed).some(key => !['apiVersion', 'jobs'].includes(key))) issue('native-feed-envelope-or-termination-unqualified')
   }
   for (const board of [audit?.openingBoard, audit?.closingBoard]) {
-    if (!board?.jobBoard || Object.keys(board.jobBoard).some(key => !['teams', 'jobPostings', '__typename'].includes(key))) issue('native-board-envelope-or-termination-unqualified')
+    const listing = board?.jobBoard
+    if (!listing || Object.keys(listing).some(key => !['teams', 'jobPostings', '__typename', 'stealthAccess'].includes(key))
+      || Object.hasOwn(listing, 'stealthAccess') && listing.stealthAccess !== false) issue('native-board-envelope-or-termination-unqualified')
   }
   if (!same(opening, closing) || !same(audit?.openingBoard, audit?.closingBoard)) issue('opening-closing-native-scope-changed')
   const ids = rows => Array.isArray(rows) ? rows.map(row => row.id).sort() : []
@@ -293,6 +299,7 @@ export const createCoherePublicScraper = contract => ({
     return attachInventoryEvidence(jobs, { status: proof.complete ? 'complete-inventory' : 'discovery-only',
       surface: contract.boardURL, firstParty: audit.openingCompany?.qualified === true,
       listingComplete: proof.complete, pagesFetched: audit.rawPages.filter(page => page.usable).length,
+      ...(proof.complete ? {} : { lifecycleCleanupAllowed: false }),
       // Neither accepted envelope supplies a numeric publisher total. Retain
       // observed cardinality separately in proof.publicNativeRoleCount.
       reportedTotal: null, indiaFacetCount: proof.complete ? positives.length : null,

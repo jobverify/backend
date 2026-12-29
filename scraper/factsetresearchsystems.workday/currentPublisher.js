@@ -1,14 +1,14 @@
 import {createHash} from 'node:crypto'
 import {parse} from 'acorn'
 import {readFactSetCorporateShell,readFactSetHtmlContext} from './currentShell20261121.js'
-import {FACTSET_CURRENT_DEPLOYMENT} from './currentDeployment20261219.js'
+import {FACTSET_REVIEWED_DEPLOYMENTS} from './currentDeployment20261219.js'
 import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 
 export const FACTSET_CAREERS='https://www.factset.com/careers'
 export const FACTSET_NATIVE_EMPLOYER='30097 FactSet Systems India Private Limited'
 export const FACTSET_WORKDAY={origin:'https://factset.wd108.myworkdayjobs.com',tenant:'factset',site:'FactSetCareers'}
 const REVIEWED_RENDERERS={
- [FACTSET_CURRENT_DEPLOYMENT.rendererURL]:FACTSET_CURRENT_DEPLOYMENT.rendererSHA256,
+ ...Object.fromEntries(Object.values(FACTSET_REVIEWED_DEPLOYMENTS).map(({rendererURL,rendererSHA256})=>[rendererURL,rendererSHA256])),
  'https://www.factset.com/assets/index-CJaIwYkV.js':'575b59fa2aaedc23f433c8664241c0535ab087daebb2e261225cb66b1ea4a479',
  'https://www.factset.com/assets/index--Pj3DBjZ.js':'19c18961e30aa70fb08e69f85177f6b9b8d05ee78e14034217dd963fdc27cb4f',
 }
@@ -207,7 +207,7 @@ export async function readFactSetPublisherDeclaration({page,readRenderer,readJso
  check(Object.hasOwn(REVIEWED_RENDERERS,rendererURL),'reviewed active renderer changed')
  const {metadata:publisherMetadata,...publisherShell}=readFactSetCorporateShell(page.html,rendererURL)
  const renderer=await readRenderer(rendererURL),prefix=reviewedPagePrefix(renderer,rendererURL)
- const current=rendererURL===FACTSET_CURRENT_DEPLOYMENT.rendererURL
+ const current=Object.hasOwn(FACTSET_REVIEWED_DEPLOYMENTS,rendererURL)
  const careersURL=new URL(prefix+new URL(page.url).pathname.slice(1),page.url).href
  const careers=cms(await readJson(careersURL),'careers',current),sections=careers.content.sections
  check(careers.content.name==='Careers Homepage Page DIY'&&careers.seo.title===titles[0]&&sections.length===13

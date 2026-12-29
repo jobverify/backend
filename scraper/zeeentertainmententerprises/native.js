@@ -1,10 +1,14 @@
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
 import { extractOfficialRecruitmentLinks } from '../../scripts/officialRecruitmentLinks.js'
 import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
 
 const BOARD = 'https://zee.sensehq.com/careers'
 const ABOUT = 'https://www.zee.com/about-us/'
 const CAREERS = 'https://www.zee.com/careers/'
+const SOURCE = 'zeeentertainmententerprises'
+const ACCESS_STATUSES = new Set([401, 403, 429, 451])
+const ACCESS_TITLE = /<title[^>]*>\s*(?:Just a moment|Access denied|Attention required|Verify you are human)/i
 const check = (condition, message) => { if (!condition) throw new Error(`ZEE native inventory: ${message}`) }
 const text = value => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 const decode = value => value.replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
@@ -101,21 +105,53 @@ const validateRow = (row, currentTime) => {
   return country(row)
 }
 
-export const defaultZeeFetchText = async (url, { signal } = {}) => {
-  signal?.throwIfAborted()
-  const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-    redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' } })
-  check(response.status === 200 && response.url === url, 'HTTP status or final URL changed')
-  const body = await response.text()
-  signal?.throwIfAborted()
+export const defaultZeeFetchText = async (url, { signal, fetchImpl = globalThis.fetch } = {}) => {
+  const response = await boundedDeclaredPublicGet(url, { signal, timeoutMs: 15000,
+    overflowError: Error('ZEE native inventory: public HTML exceeded its body budget'),
+    fetchImpl: (target, init) => fetchImpl(target, { ...init, credentials: 'omit', cache: 'no-store', headers: {
+      Accept: 'text/html,application/xhtml+xml',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+    } }),
+  })
+  const body = Buffer.from(response.bodyBase64, 'base64').toString('utf8')
+  const accessBoundary = ACCESS_STATUSES.has(response.status) || response.headers['cf-mitigated'] === 'challenge'
+    || response.headers['x-amzn-waf-action'] === 'challenge' || ACCESS_TITLE.test(body)
+    || /\/(?:authwall|checkpoint|login|signin)(?:[/?#]|$)/i.test(response.headers.location ?? '')
+  if (response.status !== 200 || response.url !== url || accessBoundary
+    || !/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(response.headers['content-type'] ?? '')) {
+    throw Object.assign(new Error(`ZEE native inventory: HTTP status or final URL changed at ${url} (HTTP ${response.status})`), {
+      zeeHttpBoundary: true, accessBoundary, requestedUrl: url, responseUrl: response.url,
+      status: response.status, location: response.headers.location,
+      failureKind: accessBoundary ? 'blocked_or_access_denied' : 'surface_drift_or_fail_closed',
+    })
+  }
   return body
+}
+
+export function holdZeeHttpBoundary(error, options) {
+  if (!error?.zeeHttpBoundary) throw error
+  options.signal?.throwIfAborted()
+  const reason = error.accessBoundary ? 'zee-native-public-access-boundary' : 'zee-native-http-response-unverified'
+  const jobs = []
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+    source: SOURCE, accessBoundary: error.accessBoundary, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    requestedUrl: error.requestedUrl, responseUrl: error.responseUrl, responseStatus: error.status,
+    failureKind: error.failureKind, completedResponses: error.completedResponses ?? 0,
+  } })
+  return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: error.requestedUrl, firstParty: false,
+    listingComplete: false, pagesFetched: 0, reportedTotal: null, indiaFacetCount: null,
+    lifecycleCleanupAllowed: false, verifiedAt: options.now ? options.now() : new Date().toISOString(), reason })
 }
 
 export async function runZeeNative({ maxPages = 50, maxJobs = 500, mapRecord }, options = {}) {
   check(Number.isSafeInteger(maxPages) && maxPages > 0 && Number.isSafeInteger(maxJobs) && maxJobs > 0, 'invalid bounded source limits')
   const currentTime = Date.parse(options.now ? options.now() : new Date().toISOString())
   check(Number.isFinite(currentTime), 'invalid current time')
-  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(120000)]) : AbortSignal.timeout(120000)
+  const accessStop = new AbortController()
+  const overallDeadline = AbortSignal.timeout(120000)
+  const signal = AbortSignal.any([accessStop.signal, overallDeadline, ...(options.signal ? [options.signal] : [])])
+  const fetchText = options.fetchText || ((url, init) => defaultZeeFetchText(url, { ...init, fetchImpl: options.fetchImpl }))
+  let completedResponses = 0
   const get = async url => {
     signal.throwIfAborted()
     let cancel
@@ -124,9 +160,16 @@ export async function runZeeNative({ maxPages = 50, maxJobs = 500, mapRecord }, 
       signal.addEventListener('abort', cancel, { once: true })
     })
     try {
-      const body = await Promise.race([(options.fetchText || defaultZeeFetchText)(url, { signal }), cancelled])
+      const body = await Promise.race([fetchText(url, { signal }), cancelled])
       signal.throwIfAborted()
+      completedResponses++
       return body
+    } catch (error) {
+      if (error?.zeeHttpBoundary) {
+        error.completedResponses = completedResponses
+        if (error.accessBoundary) accessStop.abort(error)
+      }
+      throw error
     } finally { signal.removeEventListener('abort', cancel) }
   }
   const about = await get(ABOUT)
@@ -190,11 +233,24 @@ export async function runZeeNative({ maxPages = 50, maxJobs = 500, mapRecord }, 
         scrapedAt: new Date().toISOString() }
     }
   }))
-  const complete = listingComplete && selected.length === india.length && jobs.every(job => job.sourceDetailComplete)
-  for (const job of jobs) job.sourceListingComplete = complete
+  const verified = jobs.filter(job => job.sourceDetailComplete)
+  const held = jobs.filter(job => !job.sourceDetailComplete).map(job => ({
+    jobId: job.jobId, title: job.title, company: job.company, country: job.country, location: job.location, city: job.city,
+    sourceUrl: job.sourceUrl, postedAt: job.postedAt, postingDate: job.postingDate, failureKind: job.sourceDetailFailureKind,
+  }))
+  const complete = listingComplete && selected.length === india.length && held.length === 0
+  for (const job of verified) {
+    job.sourceListingComplete = complete
+    job.sourceScopeComplete = complete
+    job.lifecycleCleanupAllowed = complete
+  }
+  Object.defineProperty(verified, 'nativeCollectionEvidence', { configurable: true, value: {
+    source: SOURCE, listingComplete, confirmedNativeRows: rows.length, verifiedDetails: verified.length,
+    unverifiedDetails: held.length, heldRoleObservations: held, sourceScopeComplete: complete, lifecycleCleanupAllowed: complete,
+  } })
   signal.throwIfAborted()
-  return attachInventoryEvidence(jobs, { status: listingComplete ? total === 0 ? 'verified-empty' : 'complete-inventory' : 'coverage-gap',
+  return attachInventoryEvidence(verified, { status: listingComplete ? total === 0 ? 'verified-empty' : 'complete-inventory' : 'coverage-gap',
     surface: `${BOARD}/jobs`, firstParty: true, listingComplete, pagesFetched: pages, reportedTotal: total,
-    indiaFacetCount: listingComplete ? india.length : null, verifiedAt: new Date().toISOString(),
+    indiaFacetCount: listingComplete ? india.length : null, lifecycleCleanupAllowed: complete, verifiedAt: new Date().toISOString(),
     reason: listingComplete ? 'stable-native-public-global-inventory; detail-health-is-separate' : 'bounded-native-pagination-incomplete' })
 }

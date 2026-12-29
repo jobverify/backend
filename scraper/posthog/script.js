@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import POSTHOG_CATALOG from './catalog.js'
 
@@ -22,6 +23,8 @@ export const VERIFIED_ON = POSTHOG_CATALOG.verifiedOn
 export const PROVIDER_METADATA = POSTHOG_CATALOG
 export const CAREERS_PAGE_URL = POSTHOG_CATALOG.companyCareerPage
 export const DISCOVERY_PAGE_DATA_URL = POSTHOG_CATALOG.discoveryCareerPageDataUrl
+export const HIRING_LOCATIONS_URL = 'https://posthog.com/handbook/people/hiring-process/where-we-hire'
+const CURRENT_ROLE_PATH = /^\/careers\/[a-z0-9-]+(?:\([a-z0-9-]+\))?$/i
 
 const normalizeWhitespace = (value) => {
   if (value == null) return null
@@ -106,7 +109,7 @@ const hasIndiaSignal = (posting = {}) =>
       || INDIA_OFFSET_PATTERN.test(String(value)),
     )
 
-export const hasVerifiedCareersPageSignal = (html = '') => {
+const hasLegacyCareersPageSignal = (html = '') => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeWhitespace(rawHtml) || ''
 
@@ -117,6 +120,41 @@ export const hasVerifiedCareersPageSignal = (html = '') => {
     && normalized.includes('Select a role')
     && /href="\/careers\/[^"#?]+"/i.test(rawHtml)
 }
+
+const extractCurrentRoleSlug = (html) => {
+  const { titles, metas } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Careers - PostHog'
+    || !metas.some(meta => meta.name === 'generator' && /^Gatsby \d+\.\d+\.\d+$/.test(meta.content ?? ''))) return null
+
+  const document = readNativeDocument(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const heading = document.nodes(node => node.tag === 'h1' && document.text(node) === 'PostHog Most Wanted')
+  const roleSections = document.nodes(node => node.attrs.id === 'roles')
+  if (canonicals.length !== 1 || canonicals[0].attrs.href !== CAREERS_PAGE_URL || !heading.length
+    || roleSections.length !== 1) return null
+
+  const links = document.nodes(node => node.tag === 'a' && CURRENT_ROLE_PATH.test(node.attrs.href ?? ''), roleSections[0])
+  return links[0]?.attrs.href ?? null
+}
+
+export const hasVerifiedCareersPageSignal = (html = '') => hasLegacyCareersPageSignal(html) || Boolean(extractCurrentRoleSlug(html))
+
+const hasCurrentHiringPolicy = (html) => {
+  const { titles } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Where we hire - Handbook - PostHog') return false
+  const document = readNativeDocument(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  if (canonicals.length !== 1 || canonicals[0].attrs.href !== HIRING_LOCATIONS_URL) return false
+
+  return document.nodes(node => node.tag === 'li').some(node => {
+    const text = document.text(node)
+    return /strictly limited to candidates physically based in GMT\s*\+2 through GMT\s*-8/i.test(text)
+      && /cannot hire people outside this range/i.test(text)
+  })
+}
+
+const postingIdentity = postings => JSON.stringify(postings.map(posting => ({ ...posting, timezones: [...posting.timezones].sort() }))
+  .sort((left, right) => left.slug.localeCompare(right.slug)))
 
 export const extractVerifiedRoleSlug = (html = '') => {
   const roleSlugs = [...String(html ?? '').matchAll(/href="(\/careers\/[^"#?]+)"/gi)]
@@ -165,11 +203,13 @@ export const createPostHogScraper = () => ({
     now = () => new Date().toISOString(),
   } = {}) {
     const careersHtml = await fetchText(CAREERS_PAGE_URL)
-    if (!hasVerifiedCareersPageSignal(careersHtml)) {
+    const legacyPublisher = hasLegacyCareersPageSignal(careersHtml)
+    const currentRoleSlug = legacyPublisher ? null : extractCurrentRoleSlug(careersHtml)
+    if (!legacyPublisher && !currentRoleSlug) {
       throw new Error('Verified PostHog careers page changed materially')
     }
 
-    const verifiedRoleSlug = extractVerifiedRoleSlug(careersHtml)
+    const verifiedRoleSlug = currentRoleSlug || extractVerifiedRoleSlug(careersHtml)
     const pageDataUrl = buildPageDataUrl(verifiedRoleSlug)
     if (!verifiedRoleSlug || !pageDataUrl) {
       throw new Error('Verified PostHog careers page changed materially')
@@ -191,6 +231,29 @@ export const createPostHogScraper = () => ({
 
     if (postings.some(hasIndiaSignal)) {
       throw new Error('Verified PostHog India slice changed materially')
+    }
+
+    if (currentRoleSlug) {
+      const selected = payload?.result?.data?.ashbyJobPosting?.fields
+      const role = postings.find(posting => posting.slug === currentRoleSlug)
+      if (payload?.path !== currentRoleSlug || selected?.slug !== currentRoleSlug || selected.title !== role.title
+        || postings.some(posting => !CURRENT_ROLE_PATH.test(posting.slug))) {
+        throw Error('PostHog current public role data did not match its first-party role links')
+      }
+      if (!hasCurrentHiringPolicy(await fetchText(HIRING_LOCATIONS_URL))) {
+        throw Error('PostHog current hiring geography could not be verified')
+      }
+      const closing = await fetchJson(pageDataUrl)
+      const closingNodes = closing?.result?.data?.allJobPostings?.nodes
+      if (closing?.path !== currentRoleSlug || closingNodes?.length !== postings.length
+        || postingIdentity(extractAllJobPostings(closing)) !== postingIdentity(postings)) {
+        throw Error('PostHog current first-party vacancy list changed during verification')
+      }
+      return attachInventoryEvidence([], {
+        status: 'complete-inventory', surface: CAREERS_PAGE_URL, firstParty: true, listingComplete: true,
+        pagesFetched: 2, reportedTotal: postings.length, indiaFacetCount: 0, verifiedAt: now(), lifecycleCleanupAllowed: false,
+        reason: 'stable-posthog-vacancies-with-current-publisher-hiring-locations-outside-india',
+      })
     }
 
     return attachInventoryEvidence([], {

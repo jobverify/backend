@@ -1,21 +1,29 @@
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { readHtml, normalize, hasClass } from './nativeHtml.js'
 import catalog from './catalog.js'
 
 export const SOURCE = catalog.source
 export const COMPANY = catalog.companyName
-export const CAREERS_ENTRY_URL = catalog.companyCareerPage
+export const CAREERS_ENTRY_URL = catalog.historicalCareerPage ?? catalog.companyCareerPage
 export const CAREERS_URL = CAREERS_ENTRY_URL
+export const CURRENT_CAREERS_URL = 'https://www.agiloft.com/careers'
+export const GERMAN_CAREERS_URL = 'https://www.agiloft.com/de/careers'
 export const ACCEPTED_CAREERS_URLS = ['https://www.agiloft.com/careers', 'https://www.agiloft.com/careers/', 'https://www.agiloft.com/about-us/careers', 'https://www.agiloft.com/about-us/careers/']
 export const LEVER_BOARD_URL = catalog.officialLeverBoardUrl
 export const LEVER_API_URL = catalog.leverApiUrl
 const comparable = url => String(url || '').split('#')[0].replace(/\/$/, '')
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const sorted = values => [...new Set(values)].sort()
+const nativeId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 const fail = message => { throw Object.assign(new Error(`Agiloft ${message}`), { abortRetries: true }) }
 const denied = (status, body = '') => [401, 403, 429].includes(status)
   || /<(?:title|h1|h2)[^>]*>[^<]*(?:access denied|just a moment|attention required|forbidden)|verify you are human|checking your browser|cf-chl-|captcha-container/i.test(body)
-const isDenial = error => [401, 403, 429].includes(error?.status) || /access den|HTTP (401|403|429)|bot.?gate|captcha|verify you are human/i.test(error?.message || '')
+const isDenial = error => error?.accessChallenge === true || error?.failureKind === 'blocked_or_access_denied'
+  || [401, 403, 429].includes(error?.httpStatus ?? error?.status) || /access den|HTTP (401|403|429)|bot.?gate|captcha|verify you are human/i.test(error?.message || '')
 const htmlText = html => { const d = readHtml(html); return normalize(d.text(d.root)) }
 const iso = value => value == null || value === '' || !Number.isFinite(+new Date(value)) ? null : new Date(value).toISOString()
 const created = value => typeof value === 'number' && Number.isFinite(value) ? iso(value) : null
@@ -82,7 +90,7 @@ export const assembleDescription = job => {
   sections.push(job.additional ? htmlText(job.additional) : normalize(job.additionalPlain))
   return sections.filter(Boolean).join('\n\n')
 }
-const validUrls = job => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(job.id || '')
+const validUrls = job => nativeId.test(job.id || '')
   && job.hostedUrl === `${LEVER_BOARD_URL}/${job.id}` && job.applyUrl === `${job.hostedUrl}/apply`
 const inactive = (job, clock) => (job.isActive === false || job.published === false || /^(closed|expired|withdrawn|archived|draft)$/i.test(job.state || job.status || '')
   || (iso(job.validThrough || job.closedAt || job.closingDate) && +new Date(job.validThrough || job.closedAt || job.closingDate) <= +new Date(clock)))
@@ -147,13 +155,15 @@ export const extractNativeDetail = (job, page, clock) => {
     closingDate: iso(schema.validThrough) || row.closingDate, nativeDetail: schema, expired: inactive(job, clock) }
 }
 
-export const createAgiloftIndiaScraper = ({ now: defaultNow = () => new Date().toISOString(), maxJobs: defaultCap = null } = {}) => ({
+export const createAgiloftIndiaScraper = ({ now: defaultNow = () => new Date().toISOString(), maxJobs: defaultCap = null,
+  currentPublisher = false } = {}) => ({
   async run({ fetchPage = defaultFetchPage, fetchJson, signal, now = defaultNow, maxJobs = defaultCap, onNativeAudit } = {}) {
+    const careerUrl = currentPublisher ? CURRENT_CAREERS_URL : CAREERS_URL
     let pagesFetched = 0
     const getPage = async url => {
       pagesFetched++
       const page = await fetchPage(url, { signal })
-      if (denied(page.status, page.html)) fail(`access denied HTTP ${page.status}`)
+      if (!currentPublisher && denied(page.status, page.html)) fail(`access denied HTTP ${page.status}`)
       if (page.status !== 200 || !page.html) fail(`native HTTP ${page.status} or empty page:${url}`)
       return page
     }
@@ -164,12 +174,30 @@ export const createAgiloftIndiaScraper = ({ now: defaultNow = () => new Date().t
       if (payload?.status && denied(payload.status, payload.html || payload.body)) fail(`access denied HTTP ${payload.status}`)
       return feedSnapshot(payload)
     }
-    const careers = await getPage(CAREERS_URL)
+    const readCareersChannels = async page => {
+      const channels = extractCareersChannels(page.html)
+      if (!currentPublisher) return channels
+      const locals = channels.locales.filter(url => url === GERMAN_CAREERS_URL)
+      if (!locals.length) return { ...channels, reconciledLocale: null }
+      const german = await getPage(GERMAN_CAREERS_URL)
+      const doc = readNativeDocument(german.html)
+      const localeFeed = extractCareersChannels(german.html)
+      const isSamePublisher = german.url === GERMAN_CAREERS_URL
+        && activeHead(german.html).titles.some(title => /^Agiloft Careers\b/.test(title))
+        && doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical'
+          && node.attrs.href === GERMAN_CAREERS_URL).length === 1
+        && doc.nodes(node => /^h[12]$/.test(node.tag) && doc.text(node) === 'Warum Agiloft?').length === 1
+      const sameFeed = channels.directApi && localeFeed.directApi && same(channels.channels, localeFeed.channels)
+        && localeFeed.locales.every(url => url === GERMAN_CAREERS_URL)
+      return { ...channels, reconciledLocale: isSamePublisher && sameFeed ? GERMAN_CAREERS_URL : null }
+    }
+    const careers = await getPage(careerUrl)
     if (!ACCEPTED_CAREERS_URLS.some(url => comparable(url) === comparable(careers.url)) || !hasOfficialCareersSignal(careers.html)) fail('verified official careers surface changed materially')
-    const channels = extractCareersChannels(careers.html)
+    const channels = await readCareersChannels(careers)
     if (!channels.directApi && !channels.channels.includes(LEVER_BOARD_URL)) fail('corporate careers does not advertise the verified native handoff')
     const issues = []
-    if (channels.locales.length || channels.channels.some(u => ![LEVER_API_URL, LEVER_BOARD_URL].includes(u))) issues.push('unreconciled-advertised-channel-or-locale')
+    if (channels.locales.some(url => url !== channels.reconciledLocale)
+      || channels.channels.some(u => ![LEVER_API_URL, LEVER_BOARD_URL].includes(u))) issues.push('unreconciled-advertised-channel-or-locale')
     const boardPage = await getPage(LEVER_BOARD_URL)
     if (comparable(boardPage.url) !== LEVER_BOARD_URL) fail('verified public Lever board redirect changed')
     const board = extractBoard(boardPage.html)
@@ -190,9 +218,9 @@ export const createAgiloftIndiaScraper = ({ now: defaultNow = () => new Date().t
       const closingBoardPage = await getPage(LEVER_BOARD_URL)
       if (comparable(closingBoardPage.url) !== LEVER_BOARD_URL) fail('closing public board redirect changed')
       closingBoard = extractBoard(closingBoardPage.html)
-      const closingCareers = await getPage(CAREERS_URL)
+      const closingCareers = await getPage(careerUrl)
       if (!ACCEPTED_CAREERS_URLS.some(url => comparable(url) === comparable(closingCareers.url)) || !hasOfficialCareersSignal(closingCareers.html)) fail('closing corporate identity changed')
-      closingChannels = extractCareersChannels(closingCareers.html)
+      closingChannels = await readCareersChannels(closingCareers)
       const stable = jobs => [...jobs].sort((a, b) => a.id.localeCompare(b.id))
       if (!same(stable(opening), stable(closing)) || !same(board, closingBoard) || !same(channels, closingChannels)) issues.push('closing-native-details-countries-membership-or-channels-changed')
     } catch (error) { if (isDenial(error) || signal?.aborted) throw error; issues.push(`closing-check-failed:${error.message}`) }
@@ -204,18 +232,80 @@ export const createAgiloftIndiaScraper = ({ now: defaultNow = () => new Date().t
     const capped = Number.isInteger(maxJobs) && maxJobs >= 0 && india.length > maxJobs
     if (capped) issues.push('output-cap-after-full-inventory')
     const complete = issues.length === 0 && rows.length === opening.length
+    const allowSourceCleanup = complete && !currentPublisher
     const result = (capped ? india.slice(0, maxJobs) : india).map(({ isIndia, expired, ...job }) => ({ ...job, source: SOURCE, scrapedAt, link: job.applyUrl,
-      sourceListingComplete: complete, sourceReportedTotal: complete ? opening.length : null, allowSourceCleanup: complete,
-      companyCareerPage: CAREERS_URL, companyDomain: catalog.companyDomain, atsPlatform: 'lever' }))
+      sourceListingComplete: complete, sourceReportedTotal: complete ? opening.length : null, allowSourceCleanup,
+      ...(currentPublisher ? { sourceScopeComplete: false, lifecycleCleanupAllowed: false } : {}),
+      companyCareerPage: careerUrl, companyDomain: catalog.companyDomain, atsPlatform: 'lever' }))
     const audit = { source: SOURCE, verifiedAt: scrapedAt, complete, issues, channels, closingChannels,
       openingIds: board.ids, closingIds: closingBoard?.ids || null, nativeCount: opening.length, fullyHealthyCount: healthy.length,
       fullDetailCount: rows.length, indiaCount: india.length, eligibleCount: result.length, pagesFetched,
-      reportedTotal: complete ? opening.length : null, wholeSourceNativeTotal: complete ? opening.length : null,
-      verifiedIndiaTotal: complete ? india.length : null, allowSourceCleanup: complete, rows }
+      reportedTotal: complete ? opening.length : null, wholeSourceNativeTotal: allowSourceCleanup ? opening.length : null,
+      verifiedIndiaTotal: complete ? india.length : null, allowSourceCleanup, rows }
     onNativeAudit?.(audit)
     return attachInventoryEvidence(result, { status: complete ? 'complete-inventory' : 'coverage-gap', surface: LEVER_API_URL,
       firstParty: true, listingComplete: complete, pagesFetched, reportedTotal: complete ? opening.length : null,
       indiaFacetCount: complete ? india.length : null, verifiedAt: scrapedAt,
+      ...(currentPublisher ? { lifecycleCleanupAllowed: false } : {}),
       reason: complete ? 'corporate-native-handoff-full-descriptions-countries-and-closing-membership-reconciled' : issues.join('; ') || 'incomplete-native-details' })
   },
 })
+
+export async function runCurrentAgiloft(options = {}) {
+  const known = new Map([[CURRENT_CAREERS_URL, 'html'], [GERMAN_CAREERS_URL, 'html'], [LEVER_BOARD_URL, 'html'], [LEVER_API_URL, 'json']])
+  const rolePrefix = LEVER_BOARD_URL + '/'
+  const reader = createCurrentNativeReader(options, { source: SOURCE, admitted: [...known],
+    learnedURL: (url, kind) => kind === 'html' && url.startsWith(rolePrefix) && nativeId.test(url.slice(rolePrefix.length)) })
+  const receipts = () => reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bytes, sha256 }) =>
+    ({ url: requestedUrl, finalUrl, status, bytes, sha256 }))
+  let retriedPreResponseTimeout = false
+  const read = async url => {
+    try { return await reader.read(url) } catch (error) {
+      if (retriedPreResponseTimeout || error.name !== 'TimeoutError') throw error
+      const last = reader.stats().receipts.at(-1)
+      if (last?.requestedUrl !== url || last.status !== null) throw error
+      reader.check()
+      retriedPreResponseTimeout = true
+      return reader.read(url)
+    }
+  }
+  const fetchPage = async url => {
+    if (!known.has(url)) reader.allow(url, 'html')
+    const page = await read(url)
+    if (known.get(url) !== 'json') {
+      const doc = readNativeDocument(page.body)
+      const title = activeHead(page.body).titles.some(value => /^(?:access denied|just a moment|verify you are human|attention required)\b/i.test(value))
+      if (title || doc.nodes(node => node.tag === 'form' && node.attrs.id === 'challenge-form').length) {
+        throw firstPartyFailure(SOURCE, 'Current publisher returned an access challenge', {
+          failureKind: 'blocked_or_access_denied', upstreamOutage: true, accessChallenge: true,
+          httpStatus: page.status, responseUrl: url,
+        })
+      }
+    }
+    return { url: page.url, status: page.status, html: page.body }
+  }
+  let audit
+  try {
+    const jobs = await createAgiloftIndiaScraper({ currentPublisher: true }).run({ ...options, fetchPage,
+      onNativeAudit(value) { audit = value; options.onNativeAudit?.(value) } })
+    const { nativeCount, fullDetailCount, fullyHealthyCount, indiaCount, issues, channels } = audit
+    attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: nativeCount,
+      observedVacancyCount: nativeCount, sourceScopeComplete: false })
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+      ...jobs.nativeCollectionEvidence, source: SOURCE, nativeCount, fullDetailCount, fullyHealthyCount, indiaCount, issues,
+      reconciledLocale: channels.reconciledLocale, originalResponses: receipts(), retriedPreResponseTimeout, sourceScopeComplete: false,
+      companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false,
+    } })
+    return jobs
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (error && typeof error === 'object' && Object.isExtensible(error)) {
+      Object.defineProperty(error, 'nativeCollectionEvidence', { configurable: true, value: {
+        source: SOURCE, originalResponses: receipts(), sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      } })
+    }
+    throw error
+  } finally {
+    reader.close()
+  }
+}

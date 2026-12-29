@@ -31,7 +31,23 @@ test('iProgrammer propagates caller cancellation into fresh PDF parsing and stop
 
 test('iProgrammer accepts both currently observed exact company canonicals for the same employer',async()=>{const jobs=await exercise({changes:{profile:docs.profile.replace('href="https://www.linkedin.com/company/iprogrammer-solutions"','href="https://in.linkedin.com/company/iprogrammer-solutions"')}});assert.equal(jobs.length,1);assert.equal(jobs[0].sourceListingComplete,false)})
 
-test('iProgrammer ordinary default uses fresh native announcement/PDF transport and never requests the retired legacy careers page',async()=>{const original=globalThis.fetch,seen=[];try{globalThis.fetch=async(url,options)=>{const key=Object.keys(urls).find(k=>urls[k]===url);assert.ok(key,'Only native current authority: '+url);assert.ok(options.signal instanceof AbortSignal);seen.push(key);const body=new Response(key==='pdf'?pdf:docs[key]).body;return{status:200,url:key==='pdf'?'https://drive.usercontent.google.com/download?id=1anyX0AFPOePUuuVGh5wL2GAPaY1crle6&export=download':url,body}};const jobs=await run({now:()=> '2026-10-09T00:50:00Z'});assert.equal(jobs.length,1);assert.deepEqual(seen,['home','profile','shortlink','viewer','pdf','profile']);assert.equal(jobs[0].sourceListingComplete,false)}finally{globalThis.fetch=original}})
+test('iProgrammer transport follows the exact declared PDF redirect after the employer chain', async () => {
+ const finalPdf = 'https://drive.usercontent.google.com/download?id=1anyX0AFPOePUuuVGh5wL2GAPaY1crle6&export=download'
+ const seen = []
+ const jobs = await run({ now: () => '2026-10-09T00:50:00Z', fetchImpl: async (url, options) => {
+  const key = url === finalPdf ? 'download' : Object.keys(urls).find(name => urls[name] === url)
+  assert.ok(key, 'Only native current authority: ' + url)
+  assert.ok(options.signal instanceof AbortSignal)
+  assert.deepEqual([options.method, options.redirect, options.credentials], ['GET', 'manual', 'omit'])
+  seen.push(key)
+  const response = key === 'pdf' ? new Response(null, { status: 302, headers: { location: finalPdf } })
+   : new Response(key === 'download' ? pdf : docs[key])
+  return Object.defineProperty(response, 'url', { value: url })
+ } })
+ assert.equal(jobs.length, 1)
+ assert.deepEqual(seen, ['home', 'profile', 'shortlink', 'viewer', 'pdf', 'download', 'profile'])
+ assert.equal(jobs[0].sourceListingComplete, false)
+})
 
 test('iProgrammer rejects a foreign redirect wrapper that copies the employer target query',async()=>{const profile=docs.profile.replace(/https:\/\/www\.linkedin\.com\/redir\/redirect\?url=http%3A%2F%2Fwww%2Eiprogrammer%2Ecom/g,'https://other.example/redir?url=http%3A%2F%2Fwww%2Eiprogrammer%2Ecom');await assert.rejects(exercise({changes:{profile}}),/website binding/)})
 test('iProgrammer rejects inert text/script JD handoffs when the current active employer-linked anchor changes',async()=>{const shortlink=docs.shortlink.replace(/(<a[^>]*data-tracking-control-name="external_url_click"[^>]*href=")[^"]+"/g,'$1https://unrelated.example/"')+'<script>const note="'+urls.viewer+'"</script>';await assert.rejects(exercise({changes:{shortlink}}),/same document/)})

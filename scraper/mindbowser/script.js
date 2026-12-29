@@ -2,11 +2,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { CAREERS_URL, HRONE_SHORT_URL, runCurrentMindbowser } from './currentHandoff20261229.js'
 
 export const SOURCE = 'mindbowser'
 export const COMPANY = 'Mindbowser'
-export const CAREERS_URL = 'https://www.mindbowser.com/careers/'
-export const HRONE_SHORT_URL = 'https://hr-1.in/829c17'
+export { CAREERS_URL, HRONE_SHORT_URL }
 export const VERIFIED_DIRECT_BOARD_URL =
   'https://career.hrone.cloud/career-portal?appId=D4IM8Pter1tGpvCi9qWp3h0li63WVYC-4Cbl_BKzuTL2vSHSOUvAJ4TORFt2EHbhhfmB9gSFEb8yxNeD80N5uO44aEac23GQDGWsG3B0ja3vDYvD5hSh4A9ODQxbmKVE&dc=mindbowser&rqt=UVozgs-AUV1ILPLBxDlf7A&cc=RmRTOEP811ZQ7X23qWFemnOjjDO74eWSy-tIBe7xALk'
 export const HRONE_CARD_SELECTOR = '.content-box'
@@ -16,8 +16,6 @@ const TRUSTED_HRONE_HOST = 'career.hrone.cloud'
 const TRUSTED_HRONE_PORTAL_PATH = '/career-portal'
 const TRUSTED_HRONE_APPLY_PATH = '/apply-job'
 const TRUSTED_HRONE_DC = 'mindbowser'
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -47,21 +45,6 @@ const isMindbowserHROneHandoffUrl = (value) => {
   } catch {
     return false
   }
-}
-
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.text()
 }
 
 const extractExperienceFromTitle = (title) => {
@@ -287,7 +270,8 @@ export const createMindbowserScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run(options = {}) {
-    const fetchText = options.fetchText || defaultFetchText
+    const { fetchText } = options
+    if (!fetchText || options.fetchImpl) return runCurrentMindbowser(options)
     const fetchBoardCards = options.fetchBoardCards || options.readRenderedCards || null
     const careersHtml = await fetchText(CAREERS_URL)
 

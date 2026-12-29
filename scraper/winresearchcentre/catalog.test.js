@@ -13,10 +13,11 @@ test('Win Research Centre is registered as a verified first-party non-listing se
   assert.equal(provider.companyCareerPage, 'https://www.winresearchcentre.in/careers')
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-careers-contact-sitemap-and-missing-routes-validation')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.paginationStrategy, 'canonical-homepage-and-declared-careers-page')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-careers+verified-contact+verified-sitemap+verified-missing-routes-return-empty',
+    'verified-first-party-training-and-contact-coverage-gap',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

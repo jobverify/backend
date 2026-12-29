@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { resolve4, resolve6 } from 'node:dns/promises'
 import { fileURLToPath } from 'node:url'
+import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -56,14 +57,20 @@ export const createOdNestCompanyScraper = () => ({
     resolveHosts = resolveCanonicalHosts,
   } = {}) {
     const addresses = await resolveHosts(CAREER_HOSTS)
-
-    if (hasResolvableFirstPartyHost(addresses)) {
-      throw new Error(
-        'OdNest Company canonical first-party hosts now resolve; re-verify the official careers surface before trusting []',
-      )
+    const evidence = {
+      status: 'coverage-gap', surface: 'https://odnestcompany.com/', firstParty: false, listingComplete: false,
+      reportedTotal: null, indiaFacetCount: null, lifecycleCleanupAllowed: false,
+      reason: 'odnest-employer-publisher-and-vacancy-inventory-unverified',
     }
 
-    return []
+    if (hasResolvableFirstPartyHost(addresses)) {
+      throw Object.assign(Error('OdNest Company canonical first-party hosts now resolve without a verified careers publisher'), {
+        softFailure: true, failureKind: 'source_inventory_unavailable', abortRetries: true, lifecycleCleanupAllowed: false,
+        inventoryEvidence: normalizeInventoryEvidence(evidence),
+      })
+    }
+
+    return attachInventoryEvidence([], evidence)
   },
 })
 

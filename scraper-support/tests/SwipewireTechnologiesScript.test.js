@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
 const verifiedCareersHtml = `
 <!doctype html>
@@ -38,7 +39,7 @@ test('Swipewire Technologies stays pinned to the verified resume-only first-part
   assert.equal(swipewire.COMPANY_NAME, 'Swipewire Technologies')
   assert.equal(swipewire.OFFICIAL_BRAND_NAME, 'Swipe Wire')
   assert.equal(swipewire.CAREERS_URL, 'https://swipe-wire.com/career.html')
-  assert.equal(swipewire.VERIFIED_ON, '2026-07-17')
+  assert.equal(swipewire.VERIFIED_ON, '2026-12-29')
   assert.equal(swipewire.hasOfficialCareersSignal(verifiedCareersHtml), true)
   assert.equal(swipewire.hasNoStructuredJobListingsSignal(verifiedCareersHtml), true)
   assert.equal(
@@ -62,6 +63,24 @@ test('Swipewire Technologies returns an honest empty list while the official pag
 
   assert.deepEqual(requestedUrls, [swipewire.CAREERS_URL])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).firstParty, false)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('Swipewire Technologies preserves an exact access boundary without reading the response body', async () => {
+  const swipewire = await loadModule()
+  let canceled = 0
+  let reads = 0
+  await assert.rejects(swipewire.run({ fetchImpl: async url => {
+    assert.equal(url, swipewire.CAREERS_URL)
+    reads += 1
+    return { url, status: 403, headers: new Headers({ 'cf-mitigated': 'challenge' }),
+      body: { cancel: async () => { canceled += 1 }, getReader() { assert.fail('Denied body must stay unread') } } }
+  } }), error => error.status === 403 && error.failureKind === 'blocked_or_access_denied')
+  assert.equal(reads, 1)
+  assert.equal(canceled, 1)
 })
 
 test('Swipewire Technologies fails closed when the verified careers page drifts or publishes public jobs', async () => {

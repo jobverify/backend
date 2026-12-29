@@ -90,7 +90,7 @@ test('Baserow pins the verified first-party jobs page and extracts same-domain d
   assert.equal(baserow.SOURCE, 'baserow')
   assert.equal(baserow.COMPANY, 'Baserow')
   assert.equal(baserow.OFFICIAL_BRAND_NAME, 'Baserow')
-  assert.equal(baserow.VERIFIED_ON, '2026-07-25')
+  assert.equal(baserow.VERIFIED_ON, '2026-12-29')
   assert.equal(baserow.CAREERS_PAGE_URL, 'https://baserow.io/jobs')
   assert.equal(baserow.hasVerifiedCareersPageSignal(OFFICIAL_JOBS_HTML), true)
   assert.deepEqual(baserow.extractRoleSummaries(OFFICIAL_JOBS_HTML), [

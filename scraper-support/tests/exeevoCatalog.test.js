@@ -6,7 +6,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('getScraperCatalog includes Exeevo Inc. as an official empty-state careers scraper', () => {
+test('getScraperCatalog includes Exeevo Inc. with the verified corporate redirect coverage hold', () => {
   const catalog = getScraperCatalog()
   const provider = catalog.find((item) => item.source === 'exeevo')
 
@@ -15,6 +15,9 @@ test('getScraperCatalog includes Exeevo Inc. as an official empty-state careers 
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.companyCareerPage, 'https://exeevo.com/about-us/careers/')
   assert.equal(provider.companyDomain, 'exeevo.com')
+  assert.equal(provider.countryFilter, 'India')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.match(provider.verifiedSurfaceSummary, /provide no declared public recruitment handoff/i)
   assert.match(provider.modulePath, /exeevo[\\/]script\.js$/i)
 })
 

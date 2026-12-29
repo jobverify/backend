@@ -1,17 +1,15 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { withRetry } from '../../scraper-support/utils/retry.js'
+import { runCurrentPublisherHandoff } from '../../scraper-support/native-sources/currentPublisherHandoff.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
 export const SOURCE = 'mode'
 export const COMPANY = 'Mode'
-export const VERIFIED_ON = '2026-07-25'
+export const VERIFIED_ON = '2026-12-29'
 export const CAREERS_PAGE_URL = 'https://mode.com/careers'
+export const CANONICAL_MODE_CAREERS_URL = 'https://mode.com/careers/'
 export const THOUGHTSPOT_CAREERS_URL = 'https://www.thoughtspot.com/careers'
 export const MODE_ACQUISITION_PRESS_URL = 'https://mode.com/press/thoughtspot-acquires-mode/'
 export const THOUGHTSPOT_ACQUISITION_PRESS_URL =
@@ -46,31 +44,6 @@ const normalizeComparableUrl = (value) => {
   }
 }
 
-const defaultFetchPage = (url, { signal } = {}) => withRetry(async () => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-    signal,
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return {
-    finalUrl: response.url,
-    html: await response.text(),
-  }
-}, {
-  attempts: 3,
-  baseDelayMs: 2000,
-  label: SOURCE,
-  signal,
-})
-
 export const hasThoughtSpotCareersSurfaceSignal = ({ finalUrl, html } = {}) => {
   const page = String(html ?? '')
   const text = normalizeWhitespace(page)
@@ -104,8 +77,34 @@ export const hasThoughtSpotCompletionSignal = (html = '') => {
     && text.includes('Mode Analytics')
 }
 
+const currentProfile = {
+  source: SOURCE,
+  urls: [CAREERS_PAGE_URL, CANONICAL_MODE_CAREERS_URL, THOUGHTSPOT_CAREERS_URL, THOUGHTSPOT_ACQUISITION_PRESS_URL],
+  redirects: [[CAREERS_PAGE_URL, 301, CANONICAL_MODE_CAREERS_URL], [CANONICAL_MODE_CAREERS_URL, 301, THOUGHTSPOT_CAREERS_URL]],
+  async observe({ readDocument, requireRedirect, requireScope }) {
+    await requireRedirect(CAREERS_PAGE_URL, CANONICAL_MODE_CAREERS_URL, 'Mode no longer declares its current canonical Careers path')
+    await requireRedirect(CANONICAL_MODE_CAREERS_URL, THOUGHTSPOT_CAREERS_URL, 'Mode Careers no longer declares ThoughtSpot Careers')
+    const careers = await readDocument(THOUGHTSPOT_CAREERS_URL)
+    requireScope(careers.titles.includes('Careers | ThoughtSpot') && careers.document.nodes(node => /^h[1-3]$/.test(node.tag)
+      && careers.document.text(node) === 'Open Roles').length > 0,
+    'ThoughtSpot’s Careers page no longer identifies its current Open Roles publisher')
+    const notice = await readDocument(THOUGHTSPOT_ACQUISITION_PRESS_URL)
+    const noticeTitle = 'ThoughtSpot Completes $200M Acquisition of Mode Analytics'
+    requireScope(notice.titles.includes(noticeTitle) && notice.document.nodes(node => node.tag === 'h1'
+      && notice.document.text(node) === noticeTitle).length === 1,
+    'The official ThoughtSpot acquisition announcement no longer verifies the Mode relationship')
+    requireScope(!careers.document.nodes(node => node.tag === 'body')
+      .some(node => /\b(?:Mode Analytics|join Mode|careers at Mode)\b/i.test(careers.document.text(node))),
+    'ThoughtSpot Careers names Mode in a recruiting context that needs separate employer scope verification')
+    return { surface: THOUGHTSPOT_CAREERS_URL, reason: 'thoughtspot-careers-mode-employer-scope-unverified',
+      observations: { publisher: 'ThoughtSpot', acquisitionNotice: THOUGHTSPOT_ACQUISITION_PRESS_URL, modeEmployerScopeVerified: false } }
+  },
+}
+
 export const createModeScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, signal } = {}) {
+  async run(options = {}) {
+    const { fetchPage, signal } = options
+    if (!fetchPage) return runCurrentPublisherHandoff(options, currentProfile)
     const careersPage = await fetchPage(CAREERS_PAGE_URL, { signal })
     if (!hasThoughtSpotCareersSurfaceSignal(careersPage)) {
       throw new Error('Verified Mode careers redirect surface changed materially')

@@ -32,34 +32,36 @@ test('Matrimony.com local catalog captures the verified official PeopleStrong ha
   assert.equal(provider.officialBrandSiteUrl, 'https://www.matrimony.com/')
   assert.equal(provider.companyCareerPage, 'https://www.matrimony.com/careers')
   assert.equal(provider.portalOrigin, 'https://matrimonycareers.peoplestrong.com')
-  assert.equal(provider.jobListingsUrl, 'https://matrimonycareers.peoplestrong.com/')
+  assert.equal(provider.jobListingsUrl, 'https://matrimonycareers.peoplestrong.com/portal/job/joblist')
   assert.equal(
     provider.jobsApiUrl,
-    'https://matrimonycareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=20',
+    'https://matrimonycareers.peoplestrong.com/api/cp/rest/altone/cp/jobs/v1?offset=0&limit=45',
   )
   assert.equal(provider.atsPlatform, 'peoplestrong')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.verifiedPublicJobCount, 1)
-  assert.equal(provider.paginationStrategy, 'official-careers-page-plus-peoplestrong-offset-limit-api')
+  assert.equal(provider.verifiedPublicJobCount, 0)
+  assert.equal(provider.paginationStrategy, 'declared-peoplestrong-public-roster-stability')
   assert.equal(
     provider.extractionStrategy,
-    'official-careers-page+direct-peoplestrong-handoff+peoplestrong-jobs-api',
+    'verified-matrimony-careers+exact-peoplestrong-listing+stable-native-roster',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'matrimonycareers.peoplestrong.com')
-  assert.equal(provider.verifiedOn, '2026-07-16')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.dryRunFile, /matrimonycom[\\/]jobs\.json$/i)
   assert.match(provider.modulePath, /matrimonycom[\\/]script\.js$/i)
   assert.equal(provider.modulePath, matrimonycomModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Thursday, July 16, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.matrimony\.com\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/matrimonycareers\.peoplestrong\.com\//i)
+  assert.match(provider.verifiedSurfaceSummary, /https:\/\/matrimonycareers\.peoplestrong\.com\/portal\/job\/joblist/i)
   assert.match(
     provider.verifiedSurfaceSummary,
-    /api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=20/i,
+    /api\/cp\/rest\/altone\/cp\/jobs\/v1\?offset=0&limit=45/i,
   )
-  assert.match(provider.verifiedSurfaceSummary, /1 public job/i)
+  assert.match(provider.verifiedSurfaceSummary, /zero postings/i)
+  assert.match(provider.verifiedSurfaceSummary, /Wider Matrimony\.com vacancy totals are unknown/i)
 })
 
 test('Matrimony.com exact backlog row matches directly from the local catalog without aliases', async () => {

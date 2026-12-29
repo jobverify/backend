@@ -116,7 +116,7 @@ export async function finalizePublicInventory(result, transport) {
   result.status = complete ? 'complete-public-inventory' : 'partial'
   for (const fact of result.jobs) fact.sourceScopeComplete = complete
   result.retainedResponses.sort((a, b) => a.url.localeCompare(b.url))
-  result.collectionLimits = { maxRequests: 128, detailConcurrency: 2, maxAggregateBytes: 16 * 1024 * 1024,
+  result.collectionLimits = { maxRequests: 128, detailConcurrency: 1, maxAggregateBytes: 16 * 1024 * 1024,
     nativeCollectionMaxRequests: 125, publicControllerMaxRequests: 3 }
   return result
 }

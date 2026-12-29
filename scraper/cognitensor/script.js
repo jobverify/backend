@@ -1,10 +1,12 @@
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import {attachInventoryEvidence,normalizeInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
-import {collectCogniTensorNative, CAREERS_URL, EMPLOYER_URL} from './native.js'
+import {collectCogniTensorNative, CAREERS_URL} from './native.js'
 import candidate from './catalog-candidate.json' with {type:'json'}
 
 export const SOURCE='cognitensor', COMPANY='CogniTensor'
+const accessStatuses=new Set([401,402,403,406,407,429,451,999])
 export const FIRST_PARTY_ROOT_URL='https://www.cognitensor.com/'
 export const PROVIDER_METADATA={...candidate,modulePath:fileURLToPath(import.meta.url)}
 export const createCogniTensorScraper=(defaults={})=>({async run(options={}) {
@@ -26,10 +28,23 @@ export const createCogniTensorScraper=(defaults={})=>({async run(options={}) {
  const collect=async()=>{
   const read=async url=>{
    surface=url;controller.signal.throwIfAborted()
-   const response=await fetchImpl(url,{signal:controller.signal,redirect:'error',headers:{Accept:'text/html,application/json'}})
+   const response=await fetchImpl(url,{method:'GET',credentials:'omit',signal:controller.signal,redirect:'manual',headers:{Accept:'text/html,application/json'}})
    const cancelBody=reason=>{void Promise.resolve().then(()=>response.body?.cancel?.(reason)).catch(()=>{})}
    if(controller.signal.aborted)cancelBody(controller.signal.reason)
    controller.signal.throwIfAborted()
+   const receipt={url,finalUrl:response.url,status:response.status,capturedAt:new Date().toISOString(),bodyComplete:false}
+   retainedResponses.push(receipt);pagesFetched++
+   const failAccess=accessChallenge=>{
+    const http=buildHttpError(response,url)
+    receipt.accessChallenge=accessChallenge
+    receipt.retryDelayMs=http.retryDelayMs??null
+    return Object.assign(gap(`Source access restricted by HTTP ${response.status}`,http),{
+     status:response.status,httpStatus:response.status,accessChallenge,retryDelayMs:receipt.retryDelayMs,
+     softFailure:true,upstreamOutage:true,failureKind:'blocked_or_access_denied',
+    })
+   }
+   const challenge=isHttpAccessChallenge(response)
+   if(challenge||accessStatuses.has(response.status)){const error=failAccess(challenge);cancelBody(error);throw error}
    if(response.url!==url){const error=gap('Source final URL changed');cancelBody(error);throw error}
    if(response.status!==200){const error=Object.assign(gap('Source HTTP failure'),{status:response.status});cancelBody(error);throw error}
    let body
@@ -42,11 +57,12 @@ export const createCogniTensorScraper=(defaults={})=>({async run(options={}) {
    }else body=await response.text()
    controller.signal.throwIfAborted()
    if(typeof body!=='string'||!body.trim()||Buffer.byteLength(body)>4000000)throw gap('Source body missing or exceeds bound')
-   pagesFetched++;retainedResponses.push({url,finalUrl:response.url,status:response.status,body,capturedAt:new Date().toISOString(),bodySHA256:createHash('sha256').update(body).digest('hex')})
+   if(/<title[^>]*>\s*(?:Just a moment|Access denied|Attention required|LinkedIn Login)|\b_?cf_chl_opt\b/i.test(body.slice(0,18000)))throw failAccess(true)
+   Object.assign(receipt,{body,bodyComplete:true,bodySHA256:createHash('sha256').update(body).digest('hex')})
    return body
   }
-  const {jobs, facts, firstParty, reason}=await collectCogniTensorNative({read,now:sourceNow})
-  const result=attachInventoryEvidence(jobs,{status:'discovery-only',surface:EMPLOYER_URL,firstParty,listingComplete:false,pagesFetched,reportedTotal:null,indiaFacetCount:null,verifiedAt:new Date().toISOString(),reason})
+  const {jobs, facts, firstParty, surface:publicSurface, reason}=await collectCogniTensorNative({read,now:sourceNow})
+  const result=attachInventoryEvidence(jobs,{status:'discovery-only',surface:publicSurface,firstParty,listingComplete:false,pagesFetched,reportedTotal:null,indiaFacetCount:null,verifiedAt:sourceNow,lifecycleCleanupAllowed:false,reason})
   Object.defineProperty(result,'nativeCollectionEvidence',{value:{retainedResponses,...facts,lifecycleCleanupAllowed:false}})
   return result
  }

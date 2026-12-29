@@ -4,21 +4,29 @@ import {boundedDeclaredPublicRead} from './boundedDeclaredPublicRead.js'
 import {firstPartyFailure} from './boundedFirstPartyDocuments.js'
 import {requireNativeHttpResponse} from '../shared/nativeHttpResponse.js'
 import {disposeResponseBody} from '../shared/responseBodyDisposal.js'
+import {isHttpAccessChallenge} from '../utils/fetch.js'
 
 const mimes={html:/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i,json:/^application\/json(?:;|$)/i,javascript:/^(?:(?:text|application)\/(?:x-)?javascript|text\/js)(?:;|$)/i}
 const validURL=value=>{try{const url=new URL(value);return url.href===value&&url.protocol==='https:'&&!url.username&&!url.password&&!url.hash}catch{return false}}
 const cancel=(body,reason)=>{try{Promise.resolve(body?.cancel?.(reason)).catch(()=>{})}catch{}}
-export function createCurrentNativeReader(options,{source,admitted,learnedURL=()=>false,requests=[]}){
+export function createCurrentNativeReader(options,{source,admitted,learnedURL=()=>false,requests=[],redirects=[],requestLimit=96,sourceTimeoutCeilingMs=180000}){
  const fail=(message,fields)=>firstPartyFailure(source,message,fields),caller=options.signal
  caller?.throwIfAborted()
  if(options.fetchText||options.fetchJson)throw fail('Original HTTP metadata is required; body-only callbacks cannot certify a native source')
  const sourceTimeoutMs=options.sourceTimeoutMs??180000,requestTimeoutMs=options.requestTimeoutMs??15000
- if(!Number.isSafeInteger(sourceTimeoutMs)||sourceTimeoutMs<1||sourceTimeoutMs>180000||!Number.isSafeInteger(requestTimeoutMs)||requestTimeoutMs<1||requestTimeoutMs>15000)throw RangeError('Invalid native source/request deadline')
- const permitted=new Map(admitted),queries=new Map(),receipts=[],started=performance.now(),controller=new AbortController(),signal=caller?AbortSignal.any([caller,controller.signal]):controller.signal
+ if(!Number.isSafeInteger(sourceTimeoutCeilingMs)||sourceTimeoutCeilingMs<1||sourceTimeoutCeilingMs>300000
+  ||!Number.isSafeInteger(sourceTimeoutMs)||sourceTimeoutMs<1||sourceTimeoutMs>sourceTimeoutCeilingMs
+  ||!Number.isSafeInteger(requestTimeoutMs)||requestTimeoutMs<1||requestTimeoutMs>15000)throw RangeError('Invalid native source/request deadline')
+ if(!Number.isSafeInteger(requestLimit)||requestLimit<1||requestLimit>256)throw RangeError('Invalid native source request limit')
+ const permitted=new Map(admitted),queries=new Map(),handoffs=new Map(),receipts=[],started=performance.now(),controller=new AbortController(),signal=caller?AbortSignal.any([caller,controller.signal]):controller.signal
  for(const [url,kind] of permitted)if(!validURL(url)||!mimes[kind])throw fail('Invalid initial native URL admission')
  for(const [url,request] of requests){
   if(queries.has(url)||permitted.get(url)!=='json'||!request||request.method!=='POST'||typeof request.body!=='string'||!request.body||Buffer.byteLength(request.body)>1024||Object.keys(request).some(key=>!['method','body'].includes(key)))throw fail('Invalid source-declared native read-only query')
   queries.set(url,Object.freeze({method:'POST',body:request.body}))
+ }
+ for(const [url,status,target] of redirects){
+  if(handoffs.has(url)||permitted.get(url)!=='html'||permitted.get(target)!=='html'||queries.has(url)||url===target||![301,302,303,307,308].includes(status))throw fail('Invalid exact publisher handoff')
+  handoffs.set(url,{status,target})
  }
  const timer=setTimeout(()=>controller.abort(new DOMException(source+' source deadline exceeded','TimeoutError')),sourceTimeoutMs)
  let decodedBytes=0,nextStart=0,inFlight=false,closed=false
@@ -31,9 +39,9 @@ export function createCurrentNativeReader(options,{source,admitted,learnedURL=()
   allow(url,kind){check();if(!validURL(url)||!mimes[kind]||!learnedURL(url,kind)||permitted.has(url)&&permitted.get(url)!==kind)throw fail('Unbound learned native URL');permitted.set(url,kind)},
   async read(url){
    check();const kind=permitted.get(url)
-   if(!kind||receipts.length>=96||inFlight)throw fail('Unbound, concurrent or excessive native request')
+   if(!kind||receipts.length>=requestLimit||inFlight)throw fail('Unbound, concurrent or excessive native request')
    inFlight=true
-   let deadlineTimer,receipt,observedHTTPError
+   let deadlineTimer,receipt,observedHTTPError,declaredTarget
    try{
     if(nextStart>performance.now())await delay(nextStart-performance.now(),undefined,{signal})
     check();nextStart=performance.now()+500
@@ -57,8 +65,14 @@ export function createCurrentNativeReader(options,{source,admitted,learnedURL=()
       try{
        // Preserve observed HTTP evidence before an error entity can stall or
        // fail. Dispose independently; caller cancellation still takes priority.
-       await requireNativeHttpResponse({status,url:observedURL,headers,body:null},requested,
-        {context:source+' current native read',signal:init.signal,callerSignal:caller??null})
+       const handoff=handoffs.get(requested),location=headers.get('location')
+       if(handoff?.status===status&&observedURL===requested&&response.redirected!==true&&!isHttpAccessChallenge(response)
+        &&location&&URL.canParse(location,requested)&&new URL(location,requested).href===handoff.target){
+        declaredTarget=handoff.target
+       }else{
+        await requireNativeHttpResponse({status,url:observedURL,headers,body:null},requested,
+         {context:source+' current native read',signal:init.signal,callerSignal:caller??null})
+       }
       }catch(error){
        observedHTTPError=error
        disposeResponseBody(response,{bestEffort:true}).catch(()=>{})
@@ -84,6 +98,7 @@ export function createCurrentNativeReader(options,{source,admitted,learnedURL=()
      Object.assign(receipt,{status:response.status,finalUrl:response.url,headers:response.headers,bodyComplete:true,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')})
      if(decodedBytes>32*1024*1024)throw fail('Aggregate original native byte budget exceeded')
      if(response.url!==url)throw fail('Original native final URL changed',{status:response.status})
+     if(declaredTarget)return {url,status:response.status,headers:response.headers,body:null,declaredTarget,sha256:receipt.sha256}
      if(response.status!==200)throw fail('Original native HTTP '+response.status,{status:response.status,requestUrl:url,failureKind:[401,403,429,451].includes(response.status)?'blocked_or_access_denied':response.status>=500?'network_or_timeout':'surface_drift_or_fail_closed'})
      if(!mimes[kind].test(response.headers['content-type']??''))throw fail('Original native '+kind+' MIME changed')
      const body=new TextDecoder('utf8',{fatal:true}).decode(bytes);requestCheck()

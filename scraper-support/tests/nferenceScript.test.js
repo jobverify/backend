@@ -3,6 +3,17 @@ import test from 'node:test'
 
 const FIXED_SCRAPED_AT = '2026-07-16T00:00:00.000Z'
 
+test('Nference requires an active India job link on its current canonical careers page', async () => {
+  const { hasOfficialCareersSignal } = await import('../../scraper/nference/script.js')
+  const current = '<html><head><title>Innovate with us | nference</title>'
+    + '<link rel="canonical" href="https://nference.com/careers"></head><body>'
+    + '<h1>Help build what comes next.</h1><h2>Find your next role</h2>'
+    + '<a href="https://nference.keka.com/careers">Careers in India</a></body></html>'
+  assert.equal(hasOfficialCareersSignal(current), true)
+  assert.equal(hasOfficialCareersSignal(current.replace('<a href=', '<a hidden href=')), false)
+  assert.equal(hasOfficialCareersSignal(current.replace('https://nference.com/careers', 'https://other.example/careers')), false)
+})
+
 const officialCareersHtml = `
 <!doctype html>
 <html lang="en">

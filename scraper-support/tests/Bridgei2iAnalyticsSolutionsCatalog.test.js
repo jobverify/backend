@@ -66,21 +66,22 @@ test('Bridgei2i Analytics Solutions local catalog captures the verified acquisit
     'https://www.accenture.com/us-en/careers/explore-careers/area-of-interest/ai-data-science-careers?aoi=Artificial%20Intelligence%20(AI)%20%26%20Data%20Science',
   )
   assert.equal(provider.companyDomain, 'bridgei2i.com')
-  assert.equal(provider.atsPlatform, 'acquired-company-domain-redirect-no-exact-jobs')
+  assert.equal(provider.atsPlatform, 'official-accenture-data-careers-handoff')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'redirected-homepage-plus-acquisition-notice')
+  assert.equal(provider.paginationStrategy, 'exact-bridgei2i-to-accenture-and-declared-data-careers')
   assert.equal(
     provider.extractionStrategy,
-    'verified-domain-redirect-to-accenture-ai+verified-acquisition-notice+generic-parent-careers-link+fail-closed-sentinel',
+    'current-accenture-data-careers-bridgei2i-employer-scope-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, July 18, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/bridgei2i\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/newsroom\.accenture\.com\/news\/2021\/accenture-completes-acquisition-of-bridgei2i/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.verifiedSurfaceSummary, /Data careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /no exact Bridgei2i job board/i)
+  assert.match(provider.verifiedSurfaceSummary, /official acquisition notice/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /bridgei2ianalyticssolutions[\\/]jobs\.json$/i)
 

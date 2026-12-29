@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { ASTER_DM_HEALTHCARE_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runCurrentAster } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -20,9 +20,6 @@ export const SITE_NUMBER = PROVIDER_METADATA.siteNumber
 export const COUNTRY_FILTER = PROVIDER_METADATA.countryFilter
 export const DEFAULT_LOCATION = COUNTRY_FILTER
 export const DEFAULT_LIMIT = 24
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number.parseInt(code, 10)))
@@ -370,19 +367,10 @@ export const extractJobDetail = (payload, listing = {}) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 20000,
-})
-
-export const createAsterDmHealthcareScraper = ({
-  fetchText = defaultFetchText,
-} = {}) => ({
+export const createAsterDmHealthcareScraper = (options = {}) => ({
   async run() {
+    const { fetchText }=options
+    if(!fetchText||options.fetchImpl)return runCurrentAster(options)
     const homepageHtml = await fetchText(OFFICIAL_HOMEPAGE_URL)
     if (!hasCurrentHomepageSignal(homepageHtml)) {
       throw new Error('Aster DM Healthcare verified official homepage no longer matches the known first-party surface')

@@ -60,6 +60,10 @@ const listing = html => {
   return rows.filter(row => !row.is_internal)
 }
 const projection = rows => [...rows].sort((a, b) => a.uid.localeCompare(b.uid))
+const sameRoleApplyAnchor = (url, uid) => url.origin === 'https://coralogix.com'
+  && !url.username && !url.password && url.hash === '#apply'
+  && /^\/careers\/co\/[a-z0-9-]+\/[A-Z\d.-]+\/[a-z0-9-]+\/all\/$/.test(url.pathname)
+  && url.pathname.split('/')[4] === uid
 const visibleAuthoredCriteria = html => {
   // The reviewed native rich text uses only these typography declarations.
   // Unknown styling can conceal a fragment even while the remaining JD is long.
@@ -70,11 +74,16 @@ const visibleAuthoredCriteria = html => {
     && typography(node.attrs.style || '') && node.children.every(visible))
   return visible(doc.nodes(node => node.tag === 'root')[0])
 }
-const detail = (html, row) => {
+const detail = (html, row, reviewedApplyAnchors) => {
   const raw = JSON.parse(html)
+  // The public detail can spell the same anchored URL with an empty query separator.
+  const matchesRolePage = raw.url_active_page === row.url_active_page || (reviewedApplyAnchors
+    && typeof row.url_active_page === 'string' && row.url_active_page.endsWith('/#apply')
+    && raw.url_active_page === row.url_active_page.replace(/#apply$/, '?#apply')
+    && sameRoleApplyAnchor(new URL(row.url_active_page), row.uid))
   need(raw.uid === row.uid && raw.name === row.name && raw.company_name === 'Coralogix' && raw.is_internal === false
     && equal(raw.location, row.location) && raw.url_comeet_hosted_page === row.url_comeet_hosted_page
-    && raw.url_active_page === row.url_active_page && raw.employment_type === row.employment_type
+    && matchesRolePage && raw.employment_type === row.employment_type
     && raw.experience_level === row.experience_level && raw.workplace_type === row.workplace_type
     && raw.department === row.department && nativeCountry(raw) === 'India',
   'same-ID native detail identity/title/workplace conflict')
@@ -109,7 +118,9 @@ const detail = (html, row) => {
 // application. This additional first-party presentation remains cross-checked.
 const currentPublicRole = (html, row) => {
   const doc = readNativeDocument(html, { sourceRanges: true })
-  const roleURL = new URL(row.url_active_page); roleURL.search = ''
+  const roleURL = new URL(row.url_active_page)
+  roleURL.search = ''
+  roleURL.hash = ''
   const canonical = one(doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical'), 'current public canonical')
   need(canonical.attrs.href === roleURL.href && roleURL.origin === 'https://coralogix.com', 'current public canonical authority changed')
   need(!doc.nodes(node => node.tag === 'base' || node.tag === 'iframe'
@@ -206,18 +217,24 @@ export async function runCurrentCoralogix(options = {}) {
     return client
   }
   const currentClient = await context(), currentDetailClient = DEPLOYMENTS.get(currentClient)
-  const currentSSR = currentDetailClient === null
+  const currentSSR = currentDetailClient === null, reviewedApplyAnchors = currentClient === CURRENT_SSR_CLIENT_20261206
   const opening = listing(await read(LIST))
   const representative = opening.find(row => nativeCountry(row) === 'India'
     && (!currentSSR || new URL(row.url_active_page).origin === 'https://coralogix.com'))
   if (currentSSR && opening.some(row => nativeCountry(row) === 'India')) need(representative, 'current public India role authority unavailable')
+  let representativeURL
   if (representative) {
     const roleUrl = new URL(representative.url_active_page)
-    // The current first-party link appends only this navigation-context flag.
-    // Preserve the original declared URL; no arbitrary query or redirect is accepted.
+    // The reviewed SSR deployment can link to the same role's local application anchor.
+    // Request its document and keep the original link for native record comparison.
+    const reviewedApplyAnchor = reviewedApplyAnchors && sameRoleApplyAnchor(roleUrl, representative.uid)
     need(roleUrl.origin === 'https://coralogix.com' && roleUrl.pathname.startsWith('/careers/co/')
-      && ['', '?isComingFromApp=true'].includes(roleUrl.search) && !roleUrl.hash, 'first-party role identity changed')
-    const html = await read(roleUrl.href)
+      && !roleUrl.username && !roleUrl.password && ['', '?isComingFromApp=true'].includes(roleUrl.search)
+      && (!roleUrl.hash || reviewedApplyAnchor), 'first-party role identity changed')
+    if (reviewedApplyAnchor && !roleUrl.search) roleUrl.search = ''
+    roleUrl.hash = ''
+    representativeURL = roleUrl.href
+    const html = await read(representativeURL)
     if (currentSSR) currentPublicRoleOpening = currentPublicRole(html, representative)
     else {
       one(script(html, currentDetailClient), 'current full criteria client')
@@ -237,7 +254,7 @@ export async function runCurrentCoralogix(options = {}) {
           nativeDetailObservations.push(original)
           raw = JSON.parse(html); original.originalRecord = raw
         }
-        const job = detail(html, row)
+        const job = detail(html, row, reviewedApplyAnchors)
         if (currentSSR) {
           if (row.uid === representative.uid) {
             const criteria = raw.details.map(section => section.name + ' ' + extractActiveDescription(section.value)).join(' ').replace(/\s+/g, ' ').trim()
@@ -256,8 +273,8 @@ export async function runCurrentCoralogix(options = {}) {
   const closingBeforeDetails = listing(await read(LIST))
   await inspect(closingBeforeDetails, 'closing')
   const closing = listing(await read(LIST)), unchanged = equal(projection(opening), projection(closingBeforeDetails)) && equal(projection(opening), projection(closing))
-  if (currentSSR && representative) {
-    currentPublicRoleClosing = currentPublicRole(await read(representative.url_active_page), representative)
+  if (currentSSR && representativeURL) {
+    currentPublicRoleClosing = currentPublicRole(await read(representativeURL), representative)
     need(equal(currentPublicRoleOpening.model, currentPublicRoleClosing.model), 'current public complete model changed at closing')
   }
   if (!unchanged) failures.push({ phase: 'closing-inventory', reason: 'current public membership changed after full closing details' })

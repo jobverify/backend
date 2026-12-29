@@ -16,7 +16,11 @@ const STYLES = {
   '/_next/static/css/d5216807d843bf9d.css': 'aee4440b8342fb8ed61da1d3e56e669a9cdee16f3082fad83578402e2c773548',
   '/_next/static/css/46804a84a3f95bbc.css': '957a14b9ce7b84e6a2200c593696be00e5edbd40fc5c08b54e6a730da90e740e',
   '/_next/static/css/b83a55a9d343c40f.css': '9c589253dc94a2b3d918e13f2866b99332e588189db0affa732006fb36743742',
+  '/_next/static/css/0051c3ee837bcc49.css': '00cf1ba44ab09fc1188d08305076d44bff2027f3f5c112ef12c876346540b188',
+  '/_next/static/css/425bfa4e1d4486b4.css': '32d59bb8e54b578627b029583e64f1b3b6429ba46352f11b62911f3ea14e16fb',
+  '/_next/static/css/0f46dec6d723396c.css': 'f4bb5719d1cab8ccc17a3ca203ac08f871179f170565bd39eacf4028b1184881',
 }
+const DECEMBER_STYLES = ['/_next/static/css/0051c3ee837bcc49.css', '/_next/static/css/425bfa4e1d4486b4.css', '/_next/static/css/0f46dec6d723396c.css']
 // Finite base CSS releases alter TechWall CTA spacing and the enquiry modal.
 // Keep full-byte hashes and paired ordered declarations, applying every rule
 // to the visible reader; never normalize or strip CSS at run time.
@@ -26,6 +30,9 @@ const STYLE_PROFILES = [
   ['/_next/static/css/d5216807d843bf9d.css','/_next/static/css/f19dbbf993f3b973.css','/_next/static/css/3ad56064251c9581.css'],
   // This release separates the complete company/role rules from the home CSS.
   { home: ['/_next/static/css/46804a84a3f95bbc.css','/_next/static/css/f19dbbf993f3b973.css'], careers: ['/_next/static/css/46804a84a3f95bbc.css','/_next/static/css/f19dbbf993f3b973.css','/_next/static/css/b83a55a9d343c40f.css'] },
+  // The December publisher and careers release declares the same three full
+  // stylesheets in order on both verified hosts.
+  { home: DECEMBER_STYLES, careers: DECEMBER_STYLES },
 ]
 const sha = value => createHash('sha256').update(value).digest('hex')
 const text = value => typeof value === 'string' ? value.replace(/\s+/gu, ' ').trim() : ''

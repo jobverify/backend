@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { MATRIX_LABS_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -55,18 +56,21 @@ const normalizeComparableUrl = (value) => {
   }
 }
 
-const defaultFetchPage = async (url) => {
+const defaultFetchPage = async (url, { signal } = {}) => {
   const response = await fetch(url, {
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
+    signal,
+    credentials: 'omit',
     redirect: 'follow',
   })
 
   return {
     status: response.status,
     url: response.url,
+    headers: response.headers,
     html: await response.text(),
   }
 }
@@ -107,8 +111,23 @@ export const isVerifiedMissingCareerRoute = (response = {}) =>
   Number(response?.status) === 404
 
 export const createMatrixLabsScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
+  async run({ fetchPage = defaultFetchPage, signal } = {}) {
+    const read = async url => {
+      signal?.throwIfAborted()
+      const page = await fetchPage(url, { signal })
+      signal?.throwIfAborted()
+      const response = { ...page, headers: new Headers(page.headers) }
+      if ([401, 402, 403, 406, 407, 429, 451].includes(page.status) || isHttpAccessChallenge(response)) {
+        throw Object.assign(buildHttpError(response, url), {
+          abortRetries: true,
+          failureKind: 'blocked_or_access_denied',
+          lifecycleCleanupAllowed: false,
+          sourceScopeComplete: false,
+        })
+      }
+      return page
+    }
+    const homepage = await read(HOMEPAGE_URL)
 
     if (
       homepage.status !== 200
@@ -118,7 +137,7 @@ export const createMatrixLabsScraper = () => ({
       throw new Error('The official Matrix Labs homepage no longer matches the verified public surface')
     }
 
-    const careersPage = await fetchPage(CAREERS_URL)
+    const careersPage = await read(CAREERS_URL)
     if (
       careersPage.status !== 200
       || normalizeComparableUrl(careersPage.url) !== normalizeComparableUrl(CAREERS_URL)
@@ -132,7 +151,7 @@ export const createMatrixLabsScraper = () => ({
     }
 
     for (const routeUrl of NO_PUBLIC_CAREER_ROUTE_URLS) {
-      const routeResponse = await fetchPage(routeUrl)
+      const routeResponse = await read(routeUrl)
       if (!isVerifiedMissingCareerRoute(routeResponse)) {
         throw new Error(`Matrix Labs verified no-public-careers route changed materially: ${routeUrl}`)
       }

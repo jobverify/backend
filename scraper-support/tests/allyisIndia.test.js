@@ -40,6 +40,8 @@ test('Allyis India helpers stay pinned to the first-party page and declared embe
   assert.equal(allyis.CAREERS_URL, 'https://www.allyis.com/ind/careers')
   assert.equal(allyis.EMBEDDED_JOBS_URL, 'https://staffing.allyisapps.com/home/listjobs/114025')
   assert.equal(allyis.hasOfficialCareersSignal(careersHtml), true)
+  assert.equal(allyis.hasOfficialCareersSignal(careersHtml.replace('<iframe', '<iframe hidden')), false)
+  assert.equal(allyis.hasOfficialCareersSignal(careersHtml.replace('<iframe', '<!-- <iframe').replace('</iframe>', '</iframe> -->')), false)
 })
 
 test('Allyis India preserves the original embedded socket-reset error', async () => {

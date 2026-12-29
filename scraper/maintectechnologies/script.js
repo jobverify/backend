@@ -1,8 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { MAINTEC_TECHNOLOGIES_CATALOG } from './catalog.js'
+import { runCurrentMaintec } from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,18 +13,6 @@ export const COMPANY = PROVIDER_METADATA.companyName
 export const OFFICIAL_BRAND_NAME = PROVIDER_METADATA.officialBrandName
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialJobsArchiveSignal = (html = '') => {
   const page = String(html ?? '')
@@ -66,7 +55,7 @@ const hasUsHoursSignal = (html = '') => {
 
 const hasTrustworthyIndiaJobSignal = (html = '') => {
   const content = extractPrimaryDetailContent(html)
-  return /Location\s*[:\-]?\s*(?:Bengaluru|Bangalore|Chennai|Mumbai|Pune|Hyderabad|Noida)[^<\n]*India/i.test(content)
+  return /Location\s*[:-]?\s*(?:Bengaluru|Bangalore|Chennai|Mumbai|Pune|Hyderabad|Noida)[^<\n]*India/i.test(content)
 }
 
 const hasCurrentArchiveDetailShellSignal = (html = '') => {
@@ -76,10 +65,12 @@ const hasCurrentArchiveDetailShellSignal = (html = '') => {
     && /India Office/i.test(page)
 }
 
-export const createMaintecTechnologiesScraper = ({
-  fetchText = defaultFetchText,
-} = {}) => ({
+export const createMaintecTechnologiesScraper = (options = {}) => ({
   async run() {
+    const { fetchText, fetchImpl, now = () => new Date().toISOString() } = options
+    if (!fetchText || fetchImpl) return runCurrentMaintec(options)
+
+    // Existing text callbacks can still replay the historical archive profile.
     const archiveHtml = await fetchText(CAREERS_URL)
 
     if (!hasOfficialJobsArchiveSignal(archiveHtml)) {
@@ -110,7 +101,10 @@ export const createMaintecTechnologiesScraper = ({
       throw new Error('Maintec Technologies representative detail pages no longer match the verified ambiguous, non-India, or expired pattern')
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: CAREERS_URL, listingComplete: false,
+      lifecycleCleanupAllowed: false, verifiedAt: now(), reason: 'maintec-historical-worksite-audit-unverified',
+    })
   },
 })
 

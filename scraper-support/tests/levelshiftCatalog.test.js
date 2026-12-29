@@ -4,6 +4,8 @@ import test from 'node:test'
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../utils/sourceObservationEvidence.js'
 import {
   CAREERS_PAGE_URL,
   HOMEPAGE_URL,
@@ -11,7 +13,10 @@ import {
   INDIA_JOB_LISTING_URL,
   INDIA_LISTING_API_URL,
   INDIA_LISTING_PAGE_URL,
+  INDIA_EMBEDDED_LISTING_URL,
   REBRAND_TARGET_URL,
+  VERIFIED_ON,
+  VERIFIED_SURFACE_SUMMARY,
   createLevelshiftScraper,
   hasOfficialCareersSignal,
   hasOfficialHomepageSignal,
@@ -113,17 +118,20 @@ test('Levelshift is registered as a verified first-party jobs scraper with the e
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'homepage-plus-careers-page-plus-current-openings-page-plus-first-party-candidate-portal',
+    'verified-india-filtered-native-listing-offset-and-match-count',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-careers-page+verified-current-openings-link+verified-first-party-jobs-api',
+    'verified-current-india-publisher+branded-embedded-portal+verified-first-party-jobs-api',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'levelshift.com')
-  assert.equal(provider.verifiedOn, '2026-08-07')
-  assert.match(provider.verifiedSurfaceSummary, /Verified on Friday, August 7, 2026/i)
+  assert.equal(provider.verifiedOn, VERIFIED_ON)
+  assert.equal(provider.verifiedSurfaceSummary, VERIFIED_SURFACE_SUMMARY)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.currentEmbeddedListingUrl, INDIA_EMBEDDED_LISTING_URL)
+  assert.equal(provider.indiaListingPageUrl, INDIA_LISTING_PAGE_URL)
   assert.match(provider.modulePath, /levelshift[\\/]script\.js$/i)
   assert.equal(companyAliases.PreludeSys, 'levelshift')
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'LevelShift'), false)
@@ -202,6 +210,86 @@ test('Levelshift scraper verifies the PreludeSys rebrand handoff plus the live f
 
 test('Levelshift accepts the current direct PreludeSys handoff to the LevelShift homepage', () => {
   assert.equal(hasVerifiedLegacyHomepageSignal(homepageHtml), true)
+})
+
+const currentOpeningsHtml = `<head><title>Current Job Openings in India | LevelShift</title>
+  <link rel="canonical" href="${INDIA_LISTING_PAGE_URL}"></head><body>
+  <h1>Current India Job Openings</h1>
+  <iframe src="${INDIA_JOB_LISTING_URL}&amp;embed=true" title="LevelShift India Careers Portal"></iframe>
+  <noscript><a href="${INDIA_JOB_LISTING_URL}">careers portal directly</a></noscript></body>`
+
+const embeddedListingHtml = `<head><title>Job Listing</title>
+  <script src="https://cloud.hirewand.com/_next/static/chunks/pages/apply/job/listing-49b27b3db599d5f4.js"></script>
+  </head><body><script id="__NEXT_DATA__" type="application/json">
+  {"page":"/apply/job/listing","assetPrefix":"https://cloud.hirewand.com","query":{"id":"1782","embed":"true"},
+    "props":{"pageProps":{"id":"1782","embed":"true"}}}</script></body>`
+
+const currentListingPayload = {
+  ...listingPayload,
+  accountInfo: { name: 'LevelShift', account_id: 1782, url: 'www.levelshift.com', country: 'India' },
+}
+
+const currentRun = ({ opening = currentOpeningsHtml, embedded = embeddedListingHtml, payload = currentListingPayload } = {}) => {
+  const pages = new Map([[LEGACY_HOMEPAGE_URL, legacyHomepageHtml], [HOMEPAGE_URL, homepageHtml],
+    [CAREERS_PAGE_URL, careersHtml], [INDIA_LISTING_PAGE_URL, opening], [INDIA_EMBEDDED_LISTING_URL, embedded]])
+  const textRequests = []
+  const jsonRequests = []
+  const promise = createLevelshiftScraper().run({
+    fetchText: async url => {
+      textRequests.push(url)
+      assert.ok(pages.has(url))
+      return pages.get(url)
+    },
+    fetchJson: async (url, options) => {
+      jsonRequests.push(url)
+      assert.equal(url, buildIndiaListingUrl())
+      assert.equal(options.method, 'POST')
+      assert.equal(options.body.get('filterjson'), '{"country":"ind"}')
+      assert.equal(options.verifiedCurrentListing, true)
+      return payload
+    },
+  })
+  return { promise, textRequests, jsonRequests }
+}
+
+test('LevelShift follows the exact current embed and reconciles the employer-bound India listing', async () => {
+  const { promise, textRequests, jsonRequests } = currentRun()
+  const jobs = await promise
+  assert.deepEqual(textRequests, [LEGACY_HOMEPAGE_URL, HOMEPAGE_URL, CAREERS_PAGE_URL, INDIA_LISTING_PAGE_URL, INDIA_EMBEDDED_LISTING_URL])
+  assert.deepEqual(jsonRequests, [buildIndiaListingUrl()])
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].country, 'India')
+  assert.equal(jobs[0].sourceScopeComplete, false)
+  assert.equal(jobs[0].lifecycleCleanupAllowed, false)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, 1)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(readSourceObservationEvidence(jobs, 'levelshift').companyIndiaTotal, null)
+})
+
+test('LevelShift rejects a hidden handoff or embedded portal for another account before a listing read', async () => {
+  for (const controls of [
+    { opening: currentOpeningsHtml.replace('<iframe', '<iframe hidden') },
+    { embedded: embeddedListingHtml.replaceAll('1782', '8192') },
+  ]) {
+    const { promise, jsonRequests } = currentRun(controls)
+    await assert.rejects(promise, /India openings page no longer matches|embedded listing no longer matches/i)
+    assert.deepEqual(jsonRequests, [])
+  }
+})
+
+test('LevelShift keeps unverifiable locations and mismatched recruiter detail identities out of current results', async () => {
+  for (const changes of [
+    { jobdetails: { location_arr: { value: ['Chennai'] } } },
+    { jobURL: 'https://app.recruber.com/apply/job/detail?jid=17821094&cpid=8192' },
+  ]) {
+    const record = { ...listingPayload.jobs.requirements[0], ...changes }
+    const { promise } = currentRun({ payload: { ...currentListingPayload, jobs: { ...listingPayload.jobs, requirements: [record] } } })
+    const jobs = await promise
+    assert.equal(jobs.length, 0)
+    assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+    assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+    assert.equal(readSourceObservationEvidence(jobs, 'levelshift').observedVacancyCount, 1)
+  }
 })
 
 test('Levelshift matches company coverage directly from provider metadata', () => {

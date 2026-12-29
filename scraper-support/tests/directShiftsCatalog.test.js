@@ -7,7 +7,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('getScraperCatalog includes DirectShifts as a public-feed script provider', () => {
+test('getScraperCatalog includes DirectShifts as a corporate Careers script provider', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'directshifts')
 
   assert.ok(provider)
@@ -17,13 +17,15 @@ test('getScraperCatalog includes DirectShifts as a public-feed script provider',
   assert.equal(provider.companyCareerPage, 'https://www.directshifts.com/careers')
   assert.equal(provider.companyDomain, 'directshifts.com')
   assert.equal(provider.countryFilter, 'United States')
-  assert.equal(provider.paginationStrategy, 'public-json-feed')
+  assert.equal(provider.paginationStrategy, 'paired-corporate-careers-cards')
   assert.equal(
     provider.extractionStrategy,
-    'public-json-feed+public-detail-pages+detail-page-apply-fallback',
+    'visible-corporate-cards+structured-role-detail+explicit-us-worksites',
   )
   assert.equal(provider.parser, 'custom-script')
-  assert.match(provider.modulePath, /directshifts[\\/]script\.js$/i)
+  assert.match(provider.modulePath, /directshifts[\\/]corporateCareers\.js$/i)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
 })
 
 test('buildScrapers and company coverage resolve DirectShifts to the directshifts source', () => {

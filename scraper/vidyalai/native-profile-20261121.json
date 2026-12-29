@@ -2,9 +2,43 @@
   "ready": true,
   "homeSHA256": "9d1996f38a664da57b3ab00ce5cd864d0395389bd37a96a11c079e019fef66e1",
   "additionalReviewedCorporateSHA256s": [
-    "b566acdb5fbcd7c14f5ac751123f0c956bbe7281fdda200ea65dd49a9aa390d3"
+    "b566acdb5fbcd7c14f5ac751123f0c956bbe7281fdda200ea65dd49a9aa390d3",
+    "d5e241ea4ba130c281505c1ab5e7991031db12d32e6771fe451064195f97053e"
   ],
   "boardShellSHA256": "ccc3bcd17ad132bdcdd1c9c5272186f8fddb42cff8a3851184cba274e2fe51f9",
+  "additionalReviewedBoards": {
+    "2a81f201b4a26e9565735a6b6764a7a5ffde2cc9d497f488b13c3ce572247a08": {
+      "omittedRoutes": [
+        "academic-associate-mathematics-k10",
+        "academic-associate-science-k10"
+      ],
+      "roleOverrides": {
+        "jobs/vidyalai/business-operations-associate": {
+          "cardShellSHA256": "04aa662078553ce58a3e4301a412f158338d18b154b96e279f51ac9504ff3fe7",
+          "criteriaSHA256": "b99d9fa932db9990819dca5c50bf7211425d1ca2d76fd5cec546de6de6677868",
+          "metadataSHA256": "28c26de561c467c87ab41c5091e71a262f3428f89752e234c76fba50e5681e5d"
+        },
+        "jobs/vidyalai/business-operations-manager": {
+          "workLocationEvidence": {
+            "city": "Kochi", "state": "Kerala", "country": "India", "countryCode": "IN",
+            "sourceText": "Job Location: Cochin, Kerala"
+          }
+        },
+        "jobs/vidyalai/hr-intern": {
+          "workLocationEvidence": {
+            "city": "Kochi", "state": "Kerala", "country": "India", "countryCode": "IN",
+            "sourceText": "Job Location: Kochi, Kerala"
+          }
+        },
+        "jobs/vidyalai/full-stack-developer-intern": {
+          "workLocationEvidence": {
+            "city": "Kochi", "state": "Kerala", "country": "India", "countryCode": "IN",
+            "sourceText": "Job Location: Cochin, Kerala"
+          }
+        }
+      }
+    }
+  },
   "roles": {
     "jobs/vidyalai/part-time-teacher---ib-diploma-programme-(ib-dp)---geography": {
       "cardShellSHA256": "98c14ff2b12630fb0fb7a6f933680b524f5d126a5f8b5ad0e96c657b86cfa6bb",

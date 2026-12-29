@@ -1,3 +1,4 @@
+import { runDunzoCurrent } from './currentWorkable20261229.js'
 import {createNativeGetSource} from '../../scraper-support/native-sources/publicNativeGetSources/nativeCareers.js'
 import { lookup } from 'node:dns/promises'
 import path from 'node:path'
@@ -300,7 +301,11 @@ const normalizeScrapedAt = (value) => {
   return parsed.toISOString()
 }
 
-export const createDunzoScraper = (defaults = {}) => createNativeGetSource('dunzo', defaults)
+export const createDunzoScraper = (defaults = {}) => ({ name: SOURCE, run(passed = {}) {
+  const options = { ...defaults, ...passed }
+  if (options.fetchPage) return createNativeGetSource(SOURCE).run(options)
+  return runDunzoCurrent(BOARD_URL, options)
+} })
 
 export const run = async (options = {}) => createDunzoScraper().run(options)
 

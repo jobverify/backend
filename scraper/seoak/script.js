@@ -1,13 +1,19 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'acorn'
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { declaredCurrentRoleAsset } from './currentRoleAsset.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'seoak'
 export const COMPANY = 'SEOAK Innovations Private Limited'
 export const CAREERS_URL = 'https://www.seoak.in/careers'
+export const CANONICAL_CAREERS_URL = 'https://seoak.in/careers'
+
+const SURFACE_CHANGED = 'SEOAK verified official public careers surface changed or disappeared'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number.parseInt(code, 10)))
@@ -47,7 +53,7 @@ const extractLabelValue = (cardHtml, label) => {
 
 export const extractOpenings = (html) => {
   if (!hasOfficialCareersSignal(html)) {
-    throw new Error('SEOAK verified official public careers surface changed or disappeared')
+    throw new Error(SURFACE_CHANGED)
   }
 
   const page = String(html ?? '')
@@ -58,7 +64,7 @@ export const extractOpenings = (html) => {
     : null
 
   if (!desktopSection) {
-    throw new Error('SEOAK verified official public careers surface changed or disappeared')
+    throw new Error(SURFACE_CHANGED)
   }
 
   const jobs = desktopSection
@@ -85,20 +91,88 @@ export const extractOpenings = (html) => {
     .filter(Boolean)
 
   if (jobs.length === 0) {
-    throw new Error('SEOAK verified official public careers surface changed or disappeared')
+    throw new Error(SURFACE_CHANGED)
   }
 
   return jobs
 }
 
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
-  signal, attempts: 1, timeoutMs: 15000,
-  headers: {
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-})
+const REDIRECTS = new Set([301, 302, 307, 308])
+const ACCESS_DENIALS = new Set([401, 402, 403, 406, 407, 429, 451])
+
+const readPublicResponse = async (url, { signal, javascript = false }) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal, timeoutMs: javascript ? 10000 : 15000,
+    overflowError: new Error('SEOAK public response exceeded the read limit'),
+    fetchImpl: (target, options) => fetch(target, { ...options, credentials: 'omit', headers: {
+      ...options.headers,
+      Accept: javascript ? 'application/javascript,text/javascript' : 'text/html,application/xhtml+xml',
+    } }),
+  })
+  const html = Buffer.from(response.bodyBase64, 'base64').toString('utf8')
+  const accessChallenge = response.headers['cf-mitigated'] === 'challenge' || response.headers['x-amzn-waf-action'] === 'challenge'
+    || /<title[^>]*>\s*(?:Just a moment|Access denied|Request unsuccessful|Attention required)|\bcf-chl-opt\b/i.test(html)
+  const denied = accessChallenge || ACCESS_DENIALS.has(response.status)
+  if (denied || response.url !== url) {
+    throw Object.assign(new Error('SEOAK public read returned HTTP ' + response.status + (denied ? ' with restricted access' : ' at an unexpected URL')), {
+      status: response.status, accessChallenge, retryAfter: response.headers['retry-after'] ?? null,
+      failureKind: denied ? 'blocked_or_access_denied' : 'surface_drift_or_fail_closed',
+    })
+  }
+  return { ...response, html }
+}
+
+const defaultFetchText = async (url, { signal } = {}) => {
+  let page = await readPublicResponse(url, { signal })
+  if (url === CAREERS_URL && REDIRECTS.has(page.status) && page.headers.location === CANONICAL_CAREERS_URL) {
+    page = await readPublicResponse(CANONICAL_CAREERS_URL, { signal })
+  }
+  if (page.status !== 200 || !/^(?:text\/html|application\/xhtml\+xml)\b/i.test(page.headers['content-type'] ?? '')) {
+    throw Object.assign(new Error(SURFACE_CHANGED + ' (HTTP ' + page.status + ')'), { status: page.status })
+  }
+  return { html: page.html, url: page.url }
+}
+
+const readCurrentListing = (html, url) => {
+  if (![CAREERS_URL, CANONICAL_CAREERS_URL].includes(url)) throw new Error(SURFACE_CHANGED)
+  const document = readNativeDocument(html)
+  const { nodes: find, text, hasClass } = document
+  const head = find(node => node.tag === 'head')
+  const titles = head.length === 1 ? find(node => node.tag === 'title', head[0]) : []
+  const heroes = find(node => node.tag === 'h1' && hasClass(node, 'cr-hero__title')
+    && text(node) === 'Discover Career Opportunities at SEOAK!')
+  const publishers = find(node => node.tag === 'div' && hasClass(node, 'tc-footer')
+    && /^©\s*SEOAK INNOVATIONS PRIVATE LIMITED\. All Rights Reserved\b/i.test(text(node)))
+  const sections = find(node => node.tag === 'section' && hasClass(node, 'cr-section'))
+  if (titles.length !== 1 || titles[0].raw?.trim() !== 'Careers | SEOAK'
+    || heroes.length !== 1 || publishers.length !== 1 || sections.length !== 1) {
+    throw new Error(SURFACE_CHANGED)
+  }
+  const [section] = sections
+  const headings = find(node => node.tag === 'h2' && text(node) === 'Open Position', section)
+  const lists = find(node => node.tag === 'div' && hasClass(node, 'cr-roles'), section)
+  const details = find(node => node.tag === 'div' && node.attrs.id === 'cr-detail' && hasClass(node, 'cr-detail'), section)
+  if (headings.length !== 1 || lists.length !== 1 || details.length !== 1) throw new Error(SURFACE_CHANGED)
+  const cards = find(node => node.tag === 'button', lists[0])
+  const jobs = cards.map(card => {
+    const names = find(node => node.tag === 'span' && hasClass(node, 'cr-role__name'), card)
+    const metadata = find(node => node.tag === 'span' && hasClass(node, 'cr-role__meta'), card)
+    const labels = metadata[0]?.children.filter(node => node.tag === 'span' && !node.inert).map(text) ?? []
+    const value = label => {
+      const matches = labels.filter(item => item.startsWith(label))
+      return matches.length === 1 ? matches[0].slice(label.length).trim() : null
+    }
+    const [name] = names
+    const title = name && text(name), department = value('Type:'), location = value('Location:')
+    if (!hasClass(card, 'cr-role') || card.attrs['aria-controls'] !== 'cr-detail'
+      || names.length !== 1 || metadata.length !== 1 || !title || !department || !location) throw new Error(SURFACE_CHANGED)
+    return { title, department, location, city: null, sourceUrl: url, applyUrl: null, employmentType: null,
+      remoteStatus: /^work from office$/i.test(location) ? 'On-site' : null }
+  })
+  if (!jobs.length || new Set(jobs.map(job => slugify(job.title))).size !== jobs.length
+    || jobs.some(job => !slugify(job.title))) throw new Error(SURFACE_CHANGED)
+  return { jobs, asset: declaredCurrentRoleAsset(document, url) }
+}
 
 const nodes = root => {
   const result = [], pending = [root]
@@ -114,7 +188,8 @@ const nodes = root => {
   return result
 }
 
-const literal = node => node?.type === 'Literal' ? node.value : undefined
+const literal = node => node?.type === 'Literal' ? node.value
+  : node?.type === 'TemplateLiteral' && !node.expressions.length ? node.quasis[0].value.cooked : undefined
 const propertyName = node => node?.type === 'Identifier' ? node.name : literal(node)
 const properties = node => {
   if (node?.type !== 'ObjectExpression') return null
@@ -255,25 +330,145 @@ export const extractStaticRoleDetails = (javascript, jobs) => {
   return candidates.length === 1 ? candidates[0] : null
 }
 
-const defaultFetchAsset = (url, { signal }) => fetchTextWithRetry(url, {
-  signal, attempts: 1, timeoutMs: 10000, includeResponseMetadata: true,
-})
+const only = items => items.length === 1 ? items[0] : null
+const jobElements = (tree, className) => nodes(tree).map(jsx)
+  .filter(element => literal(element?.props.get('className')) === className)
+const identifier = (node, name) => node?.type === 'Identifier' && node.name === name
+const roleProperty = (node, name, property) => member(node, property) && identifier(node.object, name)
+
+const currentRoleRows = (array, jobs) => {
+  if (array?.type !== 'ArrayExpression' || array.elements.length !== jobs.length) return null
+  const rows = array.elements.map((node, index) => {
+    const role = properties(node), job = jobs[index]
+    const strings = key => {
+      const list = role.get(key)
+      if (list?.type !== 'ArrayExpression') return null
+      const items = list.elements.map(literal)
+      return items.every(value => typeof value === 'string' && value.trim()) ? items : null
+    }
+    if (!role || role.size !== 8 || literal(role.get('role')) !== job.title
+      || literal(role.get('type')) !== job.department || literal(role.get('location')) !== job.location) return null
+    const id = literal(role.get('id')), heading = literal(role.get('heading')), overview = literal(role.get('overview'))
+    const responsibilities = strings('responsibilities'), qualifications = strings('qualifications')
+    if (!Number.isInteger(id) || typeof heading !== 'string' || !heading.startsWith('Role: ')
+      || typeof overview !== 'string' || !overview.trim()
+      || !responsibilities?.length || !qualifications) return null
+    return { id, title: job.title, heading, overview, responsibilities, qualifications }
+  })
+  return rows.every(Boolean) && new Set(rows.map(row => row.id)).size === jobs.length ? rows : null
+}
+
+const currentRolePanel = (tree, moduleDeclarations, selectedName) => {
+  const detail = only(jobElements(tree, 'cr-detail__inner'))
+  const branch = detail?.props.get('children')
+  const rendered = jsx(branch?.consequent)
+  if (branch?.type !== 'ConditionalExpression' || !identifier(branch.test, selectedName)
+    || literal(branch.alternate) !== null || rendered?.tag.type !== 'Identifier'
+    || !identifier(rendered.props.get('role'), selectedName)) return false
+  const panel = only(moduleDeclarations.filter(declaration => declaration.id.name === rendered.tag.name))?.init
+  const fields = panel?.params?.[0]?.properties
+  const role = fields?.length === 1 && propertyName(fields[0].key) === 'role' && fields[0].value?.name
+  const panelTree = returned(panel)
+  const heading = only(jobElements(panelTree, 'cr-detail__title'))
+  const overview = only(jobElements(panelTree, 'cr-detail__text'))
+  if (!role || !roleProperty(heading?.props.get('children'), role, 'heading')
+    || !roleProperty(overview?.props.get('children'), role, 'overview')) return false
+  const lists = jobElements(panelTree, 'cr-list')
+  return lists.length === 2 && ['responsibilities', 'qualifications'].every(field => lists.some(list => {
+    const map = list.props.get('children')
+    const item = map?.arguments?.[0], leaf = jsx(returned(item))
+    return map?.type === 'CallExpression' && member(map.callee, 'map') && roleProperty(map.callee.object, role, field)
+      && literal(leaf?.tag) === 'li' && identifier(leaf.props.get('children'), item.params[0]?.name)
+  }))
+}
+
+// Check the registered component, then trace the displayed card id into the
+// selected panel and its literal content without executing the downloaded module.
+export const extractCurrentRoleDetails = (javascript, jobs, moduleId) => {
+  if (typeof javascript !== 'string' || javascript.length > 500000 || !jobs.length) return null
+  try {
+    const { body } = parse(javascript, { ecmaVersion: 'latest', sourceType: 'module' })
+    const registration = only(body.filter(statement => statement.type === 'ExpressionStatement'
+      && statement.expression.type === 'CallExpression' && statement.expression.arguments.length === 2
+      && literal(statement.expression.arguments[0]) === moduleId))?.expression
+    const imported = registration?.callee?.type === 'Identifier' && body.some(statement => statement.type === 'ImportDeclaration'
+      && statement.specifiers.some(specifier => specifier.local.name === registration.callee.name))
+    const getters = registration?.arguments[1]?.properties
+    if (!imported || getters?.length !== 1 || getters[0].kind !== 'get'
+      || propertyName(getters[0].key) !== 'default') return null
+    const component = returned(getters[0].value)
+    if (component?.type !== 'Identifier') return null
+    const view = only(body.filter(statement => statement.type === 'FunctionDeclaration' && statement.id.name === component.name))
+    const tree = returned(view)
+    const map = only(jobElements(tree, 'cr-roles'))?.props.get('children')
+    const rowName = map?.arguments?.[0]?.params?.[0]?.name
+    if (map?.type !== 'CallExpression' || !member(map.callee, 'map') || map.callee.object.type !== 'Identifier' || !rowName) return null
+    const moduleDeclarations = body.filter(statement => statement.type === 'VariableDeclaration').flatMap(statement => statement.declarations)
+    const data = only(moduleDeclarations.filter(declaration => declaration.id.name === map.callee.object.name))
+    const rows = currentRoleRows(data?.init, jobs)
+    if (!rows) return null
+    const card = jsx(returned(map.arguments[0]))
+    const name = only(jobElements(returned(map.arguments[0]), 'cr-role__name'))?.props.get('children')
+    const click = returned(card?.props.get('onClick'))
+    if (literal(card?.tag) !== 'button' || literal(card.props.get('aria-controls')) !== 'cr-detail'
+      || !roleProperty(name, rowName, 'role') || click?.type !== 'CallExpression' || click.callee.type !== 'Identifier'
+      || click.arguments.length !== 1 || !roleProperty(click.arguments[0], rowName, 'id')) return null
+    const declarations = view.body.body.filter(statement => statement.type === 'VariableDeclaration').flatMap(statement => statement.declarations)
+    const selected = only(declarations.filter(declaration => declaration.id.type === 'Identifier'
+      && declaration.init?.type === 'CallExpression' && roleProperty(declaration.init.callee, data.id.name, 'find')))
+    const finder = selected?.init.arguments[0], predicate = returned(finder)
+    if (predicate?.type !== 'BinaryExpression' || predicate.operator !== '==='
+      || !roleProperty(predicate.left, finder.params[0]?.name, 'id') || predicate.right.type !== 'Identifier') return null
+    const state = only(declarations.filter(declaration => declaration.id.type === 'ArrayPattern'
+      && declaration.id.elements.length === 2 && identifier(declaration.id.elements[0], predicate.right.name)
+      && declaration.init?.type === 'CallExpression' && member(callee(declaration.init.callee), 'useState')
+      && literal(declaration.init.arguments[0]) === null))
+    const toggle = only(declarations.filter(declaration => declaration.id.name === click.callee.name))?.init
+    const set = returned(toggle), update = returned(set?.arguments?.[0])
+    if (state?.id.elements[1]?.type !== 'Identifier' || set?.type !== 'CallExpression'
+      || !identifier(set.callee, state.id.elements[1].name) || update?.type !== 'ConditionalExpression'
+      || update.test.type !== 'BinaryExpression' || update.test.operator !== '==='
+      || !identifier(update.test.left, set.arguments[0].params[0]?.name)
+      || !identifier(update.test.right, toggle.params[0]?.name) || literal(update.consequent) !== null
+      || !identifier(update.alternate, toggle.params[0]?.name) || !currentRolePanel(tree, moduleDeclarations, selected.id.name)) return null
+    return rows.map(({ title, heading, overview, responsibilities, qualifications }) => {
+      const nativeTitle = heading.slice(6).trim()
+      if (nativeTitle !== title) return { title, nativeTitle, failureKind: 'source-detail-title-mismatch' }
+      const description = [heading, 'Overview', overview, 'Responsibilities', ...responsibilities,
+        ...(qualifications.length ? ['Qualifications', ...qualifications] : [])].join('\n')
+      return { title, description }
+    })
+  } catch {
+    return null
+  }
+}
+
+const defaultFetchAsset = async (url, { signal }) => {
+  const response = await readPublicResponse(url, { signal, javascript: true })
+  const javascript = /(?:java|ecma)script\b/i.test(response.headers['content-type'] ?? '')
+  return { status: response.status, url: response.url, html: javascript ? response.html : null }
+}
 
 export const createSeoakScraper = () => ({
   async run({ fetchText = defaultFetchText, fetchAsset = defaultFetchAsset, signal,
     now = () => new Date().toISOString() } = {}) {
     signal?.throwIfAborted()
-    const html = await fetchText(CAREERS_URL, { signal })
-    const jobs = extractOpenings(html)
-    const assets = linkedCareerAssets(html)
+    const response = await fetchText(CAREERS_URL, { signal })
+    const { html, url } = typeof response === 'string' ? { html: response, url: CAREERS_URL } : response
+    const legacy = url === CAREERS_URL && hasOfficialCareersSignal(html)
+    const current = legacy ? null : readCurrentListing(html, url)
+    const jobs = legacy ? extractOpenings(html) : current.jobs
+    const legacyAsset = legacy ? only(linkedCareerAssets(html)) : null
+    const asset = legacyAsset ? { url: legacyAsset } : current?.asset
     let details = null, failureKind = 'missing-authoritative-jobposting'
-    if (assets.length === 1) {
+    if (asset) {
       try {
         const assetSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000)
-        const response = await fetchAsset(assets[0], { signal: assetSignal })
+        const response = await fetchAsset(asset.url, { signal: assetSignal })
         assetSignal.throwIfAborted()
-        if (response?.status === 200 && response.url === assets[0]) details = extractStaticRoleDetails(response.html, jobs)
-        else failureKind = 'source-detail-access-failed'
+        if (response?.status === 200 && response.url === asset.url && typeof response.html === 'string') {
+          details = legacy ? extractStaticRoleDetails(response.html, jobs) : extractCurrentRoleDetails(response.html, jobs, asset.moduleId)
+        } else failureKind = 'source-detail-access-failed'
       } catch {
         signal?.throwIfAborted()
         failureKind = 'source-detail-access-failed'
@@ -282,7 +477,7 @@ export const createSeoakScraper = () => ({
     signal?.throwIfAborted()
     const byTitle = new Map((details || []).map(detail => [detail.title, detail]))
 
-    return jobs.map((job) => {
+    const mapped = jobs.map((job) => {
       const identitySlug = slugify(job.title)
       const detail = byTitle.get(job.title)
       const description = detail?.description || null
@@ -290,9 +485,10 @@ export const createSeoakScraper = () => ({
       return {
         ...job,
         company: COMPANY,
-        country: 'India',
+        country: legacy ? 'India' : null,
         jobId: `${SOURCE}-${identitySlug}`,
-        requisitionId: `${SOURCE}-${identitySlug}`,
+        requisitionId: legacy ? `${SOURCE}-${identitySlug}` : null,
+        ...(legacy ? {} : { sourceCountryScopeUnresolved: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false }),
         preferredQualification: null,
         requiredSkills: [],
         postingDate: null,
@@ -300,7 +496,7 @@ export const createSeoakScraper = () => ({
         jobDescription: description,
         sourceDescription: description,
         sourceDetailComplete: Boolean(description),
-        ...(description ? { sourceDetailVerifiedAt: now(), sourceDetailUrl: assets[0] }
+        ...(description ? { sourceDetailVerifiedAt: now(), sourceDetailUrl: asset.url }
           : { sourceDetailFailureKind: detail?.failureKind || failureKind,
             ...(detail?.nativeTitle ? { sourceDetailNativeTitle: detail.nativeTitle } : {}) }),
         source: SOURCE,
@@ -308,6 +504,9 @@ export const createSeoakScraper = () => ({
         scrapedAt: now(),
       }
     })
+    return legacy ? mapped : attachInventoryEvidence(mapped, { status: 'coverage-gap', surface: url, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 1, reportedTotal: null, indiaFacetCount: null,
+      verifiedAt: now(), reason: 'seoak-current-careers-country-and-company-coverage-unresolved' })
   },
 })
 

@@ -11,6 +11,7 @@ import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { AMAZON_PAY_CATALOG } from './catalog.js'
 import {createConfiguredPublicRead} from './currentPublicRead20261220.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -24,6 +25,26 @@ export const PROVIDER_METADATA = AMAZON_PAY_CATALOG
 export const SEARCH_QUERY = 'Amazon Pay'
 export const SEARCH_COUNTRY_CODE = 'IND'
 export const SEARCH_PAGE_URL = AMAZON_PAY_CATALOG.companyCareerPage
+const reviewedAtoZHandoff = 'https://atoz.amazon/en-us/jobs/search?q=' + encodeURIComponent(SEARCH_QUERY)
+  + '#origurl=' + encodeURIComponent(SEARCH_PAGE_URL)
+
+function openingHandoffCoverageHold(error) {
+  const receipt = error?.nativeResponseReceipt
+  if (error?.status !== 301 || error.accessChallenge || !receipt || receipt.status !== 301
+    || receipt.url !== SEARCH_PAGE_URL || receipt.finalURL !== SEARCH_PAGE_URL || receipt.redirected !== false
+    || receipt.bodyNotRead !== true || receipt.headers?.location !== reviewedAtoZHandoff) return null
+
+  const jobs = attachInventoryEvidence([], {
+    status: 'coverage-gap', surface: SEARCH_PAGE_URL, firstParty: true, listingComplete: false,
+    lifecycleCleanupAllowed: false, pagesFetched: 1, reportedTotal: null, indiaFacetCount: null,
+    verifiedAt: new Date().toISOString(), reason: 'amazon-pay-atoz-handoff-india-scope-unverified',
+  })
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+    source: SOURCE, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+    lifecycleCleanupAllowed: false, complete: false, nativeResponseReceipt: receipt, rawPages: [receipt],
+  } })
+  return jobs
+}
 
 const SEARCH_PAGE_SIGNAL_PATTERNS = [
   /<title>\s*Job search\s*\|\s*Amazon\.jobs\s*<\/title>/i,
@@ -98,7 +119,15 @@ export const createAmazonPayScraper = ({
     reader=injectedPage&&injectedJson?null:createConfiguredPublicRead({signal,fetchImpl,requestIntervalMs})
     const fetchPage=injectedPage??reader.readPage,fetchJson=injectedJson??(url=>reader.readPage(url,'json')),overrideNow=options.now
     signal?.throwIfAborted()
-    const searchPage = await fetchPage(SEARCH_PAGE_URL)
+    let searchPage
+    try {
+      searchPage = await fetchPage(SEARCH_PAGE_URL)
+    } catch (error) {
+      signal?.throwIfAborted()
+      const hold = !injectedPage && openingHandoffCoverageHold(error)
+      if (hold) return hold
+      throw error
+    }
     signal?.throwIfAborted()
 
     if (Number(searchPage?.status) !== 200 || !hasVerifiedSearchPageSignal(searchPage?.html)) {

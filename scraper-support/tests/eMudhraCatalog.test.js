@@ -25,7 +25,7 @@ const loadEmudhraModule = async () => {
   }
 }
 
-test('eMudhra local catalog captures the verified India careers pages and broken openings handoff', async () => {
+test('eMudhra local catalog captures the current India engagement handoff and historical routes', async () => {
   const { EMUDHRA_CATALOG } = await loadEmudhraCatalog()
   const emudhra = await loadEmudhraModule()
 
@@ -36,6 +36,7 @@ test('eMudhra local catalog captures the verified India careers pages and broken
   assert.equal(EMUDHRA_CATALOG.homepageUrl, 'https://emudhra.com/en-in/')
   assert.equal(EMUDHRA_CATALOG.companyCareerPage, 'https://emudhra.com/en-in/careers')
   assert.equal(EMUDHRA_CATALOG.careerPageUrl, 'https://emudhra.com/en-in/careers')
+  assert.equal(EMUDHRA_CATALOG.employeeEngagementUrl, 'https://emudhra.com/en-in/employee-engagement')
   assert.equal(EMUDHRA_CATALOG.globalCareerPageUrl, 'https://emudhra.com/en/careers')
   assert.equal(EMUDHRA_CATALOG.publishedOpeningsUrl, 'https://emudhra.com/en/careers-open-positions')
   assert.deepEqual(EMUDHRA_CATALOG.checkedBrokenOpeningsUrls, [
@@ -48,31 +49,19 @@ test('eMudhra local catalog captures the verified India careers pages and broken
   assert.equal(EMUDHRA_CATALOG.countryFilter, 'India')
   assert.equal(
     EMUDHRA_CATALOG.paginationStrategy,
-    'validated-first-party-careers-pages-plus-broken-openings-routes',
+    'verified-current-careers-redirect-and-employee-engagement',
   )
   assert.equal(
     EMUDHRA_CATALOG.extractionStrategy,
-    'verified-india-careers-page+verified-global-careers-page+verified-broken-openings-routes+verified-sitemap-careers-without-openings+return-empty',
+    'exact-careers-redirect+reciprocal-current-corporate-publisher+inventory-hold',
   )
   assert.equal(EMUDHRA_CATALOG.parser, 'custom-script')
   assert.equal(EMUDHRA_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(EMUDHRA_CATALOG.verifiedOn, '2026-08-15')
+  assert.equal(EMUDHRA_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(EMUDHRA_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(EMUDHRA_CATALOG.dryRunFile, 'emudhra/jobs.json')
-  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /https:\/\/emudhra\.com\/en-in\/careers/i)
-  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /https:\/\/emudhra\.com\/en\/careers/i)
-  assert.match(
-    EMUDHRA_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/emudhra\.com\/en\/careers-open-positions/i,
-  )
-  assert.match(
-    EMUDHRA_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/emudhra\.com\/en-in\/careers-open-positions/i,
-  )
-  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /https:\/\/emudhra\.com\/sitemap\.xml/i)
-  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /browser-backed HTTPS fallback/i)
-  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /certificate verification/i)
-  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /Page Not Found/i)
-  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /HTTP 301 to https:\/\/emudhra\.com\/en-in\/employee-engagement/i)
+  assert.match(EMUDHRA_CATALOG.verifiedSurfaceSummary, /India and company-wide vacancy totals remain unknown/i)
   assert.equal(EMUDHRA_CATALOG.modulePath, emudhraModulePath)
 
   assert.equal(emudhra.PROVIDER_METADATA.source, EMUDHRA_CATALOG.source)

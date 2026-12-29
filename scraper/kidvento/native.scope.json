@@ -1,5 +1,9 @@
 {
   "$renderers": {
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.iiAsOhms3pg.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nAxLe4Fqb6dldvPp98V4M1IHjqGg/m=view": "dc9b537fffa84dc21df7bb97ebb135cee83141d5aad74f0fe9273c8d2a88db63",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.iiAsOhms3pg.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nAxLe4Fqb6dldvPp98V4M1IHjqGg/m=N0NZx": "e7881dfbae37136abf53ec7fd4821b6b717b1696a39f814c57087dfbccd7d71c",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.ea3siw6SvjA.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nDpSag4GYuy4SNUFpg-ZVga-20fg/m=view": "e6dacd59a2ca327d19222c64d43b43efa03b382e389c5164508cb5cdcd32508e",
+    "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.ea3siw6SvjA.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nDpSag4GYuy4SNUFpg-ZVga-20fg/m=N0NZx": "aae149e5e803ad830a77c4cdacc7e85aa555ccd3c4d2128452c5a655e1697f38",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.hK2NdPGp5z8.O/am=gAAAAMAAQA/d=1/rs=AGEqA5koHqTvzj8auxtUVwW0Okt7CIpIcw/m=view": "bb894a4dd50c80bc4a14bd861ab29bb9541a6c3bf2702a38e71e7f632aaa16e3",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.hK2NdPGp5z8.O/am=gAAAAMAAQA/d=1/rs=AGEqA5koHqTvzj8auxtUVwW0Okt7CIpIcw/m=N0NZx": "2736551a615581f9e54a4e61526fb2cabb124c15e41aef4b41363e374248723d",
     "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.nN5wmyGM9EI.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nRMdhNj845pq0avkGe6Nz-woXELw/m=view": "3c2c39ad9dac795362c612cf28fa9076ef973b232c932aed0bf652f368cf44eb",
@@ -39,7 +43,10 @@
     "https://kidvento.keka.com/careers/jobdetails/146347": "5d981b5b0ea28bc8576a22931421d1c1a18249ef8371e801eb91b2a4e48ce92d",
     "https://kidvento.keka.com/careers/jobdetails/140737": "1aabd3c36ab67ed5692aee6d4ece6651f33fb9ac9e5c9156f3bd968ee0130959",
     "https://kidvento.keka.com/careers/jobdetails/140674": "4b2ed2aa9cf6ee430eeea52fdd87642cfb3ab0a839126414f2ad0955ca245e93",
-    "https://kidvento.keka.com/careers/jobdetails/139025": "177945a773b640cb7f626711d69eb965e55f3071e29702799aba38d64a10f680",
+    "https://kidvento.keka.com/careers/jobdetails/139025": [
+      "177945a773b640cb7f626711d69eb965e55f3071e29702799aba38d64a10f680",
+      "fd11b506d4d1014e9a56419bb83429f4a6604d26c129a8058f40cb3afb31277f"
+    ],
     "https://kidvento.keka.com/careers/jobdetails/135145": "c0f24bc78ae0851e240df3640d36aeaaa40fa056f3e71d227637a841ed0a8647",
     "https://kidvento.keka.com/careers/jobdetails/132064": "53ee60ddcb20a2118dc4627d8a4fe2b53b3fd37767dbc52825a1cb141da31e49",
     "https://kidvento.keka.com/careers/jobdetails/130984": "ef973628b5f1535635147520e469e81a8559af3dd617284cab71ab7b9010a410",
@@ -1115,6 +1122,44 @@
         "controllerInherit": "_.I",
         "baseClass": "_.tD",
         "urlConvert": "_.wp",
+        "viewMethod": "this.S"
+      },
+      {
+        "reviewedAt": "2026-12-29",
+        "review": "Exact observed Google Sites KT release. Static controller bindings use the visible owned embed data-url and the public bridge updateInnerFrame RPC.",
+        "bridge": "https://www.gstatic.com/atari/embeds/471bc5e0e1c8c5190bc3e56f1232931f/intermediate-frame-minified.html",
+        "bridgeSha256": "2bc0c15203ebd55ec051e1ecbe4c70680ef7201f99717fc414585a29f369e7bf",
+        "baseJs": "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.ea3siw6SvjA.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nDpSag4GYuy4SNUFpg-ZVga-20fg/m=view",
+        "baseJsSha256": "e6dacd59a2ca327d19222c64d43b43efa03b382e389c5164508cb5cdcd32508e",
+        "controller": "https://www.gstatic.com/_/atari/_/js/k=atari.vw_kt.en_US.ea3siw6SvjA.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nDpSag4GYuy4SNUFpg-ZVga-20fg/m=N0NZx",
+        "controllerSha256": "aae149e5e803ad830a77c4cdacc7e85aa555ccd3c4d2128452c5a655e1697f38",
+        "gapiCallbackSha256": "d8bf19ab2a6f0a82c1c8b45550af6f9a1189d3c687a9958ac38f5ba52d1f541a",
+        "controllerIdentity": "_.GDa",
+        "controllerFactory": "_.ka",
+        "controllerRegister": "_.Pk",
+        "controllerClass": "_.H2",
+        "controllerInherit": "_.K",
+        "baseClass": "_.DD",
+        "urlConvert": "_.nq",
+        "viewMethod": "this.S"
+      },
+      {
+        "reviewedAt": "2026-12-29",
+        "review": "Exact observed Google Sites closing release. Static controller bindings use the visible owned embed data-url and the public bridge updateInnerFrame RPC.",
+        "bridge": "https://www.gstatic.com/atari/embeds/471bc5e0e1c8c5190bc3e56f1232931f/intermediate-frame-minified.html",
+        "bridgeSha256": "2bc0c15203ebd55ec051e1ecbe4c70680ef7201f99717fc414585a29f369e7bf",
+        "baseJs": "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.iiAsOhms3pg.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nAxLe4Fqb6dldvPp98V4M1IHjqGg/m=view",
+        "baseJsSha256": "dc9b537fffa84dc21df7bb97ebb135cee83141d5aad74f0fe9273c8d2a88db63",
+        "controller": "https://www.gstatic.com/_/atari/_/js/k=atari.vw.en_US.iiAsOhms3pg.O/am=gAAAAMAAQA/d=1/rs=AGEqA5nAxLe4Fqb6dldvPp98V4M1IHjqGg/m=N0NZx",
+        "controllerSha256": "e7881dfbae37136abf53ec7fd4821b6b717b1696a39f814c57087dfbccd7d71c",
+        "gapiCallbackSha256": "d8bf19ab2a6f0a82c1c8b45550af6f9a1189d3c687a9958ac38f5ba52d1f541a",
+        "controllerIdentity": "_.GDa",
+        "controllerFactory": "_.ka",
+        "controllerRegister": "_.Pk",
+        "controllerClass": "_.H2",
+        "controllerInherit": "_.K",
+        "baseClass": "_.DD",
+        "urlConvert": "_.nq",
         "viewMethod": "this.S"
       }
     ],

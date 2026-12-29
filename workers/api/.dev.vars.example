@@ -10,3 +10,6 @@ TURNSTILE_EXPECTED_ACTION="login"
 NODE_EXECUTION_FEATURES=""
 # NODE_EXECUTION_ORIGIN="https://YOUR-NODE-RUNNER.example.com"
 # NODE_EXECUTION_SECRET="replace-with-a-distinct-private-secret-at-least-32-characters"
+# Optional admin Cloudflare reporting; leave empty in isolated local fixtures.
+# CLOUDFLARE_ACCOUNT_ID=""
+# CLOUDFLARE_USAGE_API_TOKEN=""

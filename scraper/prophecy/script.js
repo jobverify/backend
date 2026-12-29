@@ -1,9 +1,10 @@
-import { createNativeGreenhouseScraper, NATIVE_GREENHOUSE_PROFILES, nativeSourceMetadata } from '../../scraper-support/native-sources/declaredGreenhouse/nativeCareers.js'
+import { NATIVE_GREENHOUSE_PROFILES } from '../../scraper-support/native-sources/declaredGreenhouse/nativeCareers.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import PROPHECY_CATALOG from './catalog.js'
+import { createCurrentProphecyScraper } from './currentScope.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -13,8 +14,8 @@ const USER_AGENT =
 export const SOURCE = PROPHECY_CATALOG.source
 export const COMPANY = PROPHECY_CATALOG.companyName
 export const OFFICIAL_BRAND_NAME = PROPHECY_CATALOG.officialBrandName
-export const VERIFIED_ON = null
-export const PROVIDER_METADATA = nativeSourceMetadata(NATIVE_GREENHOUSE_PROFILES["prophecy"], PROPHECY_CATALOG)
+export const VERIFIED_ON = PROPHECY_CATALOG.verifiedOn
+export const PROVIDER_METADATA = PROPHECY_CATALOG
 export const CAREERS_URL = PROPHECY_CATALOG.companyCareerPage
 export const GREENHOUSE_DEPARTMENTS_API_URL = PROPHECY_CATALOG.greenhouseDepartmentsApiUrl
 export const GREENHOUSE_JOB_BOARD_PREFIX = PROPHECY_CATALOG.greenhouseJobBoardPrefix
@@ -237,9 +238,9 @@ export const extractIndiaJobsFromDepartmentsPayload = (
     })
 }
 
-export const createProphecyScraper = (defaults = {}) => createNativeGreenhouseScraper(NATIVE_GREENHOUSE_PROFILES["prophecy"], defaults)
+export const createProphecyScraper = (defaults = {}) => createCurrentProphecyScraper(NATIVE_GREENHOUSE_PROFILES.prophecy, defaults)
 
-export const run = options => createNativeGreenhouseScraper(NATIVE_GREENHOUSE_PROFILES["prophecy"]).run(options)
+export const run = options => createProphecyScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

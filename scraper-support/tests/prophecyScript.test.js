@@ -145,7 +145,7 @@ test('Prophecy pins the verified first-party careers page and embedded Greenhous
   assert.equal(prophecy.SOURCE, 'prophecy')
   assert.equal(prophecy.COMPANY, 'Prophecy')
   assert.equal(prophecy.OFFICIAL_BRAND_NAME, 'Prophecy')
-  assert.equal(prophecy.VERIFIED_ON, null)
+  assert.equal(prophecy.VERIFIED_ON, '2026-12-29')
   assert.equal(prophecy.CAREERS_URL, 'https://www.prophecy.ai/careers')
   assert.equal(
     prophecy.GREENHOUSE_DEPARTMENTS_API_URL,

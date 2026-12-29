@@ -24,16 +24,17 @@ test('Airtel X Labs provider metadata captures the verified branded frameset and
   assert.equal(provider.source, 'airtelxlabs')
   assert.equal(provider.companyName, 'Airtel X Labs')
   assert.equal(provider.adapter, 'script')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.companyCareerPage, 'https://www.airtel.in/careers/airtelxlabs/')
   assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-branded-frameset-plus-generic-airtel-careers-handoff-plus-missing-branded-routes',
+    'reconciled-branded-frameset-and-declared-careers-route',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-branded-homepage+verified-generic-airtel-careers-handoff-without-x-labs-jobs+verified-missing-branded-routes+verified-generic-x-labs-subroutes-return-empty',
+    'exact-airtel-x-labs-frameset-and-parent-careers-scope-hold',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
@@ -42,11 +43,11 @@ test('Airtel X Labs provider metadata captures the verified branded frameset and
   assert.equal(provider.brandedHomepageUrl, 'https://www.airtelxlabs.com/')
   assert.equal(provider.parentCareersPage, 'https://careers.airtel.com/')
   assert.match(provider.modulePath, /airtelxlabs[\\/]script\.js$/i)
-  assert.match(provider.verifiedSurfaceSummary, /July 15, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.airtelxlabs\.com\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.airtel\.in\/careers\/airtelxlabs\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/careers\.airtel\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /Airtel X Labs-specific vacancy totals remain unknown/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Airtel X Labs'), false)
 })
 

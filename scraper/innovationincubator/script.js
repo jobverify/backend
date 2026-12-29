@@ -2,20 +2,20 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
 import { readNativeDocument, extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { normalizeNativeAttributeBoundaries } from '../../scraper-support/utils/nativeHtmlAttributes.js'
+import { CAREERS_PAGE_URL, inspectCurrentPublisher } from './currentPublisher.js'
+
+export { CAREERS_PAGE_URL }
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'innovationincubator'
 export const COMPANY = 'Innovation Incubator'
-export const CAREERS_PAGE_URL = 'https://innovationincubator.com/careers/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+const LEGACY_CAREERS_PAGE_URL = 'https://innovationincubator.com/careers/'
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
@@ -48,7 +48,7 @@ const stripTags = (value) => normalizeWhitespace(
     .replace(/<[^>]+>/g, ' '),
 )
 
-const buildAbsoluteUrl = (value) => new URL(String(value ?? ''), CAREERS_PAGE_URL).toString()
+const buildAbsoluteUrl = (value) => new URL(String(value ?? ''), LEGACY_CAREERS_PAGE_URL).toString()
 
 const extractFirst = (pattern, value, transform = (match) => match[1]) => {
   const match = pattern.exec(String(value ?? ''))
@@ -103,12 +103,12 @@ export const inspectCareersSurface = html => {
   const titles = native.nodes(node => node.tag === 'title')
   const canonicals = native.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
   const officialPublisherObserved = titles.length === 1 && /^Careers\s*-\s*Innovation Incubator$/.test(normalizeWhitespace(titles[0].raw) || '')
-    && canonicals.length === 1 && canonicals[0].attrs.href === CAREERS_PAGE_URL
+    && canonicals.length === 1 && canonicals[0].attrs.href === LEGACY_CAREERS_PAGE_URL
     && /We empower everyone to embark on their own career growth/i.test(doc.text(doc.nodes(node => node.tag === 'root')[0]))
   const widgets = doc.nodes(node => node.attrs.id === 'job-openings--grid' && node.attrs['data-widget_type'] === 'posts.custom')
   const widget = widgets.length === 1 ? widgets[0] : null
   const ownLinks = doc.nodes(node => node.tag === 'a' && node.attrs.href).flatMap(node => {
-    try { const url = new URL(node.attrs.href, CAREERS_PAGE_URL);return url.origin === 'https://innovationincubator.com' && /^\/job\/[^/]+\/?$/.test(url.pathname) && !url.search && !url.hash ? [url.href] : [] } catch { return [] }
+    try { const url = new URL(node.attrs.href, LEGACY_CAREERS_PAGE_URL);return url.origin === 'https://innovationincubator.com' && /^\/job\/[^/]+\/?$/.test(url.pathname) && !url.search && !url.hash ? [url.href] : [] } catch { return [] }
   })
   const pagination = widget ? within(widget, node => hasClass(node, 'ecs-posts')).map(node => {
     try { return JSON.parse(node.attrs['data-settings']) } catch { return null }
@@ -217,44 +217,60 @@ export const extractJobDetail = (html, listing = {}) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
+const coverageGap = message => Object.assign(Error(`Innovation Incubator ${message}`), {
+  softFailure: true, abortRetries: true, failureKind: 'coverage_gap', sourceScopeComplete: false, lifecycleCleanupAllowed: false,
 })
 
 export const createInnovationIncubatorScraper = ({
   maxJobs = null,
 } = {}) => ({
-  async run({ fetchText = defaultFetchText, now = () => new Date().toISOString() } = {}) {
-    const careersHtml = await fetchText(CAREERS_PAGE_URL)
-    const careers = inspectCareersSurface(careersHtml)
-    if (!careers.officialPublisherObserved) throw Object.assign(new Error('Innovation Incubator current careers publisher is unproved'), {
-      softFailure: true, abortRetries: true, failureKind: 'coverage_gap', sourceScopeComplete: false, lifecycleCleanupAllowed: false,
-    })
-    const listings = extractJobCards(careersHtml).filter(listing => careers.unreadJobURLs.includes(listing.sourceUrl))
-    const selectedListings = listings.slice(0, Number.isInteger(maxJobs) && maxJobs >= 0 ? Math.min(maxJobs, 32) : 32)
-    const jobs = [], heldRoles = [], responses = [{ url: CAREERS_PAGE_URL, bodySHA256: createHash('sha256').update(careersHtml).digest('hex'), body: careersHtml }]
-
-    for (const listing of selectedListings) {
-      const detailHtml = await fetchText(listing.sourceUrl)
-      const detail = extractJobDetail(detailHtml, listing)
-
-      responses.push({ url: listing.sourceUrl, bodySHA256: createHash('sha256').update(detailHtml).digest('hex'), body: detailHtml })
-      // Neither the current widget nor this legacy card/detail layout declares
-      // an own-role country and employer contract. Preserve the observations;
-      // their city labels and teasers cannot authorize publishing a vacancy.
-      heldRoles.push({ listing, detail, reason: 'own-native-role-country-and-employer-unproved', sourceScopeComplete: false, lifecycleCleanupAllowed: false })
+  async run({ fetchText, fetchImpl, signal, requestIntervalMs, now = () => new Date().toISOString() } = {}) {
+    const allowed = new Set([CAREERS_PAGE_URL])
+    const transport = createBoundedPublicCareerTransport({ source: SOURCE, allowedURL: (url, method) => allowed.has(url) && method === 'GET',
+      fetchText, fetchImpl, signal, requestIntervalMs })
+    const responses = []
+    const read = async url => {
+      const body = await transport.fetchText(url)
+      responses.push({ url, bodySHA256: createHash('sha256').update(body).digest('hex'), body })
+      return body
     }
-    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { source: SOURCE, recordKind: 'unqualified-careers-observations',
-      careers, heldRoles, responses, observedRecordCount: listings.length, observedUnreadLinkCount: careers.unreadJobURLs.length,
-      sourceScopeComplete: false, companyReportedTotal: null, indiaReportedTotal: null, lifecycleCleanupAllowed: false }, configurable: true })
-    return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: CAREERS_PAGE_URL, firstParty: true,
-      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: responses.length, reportedTotal: null,
-      indiaFacetCount: null, verifiedAt: now(), reason: 'innovationincubator-current-widget-query-country-and-company-scope-unproved;cleanup-forbidden' })
+
+    try {
+      const careersHtml = await read(CAREERS_PAGE_URL)
+      const current = inspectCurrentPublisher(careersHtml)
+      if (current) {
+        if (!current.verifiedEmpty) throw coverageGap('current careers publication or opening scope changed')
+        const closing = inspectCurrentPublisher(await read(CAREERS_PAGE_URL))
+        if (!closing?.verifiedEmpty || JSON.stringify(closing) !== JSON.stringify(current)) throw coverageGap('closing careers declaration changed')
+        const jobs = []
+        Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { source: SOURCE, currentPublisher: current, responses, recordKind: 'vacancy-rows',
+          observedRecordCount: 0, observedVacancyCount: 0, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+          lifecycleCleanupAllowed: false }, configurable: true })
+        return attachInventoryEvidence(jobs, { status: 'verified-empty', surface: CAREERS_PAGE_URL, firstParty: true,
+          listingComplete: true, lifecycleCleanupAllowed: false, pagesFetched: responses.length, reportedTotal: 0, indiaFacetCount: 0,
+          verifiedAt: now(), reason: 'Matching Current Openings sections explicitly report no current openings. The only action is a general interest form.' })
+      }
+
+      const careers = inspectCareersSurface(careersHtml)
+      if (!careers.officialPublisherObserved) throw coverageGap('current careers publisher is unproved')
+      const listings = extractJobCards(careersHtml).filter(listing => careers.unreadJobURLs.includes(listing.sourceUrl))
+      const selectedListings = listings.slice(0, Number.isInteger(maxJobs) && maxJobs >= 0 ? Math.min(maxJobs, 32) : 32)
+      const jobs = [], heldRoles = []
+      for (const listing of selectedListings) {
+        allowed.add(listing.sourceUrl)
+        const detail = extractJobDetail(await read(listing.sourceUrl), listing)
+        heldRoles.push({ listing, detail, reason: 'own-native-role-country-and-employer-unproved', sourceScopeComplete: false, lifecycleCleanupAllowed: false })
+      }
+
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { source: SOURCE, recordKind: 'unqualified-careers-observations',
+        careers, heldRoles, responses, observedRecordCount: listings.length, observedUnreadLinkCount: careers.unreadJobURLs.length,
+        sourceScopeComplete: false, companyReportedTotal: null, indiaReportedTotal: null, lifecycleCleanupAllowed: false }, configurable: true })
+      return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: LEGACY_CAREERS_PAGE_URL, firstParty: true,
+        listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: responses.length, reportedTotal: null,
+        indiaFacetCount: null, verifiedAt: now(), reason: 'innovationincubator-current-widget-query-country-and-company-scope-unproved;cleanup-forbidden' })
+    } finally {
+      transport.close()
+    }
   },
 })
 

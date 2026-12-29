@@ -3,10 +3,13 @@ import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.j
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createCurrentReader,beginCurrentDeadline,need} from './currentRead20261219.js'
-import profile from './currentProfile20261219.json' with {type:'json'}
+import previousProfile from './currentProfile20261219.json' with {type:'json'}
+import currentPublisher from './currentProfile20261229.json' with {type:'json'}
 export {beginCurrentDeadline} from './currentRead20261219.js'
 const SOURCE='innovaldigitalsolutions',all=n=>[n,...n.children.filter(c=>typeof c!=='string').flatMap(all)]
 const one=(nodes,label)=>{need(nodes.length===1,'missing or ambiguous '+label);return nodes[0]}
+const profiles = [previousProfile, { ...previousProfile, ...currentPublisher }]
+const admitted = [...new Map(profiles.flatMap(profile => profile.documents.map(document => [document.url, document.kind])))]
 
 export async function dispatchCurrentInnoval(options,entry,legacy){
  let caller;const captured=new Map()
@@ -21,7 +24,7 @@ export async function dispatchCurrentInnoval(options,entry,legacy){
  return typeof captured.get('fetchPage')==='function'?legacy(snapshot):runCurrentInnoval(snapshot,entry)
 }
 
-function readDocument(html,kind){
+function readDocument(html,kind,profile){
  const doc=readNativeDocument(html,{sourceRanges:true}),root=one(doc.nodes(n=>n.tag==='root'),'document'),nodes=all(root)
  need(!nodes.some(n=>n.tag==='base'),'unreviewed document base')
  const titles=doc.nodes(n=>n.tag==='title').map(n=>n.raw)
@@ -40,17 +43,25 @@ function readDocument(html,kind){
 }
 
 export async function runCurrentInnoval(options={},entry=beginCurrentDeadline()){
- const io=createCurrentReader(options,profile.documents.map(p=>[p.url,p.kind]),{maxReads:38,entry})
- let completionReady=false
- const audit={source:SOURCE,recordKind:'vacancy-rows',sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,productionWrites:false,publisherProgramsExecuted:false,wholeBrowserProgrammeDependencyQualified:false,holds:profile.permanentHolds,opening:null,closing:null,heldRecords:[],foreignRecords:[]}
+ const io=createCurrentReader(options,admitted,{maxReads:38,entry})
+ let completionReady=false, profile
+ const audit={source:SOURCE,recordKind:'vacancy-rows',sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,productionWrites:false,publisherProgramsExecuted:false,wholeBrowserProgrammeDependencyQualified:false,holds:previousProfile.permanentHolds,opening:null,closing:null,heldRecords:[],foreignRecords:[]}
  try{
   const acquire=async phase=>{
    const cohort={originals:[],company:null,native:null};audit[phase]=cohort
-   for(const [index,p]of profile.documents.entries()){
-    const page=await io.read(p.url);cohort.originals.push({url:p.url,kind:p.kind,body:page.text,sha256:page.sha256})
-    need(page.sha256===p.sha256,'whole current declared '+p.kind+' context changed: '+p.url)
-    if(index===0)cohort.company=readDocument(page.text,'company')
-    if(index===profile.documents.length-1)cohort.native=readDocument(page.text,'native')
+   const read = async ({ url, kind }) => {
+    const page = await io.read(url)
+    cohort.originals.push({ url, kind, body: page.text, sha256: page.sha256 })
+    return page
+   }
+   const company = await read(previousProfile.documents[0])
+   profile ??= profiles.find(candidate => candidate.documents[0].sha256 === company.sha256)
+   need(profile?.documents[0].sha256 === company.sha256, 'whole current declared html context changed: ' + previousProfile.companyPage)
+   cohort.company = readDocument(company.text, 'company', profile)
+   for(const document of profile.documents.slice(1)){
+    const page = await read(document)
+    need(page.sha256===document.sha256,'whole current declared '+document.kind+' context changed: '+document.url)
+    if(document.url===profile.portal)cohort.native=readDocument(page.text,'native',profile)
     io.check()
    }
    return cohort

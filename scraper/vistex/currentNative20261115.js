@@ -3,13 +3,29 @@ import {createHash} from 'node:crypto'
 import {types} from 'node:util'
 import {setTimeout as delay} from 'node:timers/promises'
 import {boundedDeclaredPublicRead} from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
+import {disposeResponseBody} from '../../scraper-support/shared/responseBodyDisposal.js'
 import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 import {normalizeNativeAttributeBoundaries} from '../../scraper-support/utils/nativeHtmlAttributes.js'
 import {parseBoundedProgram,parseRemoteLiteral} from '../../scraper-support/utils/remoteScriptData.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
-const profile=JSON.parse(fs.readFileSync(new URL('./currentScope20261115.json',import.meta.url),'utf8'))
+const readProfile = name => JSON.parse(fs.readFileSync(new URL(name, import.meta.url), 'utf8'))
+const historical = readProfile('./currentScope20261115.json')
+const current = readProfile('./currentScope20261229.json')
+const profile = {
+ ...historical,
+ assets: { ...historical.assets, ...current.assets },
+ descriptionAttributes: [...historical.descriptionAttributes, ...current.descriptionAttributes],
+ contracts: {
+  ...historical.contracts,
+  corporate: [...historical.contracts.corporate, ...current.contracts.corporate],
+  board: [...historical.contracts.board, ...current.contracts.board],
+  role: [...historical.contracts.role, ...current.contracts.role],
+ },
+ corporateAssetBindings: [...historical.corporateAssetBindings, ...current.corporateAssetBindings],
+}
 export const CURRENT_INDIA='https://www.vistex.com/careers/careers-in-india/'
 export const CURRENT_BOARD='https://recruiting2.ultipro.com/VIS1012VISX/JobBoard/23e64b4e-ff01-4579-9e5a-835480ac7a51/?q=&o=postedDateDesc&f4=AFRPpIe5p0uCZgc2LdGixQ'
 const BASE='https://recruiting2.ultipro.com/VIS1012VISX/JobBoard/23e64b4e-ff01-4579-9e5a-835480ac7a51',BOARD_ID='23e64b4e-ff01-4579-9e5a-835480ac7a51'
@@ -140,6 +156,23 @@ export function currentVistexRoleInvariant(model){
  const dynamic=new Set(['Id','Title','JobCategoryName','Locations','PostedDate','UpdatedDate','RequisitionNumber','Description','EducationCriteria','WorkExperienceCriteria','JobBoardMemberships','JobLocationType','Salaried'])
  return Object.fromEntries(Object.entries(model).filter(([k])=>!dynamic.has(k)))
 }
+const compensationFields = ['CompensationAnnualMinimum', 'CompensationAnnualMaximum', 'CompensationHourlyMinimum',
+ 'CompensationHourlyMaximum', 'CompensationCurrencyCode', 'CompensationCurrency']
+const compensationAmount = /^(?:0|[1-9]\d{0,11})\.\d{2}$/
+
+export function readVistexCompensation(model) {
+ const values = Object.fromEntries(compensationFields.map(field => [field, model[field]]))
+ if (Object.values(values).every(value => value === null)) return null
+
+ need(values.CompensationCurrencyCode === 'INR' && values.CompensationCurrency === 'INR' && model.PayRangeCurrencyCode === 'INR',
+  'native compensation currency evidence changed')
+ for (const [minimum, maximum] of [[values.CompensationAnnualMinimum, values.CompensationAnnualMaximum],
+  [values.CompensationHourlyMinimum, values.CompensationHourlyMaximum]]) {
+  need(typeof minimum === 'string' && typeof maximum === 'string' && compensationAmount.test(minimum) && compensationAmount.test(maximum)
+   && Number(minimum) > 0 && Number(minimum) <= Number(maximum), 'native compensation range is incomplete or invalid')
+ }
+ return values
+}
 const isoDate=value=>{
  const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.\d{1,6})?Z$/),time=Date.parse(value)
  need(m&&Number.isFinite(time),'native posting timestamp unavailable');const date=new Date(time)
@@ -196,7 +229,11 @@ function descriptionOf(model){
 
 function verifyRole(html,row,now){
  const {model:m,application,document:d,nodes}=currentVistexInitializers(html,'role')
- own(m,profile.modelKeys,'complete role model');need(same(currentVistexRoleInvariant(m),profile.modelInvariant),'unsupported original role criteria/condition values; cannot omit')
+ own(m,profile.modelKeys,'complete role model')
+ const compensation = readVistexCompensation(m)
+ const invariant = currentVistexRoleInvariant(m)
+ if (compensation) for (const field of compensationFields) invariant[field] = null
+ need(same(invariant,profile.modelInvariant),'unsupported original role criteria/condition values; cannot omit')
  qualifyLocations(m.Locations,true)
  need(m.Id===row.Id&&m.Title===row.Title&&m.RequisitionNumber===row.RequisitionNumber&&m.Featured===row.Featured&&m.FullTime===row.FullTime&&m.JobCategoryName===row.JobCategoryName&&m.OpportunityType===row.OpportunityType,'native title/requisition/employer cohort mismatch')
  need(Array.isArray(m.Locations)&&country(m.Locations)==='India'&&same(places(m.Locations),places(row.Locations)),'native full all-location/country mismatch')
@@ -216,6 +253,7 @@ function verifyRole(html,row,now){
   country:'India',city:cities.length===1?cities[0]:null,state:states.length===1?states[0]:null,location:locationTexts.join(' | '),locations:locationTexts,nativeLocations:m.Locations,
   department:m.JobCategoryName,employmentType:'Full Time',remoteStatus:m.JobLocationType===1?'On-site':null,nativeSalaried:m.Salaried,postedAt:isoDate(membership.ExternalPostedDate),postingDate:isoDate(membership.ExternalPostedDate),closingDate:null,
   jobDescription:sourceDescription.text,sourceDescription:sourceDescription.html,sourceNativeDescription:m.Description,sourceNativeModel:m,sourceNativeEmployerIntroduction:sourceDescription.employer,sourceNativeEducationCriteria:m.EducationCriteria,sourceNativeWorkExperienceCriteria:m.WorkExperienceCriteria,
+  ...(compensation ? { sourceNativeCompensation: compensation } : {}),
   sourceDetailComplete:true,sourceWholeOriginalCriteriaRetained:true,sourceScopeComplete:false,sourceListingComplete:false,sourceCompanyCoverageComplete:false,lifecycleCleanupAllowed:false,sourceRenderedApplicationQualified:false,sourcePublicApplicationMetadataQualified:true,sourceNativeClosingReconciled:true,scrapedAt:now}
 }
 
@@ -230,15 +268,30 @@ export async function runCurrentVistex(options={}){
   signal.throwIfAborted();need(allowed.has(url)&&++reads<=190,'unbound native URL or finite read bound exceeded')
   const wait=Math.max(0,interval-(performance.now()-lastRead));if(wait)await delay(wait,undefined,{signal});lastRead=performance.now()
   const packet=await boundedDeclaredPublicRead(url,{signal,timeoutMs:15000,overflowError:problem('native entity byte bound'),fetchImpl:async(value,init)=>{
-   const response=await(options.fetchImpl??globalThis.fetch)(value,{...init,cache:'no-store',credentials:'omit',headers:{...init.headers,'User-Agent':UA,Accept:kind==='asset'?'*/*':ACCEPT}});let size=0
+   const response=await(options.fetchImpl??globalThis.fetch)(value,{...init,cache:'no-store',credentials:'omit',headers:{...init.headers,'User-Agent':UA,Accept:kind==='asset'?'*/*':ACCEPT}})
+   const publicHeaders = new Headers(response.headers)
+   publicHeaders.delete('set-cookie')
+   try {
+    await requireNativeHttpResponse({ status: response.status, url: response.url, headers: publicHeaders }, url,
+     { context: 'Vistex public native read', signal: init.signal, callerSignal: options.signal ?? null })
+   } catch (error) {
+    receipts.push({ requestedURL: url, url: response.url, status: response.status, headers: currentVistexHeaders(Object.fromEntries(publicHeaders)), bodyComplete: false })
+    void disposeResponseBody(response, { bestEffort: true }).catch(() => {})
+    throw error
+   }
+   let size=0
    const body=response.body===null?null:{cancel:reason=>response.body.cancel(reason),getReader(){const reader=response.body.getReader();return{async read(){const part=await reader.read();if(!part.done){need(types.isUint8Array(part.value),'native transport chunks must be bytes');const length=byteLength.call(part.value);need(length<=12_000_000-size&&length<=64_000_000-totalBytes,'native streaming entity/total byte bound');size+=length;totalBytes+=length}return part},cancel:reason=>reader.cancel(reason),releaseLock:()=>reader.releaseLock()}}}
-   return{status:response.status,url:response.url,headers:response.headers,body}
+   return{status:response.status,url:response.url,headers:publicHeaders,body}
   }})
   const bytes=Buffer.from(packet.bodyBase64,'base64');receipts.push({requestedURL:url,...packet,bodySHA256:sha(bytes)})
   headersByURL.set(url,packet.headers)
   need(packet.status===200&&packet.url===url,'native HTTP status or exact final URL changed')
   const expected=kind==='asset'?(activeAssetOverrides[url]??profile.assets[url]):profile.headers[kind]
-  need(expected&&same(currentVistexHeaders(packet.headers),expected.headers),'native effective headers/full MIME, navigation, execution or representation changed')
+  const receivedHeaders = currentVistexHeaders(packet.headers)
+  const reviewedCorporateHeaders = kind === 'corporate' && profile.corporateAssetBindings.some(binding =>
+   binding.headers && same(binding.headers, receivedHeaders))
+  need(expected && (same(receivedHeaders, expected.headers) || reviewedCorporateHeaders),
+   'native effective headers/full MIME, navigation, execution or representation changed')
   if(kind==='asset')need(expected.bytes===bytes.length&&expected.sha256===sha(bytes),'complete authoritative declared client/style bytes changed')
   try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw problem('native invalid UTF-8')}
  }
@@ -259,11 +312,16 @@ export async function runCurrentVistex(options={}){
     // Its reviewed bytes are bound to the complete admitted corporate contract.
     const bindings=(profile.corporateAssetBindings??[]).filter(binding=>same(binding.contract,contract))
     need(bindings.length<=1,'ambiguous corporate asset deployment binding')
-    activeAssetOverrides=bindings[0]?.assets??{};corporateContract=contract
+    const binding = bindings[0]
+    need(same(currentVistexHeaders(headersByURL.get(url)), binding?.headers ?? profile.headers.corporate.headers),
+     'reviewed corporate headers and document deployment differ')
+    activeAssetOverrides=binding?.assets??{};corporateContract=contract
    }
    const {nodes}=currentVistexInitializers(html,kind)
    need(!nodes.some(n=>n.tag==='base'),'native base qualification changed')
-   for(const dependency of profile.dependencies[url]??[]){need(html.includes(dependency.literal),'current native document data dependency changed');await asset(dependency.url)}
+   const documentDependencies = kind === 'board' && current.contracts.board.some(value => same(value,contract))
+    ? current.boardDependencies : profile.dependencies[url]??[]
+   for(const dependency of documentDependencies){need(html.includes(dependency.literal),'current native document data dependency changed');await asset(dependency.url)}
    for(const node of nodes.filter(n=>n.tag==='script'&&Object.hasOwn(n.attrs,'src')||n.tag==='link'&&(n.attrs.rel??'').split(/\s+/).includes('stylesheet'))){
     const target=new URL(node.attrs.src??node.attrs.href,url).href
     if(profile.passiveDeclarations.includes(target))continue

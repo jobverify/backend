@@ -1,0 +1,37 @@
+[
+  {
+    "source": "collibra",
+    "companyName": "Collibra",
+    "companyDomain": "collibra.com",
+    "companyCareerPage": "https://www.collibra.com/company/careers",
+    "adapter": "script",
+    "modulePath": "../../scraper/collibra/script.js",
+    "dryRunFile": "collibra/jobs.json",
+    "atsPlatform": "greenhouse",
+    "boardToken": "collibra",
+    "countryFilter": "India",
+    "parser": "custom-script",
+    "normalizationProfile": "engineering-default",
+    "catalogOverride": true,
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "zeroResultPolicy": "evidence-required",
+    "backfillMode": "live-parser",
+    "paginationStrategy": "paired-first-party-posting-roster-and-native-board-total",
+    "extractionStrategy": "current-own-role-greenhouse-binding-and-explicit-authored-worksites",
+    "verifiedOn": "2026-12-29",
+    "verifiedPublicJobCount": 19,
+    "verifiedIndiaJobCount": 0,
+    "verifiedInventoryStatus": "complete-inventory",
+    "bindingEvidence": {
+      "verified": true,
+      "checkedAt": "2026-12-29T08:05:38.102Z",
+      "officialURL": "https://www.collibra.com/company/careers/jobs/8393722?gh_jid=8393722",
+      "httpStatus": 200,
+      "matchedLinks": ["https://boards.greenhouse.io/embed/job_board/js?for=collibra"],
+      "bindingMethod": "current-official-role-board-declaration"
+    },
+    "verifiedSurfaceSummary": "The current Collibra Careers page and declared Greenhouse board match 19 native posting IDs and authored worksites. The configured roster has zero India postings. Company-wide vacancy counts are unknown and lifecycle cleanup is disabled. Evidence: reports/scraper-fixes-20261228/COLLIBRA.md."
+  }
+]

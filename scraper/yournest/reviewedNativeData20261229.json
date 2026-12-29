@@ -1,0 +1,107 @@
+{
+  "source": "yournest",
+  "reviewedOn": "2026-12-29",
+  "boardUrl": "https://jobs.pyjamahr.com/yournest-venture-capital",
+  "buildId": "6Y2Fux43z6KXmYWYTKHju",
+  "listUrl": "https://api.pyjamahr.com/api/career/jobs/?company_slug=yournest-venture-capital&page=1",
+  "entities": [
+    {
+      "label": "board",
+      "kind": "html",
+      "requestedUrl": "https://jobs.pyjamahr.com/yournest-venture-capital",
+      "bytes": 48307,
+      "sha256": "4d995fd7ee1e1032c71af2ae3888b56647f71814f36c242c03793b1ab4fa29a4"
+    },
+    {
+      "label": "board-programme",
+      "kind": "javascript",
+      "requestedUrl": "https://jobs.pyjamahr.com/_next/static/chunks/pages/%5Bcompany%5D-ee3db427f006270f3202.js",
+      "bytes": 59841,
+      "sha256": "91e3c91320aef333aabcb56ed593acc280496edd83c481e078c3c0ed65c28e6e"
+    },
+    {
+      "label": "api-binding",
+      "kind": "javascript",
+      "requestedUrl": "https://jobs.pyjamahr.com/_next/static/chunks/pages/_app-4861af304561cd842909.js",
+      "bytes": 782944,
+      "sha256": "006fab476775b00b9c985885400c8afc4e3e0749c80644cfcbfa215479e529bd"
+    },
+    {
+      "label": "listing",
+      "kind": "json",
+      "requestedUrl": "https://api.pyjamahr.com/api/career/jobs/?company_slug=yournest-venture-capital&page=1",
+      "bytes": 1330,
+      "sha256": "9cd930348b80961136c161d62697d7e6d4c016f2e8107b2f885a5cbb337c5e0c"
+    },
+    {
+      "label": "html-447018",
+      "kind": "html",
+      "requestedUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/principal-vp-investment-management",
+      "bytes": 36678,
+      "sha256": "fcaecd0b9326209f8abd3c32131946ec8ad2037d403b7a6ce6b23b11831e1466"
+    },
+    {
+      "label": "html-376083",
+      "kind": "html",
+      "requestedUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/associate-sr-associate-foundation",
+      "bytes": 51435,
+      "sha256": "a071aded2652704c345b7ecf0ba81db5ba1bc2eb438dfe2570aa3e05d042cd1f"
+    },
+    {
+      "label": "html-374870",
+      "kind": "html",
+      "requestedUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/associate-principal-principal-growth-equity-exits",
+      "bytes": 40551,
+      "sha256": "edaa2b8a48f4e160802aa695b4c2e0166fd97d2386adcbfb8166c5ef91926f6b"
+    },
+    {
+      "label": "html-43774",
+      "kind": "html",
+      "requestedUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/interested-in-vcstartups-across-india",
+      "bytes": 24276,
+      "sha256": "c609b026c7cb425c2d79107e5a797569ff493ae6c9def9d59476a43de12b03e1"
+    }
+  ],
+  "roles": [
+    {
+      "id": 447018,
+      "publicUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/principal-vp-investment-management",
+      "title": "Principal/VP \u2013 Investment Management",
+      "datePosted": "2026-12-24T16:12:39.959729+05:30",
+      "validThrough": "2027-02-22T16:12:39.959729+05:30",
+      "descriptionLength": 5211,
+      "portfolioPool": false,
+      "ownEmployerRole": true
+    },
+    {
+      "id": 376083,
+      "publicUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/associate-sr-associate-foundation",
+      "title": "Associate - Foundation",
+      "datePosted": "2026-07-07T12:41:03.836418+05:30",
+      "validThrough": "2026-09-05T12:41:03.836418+05:30",
+      "descriptionLength": 10038,
+      "portfolioPool": false,
+      "ownEmployerRole": true
+    },
+    {
+      "id": 374870,
+      "publicUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/associate-principal-principal-growth-equity-exits",
+      "title": "Associate Principal/Principal - Venture Capital",
+      "datePosted": "2026-07-03T14:50:27.461782+05:30",
+      "validThrough": "2026-09-01T14:50:27.461782+05:30",
+      "descriptionLength": 6302,
+      "portfolioPool": false,
+      "ownEmployerRole": true
+    },
+    {
+      "id": 43774,
+      "publicUrl": "https://jobs.pyjamahr.com/yournest-venture-capital/interested-in-vcstartups-across-india",
+      "title": "Interested in VC/Startups (Across India)",
+      "datePosted": "2023-05-31T15:03:45.624257+05:30",
+      "validThrough": "2023-07-30T15:03:45.624257+05:30",
+      "descriptionLength": 1713,
+      "portfolioPool": true,
+      "ownEmployerRole": false
+    }
+  ]
+}

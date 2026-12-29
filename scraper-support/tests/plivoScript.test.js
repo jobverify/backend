@@ -153,7 +153,7 @@ test('Plivo scraper pins the verified first-party jobs shell, bundle, and Lever 
   assert.equal(plivo.CAREERS_URL, 'https://www.plivo.com/jobs/')
   assert.equal(plivo.LEVER_BOARD_URL, 'https://jobs.lever.co/plivo')
   assert.equal(plivo.LEVER_API_URL, 'https://api.lever.co/v0/postings/plivo?mode=json')
-  assert.equal(plivo.VERIFIED_ON, '2026-08-07')
+  assert.equal(plivo.VERIFIED_ON, '2026-12-29')
   assert.equal(plivo.hasOfficialPlivoJobsSignal(officialJobsHtml), true)
   assert.equal(
     plivo.extractJobsBundleUrl(officialJobsHtml),

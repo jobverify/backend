@@ -7,6 +7,7 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { SPINNY_CATALOG } from './catalog.js'
+import { fetchSpinnyJobs, hasCurrentSpinnyCareersSignals, runCurrentSpinny } from './currentCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -15,7 +16,7 @@ export const PROVIDER_METADATA = SPINNY_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const OFFICIAL_CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-export const OFFICIAL_CAREERS_HANDOFF_URL = PROVIDER_METADATA.officialCareersHandoffUrl
+export const OFFICIAL_CAREERS_HANDOFF_URL = PROVIDER_METADATA.historicalCareersHandoffUrl
 export const DARWINBOX_ORIGIN = PROVIDER_METADATA.darwinboxOrigin
 export const DARWINBOX_COMPANY_ID = PROVIDER_METADATA.darwinboxCompanyId
 export const PUBLIC_PORTAL_URL =
@@ -70,7 +71,11 @@ export const hasOfficialSpinnyCareersSignals = (html = '') => {
     && extractOfficialDarwinboxUrl(page) === OFFICIAL_CAREERS_HANDOFF_URL
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
+const defaultFetchText = (url, { fetchImpl, signal } = {}) => fetchTextWithRetry(url, {
+  fetchImpl,
+  signal,
+  credentials: 'omit',
+  redirect: 'manual',
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -86,9 +91,17 @@ export const createSpinnyScraper = ({
   async run({
     maxPages = config.maxPages,
     fetchText = defaultFetchText,
+    fetchJson = fetchSpinnyJobs,
+    fetchImpl,
+    signal,
     fetchListingPage,
   } = {}) {
-    const careersHtml = await fetchText(OFFICIAL_CAREERS_URL)
+    const readText = url => fetchText(url, { fetchImpl, signal })
+    const careersHtml = await readText(OFFICIAL_CAREERS_URL)
+
+    if (hasCurrentSpinnyCareersSignals(careersHtml)) {
+      return runCurrentSpinny({ readText, readJson: url => fetchJson(url, { fetchImpl, signal }), maxJobs, now })
+    }
 
     if (!hasOfficialSpinnyCareersSignals(careersHtml)) {
       throw new Error('Spinny verified official careers page no longer matches the verified public surface')

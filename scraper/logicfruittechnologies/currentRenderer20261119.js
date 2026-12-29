@@ -7,7 +7,9 @@ import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFir
 const SOURCE='logicfruittechnologies',HOME='https://www.logic-fruit.com/'
 const PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261119.json',import.meta.url),'utf8'))
 const CURRENT_PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261208.json',import.meta.url),'utf8'))
-const PROFILES=[PROFILE,CURRENT_PROFILE]
+const DECEMBER_29_PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261229.json',import.meta.url),'utf8'))
+const PROFILES=[PROFILE,CURRENT_PROFILE,DECEMBER_29_PROFILE]
+const LEGACY_LISTING_URL=HOME+'jobs-current-opening/'
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,'Current renderer: '+message)}
 const LOCATIONS=new Map([
@@ -21,7 +23,7 @@ const roleURL=row=>HOME+'jobs-current-opening/'+row.slug+'/'
 
 // The exact reviewed im/am/rm/nm/Ki programs select the successful published
 // API data and render these own fields. SEO fallback text grants no criteria.
-export function qualifyCurrentLogicFruitRecord(row,status){
+export function qualifyCurrentLogicFruitRecord(row,status,listingURL=LEGACY_LISTING_URL){
  need(Object.keys(row).every(key=>KEYS.has(key)),'unreviewed native role field')
  need(row.status==='published'&&row.entityType==='job'&&typeof row.id==='string'
   &&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)&&typeof row.title==='string'&&row.title.trim(),'native identity changed')
@@ -58,16 +60,16 @@ export function qualifyCurrentLogicFruitRecord(row,status){
   preferredQualification:null,requiredSkills:[...row.skills],postingDate:null,closingDate:null,nativeDisplayDate:row.postedDate??null,
   jobDescription:description,sourceDescription:description,sourceNativeCriteriaFields:fields,sourceNativeJobRecord:structuredClone(row),
   sourceDetailComplete:true,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
-  companyDomain:'logic-fruit.com',companyCareerPage:HOME+'jobs-current-opening/',atsPlatform:'first-party-declared-native-api'}
+  companyDomain:'logic-fruit.com',companyCareerPage:listingURL,atsPlatform:'first-party-declared-native-api'}
 }
 
 export function createCurrentLogicFruitRenderer(options){
  const receipts=[],roles=new Set(),snapshots=new Map()
- let activeProfile=PROFILE,styles=new Map(PROFILE.stylesheets.map(row=>[row.url,row])),authorityBound=false
+ let activeProfile=PROFILE,styles=new Map(PROFILE.stylesheets.map(row=>[row.url,row])),authorityBound=false,listingURL=LEGACY_LISTING_URL
  let bytes=0
  async function read(url,kind){
   options.signal?.throwIfAborted()
-  need(receipts.length<32&&(kind==='stylesheet'?styles.has(url):url===HOME+'jobs-current-opening/'||roles.has(url)),'unbound or excessive renderer read')
+  need(receipts.length<32&&(kind==='stylesheet'?styles.has(url):url===listingURL||roles.has(url)),'unbound or excessive renderer read')
   await delay(500,undefined,{signal:options.signal})
   const acquire=async(requested,init)=>{
    if(options.fetchImpl)return options.fetchImpl(requested,{...init,credentials:'omit',cache:'no-store'})
@@ -106,9 +108,9 @@ export function createCurrentLogicFruitRenderer(options){
    const profile=PROFILES.find(row=>authority.homepageSHA256===row.homeSHA256&&authority.client.sha256===row.clientSHA256)
    need(profile,'whole reviewed renderer authority changed')
    need(!authorityBound||activeProfile===profile,'opening/closing renderer deployment changed')
-   activeProfile=profile;styles=new Map(profile.stylesheets.map(row=>[row.url,row]));authorityBound=true
+   activeProfile=profile;styles=new Map(profile.stylesheets.map(row=>[row.url,row]));authorityBound=true;listingURL=profile.listingURL??LEGACY_LISTING_URL
    for(const style of profile.stylesheets)await read(style.url,'stylesheet')
-   await read(HOME+'jobs-current-opening/','shell')
+   await read(listingURL,'shell')
   },
   async role(row,snapshot){
    qualifyCurrentLogicFruitRecord(row,null)
@@ -116,7 +118,7 @@ export function createCurrentLogicFruitRenderer(options){
    const page=await read(url,'shell'),model={url,status:page.status,sha256:page.sha256}
    if(snapshot==='opening')snapshots.set(row.id,model)
    else need(JSON.stringify(snapshots.get(row.id))===JSON.stringify(model),'own route changed at closing')
-   return qualifyCurrentLogicFruitRecord(row,page.status)
+   return qualifyCurrentLogicFruitRecord(row,page.status,listingURL)
   },
   stats:()=>({receipts:structuredClone(receipts),requests:receipts.length,decodedBytes:bytes,
    declaredRendererProfile:activeProfile,browserEquivalenceComplete:false,applicationSubmitted:false}),

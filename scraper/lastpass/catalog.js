@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CAREERS_URL, VERIFIED_ON, VERIFIED_SURFACE_SUMMARY } from './script.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,17 +10,24 @@ const PROVIDER_METADATA = {
   "adapter": "script",
   "modulePath": path.join(currentDir, 'script.js'),
   "dryRunFile": path.join(currentDir, 'jobs.json'),
-  "atsPlatform": "workbook-exact-name-sentinel",
+  "atsPlatform": "runtime-first-party-recruitment",
+  "companyCareerPage": CAREERS_URL,
   "countryFilter": "India",
-  "paginationStrategy": "none",
-  "extractionStrategy": "exact-name-batch-coverage-sentinel-return-empty-until-public-surface-is-verified",
-  "parser": "custom-script",
+  "authoritativeCurrentPublication": true,
+  "paginationStrategy": "unfiltered-public-jobs-and-offices-feeds-with-matching-closing-read",
+  "extractionStrategy": "verified-careers-widget+reviewed-production-renderers+reconciled-native-country-evidence",
+  "parser": "runtime-verified-recruitment",
   "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-07-29",
-  "verifiedPublicJobCount": 0,
-  "verifiedIndiaJobCount": 0,
-  "verifiedSurfaceSummary": "Workbook batch 08 exact-name sentinel for LastPass added on Wednesday, July 29, 2026. It intentionally returns zero jobs until a trustworthy public careers surface is verified for this exact company name.",
-  "backfillMode": "sentinel",
+  "verifiedOn": VERIFIED_ON,
+  "verifiedPublicJobCount": null,
+  "verifiedIndiaJobCount": null,
+  "nativeObservedRecordCount": 7,
+  "nativeVacancyCount": 6,
+  "configuredIndiaJobCount": 0,
+  "verifiedInventoryStatus": "complete-inventory",
+  "lifecycleCleanupAllowed": false,
+  "verifiedSurfaceSummary": VERIFIED_SURFACE_SUMMARY,
+  "backfillMode": "current-declared-native-inventory",
   "originalAdapter": "script",
   "originalAtsPlatform": "workbook-exact-name-sentinel",
   "originalModulePath": "../workbookbatch08/failClosedSentinel.js",

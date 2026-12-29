@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { ELASTIC_RUN_CATALOG } from './catalog.js'
+import { readCurrentElasticRun } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -203,13 +204,15 @@ export const extractSearchResults = (payload = {}) => (
   .filter(Boolean)
 
 export const createElasticRunScraper = () => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-    pageSize = DEFAULT_PAGE_SIZE,
-    maxPages = Number.POSITIVE_INFINITY,
-  } = {}) {
+  async run(options = {}) {
+    if (!options.fetchPage && !options.fetchText && !options.fetchJson) return readCurrentElasticRun(options)
+    const {
+      fetchPage = defaultFetchPage,
+      fetchText = defaultFetchText,
+      fetchJson = defaultFetchJson,
+      pageSize = DEFAULT_PAGE_SIZE,
+      maxPages = Number.POSITIVE_INFINITY,
+    } = options
     const careersPage = await fetchPage(CAREERS_PAGE_URL)
     if (careersPage.status !== 200 || !hasOfficialCareersShell(careersPage.html)) {
       throw new Error('ElasticRun verified official careers shell no longer matches the known public surface')

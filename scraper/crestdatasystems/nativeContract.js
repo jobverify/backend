@@ -81,7 +81,8 @@ export function parseJobs(rows,locations,teams,details,now,binding){
  // These are exact current publisher taxonomy identities. Remote is only a
  // workplace label; USA supplies its own country and never inherits India
  // from the separately corroborated Ahmedabad/Pune corporate offices.
- const known=new Map([[13,['Ahmedabad','ahmedabad']],[14,['Pune','pune']],[15,['USA','usa']],[140,['Remote','remote']]])
+ const hybridOffice=['Hybrid from Ahmedabad or Pune','hybrid-from-ahmedabad-or-pune']
+ const known=new Map([[13,['Ahmedabad','ahmedabad']],[14,['Pune','pune']],[15,['USA','usa']],[140,['Remote','remote']],[310,hybridOffice]])
  for(const l of locations)check(known.has(l.id)&&l.name===known.get(l.id)[0]&&l.slug===known.get(l.id)[1],'Unknown or conflicting native office')
  check(teams.every(t=>typeof t.name==='string'&&typeof t.slug==='string'),'Invalid native team taxonomy')
  const urls=new Set();return rows.map((row,index)=>{
@@ -89,11 +90,15 @@ export function parseJobs(rows,locations,teams,details,now,binding){
   check(row.status==null||row.status==='publish','Non-public native status')
   for(const key of['country','countryCode','country_code','employer','company'])check(row[key]==null,'New native country/employer field requires qualification')
   check(Array.isArray(row.job_location)&&row.job_location.length>0&&new Set(row.job_location).size===row.job_location.length,'Missing/duplicate office scope')
-  const labels=row.job_location.map(id=>{const l=locations.find(l=>l.id===id);check(l&&known.has(id),'Unresolved role location');return l.name})
-  const india=row.job_location.every(id=>id===13||id===14)
+  check(row.job_location.every(id=>known.has(id)&&locations.some(location=>location.id===id)),'Unresolved role location')
+  // Both current hybrid roles also use the Remote label. The Indian offices
+  // come from the exact hybrid taxonomy term and the current address cards.
+  const hybrid=row.job_location.length===2&&row.job_location.includes(310)&&row.job_location.includes(140)
+  const officeIds=hybrid?[13,14]:row.job_location
+  const india=officeIds.every(id=>id===13||id===14)
   const usa=row.job_location.includes(15)&&row.job_location.every(id=>id===15||id===140)
   check(india||usa||row.job_location.length===1&&row.job_location[0]===140,'Conflicting native role country taxonomy')
-  const country=india?'India':usa?'United States':null,cities=india?labels:[]
+  const country=india?'India':usa?'United States':null,cities=india?officeIds.map(id=>known.get(id)[0]):[]
   check(Array.isArray(row.team)&&row.team.length>0&&new Set(row.team).size===row.team.length&&row.team.every(id=>teams.some(t=>t.id===id)),'Unknown/duplicate role team')
   check(typeof row.link==='string'&&/^https:\/\/www\.crestdata\.ai\/jobs\/[a-z0-9-]+\/$/.test(row.link)&&!urls.has(row.link),'Invalid/duplicate native URL');urls.add(row.link)
   const postedAt=date(row.date,now),titleDoc=readNativeDocument(row.title.rendered),title=titleDoc.nodes(n=>n.tag==='root').map(n=>titleDoc.text(n)).join('')
@@ -127,10 +132,18 @@ export function parseJobs(rows,locations,teams,details,now,binding){
   const remoteOfficeArrangement=row.id===43841&&row.link===BASE+'jobs/forward-deployment-engineer/'&&title==='Forward Deployment Engineer (FDE)'&&page.title==='AI Forward Deployed Engineer (FDE)'&&india&&row.job_location.join(',')==='13,14'&&api.location==='Remote'&&page.location==='Remote'
   if(remoteOfficeArrangement)check(page.jd.includes('Comfortable working independently in a remote, customer-facing role.')&&page.jd.includes('Work remotely with a highly skilled engineering team'),'Reviewed remote workplace arrangement changed')
   const qualifiedCountry=country,qualifiedCities=cities
-  const expectedLocation=remoteOfficeArrangement?'Remote':regional?regional[1]:india?cities.join('/'):foreignLabels.get([...row.job_location].sort((a,b)=>a-b).join(','))
+  const usaRemote=usa&&row.job_location.includes(140)&&page.location==='USA'
+  const foreignHeading=regional?.[1]??(usaRemote?'USA':foreignLabels.get([...row.job_location].sort((a,b)=>a-b).join(',')))
+  const indiaHeading=hybrid?'Remote, '+hybridOffice[0]:remoteOfficeArrangement?'Remote':cities.join('/')
+  const expectedLocation=india?indiaHeading:foreignHeading
   check(page.location===expectedLocation,'Native title office/taxonomy disagreement')
   const position=/^No\. Of Positions\s*:\s*(\d+)\s+Location\s*:\s*([^]+?)\s+(?:Experience\s*:|Job Description\s*:|Role Overview\s*:|Required qualification\s*:)/i.exec(page.jd)
-  check(position&&Number(position[1])>0&&position[2].trim()===(regional?regional[2]:page.location),'Native vacancy/description location mismatch')
+  const authoredLocation=position?.[2].trim()
+  // The author places a separate Hours field between Location and the criteria.
+  // Its text remains in the complete description.
+  const descriptionLocation=hybrid?authoredLocation?.replace(/\s+Hours:\s*\d+(?:[–-]\d+)? hours overlap with US time zones$/i,''):authoredLocation
+  const expectedDescriptionLocation=regional?.[2]??(usaRemote?'Remote, USA':page.location)
+  check(position&&Number(position[1])>0&&descriptionLocation===expectedDescriptionLocation,'Native vacancy/description location mismatch')
   const forms=descendants(page.root,n=>n.tag==='form').filter(f=>descendants(f,n=>n.tag==='input'&&n.attrs.name==='_wpcf7_container_post'&&n.attrs.value===String(row.id)).length)
   const form=one(forms,'job-bound public application form'),inputs=descendants(form,n=>n.tag==='input'&&n.attrs.name==='_wpcf7_container_post')
   check(inputs.length===1&&inputs[0].attrs.value===String(row.id),'Conflicting native application post ID')
@@ -138,16 +151,16 @@ export function parseJobs(rows,locations,teams,details,now,binding){
   check(match&&match[1]===new URL(row.link).pathname&&match[4]===String(row.id)&&form.attrs.method?.toLowerCase()==='post','Native application identity mismatch')
   validateApplication(doc,form,match,row.id)
   reviewRecruitmentHandoffs(details[index],row.link,rows.map(record=>record.link),row.id)
-  const offices=india?row.job_location.map(id=>{
+  const offices=india?officeIds.map(id=>{
    const office=binding?.offices?.find(entry=>entry.id===id)
    check(office&&office.name===known.get(id)[0]&&office.slug===known.get(id)[1]&&office.country==='India','Missing current employer office address provenance')
    return structuredClone(office)
   }):[]
   const jd=description(page.jd)
   return{jobId:String(row.id),title,company:'Crest Data Systems',source:'crestdatasystems',sourceURL:row.link,sourceUrl:row.link,url:row.link,applyUrl:new URL(action,BASE).href,
-   location:remoteOfficeArrangement?'Remote, India':qualifiedCountry==='India'?qualifiedCities.map(c=>c+', India').join('; '):page.location,
+   location:hybrid?page.location:remoteOfficeArrangement?'Remote, India':qualifiedCountry==='India'?qualifiedCities.map(c=>c+', India').join('; '):page.location,
    locations:remoteOfficeArrangement?['Remote, India']:qualifiedCountry==='India'?qualifiedCities.map(c=>c+', India'):[page.location],city:qualifiedCities.length===1?qualifiedCities[0]:null,country:qualifiedCountry,
-   workplaceType:remoteOfficeArrangement||row.job_location.includes(140)?'Remote':null,postedAt,postedAtPrecision:'day',nativePostedAt:row.date,nativePostedAtTimezone:null,
+   workplaceType:hybrid?'Hybrid':remoteOfficeArrangement||row.job_location.includes(140)?'Remote':null,postedAt,postedAtPrecision:'day',nativePostedAt:row.date,nativePostedAtTimezone:null,
    nativeCountry:usa?'USA':null,sourceNativeCountry:usa?'USA':null,nativeLegalEmployer:null,nativeBrand:'Crest Data',nativeDetailTitle:page.title,nativeTitleDiscrepancy:title!==page.title,nativeLocation:page.location,nativeLocationIds:row.job_location,nativeTeamIds:row.team,nativeOpenPositions:Number(position[1]),
    sourceCountryEvidence:india?'Country inferred from native publisher office associations and current employer India address cards; native vacancy country absent':usa?'Exact native USA taxonomy and matching role-owned country labels':'Native Remote label supplies no country',
    sourceCountryInferred:india,sourceCountryProvenance:india?{kind:'publisher-office-association',country:'India',sourceNativeCountry:null,sourceUrl:CONTACT,offices,boardClientSHA256:binding.clientSHA256}:null,

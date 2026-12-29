@@ -10,6 +10,25 @@ import profile from './collectionProfile20261206.json' with {type:'json'}
 import currentProfile from './collectionProfile20261219.json' with {type:'json'}
 
 const source='celebaltechnologies',origin=new URL(profile.careers).origin
+const listPath='/_next/static/chunks/pages/careers-bad0b5b6681eceac.js'
+const detailPath='/_next/static/chunks/pages/careers/%5Bid%5D-5d4e8d0a54482d18.js'
+const replacedScripts=new Map([
+ ['/_next/static/chunks/pages/_app-c6bddec37adf0d18.js','/_next/static/chunks/pages/_app-475f8e5ec348c874.js'],
+ ['/_next/static/chunks/9512-eadf6e1e03f57edd.js','/_next/static/chunks/9512-5a46924e5d77ea2a.js'],
+ [new URL(currentProfile.listClient.url).pathname,listPath],
+ [new URL(currentProfile.detailClient.url).pathname,detailPath],
+])
+// The current programs consume the same public list and same-role detail API
+// and render the original criterion fields. Pin both clients and both plans.
+const nextProfile={
+ ...currentProfile,reviewedAt:'2026-12-28T18:34:50.924Z',
+ listClient:{url:origin+listPath,sha256:'52c7ac04ab156d5ec90c1f81562b688119364757050c66377d27856c16077342'},
+ detailClient:{url:origin+detailPath,sha256:'4098e533212bc1097387a5b3d74d4f13cf3affb6bf8912219df81b17230c1bba'},
+ pages:Object.fromEntries(Object.entries(currentProfile.pages).map(([kind,page])=>[kind,{
+  ...page,buildId:'JzKL3blmitB7fYsVthNg8',
+  scripts:page.scripts.map(script=>replacedScripts.has(script.src)?{...script,src:replacedScripts.get(script.src)}:script),
+ }])),
+}
 const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v)
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const check=(ok,reason)=>{if(!ok)throw Object.assign(Error('Celebal current collection '+reason),{code:'CELEBAL_CURRENT_COVERAGE_GAP',failureKind:'coverage_gap',abortRetries:true,lifecycleCleanupAllowed:false})}
@@ -20,7 +39,7 @@ const dataFor=doc=>{
 }
 function collectionProfile(html){
  const doc=readNativeDocument(html)
- return [profile,currentProfile].find(review=>doc.nodes(n=>n.tag==='script'&&n.attrs.src?.endsWith(new URL(review.listClient.url).pathname)).length>0)
+ return [profile,currentProfile,nextProfile].find(review=>doc.nodes(n=>n.tag==='script'&&n.attrs.src?.endsWith(new URL(review.listClient.url).pathname)).length>0)
 }
 export function usesCollection20261206(html){return Boolean(collectionProfile(html))}
 function publisher(html,kind,build,review=profile){

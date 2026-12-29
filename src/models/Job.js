@@ -327,16 +327,12 @@ JobSchema.index(
   {
     title: "text",
     company: "text",
-    experienceRequired: "text",
-    requiredSkills: "text",
   },
   {
     name: "job_search_text",
     weights: {
       title: 10,
       company: 8,
-      requiredSkills: 5,
-      experienceRequired: 3,
     },
   },
 );

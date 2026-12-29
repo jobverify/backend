@@ -8,32 +8,26 @@ import { buildScrapers, getScraperCatalog } from '../../scraper-support/provider
 const SOURCE = 'synapserobotics'
 const COMPANY = 'Synapse Robotics'
 const HOMEPAGE_URL = 'https://synapserobotics.ai/'
-const CHECKED_ROUTE_URLS = [
-  'https://synapserobotics.ai/careers',
-  'https://synapserobotics.ai/careers/',
-  'https://synapserobotics.ai/jobs',
-  'https://synapserobotics.ai/jobs/',
-  'https://synapserobotics.ai/join-us',
-  'https://synapserobotics.ai/join-us/',
-  'https://synapserobotics.ai/work-with-us',
-  'https://synapserobotics.ai/openings',
-]
 
-test('Synapse Robotics is registered as a verified first-party route-fallback sentinel without aliases', () => {
+test('Synapse Robotics registers its exact education publisher with unresolved recruitment coverage', () => {
   const provider = getScraperCatalog().find((item) => item.source === SOURCE)
 
   assert.ok(provider, 'Expected Synapse Robotics provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, COMPANY)
   assert.equal(provider.companyCareerPage, HOMEPAGE_URL)
-  assert.deepEqual(provider.alternateCareerPages, CHECKED_ROUTE_URLS)
+  assert.deepEqual(provider.alternateCareerPages ?? [], [])
   assert.equal(provider.atsPlatform, 'current-configured-education-publisher-recruitment-inventory-unknown')
   assert.equal(provider.countryFilter, 'United States')
   assert.equal(provider.paginationStrategy, 'exact-current-configured-homepage-whole-raw-opening-closing')
   assert.equal(
     provider.extractionStrategy,
-    'whole-current-education-publisher-and-declarations+no-legacy-guessed-route-probes+employer-vacancy-country-and-company-scope-unqualified',
+    'reviewed-education-publisher-and-recruitment-discovery',
   )
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedInventoryStatus, 'discovery-only')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'synapserobotics.ai')

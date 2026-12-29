@@ -5,19 +5,20 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Cybersecurity-NxxT is registered as a verified first-party zero-public-careers sentinel without alias churn', () => {
+test('Cybersecurity-NxxT registers its verified first-party publisher coverage gap', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'cybersecuritynxxt')
 
   assert.ok(provider, 'Expected Cybersecurity-NxxT provider in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Cybersecurity-NxxT')
   assert.equal(provider.companyCareerPage, 'https://cybersecurity-nxxt.com/')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.atsPlatform, 'official-company-site-unresolved')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-robots-plus-sitemap-plus-common-careers-404-validation')
+  assert.equal(provider.paginationStrategy, 'homepage-and-robots-usage-notice')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-missing-robots-and-sitemap+verified-missing-first-party-careers-routes-return-empty',
+    'verified-publisher-coverage-gap',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

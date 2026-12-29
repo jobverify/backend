@@ -23,7 +23,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('DealShare local catalog captures the verified first-party homepage, SPA careers route, and no-public-jobs state without alias churn', async () => {
+test('DealShare catalog records the current publisher handoff and unknown vacancy inventory', async () => {
   const {
     DEAL_SHARE_CATALOG,
     default: defaultCatalog,
@@ -43,24 +43,23 @@ test('DealShare local catalog captures the verified first-party homepage, SPA ca
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'homepage-plus-spa-about-hub-plus-access-denied-direct-careers-route',
+    'paired-homepage-and-public-about-hub',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-about-hub-spa-shell+verified-spa-bundle-about-and-careers-copy-without-openings+verified-direct-careers-route-access-denied-return-empty',
+    'verified-homepage-handoff+exact-public-about-client-navigation+unknown-vacancy-inventory',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-08')
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /dealshare[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.dealshare\.in\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/about\.dealshare\.in\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/about\.dealshare\.in\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /\bSPA shell\b/i)
-  assert.match(provider.verifiedSurfaceSummary, /\bJS bundle\b/i)
-  assert.match(provider.verifiedSurfaceSummary, /AccessDenied/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /careers navigation to its public about hub/i)
+  assert.match(provider.verifiedSurfaceSummary, /earlier direct access was denied/i)
+  assert.match(provider.verifiedSurfaceSummary, /current vacancy inventory.*remain unverified/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'DealShare'), false)
 })
 

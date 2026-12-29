@@ -1,29 +1,24 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
-
 import { PANASONIC_CATALOG } from './catalog.js'
+import { runCurrentPanasonicIndia } from './currentIndiaCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const config = loadConfig(currentDir)
 
 export const PROVIDER_METADATA = PANASONIC_CATALOG
 export const SOURCE = PANASONIC_CATALOG.source
 export const COMPANY = PANASONIC_CATALOG.companyName
 export const COUNTRY_FILTER = PANASONIC_CATALOG.countryFilter
-export const OFFICIAL_CAREERS_URL = PANASONIC_CATALOG.companyCareerPage
+export const OFFICIAL_CAREERS_URL = PANASONIC_CATALOG.officialCareersHandoffUrl
 export const OFFICIAL_INDIA_CORPORATE_PAGE_URL = PANASONIC_CATALOG.officialIndiaCorporatePageUrl
 export const OFFICIAL_GLOBAL_CAREERS_URL = PANASONIC_CATALOG.officialGlobalCareersUrl
-export const OFFICIAL_CORPORATE_CAREERS_URL = PANASONIC_CATALOG.officialCorporateCareersUrl
-export const OFFICIAL_LOCATIONS_URL = PANASONIC_CATALOG.officialLocationsUrl
-export const OFFICIAL_JOBS_API_URL = PANASONIC_CATALOG.officialJobsApiUrl
+export const LEGACY_JIBE_CAREERS_URL = 'https://careers.na.panasonic.com/corporate/jobs/locations/country/India'
+export const LEGACY_JIBE_JOBS_API_URL = 'https://careers.na.panasonic.com/api/jobs'
 export const VERIFIED_ON = PANASONIC_CATALOG.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PANASONIC_CATALOG.verifiedSurfaceSummary
 export const DEFAULT_PAGE_SIZE = 10
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 const DEFAULT_SEARCH_CONFIG = {
   query: {
     country: COUNTRY_FILTER,
@@ -111,7 +106,7 @@ export const buildIndiaJobsApiUrl = ({
   limit = DEFAULT_PAGE_SIZE,
   searchConfig = DEFAULT_SEARCH_CONFIG,
 } = {}) => {
-  const url = new URL(OFFICIAL_JOBS_API_URL)
+  const url = new URL(LEGACY_JIBE_JOBS_API_URL)
   const query = {
     ...DEFAULT_SEARCH_CONFIG.query,
     ...(searchConfig?.query || {}),
@@ -216,91 +211,50 @@ export const normalizeJobListing = (item = {}) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: 'panasonic-html',
-  timeoutMs: 15000,
-})
-
-const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'application/json,text/plain,*/*',
-    Referer: OFFICIAL_CAREERS_URL,
-  },
-  label: 'panasonic-jobs',
-  timeoutMs: 15000,
-})
-
-export const createPanasonicScraper = ({
-  maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
+export function replayPanasonicJibe({ html, pages }, {
+  maxJobs = null,
+  maxPages = Number.POSITIVE_INFINITY,
   now = () => new Date().toISOString(),
-} = {}) => ({
-  async run({
-    maxPages = Number.isInteger(config.maxPages) ? config.maxPages : Number.POSITIVE_INFINITY,
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-  } = {}) {
-    const careersHtml = await fetchText(OFFICIAL_CAREERS_URL)
+} = {}) {
+  if (!hasOfficialPanasonicCareersSignals(html)) {
+    throw new Error('Panasonic verified corporate India careers route no longer matches the trusted public surface')
+  }
 
-    if (!hasOfficialPanasonicCareersSignals(careersHtml)) {
-      throw new Error('Panasonic verified corporate India careers route no longer matches the trusted public surface')
+  const searchConfig = extractOfficialSearchConfig(html)
+  const pageSize = Number(searchConfig.numRowsPerPage)
+  const jobs = []
+  const seenJobIds = new Set()
+  const scrapedAt = now()
+
+  for (const page of pages.slice(0, maxPages)) {
+    const payload = extractJobsPayload(page)
+    if (!payload.jobs.length) break
+
+    for (const item of payload.jobs) {
+      const normalized = normalizeJobListing(item)
+      if (!normalized?.jobId || seenJobIds.has(normalized.jobId)) continue
+      seenJobIds.add(normalized.jobId)
+
+      jobs.push({
+        ...normalized,
+        company: COMPANY,
+        source: SOURCE,
+        link: normalized.applyUrl || normalized.sourceUrl,
+        scrapedAt,
+      })
+
+      if (maxJobs && jobs.length >= maxJobs) return jobs
     }
 
-    const searchConfig = extractOfficialSearchConfig(careersHtml)
-    if (!searchConfig) {
-      throw new Error('Panasonic verified corporate India careers route no longer exposes the public search config')
-    }
+    if (payload.jobs.length < pageSize) break
+    if (payload.totalCount && jobs.length >= payload.totalCount) break
+  }
 
-    const pageSize = Number.isInteger(searchConfig.numRowsPerPage)
-      ? searchConfig.numRowsPerPage
-      : DEFAULT_PAGE_SIZE
-    const jobs = []
-    const seenJobIds = new Set()
-    const scrapedAt = now()
+  return jobs
+}
 
-    for (let page = 1; page <= maxPages; page += 1) {
-      const payload = extractJobsPayload(
-        await fetchJson(
-          buildIndiaJobsApiUrl({
-            page,
-            limit: pageSize,
-            searchConfig,
-          }),
-        ),
-      )
-
-      if (!payload.jobs.length) {
-        break
-      }
-
-      for (const item of payload.jobs) {
-        const normalized = normalizeJobListing(item)
-        if (!normalized?.jobId || seenJobIds.has(normalized.jobId)) continue
-        seenJobIds.add(normalized.jobId)
-
-        jobs.push({
-          ...normalized,
-          company: COMPANY,
-          source: SOURCE,
-          link: normalized.applyUrl || normalized.sourceUrl,
-          scrapedAt,
-        })
-
-        if (maxJobs && jobs.length >= maxJobs) {
-          return jobs
-        }
-      }
-
-      if (payload.jobs.length < pageSize) break
-      if (payload.totalCount && jobs.length >= payload.totalCount) break
-    }
-
-    return jobs
-  },
+export const createPanasonicScraper = ({ now = () => new Date().toISOString() } = {}) => ({
+  run: ({ fetchImpl, signal } = {}) => runCurrentPanasonicIndia({ fetchImpl, signal, now }),
 })
 
 export const run = async (options = {}) => createPanasonicScraper().run(options)

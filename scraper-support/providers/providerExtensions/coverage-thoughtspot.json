@@ -11,12 +11,16 @@
     "companyCareerPage": "https://www.thoughtspot.com/careers",
     "companyDomain": "thoughtspot.com",
     "zeroResultPolicy": "evidence-required",
+    "authoritativeCurrentPublication": true,
     "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
     "paginationStrategy": "first-party-native-listing-array-and-closing-reconciliation",
     "extractionStrategy": "current-first-party-feed+reciprocal-rippling-role-identity+typed-india-country+full-visible-native-details",
-    "verifiedOn": null,
+    "verifiedOn": "2026-12-29",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedSurfaceSummary": "Current first-party careers listing and reciprocal ThoughtSpot Rippling role details replace the old unverified Workday zero. Native creation timestamps are not treated as original publication dates. Whole-company completeness and public visibility remain unknown."
+    "verifiedInventoryStatus": "current-published-listing-with-terminal-native-detail",
+    "verifiedSurfaceSummary": "ThoughtSpot's current first-party Open Roles component declares its public feed. The feed exposes 39 observations including five typed Bengaluru, India rows. The first exact Rippling detail returned HTTP 403. Role-level verification, company and India vacancy totals remain unknown and lifecycle cleanup is disabled.",
+    "currentExtractionEvidence": "reports/scraper-fixes-20261228/thoughtspot-registered-replay.json"
   }
 ]

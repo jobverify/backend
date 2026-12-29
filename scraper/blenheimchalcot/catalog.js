@@ -2,10 +2,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const PROVIDER_METADATA = {
-  "atsPlatform": "greenhouse-two-official-boards-native",
+  "atsPlatform": "greenhouse-primary-board-native",
   "countryFilter": "India",
-  "paginationStrategy": "two-advertised-single-page-boards-meta-total-reconciliation-and-closure-recheck",
-  "extractionStrategy": "current-corporate-module-two-board-union-public-posting-ID-dedup-full-native-role-GET-first_published",
+  "paginationStrategy": "single-page-board-meta-total-reconciliation-and-closure-recheck",
+  "extractionStrategy": "corporate-module-primary-board-public-posting-ID-full-native-role-GET-first_published",
   "parser": "shared-apiPortal-greenhouse-with-source-local-binding-country-identity-full-content-and-date-guards",
   "normalizationProfile": "engineering-default",
   "source": "blenheimchalcot",
@@ -16,7 +16,7 @@ const PROVIDER_METADATA = {
   "companyCareerPage": "https://blenheimchalcot.com/careers",
   "companyDomain": "blenheimchalcot.com",
   "verifiedOn": null,
-  "verifiedSurfaceSummary": "Two anonymous public capture packets and frozen offline replay establish19 advertised public posts and5 unconflicted India extractions with complete native role content. Six native-public-post first_published timestamps materially differ from updates. These are scoped research/extraction observations, not newly visible or qualified publishing counts.",
+  "verifiedSurfaceSummary": "The corporate careers module advertises the primary Blenheim Chalcot Greenhouse board. The scraper checks that board for jobs in India and keeps native role descriptions and publication dates.",
   "backfillMode": "live-parser",
   "originalAdapter": "script",
   "originalAtsPlatform": "workbook-exact-name-sentinel",
@@ -49,22 +49,19 @@ const PROVIDER_METADATA = {
   },
   "recruitmentCandidate": {
     "kind": "greenhouse",
-    "token": "blenheimchalcotindia",
-    "boardURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcotindia/jobs?content=true",
-    "verifiedNativeURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcotindia/jobs?content=true",
-    "additionalVerifiedTokens": [
-      "blenheimchalcot"
-    ],
-    "handoffScope": "Current corporate careers page links the exact public Job Listings module. Its HTTP200 JavaScript explicitly configures and combines UK blenheimchalcot and India blenheimchalcotindia Greenhouse API URLs. India API independently GET200 inspected; both official boards must be considered for source completeness."
+    "token": "blenheimchalcot",
+    "boardURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcot/jobs?content=true",
+    "verifiedNativeURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcot/jobs?content=true",
+    "handoffScope": "The corporate careers module advertises the primary Blenheim Chalcot Greenhouse board. The scraper is scoped to that board."
   },
   "zeroResultPolicy": "coverage-gap",
   "sourceScopeComplete": false,
   "runtimeQualification": "unqualified-frozen-replay-only-no-public-increase",
   "verificationDisposition": "native-runtime-validation-required",
-  "sourceObservedNativeRecords": 19,
-  "sourceObservedNativeIndiaLabels": 6,
-  "sourceOfflineExtractedUnconflictedIndiaRecords": 5,
-  "sourceScopeNotes": "Corporate careers explicitly unions blenheimchalcot (13 posts) and blenheimchalcotindia (6 posts). Full native JSON confirms six India-labeled roles. Post8007068 has Mumbai location but London United Kingdom office and is excluded. Five other records retain native recruiter company_name, Business labels, explicit portfolio assignment evidence and unknown legal employer. This advertised recruitment union does not establish whole-company or single-employer coverage. All inventory evidence remains coverage-gap; no verified zero, cleanup, persistence or visibility increase is qualified. Original internal requisition publication is unknown; public-post first_published remains separate from creation/edit/deadline."
+  "sourceObservedNativeRecords": null,
+  "sourceObservedNativeIndiaLabels": null,
+  "sourceOfflineExtractedUnconflictedIndiaRecords": null,
+  "sourceScopeNotes": "Scraper scope covers the primary board only. Observations from that board cannot establish whole-company coverage or authorize inventory cleanup."
 }
 export default PROVIDER_METADATA
 export { PROVIDER_METADATA }

@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { createCatalogScraper, getScraperCatalog } from '../providers/index.js'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../utils/sourceObservationEvidence.js'
+
 const fixturesDir = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   'fixtures',
@@ -81,4 +85,58 @@ test('IHX Private Limited scraper fails closed when the careers handoff changes 
     }),
     /first-party public job records/i,
   )
+})
+
+test('IHX registered acquisition preserves the publisher link as a hiring observation', async () => {
+  const ihx = await loadIhxPrivateLimitedModule()
+  const provider = getScraperCatalog().find(row => row.source === ihx.SOURCE)
+  let requests = 0
+  const rejectRecovery = () => assert.fail('Generic recruitment recovery would leave the configured IHX origin')
+  const recovery = { fetchImpl: rejectRecovery }
+  const jobs = await createCatalogScraper(provider).run({ emptyOnlyRecovery: recovery, softFailureRecovery: recovery,
+    fetchImpl: async (url, options) => {
+      requests++
+      assert.equal(url, ihx.HOMEPAGE_URL)
+      assert.equal(options.method, 'GET')
+      assert.equal(options.redirect, 'manual')
+      assert.equal(options.credentials, 'omit')
+      return Object.defineProperty(new Response(verifiedHomepageHtml, { headers: { 'content-type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+
+  assert.equal(requests, 1)
+  assert.equal(jobs.length, 0)
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
+  assert.equal(readSourceObservationEvidence(jobs, ihx.SOURCE).observedRecordCount, 1)
+  assert.equal(jobs.nativeCollectionEvidence.declaredRecruitingLink.url, ihx.VERIFIED_LINKEDIN_JOBS_URL)
+})
+
+for (const status of [302, 403, 429]) {
+  test(`IHX retains HTTP ${status} before acquiring any response entity`, async () => {
+    const ihx = await loadIhxPrivateLimitedModule()
+    let requests = 0
+    let pulls = 0
+    let cancels = 0
+    const body = new ReadableStream({ pull() { pulls++ }, cancel() { cancels++ } }, { highWaterMark: 0 })
+    await assert.rejects(ihx.run({ fetchImpl: async (url) => {
+      requests++
+      return Object.defineProperty(new Response(body, { status, headers: { location: 'https://other.invalid/' } }), 'url', { value: url })
+    } }), error => error.httpStatus === status && error.abortRetries === true)
+    assert.equal(requests, 1)
+    assert.equal(pulls, 0)
+    assert.equal(cancels, 1)
+  })
+}
+
+test('IHX current acquisition holds a hiring declaration moved out of the Careers section', async () => {
+  const ihx = await loadIhxPrivateLimitedModule()
+  const moved = verifiedHomepageHtml.replace(/(<a[^>]+>Explore Opportunities<\/a>)\s*<\/section>/, '</section>$1')
+  assert.notEqual(moved, verifiedHomepageHtml)
+  await assert.rejects(ihx.run({ fetchImpl: async (url) => Object.defineProperty(
+    new Response(moved, { headers: { 'content-type': 'text/html' } }), 'url', { value: url },
+  ) }), error => error.failureKind === 'coverage_gap' && error.abortRetries === true)
 })

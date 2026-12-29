@@ -11,6 +11,23 @@ const loadModule = async () => {
   }
 }
 
+test('Nxtsync stops on its current hosting setup page before reading any careers paths', async () => {
+  const module = await loadModule()
+  const calls = []
+  const html = `
+    <html><head><title>Coming Soon</title></head><body>
+      <h1>Future home of something quite cool.</h1>
+      <p>If you're the site owner, <a href="/cpanel">log in</a> to launch this site.</p>
+      <p>If you are a visitor, check back soon.</p>
+    </body></html>
+  `
+  await assert.rejects(module.createNxtsyncScraper().run({ fetchPage: async url => {
+    calls.push(url)
+    return { status: 200, url, html }
+  } }), { code: 'NXTSYNC_PUBLISHER_UNAVAILABLE', failureKind: 'upstream_unavailable', abortRetries: true })
+  assert.deepEqual(calls, [module.HOMEPAGE_URL])
+})
+
 const homepageHtml = `
   <!doctype html>
   <html lang="en">

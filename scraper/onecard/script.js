@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { activeHead, activeScripts, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { fileURLToPath } from 'node:url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
@@ -58,6 +59,28 @@ const buildMaterialSurfaceChangeError = () => {
   error.abortRetries = true
   return error
 }
+
+const isCurrentPublisher = html => {
+  const { titles } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Careers at FPL') return false
+  const document = readNativeDocument(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  return canonicals.length === 1 && canonicals[0].attrs.href === OFFICIAL_CAREERS_URL
+    && document.nodes(node => node.tag === 'h1' && document.text(node) === 'Join Team OneCard').length === 1
+    && document.nodes(node => node.tag === 'a' && node.attrs.href === OFFICIAL_CAREERS_HANDOFF_URL
+      && document.text(node) === 'Work With Us').length === 1
+}
+
+const publicFeedFailure = (status, failureKind) => Object.assign(Error('OneCard public jobs feed returned HTTP ' + status), {
+  status,
+  failureType: failureKind,
+  failureKind,
+  softFailure: true,
+  upstreamOutage: true,
+  abortRetries: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+})
 
 export const extractOfficialHandoffUrl = (html) =>
   normalizeWhitespace(
@@ -174,6 +197,7 @@ export const extractJobsFromPayload = (payload) => {
 const defaultFetchPage = async (url, {
   accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   headers = {},
+  redirect = 'follow',
 } = {}) => {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
@@ -185,7 +209,8 @@ const defaultFetchPage = async (url, {
         Accept: accept,
         ...headers,
       },
-      redirect: 'follow',
+      redirect,
+      credentials: 'omit',
       signal: controller.signal,
     })
 
@@ -225,26 +250,34 @@ export const createOneCardScraper = ({
       throw new Error(`Failed to fetch verified OneCard careers route: ${OFFICIAL_CAREERS_URL} (${careersPage.errorKind})`)
     }
 
-    if (Number(careersPage.status) !== 200 || !hasOfficialOneCardCareersSignals(careersPage.body)) {
+    if (Number(careersPage.status) !== 200) {
       throw buildMaterialSurfaceChangeError()
     }
 
-    const apiConfig = extractOfficialJobsApiConfig(careersPage.body)
-    if (!apiConfig) {
+    const currentPublisher = isCurrentPublisher(careersPage.body)
+    if (!currentPublisher && !hasOfficialOneCardCareersSignals(careersPage.body)) {
       throw buildMaterialSurfaceChangeError()
     }
 
-    const handoffPage = await fetchPage(OFFICIAL_CAREERS_HANDOFF_URL)
-    if (handoffPage.errorKind) {
-      throw new Error(`Failed to fetch verified OneCard handoff route: ${OFFICIAL_CAREERS_HANDOFF_URL} (${handoffPage.errorKind})`)
-    }
+    const currentConfigs = currentPublisher ? activeScripts(careersPage.body).map(extractOfficialJobsApiConfig)
+      .filter(config => config?.jobsApiUrl === OFFICIAL_JOBS_API_URL && config.jobsApiKey === OFFICIAL_JOBS_API_KEY) : []
+    const apiConfig = currentPublisher ? currentConfigs[0] : extractOfficialJobsApiConfig(careersPage.body)
+    if (!apiConfig || currentPublisher && currentConfigs.length !== 1) throw buildMaterialSurfaceChangeError()
 
-    if (Number(handoffPage.status) !== 307 || !hasVerifiedFplHandoffGateSignal(handoffPage.body)) {
-      throw buildMaterialSurfaceChangeError()
+    if (!currentPublisher) {
+      const handoffPage = await fetchPage(OFFICIAL_CAREERS_HANDOFF_URL)
+      if (handoffPage.errorKind) {
+        throw new Error(`Failed to fetch verified OneCard handoff route: ${OFFICIAL_CAREERS_HANDOFF_URL} (${handoffPage.errorKind})`)
+      }
+
+      if (Number(handoffPage.status) !== 307 || !hasVerifiedFplHandoffGateSignal(handoffPage.body)) {
+        throw buildMaterialSurfaceChangeError()
+      }
     }
 
     const jobsApiPage = await fetchPage(apiConfig.jobsApiUrl, {
       accept: 'application/json,text/plain,*/*',
+      ...(currentPublisher ? { redirect: 'manual' } : {}),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiConfig.jobsApiKey,
@@ -253,6 +286,13 @@ export const createOneCardScraper = ({
 
     if (jobsApiPage.errorKind) {
       throw new Error(`Failed to fetch verified OneCard public jobs API: ${apiConfig.jobsApiUrl} (${jobsApiPage.errorKind})`)
+    }
+
+    if (currentPublisher) {
+      const status = Number(jobsApiPage.status)
+      if (jobsApiPage.finalUrl !== apiConfig.jobsApiUrl) throw buildMaterialSurfaceChangeError()
+      if ([401, 402, 403, 406, 407, 429, 451].includes(status)) throw publicFeedFailure(status, 'blocked_or_access_denied')
+      if (status >= 500 && status <= 599) throw publicFeedFailure(status, 'upstream_unavailable')
     }
 
     if (Number(jobsApiPage.status) === 200) {

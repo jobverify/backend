@@ -16,7 +16,7 @@ const loadExpleoCatalog = async () => {
   }
 }
 
-test('Expleo catalog captures the verified first-party careers page and India iCIMS contracts', async () => {
+test('Expleo catalog captures its current Oracle careers board and legacy iCIMS adapters', async () => {
   const {
     EXPLEO_CATALOG,
     default: defaultCatalog,
@@ -42,33 +42,21 @@ test('Expleo catalog captures the verified first-party careers page and India iC
     EXPLEO_CATALOG.officialJobDetailExampleUrl,
     'https://expleo-jobs-in-en.icims.com/jobs/54246/cae-modeller/job',
   )
-  assert.equal(EXPLEO_CATALOG.atsPlatform, 'icims')
+  assert.equal(EXPLEO_CATALOG.authoritativeCurrentPublication, true)
+  assert.equal(EXPLEO_CATALOG.atsPlatform, 'oracle')
   assert.equal(EXPLEO_CATALOG.countryFilter, 'India')
-  assert.equal(EXPLEO_CATALOG.paginationStrategy, 'icims-next-page-search')
+  assert.equal(EXPLEO_CATALOG.paginationStrategy, 'oracle-native-india-query')
   assert.equal(
     EXPLEO_CATALOG.extractionStrategy,
-    'verified-first-party-careers-page+verified-india-icims-wrapper+iframe-listings+detail-pages',
+    'verified-first-party-careers-page+verified-oracle-india-listing-and-detail',
   )
   assert.equal(EXPLEO_CATALOG.parser, 'custom-script')
   assert.equal(EXPLEO_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(EXPLEO_CATALOG.verifiedOn, '2026-08-02')
+  assert.equal(EXPLEO_CATALOG.verifiedOn, '2026-12-29')
   assert.equal(EXPLEO_CATALOG.modulePath, expleoModulePath)
   assert.match(EXPLEO_CATALOG.verifiedSurfaceSummary, /https:\/\/careers\.expleo\.com\/en\//i)
-  assert.match(EXPLEO_CATALOG.verifiedSurfaceSummary, /https:\/\/expleo-jobs-in-en\.icims\.com\//i)
-  assert.match(
-    EXPLEO_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/expleo-jobs-in-en\.icims\.com\/jobs\/search\?hashed=-435712793/i,
-  )
-  assert.match(
-    EXPLEO_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/expleo-jobs-in-en\.icims\.com\/jobs\/search\?hashed=-435712793&in_iframe=1/i,
-  )
-  assert.match(
-    EXPLEO_CATALOG.verifiedSurfaceSummary,
-    /https:\/\/expleo-jobs-in-en\.icims\.com\/jobs\/54246\/cae-modeller\/job/i,
-  )
-  assert.match(EXPLEO_CATALOG.verifiedSurfaceSummary, /CAE Modeller/i)
-  assert.match(EXPLEO_CATALOG.verifiedSurfaceSummary, /Chennai/i)
+  assert.match(EXPLEO_CATALOG.verifiedSurfaceSummary, /Oracle Candidate Experience/i)
+  assert.match(EXPLEO_CATALOG.verifiedSurfaceSummary, /native India query/i)
 })
 
 test('Expleo backlog matching works directly from the local catalog metadata without an alias', async () => {

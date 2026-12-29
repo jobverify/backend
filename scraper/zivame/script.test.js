@@ -77,12 +77,12 @@ test('Zivame recognizes the verified homepage, blocked careers route, and dead l
   assert.equal(zivame.hasDnsResolutionFailure('fetch failed | getaddrinfo ENOTFOUND careers.zivame.com'), true)
 })
 
-test('Zivame returns [] while the live homepage points to a Cloudflare-blocked careers route and the legacy host is dead', async () => {
+test('Zivame preserves the denial on its declared Careers page and stops there', async () => {
   const zivame = await loadModule()
   assert.ok(zivame, 'Zivame scraper module should load')
 
   const requestedUrls = []
-  const jobs = await zivame.createZivameScraper().run({
+  await assert.rejects(zivame.createZivameScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
 
@@ -104,33 +104,23 @@ test('Zivame returns [] while the live homepage points to a Cloudflare-blocked c
         }
       }
 
-      if (url === zivame.LEGACY_CAREERS_URL) {
-        return {
-          status: 'ERROR',
-          url,
-          html: '',
-          errorMessage: 'fetch failed | getaddrinfo ENOTFOUND careers.zivame.com',
-        }
-      }
-
       throw new Error(`Unexpected URL: ${url}`)
     },
-  })
+  }), error => error.httpStatus === 403 && error.responseUrl === zivame.CAREERS_URL
+    && error.failureKind === 'blocked_or_access_denied')
 
   assert.deepEqual(requestedUrls, [
     zivame.HOMEPAGE_URL,
     zivame.CAREERS_URL,
-    zivame.LEGACY_CAREERS_URL,
   ])
-  assert.deepEqual(jobs, [])
 })
 
-test('Zivame returns [] while both the homepage and careers route remain Cloudflare-blocked and the legacy host is dead', async () => {
+test('Zivame stops immediately when the homepage returns HTTP 403', async () => {
   const zivame = await loadModule()
   assert.ok(zivame, 'Zivame scraper module should load')
 
   const requestedUrls = []
-  const jobs = await zivame.createZivameScraper().run({
+  await assert.rejects(zivame.createZivameScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
 
@@ -143,37 +133,15 @@ test('Zivame returns [] while both the homepage and careers route remain Cloudfl
         }
       }
 
-      if (url === zivame.CAREERS_URL) {
-        return {
-          status: 403,
-          url,
-          html: BLOCKED_CAREERS_HTML,
-          errorMessage: '',
-        }
-      }
-
-      if (url === zivame.LEGACY_CAREERS_URL) {
-        return {
-          status: 'ERROR',
-          url,
-          html: '',
-          errorMessage: 'fetch failed | getaddrinfo ENOTFOUND careers.zivame.com',
-        }
-      }
-
       throw new Error(`Unexpected URL: ${url}`)
     },
-  })
+  }), error => error.httpStatus === 403 && error.responseUrl === zivame.HOMEPAGE_URL
+    && error.failureKind === 'blocked_or_access_denied')
 
-  assert.deepEqual(requestedUrls, [
-    zivame.HOMEPAGE_URL,
-    zivame.CAREERS_URL,
-    zivame.LEGACY_CAREERS_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(requestedUrls, [zivame.HOMEPAGE_URL])
 })
 
-test('Zivame fails closed when the current careers route or legacy host no longer matches the verified blocked state', async () => {
+test('Zivame reports new vacancies as a change to the reviewed publisher scope', async () => {
   const zivame = await loadModule()
   assert.ok(zivame, 'Zivame scraper module should load')
 
@@ -209,35 +177,4 @@ test('Zivame fails closed when the current careers route or legacy host no longe
     /official careers route now appears to expose public jobs/i,
   )
 
-  await assert.rejects(
-    zivame.createZivameScraper().run({
-      fetchPage: async (url) => {
-        if (url === zivame.HOMEPAGE_URL) {
-          return {
-            status: 200,
-            url,
-            html: HOMEPAGE_HTML,
-            errorMessage: '',
-          }
-        }
-
-        if (url === zivame.CAREERS_URL) {
-          return {
-            status: 403,
-            url,
-            html: BLOCKED_CAREERS_HTML,
-            errorMessage: '',
-          }
-        }
-
-        return {
-          status: 200,
-          url,
-          html: '<html><body><h1>Legacy careers</h1></body></html>',
-          errorMessage: '',
-        }
-      },
-    }),
-    /legacy careers host no longer matches the verified unavailable state/i,
-  )
 })

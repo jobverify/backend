@@ -78,7 +78,7 @@ test('Livpure scraper exports the verified first-party homepage handoff and empt
   assert.equal(livpure.SOURCE, 'livpure')
   assert.equal(livpure.COMPANY, 'Livpure')
   assert.equal(livpure.OFFICIAL_BRAND_NAME, 'Livpure Smart Homes Pvt Ltd')
-  assert.equal(livpure.VERIFIED_ON, '2026-07-16')
+  assert.equal(livpure.VERIFIED_ON, '2026-12-29')
   assert.equal(livpure.HOMEPAGE_URL, 'https://www.livpuresmart.com/')
   assert.equal(livpure.PORTAL_ORIGIN, 'https://livpurerecruit-careers.peoplestrong.com')
   assert.equal(livpure.JOB_LISTINGS_URL, 'https://livpurerecruit-careers.peoplestrong.com/home')

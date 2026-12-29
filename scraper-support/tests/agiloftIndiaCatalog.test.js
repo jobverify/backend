@@ -24,7 +24,9 @@ test('Agiloft India catalog captures the runtime native inventory contract', asy
   assert.equal(AGILOFT_INDIA_CATALOG.companyName, 'Agiloft India')
   assert.equal(AGILOFT_INDIA_CATALOG.officialBrandName, 'Agiloft')
   assert.equal(AGILOFT_INDIA_CATALOG.adapter, 'script')
-  assert.equal(AGILOFT_INDIA_CATALOG.companyCareerPage, 'https://www.agiloft.com/careers/')
+  assert.equal(AGILOFT_INDIA_CATALOG.companyCareerPage, 'https://www.agiloft.com/careers')
+  assert.equal(AGILOFT_INDIA_CATALOG.historicalCareerPage, 'https://www.agiloft.com/careers/')
+  assert.equal(AGILOFT_INDIA_CATALOG.germanCareersUrl, 'https://www.agiloft.com/de/careers')
   assert.equal(AGILOFT_INDIA_CATALOG.companyDomain, 'agiloft.com')
   assert.equal(
     AGILOFT_INDIA_CATALOG.officialCareersAliasUrl,
@@ -38,18 +40,19 @@ test('Agiloft India catalog captures the runtime native inventory contract', asy
   assert.equal(AGILOFT_INDIA_CATALOG.countryFilter, 'India')
   assert.equal(
     AGILOFT_INDIA_CATALOG.paginationStrategy,
-    'corporate-advertised-full-feed-board-details-and-closing-reconciliation',
+    'paired-official-locales-and-single-lever-board-inventory',
   )
   assert.equal(
     AGILOFT_INDIA_CATALOG.extractionStrategy,
-    'runtime-corporate-handoff+full-native-inventory+all-visible-details+primary-secondary-countries+closing-membership+india-filter',
+    'agiloft-english-and-german-careers+same-declared-lever-inventory+native-worksites',
   )
   assert.equal(AGILOFT_INDIA_CATALOG.parser, 'custom-script')
   assert.equal(AGILOFT_INDIA_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(AGILOFT_INDIA_CATALOG.verifiedOn, '2026-10-27')
-  assert.match(AGILOFT_INDIA_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.agiloft\.com\/careers\//)
-  assert.match(AGILOFT_INDIA_CATALOG.verifiedSurfaceSummary, /https:\/\/jobs\.lever\.co\/agiloft/)
-  assert.match(AGILOFT_INDIA_CATALOG.verifiedSurfaceSummary, /not live inventory evidence/i)
+  assert.equal(AGILOFT_INDIA_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(AGILOFT_INDIA_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(AGILOFT_INDIA_CATALOG.lifecycleCleanupAllowed, false)
+  assert.match(AGILOFT_INDIA_CATALOG.verifiedSurfaceSummary, /German Agiloft Careers/)
+  assert.match(AGILOFT_INDIA_CATALOG.verifiedSurfaceSummary, /same current public Lever account/)
   assert.match(AGILOFT_INDIA_CATALOG.modulePath, /agiloftindia[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Agiloft India'), false)
 })
@@ -77,7 +80,9 @@ test('buildScrapers and company coverage resolve Agiloft India from the shared c
   assert.ok(provider)
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Agiloft India')
-  assert.equal(provider.companyCareerPage, 'https://www.agiloft.com/careers/')
+  assert.equal(provider.companyCareerPage, 'https://www.agiloft.com/careers')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(scraper.dryRunFile, /agiloftindia[\\/]jobs\.json$/i)
 
   const report = generateCompanyCoverageReport({

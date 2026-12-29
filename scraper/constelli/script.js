@@ -1,9 +1,10 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { CAREERS_URL, runCurrentConstelli } from './currentKeka20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const CAREERS_URL = 'https://www.constelli.com/careers/'
+export { CAREERS_URL }
 
 const normalizeWhitespace = (value) => {
   const normalized = String(value ?? '')
@@ -72,21 +73,11 @@ export const extractJobCards = (html) => String(html ?? '')
   })
   .filter(Boolean)
 
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; JobverifyBot/1.0)',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.text()
-}
-
-export const createConstelliScraper = ({ fetchText = defaultFetchText } = {}) => ({
-  run: async ({ fetchText: overrideFetchText } = {}) => {
-    const jobs = extractJobCards(await (overrideFetchText || fetchText)(CAREERS_URL))
+export const createConstelliScraper = ({ fetchText } = {}) => ({
+  run: async (options = {}) => {
+    const legacy = options.fetchText ?? fetchText
+    if (!legacy || options.fetchImpl) return runCurrentConstelli(options)
+    const jobs = extractJobCards(await legacy(CAREERS_URL))
 
     return jobs.map((job) => ({
       ...job,

@@ -4,6 +4,7 @@ import { readNativeDocument, extractActiveDescription } from '../../scraper-supp
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { MEDIBUDDY_CATALOG as catalog } from './catalog.js'
+import { decodePublicMediDocument, inactiveTrakstarNotice, readMediPublicPage } from './currentPublic.js'
 const SOURCE = 'medibuddy', COMPANY = 'MediBuddy'
 const norm = value => String(value || '').replace(/\s+/g, ' ').trim()
 const fail = message => Object.assign(new Error('MediBuddy native ' + message), { abortRetries: true, incompleteScope: true })
@@ -98,7 +99,7 @@ export const readMediListings = (html, pageUrl) => {
 export const extractMediDocDetail = (value, listing = {}) => {
   const rawText = String(value ?? '')
   if (/^\s*(?:<!doctype|<html\b|<head\b|<body\b)/i.test(rawText)) throw fail('public document returned HTML instead of native plain text')
-  const lines = rawText.replace(/\r\n?/g, '\n').split('\n').map(norm).filter(Boolean)
+  const lines = rawText.split(/[\r\n\v]+/).map(norm).filter(Boolean)
   const role = lines.find(line => /^Role\s*[-–:]/i.test(line))?.replace(/^Role\s*[-–:]\s*/i, '')
   const table = lines.findIndex(line => /^Job Title\s*:?$/i.test(line))
   const locationIndex = lines.findIndex(line => /^Location(?:\s*:|$)/i.test(line))
@@ -122,8 +123,15 @@ export const extractMediDocDetail = (value, listing = {}) => {
       activeNativeFieldsQualified: true, applicationSubmissionQualified: false } }
 }
 
-export const createNativeMediCollector = ({ maxJobs = null, defaultFetchText }) => ({
-  async run({ fetchText = defaultFetchText, now = () => new Date().toISOString(), signal, maxJobs: runMaxJobs } = {}) {
+const closingIdentity = ({ listings, observations }) => JSON.stringify([
+  listings.map(role => [role.jobId, role.title, role.sourceUrl, role.applyUrl, role.detailKind]),
+  observations.map(row => [row.kind, row.title, row.advertisedUrls ?? []]),
+])
+
+export const createNativeMediCollector = ({ maxJobs = null }) => ({
+  async run({ fetchText: legacyRead, fetchImpl = globalThis.fetch, now = () => new Date().toISOString(), signal, maxJobs: runMaxJobs } = {}) {
+    const current = !legacyRead
+    const fetchPage = legacyRead ?? ((url, options) => readMediPublicPage(url, { ...options, fetchImpl }))
     const outputCap = runMaxJobs === undefined ? maxJobs : runMaxJobs
     if (outputCap != null && (!Number.isSafeInteger(outputCap) || outputCap < 0)) throw fail('invalid output cap')
     signal?.throwIfAborted()
@@ -132,22 +140,24 @@ export const createNativeMediCollector = ({ maxJobs = null, defaultFetchText }) 
       lifecycle.throwIfAborted()
       // A callback may ignore its signal. Observe its eventual settlement but
       // release this collection immediately when the caller/deadline aborts.
-      const body = await new Promise((resolve, reject) => {
+      const payload = await new Promise((resolve, reject) => {
         const cleanup = () => lifecycle.removeEventListener('abort', aborted)
         const aborted = () => { cleanup(); reject(lifecycle.reason) }
         lifecycle.addEventListener('abort', aborted, { once: true })
         if (lifecycle.aborted) { aborted(); return }
-        Promise.resolve().then(() => { lifecycle.throwIfAborted(); return fetchText(url, { signal: lifecycle }) })
+        Promise.resolve().then(() => { lifecycle.throwIfAborted(); return fetchPage(url, { signal: lifecycle }) })
           .then(value => { cleanup(); resolve(value) }, error => { cleanup(); reject(lifecycle.aborted ? lifecycle.reason : error) })
       })
       lifecycle.throwIfAborted()
-      if (/<title[^>]*>\s*(?:Just a moment|Access Denied|Forbidden|Attention Required)/i.test(body)) throw fail('public native challenge unavailable')
-      return body
+      const page = current ? payload : { html: payload }
+      if (/<title[^>]*>\s*(?:Just a moment|Access Denied|Forbidden|Attention Required)/i.test(page.html)) throw fail('public native challenge unavailable')
+      return page
     }
-    const listings = [], observations = []
+    const listings = [], observations = [], opening = []
     for (const page of catalog.firstPartyJobPages) {
-      const parsed = readMediListings(await read(page), page)
+      const parsed = readMediListings((await read(page)).html, page)
       listings.push(...parsed.listings); observations.push(...parsed.observations)
+      if (current) opening.push(closingIdentity(parsed))
     }
     const seen = new Set()
     for (const listing of listings) { if (seen.has(listing.jobId)) throw fail('native role URL identity repeated'); seen.add(listing.jobId) }
@@ -157,16 +167,28 @@ export const createNativeMediCollector = ({ maxJobs = null, defaultFetchText }) 
       successfulDetailReads: 0, nativeDetailAttempts: 0, extractedDetailJobs: 0, failures: [], otherObservations: observations,
       listingPaginationComplete: null, closingInventoryMatches: null, sourceScopeComplete: false,
       companyGlobalTotal: null, companyIndiaTotal: null, firstNativeStop: null, outputCapped: selected.length < listings.length }
-    const stop = error => { audit.firstNativeStop ||= { status: Number(error.status ?? error.cause?.status) || null,
-      kind: 'upstream', message: error.message }; return audit.firstNativeStop }
+    const blocked = (error, url) => ({ status: Number(error.status ?? error.cause?.status) || null,
+      kind: current ? error.failureKind ?? 'upstream' : 'upstream', message: error.message, ...(current ? { url } : {}) })
+    const stop = (error, url) => { audit.firstNativeStop ||= blocked(error, url); return audit.firstNativeStop }
     let inactive = false, rootChecked = false
-    if (selected.some(listing => listing.detailKind === 'trakstar')) {
+    const firstTrakstar = selected.find(listing => listing.detailKind === 'trakstar')
+    if (firstTrakstar) {
+      const url = current ? firstTrakstar.sourceUrl : catalog.trakstarJobsHost + '/jobs/'
       try {
-        const html = await read(catalog.trakstarJobsHost + '/jobs/')
+        const { html, status } = await read(url)
         rootChecked = true
-        const text = rootText(documentFor(html))
-        inactive = /inactive account/i.test(text) && /no longer using trakstar hire/i.test(text)
-      } catch (error) { if (lifecycle.aborted) throw lifecycle.reason; stop(error) }
+        if (current) {
+          inactive = inactiveTrakstarNotice(html)
+          if (inactive) audit.trakstarStop = { url, status, kind: 'native-account-inactive' }
+        } else {
+          const text = rootText(documentFor(html))
+          inactive = /inactive account/i.test(text) && /no longer using trakstar hire/i.test(text)
+        }
+      } catch (error) {
+        if (lifecycle.aborted) throw lifecycle.reason
+        if (current) audit.trakstarStop = blocked(error, url)
+        else stop(error)
+      }
     }
     const jobs = [], scrapedAt = now()
     for (const listing of selected) {
@@ -174,46 +196,76 @@ export const createNativeMediCollector = ({ maxJobs = null, defaultFetchText }) 
         advertisedSourceUrl: listing.sourceUrl, advertisedApplyUrl: listing.applyUrl,
         contentJobDescription: null, identityQualified: false, activeNativeFieldsQualified: false, applicationSubmissionQualified: false }
       let detail = null, failureKind = 'upstream', reason = null
-      if (listing.detailKind === 'trakstar') reason = inactive ? 'native-account-inactive' : 'native-detail-contract-unverified'
+      if (listing.detailKind === 'trakstar') reason = inactive ? 'native-account-inactive'
+        : audit.trakstarStop ? 'native-account-unavailable' : 'native-detail-contract-unverified'
       else if (audit.firstNativeStop) reason = 'unread-after-first-native-stop'
       else {
         audit.nativeDetailAttempts++
+        const url = current ? listing.sourceUrl : googleDocExportUrl(listing.sourceUrl)
         try {
-          const payload = await read(googleDocExportUrl(listing.sourceUrl))
-          detail = extractMediDocDetail(payload, listing)
+          const { html: payload } = await read(url)
+          if (current) {
+            let document
+            try { document = decodePublicMediDocument(payload, listing.title) }
+            catch { document = { failureKind: 'native-document-model-unverified', modelText: null } }
+            detail = document.modelText ? extractMediDocDetail(document.modelText, listing) : {
+              sourceDetailComplete: false, sourceDetailFailureKind: document.failureKind,
+            }
+            detail.rawNativeRoleEvidence = { ...detail.rawNativeRoleEvidence,
+              publicDocumentTitle: document.documentTitle ?? null, publicDocumentRevision: document.revision ?? null,
+              publicCriteriaSource: 'declared-document-reader',
+            }
+          } else detail = extractMediDocDetail(payload, listing)
           audit.successfulDetailReads++
           if (detail.sourceDetailComplete) audit.extractedDetailJobs++
           else failureKind = detail.sourceDetailFailureKind
         } catch (error) {
           if (lifecycle.aborted) throw lifecycle.reason
-          stop(error); reason = 'first-native-detail-stop'
+          stop(error, url); reason = 'first-native-detail-stop'
         }
       }
       if (!detail?.sourceDetailComplete) audit.failures.push({ stage: 'native-detail', nativeRoleId: listing.jobId,
         kind: failureKind, reason: reason || failureKind })
       const complete = detail?.sourceDetailComplete === true
+      const application = !current && complete ? listing.applyUrl : null
       jobs.push({ title: listing.title, company: COMPANY, source: SOURCE, department: null,
         location: null, city: null, country: null, jobId: listing.jobId, requisitionId: null,
         // Unverified upstream routes remain literal raw facts. The normalized
         // fallback is the public employer page, never a verified application.
-        sourceUrl: complete ? listing.sourceUrl : listing.sourcePageUrl, applyUrl: complete ? listing.applyUrl : null,
+        sourceUrl: complete ? listing.sourceUrl : listing.sourcePageUrl, applyUrl: application,
         // The registry treats a generic link as an application fallback. Keep
         // it absent when only the public source page is qualified.
-        link: complete && listing.applyUrl ? listing.applyUrl : null,
+        link: application,
         employmentType: null, experienceRequired: null, minimumQualification: null, preferredQualification: null,
         requiredSkills: [], postingDate: null, closingDate: null, jobDescription: detail?.jobDescription || null,
         remoteStatus: detail?.remoteStatus || null, sourceDetailComplete: complete, publicExperienceChecked: complete,
-        sourceListingComplete: false, ...(!complete ? { sourceDetailFailureKind: failureKind } : {}),
+        sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+        ...(!complete ? { sourceDetailFailureKind: failureKind } : {}),
         rawNativeRoleEvidence: { ...raw, ...(detail?.rawNativeRoleEvidence || {}), upstreamObservation: reason }, scrapedAt })
+    }
+    let closingReads = 0
+    if (current && selected.length) {
+      const closing = []
+      try {
+        for (const page of catalog.firstPartyJobPages) {
+          closingReads += 1
+          closing.push(closingIdentity(readMediListings((await read(page)).html, page)))
+        }
+        audit.closingInventoryMatches = opening.every((identity, index) => identity === closing[index])
+      } catch (error) {
+        if (lifecycle.aborted) throw lifecycle.reason
+        audit.closingInventoryMatches = false
+        audit.closingFailure = blocked(error, catalog.firstPartyJobPages[closingReads - 1])
+      }
     }
     if (jobs.length) jobs[0].rawExcludedNativeObservations = observations.filter(record => record.kind === 'visibility-unqualified')
     for (const job of jobs) job.nativeCollectionEvidence = audit
     attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: observations.length ? 'mixed' : 'vacancy-rows',
       observedRecordCount: listings.length + observations.length, observedVacancyCount: listings.length,
-      sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null })
+      sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false })
     return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: catalog.companyCareerPage, firstParty: true,
-      listingComplete: false, pagesFetched: catalog.firstPartyJobPages.length + Number(rootChecked) + audit.nativeDetailAttempts,
-      reportedTotal: null, indiaFacetCount: null, verifiedAt: null,
+      listingComplete: false, pagesFetched: catalog.firstPartyJobPages.length + Number(rootChecked) + audit.nativeDetailAttempts + closingReads,
+      reportedTotal: null, indiaFacetCount: null, verifiedAt: current ? scrapedAt : null, lifecycleCleanupAllowed: false,
       reason: 'medibuddy-native-advert-observations;applications-details-country-company-scope-closing-unconfirmed'
         + (inactive ? ';native-account-inactive' : '') + (audit.firstNativeStop ? ';first-native-stop' : '') + (audit.outputCapped ? ';output-cap' : '') })
   },

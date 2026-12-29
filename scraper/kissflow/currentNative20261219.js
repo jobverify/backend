@@ -2,7 +2,7 @@ import {isDeepStrictEqual} from 'node:util'
 import {activeHead,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import {beginCurrentDeadline,createCurrentReader,need} from './currentRead20261219.js'
+import {beginCurrentDeadline,createCurrentReader,need,sha} from './currentRead20261219.js'
 import {currentDocumentContext} from './currentContext20261219.js'
 import profile from './currentProfile20261219.json' with {type:'json'}
 export {beginCurrentDeadline} from './currentRead20261219.js'
@@ -27,7 +27,7 @@ export async function dispatchCurrentKissflow(options,entry,legacy){
  }catch(error){caller?.throwIfAborted();throw error}
 }
 
-function readDocument(html,index,context){
+export function describeCurrentDocument(html,index){
  const doc=readNativeDocument(html,{sourceRanges:true}),nodes=all(one(doc.nodes(node=>node.tag==='root'),'document'))
  need(!nodes.some(node=>node.tag==='base'),'unreviewed document base')
  const model={head:activeHead(html),canonical:doc.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical').map(node=>node.attrs),programmes:nodes.filter(node=>node.tag==='script').map(node=>({attrs:node.attrs,source:node.raw??'',start:node.sourceStart,end:node.sourceEnd})),styles:nodes.filter(node=>node.tag==='style'||node.tag==='link'&&node.attrs.rel==='stylesheet').map(node=>({tag:node.tag,attrs:node.attrs,source:node.raw??'',start:node.sourceStart,...(node.sourceEnd===undefined?{}:{end:node.sourceEnd})})),wholeBrowserAuthority:false}
@@ -41,8 +41,16 @@ function readDocument(html,index,context){
   const criteria=one(sectionNodes.filter(node=>node.tag==='div'&&cls(node,'mt-56')&&all(node).includes(title)),'complete authored criteria container')
   model.role={nativeIdentityKind:'declared-role-url',sourceURL:profile.documents[index].url,title:doc.text(title),rawLocation:doc.text(location),experience:doc.text(experience),country:null,sourceCountryInferredFromCity:false,criteriaContext:{attrs:criteria.attrs,raw:html.slice(criteria.sourceStart,criteria.sourceEnd),authoredText:doc.text(criteria)},wholeRoleContext:{attrs:section.attrs,raw:html.slice(section.sourceStart,section.sourceEnd)},sourceDetailComplete:false,renderedCriteriaQualified:false}
  }
+ return model
+}
+
+function readDocument(html,index,context){
+ const model = describeCurrentDocument(html,index)
  const comparison={...model,programmes:model.programmes.map(programme=>programme.start===context.programmeStart?{...programme,source:context.canonicalProgramme}:programme)}
- need(isDeepStrictEqual(comparison,profile.documents[index].model),'complete current native model changed')
+ const matches = context.reviewedModelSHA256
+  ? sha(JSON.stringify(comparison)) === context.reviewedModelSHA256
+  : isDeepStrictEqual(comparison,profile.documents[index].model)
+ need(matches,'complete current native model changed')
  return {...model,publisherTelemetry:context.publisherTelemetry,contextSHA256:context.contextSHA256}
 }
 

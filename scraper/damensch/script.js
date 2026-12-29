@@ -1,19 +1,16 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ABOUT_URL, HOMEPAGE_URL, readCurrentDamenschPublisher } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'damensch'
 export const COMPANY = 'DaMENSCH'
-export const VERIFIED_ON = '2026-07-30'
-export const HOMEPAGE_URL = 'https://www.damensch.com/'
-export const ABOUT_URL = 'https://www.damensch.com/about-us'
+export const VERIFIED_ON = '2026-12-29'
+export { HOMEPAGE_URL, ABOUT_URL }
 export const CAREERS_URL = 'https://www.damensch.com/careers'
 export const JOBS_URL = 'https://www.damensch.com/jobs'
 export const PAGES_CAREERS_URL = 'https://www.damensch.com/pages/careers'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -39,22 +36,6 @@ const PUBLIC_JOB_PATTERNS = [
   /icims/i,
   /taleo/i,
 ]
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const decodeEntities = (value = '') =>
   String(value ?? '')
@@ -188,7 +169,9 @@ const assertVerifiedRoute = ({
 }
 
 export const createDamenschScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage, fetchImpl } = options
+    if (!fetchPage || fetchImpl) return readCurrentDamenschPublisher(options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     assertVerifiedCompanyPage({
       page: homepage,

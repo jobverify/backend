@@ -1,38 +1,18 @@
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-export const VERIFIED_SURFACE_SUMMARY = "Verified on October 9, 2026: current renew.com growth-opportunities publishes the native ReNew LinkedIn employer profile/company2563081; first-party February 2023 publication verifies ReNew Power rebranded as ReNew. ReNew Jobs public company cards and native JobPosting details provide substantive explicit India descriptions and active application controls. The primary careers.renew.com certificate expired October 6 and remains unenumerated. The LinkedIn subset is always incomplete; company-wide active and India vacancy counts remain unknown. Current native snapshot observed45 publisher cards,28 verified India roles and17 explicit foreign-country exclusions; these observations do not establish total employer inventory."
-export const RENEW_CATALOG = {
-  source: 'renew',
-  companyName: 'ReNew',
-  officialBrandName: 'ReNew Power',
-  adapter: 'script',
-  dryRunFile: 'renew/jobs.json',
-  ...{
-  "companyCareerPage": "https://www.linkedin.com/jobs/renew-jobs-worldwide?f_C=2563081",
-  "verifiedJobsSearchUrl": "https://www.linkedin.com/jobs/renew-jobs-worldwide?f_C=2563081",
-  "atsPlatform": "linkedin-employer-public-subset",
-  "countryFilter": "India",
-  "paginationStrategy": "counted-current-native-company-cards+stable-final-snapshot",
-  "extractionStrategy": "first-party-careers+brand-alias+native-company2563081+JobPosting-full-JD+India+active-apply+partial-lifecycle",
-  "parser": "custom-script",
-  "normalizationProfile": "engineering-default",
-  "companyDomain": "renew.com",
-  "verifiedOn": "2026-10-09",
-  "verifiedSurfaceSummary": "Verified on October 9, 2026: current renew.com growth-opportunities publishes the native ReNew LinkedIn employer profile/company2563081; first-party February 2023 publication verifies ReNew Power rebranded as ReNew. ReNew Jobs public company cards and native JobPosting details provide substantive explicit India descriptions and active application controls. The primary careers.renew.com certificate expired October 6 and remains unenumerated. The LinkedIn subset is always incomplete; company-wide active and India vacancy counts remain unknown. Current native snapshot observed45 publisher cards,28 verified India roles and17 explicit foreign-country exclusions; these observations do not establish total employer inventory.",
-  "primaryCareersUrl": "https://careers.renew.com/",
-  "verifiedLiveActiveJobCount": null,
-  "verifiedLiveIndiaJobCount": null,
-  "inventoryVerification": {
-    "status": "coverage-gap",
-    "firstParty": true,
-    "listingComplete": false,
-    "surface": "https://www.linkedin.com/jobs/renew-jobs-worldwide?f_C=2563081",
-    "reportedTotal": null,
-    "indiaFacetCount": null,
-    "reason": "Employer-published LinkedIn partial subset; primary RMK inventory unenumerated. All outputs sourceListingComplete:false; no empty-inventory expiry."
-  }
-},
-  modulePath: path.join(currentDir, 'script.js'),
+import {fileURLToPath} from 'node:url'
+const currentDir=path.dirname(fileURLToPath(import.meta.url))
+const official='https://careers.renew.com/search/?createNewAlert=false&q=&locationsearch='
+export const VERIFIED_SURFACE_SUMMARY='Current corporate growth-opportunities and the first-party ReNew Power rebranding announcement bind the official ReNew Jobs board. The configured native listing, every full role and the final census are reconciled using the fully reviewed declared pagination client. December 20 acquisition observed 64 rows and retained 63 complete India roles; one boilerplate-only role remains held. These are source observations, not company-wide totals. ReNew and ReNew Power are overlapping registrations of the same verified brand inventory and must not be added together. Application pages are not visited.'
+export const RENEW_CATALOG={
+ source:'renew',companyName:'ReNew',officialBrandName:'ReNew Power',adapter:'script',
+ modulePath:path.join(currentDir,'script.js'),dryRunFile:'renew/jobs.json',
+ companyCareerPage:official,verifiedJobsSearchUrl:official,primaryCareersUrl:'https://careers.renew.com/',
+ companyDomain:'renew.com',atsPlatform:'successfactors',countryFilter:'India',
+ paginationStrategy:'declared-native-client+two-full-role-rounds+final-native-census',
+ extractionStrategy:'current-corporate-brand-authority+full-native-microdata-and-visible-criteria+explicit-country+per-role-holds',
+ parser:'custom-script',normalizationProfile:'engineering-default',verifiedOn:'2026-12-20',verifiedSurfaceSummary:VERIFIED_SURFACE_SUMMARY,
+ verifiedLiveActiveJobCount:null,verifiedLiveIndiaJobCount:null,
+ inventoryVerification:{status:'coverage-gap',firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,surface:official,reportedTotal:null,indiaFacetCount:null,
+  reason:'Configured official source is revalidated each run; company scope remains unknown and current unresolved role criteria forbid cleanup.'},
 }
 export default RENEW_CATALOG

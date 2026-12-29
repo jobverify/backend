@@ -35,7 +35,7 @@ const deriveCity = (location) => {
 const isIndiaLocation = (location) => /\bindia\b/i.test(clean(location))
 
 export const isExplicitSegmentRole = (value) =>
-  /\btwilio\s+segment\b|\bsegment\s+team\b|\bsegment\s+data\s+platform\b/i.test(clean(value))
+  /\btwilio\s+segment\b|\bsegment\s+teams?\b|\bsegment\s+data\s+platform\b/i.test(clean(value))
 
 const defaultFetchJson = (url, options = {}) => fetchJsonWithRetry(url, {
   ...options,

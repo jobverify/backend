@@ -189,3 +189,13 @@ test('McAfee run() validates the verified public India jobs API surface end-to-e
   assert.equal(jobs[0].title, 'Data Engineer / Analyst')
   assert.equal(jobs[0].sourceUrl, 'https://careers.mcafee.com/jobs/1469?lang=en-us')
 })
+
+test('McAfee validates the registered publisher before reading the jobs page or inventory', async () => {
+  const mcafee = await loadModule()
+  const requests = []
+  await assert.rejects(mcafee.run({ fetchPage: async url => {
+    requests.push(url)
+    return { status: 200, url, html: '<title>Another publisher</title>' }
+  }, fetchJson: async () => assert.fail('An unverified publisher cannot authorize an inventory request') }), /join page no longer matches/i)
+  assert.deepEqual(requests, [mcafee.JOIN_URL])
+})

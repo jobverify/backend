@@ -6,8 +6,15 @@ import {createBoundedPublicCareerTransport} from '../../scraper-support/utils/bo
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
 const source='lastpass',surface='https://www.lastpass.com/company/careers'
-const mainProfile='f23e0f4587739217a5d7ab238ecbbdd8920a72c276348671caec382c2564184e'
-const chunkProfile='0fe15520dcf3ba21e95447d254afe7dda6c00d52769efef68533d60bef5139cf'
+export { surface as CAREERS_URL }
+const mainProfiles=new Set([
+ 'f23e0f4587739217a5d7ab238ecbbdd8920a72c276348671caec382c2564184e',
+ '84303cd509ace129bfffa1974a8c8a7ffbec5577f7e46e897e62f4d0bd78fc20',
+])
+const chunkProfiles=new Set([
+ '0fe15520dcf3ba21e95447d254afe7dda6c00d52769efef68533d60bef5139cf',
+ '4c11548f9e7e9129f62fcb6d9880c105ce2c9b7c615d368b1647bd7e137308cd',
+])
 const norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const requireProof=(condition,message)=>{if(!condition)throw Error('['+source+'] '+message)}
@@ -48,19 +55,21 @@ export const readCurrentLastpassCareers=html=>{
 // Greenhouse literals and the superseded inline /dist/ base are not endpoints.
 export const readCurrentLastpassMain=body=>{
  const {tree,nodes}=syntax(body)
- requireProof(recruitmentProgramProfile(tree,{})===mainProfile,'current main renderer contract changed')
+ const mainProgramProfile=recruitmentProgramProfile(tree,{})
+ requireProof(mainProfiles.has(mainProgramProfile),'current main renderer contract changed')
  const assignments=nodes.filter(n=>n.type==='AssignmentExpression'&&n.operator==='='&&n.left.type==='MemberExpression'
   &&n.left.object.name==='window'&&n.left.property.name==='resourceBaseUrl'&&n.right.type==='ConditionalExpression')
  requireProof(assignments.length===1&&assignments[0].right.alternate.value==='/assets/','current production resource-base override missing')
  const maps=nodes.filter(n=>n.type==='Property'&&n.key.value==='7518').map(n=>n.value.value)
  requireProof(maps.length===2&&maps[0]==='career-listing-career-listing'&&/^[a-f0-9]+$/.test(maps[1]),'current careers lazy module mapping missing')
  return {resourceBase:assignments[0].right.alternate.value,chunkURL:new URL('js/'+maps[0]+'.js?v='+maps[1],'https://www.lastpass.com'+assignments[0].right.alternate.value).href,
-  mainProgramProfile:mainProfile,method:'current-production-runtime-base-and-lazy-module-map',arbitraryProgramExecution:false}
+  mainProgramProfile,method:'current-production-runtime-base-and-lazy-module-map',arbitraryProgramExecution:false}
 }
 
 export const readCurrentLastpassChunk=body=>{
  const {tree,nodes}=syntax(body)
- requireProof(recruitmentProgramProfile(tree,{})===chunkProfile,'current careers renderer contract changed')
+ const chunkProgramProfile=recruitmentProgramProfile(tree,{})
+ requireProof(chunkProfiles.has(chunkProgramProfile),'current careers renderer contract changed')
  const endpoint=name=>{
   const declarations=nodes.filter(n=>n.type==='VariableDeclarator'&&n.id.name===name&&n.init?.type==='ConditionalExpression')
   requireProof(declarations.length===1,'current production feed declaration missing')
@@ -68,7 +77,7 @@ export const readCurrentLastpassChunk=body=>{
   requireProof(/^\/lpapi\/marketing\/get(?:jobs|offices)$/.test(path),'current production feed outside expected authority')
   return new URL(path,surface).href
  }
- return {jobsURL:endpoint('jobsUrl'),officesURL:endpoint('officesUrl'),chunkProgramProfile:chunkProfile,
+ return {jobsURL:endpoint('jobsUrl'),officesURL:endpoint('officesUrl'),chunkProgramProfile,
   unfilteredPublicFeed:true,clientPagination:false,developmentEndpointUsed:false,arbitraryProgramExecution:false}
 }
 
@@ -103,7 +112,12 @@ export const readCurrentLastpassFeed=(payload,officePayload)=>{
  for(const row of payload.jobs){
   const location=norm(row.location?.name)
   requireProof(location,'native location missing')
-  let nativeCountries,countryEvidence
+  const locationCountries=location.startsWith('Remote - ')?location.slice(9).split('/'):null
+  if(locationCountries){
+   requireProof(locationCountries.every(country=>countries.has(country)),'native country unresolved: '+location)
+   requireProof(!locationCountries.includes('India'),'India roles require current extraction; zero-India proof refused')
+  }
+  let nativeCountries,countryEvidence,countryScopeConflict
   if(row.offices.length){
    nativeCountries=row.offices.map(office=>{
     const name=norm(office.name),declared=officeById.get(office.id)
@@ -113,15 +127,19 @@ export const readCurrentLastpassFeed=(payload,officePayload)=>{
     return name
    })
    countryEvidence='current-native-country-office-and-role-id-reconciliation'
-   if(/^Remote - /.test(location))requireProof(location.slice(9).split('/').every(c=>nativeCountries.includes(c)),'native country conflicts with location label')
+   if(locationCountries?.some(country=>!nativeCountries.includes(country))){
+    requireProof(locationCountries.length===1&&nativeCountries.length===1,'native country conflicts with location label')
+    countryScopeConflict={locationCountries,officeCountries:nativeCountries}
+    countryEvidence='conflicting-explicit-non-india-location-and-office-countries'
+   }
   }else{
-   requireProof(/^Remote - /.test(location),'native country unresolved: '+location)
-   nativeCountries=location.slice(9).split('/')
-   requireProof(nativeCountries.length>0&&nativeCountries.every(c=>countries.has(c)),'native country unresolved: '+location)
-   requireProof(!nativeCountries.includes('India'),'India roles require current extraction; zero-India proof refused')
+   requireProof(locationCountries,'native country unresolved: '+location)
+   nativeCountries=locationCountries
    countryEvidence='explicit-native-location-country-labels'
   }
-  const record={jobId:row.id,title:norm(row.title),sourceUrl:row.absolute_url,location,nativeCountries:[...new Set(nativeCountries)],countryEvidence,
+  const record={jobId:row.id,title:norm(row.title),sourceUrl:row.absolute_url,location,
+   nativeCountries:countryScopeConflict?null:[...new Set(nativeCountries)],countryEvidence,
+   ...(countryScopeConflict?{countryScopeConflict}:{}),
    nativeOfficeEvidence:structuredClone(row.offices),nativeRecordSHA256:hash(JSON.stringify(row))}
   if(record.title==='Join Our Talent Community'){
    requireProof(typeof row.content==='string'&&row.content.includes('we’ll reach out when opportunities that match your skills and interests open up.'),'native talent-community purpose changed')
@@ -156,18 +174,22 @@ export const runCurrentLastpassPublicFeed=async(options={})=>{
   const first=await phase();opening=first.feed
   const closing=await phase()
   requireProof(JSON.stringify(first)===JSON.stringify(closing),'native inventory changed during closing read')
+  const countryScopeConflicts=opening.records.filter(row=>row.countryScopeConflict)
+  const lifecycleCleanupAllowed=countryScopeConflicts.length===0
   const jobs=[],native={source,inventoryKind:'public-native-records',nativePublicRecordCount:opening.nativeRecordCount,vacancyCount:opening.records.length,
-   sourceScopeComplete:true,publicInventoryComplete:true,lifecycleCleanupAllowed:true,companyGlobalTotal:null,companyIndiaTotal:null,indiaRecordCount:0,
+   sourceScopeComplete:true,publicInventoryComplete:true,lifecycleCleanupAllowed,companyGlobalTotal:null,companyIndiaTotal:null,indiaRecordCount:0,
    observedAt,receipts,publisherDeclaration:first.page,mainDeclaration:first.main,rendererDeclaration:first.renderer,
    nonIndiaRecords:opening.records,nonVacancyRecords:opening.nonVacancyRecords,officesPayloadSHA256:opening.officesPayloadSHA256}
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:native,configurable:true})
   Object.defineProperty(jobs,Symbol.for('jobverify.verified-recruitment-observations'),{value:{source,observedAt,requestCount:receipts.length,
-   nativeRecords:opening.nativeRecordCount,returnedIndiaJobs:0,sourceScopeComplete:true,lifecycleCleanupAllowed:true,unresolved:[],receipts,failures:[],
+   nativeRecords:opening.nativeRecordCount,returnedIndiaJobs:0,sourceScopeComplete:true,lifecycleCleanupAllowed,
+   unresolved:countryScopeConflicts.map(row=>'native-location-office-country-disagreement:'+row.jobId),receipts,failures:[],
    nativeInventoryReads:[{kind:'current-production-jobs-and-offices',surface:first.renderer.jobsURL,reportedTotal:opening.nativeRecordCount}],
    exclusions:[...opening.nonVacancyRecords.map(row=>({jobId:row.jobId,reason:row.reason})),...opening.records.map(row=>({jobId:row.jobId,reason:'explicit-native-non-india-countries'}))]},configurable:true})
   return attachInventoryEvidence(jobs,{status:opening.nativeRecordCount?'complete-inventory':'verified-empty',surface,firstParty:true,listingComplete:true,
-   lifecycleCleanupAllowed:true,pagesFetched:receipts.length,reportedTotal:opening.nativeRecordCount,indiaFacetCount:0,verifiedAt:observedAt,
-   reason:'current-production-loader-and-native-proxy;complete-public-total;country-office-role-identities-reconciled;stable-closing-page-programs-jobs-and-offices'})
+   lifecycleCleanupAllowed,pagesFetched:receipts.length,reportedTotal:opening.nativeRecordCount,indiaFacetCount:0,verifiedAt:observedAt,
+   reason:countryScopeConflicts.length?'Matched current jobs and offices confirm the configured roster and exclude India. A location and office country differ, so cleanup is held.'
+    :'current-production-loader-and-native-proxy;complete-public-total;country-office-role-identities-reconciled;stable-closing-page-programs-jobs-and-offices'})
  }catch(error){
   error.recruitmentObservations={source,observedAt,requestCount:receipts.length,nativeRecords:opening.nativeRecordCount,returnedIndiaJobs:0,
    sourceScopeComplete:false,lifecycleCleanupAllowed:false,receipts,unresolved:[error.message]};throw error

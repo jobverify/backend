@@ -155,8 +155,9 @@ export const extractJobsFromPaycorBoard = (html = '') => {
   return jobs
 }
 
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
+const defaultFetchText = (url, { signal, fetchImpl } = {}) => fetchTextWithRetry(url, {
   signal,
+  fetchImpl,
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -183,16 +184,42 @@ const hasCurrentParentHomepageSignal = page => {
 }
 
 export const createAlgonomyScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText, now: overrideNow, signal } = {}) {
+  async run({ fetchText, fetchImpl, now: overrideNow, signal } = {}) {
     signal?.throwIfAborted()
+    const read = fetchText ?? (url => defaultFetchText(url, { signal, fetchImpl }))
     let careersPage
-    try { careersPage = await fetchText(CAREERS_URL, { signal }) }
-    catch (error) { signal?.throwIfAborted(); throw error }
+    try {
+      careersPage = await read(CAREERS_URL, { signal })
+    } catch (error) {
+      signal?.throwIfAborted()
+      const code = error?.code ?? error?.cause?.code
+      if (code !== 'UND_ERR_CONNECT_TIMEOUT') throw error
+      throw Object.assign(new Error('Algonomy registered careers connection timed out', { cause: error }), {
+        code,
+        transportCode: code,
+        requestedUrl: CAREERS_URL,
+        softFailure: true,
+        upstreamOutage: true,
+        failureKind: 'network_or_timeout',
+        abortRetries: error.abortRetries === true,
+        sourceScopeComplete: false,
+        lifecycleCleanupAllowed: false,
+        sourceAudit: {
+          source: SOURCE,
+          transportFailure: { requestedUrl: CAREERS_URL, code },
+          publicRequestReceipts: [],
+          companyIndiaTotal: null,
+          companyGlobalTotal: null,
+          sourceScopeComplete: false,
+          lifecycleCleanupAllowed: false,
+        },
+      })
+    }
     signal?.throwIfAborted()
     const careersHtml = typeof careersPage === 'string' ? careersPage : careersPage?.html
     if (hasCurrentParentHomepageSignal(careersPage)) {
       const jobs = attachInventoryEvidence([], {
-        status: 'coverage-gap', surface: CAREERS_URL, firstParty: true,
+        status: 'coverage-gap', surface: CAREERS_URL, firstParty: false,
         listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 1,
         reportedTotal: null, indiaFacetCount: null, verifiedAt: (overrideNow || now)(),
         reason: 'current-Algonomy-careers-response-redirects-to-ADA-parent-homepage;Algonomy-specific-role-inventory-unknown;parent-careers-not-an-Algonomy-snapshot',
@@ -208,7 +235,7 @@ export const createAlgonomyScraper = ({ now = () => new Date().toISOString() } =
       return attachInventoryEvidence([], {
         status: 'discovery-only',
         surface: CAREERS_URL,
-        firstParty: true,
+        firstParty: false,
         listingComplete: false,
         lifecycleCleanupAllowed: false,
         pagesFetched: 1,
@@ -230,7 +257,7 @@ export const createAlgonomyScraper = ({ now = () => new Date().toISOString() } =
       throw new Error('Algonomy verified Paycor handoff changed materially')
     }
 
-    const boardHtml = await fetchText(PAYCOR_BOARD_URL, { signal })
+    const boardHtml = await read(PAYCOR_BOARD_URL, { signal })
     signal?.throwIfAborted()
     if (!hasOfficialPaycorBoardSignal(boardHtml)) {
       throw new Error('Algonomy verified Paycor board changed materially')

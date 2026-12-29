@@ -9,6 +9,7 @@ import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/uti
 
 const CORPORATE = 'https://www.firstcitizens.com/'
 const CAREERS = 'https://jobs.firstcitizens.com/'
+const CORPORATE_CAREERS = 'https://www.firstcitizens.com/about-us/careers'
 const SEARCH = CAREERS + 'jobs'
 const API = CAREERS + 'api/jobs'
 // This currently declared public renderer whitelists country/page/limit, offers
@@ -54,6 +55,21 @@ function declaration(html, url) {
     && n.attrs.type === 'module' && !Object.hasOwn(n.attrs, 'nomodule')).map(n => n.attrs.src) : []
   if (url === SEARCH) one(clients, 'reviewed native search renderer')
   return { title, links, clients }
+}
+
+function confirmPublisherOutage(html) {
+  const doc = readNativeDocument(html)
+  const title = one(doc.nodes(node => node.tag === 'title' && !node.inert), 'corporate careers title').raw
+  const canonical = one(doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical' && !node.inert),
+    'corporate careers canonical').attrs.href
+  const main = one(doc.nodes(node => !node.inert && (node.tag === 'main' || node.attrs.role === 'main')),
+    'corporate careers notice')
+  const hiringLinks = doc.nodes(node => !node.inert && node.tag === 'a'
+    && /^(?:careers|find jobs|search jobs|view jobs|current openings|apply now)$/i.test(doc.text(node).trim()))
+  need(title === 'Careers | First Citizens Bank' && canonical === CORPORATE_CAREERS
+    && /our careers page and online job postings are temporarily unavailable/i.test(doc.text(main))
+    && hiringLinks.length > 0 && hiringLinks.every(node => address(node.attrs.href, CORPORATE_CAREERS) === CAREERS),
+  'the corporate careers outage notice or hiring handoff changed')
 }
 
 function country(location) {
@@ -133,6 +149,16 @@ export async function runCurrentFirstCitizensInventory({ fetchImpl = globalThis.
     catch (error) { await cleanupUnread(); signal?.throwIfAborted(); throw error }
     const byteLimit = 2 * 1024 * 1024
     try {
+      const location = response.headers?.get('location')
+      if (url === CAREERS && response.url === CAREERS && response.status === 301
+        && location === CORPORATE_CAREERS && !isHttpAccessChallenge(response)) {
+        await cleanupUnread()
+        requestSignal.throwIfAborted()
+        receipts.push({ url, location, method: 'GET', status: 301, kind: 'redirect',
+          phase: closing ? 'closing' : 'opening', requestedAt, completedAt: new Date().toISOString(),
+          bodyBytes: null, bodySHA256: null, bodyComplete: false, rawBodyBase64: null })
+        return { location }
+      }
       if (response.status !== 200 || isHttpAccessChallenge(response)) {
         const error = buildHttpError(response, url)
         error.message = 'First Citizens current native inventory: ' + error.message + '; zero remains unqualified'
@@ -185,12 +211,33 @@ export async function runCurrentFirstCitizensInventory({ fetchImpl = globalThis.
   }
   const authorities = async closing => {
     const declarations = []
-    for (const url of [CORPORATE, CAREERS, SEARCH]) declarations.push(declaration(await read(url, 'html', closing), url))
+    for (const url of [CORPORATE, CAREERS, SEARCH]) {
+      const page = await read(url, 'html', closing)
+      if (typeof page !== 'string') return page
+      declarations.push(declaration(page, url))
+    }
     const client = declarations.at(-1).clients[0]
     need(hash(await read(client, 'javascript', closing)) === CLIENTS[client], 'current native search client renderer changed')
     return declarations
   }
   const openingAuthority = await authorities(false)
+  if (openingAuthority.location === CORPORATE_CAREERS) {
+    confirmPublisherOutage(await read(CORPORATE_CAREERS, 'html'))
+    const verifiedAt = new Date(now()).toISOString(), jobs = []
+    const audit = {
+      source: 'firstcitizensindia', employer: EMPLOYER, verifiedAt, receipts,
+      publisherReportsTemporaryOutage: true, observedListingCount: null, observedIndiaListingCount: null,
+      exhaustiveNativeCountryInventory: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      companyGlobalTotal: null, companyIndiaTotal: null,
+    }
+    await withCallerSignal(() => onAudit?.(structuredClone(audit)), [deadline])
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: audit })
+    return attachInventoryEvidence(jobs, {
+      status: 'coverage-gap', surface: CORPORATE_CAREERS, firstParty: true, listingComplete: false,
+      lifecycleCleanupAllowed: false, pagesFetched: receipts.length, reportedTotal: null, indiaFacetCount: null,
+      verifiedAt, reason: 'first-citizens-publisher-reports-temporary-outage',
+    })
+  }
   const nativeListingRecords = [], pages = [], seen = new Set()
   let total
   for (let page = 1; page <= (total == null ? 1 : Math.ceil(total / 100)); page++) {

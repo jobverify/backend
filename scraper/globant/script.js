@@ -1,5 +1,7 @@
-import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { CANONICAL_CITIES } from '../../scraper-support/utils/cities.js'
+import { CAREERS_URL, readCurrentGlobant } from './currentCareers.js'
+
+export { CAREERS_URL }
 
 const API_URL = 'https://career.globant.com/api/sap/job-requisition-v1'
 const TARGET_URL = 'https://career.globant.com/job/Pune-Senior-Node_js-Developer-India-Maha-411057/571978017'
@@ -136,20 +138,12 @@ export const createGlobantScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run({
-    fetchJson = (url, options) => fetchJsonWithRetry(url, {
-      ...options,
-      label: 'globant',
-      timeoutMs: 25000,
-    }),
-    fetchText = (url) => fetchTextWithRetry(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Jobverify/1.0)' },
-      label: 'globant-target',
-      timeoutMs: 25000,
-    }),
+    fetchJson, fetchText, fetchImpl, signal, requestTimeoutMs,
   } = {}) {
     if (!Number.isInteger(maxPages) || maxPages <= 0) {
       throw new Error('[globant] maxPages must be a positive integer')
     }
+    if (!fetchJson || fetchImpl) return readCurrentGlobant({ fetchImpl, signal, requestTimeoutMs })
     const jobs = []
     const seen = new Set()
     const seenApiIds = new Set()
@@ -158,7 +152,9 @@ export const createGlobantScraper = ({
     let page = 1
 
     while (page <= maxPages) {
+      signal?.throwIfAborted()
       const payload = await fetchJson(API_URL, {
+        signal,
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -234,7 +230,7 @@ export const createGlobantScraper = ({
     }
 
     try {
-      const legacy = extractGlobantJobDetail(await fetchText(targetUrl), targetUrl)
+      const legacy = fetchText ? extractGlobantJobDetail(await fetchText(targetUrl, { signal }), targetUrl) : null
       if (legacy && !seen.has(legacy.jobId)) {
         jobs.push({
           title: legacy.title,
@@ -261,6 +257,7 @@ export const createGlobantScraper = ({
         })
       }
     } catch {
+      signal?.throwIfAborted()
       // The enumerated first-party API remains authoritative if the transitional legacy URL closes.
     }
 

@@ -14,6 +14,7 @@ import {clientScriptDeclarations} from '../../scraper-support/utils/reviewedClie
 
 const profile=JSON.parse(readFileSync(new URL('./reviewedNative20261117.json',import.meta.url)))
 const HOME='https://fireflies.ai/',BOARD=profile.boardURL,API=profile.apiURL,sha=value=>createHash('sha256').update(value).digest('hex')
+const homepageTitles = new Set([profile.homepageTitle, 'Fireflies.ai | AI Teammate for Meetings, Email & Slack'])
 const fail=message=>firstPartyFailure('firefliesai','Fireflies native '+message,{nativeAuthorityFailure:true})
 const need=(ok,message)=>{if(!ok)throw fail(message)}
 const detailRequest=extId=>({...profile.roles[0].request,variables:{boardId:'fireflies',extId}})
@@ -86,7 +87,7 @@ function reader(options){
 }
 function home(html){
  const doc=readNativeDocument(html),head=activeHead(html)
- need(head.titles.length===1&&head.titles[0]===profile.homepageTitle,'current employer homepage identity changed')
+ need(head.titles.length === 1 && homepageTitles.has(head.titles[0]), 'current employer homepage identity changed')
  need(head.metas.some(m=>m.property==='og:site_name'&&m.content==='Fireflies.ai'),'employer brand metadata changed')
  need(doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'&&n.attrs.href==='https://fireflies.ai').length===1,'employer canonical changed')
  need(doc.nodes(n=>n.tag==='a'&&n.attrs.href===BOARD&&doc.text(n)==='Careers').length>0,'employer native board handoff changed')

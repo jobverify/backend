@@ -22,7 +22,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('Digital Nirvana Information Systems local catalog captures the Sunday, August 2, 2026 careers-page extraction contract', async () => {
+test('Digital Nirvana Information Systems catalog records the current careers page and limited inventory scope', async () => {
   const { DIGITAL_NIRVANA_INFORMATION_SYSTEMS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = buildCatalogReadyProvider(DIGITAL_NIRVANA_INFORMATION_SYSTEMS_CATALOG)
 
@@ -46,8 +46,11 @@ test('Digital Nirvana Information Systems local catalog captures the Sunday, Aug
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'digital-nirvana.com')
-  assert.equal(provider.verifiedOn, '2026-08-02')
-  assert.match(provider.verifiedSurfaceSummary, /Sunday, August 2, 2026/i)
+  assert.equal(provider.verifiedOn, '2026-12-28')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/digital-nirvana\.com\//i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/digital-nirvana\.com\/careers-at-digital-nirvana\//i)
   assert.match(provider.verifiedSurfaceSummary, /California, USA/i)
@@ -56,6 +59,7 @@ test('Digital Nirvana Information Systems local catalog captures the Sunday, Aug
   assert.match(provider.verifiedSurfaceSummary, /two unique India openings/i)
   assert.match(provider.verifiedSurfaceSummary, /Editor\/Senior Editor - Financial Content/i)
   assert.match(provider.verifiedSurfaceSummary, /Editor & Captioner/i)
+  assert.match(provider.verifiedSurfaceSummary, /employer-wide vacancy totals remain unknown/i)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /digitalnirvanainformationsystems[\\/]jobs\.json$/i)
 })

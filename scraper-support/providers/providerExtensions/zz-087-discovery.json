@@ -7903,15 +7903,12 @@
     },
     "recruitmentCandidate": {
       "kind": "greenhouse",
-      "token": "blenheimchalcotindia",
-      "boardURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcotindia/jobs?content=true",
-      "verifiedNativeURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcotindia/jobs?content=true",
-      "additionalVerifiedTokens": [
-        "blenheimchalcot"
-      ],
-      "handoffScope": "Current corporate careers page links the exact public Job Listings module. Its HTTP200 JavaScript explicitly configures and combines UK blenheimchalcot and India blenheimchalcotindia Greenhouse API URLs. India API independently GET200 inspected; both official boards must be considered for source completeness."
+      "token": "blenheimchalcot",
+      "boardURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcot/jobs?content=true",
+      "verifiedNativeURL": "https://boards-api.greenhouse.io/v1/boards/blenheimchalcot/jobs?content=true",
+      "handoffScope": "The corporate careers module advertises the primary Blenheim Chalcot Greenhouse board. The scraper is scoped to that board."
     },
-    "verifiedSurfaceSummary": "Current official identity/recruitment discovery is recorded in batch-012. Native inventory completeness, India opening count, persistence and public visibility remain unverified. Rendered corporate0 open positions is a client state and is not a no-openings result. The native India API returns current full Mumbai role examples despite that display. No runtime count or completeness was qualified. Portfolio role descriptions may name Agilisys or Salary Finance instead of a single legal Blenheim employer."
+    "verifiedSurfaceSummary": "The corporate careers module advertises the primary Blenheim Chalcot Greenhouse board. The scraper checks that board for jobs in India and keeps native role descriptions and publication dates."
   },
   {
     "source": "block",
@@ -25411,33 +25408,36 @@
     "companyDomain": "gcore.com",
     "officialHomepageUrl": "https://gcore.com/careers",
     "companyCareerPage": "https://gcore.com/careers",
-    "remediationStatus": "official-identity-investigated-discovery-only",
-    "officialBindingVerifiedAt": "2026-10-21T20:36:20.735Z",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "remediationStatus": "current-configured-native-inventory-verified",
+    "officialBindingVerifiedAt": "2026-12-29T06:31:48.162Z",
+    "verifiedOn": "2026-12-29",
+    "verifiedAt": "2026-12-29T06:31:48.162Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedInventoryStatus": "complete-inventory",
     "bindingEvidence": {
-      "verified": false,
-      "checkedAt": "2026-10-21T20:36:20.735Z",
+      "verified": true,
+      "checkedAt": "2026-12-29T06:31:48.162Z",
       "officialURL": "https://gcore.com/careers",
-      "httpStatus": null,
+      "httpStatus": 200,
       "matchedLinks": [
-        "https://gcore.com/careers",
-        "https://careers.smartrecruiters.com/Gcore",
-        "https://gcore.com/careers",
-        "https://gcore.com/careers",
-        "https://careers.smartrecruiters.com/Gcore",
-        "https://gcore.com/careers",
-        "https://careers.smartrecruiters.com/Gcore",
-        "https://gcore.com/careers",
-        "https://careers.smartrecruiters.com/Gcore"
+        "https://gcore.com/open-positions",
+        "https://api.smartrecruiters.com/v1/companies/Gcore/postings?limit=100"
       ],
-      "bindingMethod": "scoped-primary-official-discovery-only",
-      "evidenceOrigin": "current-public-primary-research-no-source-runtime"
+      "bindingMethod": "current-open-positions-widget-and-reviewed-declared-public-feed",
+      "evidenceOrigin": "registered-current-public-response-replay"
     },
-    "verifiedSurfaceSummary": "Current corporate Gcore careers raw Open positions anchor advertises careers.smartrecruiters.com/Gcore, while See open positions is a same-page anchor. Followed native200 identifies Gcore and links actual requisitions. Open-application/talent-community form links observed but not visited. No counts or India-zero assertion. Discovery only. No registered scraper, eligibility extractor, production read/write, deployment or Git mutation. Public/India/eligible verified counts, role legal employers, original publication dates and qualified deadlines remain null. Blocks, shells, UI totals and bounded samples do not prove inventory completeness or zero. Group, product, brand and regional employers are not equivalent inventories."
+    "verifiedSurfaceSummary": "Gcore's current Open positions widget declares its public SmartRecruiters API. Matching opening and closing responses reconcile 17 public roles with nine explicit countries across the typed, rendered, and additional native location fields. The configured publisher has zero India roles. Wider vacancy totals remain unknown and cleanup is held.",
+    "atsPlatform": "smartrecruiters",
+    "parser": "custom-script",
+    "authoritativeCurrentPublication": true,
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "backfillMode": "current-declared-native-inventory",
+    "paginationStrategy": "bounded-native-opening-detail-closing",
+    "extractionStrategy": "verified-open-positions-widget+declared-public-native-feed+primary-and-additional-native-countries",
+    "nativeObservedRecordCount": 17,
+    "configuredIndiaJobCount": 0
   },
   {
     "source": "geberit",

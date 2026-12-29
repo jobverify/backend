@@ -9,6 +9,8 @@ export function formModel(body){
  if(maps.length!==1)throw fail('ACME current native careers route map changed')
  const route=property(maps[0],'/career'),form=property(maps[0],'/career_form')
  if(route.type!=='Identifier'||form.type!=='Identifier'||!functions.has(route.name)||!functions.has(form.name))throw fail('ACME current native careers controllers changed')
+ const careerController=functions.get(route.name),careerValues=strings(careerController)
+ if(!careerValues.some(value=>['career_form','/career_form',FORM].includes(value)))throw fail('ACME current Careers controller no longer declares the general intake route')
  const controller=functions.get(form.name),values=strings(controller),controls=[]
  visit(controller,node=>{
   if(node.type!=='CallExpression'||!['jsx','jsxs'].includes(node.callee?.property?.name))return
@@ -18,16 +20,17 @@ export function formModel(body){
  })
  const contacts=controls.filter(row=>row.tag==='a'&&row.href?.startsWith('mailto:')).map(row=>row.href.slice(7))
  if(contacts.length!==1||contacts[0]!=='careers@acme.in'||!values.includes('Join us | ACME Solar')||!values.includes('Career Enquiry')||!values.includes('POST'))throw fail('ACME current native form employer or contact binding changed')
- const possible=executableRoleClients(controller)
+ const possible=[...executableRoleClients(careerController),...executableRoleClients(controller)]
+ if(careerValues.some(value=>/\bJobPosting\b/.test(value)))possible.push({kind:'unreviewed-native-jobposting-marker',url:ENTRY})
  if(controls.some(row=>row.tag==='select'||['job_id','role_id','position_id'].includes(row.name)))possible.push({kind:'unreviewed-native-role-form-controls',url:FORM})
  for(const name of ['name','email','cv_file'])if(!controls.some(row=>row.tag==='input'&&row.name===name))throw fail('ACME current general resume form schema changed')
- return{email:contacts[0],formControls:controls.filter(row=>row.tag==='input'),applicationUrl:FORM,applicationActionPerformed:false,possible}
+ return{email:contacts[0],formControls:controls.filter(row=>row.tag==='input'),applicationUrl:FORM,
+  applicationFormRequested:false,applicationActionPerformed:false,possible}
 }
 export const createCurrentScraper=()=>({run:options=>collectContext(CONFIG,options||{},async scope=>{
  const snapshot=async phase=>{
-  const html=await scope.read(ENTRY,'html',phase),formHtml=await scope.read(FORM,'html',phase)
+  const html=await scope.read(ENTRY,'html',phase)
   const url=asset(html,ENTRY,/^\/assets\/index-[\w-]+\.js$/)
-  if(asset(formHtml,FORM,/^\/assets\/index-[\w-]+\.js$/)!==url)throw fail('ACME public careers shells disagree on client identity')
   const body=await scope.read(url,'javascript',phase)
   return{model:formModel(body),clientSha256:sha(body)}
  }

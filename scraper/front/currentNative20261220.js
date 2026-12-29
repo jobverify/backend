@@ -3,7 +3,7 @@ import {isDeepStrictEqual as same} from 'node:util'
 import {nativeCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import {readFrontCorporate,readFrontFeed,readFrontApi,projectFrontPublishedCriteria} from './currentProgrammeData.js'
+import {CURRENT_FRONT_ROLE_LIMIT,readFrontCorporate,readFrontFeed,readFrontApi,projectFrontPublishedCriteria} from './currentProgrammeData.js'
 import {frontDocument,active,identityAttributes,originalJSON} from './currentProgrammeRenderer.js'
 import {createCurrentReader,need} from './currentRead20261220.js'
 const SOURCE='front',C='https://front.com/jobs',F=C+'/feed',A='https://api.ashbyhq.com/posting-api/job-board/frontcareers',BOARD='https://jobs.ashbyhq.com/frontcareers',ORG='c9f9c04f-7294-4e18-9ce2-9cbd532a63fb'
@@ -11,7 +11,6 @@ const text=value=>typeof value==='string'&&value.trim().length>0
 const layout=value=>value.normalize('NFC').replace(/\s+/gu,' ').trim()
 const one=(nodes,label)=>{need(nodes.length===1,'one '+label+' required');return nodes[0]}
 const publishedAddress=address=>address&&typeof address==='object'?Object.fromEntries(['addressCountry','addressRegion','addressLocality'].filter(k=>address[k]!==undefined).map(k=>[k,address[k]])):null
-function corporate(html){return readFrontCorporate({text:html,url:C})}
 function appDataAssignment(node){return node?.type==='AssignmentExpression'&&node.operator==='='&&node.left.type==='MemberExpression'&&!node.left.computed&&node.left.object.type==='Identifier'&&node.left.object.name==='window'&&node.left.property.name==='__appData'}
 function nativeRole(html,url){
  need(typeof html==='string'&&Buffer.byteLength(html)<=4194304,'current native HTML exceeds4MiB publication limit')
@@ -54,14 +53,23 @@ function supplementary(posting,organization){
  for(const object of[organization,organization.theme??{}])need(!Object.keys(object).some(key=>/applicant.*(?:location|eligib|require)|(?:allowed|eligible|work).*(?:country|location)|(?:location|country).*(?:require|eligib)/i.test(key)),'additional native organization eligibility declaration needs qualification')
  return result
 }
-function salary(posting,schema){
- if(posting.compensationTierSummary===null||posting.compensationTierSummary===undefined){need(!schema.baseSalary&&posting.compensationTiers?.length===0,'native salary channels disagree');return null}
+function compensationEvidence(posting,schema){
+ if(posting.compensationTierSummary===null||posting.compensationTierSummary===undefined){need(!schema.baseSalary&&posting.compensationTiers?.length===0,'native salary channels disagree');return {sourceSalary:null}}
  need(text(posting.compensationTierSummary)&&Array.isArray(posting.compensationTiers)&&posting.compensationTiers.length===1,'unread native compensation tiers')
- need([posting.compensationTierSummary,'Estimated Base Salary '+posting.compensationTierSummary].includes(posting.compensationTiers[0].tierSummary),'native authored compensation tier differs')
+ const tierSummary = posting.compensationTiers[0].tierSummary
+ const onTarget = tierSummary === 'On Target Earnings (50/50 split) ' + posting.compensationTierSummary
+ need(onTarget || [posting.compensationTierSummary, 'Estimated Base Salary ' + posting.compensationTierSummary].includes(tierSummary),
+  'native authored compensation tier differs')
  const s=schema.baseSalary,v=s?.value;need(s?.['@type']==='MonetaryAmount'&&/^[A-Z]{3}$/.test(s.currency)&&v?.['@type']==='QuantitativeValue'&&Number.isFinite(v.minValue)&&Number.isFinite(v.maxValue)&&v.minValue>=0&&v.maxValue>=v.minValue&&v.unitText==='YEAR','typed native salary interval unavailable')
  const label=layout(posting.compensationTierSummary),m=/^(\$|[A-Z]{3}\s+)(\d+(?:\.\d+)?)(K)?\s+[–-]\s+(\$|[A-Z]{3}\s+)(\d+(?:\.\d+)?)(K)?(?:\s+•\s+Offers (?:Equity|Commission))?$/.exec(label)
  need(m&&(m[1]==='$'?'USD':m[1].trim())===s.currency&&(m[4]==='$'?'USD':m[4].trim())===s.currency&&Number(m[2])*(m[3]?1000:1)===v.minValue&&Number(m[5])*(m[6]?1000:1)===v.maxValue,'native salary text/typed interval disagree')
- return s
+ if (onTarget) {
+  // Ashby supplies the same interval in JobPosting.baseSalary. Retain that
+  // original schema separately and use the authored tier to label earnings.
+  return { sourceSalary: null, sourceOnTargetEarnings: { summary: tierSummary, currency: s.currency,
+   minValue: v.minValue, maxValue: v.maxValue, unitText: v.unitText } }
+ }
+ return { sourceSalary: s }
 }
 function writtenGeography(value,country,location){
  need(!/\p{Cf}/u.test(value),'unreviewed native authored format controls')
@@ -80,44 +88,83 @@ function qualify(record,native,brief){
  need(posting.employmentType===record.employmentType&&record.employmentType==='FullTime'&&schema.employmentType==='FULL_TIME','native employment type differs')
  need(posting.departmentName===record.department&&posting.departmentExternalName===record.department&&Array.isArray(posting.teamNames)&&posting.teamNames[0]===record.department&&posting.teamNames.at(-1)===record.team,'native own department path differs')
  if(posting.applicationDeadline!==null&&posting.applicationDeadline!==undefined)need(date(posting.applicationDeadline)&&Date.parse(posting.applicationDeadline)>Date.now(),'native application deadline is elapsed or unresolved')
- const country=geography(record,posting,schema),extra=supplementary(posting,o),compensation=salary(posting,schema),supplementHtml=Object.entries(extra).filter(([key,v])=>v!==null&&(key.endsWith('Html')||key==='automatedProcessingLegalNotice')).map(([,v])=>v)
+ const country=geography(record,posting,schema),extra=supplementary(posting,o),compensation=compensationEvidence(posting,schema),supplementHtml=Object.entries(extra).filter(([key,v])=>v!==null&&(key.endsWith('Html')||key==='automatedProcessingLegalNotice')).map(([,v])=>v)
  for(const value of[record.descriptionPlain,...supplementHtml.map(v=>projectFrontPublishedCriteria(v,false,'philosophy'))])writtenGeography(value,country,record.location)
  return {record,native,country,extra,compensation,description:[record.descriptionHtml,...supplementHtml].join('\n'),relevantOrganization:{organizationId:o.organizationId,name:o.name,publicWebsite:o.publicWebsite,hostedJobsPageSlug:o.hostedJobsPageSlug,jobBoardTopDescriptionHtml:extra.jobBoardTopDescriptionHtml,jobBoardBottomDescriptionHtml:extra.jobBoardBottomDescriptionHtml}}
 }
-function briefRows(model){return model.originalJobs.flatMap(group=>group.jobs.map(job=>({...job,department:group.name})))}
+function briefRows(groups) {
+ return groups.flatMap(group => group.jobs.map(job => ({ ...job, department: group.name })))
+}
+
+function publisherCacheLag(corporate, feed, corporateAge, feedAge) {
+ if (same(corporate.originalJobs, feed.originalGroups)) return false
+ // A cached SSR page still binds Front to its named account through the exact
+ // active role links. Require a newer feed and a common authored role before
+ // using the feed and the unfiltered ATS to agree on current membership.
+ const feedRows = new Map(briefRows(feed.originalGroups).map(row => [row.key, row]))
+ need(corporateAge !== null && feedAge !== null && corporateAge > feedAge
+  && briefRows(corporate.originalJobs).some(row => same(row, feedRows.get(row.key))),
+ 'current complete corporate/feed membership differs without evidence of an older corporate cache')
+ return true
+}
 async function observer(operation,io,caller){let abort;try{await Promise.race([Promise.resolve().then(()=>{io.check();return operation()}),new Promise((_,reject)=>{abort=()=>{try{caller?.throwIfAborted()}catch(reason){reject(reason);return}reject(io.signal.reason)};io.signal.addEventListener('abort',abort,{once:true});if(io.signal.aborted)abort()})]);io.check()}finally{if(abort)io.signal.removeEventListener('abort',abort)}}
 export async function runCurrentFrontNative(captured,entry){
  for(const key of['skipBoard','board','sourceInput','profile','maxResponseBytes','maxAggregateBytes','now'])need(!Object.hasOwn(captured,key),'unsupported current publication override '+key)
  need(captured.onAudit===undefined||typeof captured.onAudit==='function','invalid current native audit observer')
- const maximum=captured.maxRequests??18;need(Number.isSafeInteger(maximum)&&maximum>0&&maximum<=18,'invalid current finite request capacity')
+ const readLimit = 2 * (3 + CURRENT_FRONT_ROLE_LIMIT)
+ const maximum = captured.maxRequests ?? readLimit
+ need(Number.isSafeInteger(maximum) && maximum > 0 && maximum <= readLimit, 'invalid current finite request capacity')
  const admitted=new Set(),io=createCurrentReader(captured,[[C,'html'],[F,'json'],[A,'json']],{entry,maxReads:maximum,roleURL:url=>admitted.has(url)}),audit={source:SOURCE,rawNativeDocuments:[],passes:[],heldRecords:[],observedRecordCount:0,observedVacancyCount:0,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,companyInventoryQualified:false,lifecycleCleanupAllowed:false,programmesExecuted:false,formsSubmitted:false}
  let ready=false
- const read=async(url,phase)=>{const page=await io.read(url);audit.rawNativeDocuments.push({phase,url,...page});return page.text}
+ const read = async (url, phase) => {
+  const page = await io.read(url)
+  audit.rawNativeDocuments.push({ phase, url, ...page })
+  return page
+ }
  try{
   for(const phase of['opening','closing']){
-   const pass={phase,corporate:corporate(await read(C,phase)),roles:[]};audit.passes.push(pass)
-   need(2*(3+pass.corporate.ownURLs.length)<=maximum,'complete current own roles exceed finite request capacity')
-   pass.feed=readFrontFeed({text:await read(F,phase),url:F});need(same(pass.feed.originalGroups,pass.corporate.originalJobs),'current complete corporate/feed membership differs')
-   pass.api=readFrontApi({text:await read(A,phase),url:A})
-   need(pass.api.originalPayload.jobs.length===pass.corporate.ownURLs.length&&pass.corporate.ownURLs.every(url=>pass.api.originalPayload.jobs.some(r=>r.jobUrl===url)),'current corporate/native API membership differs')
+   const corporatePage = await read(C, phase)
+   const corporate = readFrontCorporate({ text: corporatePage.text, url: C, maxRoles: CURRENT_FRONT_ROLE_LIMIT })
+   const pass = { phase, corporate, roles: [] }
+   audit.passes.push(pass)
+   const feedPage = await read(F, phase)
+   pass.feed = readFrontFeed({ text: feedPage.text, url: F, maxRoles: CURRENT_FRONT_ROLE_LIMIT })
+   pass.publisherCacheLag = publisherCacheLag(corporate, pass.feed, corporatePage.cacheAgeSeconds, feedPage.cacheAgeSeconds)
+   need(2 * (3 + pass.feed.ownURLs.length) <= maximum, 'complete current own roles exceed finite request capacity')
+   pass.api = readFrontApi({ text: (await read(A, phase)).text, url: A, maxRoles: CURRENT_FRONT_ROLE_LIMIT })
+   const nativeURLs = new Set(pass.api.originalPayload.jobs.map(row => row.jobUrl))
+   need(nativeURLs.size === pass.feed.ownURLs.length && pass.feed.ownURLs.every(url => nativeURLs.has(url)),
+    'current feed/native API membership differs')
    audit.observedRecordCount=audit.observedVacancyCount=audit.passes[0].api.originalPayload.jobs.length
-   for(const url of pass.corporate.ownURLs){admitted.add(url);io.allowNativeDetail(url);const html=await read(url,phase);try{pass.roles.push({url,value:nativeRole(html,url)})}catch(error){pass.roles.push({url,error:{message:error.message}})}}
+   for (const url of pass.feed.ownURLs) {
+    admitted.add(url)
+    io.allowNativeDetail(url)
+    const { text: html } = await read(url, phase)
+    try { pass.roles.push({ url, value: nativeRole(html, url) }) }
+    catch (error) { pass.roles.push({ url, error: { message: error.message } }) }
+   }
    io.check()
   }
   const[opening,closing]=audit.passes,qualified=[]
   need(same(opening.corporate.originalJobs,closing.corporate.originalJobs)&&same(opening.feed.originalGroups,closing.feed.originalGroups),'closing declared corporate/feed publication changed')
+  const openingBriefs = new Map(briefRows(opening.feed.originalGroups).map(row => [row.key, row]))
+  const closingBriefs = new Map(briefRows(closing.feed.originalGroups).map(row => [row.key, row]))
   for(const record of opening.api.originalPayload.jobs){try{
    const last=closing.api.originalPayload.jobs.find(r=>r.id===record.id),a=opening.roles.find(r=>r.url===record.jobUrl),b=closing.roles.find(r=>r.url===record.jobUrl)
    need(last&&same(last,record)&&a?.value&&b?.value,'opening/closing native role record unavailable or changed')
-   const first=qualify(record,a.value,briefRows(opening.corporate).find(r=>r.key===record.id)),final=qualify(last,b.value,briefRows(closing.corporate).find(r=>r.key===record.id))
+   const first = qualify(record, a.value, openingBriefs.get(record.id))
+   const final = qualify(last, b.value, closingBriefs.get(record.id))
    need(same(a.value.data.posting,b.value.data.posting)&&same(a.value.schema,b.value.schema)&&same(first.relevantOrganization,final.relevantOrganization),'closing original role criteria/schema/employer changed')
    qualified.push(final)
   }catch(error){audit.heldRecords.push({id:record.id,reason:error.message,record,opening:opening.roles.find(r=>r.url===record.jobUrl)??null,closing:closing.roles.find(r=>r.url===record.jobUrl)??null})}}
-  const jobs=qualified.map(q=>({jobId:q.record.id,title:q.record.title,company:'Front',companyName:'Front',source:SOURCE,url:q.record.jobUrl,jobUrl:q.record.jobUrl,sourceUrl:q.record.jobUrl,link:q.record.jobUrl,applyUrl:q.record.applyUrl,location:q.record.location,country:q.country,department:q.record.department,team:q.record.team,employmentType:q.record.employmentType,postingDate:q.record.publishedAt,description:q.description,jobDescription:q.description,sourceDescription:q.record.descriptionHtml,sourceDescriptionText:q.record.descriptionPlain,sourceNativeRecord:q.record,sourceNativePosting:q.native.data.posting,sourceNativeSchema:q.native.schema,sourceNativeEmployerEvidence:{organizationId:ORG,publisher:C,originalOrganization:q.native.data.organization},sourceSupplementaryCriteria:q.extra,sourceSalary:q.compensation,sourceDetailComplete:true,sourceScopeComplete:false,sourceListingComplete:audit.heldRecords.length===0,lifecycleCleanupAllowed:false,sourceRemoteStatusUnresolved:q.record.workplaceType===null,sourceRenderedApplicationQualified:false}))
+  const jobs=qualified.map(q=>({jobId:q.record.id,title:q.record.title,company:'Front',companyName:'Front',source:SOURCE,url:q.record.jobUrl,jobUrl:q.record.jobUrl,sourceUrl:q.record.jobUrl,link:q.record.jobUrl,applyUrl:q.record.applyUrl,location:q.record.location,country:q.country,department:q.record.department,team:q.record.team,employmentType:q.record.employmentType,postingDate:q.record.publishedAt,description:q.description,jobDescription:q.description,sourceDescription:q.record.descriptionHtml,sourceDescriptionText:q.record.descriptionPlain,sourceNativeRecord:q.record,sourceNativePosting:q.native.data.posting,sourceNativeSchema:q.native.schema,sourceNativeEmployerEvidence:{organizationId:ORG,publisher:C,originalOrganization:q.native.data.organization},sourceSupplementaryCriteria:q.extra,...q.compensation,sourceDetailComplete:true,sourceScopeComplete:false,sourceListingComplete:audit.heldRecords.length===0,lifecycleCleanupAllowed:false,sourceRemoteStatusUnresolved:q.record.workplaceType===null,sourceRenderedApplicationQualified:false}))
   Object.assign(audit,{qualifiedRecordCount:jobs.length,qualifiedIndiaCount:jobs.filter(j=>j.country==='India').length,sourceListingComplete:audit.heldRecords.length===0,closingIdentityMatched:true,transport:io.stats(),completedAt:new Date().toISOString()})
   if(captured.onAudit)await observer(()=>captured.onAudit(structuredClone(audit)),io,captured.signal)
   attachSourceObservationEvidence(jobs,{source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:audit.observedRecordCount,observedVacancyCount:audit.observedVacancyCount,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null});Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
-  attachInventoryEvidence(jobs,{status:audit.heldRecords.length?'coverage-gap':'complete-inventory',surface:C,firstParty:true,listingComplete:audit.heldRecords.length===0,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:audit.heldRecords.length?null:audit.qualifiedIndiaCount,verifiedAt:audit.completedAt,reason:'Current finite declared corporate SSR/feed/native API and complete own role primary/supplementary criteria, explicit countries and relevant closing models. Company-wide and application scope unqualified; no cleanup.'})
+  const cacheLag = opening.publisherCacheLag || closing.publisherCacheLag
+  attachInventoryEvidence(jobs,{status:audit.heldRecords.length?'coverage-gap':'complete-inventory',surface:cacheLag?F:C,firstParty:true,listingComplete:audit.heldRecords.length===0,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:audit.heldRecords.length?null:audit.qualifiedIndiaCount,verifiedAt:audit.completedAt,reason:cacheLag
+   ? 'Current first-party feed and unfiltered native API with paired role publications. The older corporate cache binds the account and is retained separately.'
+   : 'Current finite declared corporate SSR/feed/native API and complete own role primary/supplementary criteria, explicit countries and relevant closing models.'})
   io.check();ready=true;return jobs
  }catch(error){captured.signal?.throwIfAborted();if(error&&typeof error==='object'&&Object.isExtensible(error)){Object.assign(error,{source:SOURCE,abortRetries:true,lifecycleCleanupAllowed:false});Object.defineProperty(error,'nativeCollectionEvidence',{value:{...audit,transport:io.stats()},configurable:true})}throw error}
  finally{io.close({checkCompletion:ready})}

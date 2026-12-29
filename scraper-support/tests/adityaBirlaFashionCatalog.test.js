@@ -30,6 +30,10 @@ test('Aditya Birla Fashion catalog captures the runtime-only ABFRL sector and un
   assert.equal(ADITYA_BIRLA_FASHION_CATALOG.companyDomain, 'abfrl.com')
   assert.equal(
     ADITYA_BIRLA_FASHION_CATALOG.officialCareersHandoffUrl,
+    'https://careers.adityabirla.com/apparel-retail',
+  )
+  assert.equal(
+    ADITYA_BIRLA_FASHION_CATALOG.fashionRetailOpeningsUrl,
     'https://careers.adityabirla.com/fashion-retail',
   )
   assert.equal(
@@ -40,19 +44,18 @@ test('Aditya Birla Fashion catalog captures the runtime-only ABFRL sector and un
   assert.equal(ADITYA_BIRLA_FASHION_CATALOG.countryFilter, 'India')
   assert.equal(
     ADITYA_BIRLA_FASHION_CATALOG.paginationStrategy,
-    "native-sector-page-index-terminal-page-and-closing-criteria-comparison-with-independent-store-scope",
+    'reviewed-sector-redirect-and-native-page-index-with-closing-reconciliation',
   )
   assert.equal(
     ADITYA_BIRLA_FASHION_CATALOG.extractionStrategy,
-    "current-corporate-handoffs+hydrated-sector-api+explicit-native-employer-binding+full-criteria+unresolved-sector-records-retained",
+    'declared-corporate-handoffs+native-sector-api+explicit-employer-country-and-criteria',
   )
   assert.equal(ADITYA_BIRLA_FASHION_CATALOG.parser, 'custom-script')
   assert.equal(ADITYA_BIRLA_FASHION_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(ADITYA_BIRLA_FASHION_CATALOG.verifiedOn, null)
-  assert.match(ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.abfrl\.com\/careers\//)
-  assert.match(ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary, /https:\/\/careers\.adityabirla\.com\/fashion-retail/)
-  assert.match(ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary, /https:\/\/careers\.adityabirla\.com\/job-search/)
-  assert.match(ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary, /https:\/\/abfrlcareers\.peoplestrong\.com\/home/)
+  assert.equal(ADITYA_BIRLA_FASHION_CATALOG.verifiedOn, '2026-12-29')
+  assert.match(ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary, /HTTP 308 to the canonical Fashion & Retail sector/)
+  assert.match(ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary, /Store Manager URL returns HTTP 404/)
+  assert.match(ADITYA_BIRLA_FASHION_CATALOG.verifiedSurfaceSummary, /explicit ABFRL employer binding, India geography and current criteria/)
   assert.match(ADITYA_BIRLA_FASHION_CATALOG.modulePath, /adityabirlafashion[\\/]script\.js$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Aditya Birla Fashion'), false)
 })

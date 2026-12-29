@@ -1,7 +1,15 @@
 import {createHash} from 'node:crypto'
+import {activeHead} from '../../scraper-support/utils/activeNativeHtml.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const dispose=(value,reason)=>{try{Promise.resolve(value?.cancel?.(reason)).catch(()=>{})}catch{}}
+const deniedStatuses=new Set([401,402,403,406,407,429,451])
+const challengeTitle=/^(?:Just a moment|Access denied|Forbidden|Attention required|Verify (?:that )?you are human)\b/i
+const denied=(response,url,receipt)=>Object.assign(new Error('[baseten] public source access stopped: HTTP '+response.status+' at '+url),{
+ status:response.status,httpStatus:response.status,requestedUrl:url,responseUrl:response.url,abortRetries:true,softFailure:true,
+ upstreamOutage:true,failureKind:'blocked_or_access_denied',sourceScopeComplete:false,lifecycleCleanupAllowed:false,nativeCollectionEvidence:{receipt},
+})
 
 // Own both late fulfillment and late rejection. An injected transport/reader
 // that ignores AbortSignal must not retain an unread response after rejection.
@@ -33,9 +41,10 @@ export function createBasetenHttpReader({fetchImpl,signal,fail,receipts,requestT
   const requestSignal=AbortSignal.any([signal,timeout.signal])
   let response,reader,bodyOwned=false
   try{
-   response=await owned(()=>fetchImpl(url,{method:'GET',redirect:'manual',headers:{Accept:kind==='json'?'application/json':'*/*','User-Agent':'Mozilla/5.0 (compatible; Jobverify source verification)'},signal:requestSignal}),requestSignal,value=>dispose(value?.body,requestSignal.reason))
+   response=await owned(()=>fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',headers:{Accept:kind==='json'?'application/json':'*/*','User-Agent':'Mozilla/5.0 (compatible; Jobverify source verification)'},signal:requestSignal}),requestSignal,value=>dispose(value?.body,requestSignal.reason))
    requestSignal.throwIfAborted()
    Object.assign(receipt,{status:response.status,finalUrl:response.url,contentType:response.headers.get('content-type'),location:response.headers.get('location')})
+   if(deniedStatuses.has(response.status)||isHttpAccessChallenge(response))throw denied(response,url,receipt)
    if(response.url!==url)fail('native HTTP identity/status/size changed: '+url)
    if(!canonicalHop&&url==='https://www.baseten.co/resources/careers/'&&response.status===308){
     let target
@@ -72,6 +81,7 @@ export function createBasetenHttpReader({fetchImpl,signal,fail,receipts,requestT
    aggregateBytes+=raw.length
    const body=new TextDecoder('utf-8',{fatal:true}).decode(raw)
    Object.assign(receipt,{sha256:sha(raw),nativeTextSha256:sha(body),bytes:raw.length,bodyRead:true,completedAt:new Date().toISOString()})
+   if(kind==='html'&&activeHead(body).titles.some(title=>challengeTitle.test(title.trim())))throw denied(response,url,receipt)
    return {body,receipt,response}
   }catch(error){receipt.error=error?.message??String(error);requestSignal.throwIfAborted();throw error}
   finally{

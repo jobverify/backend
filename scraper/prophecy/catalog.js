@@ -21,9 +21,15 @@ export const PROPHECY_CATALOG = {
   greenhouseDepartmentsApiUrl:
     'https://boards-api.greenhouse.io/v1/boards/prophecysimpledatalabs/departments',
   greenhouseJobBoardPrefix: 'https://job-boards.greenhouse.io/prophecysimpledatalabs/jobs/',
-  verifiedOn: '2026-07-17',
+  verifiedOn: '2026-12-29',
+  verifiedInventoryStatus: 'complete-configured-board',
+  authoritativeCurrentPublication: true,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Friday, July 17, 2026 that https://www.prophecy.ai/careers is the live official Prophecy careers page, that it exposes the first-party OPEN POSITIONS surface plus an embedded Greenhouse departments API at https://boards-api.greenhouse.io/v1/boards/prophecysimpledatalabs/departments, and that the live public payload currently includes the India role Senior DevOps Engineer in Bengaluru.',
+    'Prophecy Careers declares the Greenhouse departments feed. Both current snapshots list two U.S. vacancies. The native feed also publishes an India talent community for future positions. The configured roster has zero India vacancies, company-wide totals remain unknown, and lifecycle cleanup is disabled.',
   modulePath: path.resolve(currentDir, 'script.js'),
   dryRunFile: path.join(currentDir, 'jobs.json'),
 }

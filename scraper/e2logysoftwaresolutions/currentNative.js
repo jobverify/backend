@@ -102,6 +102,7 @@ function originalNativeData(page){
   '13e1fbb510ca8944fd0e0f76cbb5a0035216f62334581aa131b1bff931a918f6':'6f1b1f754327733b029688356c905d3bfa71bc644893712f0684f8a429fd0bcd',
    'ed67e2dca96fa2f37508de1b644b98b83e56181c6a5e4824619c30271fb87df3':'9465f3285878b4113dd5661d7f7006f4553676a2d18e909f39fd019f6fac3e1a',
    '15e8937421d1ca613bfcbc65f584af31dddc4230102692ec6c16a82b0e9deba0':'85cd03891d8b00cb5a1fd2abff822d886301918ca9a47b18aadaa1cb04a6dc90',
+   '1690066196a6ba8c030e2e904863a791b0581b28f2d1ba005270756bce00e9d7':'ec2260215de10e2008d22b368918392de159fb1b5aab9f16e374bf50b7b4ba74',
  }[declarationSHA]
  need(mapSHA,'Native program declaration authority changed')
  // Count every inline script, including an unexpected MIME type or escaped
@@ -117,7 +118,11 @@ function originalNativeData(page){
   // current script declarations. This reads data, without executing programs
   // or claiming the rendered application has been activated or qualified.
   const programHashes=INLINE_PROGRAM_SHA256.map((hash,index)=>index===2?mapSHA:
-   index===0&&['ed67e2dca96fa2f37508de1b644b98b83e56181c6a5e4824619c30271fb87df3','15e8937421d1ca613bfcbc65f584af31dddc4230102692ec6c16a82b0e9deba0'].includes(declarationSHA)
+   index===0&&[
+    'ed67e2dca96fa2f37508de1b644b98b83e56181c6a5e4824619c30271fb87df3',
+    '15e8937421d1ca613bfcbc65f584af31dddc4230102692ec6c16a82b0e9deba0',
+    '1690066196a6ba8c030e2e904863a791b0581b28f2d1ba005270756bce00e9d7',
+   ].includes(declarationSHA)
     ?'3c7c594c662c6b3a1d5d9288ebdbde6fb223c4aebaa438d2536179de89497253':hash)
  // Nov16's complete literal CDN map is paired to these same declarations;
  // original carrier syntax, employer and complete criteria remain qualified
@@ -134,6 +139,8 @@ function originalNativeData(page){
  // the complete literal asset map and four CDN build-path literals. The other
  // four fixed programs and the masked criteria-carrier AST remain unchanged.
  // This exact additional pair still reads source data without app activation.
+ // Dec28's opening and closing role pairs use a new declaration and map.
+ // Its consent program, other fixed programs and carrier AST still match Dec18.
  need(scripts.length===6&&programHashes.every((hash,index)=>index===2?reviewedMapSHA.includes(sha(scripts[index].raw??'')):sha(scripts[index].raw??'')===hash),'Unreviewed native inline program authority')
  const script=scripts[5]
  need(!script.inert&&page.head.children.includes(script),'Native data carrier is not active in the owned head')

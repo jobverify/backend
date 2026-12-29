@@ -104,7 +104,7 @@ test('ElasticRun helpers stay pinned to the verified first-party careers shell a
   assert.equal(elasticRun.SOURCE, 'elasticrun')
   assert.equal(elasticRun.COMPANY, 'ElasticRun')
   assert.equal(elasticRun.OFFICIAL_BRAND_NAME, 'ElasticRun')
-  assert.equal(elasticRun.VERIFIED_ON, '2026-07-15')
+  assert.equal(elasticRun.VERIFIED_ON, '2026-12-29')
   assert.equal(elasticRun.HOMEPAGE_URL, 'https://www.elastic.run/')
   assert.equal(elasticRun.CAREERS_PAGE_URL, 'https://www.elastic.run/careers')
   assert.equal(elasticRun.SITEMAP_URL, 'https://www.elastic.run/sitemap.xml')

@@ -74,7 +74,7 @@ test('RBL Bank scraper exports the verified first-party PeopleStrong handoff and
   assert.equal(rblbank.SOURCE, 'rblbank')
   assert.equal(rblbank.COMPANY, 'RBL Bank')
   assert.equal(rblbank.OFFICIAL_BRAND_NAME, 'RBL Bank Limited')
-  assert.equal(rblbank.VERIFIED_ON, '2026-07-17')
+  assert.equal(rblbank.VERIFIED_ON, '2026-12-29')
   assert.equal(rblbank.CAREERS_PAGE_URL, 'https://www.rbl.bank.in/careers')
   assert.equal(rblbank.PORTAL_ORIGIN, 'https://rblcareers.peoplestrong.com')
   assert.equal(rblbank.JOB_LISTINGS_URL, 'https://rblcareers.peoplestrong.com/')

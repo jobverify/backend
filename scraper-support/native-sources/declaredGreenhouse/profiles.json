@@ -1,4 +1,18 @@
 {
+  "keepersecurity": {
+    "source": "keepersecurity",
+    "companyName": "Keeper Security",
+    "publisherName": "Keeper Security",
+    "primaryURL": "https://www.keepersecurity.com/jobs.html",
+    "publicAPIBase": "https://boards-api.greenhouse.io/v1/boards/keepersecurity",
+    "boardToken": "keepersecurity",
+    "primaryTitleSignals": ["Keeper is Hiring!"],
+    "postURIProfile": "native-hosted-board",
+    "declaration": {
+      "kind": "active-native-board-link",
+      "boardURL": "https://job-boards.greenhouse.io/keepersecurity"
+    }
+  },
   "banyansoftware": {
     "source": "banyansoftware",
     "companyName": "Banyan Software",
@@ -144,6 +158,25 @@
       "kind": "active-declared-external-profile",
       "scriptURL": "https://c27rhq.csb.app/get-jobs.js",
       "scriptSHA256": "cadd78c6e28f5a0795a15c9f1da6b25dd26845b21191e5d5d5d4c8ee7fe7d798"
+    }
+  },
+  "workato": {
+    "source": "workato",
+    "companyName": "Workato",
+    "primaryURL": "https://www.workato.com/careers",
+    "boardToken": "workato",
+    "publisherName": "Workato",
+    "publicAPIBase": "https://boards-api.greenhouse.io/v1/boards/workato",
+    "publicOfficeIndexURL": "https://boards-api.greenhouse.io/v1/boards/workato/offices?content=true",
+    "primaryTitleSignals": ["Workato Careers | Workato"],
+    "postURIProfile": "same-company-fragment-gh-jid",
+    "postURIFragment": "#open-roles",
+    "declaration": {
+      "kind": "active-declared-external-profile",
+      "scriptURL": "https://www.workato.com/_nuxt/CU9IG7WF.js",
+      "scriptSpecifier": "/_nuxt/CU9IG7WF.js",
+      "scriptSHA256": "87a7c2eeafcf183669898811f584e885e1f9b48d47452ba21958e9aadf407188",
+      "preloadedModuleContainer": { "id": "open-roles", "className": "job-viewer", "text": "Loading jobs" }
     }
   },
   "financialtimes": {

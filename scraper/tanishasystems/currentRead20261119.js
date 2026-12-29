@@ -35,7 +35,8 @@ export function createCurrentReader(options,profile){
    need(bytes.length<=2*1024*1024&&total<=8*1024*1024,'native entity/aggregate byte ceiling exceeded')
    const mime=original.headers['content-type']??'',pattern=expected.kind==='html'?/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i:expected.kind==='css'?/^text\/css(?:;|$)/i:/^(?:application|text)\/(?:x-)?(?:java|ecma)script(?:;|$)/i
    need(pattern.test(mime),'native MIME changed')
-   need(bytes.length===expected.bytes&&receipt.bodySHA256===expected.sha256,'whole current HTML/stylesheet/program profile changed')
+   const reviewedBodies = [expected, ...(expected.additionalBodies ?? [])]
+   need(reviewedBodies.some(document => document.bytes === bytes.length && document.sha256 === receipt.bodySHA256), 'whole current HTML/stylesheet/program profile changed')
    // The publisher declares UTF-8. Keep original bytes as well as the same
    // replacement characters a browser renders for its malformed punctuation.
    const text=new TextDecoder('utf8').decode(bytes);check()

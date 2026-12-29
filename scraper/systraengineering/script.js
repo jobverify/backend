@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { mapWithConcurrency } from '../../scraper-support/utils/mapWithConcurrency.js'
+import { collectSystraPlaceholderBoard, createSystraPublicRead, readSystraPlaceholderBoard } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -317,12 +318,17 @@ export const createSystraEngineeringScraper = ({
     maxPages: overrideMaxPages = maxPages,
     maxJobs: overrideMaxJobs = maxJobs,
     now: overrideNow = now,
+    fetchImpl = globalThis.fetch,
+    signal,
   } = {}) {
     const fetchTextImpl = overrideFetchText || fetchText
     const fetchJsonImpl = overrideFetchJson || fetchJson
     const nowImpl = overrideNow || now
+    const readCurrent = !overrideFetchText && !overrideFetchJson && fetchText === defaultFetchText && fetchJson === defaultFetchJson
+      ? createSystraPublicRead({ fetchImpl, signal }) : null
+    const readPublisher = readCurrent ? url => readCurrent(url, 'html') : fetchTextImpl
 
-    const homepageHtml = await fetchTextImpl(HOMEPAGE_URL)
+    const homepageHtml = await readPublisher(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Systra Engineering verified official homepage no longer matches the known public surface')
     }
@@ -331,8 +337,10 @@ export const createSystraEngineeringScraper = ({
       throw new Error('Systra Engineering homepage no longer links to the verified official careers route')
     }
 
-    const careersHtml = await fetchTextImpl(CAREERS_URL)
+    const careersHtml = await readPublisher(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
+      const opening = readCurrent && readSystraPlaceholderBoard(careersHtml, { url: CAREERS_URL, endpoint: JOBS_LISTING_ENDPOINT })
+      if (opening) return collectSystraPlaceholderBoard({ opening, read: readCurrent, now: nowImpl, source: SOURCE })
       throw new Error('Systra Engineering verified official careers page no longer matches the known first-party jobs surface')
     }
 

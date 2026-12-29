@@ -48,18 +48,21 @@ test('MediBuddy local catalog captures the verified first-party Indore and MediR
   assert.equal(provider.paginationStrategy, 'single-first-party-page-per-program')
   assert.equal(
     provider.extractionStrategy,
-    'verified-framer-role-cards+trakstar-details+public-google-doc-role-descriptions',
+    'verified-first-party-adverts+declared-public-document-model+scoped-detail-holds',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-16')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.dryRunFile, /medibuddy[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, mediBuddyModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /July 16, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /indore-job-openings/i)
   assert.match(provider.verifiedSurfaceSummary, /medireviva/i)
-  assert.match(provider.verifiedSurfaceSummary, /Associate\/ Senior Associate - Operations/i)
-  assert.match(provider.verifiedSurfaceSummary, /Financial Analyst - AR/i)
+  assert.match(provider.verifiedSurfaceSummary, /17 stable visible adverts/i)
+  assert.match(provider.verifiedSurfaceSummary, /inactive account notice/i)
+  assert.match(provider.verifiedSurfaceSummary, /terminal HTTP 401/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals are unknown/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'MediBuddy'), false)
 
   assert.equal(mediBuddy.PROVIDER_METADATA.source, MEDIBUDDY_CATALOG.source)

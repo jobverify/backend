@@ -4,7 +4,7 @@ import test from 'node:test'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('getScraperCatalog includes Infinite Computer Solutions as an official careers invalid-portal scraper', () => {
+test('the Infinite catalog identifies the current featured public route without historical inventory counts', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'infinitecomputersolutions')
 
   assert.ok(provider)
@@ -16,25 +16,26 @@ test('getScraperCatalog includes Infinite Computer Solutions as an official care
   assert.equal(provider.companyDomain, 'infinite.com')
   assert.equal(
     provider.searchResultsUrl,
-    'https://sjobs.brassring.com/TGNewUI/Search/Home/Home?partnerid=26656&siteid=5008#keyWordSearch=&locationSearch=India',
+    'https://careers.infinite.com/TGNewUI/Search/Home/Home?partnerid=26656&siteid=5008',
   )
   assert.equal(
     provider.searchApiUrl,
-    'https://sjobs.brassring.com/TgNewUI/Search/Ajax/ProcessSortAndShowMoreJobs',
+    undefined,
   )
   assert.equal(
     provider.paginationStrategy,
-    'official-careers-page-plus-public-brassring-search-api-pagination',
+    'paired-public-featured-roster-and-own-role-details',
   )
   assert.equal(
     provider.extractionStrategy,
-    'official-careers-page+brassring-landing-session+public-search-api+formtext4-india-location-filter',
+    'current-official-careers+public-featured-board+own-role-explicit-worksite',
   )
-  assert.equal(provider.verifiedOn, '2026-08-15')
-  assert.equal(provider.verifiedPublicJobCount, 577)
-  assert.equal(provider.verifiedIndiaJobCount, 170)
-  assert.match(provider.verifiedSurfaceSummary, /August 15, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /ProcessSortAndShowMoreJobs/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /ten featured postings/i)
   assert.match(provider.modulePath, /infinitecomputersolutions[\\/]script\.js$/i)
 })
 

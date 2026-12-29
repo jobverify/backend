@@ -1,0 +1,114 @@
+{
+  "color": {
+    "button": "#0d256f",
+    "secondary": "#ffa000",
+    "primaryLink": "#ff5900"
+  },
+  "typography": {
+    "body": "DM Sans",
+    "title": "DM Sans",
+    "heading": "DM Sans"
+  },
+  "sections": [
+    {
+      "data": {
+        "contentSize": 1451,
+        "redirectUrl": "https://sapiens.com/",
+        "logoImageUrl": "https://media-process.hibob.com/image/upload/v1/hibob/image/642404/images/50d10485-f05b-40fa-a220-923b9968b938?token=X19jbGRfdG9rZW5fXz1leHA9NDkzNzYxMjg2Nn5hY2w9KiUyZmhpYm9iJTJmaW1hZ2UlMmY2NDI0MDQlMmZpbWFnZXMlMmY1MGQxMDQ4NS1mMDViLTQwZmEtYTIyMC05MjNiOTk2OGI5MzgqfmhtYWM9NTBlZDdiODU5Y2U2ZWJhYzYwMjVmZTA4N2U3MGEyZjMzMjBkZGM0MTBjNTY2MjE1NDdmN2VlYTM2ODlkNTk0ZA==&vendor=cloudinary",
+        "jobListingMenuTitle": "Current Openings",
+        "careersPageMenuTitle": "Careers Homepage",
+        "logoImageDisplayName": "102x32 logo.png"
+      },
+      "type": "navbar",
+      "ordinal": 1,
+      "isVisible": true
+    },
+    {
+      "data": {
+        "title": "Careers at Sapiens",
+        "contentSize": 662011,
+        "coverImageUrl": "https://media-process.hibob.com/image/upload/v1/hibob/image/642404/images/d5d5ae6f-aa20-4ab3-aca8-657f95738cb3?token=X19jbGRfdG9rZW5fXz1leHA9NDkzODA1NzczMH5hY2w9KiUyZmhpYm9iJTJmaW1hZ2UlMmY2NDI0MDQlMmZpbWFnZXMlMmZkNWQ1YWU2Zi1hYTIwLTRhYjMtYWNhOC02NTdmOTU3MzhjYjMqfmhtYWM9NjU0NjU2ZDFhYmZmOTQyNmRhNDBhNDgxMWE1NmMwYzNkYTY5MDAwMTMzZjNmYTE5ZDlmODQ0ODRkMTAwZjYwOA==&vendor=cloudinary",
+        "coverImageDisplayName": "career site banner_main.jpg"
+      },
+      "type": "header",
+      "ordinal": 2,
+      "isVisible": true
+    },
+    {
+      "data": {
+        "media": {
+          "data": {
+            "url": "https://media-process.hibob.com/image/upload/v1/hibob/image/642404/images/2d668b11-789a-43c0-b9ab-350e52701b72?token=X19jbGRfdG9rZW5fXz1leHA9NDkzODE0MzkwMn5hY2w9KiUyZmhpYm9iJTJmaW1hZ2UlMmY2NDI0MDQlMmZpbWFnZXMlMmYyZDY2OGIxMS03ODlhLTQzYzAtYjlhYi0zNTBlNTI3MDFiNzIqfmhtYWM9NzZkMjNiY2E2Njk1MjZiOWZlMmI0MzE2NDRlNmQ3OTRhM2YzZWVlNGU0ZDg3OTc3YTdkZTE5OTU5ZjYxOTU2Mg==&vendor=cloudinary",
+            "contentSize": 1615547,
+            "displayName": "recruitment images new_19_2.jpg"
+          },
+          "type": "image"
+        },
+        "title": "Join Us",
+        "additionalText": "At Sapiens, you'll work with people who challenge what's possible. Together, we solve complex challenges, create meaningful impact for our customers, and shape the future of insurance.",
+        "backgroundColor": "#f6ecdb"
+      },
+      "type": "intro",
+      "ordinal": 3,
+      "isVisible": true
+    },
+    {
+      "data": {
+        "title": "Check out our open positions",
+        "groupByKey": "siteId",
+        "backgroundColor": "#fff"
+      },
+      "type": "job_listing",
+      "ordinal": 4,
+      "isVisible": true
+    },
+    {
+      "data": {
+        "title": "Our Values",
+        "benefits": [
+          {
+            "text": "We’re one team of individual entrepreneurs, bringing diverse perspectives to strengthen our collective wisdom. ",
+            "title": "We are stronger together",
+            "ordinal": 1
+          },
+          {
+            "text": "We deliver deep, proactive insight for our customers, keeping them ahead of the curve so they can do more with confidence. ",
+            "title": "We champion our customers’ success",
+            "ordinal": 2
+          },
+          {
+            "text": "We move fast, innovate with purpose, and set our sights on what’s next. ",
+            "title": "We innovate with agility",
+            "ordinal": 3
+          },
+          {
+            "text": "We do whatever it takes to advance what’s possible for the company, our customers, and ourselves. ",
+            "title": "We relentlessly outperform",
+            "ordinal": 4
+          }
+        ],
+        "backgroundColor": "#f6ecdb"
+      },
+      "type": "benefits",
+      "ordinal": 5,
+      "isVisible": true
+    },
+    {
+      "data": {
+        "secondary": {
+          "isEnabled": true
+        },
+        "privacyPolicy": {
+          "isEnabled": true
+        }
+      },
+      "type": "footer",
+      "ordinal": 6,
+      "isVisible": true
+    }
+  ],
+  "companyName": "Sapiens",
+  "isPublished": true,
+  "isBobCareerSite": true,
+  "language": "en-GB"
+}

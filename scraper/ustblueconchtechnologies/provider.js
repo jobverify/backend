@@ -12,18 +12,22 @@ export const provider = {
   companyCareerPage: 'https://www.ust.com/en/careers',
   blueconchReferenceUrl:
     'https://www.ust.com/en/who-we-are/ust-newsroom/ust-blueconch-wins-excellence-award-for-best-security-practices-in-it-ites-sector',
+  blueconchBrandUrl: 'https://www.ust.com/blueconch',
+  productEngineeringUrl: 'https://www.ust.com/en/engineering/product-engineering',
   companyDomain: 'ust.com',
-  atsPlatform: 'cloudflare-blocked-parent-company-pages',
+  atsPlatform: 'generic-parent-company-careers-page',
   countryFilter: 'India',
-  paginationStrategy: 'blueconch-reference-plus-parent-careers-cloudflare-block-validation',
-  extractionStrategy:
-    'verified-ust-blueconch-reference-route+verified-parent-careers-route+cloudflare-blocked-no-blueconch-public-jobs-return-empty',
+  paginationStrategy: 'verified-blueconch-reference-and-first-party-engineering-redirects',
+  extractionStrategy: 'verified-blueconch-reference+ust-engineering-handoff+scoped-vacancy-hold',
   parser: 'custom-script',
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   normalizationProfile: 'engineering-default',
   dryRunFile: 'ustblueconchtechnologies/jobs.json',
-  verifiedOn: '2026-08-04',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary:
-    'Verified on Tuesday, August 4, 2026 that both the UST BlueConch reference route and the parent UST careers page on ust.com now resolve to the same Cloudflare block surface, and that no BlueConch-specific public jobs inventory can be trusted from that blocked state. This local contract returns [] and fails closed if a real BlueConch-specific public jobs surface appears later.',
+    'On December 29, 2026, the UST careers page and the official BlueConch newsroom article returned HTTP 200. The article identifies BlueConch as a UST product and platform engineering arm. Its published BlueConch route resolved through five first-party redirects to the current UST Product Engineering services page. The verified pages do not declare a separate BlueConch hiring inventory. BlueConch vacancy totals remain unknown for India and company-wide scope, with lifecycle cleanup disabled.',
 }
 
 export default provider

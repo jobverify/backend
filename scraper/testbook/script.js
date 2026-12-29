@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -27,13 +29,14 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
+const defaultFetchPage = async (url, { signal } = {}) => {
   const response = await fetch(url, {
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
-    redirect: 'follow',
+    redirect: 'manual',
+    signal,
   })
 
   return {
@@ -59,8 +62,8 @@ export const hasLegacyJobsSiteNotFoundSignal = (html = '') => {
   const text = normalizeWhitespace(page)
 
   return /<title>\s*Site Not Found \| Framer\s*<\/title>/i.test(page)
-    && text.includes('Site Not Found')
-    && text.includes('There is no site configured at this address.')
+    && (text.includes('Site Not Found') && text.includes('There is no site configured at this address.')
+      || text.includes('Site not found Just published? Give it a moment and refresh.'))
   }
 
 export const hasTrakstarUnverifiedSignal = (html = '') => {
@@ -69,23 +72,48 @@ export const hasTrakstarUnverifiedSignal = (html = '') => {
   return text.includes('Unverified account.')
     && text.includes('This employer is no longer using Trakstar Hire to collect applications.')
     && text.includes('Please contact the employer directly for information on how to apply.')
-  }
+}
+
+const hasCurrentCareersDeclaration = (html) => {
+  const { titles } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Careers - A Lifetime Opportunity to Shape Your Career | Testbook') return false
+  const document = readNativeDocument(html)
+  const canonical = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const anchors = document.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string')
+  const declares = (url, label) => anchors.some(node => URL.canParse(node.attrs.href, CAREERS_PAGE_URL)
+    && new URL(node.attrs.href, CAREERS_PAGE_URL).href === url && document.text(node) === label)
+  return canonical.length === 1 && canonical[0].attrs.href === CAREERS_PAGE_URL
+    && declares(LEGACY_JOBS_URL, 'Jobs') && declares(TRAKSTAR_BOARD_URL, 'Explore Open Positions')
+}
 
 export const createTestbookScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const careersPage = await fetchPage(CAREERS_PAGE_URL)
+  async run({ fetchPage = defaultFetchPage, signal } = {}) {
+    const read = url => fetchPage(url, { signal })
+    const careersPage = await read(CAREERS_PAGE_URL)
     if (careersPage.status !== 200 || !hasOfficialCareersPageSignal(careersPage.html)) {
       throw new Error('Testbook verified careers page no longer matches the trusted first-party surface')
     }
 
-    const legacyJobsPage = await fetchPage(LEGACY_JOBS_URL)
+    const current = careersPage.url === CAREERS_PAGE_URL && hasCurrentCareersDeclaration(careersPage.html)
+    const legacyJobsPage = await read(LEGACY_JOBS_URL)
     if (legacyJobsPage.status !== 404 || !hasLegacyJobsSiteNotFoundSignal(legacyJobsPage.html)) {
       throw new Error('Testbook legacy jobs host changed materially and may now expose public jobs')
     }
 
-    const trakstarPage = await fetchPage(TRAKSTAR_BOARD_URL)
+    const trakstarPage = await read(TRAKSTAR_BOARD_URL)
     if (trakstarPage.status !== 404 || !hasTrakstarUnverifiedSignal(trakstarPage.html)) {
       throw new Error('Testbook Trakstar board changed materially and may now expose public jobs')
+    }
+
+    if (current) {
+      if (legacyJobsPage.url !== LEGACY_JOBS_URL || trakstarPage.url !== TRAKSTAR_BOARD_URL) {
+        throw Object.assign(Error('Testbook currently declared hiring destinations changed their verified URLs'), {
+          failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+        })
+      }
+      return attachInventoryEvidence([], { status: 'coverage-gap', surface: CAREERS_PAGE_URL, firstParty: true,
+        listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 3, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: new Date().toISOString(), reason: 'testbook-declared-framer-and-trakstar-destinations-unavailable' })
     }
 
     return []

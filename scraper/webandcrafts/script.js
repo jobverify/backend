@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {runCurrentPublications} from './currentPublished20261120.js'
+import {runEmbeddedCurrent} from './currentEmbeddedRun20261220.js'
 import PROVIDER from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -359,7 +359,7 @@ export const extractDepartmentJobs = (payload, category) => {
 }
 
 export const createWebandcraftsScraper = (configuration = {}) => ({
-  run: (options = {}) => runCurrentPublications({...configuration, ...options}),
+  run: (options = {}) => runEmbeddedCurrent({...configuration, ...options}),
 })
 
 export const run = async (options = {}) => createWebandcraftsScraper().run(options)

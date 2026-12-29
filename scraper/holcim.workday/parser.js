@@ -6,6 +6,10 @@ import {parseNativeTilePage} from '../../scraper-support/shared/successFactorsNa
 import {createFirstPartyHTMLScraper,createHTMLTransport} from '../../scraper-support/shared/firstPartyHtmlJobs.js'
 import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryDelegationEvidence} from '../../scraper-support/utils/inventoryDelegationEvidence.js'
+import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
+import {requireNativeHttpResponse} from '../../scraper-support/shared/nativeHttpResponse.js'
 import {createHash} from 'node:crypto'
 export const ORIGIN='https://careers.holcimgroup.com',HOME=ORIGIN+'/',SEARCH=ORIGIN+'/search/',CATEGORY=ORIGIN+'/holcim_ghbs/go/Job-at-Holcim-GHBS/8823002/'
 export const QUERY='?q=&sortColumn=referencedate&sortDirection=desc&searchby=location&d=10',API=ORIGIN+'/tile-search-results'+QUERY+'&startrow=',CHILD_API=ORIGIN+'/holcim_ghbs/tile-search-results/category/8823002?startrow='
@@ -28,7 +32,7 @@ export function createSourceConfig({source='holcim',now=()=>new Date().toISOStri
  }
 }
 const ownsParentJobs=jobs=>Array.isArray(jobs)&&jobs.every(job=>job&&job.source==='holcim'&&job.company==='Holcim'&&!job.sourceUrl?.includes('/holcim_ghbs/job/')&&Array.isArray(job.nativeDelegatedIndiaRecords)&&job.nativeDelegatedIndiaRecords.every(row=>row.source==='holcimglobalhubbusinessservices'))
-export async function verifyHolcimRecruitmentReference({parentEvidence,parentJobs=[],transport,signal}={}){
+async function readHolcimRecruitmentReference({parentEvidence,parentJobs=[],transport,signal}={}){
  const requireReference=(condition,message)=>ensure(condition,'recruitment reference: '+message)
  const deadline=signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)
  let listener
@@ -59,7 +63,10 @@ export async function verifyHolcimRecruitmentReference({parentEvidence,parentJob
   const category=childConfig.parseListing(html,CATEGORY)
   requireReference(category.errors.length===0,'Unresolved child native tile criteria')
   const tuple=row=>JSON.stringify([row.id,row.title,row.url,row.locations,row.nativeCountryCodes])
-  const match=parentRows.find(parent=>category.records.some(child=>child.nativeCountryCodes.includes('IN')&&tuple(child)===tuple(parent)))
+  const childIndia=category.records.filter(row=>row.nativeCountryCodes.includes('IN'))
+  const childTuples=new Set(childIndia.map(tuple))
+  const matches=parentRows.filter(row=>childTuples.has(tuple(row)))
+  const match=matches[0]
   requireReference(match,'Current native posting/title/URL/typed-location tuple does not reconcile')
   requireReference(parentJobs.every(job=>job.nativeDelegatedIndiaRecords.some(reference=>reference.id===match.id&&reference.url===match.url&&reference.source==='holcimglobalhubbusinessservices')),'Matching child ownership reference unavailable')
   const listing=parentEvidence.retainedResponses.filter(response=>response.url!==HOME&&response.status===200).map(decode).find(response=>typeof match.rawListingHTML==='string'&&response.html.includes(match.rawListingHTML))
@@ -69,28 +76,74 @@ export async function verifyHolcimRecruitmentReference({parentEvidence,parentJob
   // delegation, matching wrapper jobs, child totals or company completeness.
   // Historic and untimed transports never acquire the source invocation clock.
   if(!native.every(response=>typeof response.capturedAt==='string'&&Number.isFinite(Date.parse(response.capturedAt))&&Date.parse(response.capturedAt)>0&&Date.parse(response.capturedAt)<=Date.now()))return null
-  return{source:'holcim',sources:['holcimglobalhubbusinessservices'],preservesChildSourceAndCompany:true,
+  const proof={source:'holcim',sources:['holcimglobalhubbusinessservices'],preservesChildSourceAndCompany:true,
    verifiedAt:new Date(Math.min(...native.map(response=>Date.parse(response.capturedAt)))).toISOString(),
    evidence:{method:'native-group-and-business-unit-recruitment-reference',url:CATEGORY,responses:native.map(response=>({url:response.url,finalUrl:response.finalUrl,status:response.status,sha256:createHash('sha256').update(response.body).digest('hex')}))}}
+  const categoryComplete=category.terminationKnown&&category.pageNumber===1&&category.lastPage===1
+   &&category.reportedTotal===category.records.length&&new Set(category.records.map(row=>row.id)).size===category.records.length
+  const allIndiaReferencesMatched=categoryComplete&&parentRows.length===matches.length
+   &&childIndia.length===matches.length&&childTuples.size===childIndia.length
+  return{proof,allIndiaReferencesMatched,matchedIndiaReferences:matches.length}
  }catch(error){signal?.throwIfAborted();deadline.throwIfAborted();throw Object.assign(Error('Holcim native recruitment reference unverified: '+error.message,{cause:error}),{abortRetries:true})}
  finally{deadline.removeEventListener('abort',listener)}
+}
+
+export async function verifyHolcimRecruitmentReference(options){
+ return (await readHolcimRecruitmentReference(options))?.proof??null
+}
+
+function qualifyParentIndiaZero(jobs,native,reference){
+ if(jobs.length||!native?.handoffVerified||!native.listingPaginationComplete||!native.closingInventoryMatches
+  ||native.failures.length||native.candidateDetails!==0||native.pagesFetched<1
+  ||native.listingRecords.length!==native.nativeReportedTotal||native.observedListingCount!==native.nativeReportedTotal)return
+ const india=native.listingRecords.filter(row=>row.nativeCountryCodes.includes('IN'))
+ if(india.length&&(!reference?.allIndiaReferencesMatched||india.length!==reference.matchedIndiaReferences))return
+ const timestamps=native.retainedResponses.map(response=>Date.parse(response.completedAt))
+ if(reference?.proof)timestamps.push(Date.parse(reference.proof.verifiedAt))
+ if(!timestamps.length||timestamps.some(at=>!Number.isFinite(at)||at<=0||at>Date.now()))return
+ const verifiedAt=new Date(Math.min(...timestamps)).toISOString()
+ attachSourceObservationEvidence(jobs,{source:'holcim',recordKind:'vacancy-rows',observedRecordCount:native.observedListingCount,
+  observedVacancyCount:native.observedListingCount,sourceScopeComplete:false})
+ attachInventoryEvidence(jobs,{status:'verified-empty',surface:SEARCH,firstParty:true,listingComplete:true,
+  pagesFetched:native.pagesFetched,reportedTotal:null,indiaFacetCount:0,verifiedAt,lifecycleCleanupAllowed:false,
+  reason:'complete-public-parent-owned-india-scope;other-native-business-unit-cards-excluded;whole-company/legal-inventory-unknown;cleanup-forbidden'})
 }
 
 export const runFamily=async(source,options={})=>{
  if(source!=='holcim')return createFirstPartyHTMLScraper(createSourceConfig({...options,source})).run(options)
  const deadline=AbortSignal.timeout(540000),signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline
- const jobs=await createFirstPartyHTMLScraper(createSourceConfig({...options,source})).run({...options,signal})
+ const config=createSourceConfig({...options,source})
+ let accessBoundary
+ const fetchImpl=async(url,init)=>{
+  if(accessBoundary)throw accessBoundary
+  const response=await (options.fetchImpl??globalThis.fetch)(url,init)
+  if(isHttpAccessChallenge(response)||[401,402,403,406,407,429,451].includes(response.status)){
+   try{await requireNativeHttpResponse(response,url,{signal:init.signal,callerSignal:signal})}
+   catch(error){accessBoundary=error;throw error}
+  }
+  return response
+ }
+ const nativeTransport=options.transport??createHTMLTransport(config,{...options,fetchImpl,signal})
+ let jobs
+ try{jobs=await createFirstPartyHTMLScraper(config).run({...options,transport:nativeTransport,signal})}
+ catch(error){throw accessBoundary??error}
  signal.throwIfAborted()
  ensure(ownsParentJobs(jobs),'recruitment reference: Parent/child ownership changed')
+ const native=jobs[Symbol.for('jobverify.native-html-evidence')]
+ let reference
  try{
-  const proof=await verifyHolcimRecruitmentReference({parentEvidence:jobs[Symbol.for('jobverify.native-html-evidence')],parentJobs:jobs,transport:options.transport,signal})
-  if(proof)attachInventoryDelegationEvidence(jobs,proof)
-  Object.defineProperty(jobs,'sourceDelegationAudit',{value:{status:proof?'native-scoped-reference-verified':'unverified',referenceOnly:true,childExecuted:false,childCountsInferred:false,wholeCompanyComplete:false,reason:proof?'native-same-tenant-business-unit-reference':'native-reference-clock-unavailable-or-future'}})
+  const categoryTransport=options.transport??createHTMLTransport(createSourceConfig({source:'holcimglobalhubbusinessservices'}),{...options,fetchImpl,signal})
+  reference=await readHolcimRecruitmentReference({parentEvidence:native,parentJobs:jobs,transport:categoryTransport,signal})
+  if(reference?.proof)attachInventoryDelegationEvidence(jobs,reference.proof)
+  Object.defineProperty(jobs,'sourceDelegationAudit',{value:{status:reference?'native-scoped-reference-verified':'unverified',referenceOnly:true,childExecuted:false,childCountsInferred:false,wholeCompanyComplete:false,reason:reference?'native-same-tenant-business-unit-reference':'native-reference-clock-unavailable-or-future'}})
  }catch(error){
   signal.throwIfAborted()
   // A failed optional relationship check cannot discard genuine own jobs or
   // convert their already partial inventory into a current child reference.
   Object.defineProperty(jobs,'sourceDelegationAudit',{value:{status:'unverified',referenceOnly:true,childExecuted:false,childCountsInferred:false,wholeCompanyComplete:false,reason:error.message}})
  }
- signal.throwIfAborted();return jobs
+ signal.throwIfAborted()
+ if(!jobs.length&&accessBoundary)throw accessBoundary
+ qualifyParentIndiaZero(jobs,native,reference)
+ return jobs
 }

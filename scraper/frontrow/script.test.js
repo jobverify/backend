@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+test('FrontRow checks the exact declared shutdown update once and stops on an HTTP denial', async () => {
+  const { createFrontRowScraper, HOMEPAGE_URL, SHUTDOWN_UPDATE_URL } = await import('./script.js')
+  const calls = []
+  const scraper = createFrontRowScraper()
+  await assert.rejects(scraper.run({
+    fetchPage: async url => {
+      calls.push(url)
+      if (url === HOMEPAGE_URL) return { url, status: 301, location: SHUTDOWN_UPDATE_URL, text: '' }
+      assert.equal(url, SHUTDOWN_UPDATE_URL)
+      return { url, status: 403, text: '' }
+    },
+  }), { code: 'FRONTROW_UPDATE_ACCESS_DENIED', failureKind: 'blocked_or_access_denied', abortRetries: true })
+  assert.deepEqual(calls, [HOMEPAGE_URL, SHUTDOWN_UPDATE_URL])
+})
+
 import {
   HOMEPAGE_URL,
   SHUTDOWN_UPDATE_URL,

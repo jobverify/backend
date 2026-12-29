@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { EXPLEO_CATALOG } from './catalog.js'
 import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { runCurrentExpleoOracle } from './currentOracle.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -432,7 +433,12 @@ export const createExpleoScraper = ({
   async run({
     fetchText: overrideFetchText,
     maxJobs: overrideMaxJobs = maxJobs,
+    fetchImpl,
+    signal,
   } = {}) {
+    if (!overrideFetchText && fetchText === defaultFetchText) {
+      return runCurrentExpleoOracle({ fetchImpl, signal, maxJobs: overrideMaxJobs, now })
+    }
     const fetchTextImpl = overrideFetchText || fetchText
     const careersHtml = await fetchTextImpl(OFFICIAL_CAREERS_PAGE_URL)
 

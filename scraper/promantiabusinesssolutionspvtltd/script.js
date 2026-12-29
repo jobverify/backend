@@ -1,8 +1,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
 
+import { createFirstPartyDocumentReader, firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { nativeDate } from '../../scraper-support/shared/nativeJobPosting.js'
+import { activeHead, decodeNativeEntities, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,7 +21,6 @@ export const APPLY_POPUP_CONTAINER = 'sgpb-main-popup-data-container-1251'
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-const DETAIL_FETCH_TIMEOUT_MS = 15000
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&#x([0-9a-f]+);/gi, (_, codePoint) => String.fromCodePoint(Number.parseInt(codePoint, 16)))
@@ -40,11 +45,6 @@ const stripTags = (value) => normalizeWhitespace(
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' '),
 )
-
-const slugify = (value) => normalizeWhitespace(value)
-  ?.toLowerCase()
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/^-+|-+$/g, '') || null
 
 const toAbsoluteUrl = (value) => {
   try {
@@ -248,51 +248,204 @@ export const extractJobDetail = (html, listing = {}) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
+const publisherFailure = (message, fields = {}) => firstPartyFailure(SOURCE, message, {
+  failureKind: 'surface_drift_or_fail_closed', sourceScopeComplete: false, ...fields,
 })
 
-const defaultFetchDetailText = async (url) => {
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(new Error(`Fetch timed out after ${DETAIL_FETCH_TIMEOUT_MS}ms`)), DETAIL_FETCH_TIMEOUT_MS)
+const isDeclaredRoleUrl = (value) => {
+  if (!URL.canParse(value)) return false
+  const url = new URL(value)
+  return url.href !== CAREERS_URL && url.origin === new URL(CAREERS_URL).origin && !url.username && !url.password
+    && !url.search && !url.hash && /^\/[a-z\d-]+\/?$/.test(url.pathname)
+}
 
+const readExactResponse = async (url, init, fetchImpl) => {
+  const request = () => fetchImpl(url, { ...init, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml' } })
+  let response
   try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: controller.signal,
+    response = await request()
+  } catch (error) {
+    if (!['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT'].includes(error.cause?.code ?? error.code)) throw error
+    await delay(500, undefined, { signal: init.signal })
+    response = await request()
+  }
+  const status = response.status
+  const access = isHttpAccessChallenge(response) || response.headers.get('x-vercel-mitigated') === 'challenge'
+    || [401, 403, 406, 407, 423, 429, 451].includes(status)
+    || /\/(?:authwall|checkpoint|login|sign-in|signin|sso|wp-login\.php)(?:[/?#]|$)/i.test(response.headers.get('location') ?? '')
+  if (access || status !== 200 || response.url !== url) {
+    void response.body?.cancel().catch(() => {})
+    const unavailableRole = !access && url === response.url && isDeclaredRoleUrl(url) && response.headers.get('retry-after') === null
+      && [404, 410, 500, 502, 503, 504].includes(status)
+    throw publisherFailure(`original public response returned HTTP ${status}`, {
+      status, httpStatus: status, requestedUrl: url, responseUrl: response.url, unavailableRole,
+      failureKind: access ? 'blocked_or_access_denied' : status >= 500 ? 'network_or_timeout' : 'surface_drift_or_fail_closed',
     })
+  }
+  return response
+}
 
-    if (response.status === 404 || response.status === 410) {
-      return ''
-    }
+const readPromantiaDocument = (page) => {
+  const document = readNativeDocument(page.body)
+  const { titles, metas } = activeHead(page.body)
+  if (titles.some(title => /^(?:Just a moment|Access Denied|Forbidden|Verify You Are Human|Attention Required)\b/i.test(title))) {
+    throw publisherFailure('public publisher access restricted', {
+      failureKind: 'blocked_or_access_denied', status: page.status, requestedUrl: page.url,
+    })
+  }
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const entries = document.nodes(node => node.tag === 'div' && document.hasClass(node, 'entry-content'))
+  return titles.length === 1 && / - Promantia Business Solutions Pvt\. Ltd\.$/i.test(titles[0])
+    && canonicals.length === 1 && canonicals[0].attrs.href === page.url
+    && !document.nodes(node => node.tag === 'base').length && entries.length === 1
+    ? { document, entry: entries[0], title: titles[0], metas } : null
+}
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} for ${url}`)
-    }
+const readCurrentCards = async (reader) => {
+  const publication = readPromantiaDocument(await reader.read(CAREERS_URL))
+  if (publication?.title !== 'Career - Promantia Business Solutions Pvt. Ltd.') throw publisherFailure('exact careers publisher identity changed')
+  const { document, entry } = publication
+  const introduction = document.nodes(node => node.tag === 'p'
+    && /^The following are the positions for which we are currently recruiting\.$/i.test(document.text(node)), entry)
+  const sharedResume = document.nodes(node => node.tag === 'a' && node.attrs.href === `mailto:${CAREERS_EMAIL}`, entry)
+  const cards = document.nodes(node => node.tag === 'div' && document.hasClass(node, 'career-box'), entry)
+  if (introduction.length !== 1 || !sharedResume.length || !cards.length || cards.length > 48) throw publisherFailure('current career cards or shared resume declaration changed')
+  const seen = new Set()
+  return cards.map(card => {
+    const paragraphs = document.nodes(node => node.tag === 'p', card)
+    const links = document.nodes(node => node.tag === 'a' && /^for more details$/i.test(document.text(node)), card)
+    const title = paragraphs.length === 3 ? normalizeWhitespace(document.text(paragraphs[0])) : null
+    const summary = paragraphs.length === 3 ? normalizeWhitespace(document.text(paragraphs[1])) : null
+    const sourceUrl = links.length === 1 ? toAbsoluteUrl(links[0].attrs.href) : null
+    if (!title || !summary || !isDeclaredRoleUrl(sourceUrl) || seen.has(sourceUrl)) throw publisherFailure('current role card link or identity changed')
+    seen.add(sourceUrl)
+    const jobId = `${SOURCE}-${toJobSlug(sourceUrl)}`
+    return { title, summary, sourceUrl, jobId, requisitionId: jobId }
+  })
+}
 
-    return await response.text()
-  } finally {
-    clearTimeout(timeoutId)
+const roleLines = (document, entry) => document.nodes(node => node.tag === 'p', entry).flatMap(paragraph => {
+  const lines = ['']
+  for (const child of paragraph.children) {
+    if (child?.tag === 'br' && !child.inert) lines.push('')
+    else lines[lines.length - 1] += typeof child === 'string' ? decodeNativeEntities(child) : document.text(child)
+  }
+  return lines.map(normalizeWhitespace).filter(Boolean)
+})
+
+const authoredField = (lines, label) => {
+  const prefix = new RegExp(`^${label}\\s*:\\s*`, 'i')
+  const values = lines.filter(line => prefix.test(line)).map(line => normalizeWhitespace(line.replace(prefix, ''))).filter(Boolean)
+  return values.length === 1 ? values[0] : null
+}
+
+const verifiedWorksite = (value) => {
+  if (/^(?:Bangalore|Bengaluru)(?:,\s*(?:Karnataka|India))?(?:,\s*India)?$/i.test(value ?? '')
+    || /^Work from office at Bangalore and may entail travel to other locations in India\.?$/i.test(value ?? '')) {
+    return { location: 'Bangalore, India', city: 'Bangalore', country: 'India' }
+  }
+  if (/^(?:Delhi\s+)?NCR(?:,\s*India)?$/i.test(value ?? '')) return { location: 'NCR, India', city: null, country: 'India' }
+  return { location: value, city: null, country: null }
+}
+
+const comparableRoleHeading = value => normalizeWhitespace(value)?.replace(/(?:\s*-\s*|\s+)20\d{2}$/, '').toLowerCase()
+
+const currentDetail = (card, page) => {
+  const publication = readPromantiaDocument(page)
+  if (!publication) return { hold: 'role-publisher-unverified' }
+  const { document, entry, title, metas } = publication
+  const headings = document.nodes(node => node.tag === 'h1' && document.hasClass(node, 'entry-title'))
+  const expected = comparableRoleHeading(card.title)
+  if (headings.length !== 1 || comparableRoleHeading(document.text(headings[0])) !== expected
+    || comparableRoleHeading(title.replace(/ - Promantia Business Solutions Pvt\. Ltd\.$/i, '')) !== expected) {
+    return { hold: 'role-identity-unverified' }
+  }
+
+  const lines = roleLines(document, entry)
+  const sourceLocation = authoredField(lines, 'Location')
+  const worksite = verifiedWorksite(sourceLocation)
+  const popup = document.nodes(node => node.tag === 'a' && document.hasClass(node, APPLY_POPUP_CLASS)
+    && /^apply now$/i.test(document.text(node)) && node.attrs.href === 'javascript:void(0);', entry)
+  const popupDeclaration = document.nodes(node => document.hasClass(node, APPLY_POPUP_CONTAINER))
+  const applyUrl = popup.length === 1 && popupDeclaration.length === 1 ? card.sourceUrl : null
+  const dates = [...new Set(metas.filter(meta => meta.property === 'article:published_time').map(meta => meta.content))]
+  const date = dates.length === 1 ? dates[0] : null
+  let postingDate = null
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(date) && Number.isFinite(Date.parse(date))) {
+    try { postingDate = nativeDate(date.slice(0, 10)).raw } catch { /* Hold unverified publication dates. */ }
+  }
+  const listItems = document.nodes(node => node.tag === 'li', entry).map(document.text)
+  const bulletLines = lines.map(line => line.match(/^[●•]\s+(.+)$/u)?.[1])
+  const responsibilities = [...new Set([...listItems, ...bulletLines].filter(Boolean))]
+  const description = normalizeWhitespace(document.text(entry).replace(/\bAPPLY NOW\s*$/i, ''))
+  const qualified = Boolean(worksite.country && postingDate && applyUrl && description && description.length >= 100 && responsibilities.length)
+  return {
+    ...worksite, sourceLocation, applyUrl, postingDate, jobDescription: qualified ? description : null,
+    minimumQualification: authoredField(lines, '(?:qualification|education requirement)'),
+    experienceRequired: inferExperience(authoredField(lines, 'Experience') || description),
+    requiredSkills: qualified ? responsibilities : [],
+    hold: qualified ? null : 'role-criteria-worksite-date-or-application-unverified',
   }
 }
 
+const runCurrentPublisher = async (options, maxJobs, now) => {
+  const reader = createFirstPartyDocumentReader({ ...options,
+    fetchImpl: (url, init) => readExactResponse(url, init, options.fetchImpl ?? fetch),
+  }, { source: SOURCE, urls: [CAREERS_URL], roleURL: isDeclaredRoleUrl })
+  try {
+    const opening = await readCurrentCards(reader)
+    const selected = Number.isInteger(maxJobs) && maxJobs > 0 ? opening.slice(0, maxJobs) : opening
+    const jobs = [], held = []
+    for (const card of selected) {
+      reader.allowRole(card.sourceUrl)
+      let detail
+      let status = 200
+      try {
+        detail = currentDetail(card, await reader.read(card.sourceUrl))
+      } catch (error) {
+        if (!error.unavailableRole) throw error
+        detail = { hold: 'role-http-unavailable' }
+        status = error.status
+      }
+      const { hold, ...criteria } = detail
+      const summaryWorksite = card.summary.match(/\b(?:based|located)\s+in\s+(Bangalore|Bengaluru|NCR)\b/i)?.[1] ?? null
+      const worksite = criteria.location ? { location: criteria.location, city: criteria.city, country: criteria.country }
+        : verifiedWorksite(summaryWorksite)
+      if (hold) {
+        held.push({ title: card.title, url: card.sourceUrl, summary: card.summary, status, hold,
+          ...worksite, applicationDeclaration: criteria.applyUrl ?? null })
+        continue
+      }
+      jobs.push({ ...card, company: COMPANY, source: SOURCE, link: card.sourceUrl, scrapedAt: now(),
+        ...criteria, ...worksite, sourceDetailComplete: true,
+        sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      })
+    }
+
+    const closing = await readCurrentCards(reader)
+    if (JSON.stringify(opening) !== JSON.stringify(closing)) throw publisherFailure('current careers roster changed during closing')
+    reader.check()
+    attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', observedVacancyCount: opening.length,
+      observedRecordCount: opening.length, sourceScopeComplete: false, companyIndiaTotal: null, companyGlobalTotal: null })
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+      openingIds: opening.map(row => row.sourceUrl), closingIds: closing.map(row => row.sourceUrl), held,
+      sharedResumeDeclaration: `mailto:${CAREERS_EMAIL}`, companyIndiaTotal: null, companyGlobalTotal: null, lifecycleCleanupAllowed: false,
+    } })
+    return attachInventoryEvidence(jobs, { status: jobs.length ? 'discovery-only' : 'coverage-gap',
+      surface: CAREERS_URL, firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
+      pagesFetched: reader.stats().requests, verifiedAt: now(), reason: 'matched-first-party-roster-with-unverified-company-totals' })
+  } finally { reader.close() }
+}
+
 export const createPromantiaScraper = ({ maxJobs = null, now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText, fetchDetailText, now: overrideNow } = {}) {
+  async run({ fetchText, fetchDetailText, now: overrideNow, ...options } = {}) {
+    if (!fetchText || options.fetchImpl) return runCurrentPublisher(options, options.maxJobs ?? maxJobs, overrideNow || now)
     const listings = extractListings(await fetchText(CAREERS_URL))
     const selected = Number.isInteger(maxJobs) && maxJobs > 0
       ? listings.slice(0, maxJobs)
       : listings
     const jobs = []
-    const detailFetcher = fetchDetailText || (fetchText === defaultFetchText ? defaultFetchDetailText : fetchText)
+    const detailFetcher = fetchDetailText || fetchText
 
     for (const listing of selected) {
       let detail = extractJobDetail('', listing)

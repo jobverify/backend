@@ -1,6 +1,7 @@
-import {createPublicLeverSource, PUBLIC_LEVER_PROFILES} from '../../scraper-support/native-sources/publicLeverChannels/nativeCareers.js'
+import { PUBLIC_LEVER_PROFILES } from '../../scraper-support/native-sources/publicLeverChannels/nativeCareers.js'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { createCurrentVgsScraper } from './currentScope.js'
 
 export const SOURCE = 'verygoodsecurityindia'
 export const COMPANY = 'Very Good Security India'
@@ -203,7 +204,7 @@ const defaultFetchJson = (url, { signal } = {}) => fetchJsonWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createVeryGoodSecurityIndiaScraper = (options = {}) => createPublicLeverSource(PUBLIC_LEVER_PROFILES.verygoodsecurityindia, options)
+export const createVeryGoodSecurityIndiaScraper = (options = {}) => createCurrentVgsScraper(PUBLIC_LEVER_PROFILES.verygoodsecurityindia, options)
 
 export const run = async (options = {}) =>
   createVeryGoodSecurityIndiaScraper().run(options)

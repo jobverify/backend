@@ -16,7 +16,8 @@ const MAIN=HOME+'assets/index-CAHOli87.js',LIST='https://api.logic-fruit.com/api
 const HOME_SHA='d65b26f8c2d60767c52191428cc5eeb42cb151741f2a0d697a856e8b2e5d962c'
 const CLIENT_SHA='18bf558ab0c30409114ff20cd11c4bfeaa1ba76601276a660045f1cd4c613320'
 const CURRENT_PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261208.json',import.meta.url),'utf8'))
-const DEPLOYMENTS=[{mainURL:MAIN,homeSHA256:HOME_SHA,clientSHA256:CLIENT_SHA},CURRENT_PROFILE]
+const DECEMBER_29_PROFILE=JSON.parse(readFileSync(new URL('./currentRendererProfile20261229.json',import.meta.url),'utf8'))
+const DEPLOYMENTS=[{mainURL:MAIN,homeSHA256:HOME_SHA,clientSHA256:CLIENT_SHA},CURRENT_PROFILE,DECEMBER_29_PROFILE]
 const fail=message=>{throw firstPartyFailure(SOURCE,message)}
 const need=(ok,message)=>{if(!ok)fail(message)}
 const sha=value=>createHash('sha256').update(value).digest('hex')

@@ -1,0 +1,35 @@
+{
+  "source": "drytis",
+  "reviewedOn": "2026-12-29",
+  "scope": "Exact first-party publisher pages and declared programs with a visible newsletter state. Verified vacancy counts and employer-wide scope remain unknown. Lifecycle cleanup is disabled.",
+  "documents": [
+    {
+      "url": "https://drytis.com/",
+      "bytes": 134235,
+      "sha256": "cc0269c1f1d43e18ef42d9902f31b1e7ce7d1535c136530c49c8fd5abf6d9688"
+    },
+    {
+      "url": "https://drytis.com/careers/",
+      "bytes": 41554,
+      "sha256": "d482553d8f926007733c7a87a5c0dda191a3c497793945aaab89529d9f09e337"
+    },
+    {
+      "url": "https://drytis.com/assets/live-widget.js",
+      "bytes": 7182,
+      "sha256": "1ad70c0ffbbe7e09498c8e6fe38b86a2e7f8775ea1c3828ac4623c86553ebf7a"
+    },
+    {
+      "url": "https://drytis.com/assets/site-home.js",
+      "bytes": 23490,
+      "sha256": "75f25b2626335ab91a35f4136fdd489238bc833268582fe7d721c9f2773779b7"
+    }
+  ],
+  "titles": [
+    "Drytis: Built with AI, Perfected by Engineers | AI App Builder",
+    "Drytis Careers: Get Notified About Future Job Openings"
+  ],
+  "requiredPrograms": [
+    ["https://drytis.com/assets/site-home.js", "https://drytis.com/assets/live-widget.js"],
+    ["https://drytis.com/assets/live-widget.js"]
+  ]
+}

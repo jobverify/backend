@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
-import { WALMART_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { WALMART_CATALOG as PROVIDER_METADATA, WALMART_LEGACY_SEARCH_API_URL, WALMART_US_RESULTS_URL } from './catalog.js'
+import { runCurrentWalmartIndia } from './indiaPublication.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -13,10 +12,10 @@ export const COMPANY = PROVIDER_METADATA.companyName
 export const OFFICIAL_BRAND_NAME = PROVIDER_METADATA.officialBrandName
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
-export const CAREERS_RESULTS_URL = PROVIDER_METADATA.companyCareerPage
+export const CAREERS_RESULTS_URL = WALMART_US_RESULTS_URL
 export const TECHNOLOGY_URL = PROVIDER_METADATA.technologyCareersPageUrl
 export const CORPORATE_URL = PROVIDER_METADATA.corporateCareersPageUrl
-export const SEARCH_API_URL = PROVIDER_METADATA.searchApiUrl
+export const SEARCH_API_URL = WALMART_LEGACY_SEARCH_API_URL
 export const STRUCTURED_PROBE_QUERY = 'Senior Solution Consultant'
 export const INDIA_PROBE_QUERY = 'India'
 export const LOCALE = 'en_US'
@@ -28,9 +27,6 @@ export const EXPECTED_POPULATIONS = [
   'VIZIO_CAMPUS_EXTERNAL',
   'VIZIO_FIELD_EXTERNAL',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const INDIA_LOCATED_TITLE_PATTERN = /^\(IND\)\s*/i
 
@@ -55,39 +51,6 @@ const isIndiaCountryCode = (value = '') =>
 
 const hasIndiaPopulationToken = (value = '') =>
   /(?:^|_)IN(?:$|_)/i.test(String(value ?? ''))
-
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 20000,
-  signal,
-})
-
-const defaultSearchJobs = (query, { signal } = {}) => fetchJsonWithRetry(
-  `${SEARCH_API_URL}?page=0&size=10&locale=${encodeURIComponent(LOCALE)}`,
-  {
-    method: 'POST',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json, text/plain, */*',
-      'Content-Type': 'application/json',
-      Origin: 'https://careers.walmart.com',
-      Referer: CAREERS_RESULTS_URL,
-    },
-    body: JSON.stringify({
-      query,
-      basicSearch: false,
-      filter: '',
-      locale: LOCALE,
-    }),
-    label: SOURCE,
-    timeoutMs: 20000,
-    signal,
-  },
-)
 
 export const hasOfficialHomepageSignal = (html = '') => {
   const page = String(html ?? '')
@@ -183,10 +146,14 @@ export const hasVerifiedIndiaQueryWithoutLocatedHits = (payload = {}) =>
 
 export const createWalmartScraper = () => ({
   async run({
-    fetchText = defaultFetchText,
-    searchJobs = defaultSearchJobs,
+    fetchText,
+    searchJobs,
     signal,
+    ...options
   } = {}) {
+    if (typeof fetchText !== 'function' || typeof searchJobs !== 'function') {
+      return runCurrentWalmartIndia({ ...options, signal })
+    }
     const homepageHtml = await fetchText(HOMEPAGE_URL, { signal })
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Walmart careers homepage no longer matches the verified first-party surface')

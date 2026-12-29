@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { ACCEDERE_CATALOG } from './catalog.js'
+import { readCurrentAccederePublisher } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -24,9 +25,6 @@ export const CAREERS_ROUTE_URLS = [
   'https://accedere.io/work-with-us',
   'https://accedere.io/hiring',
 ]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -81,23 +79,6 @@ const isOfficialDomainUrl = (value) => {
     return hostname === 'accedere.io' || hostname === 'www.accedere.io'
   } catch {
     return false
-  }
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    ok: response.ok,
-    status: response.status,
-    url: response.url,
-    text: await response.text(),
   }
 }
 
@@ -167,7 +148,14 @@ const routeKeepsVerifiedNoPublicJobsSurface = (page = {}) => {
 }
 
 export const createAccedereScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage, fetchImpl } = options
+    if (!fetchPage || fetchImpl) {
+      return readCurrentAccederePublisher(options, {
+        validators: [hasOfficialHomepageSignal, hasOfficialAboutSignal, hasOfficialContactSignal],
+        publicJobsSignal: hasPublicJobsSignal,
+      })
+    }
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (!homepage.ok || !hasOfficialHomepageSignal(homepage.text)) {
       throw new Error('Accedere homepage no longer matches the verified first-party surface')

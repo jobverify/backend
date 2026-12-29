@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {nativeDate} from '../../scraper-support/shared/nativeJobPosting.js'
 import {document} from '../../scraper-support/shared/rmkNativePairHtml.js'
 import {normalizeInventoryEvidence,attachInventoryEvidence,readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 import candidate from './catalog-candidate.json' with {type:'json'}
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -45,10 +46,23 @@ export const createOutlineSystemsScraper = (defaults = {}) => ({
       const read = async (url,request={}) => {
         const {json,...fetchRequest}=request
         controller.signal.throwIfAborted(); surface = url
-        const response = await fetchImpl(url,{...fetchRequest,signal:controller.signal,redirect:'manual',headers:{Accept:json?'application/json':'text/html','User-Agent':'Mozilla/5.0',...fetchRequest.headers}})
+        const response = await fetchImpl(url,{...fetchRequest,signal:controller.signal,redirect:'manual',credentials:'omit',headers:{Accept:json?'application/json':'text/html','User-Agent':'Mozilla/5.0',...fetchRequest.headers}})
         if(controller.signal.aborted) void Promise.resolve(response.body?.cancel?.(controller.signal.reason)).catch(()=>{})
         controller.signal.throwIfAborted()
-        if(response.url !== url || response.status!==200) {void Promise.resolve(response.body?.cancel?.()).catch(()=>{});throw gap('Native final URL or HTTP status changed')}
+        const accessChallenge=isHttpAccessChallenge(response)
+        const status=response.status
+        if(accessChallenge||status!==200){
+          void Promise.resolve(response.body?.cancel?.()).catch(()=>{})
+          const http=buildHttpError(response,url)
+          throw Object.assign(gap(accessChallenge?'Native public access challenge':'Native public HTTP '+status,http),{
+            status,httpStatus:status,requestedUrl:url,accessChallenge,softFailure:true,upstreamOutage:true,
+            failureKind:http.failureKind??([401,403,407,429,451].includes(status)?'blocked_or_access_denied':'upstream_http_error'),
+          })
+        }
+        if(response.url!==url){
+          void Promise.resolve(response.body?.cancel?.()).catch(()=>{})
+          throw gap('Native final URL changed')
+        }
         let body
         if(response.body?.getReader) {
           const reader = response.body.getReader(), chunks = []; let bytes = 0
@@ -86,12 +100,35 @@ export const createOutlineSystemsScraper = (defaults = {}) => ({
           throw gap('New job country, publication, expiry or identity microdata requires native review')
         return doc
       }
-      const employer=await read(EMPLOYER_URL)
-      if(employer.nodes(n=>n.tag==='h1'&&employer.text(n)==='Outline Systems').length!==1
-        || employer.nodes(n=>n.attrs['data-semaphore-content-urn']==='urn:li:organization:70391').length!==1
-        || !employer.nodes(n=>n.tag==='a'&&n.attrs['data-tracking-control-name']==='about_website').some(n=>{
-          try {const redirect=new URL(n.attrs.href),url=new URL(redirect.searchParams.get('url'));return redirect.origin==='https://www.linkedin.com'&&redirect.pathname==='/redir/redirect'&&url.href==='http://www.outlinesys.com/'}catch{return false}
-        })) throw gap('Native exact employer identity or reciprocal corporate domain changed')
+      const readEmployer=async()=>{
+        const employer=await read(EMPLOYER_URL)
+        if(employer.nodes(n=>n.tag==='h1'&&employer.text(n)==='Outline Systems').length!==1
+          || employer.nodes(n=>n.attrs['data-semaphore-content-urn']==='urn:li:organization:70391').length!==1
+          || !employer.nodes(n=>n.tag==='a'&&n.attrs['data-tracking-control-name']==='about_website').some(n=>{
+            try {const redirect=new URL(n.attrs.href),url=new URL(redirect.searchParams.get('url'));return redirect.origin==='https://www.linkedin.com'&&redirect.pathname==='/redir/redirect'&&url.href==='http://www.outlinesys.com/'}catch{return false}
+          })) throw gap('Native exact employer identity or reciprocal corporate domain changed')
+        const canonical=employer.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical')
+        const handoff=employer.nodes(n=>n.tag==='a'&&n.attrs.href&&URL.canParse(n.attrs.href,EMPLOYER_URL)).some(n=>{
+          const url=new URL(n.attrs.href,EMPLOYER_URL)
+          return url.origin==='https://www.linkedin.com'&&url.pathname.startsWith('/jobs/')
+            &&!url.username&&!url.password&&!url.hash
+            &&url.searchParams.getAll('f_C').length===1&&url.searchParams.get('f_C')==='70391'
+        })
+        return {handoff,canonical:canonical.length===1&&canonical[0].attrs.href===EMPLOYER_URL}
+      }
+      const employer=await readEmployer()
+      if(!employer.handoff){
+        if(!employer.canonical)throw gap('Native employer canonical changed')
+        const closing=await readEmployer()
+        if(!closing.canonical||closing.handoff)throw gap('Native employer recruiting declaration changed during closing')
+        const jobs=attachInventoryEvidence([],{status:'coverage-gap',surface:EMPLOYER_URL,firstParty:false,
+          listingComplete:false,pagesFetched:retainedResponses.length,reportedTotal:null,indiaFacetCount:null,
+          verifiedAt:timestamp(),reason:'Exact Outline Systems profile has no current employer-specific jobs declaration.'})
+        Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{source:SOURCE,retainedResponses,
+          sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null,lifecycleCleanupAllowed:false,
+          successorCandidates:[],scopedSearchObservedCards:null}})
+        return jobs
+      }
       for(const [url,location] of [[INDIA_LISTING_URL,'India'],[WORLDWIDE_LISTING_URL,'Worldwide']]) {
         const listing=await read(url)
         if(listing.nodes(n=>n.tag==='input'&&n.attrs.name==='f_C'&&n.attrs.value==='70391'&&Object.hasOwn(n.attrs,'checked')).length!==1

@@ -9,8 +9,10 @@ import {CORPORATE_CAREERS_URL,BRAND_ALIAS_URL} from './publishedLinkedIn.js'
 
 const ORIGIN='https://careers.renew.com'
 export const OFFICIAL_LISTING_URL=ORIGIN+'/search/?createNewAlert=false&q=&locationsearch='
-const CLIENT=ORIGIN+'/platform/js/j2w/min/j2w.searchResults.min.js?h=2fd162d1'
-// Complete currently declared client, including GET method, unfiltered query,
+const CLIENT_PATH='/platform/js/j2w/min/j2w.searchResults.min.js'
+const CLIENTS=new Set([ORIGIN+CLIENT_PATH+'?h=2fd162d1',ORIGIN+CLIENT_PATH+'?h=c15e5bcb'])
+// Both observed declarations serve the same complete reviewed client,
+// including GET method, unfiltered query,
 // startrow calculation, append behavior, and terminal count comparison.
 const CLIENT_SHA='3f866be28d14d1b31eb3420fae10074d99f5de8c5d398f40d94cece392985569'
 const fail=(ok,message,evidence={})=>{if(!ok)throw Object.assign(Error('ReNew official contract: '+message),{abortRetries:true,failureKind:'parser_or_contract_error',sourceScopeComplete:false,lifecycleCleanupAllowed:false},evidence)}
@@ -136,9 +138,12 @@ function listingConfig(html){
   fail(match,'complete current pagination initializer')
   const pageSize=Number(match[1]),total=Number(match[2])
   fail(pageSize===10&&Number.isSafeInteger(total)&&total>0&&total<=200,'bounded native listing count; zero requires separate empty proof')
-  const clients=doc.nodes(node=>node.tag==='script'&&node.attrs.src&&absolute(node.attrs.src)===CLIENT)
-  fail(clients.length===1,'declared native pagination client')
-  return{pageSize,total}
+  const clients=doc.nodes(node=>{
+    if(node.tag!=='script'||!node.attrs.src)return false
+    try{return new URL(node.attrs.src,ORIGIN).pathname===CLIENT_PATH}catch{return false}
+  })
+  fail(clients.length===1&&CLIENTS.has(absolute(clients[0].attrs.src)),'declared native pagination client')
+  return{pageSize,total,clientURL:absolute(clients[0].attrs.src)}
 }
 function authority(html,alias){
   const doc=readNativeDocument(html)
@@ -216,11 +221,11 @@ export async function runCurrentOfficialReNew(options={}){
   const checkedAt=(options.now??(()=>new Date().toISOString()))()
   fail(Number.isFinite(Date.parse(checkedAt)),'configured observation time')
   const budget=options.collectionBudgetMs??180000,signal=AbortSignal.any([AbortSignal.timeout(budget),...(options.signal?[options.signal]:[])]),receipts=[]
-  const allowed=new Set([CORPORATE_CAREERS_URL,BRAND_ALIAS_URL,OFFICIAL_LISTING_URL,CLIENT]),fetchImpl=options.fetchImpl??fetch
+  const allowed=new Set([CORPORATE_CAREERS_URL,BRAND_ALIAS_URL,OFFICIAL_LISTING_URL]),fetchImpl=options.fetchImpl??fetch
   const read=async url=>{
     signal.throwIfAborted();fail(allowed.has(url)&&receipts.length<440,'bounded declared public read')
     if(receipts.length)await delay(options.requestIntervalMs??125,undefined,{signal})
-    const response=await fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',headers:{Accept:url===CLIENT?'application/javascript':'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'},signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])})
+    const response=await fetchImpl(url,{method:'GET',redirect:'manual',credentials:'omit',headers:{Accept:CLIENTS.has(url)?'application/javascript':'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'},signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])})
     fail(response.status===200&&response.url===url,'public HTTP authority/status '+response.status+' '+url,{httpStatus:response.status,status:response.status,...([401,403,429,451].includes(response.status)?{failureKind:'blocked_or_access_denied'}:{})})
     const text=await response.text();signal.throwIfAborted();fail(Buffer.byteLength(text)<=2000000,'bounded native response')
     receipts.push({url,status:response.status,bodyBytes:Buffer.byteLength(text),bodySHA256:sha(text)})
@@ -228,7 +233,9 @@ export async function runCurrentOfficialReNew(options={}){
   }
   const census=async()=>{
     const corporate=await read(CORPORATE_CAREERS_URL),alias=await read(BRAND_ALIAS_URL),publisher=authority(corporate,alias)
-    const html=await read(OFFICIAL_LISTING_URL),config=listingConfig(html),program=await read(CLIENT)
+    const html=await read(OFFICIAL_LISTING_URL),config=listingConfig(html)
+    allowed.add(config.clientURL)
+    const program=await read(config.clientURL)
     fail(Buffer.byteLength(program)===1708&&sha(program)===CLIENT_SHA,'complete current pagination program')
     const rows=listingRows(html,0,Math.min(config.total,config.pageSize)),surfaces=[[CORPORATE_CAREERS_URL,corporate],[BRAND_ALIAS_URL,alias],[OFFICIAL_LISTING_URL,html]]
     for(let start=config.pageSize;start<config.total;start+=config.pageSize){
@@ -241,7 +248,7 @@ export async function runCurrentOfficialReNew(options={}){
     listingRows(terminalHTML,config.total,0)
     fail(rows.length===config.total&&new Set(rows.map(row=>row.id)).size===rows.length,'unique complete native listing count')
     const navigation=surfaces.map(([url,body])=>({url,links:navigationScope(body,url,rows)}))
-    return{publisher,config,rows,navigation,paginationProgram:{url:CLIENT,sha256:CLIENT_SHA}}
+    return{publisher,config,rows,navigation,paginationProgram:{url:config.clientURL,sha256:CLIENT_SHA}}
   }
   const round=async()=>{
     const inventory=await census(),{rows}=inventory

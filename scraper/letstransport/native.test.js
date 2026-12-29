@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import * as adapter from './script.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
-import { extractNativeDetail } from './native.js'
+import { extractNativeDetail, LISTING_URL, PROFILE_URL } from './native.js'
 import { document } from '../../scraper-support/shared/rmkNativePairHtml.js'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
@@ -61,6 +61,42 @@ test('a throttled internship detail preserves the other verified role as partial
   const result = await createLetsTransportScraper().run({ fetchImpl: async url => url.includes('4475888982') ? response('rate limited', 429, url) : normal(url) })
   assert.deepEqual(result.map(j => j.jobId), ['4475899742'])
   assert.match(readInventoryEvidence(result).reason, /429/)
+})
+
+test('a later access hold preserves a verified internship and ends reads after the declared role', async () => {
+  const [first, second] = ['5001', '5002'].map(id => `https://in.linkedin.com/jobs/view/operations-internship-at-letstransport-${id}`)
+  const profile = `<h1>LetsTransport</h1><link rel="canonical" href="${PROFILE_URL}">
+    <a data-tracking-control-name="about_website" href="https://letstransport.in/">Visit website</a>
+    <a href="${LISTING_URL}">See jobs</a>`
+  const listing = `<span class="results-context-header__job-count">2</span>
+    <span class="results-context-header__query-search">Letstransport Jobs in Worldwide</span>
+    <ul class="jobs-search__results-list">${[first, second].map((url, index) => `<li class="job-search-card" data-entity-urn="urn:li:jobPosting:500${index + 1}">
+      <a class="base-card__full-link" href="${url}">See role</a><a href="${PROFILE_URL}">LetsTransport</a>
+      <h3 class="base-search-card__title">Operations Internship</h3>
+      <span class="job-search-card__location">Chennai, Tamil Nadu, India</span><time datetime="2026-12-22">This week</time>
+    </li>`).join('')}</ul><p>You've viewed all jobs for this search</p>`
+  const account = new URL('https://www.linkedin.com/login')
+  account.searchParams.set('session_redirect', first.replace('in.linkedin.com', 'www.linkedin.com'))
+  const detail = `<link rel="canonical" href="${first}"><h1 class="top-card-layout__title">Operations Internship</h1>
+    <a class="topcard__org-name-link" href="${PROFILE_URL}">LetsTransport</a>
+    <span class="topcard__flavor topcard__flavor--bullet">Chennai, Tamil Nadu, India</span>
+    <div class="description__job-criteria-item"><h3>Employment type</h3><span class="description__job-criteria-text">Internship</span></div>
+    <button id="topbar-apply">Apply</button><a data-tracking-control-name="public_jobs_nav-header-signin" href="${account}">Sign in</a>
+    <div class="show-more-less-html__markup"><p>Support daily shipment planning by checking the loading schedule against confirmed customer orders. Use the warehouse dashboard to record missed pickups and explain exceptions to the dispatch coordinator. Review status updates with the operations team and maintain the daily handover sheet for incoming shifts.</p></div>`
+  const inputs = new Map([[careers, `<p>Send your resume to recruitment@letstransport.team</p><a href="${PROFILE_URL}">LinkedIn</a>`],
+    [PROFILE_URL, profile], [LISTING_URL, listing], [first, detail]])
+  const calls = []
+  const result = await createLetsTransportScraper().run({ now: () => '2026-12-29T00:00:00Z', fetchImpl: async url => {
+    calls.push(url)
+    if (url === second) return { status: 429, url, text: async () => { throw Error('Terminal body accessed') } }
+    assert(inputs.has(url), 'An account or undeclared route was requested')
+    return response(inputs.get(url), 200, url)
+  } })
+  assert.deepEqual(calls, [careers, PROFILE_URL, LISTING_URL, first, second])
+  assert.deepEqual(result.map(job => job.jobId), ['5001'])
+  assert.equal(result[0].applicationRequiresAccount, true)
+  assert.match(readInventoryEvidence(result).reason, /429/)
+  assert.equal(readInventoryEvidence(result).lifecycleCleanupAllowed, false)
 })
 
 test('stream byte cap cancels body before accepting an unbounded response', async () => {

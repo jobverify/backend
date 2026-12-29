@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { runCurrentSfo } from './currentNative20261220.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -345,7 +346,11 @@ const isBrowserFallbackError = (error) => {
 export const createSfoTechnologiesScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
 } = {}) => ({
-  async run({ fetchText = defaultFetchText, fetchBrowserText } = {}) {
+  async run(options = {}) {
+    if (options.fetchText === undefined && options.fetchBrowserText === undefined) {
+      return runCurrentSfo({...options, maxJobs: options.maxJobs ?? maxJobs ?? Infinity})
+    }
+    const { fetchText = defaultFetchText, fetchBrowserText } = options
     let browserSession = null
 
     const getBrowserSession = async () => {

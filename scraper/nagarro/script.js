@@ -5,7 +5,7 @@ import { runApiPortalScraper } from '../../scraper-support/apiPortal/engine.js'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
-import { extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
+import { activeHead, extractActiveDescription, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
 
 import NAGARRO_CATALOG from './catalog.js'
@@ -67,13 +67,35 @@ const hasNativeRoleUrl = (value, jobId) => {
 
 const nativeIdentityError = message => Object.assign(new Error(message), { incompleteScope: true })
 
+const hasCurrentCareersLandingSignal = (html) => {
+  const { titles, metas } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Careers | Nagarro'
+    || metas.filter(meta => meta.property === 'og:title' && meta.content === 'Careers | Nagarro').length !== 1) return false
+
+  const document = readNativeDocument(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const headings = document.nodes(node => node.tag === 'h1').map(document.text)
+  if (canonicals.length !== 1 || canonicals[0].attrs.href !== CAREERS_LANDING_URL
+    || !headings.includes('We create Momentum.')) return false
+
+  const links = document.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string')
+    .filter(node => URL.canParse(node.attrs.href, CAREERS_LANDING_URL))
+    .map(node => ({ text: document.text(node), url: new URL(node.attrs.href, CAREERS_LANDING_URL) }))
+  const isCorporatePath = (url, expected) => url.origin === new URL(CAREERS_LANDING_URL).origin
+    && !url.username && !url.password && url.pathname === expected && !url.hash
+  return links.some(({ text, url }) => text === 'India' && isCorporatePath(url, '/en/careers/india'))
+    && links.some(({ text, url }) => text === 'Engineering' && isCorporatePath(url, '/en/careers/job-search')
+      && url.searchParams.get('expertise') === 'engineering')
+}
+
 export const hasOfficialCareersLandingSignal = (html = '') => {
   const page = normalizeWhitespace(html) || ''
 
-  return /Careers \| Nagarro/i.test(page)
+  const legacy = /Careers \| Nagarro/i.test(page)
     && /Thinking about becoming a Nagarrian\?/i.test(page)
     && /Find more details and open positions on these locations/i.test(page)
     && /\bIndia\b/i.test(page)
+  return legacy || hasCurrentCareersLandingSignal(html)
 }
 
 export const hasOfficialJobSearchSignal = (html = '') => {

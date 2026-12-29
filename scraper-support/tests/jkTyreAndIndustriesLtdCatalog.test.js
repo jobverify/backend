@@ -5,7 +5,7 @@ import companyAliases from '../providers/companyAliases.json' with { type: 'json
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('JK Tyre and Industries Ltd is registered as a verified first-party zero-job scraper without aliases', () => {
+test('JK Tyre and Industries Ltd registers the selected first-party publication with inventory held', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'jktyreandindustriesltd')
 
   assert.ok(provider, 'Expected JK Tyre and Industries Ltd provider to be registered in customProviders.json')
@@ -14,11 +14,17 @@ test('JK Tyre and Industries Ltd is registered as a verified first-party zero-jo
   assert.equal(provider.companyCareerPage, 'https://www.jktyre.com/career')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-career-page-plus-current-openings-empty-state')
+  assert.equal(provider.paginationStrategy, 'first-party-homepage-careers-jobs-and-declared-module-opening-closing')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-first-party-careers-landing+verified-current-openings-empty-state-return-empty',
+    'reviewed-native-empty-state-and-department-filters;vacancy-scope-held',
   )
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedGlobalJobCount, null)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'jktyre.com')

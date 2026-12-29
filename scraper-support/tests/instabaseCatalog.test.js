@@ -25,7 +25,7 @@ const loadInstabaseModule = async () => {
   }
 }
 
-test('Instabase local catalog captures the verified first-party careers pages and Greenhouse India jobs surface without aliases', async () => {
+test('Instabase local catalog captures the verified first-party careers pages and unavailable Greenhouse feed', async () => {
   const { INSTABASE_CATALOG } = await loadInstabaseCatalog()
   const instabase = await loadInstabaseModule()
   const provider = hydrateProviderCatalogEntry(INSTABASE_CATALOG)
@@ -34,6 +34,7 @@ test('Instabase local catalog captures the verified first-party careers pages an
   assert.equal(provider.companyName, 'Instabase')
   assert.equal(provider.officialBrandName, 'Instabase')
   assert.equal(provider.adapter, 'script')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.companyCareerPage, 'https://www.instabase.com/careers/jobs')
   assert.equal(provider.officialCareersLandingUrl, 'https://www.instabase.com/careers')
   assert.equal(provider.greenhouseBoardUrl, 'https://job-boards.greenhouse.io/instabase')
@@ -48,16 +49,14 @@ test('Instabase local catalog captures the verified first-party careers pages an
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'instabase.com')
-  assert.equal(provider.verifiedOn, '2026-07-16')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.dryRunFile, /instabase[\\/]jobs\.json$/i)
   assert.match(provider.modulePath, /instabase[\\/]script\.js$/i)
   assert.equal(provider.modulePath, instabaseModulePath)
-  assert.match(provider.verifiedSurfaceSummary, /July 16, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.instabase\.com\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.instabase\.com\/careers\/jobs/i)
+  assert.match(provider.verifiedSurfaceSummary, /Instabase Careers and Jobs pages/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/boards-api\.greenhouse\.io\/v1\/boards\/instabase\/jobs\?content=true/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/job-boards\.greenhouse\.io\/instabase\/jobs\/8560504002/i)
-  assert.match(provider.verifiedSurfaceSummary, /Bengaluru, India/i)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 404/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
   assert.equal(instabase.PROVIDER_METADATA.source, INSTABASE_CATALOG.source)
   assert.equal(instabase.PROVIDER_METADATA.companyName, INSTABASE_CATALOG.companyName)
   assert.equal(

@@ -1,0 +1,25 @@
+﻿{
+    "capturedAt":  "2026-12-22T02:14:41.609Z",
+    "originalCapture":  "reports/scraper-fixes-20261220-latest/smallcase-current-20261222/entry-v1/20261222T021435930Z-entry-v1-capture/response-1",
+    "requestedURL":  "https://www.smallcase.com/about",
+    "originalBytes":  126616,
+    "originalSHA256":  "f50b729589b5eca83b6e6aec8bdfe3040636046a870b9630c0ca0ffeef43911c",
+    "scope":  "One genuine current homepage; no Binary board or role inventory",
+    "files":  [
+                  {
+                      "file":  "home.html.gz",
+                      "bytes":  25162,
+                      "sha256":  "85b4451f895685062fdaf95bb68b222c49a3236bd5f708e1d05e95d2e01a4c92"
+                  },
+                  {
+                      "file":  "response.json",
+                      "bytes":  974,
+                      "sha256":  "973916891743d200b2f2ba75a5b55e0d203c91bd732d9924165c2ab90ea63334"
+                  },
+                  {
+                      "file":  "receipt.json",
+                      "bytes":  597,
+                      "sha256":  "698645535206e2379843e2cbc663d044bf4d6cfcc2bc1ceac1d817a50fccce0e"
+                  }
+              ]
+}

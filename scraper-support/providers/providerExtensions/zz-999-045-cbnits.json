@@ -4,7 +4,7 @@
   "authoritativeCurrentPublication": true,
   "sourceScopeComplete": false,
   "lifecycleCleanupAllowed": false,
-  "verifiedOn": null,
+  "verifiedOn": "2026-12-29",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
   "companyGlobalTotal": null,
@@ -12,6 +12,7 @@
   "paginationStrategy": "reviewed-current-page-one-with-opening-and-closing-reconciliation;company-scope-held",
   "extractionStrategy": "whole-current-corporate-html+career-renderer+declared-anonymous-api-helper+empty-first-page;unread-browser-dependencies-held",
   "verificationDisposition": "current-empty-first-page-discovery-only-unknown-company-and-india-inventory",
-  "verifiedSurfaceSummary": "The December 20 reviewed current career route renders paginated API records rather than discarding the historical unpaged response. The declared anonymous /api/v1/career/getallCareerPost/1 endpoint returned success:true,data:[] in both phases. Complete corporate HTML and current career/helper program bytes are reconciled. Other declared browser dependencies remain unread, so this establishes neither company or India inventory nor browser equivalence, verified zero or cleanup. A nonempty or changed native contract remains held for a new current-role review.",
-  "currentTransportScope": "Only configured /career/, its exact declared career and 275 helper chunks, and the statically reviewed anonymous first-page GET are read. Eight serial manual/omit GETs, 1100ms minimum starts, no retries, no publisher JS execution. Current source-owned observations and failures must not invoke generic legacy discovery."
+  "verifiedSurfaceSummary": "On December 29, the exact first-party Careers page declared the unchanged career renderer and a reviewed updated public helper. The paired publisher, renderer, helper and anonymous first-page responses matched byte for byte. The native first page returned success:true,data:[] in both phases. Wider India and company scope and browser equivalence remain unknown. Lifecycle cleanup is disabled.",
+  "currentTransportScope": "The configured /career/ page, its exact declared career and 275 helper chunks, and the reviewed anonymous first-page GET are read in order. Eight serial manual, credential-free GETs use 1100ms minimum starts and retain terminal outcomes.",
+  "currentExtractionEvidence": "reports/scraper-fixes-20261228/cbnits-registered-replay.json"
 }

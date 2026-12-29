@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { FRONTROW_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
@@ -66,13 +67,14 @@ const defaultFetchPage = async (url) => {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
-    redirect: 'follow',
+    redirect: 'manual',
   })
 
   return {
     ok: response.ok,
     status: response.status,
     url: response.url,
+    location: response.headers.get('location'),
     text: await response.text(),
   }
 }
@@ -112,9 +114,41 @@ export const isExpectedHomepageRedirect = (page = {}) =>
 const isExpectedShutdownSurface = (page = {}) =>
   isExpectedHomepageRedirect(page) || hasCloudflareBlockSignal(page)
 
+const hasDeclaredShutdownRedirect = (page = {}) =>
+  page.url === HOMEPAGE_URL && [301, 308].includes(page.status)
+  && URL.canParse(page.location, HOMEPAGE_URL)
+  && new URL(page.location, HOMEPAGE_URL).href === SHUTDOWN_UPDATE_URL
+
+const readDeclaredShutdownUpdate = async (fetchPage) => {
+  const update = await fetchPage(SHUTDOWN_UPDATE_URL)
+  if (update.url === SHUTDOWN_UPDATE_URL && [401, 402, 403, 406, 407, 429, 451].includes(update.status)) {
+    throw Object.assign(new Error('FrontRow’s declared shutdown update returned HTTP ' + update.status), {
+      code: 'FRONTROW_UPDATE_ACCESS_DENIED',
+      failureKind: 'blocked_or_access_denied',
+      softFailure: true,
+      abortRetries: true,
+    })
+  }
+  if (!isExpectedHomepageRedirect(update) || hasPublicJobsSignal(update.text)) {
+    throw new Error('FrontRow’s declared shutdown update changed materially')
+  }
+  return attachInventoryEvidence([], {
+    status: 'coverage-gap',
+    surface: SHUTDOWN_UPDATE_URL,
+    firstParty: true,
+    listingComplete: false,
+    pagesFetched: 2,
+    lifecycleCleanupAllowed: false,
+    verifiedAt: new Date().toISOString(),
+    reason: 'current-company-published-historical-shutdown-update',
+  })
+}
+
 export const createFrontRowScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
+
+    if (hasDeclaredShutdownRedirect(homepage)) return readDeclaredShutdownUpdate(fetchPage)
 
     if (!isExpectedShutdownSurface(homepage)) {
       throw new Error('FrontRow homepage no longer redirects to the verified shutdown update')

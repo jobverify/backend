@@ -35,20 +35,28 @@ export async function runCurrentPublication(options,entry){
   io.allowNativeDetail(profile.canonical);const page=await io.read(profile.canonical)
   audit.rawDocuments.push({url:profile.canonical,phase,html:page.text})
   const context=corporateContext(page.text);audit.corporateContexts.push({phase,bodySHA256:page.sha256,...context,browserProgrammeQualified:false})
-  need(context.sha256===profile.contextSHA256,'current corporate recruitment/context declaration changed')
+  const corporateOnly=context.sha256===profile.corporateOnlyContextSHA256
+  need(context.sha256===profile.contextSHA256||corporateOnly,'current corporate recruitment/context declaration changed')
   const d=document(page.text),careers=d.nodes(n=>n.tag==='a'&&n.attrs.href===profile.careersHref&&d.text(n)===profile.careersLabel),employers=d.nodes(n=>n.tag==='a'&&n.attrs.href===profile.nativeEmployer)
-  need(careers.length===1&&employers.length===1,'current literal corporate recruitment declarations changed')
-  return{recordType:'generic-careers-invitation',sourceURL:profile.canonical,href:careers[0].attrs.href,label:d.text(careers[0]),originalAttributes:careers[0].attrs,country:null,locationText:null,vacancyCount:null,activeRequisitionVerified:false,browserVisibilityQualified:false}
+  need(careers.length===(corporateOnly?0:1)&&employers.length===1,'current literal corporate recruitment declarations changed')
+  const observation=corporateOnly?null:{recordType:'generic-careers-invitation',sourceURL:profile.canonical,href:careers[0].attrs.href,label:d.text(careers[0]),originalAttributes:careers[0].attrs,country:null,locationText:null,vacancyCount:null,activeRequisitionVerified:false,browserVisibilityQualified:false}
+  return{contextSHA256:context.sha256,observation}
  }
  try{
-  audit.hiringObservations.push(await corporate('opening'))
-  io.allowNativeDetail(profile.nativeEmployer);const employer=await io.read(profile.nativeEmployer)
-  audit.rawDocuments.push({url:profile.nativeEmployer,phase:'opening',html:employer.text})
-  if(/<title[^>]*>\s*(?:Just a moment|Access Denied|Attention Required|Security Verification|Sign in|Login)/i.test(employer.text))throw Object.assign(Error('Current native employer public access challenge'),{failureKind:'blocked_or_access_denied',softFailure:true,abortRetries:true})
-  await corporate('closing');Object.assign(audit,io.stats())
-  const jobs=[];attachSourceObservationEvidence(jobs,{source:'appsecure',recordKind:'hiring-signals',observedRecordCount:1,observedVacancyCount:0,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null})
+  const opening=await corporate('opening')
+  audit.declaredEmployerProfile=profile.nativeEmployer
+  if(opening.observation){
+   audit.hiringObservations.push(opening.observation)
+   io.allowNativeDetail(profile.nativeEmployer);const employer=await io.read(profile.nativeEmployer)
+   audit.rawDocuments.push({url:profile.nativeEmployer,phase:'opening',html:employer.text})
+   if(/<title[^>]*>\s*(?:Just a moment|Access Denied|Attention Required|Security Verification|Sign in|Login)/i.test(employer.text))throw Object.assign(Error('Current native employer public access challenge'),{failureKind:'blocked_or_access_denied',softFailure:true,abortRetries:true})
+  }else audit.qualificationHold='Matched corporate About pages declare a company social profile with no current recruitment destination. Native, India and company vacancy totals remain unknown.'
+  const closing=await corporate('closing')
+  need(closing.contextSHA256===opening.contextSHA256,'current corporate recruitment/context declaration changed between opening and closing')
+  Object.assign(audit,io.stats())
+  const jobs=[];attachSourceObservationEvidence(jobs,{source:'appsecure',recordKind:'hiring-signals',observedRecordCount:audit.hiringObservations.length,observedVacancyCount:0,sourceScopeComplete:false,companyIndiaTotal:null,companyGlobalTotal:null})
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
-  attachInventoryEvidence(jobs,{status:'coverage-gap',surface:profile.canonical,firstParty:false,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:audit.qualificationHold})
+  attachInventoryEvidence(jobs,{status:'coverage-gap',surface:profile.canonical,firstParty:!opening.observation,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:io.stats().requests,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:audit.qualificationHold})
   io.check();ready=true;return jobs
  }catch(error){
   options.signal?.throwIfAborted()

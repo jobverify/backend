@@ -1,7 +1,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { activeHead, activeScripts, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { createBoundedPublicCareerTransport } from '../../scraper-support/utils/boundedPublicCareerTransport.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { HASURA_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -20,8 +27,6 @@ export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
 const BOARD_ID = 'promptql'
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 export const LIST_QUERY = `
 query JobBoardList($boardId: String!) {
@@ -139,40 +144,6 @@ const normalizeUrl = (value) => {
   } catch {
     return null
   }
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-const defaultFetchGraphql = async (body) => {
-  const response = await fetch(GRAPHQL_URL, {
-    method: 'POST',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${GRAPHQL_URL}`)
-  }
-
-  return response.json()
 }
 
 export const hasOfficialCareersSignal = (page = {}) => {
@@ -380,47 +351,144 @@ const decorateJob = (job, scrapedAt) => ({
   scrapedAt,
 })
 
+const sourceContractError = message => Object.assign(Error('Hasura ' + message), { abortRetries: true })
+
+const verifyConfiguredRedirect = async (fetchImpl, signal) => {
+  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(15000)])
+  requestSignal.throwIfAborted()
+  const response = await fetchImpl(CAREERS_URL, {
+    method: 'GET', credentials: 'omit', redirect: 'manual', signal: requestSignal,
+    headers: { Accept: 'text/html,application/xhtml+xml' },
+  })
+  try {
+    requestSignal.throwIfAborted()
+    if (isHttpAccessChallenge(response) || response.status >= 400) {
+      const error = buildHttpError(response, CAREERS_URL)
+      error.abortRetries = true
+      throw error
+    }
+    if (response.status !== 301 || response.url !== CAREERS_URL || response.headers.get('location') !== REDIRECTED_CAREERS_URL) {
+      throw sourceContractError('careers redirect no longer matches the reviewed first-party PromptQL handoff')
+    }
+  } finally {
+    await disposeResponseBody(response, { bestEffort: true })
+  }
+}
+
+const declaresCurrentGemBoard = html => {
+  const document = readNativeDocument(html)
+  return activeHead(html).titles.some(title => /\| PromptQL$/i.test(title))
+    && document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical' && node.attrs.href === REDIRECTED_CAREERS_URL).length === 1
+    && document.nodes(node => node.tag === 'a' && node.attrs.href === GEM_BOARD_URL)
+      .some(node => /^(See open roles|View open positions)$/i.test(document.text(node)))
+}
+
+const declaresCurrentGemClient = html => {
+  const document = readNativeDocument(html)
+  return activeHead(html).titles.includes('PromptQL Careers')
+    && document.nodes(node => node.tag === 'script' && node.attrs.type === 'module'
+      && node.attrs.src === GEM_BOARD_BUNDLE_URL).length === 1
+    && activeScripts(html).some(program => program.includes(GEM_BOARD_TRACKING_ID))
+}
+
+const verifiedBoardRows = payload => {
+  if (payload?.errors?.length || !hasValidJobBoardListPayload(payload)) {
+    throw sourceContractError('public job board list payload no longer matches the verified Gem contract')
+  }
+  const rows = payload.data.oatsExternalJobPostings.jobPostings
+  if (new Set(rows.map(row => row.extId)).size !== rows.length) {
+    throw sourceContractError('Gem roster repeats a posting identifier')
+  }
+  return rows
+}
+
+const rosterSignature = rows => JSON.stringify(rows.map(row => [
+  row.extId, row.title, row.locations.map(location =>
+    JSON.stringify([location?.id, location?.isoCountry, location?.name, location?.city, location?.isRemote])).sort(),
+]).sort((left, right) => left[0].localeCompare(right[0])))
+
+const currentIndiaJob = (stub, payload, scrapedAt) => {
+  const posting = payload?.data?.oatsExternalJobPosting
+  if (payload?.errors?.length || !hasValidJobDetailPayload(payload, stub.extId)
+    || posting.title !== stub.title || posting.isApplicationFormHidden !== false || posting.isUnlistedExternally !== false
+    || !Number.isFinite(posting.firstPublishedTsSec) || posting.firstPublishedTsSec <= 0
+    || !extractIndiaLocations(posting.locations).some(location => location.id
+      && stub.indiaLocations.some(listed => listed.id === location.id))) return null
+
+  const job = decorateJob(buildJobFromDetail(stub, payload), scrapedAt)
+  if (!hasSourceDescription(job)) return null
+  return {
+    ...job, sourceDetailComplete: true, sourceListingComplete: false,
+    sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+  }
+}
+
 export const createHasuraScraper = ({ now = () => new Date().toISOString() } = {}) => ({
   async run({
-    fetchPage = defaultFetchPage,
-    fetchGraphql = defaultFetchGraphql,
+    fetchPage, fetchGraphql, fetchImpl = globalThis.fetch, signal, requestIntervalMs, maxJobs,
   } = {}) {
-    const careersPage = await fetchPage(CAREERS_URL)
-    if (!hasOfficialCareersSignal(careersPage)) {
-      throw new Error('Hasura careers redirect surface no longer matches the verified first-party PromptQL handoff')
-    }
+    const client = createBoundedPublicCareerTransport({
+      source: SOURCE, fetchImpl, signal, requestIntervalMs,
+      allowedURL: (url, method) => method === 'GET' && [REDIRECTED_CAREERS_URL, GEM_BOARD_URL].includes(url)
+        || method === 'POST' && url === GRAPHQL_URL,
+    })
+    const readPage = fetchPage ?? (async url => {
+      if (url === CAREERS_URL) {
+        await verifyConfiguredRedirect(fetchImpl, client.signal)
+        url = REDIRECTED_CAREERS_URL
+      }
+      return { status: 200, url, html: await client.fetchText(url) }
+    })
+    const readGraphql = fetchGraphql ?? (body => client.fetchJson(GRAPHQL_URL, {
+      method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }))
+    try {
+      const legacy = Boolean(fetchPage || fetchGraphql)
+      const careers = await readPage(CAREERS_URL)
+      if (!(legacy ? hasOfficialCareersSignal(careers) : declaresCurrentGemBoard(careers.html))) {
+        throw sourceContractError('careers surface no longer declares the verified first-party PromptQL handoff')
+      }
+      const board = await readPage(GEM_BOARD_URL)
+      if (!(legacy ? hasOfficialGemBoardSignal(board) : declaresCurrentGemClient(board.html))) {
+        throw sourceContractError('Gem board shell no longer declares the reviewed public board client')
+      }
 
-    const gemBoardPage = await fetchPage(GEM_BOARD_URL)
-    if (!hasOfficialGemBoardSignal(gemBoardPage)) {
-      throw new Error('Hasura Gem board shell no longer matches the verified public board surface')
-    }
+      const opening = await readGraphql(buildListRequestBody())
+      const openingRows = verifiedBoardRows(opening)
+      const stubs = extractIndiaJobStubs(opening)
+      const selected = !legacy && Number.isSafeInteger(maxJobs) && maxJobs >= 0 ? stubs.slice(0, maxJobs) : stubs
+      const scrapedAt = now()
+      const jobs = []
+      for (const stub of selected) {
+        const detail = await readGraphql(buildDetailRequestBody(stub.extId))
+        const job = legacy ? decorateJob(buildJobFromDetail(stub, detail), scrapedAt) : currentIndiaJob(stub, detail, scrapedAt)
+        if (job) jobs.push(job)
+      }
+      jobs.sort((left, right) => (Date.parse(right.postingDate) || 0) - (Date.parse(left.postingDate) || 0))
+      if (legacy) return jobs
 
-    const listPayload = await fetchGraphql(buildListRequestBody())
-    if (!hasValidJobBoardListPayload(listPayload)) {
-      throw new Error('Hasura public job board list payload no longer matches the verified Gem contract')
-    }
-
-    const stubs = extractIndiaJobStubs(listPayload)
-    const jobs = []
-
-    for (const stub of stubs) {
-      const detailPayload = await fetchGraphql(buildDetailRequestBody(stub.extId))
-      jobs.push(buildJobFromDetail(stub, detailPayload))
-    }
-
-    const scrapedAt = now()
-
-    return jobs
-      .sort((left, right) => {
-        const leftTime = left.postingDate ? Date.parse(left.postingDate) : 0
-        const rightTime = right.postingDate ? Date.parse(right.postingDate) : 0
-        return rightTime - leftTime
+      const closingRows = verifiedBoardRows(await readGraphql(buildListRequestBody()))
+      if (rosterSignature(openingRows) !== rosterSignature(closingRows)) {
+        throw sourceContractError('Gem roster changed between the opening and closing collections')
+      }
+      attachInventoryEvidence(jobs, {
+        status: jobs.length ? 'discovery-only' : 'coverage-gap', surface: GEM_BOARD_URL, firstParty: true,
+        listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 5 + selected.length,
+        reportedTotal: null, indiaFacetCount: null, verifiedAt: scrapedAt, reason: 'hasura-promptql-board-scoped',
       })
-      .map((job) => decorateJob(job, scrapedAt))
+      return attachSourceObservationEvidence(jobs, {
+        source: SOURCE, recordKind: 'mixed',
+        observedRecordCount: openingRows.filter(posting => extractIndiaLocations(posting.locations).length > 0).length,
+        observedVacancyCount: stubs.length, sourceScopeComplete: false,
+      })
+    } finally {
+      client.close()
+    }
   },
 })
 
-export const run = async (options = {}) => createHasuraScraper().run(options)
+export const run = async (options = {}) => createHasuraScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
@@ -430,6 +498,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false })
   }
 }

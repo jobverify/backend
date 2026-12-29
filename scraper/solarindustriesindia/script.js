@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-import { SOLAR_INDUSTRIES_INDIA_CATALOG } from './catalog.js'
+import { HISTORICAL_ZWAYAM_CATALOG, SOLAR_INDUSTRIES_INDIA_CATALOG } from './catalog.js'
+import { runCurrentSolarPublisher } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -10,27 +10,18 @@ export const PROVIDER_METADATA = SOLAR_INDUSTRIES_INDIA_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const HOMEPAGE_URL = PROVIDER_METADATA.officialHomepageUrl
-export const HOMEPAGE_CAREERS_ENTRY_URL = PROVIDER_METADATA.homepageCareersEntryUrl
-export const CAREERS_BOARD_URL = PROVIDER_METADATA.companyCareerPage
-export const SAMPLE_JOB_VIEW_URL = PROVIDER_METADATA.sampleJobViewUrl
-export const SEARCH_API_URL = PROVIDER_METADATA.officialSearchApiUrl
-export const DETAIL_API_URL = PROVIDER_METADATA.officialDetailApiUrl
-export const ZWAYAM_DOMAIN = PROVIDER_METADATA.zwayamDomain
-export const SEARCH_COMPANY_ID = PROVIDER_METADATA.zwayamCompanyId
-export const DETAIL_COMPANY_ID = PROVIDER_METADATA.zwayamDetailCompanyId
-export const VERIFIED_AT = PROVIDER_METADATA.verifiedOn
+export const HOMEPAGE_CAREERS_ENTRY_URL = HISTORICAL_ZWAYAM_CATALOG.homepageCareersEntryUrl
+export const CAREERS_BOARD_URL = HISTORICAL_ZWAYAM_CATALOG.companyCareerPage
+export const SAMPLE_JOB_VIEW_URL = HISTORICAL_ZWAYAM_CATALOG.sampleJobViewUrl
+export const SEARCH_API_URL = HISTORICAL_ZWAYAM_CATALOG.officialSearchApiUrl
+export const DETAIL_API_URL = HISTORICAL_ZWAYAM_CATALOG.officialDetailApiUrl
+export const ZWAYAM_DOMAIN = HISTORICAL_ZWAYAM_CATALOG.zwayamDomain
+export const SEARCH_COMPANY_ID = HISTORICAL_ZWAYAM_CATALOG.zwayamCompanyId
+export const DETAIL_COMPANY_ID = HISTORICAL_ZWAYAM_CATALOG.zwayamDetailCompanyId
+export const VERIFIED_AT = HISTORICAL_ZWAYAM_CATALOG.verifiedOn
 export const DEFAULT_PAGE_SIZE = 9
 export const DEFAULT_MAX_PAGES = 25
 export const DEFAULT_MAX_JOBS = 250
-
-export const hasVerifiedCareersBoardTlsFailure = (error) =>
-  /tlsv1 alert internal error/i.test(
-    `${String(error?.message ?? error ?? '')} ${String(error?.cause?.message ?? '')}`,
-  )
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-const REQUEST_TIMEOUT_MS = 15000
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number.parseInt(code, 10)))
@@ -337,59 +328,16 @@ export const extractJobDetail = (payload = {}, listing = {}) => {
   }
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  redirect: 'follow',
-  timeoutMs: REQUEST_TIMEOUT_MS,
-  label: `Solar Industries India page ${url}`,
-})
-
-const defaultFetchJson = (url, options = {}) => {
-  const headers = {
-    'User-Agent': USER_AGENT,
-    Accept: 'application/json,text/plain,*/*',
-    ...(options.headers || {}),
-  }
-
-  const request = {
-    method: options.method || 'GET',
-    headers,
-    redirect: 'follow',
-    timeoutMs: REQUEST_TIMEOUT_MS,
-    label: `Solar Industries India API ${url}`,
-  }
-
-  if (options.form) {
-    const form = new FormData()
-    for (const [key, value] of Object.entries(options.form)) {
-      form.append(key, value)
-    }
-    request.body = form
-  } else if (options.json) {
-    request.headers = {
-      ...headers,
-      'Content-Type': 'application/json',
-    }
-    request.body = JSON.stringify(options.json)
-  } else if (options.body != null) {
-    request.body = options.body
-  }
-
-  return fetchJsonWithRetry(url, request)
-}
-
 export const createSolarIndustriesIndiaScraper = ({
   maxPages = DEFAULT_MAX_PAGES,
   maxJobs = DEFAULT_MAX_JOBS,
 } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-    now = () => new Date().toISOString(),
-  } = {}) {
+  async run({ fetchText, fetchJson, now = () => new Date().toISOString(), ...options } = {}) {
+    if (!fetchText && !fetchJson) {
+      return runCurrentSolarPublisher({ source: SOURCE, home: HOMEPAGE_URL, board: PROVIDER_METADATA.companyCareerPage }, { ...options, now })
+    }
+    if (typeof fetchText !== 'function') throw new TypeError('Solar Industries India historical replay requires an injected HTML reader')
+
     const homepageHtml = await fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(homepageHtml)) {
       throw new Error('Solar Industries India verified homepage no longer matches the trusted public surface')
@@ -400,20 +348,17 @@ export const createSolarIndustriesIndiaScraper = ({
       throw new Error('Solar Industries India verified homepage careers entry no longer matches the trusted public surface')
     }
 
-    try {
-      const boardShellHtml = await fetchText(CAREERS_BOARD_URL)
-      if (!hasCareersBoardShellSignal(boardShellHtml)) {
-        throw new Error('Solar Industries India verified careers board shell no longer matches the trusted public surface')
-      }
-
-      const sampleJobViewHtml = await fetchText(SAMPLE_JOB_VIEW_URL)
-      if (!hasCareersBoardShellSignal(sampleJobViewHtml)) {
-        throw new Error('Solar Industries India verified sample jobview route no longer matches the trusted public surface')
-      }
-    } catch (error) {
-      if (!hasVerifiedCareersBoardTlsFailure(error)) throw error
+    const boardShellHtml = await fetchText(CAREERS_BOARD_URL)
+    if (!hasCareersBoardShellSignal(boardShellHtml)) {
+      throw new Error('Solar Industries India verified careers board shell no longer matches the trusted public surface')
     }
 
+    const sampleJobViewHtml = await fetchText(SAMPLE_JOB_VIEW_URL)
+    if (!hasCareersBoardShellSignal(sampleJobViewHtml)) {
+      throw new Error('Solar Industries India verified sample jobview route no longer matches the trusted public surface')
+    }
+
+    if (typeof fetchJson !== 'function') throw new TypeError('Solar Industries India historical replay requires injected JSON')
     const jobs = []
     const seenJobIds = new Set()
 
@@ -448,7 +393,7 @@ export const createSolarIndustriesIndiaScraper = ({
           link: job.applyUrl || job.sourceUrl,
           companyCareerPage: CAREERS_BOARD_URL,
           companyDomain: PROVIDER_METADATA.companyDomain,
-          atsPlatform: PROVIDER_METADATA.atsPlatform,
+          atsPlatform: HISTORICAL_ZWAYAM_CATALOG.atsPlatform,
           scrapedAt: now(),
         })
 
@@ -473,6 +418,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (isDryRun) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
-    await saveToDB(jobs, SOURCE)
+    await saveToDB(jobs, SOURCE, { replaceExisting: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false })
   }
 }

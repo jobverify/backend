@@ -10,6 +10,7 @@ export const CI_INFOTECH_CATALOG = {
   adapter: 'script',
   modulePath: path.resolve(currentDir, 'script.js'),
   companyCareerPage: 'https://ciinfotech.net/current-openings/',
+  officialOpportunitiesURL: 'https://ciinfotech.net/apply-at-ci-infotech/',
   companyDomain: 'ciinfotech.net',
   atsPlatform: 'first-party-current-openings-page',
   countryFilter: 'India',
@@ -17,9 +18,13 @@ export const CI_INFOTECH_CATALOG = {
   extractionStrategy: 'first-party-html-opening-cards+detail-link-extraction',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-29',
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://ciinfotech.net/current-openings/ is CI Infotech\'s live first-party openings page and that the public HTML exposes repeated opening cards with job titles, posting dates, locations, job types, and details links that can be scraped directly from the first-party surface.',
+    'The original openings address returns HTTP 404. The corporate site declares the first-party Apply at CI Infotech listing. Its exact current JobWP program matches the previously reviewed bytes and the listing links one verified native role. Work country and legal hiring employer remain unresolved, and cleanup is disabled.',
 }
 
 export default CI_INFOTECH_CATALOG

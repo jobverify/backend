@@ -8,15 +8,30 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 export const SOURCE='tebsolutions',HOMEPAGE_URL='https://tebsolutions.in/',ABOUT_URL=HOMEPAGE_URL+'about-us/',CONTACT_URL=HOMEPAGE_URL+'contact-us/'
 const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,message)},one=(rows,label)=>{need(rows.length===1,'Expected one current native '+label);return rows[0]}
 const titles=new Map([[HOMEPAGE_URL,'TEB Solutions | Web Design & Digital Marketing Agency in Roorkee'],[ABOUT_URL,'About Us | TEB Solutions - Web Design & Digital Marketing Roorkee'],[CONTACT_URL,'Contact Us | TEB Solutions Roorkee & Uttarakhand']])
+const studioTitles = new Map([
+ [HOMEPAGE_URL, 'TEBSolutions \u2014 Digital foundations, built with care'],
+ [ABOUT_URL, 'About TEBSolutions \u2014 Independent digital studio in Uttarakhand'],
+ [CONTACT_URL, 'Contact TEBSolutions \u2014 Web Design & Website Care in Roorkee'],
+])
 const jobType=v=>Array.isArray(v)?v.some(jobType):typeof v==='string'&&/(?:^|[/#:])JobPosting$/i.test(v),hasJob=v=>!!v&&typeof v==='object'&&(jobType(v['@type'])||Object.values(v).some(hasJob))
 export function readCurrentTeb(page){
  const doc=readNativeDocument(page.body),title=one(activeHead(page.body).titles,'TEB title'),canonical=one(doc.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical'),'canonical').attrs.href,body=one(doc.nodes(n=>n.tag==='body'),'full authored body')
- need(title===titles.get(page.url)&&canonical===page.url&&!doc.nodes(n=>n.tag==='base').length,'Current TEB publisher title/canonical/base changed')
+ const studio = title === studioTitles.get(page.url)
+ need((studio || title === titles.get(page.url)) && canonical === page.url && !doc.nodes(n => n.tag === 'base').length,
+  'Current TEB publisher title/canonical/base changed')
  const structured=doc.nodes(n=>n.tag==='script'&&n.attrs.type==='application/ld+json').map(n=>readLiteralModel(n.raw).value);need(!structured.some(hasJob),'New authoritative JobPosting requires native vacancy review')
  const links=doc.nodes(n=>n.tag==='a').map(n=>({attrs:structuredClone(n.attrs),text:doc.text(n)})),hiring=links.filter(n=>{try{return /\/(?:careers?|jobs?|vacancies|openings?|join-us|work-with-us)(?:\/|$)/i.test(new URL(n.attrs.href??'',page.url).pathname)||/\b(?:careers?|job openings?|current openings?|open positions?|vacancies|join our team|apply now)\b/i.test(n.text)}catch{return false}});need(hiring.length===0,'New authored hiring declaration requires native acquisition review')
  need(links.some(n=>n.attrs.href==='/about-us/')&&links.some(n=>n.attrs.href==='/contact-us/'),'Current own About/Contact declarations changed')
- if(page.url===HOMEPAGE_URL){const graph=structured.flatMap(v=>v['@graph']??[v]);need(graph.some(v=>v['@type']==='Organization'&&v.name==='TEB Solutions'&&v.url==='https://tebsolutions.in')&&graph.some(v=>v['@type']==='LocalBusiness'&&v.name==='TEB Solutions'),'Current own native TEB publisher identity changed')}
- return {url:page.url,title,canonical,structured,wholeOriginalHTML:page.body,wholeAuthoredBody:structuredClone(body),wholeAuthoredText:doc.text(body),links,hiringDeclarations:hiring,nativeDates:doc.nodes(n=>n.tag==='time').map(n=>({attrs:structuredClone(n.attrs),text:doc.text(n)})),programmeDeclarations:doc.nodes(n=>n.tag==='script').map(n=>({attrs:structuredClone(n.attrs),body:n.raw??''})),corporateCountryIsRoleCountry:false,corporateDatesAreJobDates:false,nativeInventoryQualified:false}
+ if (studio) {
+  const brands = links.filter(link => link.attrs['aria-label'] === 'TEBSolutions home')
+  const footer = one(doc.nodes(node => node.tag === 'footer'), 'TEB studio footer')
+  need(brands.length === 2 && brands.every(link => link.attrs.href === '/'
+   && link.text === 'TEB Solutions digital studio \u00b7 uttarakhand')
+   && doc.text(footer).includes('\u00a9 TEBSolutions \u00b7 Roorkee, Uttarakhand, India')
+   && doc.nodes(node => node.tag === 'main' && node.attrs.id === 'main').length === 1,
+  'Current TEB studio publisher branding changed')
+ } else if(page.url===HOMEPAGE_URL){const graph=structured.flatMap(v=>v['@graph']??[v]);need(graph.some(v=>v['@type']==='Organization'&&v.name==='TEB Solutions'&&v.url==='https://tebsolutions.in')&&graph.some(v=>v['@type']==='LocalBusiness'&&v.name==='TEB Solutions'),'Current own native TEB publisher identity changed')}
+ return {url:page.url,title,canonical,publisherProfile:studio?'studio':'legacy',structured,wholeOriginalHTML:page.body,wholeAuthoredBody:structuredClone(body),wholeAuthoredText:doc.text(body),links,hiringDeclarations:hiring,nativeDates:doc.nodes(n=>n.tag==='time').map(n=>({attrs:structuredClone(n.attrs),text:doc.text(n)})),programmeDeclarations:doc.nodes(n=>n.tag==='script').map(n=>({attrs:structuredClone(n.attrs),body:n.raw??''})),corporateCountryIsRoleCountry:false,corporateDatesAreJobDates:false,nativeInventoryQualified:false}
 }
 export async function runCurrentNative(options={}){
  options.signal?.throwIfAborted();need(options.maxJobs===undefined||Number.isSafeInteger(options.maxJobs)&&options.maxJobs>0,'Invalid output limit; company native inventory is unknown')

@@ -19,16 +19,16 @@ export const CIRCLECI_CATALOG = {
     'active-corporate-role-greenhouse-embed+full-native-job-criteria+own-country-proof',
   parser: 'current-company-and-native-ats',
   normalizationProfile: 'engineering-default',
-  verifiedOn: null,
+  verifiedOn: '2026-12-29',
   verifiedAt: null,
   verifiedPublicJobCount: null,
   verifiedIndiaJobCount: null,
-  verifiedInventoryStatus: 'discovery-only',
+  verifiedInventoryStatus: 'complete-configured-board',
   sourceScopeComplete: false,
   sourceListingComplete: false,
   lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Current official CircleCI role pages publish an active circleci Greenhouse embed and full matching employer criteria. Runtime enumerates the native board, verifies corporate role identities, retains original first_published dates and full descriptions, extracts proven India roles, and compares closing inventory and criteria before caller caps. Corporate/native count disagreements and unresolved native worksite countries retain discovery-only inventory; no city, generic remote label or historical snapshot proves an India zero.',
+    'Current CircleCI Careers and Greenhouse responses reconcile all 17 postings and their worksites across both snapshots. The configured board verified zero India vacancies. Wider company totals remain unknown and cleanup is disabled.',
 }
 
 export default CIRCLECI_CATALOG

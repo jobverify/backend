@@ -1,5 +1,6 @@
 import {nativeDate,nativeCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
 import { document } from '../../scraper-support/shared/rmkNativePairHtml.js'
+import { collectCurrentNammaYatri, qualifyCurrentNammaYatriShell } from './currentPublisher.js'
 
 export const HOME_URL = 'https://nammayatri.in/'
 export const EMPLOYER_URL = 'https://www.linkedin.com/company/nammayatri/'
@@ -43,7 +44,12 @@ const assertReviewed=(doc,{social=false}={})=>{
 
 export const collectNammaYatriNative = async ({ read, now }) => {
   const clock=()=>new Date(typeof now==='function'?now():now).toISOString()
-  const home = activeDocument(await read(HOME_URL))
+  const publisherHtml = await read(HOME_URL)
+  const home = activeDocument(publisherHtml)
+  if (qualifyCurrentNammaYatriShell(home, publisherHtml)) {
+    assertReviewed(home)
+    return collectCurrentNammaYatri({read,now})
+  }
   check(home.nodes(n=>n.tag==='astro-island'&&n.attrs['component-url']==='/HomeRoute.bs.a335ce8b.js').length===1, 'Official corporate shell changed; client discovery requires review')
   assertReviewed(home)
   const firstParty=false

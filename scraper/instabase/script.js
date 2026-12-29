@@ -3,8 +3,10 @@ import { fileURLToPath } from 'node:url'
 
 import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.js'
 import { extractJobFilterSignals } from '../../src/utils/jobFilterSignals.js'
+import { activeScripts } from '../../scraper-support/utils/activeNativeHtml.js'
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { INSTABASE_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -244,17 +246,26 @@ export const extractIndiaJobsFromGreenhousePayload = (
     })
 }
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+const defaultFetchText = async (url, { fetchImpl, signal } = {}) => {
+  const page = await fetchTextWithRetry(url, {
+    fetchImpl, signal, redirect: 'manual', credentials: 'omit', includeResponseMetadata: true,
+    headers: {
+      'User-Agent': USER_AGENT,
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    },
+    label: SOURCE,
+    timeoutMs: 15000,
+  })
+  if (page.status !== 200 || page.url !== url) throw new Error('Instabase verified careers response changed')
+  return page.html
+}
 
 const defaultFetchJson = (url, options = {}) => fetchJsonWithRetry(url, {
   method: options.method,
+  fetchImpl: options.fetchImpl,
+  signal: options.signal,
+  redirect: 'manual',
+  credentials: 'omit',
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'application/json,text/plain,*/*',
@@ -265,28 +276,46 @@ const defaultFetchJson = (url, options = {}) => fetchJsonWithRetry(url, {
   timeoutMs: 15000,
 })
 
+const declaresCurrentGreenhouseFeed = html => activeScripts(html).some(script =>
+  script.includes(GREENHOUSE_JOBS_API_URL.replace(/\/jobs$/, ''))
+  && script.includes('/jobs?content=true')
+  && /\bfetch\(\s*ENDPOINT\b/.test(script))
+
 export const createInstabaseScraper = ({
   maxJobs = null,
 } = {}) => ({
   async run({
     fetchText = defaultFetchText,
     fetchJson = defaultFetchJson,
+    fetchImpl,
+    signal,
     now = () => new Date().toISOString(),
   } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
+    const requestOptions = { ...(fetchImpl ? { fetchImpl } : {}), ...(signal ? { signal } : {}) }
+    const careersHtml = await fetchText(CAREERS_URL, requestOptions)
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('Instabase verified first-party careers landing page no longer matches the official surface')
     }
 
-    const jobsPageHtml = await fetchText(JOBS_PAGE_URL)
+    const jobsPageHtml = await fetchText(JOBS_PAGE_URL, requestOptions)
     if (!hasVerifiedJobsPageSignal(jobsPageHtml)) {
       throw new Error('Instabase verified first-party jobs page no longer matches the official surface')
     }
 
-    const jobs = extractIndiaJobsFromGreenhousePayload(
-      await fetchJson(buildGreenhouseJobsApiUrl(), { method: 'GET' }),
-      { scrapedAt: now() },
-    )
+    const api = buildGreenhouseJobsApiUrl()
+    let payload
+    try {
+      payload = await fetchJson(api, { method: 'GET', ...requestOptions })
+    } catch (error) {
+      if (error?.httpStatus !== 404 || error.accessChallenge || error.requestedUrl !== api
+        || error.responseUrl !== api || !declaresCurrentGreenhouseFeed(jobsPageHtml)) throw error
+      return attachInventoryEvidence([], {
+        status: 'coverage-gap', surface: JOBS_PAGE_URL, firstParty: true, listingComplete: false,
+        lifecycleCleanupAllowed: false, pagesFetched: 3, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: now(), reason: 'instabase-declared-greenhouse-board-unavailable',
+      })
+    }
+    const jobs = extractIndiaJobsFromGreenhousePayload(payload, { scrapedAt: now() })
 
     return Number.isFinite(maxJobs) ? jobs.slice(0, maxJobs) : jobs
   },

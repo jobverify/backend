@@ -14,10 +14,12 @@
   "extractionStrategy": "live-official-client-handoff+native-lever-inventory+source-country-scope",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-10-23",
-  "verifiedPublicJobCount": 148,
+  "verifiedOn": "2026-12-29",
+  "verifiedPublicJobCount": 191,
   "verifiedIndiaJobCount": 0,
-  "verifiedSurfaceSummary": "October 23, 2026 official English careers client identifies the woven-by-toyota Lever board. Two unfiltered native pages enumerate 148 roles, none in India. The rendered No matching roles shell is not inventory evidence. Runtime requires current handoff, bounded native pagination and resolved location scope.",
+  "verifiedInventoryStatus": "complete-inventory",
+  "lifecycleCleanupAllowed": false,
+  "verifiedSurfaceSummary": "December 29, 2026 exact English careers page declares the reviewed client for the woven-by-toyota Lever board. Two complete unfiltered native captures each enumerate the same 191 roles with locations in Japan, the United States and the United Kingdom, yielding zero in the configured India scope. The reviewed count is for the declared public Lever board. Wider company vacancy totals remain unknown.",
   "atsBoardToken": "woven-by-toyota",
   "inventoryVerificationPolicy": "live-parser-evidence-required"
 }

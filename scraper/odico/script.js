@@ -1,13 +1,20 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = 'odico'
 export const COMPANY = 'Odico'
+export const HOMEPAGE_URL = 'https://odico.com/'
+export const SEDO_SALE_URL = 'https://sedo.com/search/details/?domain=odico.com&campaignId=329145&origin=sales_lander_15'
+
+// Historical archive controls. The registered read uses HOMEPAGE_URL only.
 export const VERIFIED_AT = '2026-07-13'
 export const PARKED_ROUTE_URLS = [
-  'https://odico.com/',
+  HOMEPAGE_URL,
   'https://odico.com/careers',
   'https://odico.com/jobs',
   'http://www.odico.com/',
@@ -18,8 +25,9 @@ export const UNRESOLVED_DOMAIN_URLS = [
   'https://www.odico.dk/',
 ]
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+const redirectStatuses = new Set([301, 302, 303, 307, 308])
+const accessStatuses = new Set([401, 402, 403, 406, 407, 429, 451])
+const coverage = { failureKind: 'coverage_gap', softFailure: true, abortRetries: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false }
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -65,17 +73,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
 
 const escapeRegExp = (value) => String(value ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return undefined
-  if (typeof AbortSignal?.timeout === 'function') return AbortSignal.timeout(timeoutMs)
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
-
-const getParkedRouteDomain = (url) => (String(url).includes('www.odico.com') ? 'www.odico.com' : 'odico.com')
-
 export const hasPublicJobsSignal = (value) =>
   PUBLIC_JOBS_SIGNAL_PATTERNS.some((pattern) => pattern.test(String(value ?? '')))
 
@@ -110,58 +107,45 @@ export const isVerifiedUnresolvedFirstPartySurface = (page = {}) => {
     )
 }
 
-const defaultFetchPage = async (url) => {
-  try {
-    const response = await fetch(url, {
-      redirect: 'follow',
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      signal: createTimeoutSignal(15000),
-    })
+const coverageError = (message, details = {}) => Object.assign(new Error('Odico ' + message), coverage, details)
 
-    return {
-      status: response.status,
-      url: response.url,
-      html: await response.text(),
-      errorMessage: '',
-    }
-  } catch (error) {
-    const errorMessage = String(error?.cause?.message ?? error?.message ?? error)
-
-    return {
-      status: hasDnsResolutionFailure(errorMessage) ? 'DNS_ERROR' : 'FETCH_ERROR',
-      url,
-      html: '',
-      errorMessage,
-    }
-  }
+const defaultFetchPage = async (url, { fetchImpl, signal }) => {
+  const page = await boundedDeclaredPublicGet(url, {
+    signal, timeoutMs: 15000, overflowError: coverageError('public response exceeded the body limit'),
+    fetchImpl: (target, options) => fetchImpl(target, { ...options, credentials: 'omit',
+      headers: { Accept: 'text/html,application/xhtml+xml' } }),
+  })
+  return { ...page, headers: new Headers(page.headers), location: page.headers.location ?? null,
+    html: Buffer.from(page.bodyBase64, 'base64').toString('utf8') }
 }
 
 export const createOdicoScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    for (const url of PARKED_ROUTE_URLS) {
-      const page = await fetchPage(url)
-
-      if (hasPublicJobsSignal(page?.html)) {
-        throw new Error(`Odico verified parked public route now appears to expose jobs: ${page?.url || url}`)
-      }
-
-      if (!isVerifiedParkedFirstPartySurface(page, getParkedRouteDomain(url))) {
-        throw new Error(`Odico verified parked public route changed: ${page?.url || url}`)
-      }
+  async run({ fetchPage = defaultFetchPage, fetchImpl = globalThis.fetch, signal, now = () => new Date().toISOString() } = {}) {
+    signal?.throwIfAborted()
+    const page = await fetchPage(HOMEPAGE_URL, { fetchImpl, signal })
+    signal?.throwIfAborted()
+    if (page?.url !== HOMEPAGE_URL) {
+      throw coverageError('configured public response left the requested route', { requestedUrl: HOMEPAGE_URL, responseUrl: page?.url ?? null })
     }
-
-    for (const url of UNRESOLVED_DOMAIN_URLS) {
-      const page = await fetchPage(url)
-
-      if (!isVerifiedUnresolvedFirstPartySurface(page)) {
-        throw new Error(`Odico verified unresolved first-party surface changed: ${page?.url || url}`)
-      }
+    const accessChallenge = isHttpAccessChallenge(page) || page.accessChallenge === true
+      || /<title[^>]*>\s*(?:Just a moment|Access denied|Request unsuccessful|Attention required)|\b_?cf_chl_opt\b|\/cdn-cgi\/challenge-platform\//i.test(page.html ?? '')
+    if (accessChallenge || accessStatuses.has(page.status)) {
+      throw Object.assign(buildHttpError(page, HOMEPAGE_URL), { ...coverage, accessChallenge,
+        failureKind: 'blocked_or_access_denied', upstreamOutage: true })
     }
-
-    return []
+    const redirect = redirectStatuses.has(page.status)
+    const details = { httpStatus: page.status, requestedUrl: HOMEPAGE_URL, location: page.location ?? null }
+    if (hasPublicJobsSignal(page.html)) throw coverageError('configured public route now appears to expose jobs and requires qualification', details)
+    if (!redirect || page.location !== SEDO_SALE_URL) {
+      throw coverageError(redirect ? 'configured homepage returned an unverified redirect' : 'configured homepage no longer declares the reviewed sale route', details)
+    }
+    const jobs = attachInventoryEvidence([], { status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: false,
+      pagesFetched: 1, listingComplete: false, lifecycleCleanupAllowed: false, reportedTotal: null,
+      indiaFacetCount: null, verifiedAt: now(), reason: 'odico-configured-homepage-declares-sedo-domain-sale-redirect',
+    })
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: { ...details,
+      sourceScopeComplete: false, lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null } })
+    return jobs
   },
 })
 

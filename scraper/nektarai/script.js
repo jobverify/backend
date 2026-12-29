@@ -2,7 +2,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { NEKTAR_AI_CATALOG } from './catalog.js'
+import { createCurrentNativeReader } from '../../scraper-support/native-sources/boundedCurrentNativeRead20261106.js'
+import { firstPartyFailure } from '../../scraper-support/native-sources/boundedFirstPartyDocuments.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { buildHttpError } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,13 +19,9 @@ export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const OPEN_ROLES_URL = PROVIDER_METADATA.officialOpenRolesUrl
+export const CURRENT_OPEN_ROLES_URL = PROVIDER_METADATA.currentOpenRolesUrl
 export const APPLY_FORM_URL = PROVIDER_METADATA.officialApplyFormUrl
 export const FIRST_PARTY_TIMEOUT_URLS = [HOMEPAGE_URL, CAREERS_URL]
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-const REQUEST_TIMEOUT_MS = 10000
-const TIMEOUT_ERROR_PATTERN = /timed out|timeout|etimedout|connect timeout|und_err_connect_timeout/i
 
 const ROLE_TITLE_PATTERN =
   /<(?:a|h[1-6]|li|p|div|span)[^>]*>\s*[^<]{0,120}\b(?:engineer|developer|designer|manager|sales|marketing|product|operations|analyst|architect|scientist|intern|lead|consultant|executive)\b[^<]{0,120}<\/(?:a|h[1-6]|li|p|div|span)>/i
@@ -56,61 +56,10 @@ const normalizeComparableUrl = (value) => {
 
 const sameUrl = (left, right) => normalizeComparableUrl(left) === normalizeComparableUrl(right)
 
-const isTimeoutError = (error) => {
-  if (error?.name === 'AbortError') return true
-
-  const causeCode = String(error?.cause?.code ?? '')
-  const causeMessage = String(error?.cause?.message ?? '')
-  const message = String(error?.message ?? error ?? '')
-
-  return /UND_ERR_CONNECT_TIMEOUT|ETIMEDOUT/i.test(causeCode)
-    || TIMEOUT_ERROR_PATTERN.test(causeMessage)
-    || TIMEOUT_ERROR_PATTERN.test(message)
-}
-
 export const isExpectedTimedOutSurface = (surface = {}) =>
   surface?.errorKind === 'timeout'
   && !Number.isInteger(surface?.status)
   && surface?.html == null
-
-const defaultFetchPage = async (url) => {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: controller.signal,
-    })
-
-    clearTimeout(timeout)
-
-    return {
-      status: response.status,
-      url: response.url,
-      headers: response.headers,
-      html: await response.text(),
-      errorKind: null,
-    }
-  } catch (error) {
-    clearTimeout(timeout)
-
-    if (isTimeoutError(error)) {
-      return {
-        status: null,
-        url,
-        html: null,
-        errorKind: 'timeout',
-      }
-    }
-
-    throw error
-  }
-}
 
 const matchesKnownOpenRolesUrl = (value) => {
   try {
@@ -193,8 +142,72 @@ export const pageExposesPublicJobListings = (html = '') => {
     || ROLE_TITLE_PATTERN.test(publicHtml)
 }
 
+const currentUrls = [CAREERS_URL, OPEN_ROLES_URL, CURRENT_OPEN_ROLES_URL]
+const hold = message => firstPartyFailure(SOURCE, message, { failureKind: 'coverage_gap', sourceScopeComplete: false })
+
+function readCurrentDocument(page) {
+  const titles = activeHead(page.body).titles
+  if (titles.some(title => /^(?:access denied|just a moment|verify you are human|request blocked)\b/i.test(title))) {
+    throw firstPartyFailure(SOURCE, 'The declared Nektar.ai publisher returned an access challenge', {
+      failureKind: 'blocked_or_access_denied', upstreamOutage: true, accessChallenge: true,
+      httpStatus: page.status, responseUrl: page.url, sourceScopeComplete: false,
+    })
+  }
+  return { titles, document: readNativeDocument(page.body) }
+}
+
+async function runCurrentNektar(options) {
+  const reader = createCurrentNativeReader(options, { source: SOURCE,
+    admitted: currentUrls.map(url => [url, 'html']), requestLimit: currentUrls.length,
+    redirects: [[CAREERS_URL, 301, OPEN_ROLES_URL], [OPEN_ROLES_URL, 307, CURRENT_OPEN_ROLES_URL]] })
+  const audit = () => ({ source: SOURCE, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    originalResponses: reader.stats().receipts.map(({ requestedUrl, finalUrl, status, bytes, sha256 }) =>
+      ({ url: requestedUrl, finalUrl, status, bytes, sha256 })) })
+
+  try {
+    const careers = await reader.read(CAREERS_URL)
+    if (!careers.declaredTarget) {
+      const { document } = readCurrentDocument(careers)
+      const declaresOpenRoles = document.nodes(node => node.tag === 'a' && node.attrs.href === OPEN_ROLES_URL
+        && /^see open roles$/i.test(document.text(node))).length > 0
+      if (!hasOfficialCareersLandingSignal(careers.body) || !declaresOpenRoles) throw hold('Nektar.ai Careers no longer declares the observed Open Roles document')
+    }
+    const coda = await reader.read(OPEN_ROLES_URL)
+    const roles = coda.declaredTarget ? await reader.read(CURRENT_OPEN_ROLES_URL) : coda
+    const { titles, document } = readCurrentDocument(roles)
+    const headings = document.nodes(node => /^h[1-3]$/.test(node.tag)).map(node => document.text(node))
+    const hasRecruitingContact = document.nodes(node => node.tag === 'a' && node.attrs.href === 'mailto:careers@nektar.ai').length > 0
+    if (titles.length !== 1 || titles[0] !== 'Open Roles @ Nektar.ai' || !headings.includes('Open Roles')
+      || !headings.some(heading => /^What['\u2019]s it like to work at Nektar\?$/i.test(heading))
+      || !headings.includes('Need to get in touch?') || !hasRecruitingContact) {
+      throw hold('The current Nektar.ai Open Roles document identity or recruiting declaration changed')
+    }
+    if (pageExposesPublicJobListings(roles.body)) throw hold('The Open Roles document exposes candidate listings that need a vacancy scope check')
+    const explicitEmptyStatement = document.nodes(node => node.tag === 'body').some(node =>
+      /\b(?:there (?:are|is) )?(?:currently )?no (?:open roles|current openings|open positions|vacancies)\b/i.test(document.text(node)))
+    reader.check()
+    const jobs = []
+    const evidence = { ...audit(), publisher: 'Nektar.ai', publicRolesDocument: roles.url,
+      hasRecruitingContact, explicitEmptyStatement, vacancyInventoryVerified: false }
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: evidence })
+    return attachInventoryEvidence(jobs, { status: 'coverage-gap', firstParty: true, surface: roles.url,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: evidence.originalResponses.length,
+      verifiedAt: options.now?.() ?? new Date().toISOString(), reason: 'nektarai-public-roles-document-without-qualified-vacancy-inventory' })
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (error && typeof error === 'object' && Object.isExtensible(error)) {
+      Object.defineProperty(error, 'nativeCollectionEvidence', { configurable: true, value: audit() })
+    }
+    throw error
+  } finally {
+    reader.close()
+  }
+}
+
 export const createNektarAIScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage) return runCurrentNektar(options)
     const readPage = async (url) => {
       const page = await fetchPage(url)
       if (Number.isInteger(page?.status) && page.status !== 200) {

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -290,7 +291,9 @@ const currentLocation = value => {
   if (/^Pune$/i.test(raw || '')) return { location: 'Pune, India', city: 'Pune', country: 'India', remoteStatus: 'On-site' }
   if (/^(Bengaluru|Bangalore)$/i.test(raw || '')) return { location: 'Bangalore, India', city: 'Bangalore', country: 'India', remoteStatus: 'On-site' }
   if (/^Pune\/BLR\/Remote$/i.test(raw || '')) return { location: 'Pune / Bangalore / Remote, India', city: 'Pune', country: 'India', remoteStatus: 'Remote' }
+  if (/^Pune\/Remote$/i.test(raw || '')) return { location: 'Pune / Remote, India', city: 'Pune', country: 'India', remoteStatus: 'Remote' }
   if (/^Remote\s*\/\s*India$/i.test(raw || '')) return { location: 'Remote, India', city: null, country: 'India', remoteStatus: 'Remote' }
+  if (/^Remote$/i.test(raw || '')) return { location: 'Remote', city: null, country: null, remoteStatus: 'Remote' }
   throw new Error('Payatu public role location geography is unverified: ' + raw)
 }
 const extractCurrentBoard = html => {
@@ -351,9 +354,21 @@ const runCurrentPayatuBoard = async ({ officialHtml, fetchText, maxJobs, now }) 
   }
   // The marketing CMS contains stale and test postings; the linked, branded
   // application board and its live form pages establish the active inventory.
-  const decorated = jobs.map(job => ({ ...job, source: 'payatu', link: job.applyUrl, scrapedAt: now(),
-    ...(selected.length !== cards.length ? { sourceListingComplete: false } : {}) }))
+  const unknownGeography = jobs.some(job => job.country === null)
+  const partial = selected.length !== cards.length || unknownGeography
+  const decorated = jobs.filter(job => job.country === COUNTRY_FILTER)
+    .map(job => ({ ...job, source: 'payatu', link: job.applyUrl, scrapedAt: now(),
+      ...(partial ? { sourceListingComplete: false, lifecycleCleanupAllowed: false } : {}) }))
   if (selected.length !== cards.length) return decorated
+  if (unknownGeography) {
+    attachSourceObservationEvidence(decorated, {
+      source: 'payatu', recordKind: 'vacancy-rows', observedRecordCount: jobs.length, observedVacancyCount: jobs.length,
+      sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+    })
+    return attachInventoryEvidence(decorated, { status: 'coverage-gap', surface: CURRENT_PUBLIC_BOARD_URL,
+      firstParty: true, listingComplete: false, pagesFetched: 1, reportedTotal: null, indiaFacetCount: null,
+      lifecycleCleanupAllowed: false, verifiedAt: now(), reason: 'a-verified-public-remote-role-has-unqualified-country' })
+  }
   return attachInventoryEvidence(decorated, { status: 'complete-inventory', surface: CURRENT_PUBLIC_BOARD_URL,
     firstParty: true, listingComplete: true, pagesFetched: 1, reportedTotal: null, indiaFacetCount: decorated.length,
     verifiedAt: now(), reason: 'employer-linked-active-board-all-cards-and-live-application-details-reconciled' })

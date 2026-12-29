@@ -13,7 +13,7 @@ const loadPrajIndustriesCatalog = async () => {
   }
 }
 
-test('Praj Industries catalog captures the verified first-party careers page plus the current blocked Darwinbox runtime state', async () => {
+test('Praj Industries catalog records the official careers page and the current declared Darwinbox access hold', async () => {
   const { PRAJ_INDUSTRIES_CATALOG } = await loadPrajIndustriesCatalog()
 
   assert.equal(PRAJ_INDUSTRIES_CATALOG.source, 'prajindustries')
@@ -25,13 +25,14 @@ test('Praj Industries catalog captures the verified first-party careers page plu
   assert.equal(PRAJ_INDUSTRIES_CATALOG.companyDomain, 'praj.net')
   assert.equal(PRAJ_INDUSTRIES_CATALOG.atsPlatform, 'official-company-site-no-public-careers')
   assert.equal(PRAJ_INDUSTRIES_CATALOG.countryFilter, 'India')
+  assert.equal(PRAJ_INDUSTRIES_CATALOG.authoritativeCurrentPublication, true)
   assert.equal(
     PRAJ_INDUSTRIES_CATALOG.paginationStrategy,
-    'verified-careers-page-plus-darwinbox-shell-and-blocked-api-validation',
+    'official-careers-page-and-declared-darwinbox-route',
   )
   assert.equal(
     PRAJ_INDUSTRIES_CATALOG.extractionStrategy,
-    'verified-first-party-careers-page+verified-darwinbox-handoff+reachable-public-shells+blocked-listing-api-return-empty',
+    'active-publisher-handoff+darwinbox-public-access-and-inventory-hold',
   )
   assert.equal(PRAJ_INDUSTRIES_CATALOG.officialCareersHandoffUrl, 'https://praj.darwinbox.in/ms/candidate/careers')
   assert.equal(PRAJ_INDUSTRIES_CATALOG.darwinboxOrigin, 'https://praj.darwinbox.in')
@@ -49,11 +50,11 @@ test('Praj Industries catalog captures the verified first-party careers page plu
   ])
   assert.equal(Object.prototype.hasOwnProperty.call(PRAJ_INDUSTRIES_CATALOG, 'officialListingApiUrl'), false)
   assert.equal(Object.prototype.hasOwnProperty.call(PRAJ_INDUSTRIES_CATALOG, 'officialJobDetailApiUrl'), false)
-  assert.equal(PRAJ_INDUSTRIES_CATALOG.verifiedOn, '2026-08-14')
-  assert.match(PRAJ_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /Friday, August 14, 2026/i)
+  assert.equal(PRAJ_INDUSTRIES_CATALOG.verifiedOn, '2026-12-28')
+  assert.match(PRAJ_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /December 28, 2026/i)
   assert.match(PRAJ_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /SEARCH FOR JOB/i)
   assert.match(PRAJ_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /Cloudflare 403/i)
-  assert.match(PRAJ_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /no trustworthy public Praj jobs surface/i)
+  assert.match(PRAJ_INDUSTRIES_CATALOG.verifiedSurfaceSummary, /HTTP 200 access challenge/i)
   assert.match(PRAJ_INDUSTRIES_CATALOG.modulePath, /scraper[\\/]prajindustries[\\/]script\.js$/i)
   assert.match(PRAJ_INDUSTRIES_CATALOG.dryRunFile, /prajindustries[\\/]jobs\.json$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Praj Industries'), false)
@@ -67,6 +68,7 @@ test('getScraperCatalog exposes Praj Industries as a runnable shared provider wi
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Praj Industries')
   assert.equal(provider.companyCareerPage, 'https://www.praj.net/careers/')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Praj Industries'), false)
 
   const report = generateCompanyCoverageReport({

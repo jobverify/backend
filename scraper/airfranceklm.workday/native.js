@@ -1,8 +1,10 @@
 ﻿import {createHash} from 'node:crypto'
 import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
+import {isDeepStrictEqual} from 'node:util'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {nativeCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
+import {readTalentsoftCardRegion,readTalentsoftRosterFacts,reconcileFrenchRoster} from './nativeRoster.js'
 
 export const HOME='https://recrutement.airfrance.com/accueil.aspx?lcid=2057'
 const ORIGIN='https://recrutement.airfrance.com'
@@ -14,6 +16,7 @@ const ignore=fn=>{try{Promise.resolve(fn()).catch(()=>{})}catch{}}
 const failure=(message,extra={})=>Object.assign(Error('Air France native reader: '+message),{softFailure:true,abortRetries:true,upstreamOutage:false,failureKind:'coverage_gap',lifecycleCleanupAllowed:false,...extra})
 const requireNative=(condition,message)=>{if(!condition)throw failure(message)}
 const rolePath=/^\/(?:job\/job-|offre-de-emploi\/emploi-)[a-z0-9-]+_(\d+)\.aspx$/
+const accessStatuses=new Set([401,402,403,406,407,429,451])
 const target=(href,base)=>{try{const url=new URL(href,base);if(url.origin!==ORIGIN||url.username||url.password||url.port)return null;url.hash='';return url}catch{return null}}
 const documentFor=html=>{
  // The small shared tree is not an HTML conformance authority for MathML or
@@ -32,7 +35,7 @@ const nativeLinks=(doc,url)=>{
   const resolved=target(node.attrs.href,url);if(!resolved)continue
   const match=resolved.pathname.match(rolePath),label=clean(doc.text(node))
   if(match&&!resolved.search&&label){let parent=parents.get(node);while(parent&&!['li','root'].includes(parent.tag))parent=parents.get(parent)
-   if(parent?.tag==='li'&&(doc.hasClass(parent,'ts-offer-list-item')||doc.hasClass(parent,'offerlist-item'))&&!seen.has(match[1])){seen.add(match[1]);records.push({id:match[1],title:label,url:resolved.href,literalHref:node.attrs.href,documentUrl:url,country:null,legalEmployer:null,detailInspected:false})}
+   if(parent?.tag==='li'&&(doc.hasClass(parent,'ts-offer-list-item')||doc.hasClass(parent,'offerlist-item'))&&!seen.has(match[1])){seen.add(match[1]);records.push({id:match[1],title:label,url:resolved.href,literalHref:node.attrs.href,documentUrl:url,region:readTalentsoftCardRegion(doc,parent),country:null,legalEmployer:null,detailInspected:false})}
   }
   if(/^\/(?:job\/list-of-all-jobs|offre-de-emploi\/liste-toutes-offres)\.aspx$/.test(resolved.pathname)){
    if([...resolved.searchParams].length===2&&resolved.searchParams.get('all')==='1'&&resolved.searchParams.get('mode')==='list'
@@ -43,7 +46,9 @@ const nativeLinks=(doc,url)=>{
  }
  const text=doc.text(root),totals=[...text.matchAll(/(?:Nombre de résultats\s*:\s*(\d+)\s*offre\(s\)|Number of results\s*:\s*(\d+)\s*(?:vacanc|job))/gi)].map(m=>Number(m[1]||m[2]))
  requireNative(new Set(totals).size<=1,'contradictory mixed publisher listing totals')
- return {records,listings,pagination:[...new Map(pagination.map(row=>[row.url,row])).values()],mixedTotal:totals[0]??null}
+ const roster=readTalentsoftRosterFacts(doc)
+ requireNative(roster.total===null||!totals.length||roster.total===totals[0],'native title and visible total differ')
+ return {records,listings,pagination:[...new Map(pagination.map(row=>[row.url,row])).values()],mixedTotal:roster.total??totals[0]??null,roster}
 }
 export const extractTalentsoftDetail=(html,url,listing)=>{
  const doc=documentFor(html),parts=doc.nodes(n=>n.attrs.id==='contenu-ficheoffre')
@@ -79,7 +84,7 @@ export const extractTalentsoftDetail=(html,url,listing)=>{
 export async function runTalentsoft(options={}){
  options.signal?.throwIfAborted()
  const limit=(name,fallback,max,min=1)=>{const n=options[name]??fallback;if(!Number.isSafeInteger(n)||n<min||n>max)throw RangeError('Air France invalid '+name);return n}
- const bounds={maxRequests:limit('maxRequests',5,128),maxPages:limit('maxPages',2,24),
+ const bounds={maxRequests:limit('maxRequests',10,128),maxPages:limit('maxPages',4,24),
   // A hard ceiling also bounds broad generic runner overrides. Listing rows
   // remain unknown when their full details were not inspected.
   maxDetails:Math.min(limit('maxDetails',3,100000,0),5),requestTimeoutMs:limit('requestTimeoutMs',20000,30000),
@@ -107,7 +112,7 @@ export async function runTalentsoft(options={}){
  let auditAttempted=false
  const source=scope('source',bounds.sourceTimeoutMs),release=reader=>ignore(()=>reader.releaseLock())
  const cancelReader=reader=>{ignore(()=>reader.cancel());release(reader)},cancelBody=response=>ignore(()=>response?.body?.cancel())
- const gap=()=>({status:'coverage-gap',surface:HOME,firstParty:audit.responses.some(r=>r.transportQualified),pagesFetched:audit.responses.filter(r=>r.transportQualified).length,listingComplete:false,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:'bounded-native-Talentsoft-context;publisher-and-company-scope-unverified;cleanup-forbidden'})
+ const gap=()=>({status:'coverage-gap',surface:HOME,firstParty:audit.responses.some(r=>r.transportQualified),pagesFetched:audit.responses.filter(r=>r.transportQualified).length,listingComplete:false,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,lifecycleCleanupAllowed:false,reason:'bounded-native-Talentsoft-context;publisher-and-company-scope-unverified;cleanup-forbidden'})
  const clocks=(page,row,capture)=>{
   for(const key of ['sourceRequestedAt','sourceCompletedAt']){
    const values=[page?.[key],capture?.[key]].filter(v=>v!=null)
@@ -133,8 +138,14 @@ export async function runTalentsoft(options={}){
    row.status=page?.status??null;row.finalUrl=page?.finalUrl??page?.url??null;row.headers=Object.fromEntries(new Headers(page?.headers??{}));row.sourceHttpDate=page?.sourceHttpDate??row.headers.date??null
    row.bodyUnavailable=page?.bodyUnavailable===true||capture?.bodyUnavailable===true||capture?.availability==='unavailable'
    clocks(page,row,capture)
-   if([401,403,429,451].includes(row.status))held.add('recrutement.airfrance.com')
    if(capture){for(const [key,want]of [['requestedURL',url],['finalURL',row.finalUrl],['status',row.status]])if(capture[key]!==undefined)requireNative(capture[key]===want,'source capture response identity changed')}
+   const challenge=['cf-mitigated','x-amzn-waf-action'].some(name=>row.headers[name]?.trim().toLowerCase()==='challenge')
+   if(challenge||accessStatuses.has(row.status)){
+    held.add('recrutement.airfrance.com');row.bodyUnavailable=true
+    throw failure('original HTTP '+row.status+' access boundary at '+url,{status:row.status,accessChallenge:challenge,failureKind:'blocked_or_access_denied',upstreamOutage:true})
+   }
+   if(row.status!==200){row.bodyUnavailable=true;throw failure('original HTTP '+row.status,{status:row.status,failureKind:[500,502,503,504].includes(row.status)?'network_or_timeout':'coverage_gap'})}
+   requireNative(row.finalUrl===url&&(page?.requestedUrl===undefined||page.requestedUrl===url),'original response URL changed; redirects forbidden')
    if(!row.bodyUnavailable){
     let bytes
     if(response){
@@ -154,12 +165,14 @@ export async function runTalentsoft(options={}){
     for(const expected of [page?.bytes,capture?.bodyBytes])if(expected!=null)requireNative(expected===bytes.length,'original body byte count contradicted')
    }
    request.check()
-   if(row.status!==200)throw failure('original HTTP '+row.status,{status:row.status,failureKind:[401,403,429,451].includes(row.status)?'blocked_or_access_denied':[500,502,503,504].includes(row.status)?'network_or_timeout':'coverage_gap'})
    requireNative(!row.bodyUnavailable&&row.bodyComplete,'original response entity unavailable')
-   requireNative(row.finalUrl===url&&(page?.requestedUrl===undefined||page.requestedUrl===url),'original response URL changed; redirects forbidden')
    requireNative(/^text\/html(?:\s*;|$)/i.test(row.headers['content-type']||''),'native original MIME is not HTML')
    const bytes=Buffer.from(row.bodyBase64,'base64'),html=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
    for(const name of ['html','text'])if(typeof page?.[name]==='string')requireNative(page[name]===html,'decoded HTML contradicts original bytes')
+   if(/<title\b[^>]*>\s*(?:Just a moment|Access denied|Forbidden|Attention required|Verify (?:that )?you are human)/i.test(html)){
+    held.add('recrutement.airfrance.com')
+    throw failure('original HTTP 200 access challenge at '+url,{status:200,accessChallenge:true,failureKind:'blocked_or_access_denied',upstreamOutage:true})
+   }
    row.transportQualified=true;complete=true;return html
   }catch(error){row.error={message:safeMessage(error),code:own(error,'code')??null};options.signal?.throwIfAborted();source.check();throw error}
   finally{request.close();if(reader){if(complete)release(reader);else cancelReader(reader)}else if(!complete)cancelBody(response)}
@@ -170,29 +183,72 @@ export async function runTalentsoft(options={}){
   for(const row of discovery.records){const previous=records.get(row.id);if(previous&&previous.title!==row.title){audit.issues.push({kind:'native-identity-conflict',id:row.id,message:'native listing title changed'});previous.identityConflict=true;continue}if(!previous||prefer)records.set(row.id,row)}
   audit.records=[...records.values()]
  }
- try{
-  const homeHTML=await read(HOME),home=nativeLinks(documentFor(homeHTML),HOME);reconcile(home)
-  audit.declarations.push(...home.listings)
-  let selected=home
-  if(home.listings.length&&bounds.maxPages>=2&&audit.responses.length<bounds.maxRequests){
-   const url=home.listings[0].url
-   try{const html=await read(url),listing=nativeLinks(documentFor(html),url);selected=listing;reconcile(listing,true);audit.declarations.push(...listing.listings);audit.paginationDeclarations=listing.pagination;audit.mixedPublisherReportedTotal=listing.mixedTotal}
-   catch(error){options.signal?.throwIfAborted();source.check();retainError(error,'listing',url)}
+ const publicPage=async url=>nativeLinks(documentFor(await read(url)),url)
+ const collectListing=async (home,pages)=>{
+  const declared=[...new Set(home.listings.map(row=>row.url))]
+  if(declared.length!==1||bounds.maxPages<2||audit.responses.length>=bounds.maxRequests)return
+  const firstUrl=declared[0]
+  pages.push(await publicPage(firstUrl))
+  while(pages[0].roster.total&&pages.reduce((sum,page)=>sum+page.records.length,0)<pages[0].roster.total
+    &&pages.length+1<bounds.maxPages&&audit.responses.length<bounds.maxRequests){
+   const nextNumber=String(pages.length+1)
+   const next=pages.at(-1).pagination.filter(row=>{
+    const url=new URL(row.url)
+    return url.pathname===new URL(firstUrl).pathname&&url.searchParams.get('page')===nextNumber
+   })
+   if(next.length!==1)break
+   const page=await publicPage(next[0].url)
+   if(String(page.roster.page)!==nextNumber)throw failure('declared native pagination number changed')
+   pages.push(page)
   }
+ }
+ try{
+  const home=await publicPage(HOME);reconcile(home)
+  audit.declarations.push(...home.listings)
+  const openingPages=[]
+  try{await collectListing(home,openingPages)}catch(error){
+   options.signal?.throwIfAborted();source.check()
+   if(held.has('recrutement.airfrance.com'))throw error
+   retainError(error,'listing',home.listings[0]?.url??HOME)
+  }
+  for(const page of openingPages){
+   reconcile(page,true)
+   audit.declarations.push(...page.listings)
+   audit.paginationDeclarations.push(...page.pagination)
+  }
+  const openingScope=reconcileFrenchRoster(home,openingPages)
+  audit.mixedPublisherReportedTotal=openingPages[0]?.mixedTotal??null
+  const reserved=openingScope?openingPages.length+1:0
+  const selected=openingPages[0]??home
   let inspected=0
-  for(const row of selected.records){source.check();if(inspected>=bounds.maxDetails||audit.responses.length>=bounds.maxRequests)break;inspected++
+  for(const row of selected.records){source.check();if(inspected>=bounds.maxDetails||audit.responses.length+reserved>=bounds.maxRequests)break;inspected++
    if(records.get(row.id)?.identityConflict)continue
    try{const html=await read(row.url),detail=extractTalentsoftDetail(html,row.url,row);source.check();const record=records.get(row.id);Object.assign(record,{country:detail.country,detailInspected:true,reference:detail.reference});audit.detailRecords.push(detail)
     if(detail.country&&detail.country!=='India')audit.exclusions.push({reason:'native-explicit-non-India-country',id:row.id,url:row.url,country:detail.country})
     else audit.issues.push({kind:'native-scope-unresolved',id:row.id,country:detail.country,reason:detail.country==='India'?'exact-native-employer-unqualified':'native-country-unqualified'})
-   }catch(error){options.signal?.throwIfAborted();source.check();retainError(error,'detail',row.url)}
-   if(held.has('recrutement.airfrance.com'))break
+   }catch(error){options.signal?.throwIfAborted();source.check();if(held.has('recrutement.airfrance.com'))throw error;retainError(error,'detail',row.url)}
   }
   audit.uninspectedIds=audit.records.filter(row=>!row.detailInspected).map(row=>row.id)
-  source.check();audit.completedAt=wall();audit.inventoryEvidence=gap()
+  let verifiedScope=null
+  if(openingScope&&audit.responses.length+reserved<=bounds.maxRequests&&audit.detailRecords.every(row=>!row.country||row.country==='France')){
+   try{
+    const closingHome=await publicPage(HOME),closingPages=[]
+    await collectListing(closingHome,closingPages)
+    const closingScope=reconcileFrenchRoster(closingHome,closingPages)
+    if(isDeepStrictEqual(openingScope,closingScope))verifiedScope=openingScope
+    else audit.issues.push({kind:'native-roster-changed',stage:'closing',url:HOME})
+   }catch(error){options.signal?.throwIfAborted();source.check();if(held.has('recrutement.airfrance.com'))throw error;retainError(error,'closing',HOME)}
+  }
+  source.check();audit.completedAt=wall()
+  if(verifiedScope){
+   for(const record of audit.records)record.country=verifiedScope.country
+   Object.assign(audit,{outcome:'verified-empty',configuredRoster:verifiedScope,nativeIndiaTotal:0,listingComplete:true,inventoryVerifiedAt:audit.completedAt})
+  }
+  audit.inventoryEvidence=verifiedScope?{...gap(),status:'verified-empty',listingComplete:true,indiaFacetCount:0,
+   verifiedAt:audit.completedAt,reason:'paired-declared-Air-France-Talentsoft-roster-with-complete-France-worksite-facet'}:gap()
   await deliver('onMetadata',{source:'airfranceklm',companyName:'Air France-KLM',sourceScopeComplete:false,lifecycleCleanupAllowed:false,verifiedPublicJobCount:null,verifiedIndiaJobCount:null})
   await deliver('onAudit',audit);await deliver('onRecords',[]);source.check()
-  const jobs=attachInventoryEvidence([],gap())
+  const jobs=attachInventoryEvidence([],audit.inventoryEvidence)
   if(records.size)attachSourceObservationEvidence(jobs,{source:'airfranceklm',recordKind:'vacancy-rows',observedRecordCount:records.size,observedVacancyCount:records.size,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
   Object.defineProperties(jobs,{nativeCollectionEvidence:{value:structuredClone(audit),configurable:true},sourceAudit:{value:structuredClone(audit)}})
   return jobs

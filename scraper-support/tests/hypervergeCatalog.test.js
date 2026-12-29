@@ -10,6 +10,7 @@ test('HyperVerge is registered as an official company careers scraper with exact
   assert.ok(provider)
   assert.equal(provider.companyName, 'HyperVerge')
   assert.equal(provider.companyCareerPage, 'https://hyperverge.co/careers/')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.companyDomain, 'hyperverge.co')
   assert.equal(companyAliases.HyperVerge, 'hyperverge')

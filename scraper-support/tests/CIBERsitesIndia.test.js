@@ -32,7 +32,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('CIBERsites India exports the verified fail-closed redirect contract', async () => {
+test('CIBERsites India records the HTC Careers handoff with unknown vacancy totals', async () => {
   const providerModule = await loadProviderModule()
   const scriptModule = await loadScriptModule()
 
@@ -44,16 +44,21 @@ test('CIBERsites India exports the verified fail-closed redirect contract', asyn
     modulePath: '../../scraper/cibersitesindia/script.js',
     homepageUrl: 'https://www.ciber.com/',
     companyCareerPage: 'https://www.ciber.com/careers',
-    atsPlatform: 'exact-name-domain-redirects-to-acquirer-homepage',
+    atsPlatform: 'official-htc-careers-handoff',
     countryFilter: 'India',
-    paginationStrategy: 'exact-name-homepage-and-careers-redirect-validation',
-    extractionStrategy: 'verified-ciber-domain-redirect-to-htc+no-exact-name-public-careers+fail-closed-sentinel',
+    paginationStrategy: 'exact-ciber-publisher-to-declared-htc-careers',
+    extractionStrategy: 'current-htc-careers-cibersites-india-employer-scope-hold',
     parser: 'custom-script',
     normalizationProfile: 'engineering-default',
     companyDomain: 'ciber.com',
-    verifiedOn: '2026-07-18',
+    verifiedOn: '2026-12-29',
+    verifiedPublicJobCount: null,
+    verifiedIndiaJobCount: null,
+    sourceScopeComplete: false,
+    lifecycleCleanupAllowed: false,
+    authoritativeCurrentPublication: true,
     verifiedSurfaceSummary:
-      'Verified on Saturday, July 18, 2026 that https://www.ciber.com/ and https://www.ciber.com/careers both redirected to https://www.htcinc.com/, while exact-name CIBERsites hosts such as https://www.cibersites.com/ and https://www.cibersitesindia.com/ were not publicly reachable. There is no trustworthy exact-name public careers surface for CIBERsites India on the verified date, so this provider remains fail-closed.',
+      'The exact CIBER corporate and Careers URLs both declare HTC Global Services. Its homepage publishes the HTC Careers page. Current CIBERsites India vacancy authority and totals remain unknown.',
     dryRunFile: 'cibersitesindia/jobs.json',
   })
 

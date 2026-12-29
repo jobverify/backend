@@ -3,17 +3,22 @@ import { createPublicIO } from '../../scraper-support/native-sources/publicIO.js
 import { appData, nativeOrganization } from '../../scraper-support/native-sources/declaredAshby/nativeData.js'
 import { countryName } from '../../scraper-support/native-sources/jobPostingData.js'
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { withCallerSignal } from '../abmknowledgeware/publicIntake.js'
 
-const baseProfile=DECLARED_JOB_FEED_PROFILES.prefect
+const prefectProfile=DECLARED_JOB_FEED_PROFILES.prefect
 // These are complete reviewed deployment bodies, not a filename/hash wildcard.
 // Keep the earlier deployment for its retained contract controls.
-const reviewedDeclarations=[baseProfile.declaration,{...baseProfile.declaration,
+const reviewedDeclarations=[prefectProfile.declaration,{...prefectProfile.declaration,
  scriptSpecifier:'/_next/static/immutable/chunks/2f4cex8lqruic.js',
  scriptURL:'https://www.prefect.io/_next/static/immutable/chunks/2f4cex8lqruic.js',
- scriptSHA256:'efbfb5bba29395d3bb53754ba4719fce0962793fb8cd77524d5088b38f76a7e6'}]
+ scriptSHA256:'efbfb5bba29395d3bb53754ba4719fce0962793fb8cd77524d5088b38f76a7e6'},
+ {...prefectProfile.declaration,
+ scriptSpecifier:'/_next/static/immutable/chunks/3jxud2ukjtza6.js',
+ scriptURL:'https://www.prefect.io/_next/static/immutable/chunks/3jxud2ukjtza6.js',
+ scriptSHA256:'010db3690f69c32f50ef2fb8a7d65bad073b8841f4d8a683b518556ba141f2cc'}]
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const norm=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value
@@ -89,12 +94,12 @@ const closedEnvelope=(value,count)=>value&&typeof value==='object'&&!Array.isArr
  &&['meta','pagination','pageInfo'].every(key=>value[key]==null||closedEnvelope(value[key],count))
 const validBoard=data=>Array.isArray(data?.jobBoard?.jobPostings)&&closedEnvelope(data,data.jobBoard.jobPostings.length)&&closedEnvelope(data.jobBoard,data.jobBoard.jobPostings.length)
 const activeScript=node=>!node.inert&&!Object.hasOwn(node.attrs,'nomodule')&&['','text/javascript','application/javascript','module'].includes((node.attrs.type??'').trim().toLowerCase())
-function currentDeclaration(packet,expected=null){
- const url=baseProfile.primaryPages.at(-1)
+function currentDeclaration(packet,profile,expected=null){
+ const url=profile.primaryPages.at(-1)
  const held=()=>Object.assign(fail('current careers page has no unique active reviewed native declaration','PREFECT_NATIVE_DECLARATION_CHANGED'),{
   softFailure:true,failureKind:'coverage_gap',abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
   inventoryEvidence:{status:'coverage-gap',surface:url,firstParty:false,listingComplete:false,reportedTotal:null,indiaFacetCount:null,pagesFetched:1},
-  nativeCollectionEvidence:{source:'prefect',declarationDiscoveryResponse:packet,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null}})
+  nativeCollectionEvidence:{source:profile.source,declarationDiscoveryResponse:packet,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null}})
  try{
   if(packet?.status!==200||packet.url!==url||typeof packet.bodyBase64!=='string'
    ||!/^(?:text\/html|application\/xhtml\+xml)\b/i.test(new Headers(packet.headers??{}).get('content-type')??''))throw held()
@@ -106,49 +111,67 @@ function currentDeclaration(packet,expected=null){
  }catch(error){if(error?.code==='PREFECT_NATIVE_DECLARATION_CHANGED')throw error;throw held()}
 }
 
-export const createCurrentPrefectScraper=(defaults={})=>({name:'prefect',async run(passed={}){
+const isRedirect=packet=>[301,302,303,307,308].includes(packet?.status)
+const declaredRedirect=(packet,from,to)=>{
+ const target=new Headers(packet?.headers??{}).get('location')
+ return isRedirect(packet)&&packet.url===from&&typeof target==='string'&&URL.canParse(target,from)&&new URL(target,from).href===to
+}
+
+export const createCurrentPrefectScraper=(defaults={},baseProfile=prefectProfile)=>({name:baseProfile.source,async run(passed={}){
  const options={...defaults,...passed},{signal,maxJobs=null,collectionBudgetMs=180000}=options
  signal?.throwIfAborted()
  if((options.fetchText||options.fetchJson)&&!options.fetchPage&&!options.fetchImpl)throw new TypeError('Prefect requires original public HTTP response provenance')
  if(maxJobs!==null&&(!Number.isSafeInteger(maxJobs)||maxJobs<0))throw new TypeError('Invalid Prefect maxJobs')
  if(!Number.isSafeInteger(collectionBudgetMs)||collectionBudgetMs<=0||collectionBudgetMs>600000)throw new TypeError('Invalid Prefect collection budget')
- const deadline=new AbortController(),timeout=fail('public collection deadline exceeded','PREFECT_COLLECTION_TIMEOUT')
+ const deadline=new AbortController(),accessStop=new AbortController(),timeout=fail('public collection deadline exceeded','PREFECT_COLLECTION_TIMEOUT')
  timeout.name='TimeoutError'
- const timer=setTimeout(()=>deadline.abort(timeout),collectionBudgetMs),requestSignal=signal?AbortSignal.any([signal,deadline.signal]):deadline.signal
- const held=new Map(),transportErrors=[],starts=new Map()
+ const timer=setTimeout(()=>deadline.abort(timeout),collectionBudgetMs)
+ const requestSignal=AbortSignal.any([deadline.signal,accessStop.signal,...(signal?[signal]:[])])
+ const transportErrors=[],starts=new Map()
  let selectedDeclaration=null
+ const stopOnAccessBoundary=(reply,url)=>{
+  if(!isHttpAccessChallenge(reply)&&![401,403,406,407,429,451].includes(reply.status))return
+  const error=Object.assign(buildHttpError(reply,url),{abortRetries:true,lifecycleCleanupAllowed:false})
+  void Promise.resolve(reply.body?.cancel?.()).catch(()=>{})
+  accessStop.abort(error)
+  throw error
+ }
  const fetchPage=async url=>{
   requestSignal.throwIfAborted()
   const host=new URL(url).hostname
-  if(held.has(host))return{...held.get(host),url}
   const packet=await withCallerSignal(async()=>{
    if(options.fetchPage)return options.fetchPage(url,{signal:signal??requestSignal})
    const begin=Math.max(Date.now(),starts.get(host)??0);starts.set(host,begin+500)
    if(begin>Date.now())await withCallerSignal(()=>new Promise(resolve=>setTimeout(resolve,begin-Date.now())),requestSignal)
    requestSignal.throwIfAborted()
-   if(held.has(host))return{...held.get(host),url}
    const readSignal=AbortSignal.any([requestSignal,AbortSignal.timeout(15000)])
-   const response=await withCallerSignal(()=>(options.fetchImpl??globalThis.fetch)(url,{method:'GET',redirect:'manual',signal:readSignal,
+   const response=await withCallerSignal(()=>(options.fetchImpl??globalThis.fetch)(url,{method:'GET',redirect:'manual',credentials:'omit',signal:readSignal,
     headers:{Accept:'text/html,application/json,*/*;q=0.5','User-Agent':'Mozilla/5.0 (compatible; Jobverify scraper)'}}),readSignal)
+   stopOnAccessBoundary(response,url)
    const body=Buffer.from(await withCallerSignal(()=>response.arrayBuffer(),readSignal))
    return{status:response.status,url:response.url,headers:Object.fromEntries(response.headers),bodyBase64:body.toString('base64')}
   },requestSignal)
   if(typeof packet?.bodyBase64==='string'&&Buffer.byteLength(packet.bodyBase64,'base64')>16*1024*1024){const error=fail('native response exceeds input limit');transportErrors.push(error);throw error}
-  if([401,403,429].includes(packet?.status))held.set(host,packet)
-  if(url===baseProfile.primaryPages.at(-1)&&selectedDeclaration)currentDeclaration(packet,selectedDeclaration)
+  if(options.fetchPage&&packet)stopOnAccessBoundary({status:packet.status,headers:new Headers(packet.headers??{})},url)
+  if(url===baseProfile.primaryPages.at(-1)&&selectedDeclaration)currentDeclaration(packet,baseProfile,selectedDeclaration)
   return packet
  }
  const execute=async()=>{
+  if(baseProfile.source!==prefectProfile.source){
+   const [entry,careers]=baseProfile.primaryPages
+   const handoff=await fetchPage(entry)
+   if(!declaredRedirect(handoff,entry,careers))throw Object.assign(fail('registered careers redirect changed','PREFECT_PUBLISHER_HANDOFF_CHANGED'),{
+    softFailure:true,failureKind:'coverage_gap',abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+    nativeCollectionEvidence:{source:baseProfile.source,originalPublisherHandoff:handoff,sourceScopeComplete:false,lifecycleCleanupAllowed:false}})
+  }
   const declarationDiscoveryResponse=await fetchPage(baseProfile.primaryPages.at(-1))
   requestSignal.throwIfAborted()
-  if(held.size){const packet=held.values().next().value;throw Object.assign(fail('public native request denied','PREFECT_PUBLIC_ACCESS_DENIED'),{status:packet.status,failureKind:'blocked',abortRetries:true})}
-  selectedDeclaration=currentDeclaration(declarationDiscoveryResponse)
+  selectedDeclaration=currentDeclaration(declarationDiscoveryResponse,baseProfile)
   const profile={...baseProfile,declaration:selectedDeclaration}
   let audit
   await createDeclaredJobFeedScraper(profile).run({...options,signal:requestSignal,maxJobs:null,fetchPage,onAudit:value=>{audit=value},onRecords:()=>{}})
   requestSignal.throwIfAborted()
   if(transportErrors.length)throw transportErrors[0]
-  if(held.size){const packet=held.values().next().value;throw Object.assign(fail('public native request denied','PREFECT_PUBLIC_ACCESS_DENIED'),{status:packet.status,failureKind:'blocked',abortRetries:true})}
   const allowed=new Set([...profile.primaryPages,profile.declaration.scriptURL,profile.boardURL,profile.publicAPIURL])
   const io=createPublicIO({signal:requestSignal,fetchPage,allowed:url=>allowed.has(url.href)})
   const final={qualified:false,issues:[],originalPrimaryPages:[],originalDeclarationAsset:null,originalNativeBoard:null,originalNativeFeed:null}
@@ -156,8 +179,13 @@ export const createCurrentPrefectScraper=(defaults={})=>({name:'prefect',async r
   try{
    for(const[index,url]of profile.primaryPages.entries()){
     const page=await io.load(url,{fresh:true});final.originalPrimaryPages.push(page)
+    const next=profile.primaryPages[index+1]
+    if(next&&isRedirect(page)){
+     requireFinal(page.transportQualified&&declaredRedirect(page,url,next),'final primary redirect changed')
+     continue
+    }
     requireFinal(page?.usable&&page.transportQualified&&page.bodyBase64,'final primary response unavailable')
-    const doc=readNativeDocument(page.originalText),next=profile.primaryPages[index+1]
+    const doc=readNativeDocument(page.originalText)
     requireFinal(doc.nodes(node=>node.tag==='title').some(node=>profile.primaryTitleSignals.some(value=>norm(node.raw).toLowerCase().includes(value.toLowerCase()))),'final primary publisher changed')
     if(next)requireFinal(doc.nodes(node=>node.tag==='a'&&node.attrs.href).some(node=>{try{return new URL(node.attrs.href,url).href===next}catch{return false}}),'final primary career handoff changed')
     else requireFinal(doc.nodes(node=>node.tag==='script'&&activeScript(node)).some(node=>node.attrs.src===profile.declaration.scriptSpecifier),'final declared native asset is inactive')
@@ -196,19 +224,19 @@ export const createCurrentPrefectScraper=(defaults={})=>({name:'prefect',async r
   const eligible=observations.filter(row=>row.country==='India'&&row.sourceCurrentNativeRoleQualified&&row.sourceDetailComplete&&!row.sourceNativeCountryConflict)
   const capped=maxJobs>0&&eligible.length>maxJobs,jobs=(maxJobs>0?eligible.slice(0,maxJobs):eligible).map(row=>({...row,scrapedAt:new Date().toISOString(),sourceListingComplete:complete&&!capped,sourceDeclaredBoardScopeComplete:complete&&!capped}))
   const evidence={status:complete&&!capped?'complete-inventory':'discovery-only',surface:profile.publicAPIURL,firstParty:audit.rawPages.some(page=>page.transportQualified),listingComplete:complete&&!capped,
-   pagesFetched:1+audit.rawPages.length+io.rawPages.length,reportedTotal:complete?observations.length:null,indiaFacetCount:complete?eligible.length:null,verifiedAt:new Date().toISOString(),
+   lifecycleCleanupAllowed:false,pagesFetched:1+audit.rawPages.length+io.rawPages.length,reportedTotal:complete?observations.length:null,
+   indiaFacetCount:complete?eligible.length:null,verifiedAt:new Date().toISOString(),
    reason:complete&&!capped?'current-declared-prefect-board-all-full-criteria-country-and-final-membership-qualified;company-wide-scope-and-cleanup-unqualified':'current-prefect-native-board-has-unresolved-detail-country-temporal-or-output-cap-gaps'}
   const result={...audit,observations,final,declarationSelection:structuredClone(profile.declaration),declarationDiscoveryResponse,
    rawPages:[...audit.rawPages,...io.rawPages],inventoryEvidence:evidence,sourceDeclaredBoardScopeComplete:complete&&!capped,sourceCompanyWideScopeComplete:false,lifecycleCleanupAllowed:false}
   Object.defineProperty(jobs,'sourceAudit',{value:result})
-  attachSourceObservationEvidence(jobs,{source:'prefect',recordKind:'vacancy-rows',observedRecordCount:observations.length,observedVacancyCount:observations.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+  attachSourceObservationEvidence(jobs,{source:baseProfile.source,recordKind:'vacancy-rows',observedRecordCount:observations.length,observedVacancyCount:observations.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
   Object.defineProperty(jobs,'nativeCollectionEvidence',{value:result,configurable:true})
   attachInventoryEvidence(jobs,evidence)
   await withCallerSignal(()=>options.onAudit?.(structuredClone(result)),requestSignal)
   await withCallerSignal(()=>options.onRecords?.(structuredClone(observations)),requestSignal)
   requestSignal.throwIfAborted()
   if(transportErrors.length)throw transportErrors[0]
-  if(held.size){const packet=held.values().next().value;throw Object.assign(fail('final public native request denied','PREFECT_PUBLIC_ACCESS_DENIED'),{status:packet.status,failureKind:'blocked',abortRetries:true})}
   return jobs
  }
  try{return await withCallerSignal(execute,requestSignal)}finally{clearTimeout(timer)}

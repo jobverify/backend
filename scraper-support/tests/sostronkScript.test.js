@@ -215,7 +215,6 @@ test('Sostronk accepts the current exact-domain parking handoff only after verif
   assert.deepEqual(requestedUrls, [
     sostronk.FIRST_PARTY_TIMEOUT_URLS[0],
     sostronk.PARKING_URL,
-    ...sostronk.FIRST_PARTY_TIMEOUT_URLS.slice(1),
   ])
   assert.deepEqual(jobs, [])
 })

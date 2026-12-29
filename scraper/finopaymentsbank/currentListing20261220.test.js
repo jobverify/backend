@@ -17,6 +17,32 @@ test('actual registered default verifies the complete configured category arrays
  for(const{init}of m.calls){assert.equal(init.method,'GET');assert.equal(init.redirect,'manual');assert.equal(init.credentials,'omit')}
 })
 test('direct metadata transport preserves all original configured documents and three category zeroes',async t=>{const m=mock(t),jobs=await run({fetchImpl:m.fetchImpl,requestIntervalMs:0}),a=jobs.nativeCollectionEvidence;assert.equal(a.rawNativeDocuments.length,2);assert.equal(a.rawNativeDocuments[0].text,original);assert.equal(a.models[0].categories.length,3);assert(a.models[0].categories.every(c=>c.jobs.length===0));assert.equal(a.closingIdentityMatched,true)})
+
+test('registered Fino accepts the reviewed publisher title and reconciles its complete career hub', async t => {
+ const captured = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-careers-20261226.json.gz', import.meta.url))))
+ const html = Buffer.from(captured.bodyBase64, 'base64').toString('utf8')
+ assert.equal(captured.url, CAREERS_URL)
+ const requests = []
+ const saved = globalThis.fetch
+ globalThis.fetch = async (url, init) => {
+  assert.equal(String(url), CAREERS_URL)
+  assert.equal(init.method, 'GET')
+  requests.push(url)
+  return Object.defineProperty(new Response(html, { status: captured.status, headers: captured.headers }), 'url', { value: captured.responseUrl })
+ }
+ t.after(() => { globalThis.fetch = saved })
+ const provider = getScraperCatalog().find(value => value.source === 'finopaymentsbank')
+ const jobs = await createCatalogScraper(provider).run()
+ assert.equal(jobs.length, 0)
+ assert.equal(requests.length, 2)
+ assert.equal(readInventoryEvidence(jobs).status, 'verified-empty')
+ const evidence = jobs.nativeCollectionEvidence
+ assert.equal(evidence.companyGlobalTotal, null)
+ assert.equal(evidence.companyIndiaTotal, null)
+ assert.equal(evidence.closingIdentityMatched, true)
+ assert.deepEqual(evidence.models.map(model => model.categories.map(category => category.jobs)), [[[], [], []], [[], [], []]])
+ assert.equal(assessSoftFailureAcquisition(provider, jobs).runnerOutcome.success, true)
+})
 for(const kind of['nonempty','missing','malformed'])test('native '+kind+' category data cannot authorize empty inventory',async t=>{const replacement=kind==='nonempty'?'"jobs":[{"title":"Native observed role","location":"Unspecified","description":"Original current vacancy"}]':kind==='missing'?'"unreadJobs":[]':'"jobs":null',m=mock(t,h=>h.replace('"jobs":[]',replacement));await assert.rejects(run({fetchImpl:m.fetchImpl,requestIntervalMs:0}),e=>{assert.equal(e.nativeCollectionEvidence.rawNativeDocuments[0].text.includes(replacement),true);return true});assert.equal(m.calls.length,1)})
 test('hidden authored zero state is not a visible native empty listing',async t=>{const m=mock(t,h=>h.replace('No Roles Found','<span hidden>No Roles Found</span>'));await assert.rejects(run({fetchImpl:m.fetchImpl,requestIntervalMs:0}));assert.equal(m.calls.length,1)})
 test('a closing category change is retained and rejects empty publication',async t=>{const m=mock(t,(h,n)=>n===2?h.replace('"category":"Student"','"category":"Changed Student"'):h);await assert.rejects(run({fetchImpl:m.fetchImpl,requestIntervalMs:0}),e=>{assert.equal(e.nativeCollectionEvidence.rawNativeDocuments.length,2);return true})})

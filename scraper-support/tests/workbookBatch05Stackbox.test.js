@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { buildScrapers } from '../providers/index.js'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
 const stackboxModule = await import('../../scraper/stackbox/script.js').catch(() => ({}))
 
@@ -161,4 +163,57 @@ test('Stackbox still supports fetchHtml-based unit injection for the homepage pl
   })
 
   assert.deepEqual(jobs, [])
+})
+
+const liveResponse = (url, html, status = 200, headers = {}) => {
+  const response = new Response(html, { status, headers: { 'content-type': 'text/html', ...headers } })
+  Object.defineProperty(response, 'url', { value: url })
+  return response
+}
+
+test('registered Stackbox preserves a genuine HTTP 200 access challenge and stops at the homepage', async () => {
+  const scraper = buildScrapers().find(item => item.name === 'stackbox')
+  const calls = []
+  assert.equal(scraper.provider.verifiedIndiaJobCount, null)
+  assert.equal(scraper.provider.lifecycleCleanupAllowed, false)
+  await assert.rejects(scraper.run({
+    async fetchImpl(url, init) {
+      calls.push([url, init.redirect, init.credentials])
+      return {
+        status: 200, url, headers: new Headers({ 'cf-mitigated': 'challenge' }), body: null,
+        async text() { assert.fail('Challenge response must stay unread') },
+      }
+    },
+  }), error => error.httpStatus === 200 && error.accessChallenge === true
+    && error.failureKind === 'blocked_or_access_denied' && error.lifecycleCleanupAllowed === false)
+  assert.deepEqual(calls, [[HOMEPAGE_URL, 'manual', 'omit']])
+})
+
+test('Stackbox holds an unknown company redirect and ignores its body and destination', async () => {
+  const calls = []
+  await assert.rejects(run({
+    async fetchImpl(url) {
+      calls.push(url)
+      if (url === HOMEPAGE_URL) return liveResponse(url, VERIFIED_HOMEPAGE_HTML)
+      return liveResponse(url, null, 302, { location: 'https://other.example/company' })
+    },
+  }), error => error.httpStatus === 302 && error.responseUrl === CAREERS_URL)
+  assert.deepEqual(calls, [HOMEPAGE_URL, CAREERS_URL])
+})
+
+test('Stackbox retains scoped coverage for the reviewed historical redirect and branded 404', async () => {
+  const calls = []
+  const jobs = await run({
+    async fetchImpl(url) {
+      calls.push(url)
+      if (url === HOMEPAGE_URL) return liveResponse(url, VERIFIED_HOMEPAGE_HTML)
+      if (url === CAREERS_URL) return liveResponse(url, null, 301, { location: new URL(BROKEN_ROUTE_URL).pathname })
+      assert.equal(url, BROKEN_ROUTE_URL)
+      return liveResponse(url, VERIFIED_BROKEN_ROUTE_HTML, 404)
+    },
+  })
+  assert.deepEqual(calls, [HOMEPAGE_URL, CAREERS_URL, BROKEN_ROUTE_URL])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })

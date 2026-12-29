@@ -76,6 +76,7 @@ export function readNativeRole(html) {
     ...node.children.filter(child => typeof child !== 'string').flatMap(descendants)]
   const employerPrefixes = [
     'Apexon is a digital-first technology services firm specializing in accelerating business transformation',
+    'Apexon is a digital-first technology services firm specialising in accelerating business transformation',
     'Apexon is an AI-first technology services firm that engineers intelligent enterprises.',
     'Apexon is a technology services firm specializing in accelerating business transformation and engineering intelligent enterprises.',
   ]

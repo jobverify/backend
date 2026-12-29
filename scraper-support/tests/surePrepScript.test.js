@@ -54,7 +54,7 @@ test('SurePrep scraper stays pinned to the verified exact-name login-only surfac
 
   assert.equal(surePrep.SOURCE, 'sureprep')
   assert.equal(surePrep.COMPANY, 'SurePrep')
-  assert.equal(surePrep.VERIFIED_ON, '2026-08-05')
+  assert.equal(surePrep.VERIFIED_ON, '2026-12-29')
   assert.equal(surePrep.COMPANY_CAREER_PAGE, 'https://sureprep.com/')
   assert.equal(surePrep.HOMEPAGE_URL, 'https://tax.thomsonreuters.com/en/sureprep')
   assert.equal(surePrep.LOGIN_URL, 'https://production.sureprep.com/')

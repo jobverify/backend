@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const loadAJSKModule = async () => {
   try {
@@ -102,6 +103,30 @@ const publicJobsRouteHtml = `
   </body>
 </html>
 `
+
+test('AJSK current reader scopes the WordPress page count separately from vacancy counts', async () => {
+  const ajsk = await loadAJSKModule()
+  const home = officialHomepageHtml.replace('</head>', `<link rel="canonical" href="${ajsk.HOMEPAGE_URL}"><link rel="https://api.w.org/" href="${ajsk.HOMEPAGE_URL}wp-json/"></head>`)
+  const pages = pagesApiPayload.map(page => ({ ...page, status: 'publish' }))
+  const calls = []
+  const jobs = await ajsk.createAJSKScraper().run({
+    async fetchImpl(url, init) {
+      calls.push(url)
+      assert.equal(init.credentials, 'omit')
+      const response = url === ajsk.HOMEPAGE_URL
+        ? new Response(home, { headers: { 'content-type': 'text/html' } })
+        : new Response(JSON.stringify(pages), { headers: { 'content-type': 'application/json', 'x-wp-total': '3', 'x-wp-totalpages': '1' } })
+      return Object.defineProperty(response, 'url', { value: url })
+    },
+  })
+  assert.deepEqual(calls, [ajsk.HOMEPAGE_URL, ajsk.PAGES_API_URL])
+  assert.equal(jobs.nativeCollectionEvidence.pageInventory.publicPageCount, 3)
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
+})
 
 test('AJSK sentinel pins the verified homepage, WordPress pages inventory, and missing first-party careers routes', async () => {
   const ajsk = await loadAJSKModule()

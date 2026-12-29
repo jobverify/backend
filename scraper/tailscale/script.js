@@ -1,4 +1,5 @@
 import { createDeclaredJobFeedScraper, DECLARED_JOB_FEED_PROFILES } from '../../scraper-support/native-sources/declaredJobFeeds/nativeCareers.js'
+import { createCountryScopedGreenhouseScraper } from '../../scraper-support/native-sources/declaredGreenhouse/configuredBoardScope.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -6,6 +7,7 @@ import { getValidIndiaCityForJob } from '../../src/utils/publicJobLocationScope.
 import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import { TAILSCALE_CATALOG } from './catalog.js'
+import { resolveTailscaleWorksites } from './currentWorksites.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -173,7 +175,12 @@ const defaultFetchJson = (url, options = {}) => fetchJsonWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const createTailscaleScraper = (options = {}) => createDeclaredJobFeedScraper(DECLARED_JOB_FEED_PROFILES.tailscale, options)
+export const createTailscaleScraper = (options = {}) => {
+  const profile = DECLARED_JOB_FEED_PROFILES.tailscale
+  return createCountryScopedGreenhouseScraper(profile, options, {
+    native: createDeclaredJobFeedScraper(profile, options), resolveUnmapped: resolveTailscaleWorksites,
+  })
+}
 
 export const run = async (options = {}) => createTailscaleScraper(options).run(options)
 

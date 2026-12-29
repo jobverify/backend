@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { MAHANAGAR_GAS_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -12,18 +15,12 @@ export const OFFICIAL_BRAND_NAME = PROVIDER_METADATA.officialBrandName
 export const COMPANY_DOMAIN = PROVIDER_METADATA.companyDomain
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
-export const FIRST_PARTY_ROOT_URLS = [HOMEPAGE_URL]
-export const NO_PUBLIC_JOB_ROUTE_URLS = [
-  'https://www.mahanagargas.com/careers',
-  'https://www.mahanagargas.com/career',
-  'https://www.mahanagargas.com/recruitment',
-  'https://www.mahanagargas.com/jobs',
-  'https://www.mahanagargas.com/work-with-us',
-]
+export const CURRENT_OPPORTUNITIES_URL = PROVIDER_METADATA.currentOpportunitiesUrl
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 const REQUEST_TIMEOUT_MS = 10000
+const PUBLIC_CLIENT_URL = new URL('main.js', HOMEPAGE_URL).href
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -35,11 +32,24 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-export const hasOfficialMahanagarGasSurfaceSignal = (html = '') => {
-  const page = String(html ?? '')
-  const normalized = normalizeWhitespace(page)
+const hasCurrentPublisherShell = (html) => {
+  const { titles, metas } = activeHead(html)
+  if (titles.length !== 1 || titles[0] !== 'Mahanagar Gas Limited (MGL) | Official Website'
+    || !metas.some(meta => meta.property === 'og:site_name' && meta.content === OFFICIAL_BRAND_NAME)) return false
+  const document = readNativeDocument(html)
+  const canonicals = document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const apps = document.nodes(node => node.tag === 'app-root')
+  const clients = document.nodes(node => node.tag === 'script' && node.attrs.type === 'module'
+    && URL.canParse(node.attrs.src, HOMEPAGE_URL) && new URL(node.attrs.src, HOMEPAGE_URL).href === PUBLIC_CLIENT_URL)
+  return canonicals.length === 1 && canonicals[0].attrs.href === HOMEPAGE_URL && apps.length === 1 && clients.length === 1
+}
 
-  return /<title>\s*Mahanagar Gas Limited,?\s*\(MGL\)\s*<\/title>/i.test(page)
+export const hasOfficialMahanagarGasSurfaceSignal = (html = '') => {
+  if (hasCurrentPublisherShell(html)) return true
+  const { titles } = activeHead(html)
+  const normalized = normalizeWhitespace(html)
+
+  return titles.length === 1 && /^Mahanagar Gas Limited,?\s*\(MGL\)$/i.test(titles[0])
     && /Mahanagar Gas Limited/i.test(normalized)
     && (
       (
@@ -64,109 +74,82 @@ export const hasPublicJobsSignal = (html = '') => {
     && /\b(apply now|job detail|role|position|location|department)\b/i.test(normalized)
 }
 
-export const isExpectedUnreachableSurface = (surface = {}) =>
-  surface?.errorKind === 'timeout'
-  && !Number.isInteger(surface?.status)
-  && surface?.html == null
-
-export const isUnexpectedReachableSurface = (surface = {}) =>
-  Number.isInteger(surface?.status) && surface.status > 0
-
 export const isExpectedNoPublicJobsSurface = (surface = {}) =>
-  (
-    Number(surface?.status) === 200
+  Number(surface?.status) === 200
     && hasOfficialMahanagarGasSurfaceSignal(surface?.html)
     && !hasPublicJobsSignal(surface?.html)
-  )
-  || (
-    Number(surface?.status) === 404
-    && /Cannot GET\s+\//i.test(normalizeWhitespace(surface?.html))
-    && !hasPublicJobsSignal(surface?.html)
-  )
 
-const defaultProbeUrl = async (url) => {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: controller.signal,
-    })
-
-    clearTimeout(timeout)
-
-    return {
-      url,
-      finalUrl: response.url,
-      status: response.status,
-      html: await response.text(),
-      errorKind: null,
-    }
-  } catch (error) {
-    clearTimeout(timeout)
-
-    if (error?.name === 'AbortError') {
-      return {
-        url,
-        finalUrl: url,
-        status: null,
-        html: null,
-        errorKind: 'timeout',
-      }
-    }
-
-    const cause = String(error?.cause ?? error?.message ?? error)
-    if (/ENOTFOUND|getaddrinfo/i.test(cause)) {
-      return {
-        url,
-        finalUrl: url,
-        status: null,
-        html: null,
-        errorKind: 'dns',
-      }
-    }
-
-    return {
-      url,
-      finalUrl: url,
-      status: null,
-      html: null,
-      errorKind: 'network',
-      errorMessage: String(error?.message ?? error),
-    }
+const defaultProbeUrl = async (url, { fetchImpl = fetch, signal } = {}) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal,
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    overflowError: new Error('Mahanagar Gas publisher exceeded the public read bound'),
+    fetchImpl: (request, init) => fetchImpl(request, {
+      ...init,
+      credentials: 'omit',
+      headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml' },
+    }),
+  })
+  return {
+    url, finalUrl: response.url, status: response.status, location: response.headers.location,
+    accessChallenge: response.headers['cf-mitigated'] === 'challenge' || response.headers['x-amzn-waf-action'] === 'challenge',
+    html: Buffer.from(response.bodyBase64, 'base64').toString('utf8'),
   }
 }
 
-const assertVerifiedUnreachableSurface = (surface, label) => {
-  if (isExpectedNoPublicJobsSurface(surface) || isExpectedUnreachableSurface(surface)) return
+const terminalSurfaceError = (message, failures) => Object.assign(new Error(message), {
+  abortRetries: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false, ...failures,
+})
 
-  if (isUnexpectedReachableSurface(surface) && hasPublicJobsSignal(surface?.html)) {
-    throw new Error(`Mahanagar Gas ${label} now appears reachable or exposes a public jobs surface: ${surface.finalUrl || surface.url}`)
-  }
-
-  if (isUnexpectedReachableSurface(surface)) {
-    throw new Error(`Mahanagar Gas ${label} no longer matches the verified no-public-jobs surface: ${surface.finalUrl || surface.url}`)
-  }
-
-  throw new Error(`Mahanagar Gas verified no-public-jobs surface changed materially: ${surface.url}`)
+const hasDeclaredCareerLink = (html) => {
+  const document = readNativeDocument(html)
+  return document.nodes(node => node.tag === 'a' && /current (?:opportunities|openings)/i.test(document.text(node))
+    && URL.canParse(node.attrs.href, HOMEPAGE_URL) && new URL(node.attrs.href, HOMEPAGE_URL).href === CURRENT_OPPORTUNITIES_URL).length > 0
 }
 
 export const createMahanagarGasScraper = () => ({
-  async run({ probeUrl = defaultProbeUrl } = {}) {
-    const rootSurfaces = await Promise.all(FIRST_PARTY_ROOT_URLS.map((url) => probeUrl(url)))
-    rootSurfaces.forEach((surface) =>
-      assertVerifiedUnreachableSurface(surface, 'official first-party root'))
-
-    const routeSurfaces = await Promise.all(NO_PUBLIC_JOB_ROUTE_URLS.map((url) => probeUrl(url)))
-    routeSurfaces.forEach((surface) =>
-      assertVerifiedUnreachableSurface(surface, 'public jobs surface'))
-
-    return []
+  async run({ probeUrl = defaultProbeUrl, fetchImpl, signal, now = () => new Date() } = {}) {
+    const receipts = []
+    const readSurface = async (url, label) => {
+      signal?.throwIfAborted()
+      const response = await probeUrl(url, { fetchImpl, signal })
+      signal?.throwIfAborted()
+      const status = response?.status
+      const finalUrl = response?.finalUrl
+      const accessChallenge = response?.accessChallenge === true
+        || /<title[^>]*>\s*Just a moment|\bcf-chl-|\bchallenge-platform\b/i.test(response?.html ?? '')
+      if (accessChallenge || [401, 403, 406, 407, 429, 451].includes(status)) {
+        throw terminalSurfaceError(`Mahanagar Gas ${label} access blocked at ${url}`, {
+          failureKind: 'blocked_or_access_denied', status, accessChallenge, requestedUrl: url, finalUrl,
+        })
+      }
+      if (response?.errorKind) {
+        throw terminalSurfaceError(`Mahanagar Gas ${label} unavailable at ${url}`, {
+          failureKind: 'network_or_timeout', errorKind: response.errorKind, requestedUrl: url,
+        })
+      }
+      if (status !== 200 || finalUrl !== url || !isExpectedNoPublicJobsSurface(response)) {
+        throw terminalSurfaceError(`Mahanagar Gas ${label} no longer matches the verified public surface: ${url}`, {
+          failureKind: 'surface_drift_or_fail_closed', status, requestedUrl: url, finalUrl,
+        })
+      }
+      receipts.push({ requestedUrl: url, finalUrl, status })
+      return response.html
+    }
+    const homepage = await readSurface(HOMEPAGE_URL, 'official first-party root')
+    const hasCurrentRoute = hasCurrentPublisherShell(homepage) || hasDeclaredCareerLink(homepage)
+    if (hasCurrentRoute) await readSurface(CURRENT_OPPORTUNITIES_URL, 'public careers page')
+    const surface = hasCurrentRoute ? CURRENT_OPPORTUNITIES_URL : HOMEPAGE_URL
+    const jobs = []
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+      source: SOURCE, receipts, publisherUrl: HOMEPAGE_URL, currentOpportunitiesUrl: hasCurrentRoute ? surface : null,
+      companyIndiaTotal: null, companyGlobalTotal: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+    } })
+    return attachInventoryEvidence(jobs, {
+      status: 'coverage-gap', surface, firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
+      pagesFetched: receipts.length, reportedTotal: null, indiaFacetCount: null, verifiedAt: now(),
+      reason: hasCurrentRoute ? 'public-current-opportunities-listing-unverified' : 'publisher-recruiting-scope-unverified',
+    })
   },
 })
 

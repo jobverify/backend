@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 const CAREERS_PAGE_URL = 'https://www.maxlinear.com/company/careers'
-const SEARCH_PAGE_URL = 'https://careersintl-maxlinear.icims.com/jobs/search?ss=1&in_iframe=1'
+const SEARCH_PAGE_URL = 'https://careersintl-maxlinear.icims.com/jobs/search?ss=1'
 const SEARCH_PAGE_URL_PAGE_2 = 'https://careersintl-maxlinear.icims.com/jobs/search?pr=1&in_iframe=1'
 const DETAIL_URL = 'https://careersintl-maxlinear.icims.com/jobs/3000/principal-asic-design-verification-engineer/job'
 const DETAIL_FETCH_URL = `${DETAIL_URL}?in_iframe=1`
@@ -265,10 +265,14 @@ test('MaxLinear scraper stays pinned to the verified official careers and iCIMS 
     'https://careersintl-maxlinear.icims.com/jobs/search?ss=1',
   )
   assert.equal(maxlinear.buildSearchUrl(), SEARCH_PAGE_URL)
-  assert.equal(maxlinear.buildSearchUrl(1), SEARCH_PAGE_URL_PAGE_2)
+  assert.equal(maxlinear.buildSearchUrl(1), 'https://careersintl-maxlinear.icims.com/jobs/search?pr=1')
   assert.equal(maxlinear.hasOfficialCareersPageSignal(careersPageHtml), true)
+  assert.equal(maxlinear.hasOfficialCareersPageSignal(careersPageHtml.replace('IND-KA-Bangalore', 'TWN-Hsinchu City')), true)
   assert.equal(maxlinear.hasOfficialCareersPageSignal('<html><title>Other Company</title></html>'), false)
   assert.equal(maxlinear.hasOfficialJobsPageSignal(listingPageOneHtml), true)
+  const foreignLocations = listingPageOneHtml.replace('IND-KA-Bangalore', 'TWN-Hsinchu City')
+  assert.equal(maxlinear.hasOfficialJobsPageSignal(foreignLocations), true)
+  assert.deepEqual(maxlinear.extractJobCards(foreignLocations), [])
   assert.equal(maxlinear.hasOfficialJobsPageSignal('<html><h1>No Results</h1></html>'), false)
 })
 
@@ -344,6 +348,7 @@ test('extractNextPageUrl ignores terminal-page controls that do not point to ano
   const maxlinear = await loadMaxLinearModule()
 
   assert.equal(maxlinear.extractNextPageUrl(terminalListingPageHtml), null)
+  assert.equal(maxlinear.extractNextPageUrl('<link rel="next" href="https://elsewhere.example/jobs/search?pr=1">'), null)
 })
 
 test('run validates the official MaxLinear careers handoff, paginates the public Bangalore board, and decorates jobs', async () => {
@@ -410,4 +415,18 @@ test('run validates the official MaxLinear careers handoff, paginates the public
       },
     ],
   )
+})
+
+test('MaxLinear stops after a terminal refusal on a declared role detail', async () => {
+  const maxlinear = await loadMaxLinearModule()
+  const calls = []
+  await assert.rejects(maxlinear.run({ fetchText: async url => {
+    calls.push(url)
+    if (url === CAREERS_PAGE_URL) return careersPageHtml
+    if (url === SEARCH_PAGE_URL) return listingPageOneHtml
+    assert.equal(url, DETAIL_FETCH_URL)
+    throw Object.assign(new Error('HTTP 403 for the declared role detail'), { status: 403 })
+  } }), error => error.failureKind === 'blocked_or_access_denied' && error.abortRetries === true
+    && error.inventoryEvidence.lifecycleCleanupAllowed === false)
+  assert.deepEqual(calls, [CAREERS_PAGE_URL, SEARCH_PAGE_URL, DETAIL_FETCH_URL])
 })

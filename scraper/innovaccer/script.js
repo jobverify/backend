@@ -1,8 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 import { INNOVACCER_CATALOG } from './catalog.js'
 
@@ -14,6 +18,8 @@ export const COMPANY_NAME = PROVIDER_METADATA.companyName
 export const SOURCE = PROVIDER_METADATA.source
 export const CAREERS_PAGE_URL = PROVIDER_METADATA.officialCareersPageUrl
 export const JOBS_PAGE_URL = PROVIDER_METADATA.officialJobsPageUrl
+export const CURRENT_CAREERS_PAGE_URL = PROVIDER_METADATA.currentCareersPageUrl
+export const CURRENT_JOBS_PAGE_URL = PROVIDER_METADATA.currentJobsPageUrl
 export const WORKABLE_BOARD_URL = PROVIDER_METADATA.workableBoardUrl
 export const JOBS_FEED_URL = PROVIDER_METADATA.jobsFeedUrl
 export const WIDGET_API_URL = PROVIDER_METADATA.widgetApiUrl
@@ -127,20 +133,27 @@ const extractWorkableJobIds = (html) => {
   return jobIds
 }
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9',
-    },
-    redirect: 'follow',
+const defaultFetchPage = async (url, { fetchImpl = fetch, signal } = {}) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal,
+    overflowError: new Error('Innovaccer publisher response exceeded the public read bound'),
+    fetchImpl: (request, init) => fetchImpl(request, {
+      ...init,
+      credentials: 'omit',
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+    }),
   })
 
   return {
     status: response.status,
     url: response.url,
-    html: await response.text(),
+    location: response.headers.location,
+    accessChallenge: response.headers['cf-mitigated']?.toLowerCase() === 'challenge',
+    html: Buffer.from(response.bodyBase64, 'base64').toString('utf8'),
   }
 }
 
@@ -242,6 +255,66 @@ const normalizeScrapedAt = (value) => {
   return parsed.toISOString()
 }
 
+const resolveDeclaredUrl = (link, base) => typeof link === 'string' && URL.canParse(link, base)
+  ? new URL(link, base).href
+  : null
+
+const isCurrentCareersRedirect = (page) => page?.status === 301 && getFinalUrl(page) === CAREERS_PAGE_URL
+  && resolveDeclaredUrl(page.location, CAREERS_PAGE_URL) === CURRENT_CAREERS_PAGE_URL
+
+const verifyCurrentCareers = (page) => {
+  if (page?.status !== 200 || getFinalUrl(page) !== CURRENT_CAREERS_PAGE_URL || typeof page.html !== 'string') return false
+  const document = readNativeDocument(page.html)
+  return activeHead(page.html).titles.includes('Careers')
+    && /transforming healthcare together for a better future/i.test(page.html)
+    && document.nodes(node => node.tag === 'a').some(node => /\bview open (?:roles|positions)\b/i.test(document.text(node))
+      && resolveDeclaredUrl(node.attrs.href, CURRENT_CAREERS_PAGE_URL) === CURRENT_JOBS_PAGE_URL)
+}
+
+const extractCurrentRoleCards = (page) => {
+  if (page?.status !== 200 || getFinalUrl(page) !== CURRENT_JOBS_PAGE_URL || typeof page.html !== 'string') return null
+  if (!activeHead(page.html).titles.includes('Jobs')) return null
+  const document = readNativeDocument(page.html)
+  const [listing, extraListing] = document.nodes(node => node.tag === 'section' && node.attrs.id === 'view-jobs')
+  if (!listing || extraListing || !document.nodes(node => document.hasClass(node, 'display-fs-48'), listing)
+    .some(node => document.text(node) === 'Job Openings')) return null
+
+  const roles = []
+  const jobIds = new Set()
+  for (const card of document.nodes(node => document.hasClass(node, 'job-info-wrapper'), listing)) {
+    const [link, extraLink] = document.nodes(node => node.tag === 'a' && document.hasClass(node, 'link-block-11'), card)
+    const [location, extraLocation] = document.nodes(node => document.hasClass(node, 'job-location'), card)
+    const roleUrl = link?.attrs.href
+    const jobId = /^https:\/\/apply\.workable\.com\/j\/([A-Z0-9]{10})$/.exec(roleUrl ?? '')?.[1]
+    const title = link ? document.text(link) : ''
+    if (!jobId || !title || extraLink || extraLocation || jobIds.has(jobId)) return null
+    const locationLabel = location ? document.text(location) : null
+    roles.push({ jobId, title, roleUrl, location: locationLabel, indiaExplicit: /(?:^|,\s*)India$/i.test(locationLabel ?? '') })
+    jobIds.add(jobId)
+  }
+  return roles.length ? roles : null
+}
+
+const currentPublisherResult = (roleCards, redirect, verifiedAt) => {
+  const observations = {
+    source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: roleCards.length, observedVacancyCount: roleCards.length,
+    sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null,
+  }
+  const jobs = attachSourceObservationEvidence([], observations)
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+    ...observations,
+    configuredEntry: CAREERS_PAGE_URL, publisherUrl: CURRENT_CAREERS_PAGE_URL, listingUrl: CURRENT_JOBS_PAGE_URL,
+    redirect: { status: redirect.status, location: redirect.location }, roleCards,
+    observedIndiaRoleCount: roleCards.filter(role => role.indiaExplicit).length,
+    qualifiedIndiaJobs: 0, sourceListingComplete: false, lifecycleCleanupAllowed: false,
+  } })
+  return attachInventoryEvidence(jobs, {
+    status: 'coverage-gap', surface: CURRENT_JOBS_PAGE_URL, firstParty: true,
+    listingComplete: false, pagesFetched: 2, verifiedAt, lifecycleCleanupAllowed: false,
+    reason: 'publisher-cards-without-verified-workable-details-or-company-scope',
+  })
+}
+
 export const createInnovaccerScraper = ({
   maxJobs = Number.isInteger(config.maxJobs) ? config.maxJobs : null,
   now = () => new Date(),
@@ -249,13 +322,35 @@ export const createInnovaccerScraper = ({
   async run(options = {}) {
     const fetchPage = options.fetchPage || defaultFetchPage
     const fetchJson = options.fetchJson || defaultFetchJson
+    const readPage = async (url) => {
+      options.signal?.throwIfAborted()
+      const page = await fetchPage(url, { fetchImpl: options.fetchImpl, signal: options.signal })
+      options.signal?.throwIfAborted()
+      if ([401, 403, 406, 407, 429, 451].includes(page?.status) || page?.accessChallenge
+        || /<title[^>]*>\s*Just a moment|\bcf-chl-|\bchallenge-platform\b/i.test(page?.html ?? '')) {
+        throw Object.assign(new Error(`Innovaccer publisher access blocked at ${url}`), {
+          status: page.status, requestedUrl: url, failureKind: 'blocked_or_access_denied',
+          abortRetries: true, lifecycleCleanupAllowed: false,
+        })
+      }
+      return page
+    }
 
-    const careersPage = await fetchPage(CAREERS_PAGE_URL)
+    const careersPage = await readPage(CAREERS_PAGE_URL)
+    if (isCurrentCareersRedirect(careersPage)) {
+      const publisher = await readPage(CURRENT_CAREERS_PAGE_URL)
+      if (!verifyCurrentCareers(publisher)) {
+        throw new Error('The current Innovaccer careers page no longer declares the verified jobs page')
+      }
+      const roleCards = extractCurrentRoleCards(await readPage(CURRENT_JOBS_PAGE_URL))
+      if (!roleCards) throw new Error('The current Innovaccer jobs page no longer matches the verified role cards')
+      return currentPublisherResult(roleCards, careersPage, normalizeScrapedAt((options.now || now)()))
+    }
     if (!hasOfficialCareersPageSignal(careersPage)) {
       throw new Error('The verified Innovaccer careers page no longer matches the trusted public surface')
     }
 
-    const jobsPage = await fetchPage(JOBS_PAGE_URL)
+    const jobsPage = await readPage(JOBS_PAGE_URL)
     if (!hasOfficialJobsPageSignal(jobsPage)) {
       throw new Error('The verified Innovaccer jobs page no longer matches the trusted public surface')
     }

@@ -28,7 +28,10 @@ const only=(object,keys)=>object&&Object.keys(object).every(k=>keys.includes(k))
 const ownProgram=url=>{try{const u=new URL(url);return u.href===url&&u.origin==='https://opsera.ai'&&!u.search&&!u.hash&&/^\/_next\/static\/chunks\/[a-zA-Z0-9_.-]+\.js$/.test(u.pathname)}catch{return false}}
 export function readCurrentOpseraPage(html){
  const d=readNativeDocument(html),head=activeHead(html)
- if(head.titles.length!==1||head.titles[0]!=="Careers at Opsera - let's grow together"||d.nodes(n=>n.tag==='base').length)throw fail('Current publisher identity changed')
+ const canonical=d.nodes(n=>n.tag==='link'&&n.attrs.rel?.split(/\s+/).includes('canonical'))
+ const reviewedTitle=head.titles[0]==="Careers at Opsera - let's grow together"
+  || head.titles[0]==='Careers at Opsera - let\u2019s grow together'&&canonical.length===1&&canonical[0].attrs.href===CURRENT
+ if(head.titles.length!==1||!reviewedTitle||d.nodes(n=>n.tag==='base').length)throw fail('Current publisher identity changed')
  const roots=d.nodes(n=>n.attrs.id==='roles')
  if(roots.length!==1||!d.text(roots[0]).includes('Current positions.'))throw fail('Current native roles section changed')
  const roles=d.nodes(n=>n.tag==='li'&&n.children.some(c=>typeof c!=='string'&&c.tag==='h3'),roots[0])

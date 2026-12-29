@@ -5,7 +5,7 @@ import companyAliases from '../../scraper-support/providers/companyAliases.json'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Red Balloon Aerospace Private Limited is registered as a verified first-party resume-form sentinel without aliases', () => {
+test('Red Balloon Aerospace Private Limited is registered against the declared careers feed without aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'redballoonaerospace')
 
   assert.ok(provider)
@@ -14,10 +14,11 @@ test('Red Balloon Aerospace Private Limited is registered as a verified first-pa
   assert.equal(provider.companyCareerPage, 'https://www.red-balloon.space/jobs/')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-jobs-and-contact-validation')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.paginationStrategy, 'company-declared-apps-script-roster')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-jobs-resume-form+verified-contact-page-return-empty',
+    'verified-careers-client+anonymous-declared-feed+native-role-and-criteria-model',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

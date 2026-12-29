@@ -3,20 +3,24 @@ import {readNativeDocument,activeHead,activeIframeDeclarations} from '../../scra
 import {readLiteralModel} from '../../scraper-support/native-sources/literalModel.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
-import {beginCurrentDeadline,createCurrentReader,sha,need} from './currentRead20261219.js'
+import {beginCurrentDeadline,createCurrentReader,sha,need,modelSHA} from './currentRead20261219.js'
 import {readKukuProtocol} from './currentProtocol20261219.js'
 import {readKukuBoard as readHistoricalBoard} from './currentProtocol20261121.js'
 import {nativeKukuInstant} from './nativeData20261115.js'
 import profile from './currentProfile20261219.json' with {type:'json'}
+import reviewedRoleFingerprints from './reviewedNativeRoleFingerprints20261228.json' with {type:'json'}
 const BOARD=profile.native.url,API='https://api.pyjamahr.com',APP='https://app.pyjamahr.com',UUID='8B92017E1E',clone=structuredClone
 const json=text=>{const p=readLiteralModel(text);need(p.validJSON,'strict complete original native JSON required');return clone(p.value)}
 const viewURL=id=>APP+'/careers?company=Kuku%20FM&job_id='+id+'&company_uuid='+UUID+'&utm_source=DIRECT&source=DIRECT&isHeaderVisible=true'
 const detailURL=id=>API+'/api/career/jobs/'+id+'/?company_uuid='+UUID+'&is_careers_page=false'
 const listingURL=API+'/api/career/jobs/?company_uuid='+UUID+'&page=1&is_careers_page=true'
+const corporateDeployments=[profile.corporate,...profile.corporate.alternateDeployments]
+const reviewedRoles=new Map([...profile.roles,...reviewedRoleFingerprints].map(role=>[role.id,role]))
+const matchesReviewed=(actual,original,fingerprint)=>fingerprint===undefined?same(actual,original):modelSHA(actual)===fingerprint
 const originalResponse=p=>Object.defineProperties(new Response(Buffer.from(p.bodyBase64,'base64'),{status:p.status,headers:p.headers}),{url:{value:p.url},redirected:{value:false}})
 function allowed(url,kind){
  try{const u=new URL(url);if(u.username||u.password||u.hash)return false
-  if(kind==='script')return u.origin===APP&&/^\/_next\/static\/chunks\/(?:pages\/)?[a-zA-Z0-9_-]+\.js$/.test(u.pathname)||url===profile.corporate.iframeProgramme.url
+  if(kind==='script')return u.origin===APP&&/^\/_next\/static\/chunks\/(?:pages\/)?[a-zA-Z0-9_-]+\.js$/.test(u.pathname)||corporateDeployments.some(p=>p.iframeProgramme.url===url)
   if(kind==='html')return url===BOARD||url===profile.corporate.url||/^\d+$/.test(u.searchParams.get('job_id')??'')&&url===viewURL(Number(u.searchParams.get('job_id')))
   if(kind!=='json'||u.origin!==API)return false
   if(/^\d+$/.test(u.pathname.match(/^\/api\/career\/jobs\/(\d+)\/$/)?.[1]??''))return url===detailURL(Number(u.pathname.split('/')[4]))
@@ -35,14 +39,14 @@ function boardModel(html){need(sha(html)===profile.native.sha256,'complete origi
 }
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function nativeRole(api,html,row,company){
- const expected=profile.roles.find(p=>p.id===row.id),holds=[]
+ const expected=reviewedRoles.get(row.id),holds=[]
  if(!expected)holds.push('unreviewed-complete-native-role-model')
  const doc=readNativeDocument(html,{sourceRanges:true}),carriers=doc.nodes(n=>n.tag==='script'&&n.attrs.id==='__NEXT_DATA__')
  need(carriers.length===1&&same(carriers[0].attrs,{id:'__NEXT_DATA__',type:'application/json'}),'original public role data owner changed')
  const carrier=carriers[0],slot=html.indexOf(carrier.raw,carrier.sourceStart),ssr=json(carrier.raw),job=ssr.props?.pageProps?.job,nonJob=clone(ssr);delete nonJob.props?.pageProps?.job
  if(slot<0||html.lastIndexOf(carrier.raw)!==slot||!expected||sha(html.slice(0,slot)+'<NATIVE_JSON_DATA_SLOT>'+html.slice(slot+carrier.raw.length))!==expected.envelopeSHA256)holds.push('public-role-original-active-context-unqualified')
- if(!expected||!same(nonJob,expected.nonJobSSR)||!same(ssr.props?.pageProps?.companyDetails,company))holds.push('public-role-native-employer-query-context-unqualified')
- if(!expected||!same(api,expected.nativeModel))holds.push('unreviewed-whole-native-criteria-country-date-question-model')
+ if(!expected||!matchesReviewed(nonJob,expected.nonJobSSR,expected.nonJobSSRSHA256)||!same(ssr.props?.pageProps?.companyDetails,company))holds.push('public-role-native-employer-query-context-unqualified')
+ if(!expected||!matchesReviewed(api,expected.nativeModel,expected.nativeModelSHA256))holds.push('unreviewed-whole-native-criteria-country-date-question-model')
  if(!same(job,api))holds.push('complete-native-API-public-SSR-model-conflict')
  for(const key of['id','title','country','location','other_locations','department_name','published_internally','min_experience','max_experience','workplace_type'])if(!same(row[key],api?.[key]))holds.push('native-listing-detail-conflict:'+key)
  if(api?.country!=='India'||!/(?:^|[,;\s])India$/u.test(api?.location??''))holds.push('explicit-native-India-worksite-unqualified')
@@ -77,11 +81,19 @@ export async function dispatchCurrentKuku(options,legacy){
   }
   const observedOption=snapshot.now;caller?.throwIfAborted();const observedAt=typeof observedOption==='function'?observedOption():observedOption??new Date().toISOString();io.check();const observedInstant=nativeKukuInstant(observedAt,true),observedStart=performance.now()
   audit={...audit,startedAt:new Date().toISOString(),nativeOpening:null,nativeClosing:null,wholeNativeRoleModelsClosingReconciled:false,publicInventoryComplete:false,sourceCorporateBindingQualified:false,sourceFormalLegalEntityQualified:false,sourceRenderedCriteriaComplete:false,sourceApplicationQualificationComplete:false,activeApplyVerified:false,applicationInteractions:0,applicationSubmissions:0,downloadedJavaScriptExecuted:false,sourceEvidenceScope:'native-role-criteria-as-data-only',holds:profile.holds}
+  let corporateFingerprint
   const acquire=async(phase,initial)=>{
    const cohort={board:null,pages:[],rows:[],models:[]};audit[phase]=cohort
    const board=boardModel((initial??await read(BOARD,'html')).text);cohort.board=board
-   const company=await read(profile.corporate.url,'html');need(company.sha256===profile.corporate.sha256&&same(activeHead(company.text),profile.corporate.head)&&same(activeIframeDeclarations(company.text),profile.corporate.frames),'current whole corporate iframe context changed')
-   const frame=await read(profile.corporate.iframeProgramme.url,'script');need(frame.text===profile.corporate.iframeProgramme.wholeSource,'complete authored iframe consumer changed')
+   const company=await read(profile.corporate.url,'html'),deployment=corporateDeployments.find(p=>p.sha256===company.sha256)
+   need(deployment&&same(activeHead(company.text),profile.corporate.head)&&same(activeIframeDeclarations(company.text),profile.corporate.frames),'current whole corporate iframe context changed')
+   need(corporateFingerprint===undefined||corporateFingerprint===company.sha256,'current whole corporate iframe context changed during closing')
+   corporateFingerprint=company.sha256
+   const programme=deployment.iframeProgramme
+   const scripts=readNativeDocument(company.text).nodes(n=>n.tag==='script'&&n.attrs.src&&!Object.hasOwn(n.attrs,'nomodule')
+    &&new URL(n.attrs.src,profile.corporate.url).href===programme.url)
+   need(scripts.length===1,'active corporate iframe consumer declaration changed')
+   const frame=await read(programme.url,'script');need(frame.sha256===programme.sha256,'complete authored iframe consumer changed')
    const programmes=[];for(const p of board.programs){const r=await read(p.url,'script');need(r.sha256===p.sha256,'complete reviewed current public programme changed');programmes.push({url:p.url,body:r.text})}
    const protocol=readKukuProtocol(board,programmes,io.check);io.check();need(protocol.listingURL===listingURL,'connected current listing authority changed');cohort.protocol=protocol
    let next=protocol.listingURL,count=null;const seen=new Set()

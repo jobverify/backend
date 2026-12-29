@@ -5,6 +5,7 @@ import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import { HOONARTEK_CATALOG } from './catalog.js'
+import { readCurrentHoonartek } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -263,10 +264,11 @@ export const createHoonartekScraper = ({
   maxJobs = null,
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({
-    fetchPage = defaultFetchPage,
-    fetchJson = defaultFetchJson,
-  } = {}) {
+  async run(options = {}) {
+    const { fetchPage = defaultFetchPage, fetchJson = defaultFetchJson } = options
+    if (!options.fetchPage && !options.fetchJson) return readCurrentHoonartek({ ...options, maxJobs, now,
+      projectJob: (stub, detail, scrapedAt) => decorateJob(buildJobFromDetail(stub, detail), scrapedAt),
+    })
     const careersPage = await fetchPage(CAREERS_URL)
     if (!hasOfficialCareersSignal(careersPage)) {
       throw new Error('Hoonartek verified Hoonartek careers page no longer matches the known first-party surface')

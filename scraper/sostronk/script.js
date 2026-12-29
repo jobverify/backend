@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+
 import SOSTRONK_CATALOG from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -121,6 +123,17 @@ export const createSostronkScraper = () => ({
           const parkingPage = await probeUrl(PARKING_URL)
           if (Number(parkingPage?.status) !== 200 || !hasVerifiedParkingLander(parkingPage?.html)) {
             throw new Error('Sostronk exact-name domain parking handoff changed materially')
+          }
+          if (url === PROVIDER_METADATA.homepageUrl) {
+            if (result.finalUrl !== url || parkingPage.finalUrl !== PARKING_URL) {
+              throw Object.assign(Error('Sostronk parking proof changed its verified URL'), {
+                failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+              })
+            }
+            return attachInventoryEvidence([], { status: 'coverage-gap', surface: url, firstParty: false,
+              listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2,
+              reportedTotal: null, indiaFacetCount: null, verifiedAt: new Date().toISOString(),
+              reason: 'sostronk-confirmed-parked-domain-without-vacancy-publisher' })
           }
           parkingVerified = true
         }

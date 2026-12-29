@@ -14,6 +14,13 @@
     "parser": "custom-script",
     "normalizationProfile": "engineering-default",
     "zeroResultPolicy": "evidence-required",
+    "verifiedOn": "2026-12-29",
+    "verifiedAt": "2026-12-29T06:32:54.733Z",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedQualifiedIndiaJobCount": 1,
+    "verifiedInventoryStatus": "coverage-gap",
+    "verifiedSurfaceSummary": "On December 29, 2026 the registered India Technology search reconciled five public positions and independently verified one Pune role for HSBC Software Development India. Four positions were held for authored criteria, legal issuer or application deadline evidence. India and company-wide vacancy totals remain unknown, and cleanup is disabled.",
     "sourceScopeComplete": false,
     "lifecycleCleanupAllowed": false,
     "catalogOverride": true

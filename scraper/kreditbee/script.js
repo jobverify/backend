@@ -1,9 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { KREDITBEE_CATALOG } from './catalog.js'
+import { runCurrentKreditBee } from './currentDarwinbox.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,9 +15,6 @@ export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const SITEMAP_URL = PROVIDER_METADATA.sitemapUrl
 export const VERIFIED_DETAIL_PROBE_URLS = PROVIDER_METADATA.verifiedDetailProbeUrls
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value) =>
   String(value ?? '')
@@ -34,15 +31,6 @@ const toAbsoluteUrl = (value, baseUrl = HOMEPAGE_URL) => {
     return null
   }
 }
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasVerifiedCareersShellSignal = (html = '') => {
   const page = String(html ?? '')
@@ -91,7 +79,10 @@ export const hasNonVerifiableDetailShell = (html = '') => {
 }
 
 export const createKreditBeeScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText, fetchImpl, signal, now = () => new Date().toISOString() } = {}) {
+    if (!fetchText || fetchImpl) return runCurrentKreditBee({ fetchImpl, signal, now })
+
+    // Explicit legacy callbacks provide only historical text, without HTTP metadata.
     const careersHtml = await fetchText(CAREERS_URL)
     if (!hasVerifiedCareersShellSignal(careersHtml)) {
       throw new Error('KreditBee official careers shell changed and no longer matches the verified first-party surface')
@@ -120,7 +111,10 @@ export const createKreditBeeScraper = () => ({
       }
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: CAREERS_URL, listingComplete: false,
+      lifecycleCleanupAllowed: false, verifiedAt: now(), reason: 'kreditbee-historical-text-inventory-unverified',
+    })
   },
 })
 

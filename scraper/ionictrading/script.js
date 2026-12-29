@@ -1,19 +1,17 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { activeHead } from '../../scraper-support/utils/activeNativeHtml.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { IONIC_TRADING_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-const REQUEST_TIMEOUT_MS = 10000
-const TIMEOUT_ERROR_PATTERN = /timed out|timeout|etimedout|connect timeout|und_err_connect_timeout/i
 const PUBLIC_JOBS_SIGNAL_PATTERN =
   /\b(careers?|jobs?|current openings|open positions|apply now|search jobs|job openings)\b/i
 const HOMEPAGE_TITLE_PATTERN = /^Ionic(?:\s*-\s*Trading Solutions API)?$/i
-const ABOUT_PAGE_TITLE_PATTERN = /^About\s*-\s*Ionic$/i
-const BLANK_ADJACENT_TITLE_PATTERN = /^Ionic$/i
 const DOCUMENTATION_URL_PATTERN = /^https:\/\/dev\.api\.ionic\.trade\/(?:docs\/?)?$/i
 
 export { PROVIDER_METADATA }
@@ -26,228 +24,110 @@ export const VERIFIED_AT = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const ADJACENT_ROUTE_URLS = [...PROVIDER_METADATA.adjacentRouteUrls]
 
-const normalizeWhitespace = (value) => String(value ?? '')
-  .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-  .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;|&#160;/gi, ' ')
-  .replace(/&#038;|&amp;/gi, '&')
-  .replace(/&#39;|&apos;|&rsquo;|&#8217;|&#x27;/gi, "'")
-  .replace(/&quot;|&ldquo;|&rdquo;/gi, '"')
-  .replace(/\u00a0/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
+const readLinks = document => document.nodes(node => node.tag === 'a' && typeof node.attrs.href === 'string')
+  .map(node => ({ href: node.attrs.href, label: document.text(node) || node.attrs['aria-label'] || '' }))
 
-const extractTitle = (html = '') => {
-  const match = String(html ?? '').match(/<title[^>]*>([\s\S]*?)<\/title>/i)
-  return normalizeWhitespace(match?.[1])
-}
+const linksRecruitment = links => links.some(({ label, href }) => PUBLIC_JOBS_SIGNAL_PATTERN.test(label + ' ' + href))
+const bodyText = document => document.nodes(node => node.tag === 'body').map(node => document.text(node)).join(' ')
 
-const extractAnchors = (html = '') => Array.from(
-  String(html ?? '').matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi),
-  ([, href, label]) => ({
-    href,
-    label: normalizeWhitespace(label),
-  }),
-)
-
-export const hasOfficialHomepageSignal = (html = '') => {
+const inspectHomepage = html => {
   const page = String(html ?? '')
-  const text = normalizeWhitespace(page)
-  const title = extractTitle(page)
-  const anchors = extractAnchors(page)
-
-  return HOMEPAGE_TITLE_PATTERN.test(title)
-    && text.includes('Solana Trading Infrastructure')
-    && text.includes('Real-time Trading Data for Solana')
-    && text.includes('Access live market data, historical charts, holder analytics, and trader insights')
-    && anchors.some((anchor) =>
-      anchor.label === 'View Documentation'
-      && DOCUMENTATION_URL_PATTERN.test(anchor.href),
-    )
+  const { titles } = activeHead(page)
+  if (titles.length !== 1 || !HOMEPAGE_TITLE_PATTERN.test(titles[0])) return null
+  const document = readVisibleNativeDocument(page)
+  const links = readLinks(document)
+  const text = bodyText(document)
+  const docs = links.find(({ label, href }) => label === 'View Documentation' && DOCUMENTATION_URL_PATTERN.test(href))
+  if (!docs || !text.includes('Solana Trading Infrastructure') || !text.includes('Real-time Trading Data for Solana')
+    || !text.includes('Access live market data, historical charts, holder analytics, and trader insights')) return null
+  return { documentationUrl: docs.href, recruitmentLinked: linksRecruitment(links) }
 }
 
-export const hasLinkedPublicJobsSurface = (html = '') =>
-  extractAnchors(html).some((anchor) => PUBLIC_JOBS_SIGNAL_PATTERN.test(`${anchor.label} ${anchor.href}`))
+export const hasOfficialHomepageSignal = (html = '') => inspectHomepage(html) !== null
+
+export const hasLinkedPublicJobsSurface = (html = '') => linksRecruitment(readLinks(readVisibleNativeDocument(String(html ?? ''))))
 
 export const isExpectedUnavailableSurface = (surface = {}) =>
   ['timeout', 'dns', 'network'].includes(surface?.errorKind)
   && !Number.isInteger(surface?.status)
   && surface?.html == null
 
-const isExpectedHomepageLikeSurface = (surface = {}) =>
-  Number.isInteger(surface?.status)
-  && surface.status > 0
-  && hasOfficialHomepageSignal(surface?.html)
-  && !hasLinkedPublicJobsSurface(surface?.html)
+export const isUnexpectedReachableSurface = (surface = {}) => surface?.status === 200
+  && PUBLIC_JOBS_SIGNAL_PATTERN.test(bodyText(readVisibleNativeDocument(surface.html || '')))
 
-const hasOfficialAboutPageSignal = (html = '') => {
-  const page = String(html ?? '')
-  const text = normalizeWhitespace(page)
+const publisherGap = (reason, verifiedAt = null) => ({
+  status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: verifiedAt !== null, listingComplete: false,
+  lifecycleCleanupAllowed: false, pagesFetched: verifiedAt === null ? 0 : 1,
+  reportedTotal: null, indiaFacetCount: null, verifiedAt, reason,
+})
 
-  return ABOUT_PAGE_TITLE_PATTERN.test(extractTitle(page) || '')
-    && text.includes('Solana Trading API')
-    && text.includes('Real-time market data, wallet analytics, and trading infrastructure.')
-    && !hasLinkedPublicJobsSurface(page)
-}
+const publisherFailure = (message, failureKind, { cause, ...details } = {}) => Object.assign(
+  new Error(message, cause ? { cause } : undefined),
+  { softFailure: true, failureKind, inventoryEvidence: publisherGap(message), lifecycleCleanupAllowed: false, ...details },
+)
 
-const hasOfficialBlankAdjacentShellSignal = (html = '') => {
-  const page = String(html ?? '')
-
-  return BLANK_ADJACENT_TITLE_PATTERN.test(extractTitle(page) || '')
-    && normalizeWhitespace(page) === 'Ionic'
-    && extractAnchors(page).length === 0
-}
-
-const isExpectedAdjacentRouteSurface = (surface = {}) => {
-  if (!Number.isInteger(surface?.status) || surface.status <= 0) return false
-
-  const pageUrl = String(surface?.finalUrl || surface?.url || '')
-
-  if (/\/about\/?$/i.test(pageUrl)) {
-    return hasOfficialAboutPageSignal(surface?.html)
-  }
-
-  if (/\/(?:careers|jobs|contact)\/?$/i.test(pageUrl)) {
-    return hasOfficialBlankAdjacentShellSignal(surface?.html)
-  }
-
-  return false
-}
-
-export const isUnexpectedReachableSurface = (surface = {}) =>
-  Number.isInteger(surface?.status)
-  && surface.status > 0
-  && PUBLIC_JOBS_SIGNAL_PATTERN.test(normalizeWhitespace(surface?.html))
-
-const isTimeoutError = (error) => {
-  if (error?.name === 'AbortError') return true
-
-  const causeCode = String(error?.cause?.code ?? '')
-  const causeMessage = String(error?.cause?.message ?? '')
-  const message = String(error?.message ?? error ?? '')
-
-  return /UND_ERR_CONNECT_TIMEOUT|ETIMEDOUT/i.test(causeCode)
-    || TIMEOUT_ERROR_PATTERN.test(causeMessage)
-    || TIMEOUT_ERROR_PATTERN.test(message)
-}
-
-const isDnsError = (error) => {
-  const causeCode = String(error?.cause?.code ?? '')
-  const causeMessage = String(error?.cause?.message ?? '')
-  const message = String(error?.message ?? error ?? '')
-
-  return /ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(causeCode)
-    || /ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(causeMessage)
-    || /ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(message)
-}
-
-const defaultProbeUrl = async (url) => {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      },
-      redirect: 'follow',
-      signal: controller.signal,
-    })
-
-    clearTimeout(timeout)
-
-    return {
-      url,
-      finalUrl: response.url,
-      status: response.status,
-      html: await response.text(),
-      errorKind: null,
-    }
-  } catch (error) {
-    clearTimeout(timeout)
-
-    if (isTimeoutError(error)) {
-      return {
-        url,
-        finalUrl: url,
-        status: null,
-        html: null,
-        errorKind: 'timeout',
-      }
-    }
-
-    if (isDnsError(error)) {
-      return {
-        url,
-        finalUrl: url,
-        status: null,
-        html: null,
-        errorKind: 'dns',
-      }
-    }
-
-    return {
-      url,
-      finalUrl: url,
-      status: null,
-      html: null,
-      errorKind: 'network',
-      errorMessage: String(error?.message ?? error),
-    }
-  }
+const defaultProbeUrl = async (url, { signal, fetchImpl }) => {
+  const response = await boundedDeclaredPublicGet(url, {
+    signal,
+    timeoutMs: 15000,
+    overflowError: publisherFailure('Ionic Trading homepage exceeds the public read byte limit', 'source_identity_unverified', { abortRetries: true }),
+    fetchImpl: (request, init) => fetchImpl(request, { ...init, credentials: 'omit', cache: 'no-store' }),
+  })
+  const headers = new Headers(response.headers)
+  const html = response.status === 200 && /^text\/html(?:;|$)/i.test(headers.get('content-type') || '')
+    ? Buffer.from(response.bodyBase64, 'base64').toString('utf8')
+    : null
+  return { url, finalUrl: response.url, status: response.status, headers, html }
 }
 
 export const createIonicTradingScraper = () => ({
-  async run({ probeUrl = defaultProbeUrl } = {}) {
-    const homepageSurface = await probeUrl(HOMEPAGE_URL)
-
-    if (isExpectedUnavailableSurface(homepageSurface)) {
-      const adjacentSurfaces = await Promise.all(ADJACENT_ROUTE_URLS.map((url) => probeUrl(url)))
-
-      if (
-        adjacentSurfaces.every((surface) =>
-          isExpectedUnavailableSurface(surface)
-          || isExpectedHomepageLikeSurface(surface)
-          || isExpectedAdjacentRouteSurface(surface),
-        )
-      ) {
-        return []
+  async run({ probeUrl = defaultProbeUrl, fetchImpl = globalThis.fetch, signal, now = () => new Date().toISOString() } = {}) {
+    signal?.throwIfAborted()
+    let homepage
+    try {
+      homepage = await probeUrl(HOMEPAGE_URL, { signal, fetchImpl })
+    } catch (error) {
+      signal?.throwIfAborted()
+      if (error?.name === 'TimeoutError') {
+        throw publisherFailure('Ionic Trading configured homepage timed out', 'network_or_timeout', { cause: error, upstreamOutage: true })
       }
+      throw error
+    }
+    signal?.throwIfAborted()
 
-      for (const surface of adjacentSurfaces) {
-        if (isUnexpectedReachableSurface(surface)) {
-          throw new Error(`${COMPANY} public jobs surface now appears reachable: ${surface.finalUrl || surface.url}`)
-        }
-
-        if (!isExpectedUnavailableSurface(surface) && !isExpectedHomepageLikeSurface(surface) && !isExpectedAdjacentRouteSurface(surface)) {
-          throw new Error(`${COMPANY} verified adjacent route changed materially: ${surface.finalUrl || surface.url}`)
-        }
-      }
-
-      return []
+    if (isExpectedUnavailableSurface(homepage)) {
+      throw publisherFailure('Ionic Trading configured homepage is unavailable', 'network_or_timeout', { upstreamOutage: true })
+    }
+    const status = homepage?.status
+    if ([401, 402, 403, 406, 407, 429, 451].includes(status)
+      || isHttpAccessChallenge({ headers: new Headers(homepage?.headers) })) {
+      throw publisherFailure('Ionic Trading public homepage access is restricted', 'blocked_or_access_denied', {
+        status, upstreamOutage: true, abortRetries: true,
+      })
+    }
+    if (status === 202 || status >= 500) {
+      throw publisherFailure('Ionic Trading public homepage returned HTTP ' + status,
+        status === 202 ? 'upstream_response_pending' : 'network_or_timeout', { status, upstreamOutage: true })
     }
 
-    if (!isExpectedHomepageLikeSurface(homepageSurface)) {
-      throw new Error('Ionic Trading verified homepage no longer matches the trusted first-party surface')
+    const publisher = status === 200 && homepage.finalUrl === HOMEPAGE_URL && typeof homepage.html === 'string'
+      ? inspectHomepage(homepage.html)
+      : null
+    if (!publisher || publisher.recruitmentLinked) {
+      throw publisherFailure('Ionic Trading verified homepage requires a current recruitment authority review', 'source_identity_unverified', {
+        status, abortRetries: true,
+      })
     }
 
-    for (const url of ADJACENT_ROUTE_URLS) {
-      const surface = await probeUrl(url)
-
-      if (isExpectedUnavailableSurface(surface)) continue
-      if (isExpectedHomepageLikeSurface(surface)) continue
-      if (isExpectedAdjacentRouteSurface(surface)) continue
-
-      if (isUnexpectedReachableSurface(surface)) {
-        throw new Error(`${COMPANY} public jobs surface now appears reachable: ${surface.finalUrl || surface.url}`)
-      }
-
-      throw new Error(`${COMPANY} verified adjacent route changed materially: ${surface.finalUrl || surface.url}`)
-    }
-
-    return []
+    const jobs = attachInventoryEvidence([], publisherGap('product-documentation-navigation-with-unknown-vacancy-inventory', now()))
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', {
+      configurable: true,
+      value: {
+        source: SOURCE, officialPublisherUrl: HOMEPAGE_URL, declaredDocumentationUrl: publisher.documentationUrl,
+        sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null, lifecycleCleanupAllowed: false,
+      },
+    })
+    return jobs
   },
 })
 

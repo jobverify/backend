@@ -18,7 +18,14 @@
       "kind": "active-declared-external-profile",
       "scriptURL": "https://www.pathai.com/hubfs/hub_generated/module_assets/1/191733693339/1761853751143/module_filtered-resouces-slider.min.js",
       "scriptSpecifier": "https://www.pathai.com/hubfs/hub_generated/module_assets/1/191733693339/1761853751143/module_filtered-resouces-slider.min.js",
-      "scriptSHA256": "e0352e58bd1c998d4a0ad819159412ee7dad5fe6bd9c325c67dc45a48b651917"
+      "scriptSHA256": "e0352e58bd1c998d4a0ad819159412ee7dad5fe6bd9c325c67dc45a48b651917",
+      "reviewedAlternates": [
+        {
+          "scriptURL": "https://www.pathai.com/hubfs/hub_generated/module_assets/1/191733693339/1796681780592/module_filtered-resouces-slider.min.js",
+          "scriptSpecifier": "https://www.pathai.com/hubfs/hub_generated/module_assets/1/191733693339/1796681780592/module_filtered-resouces-slider.min.js",
+          "scriptSHA256": "b06a4d0576a49006ccc320d6dd4554bdb7c4c741d4f7f042c29c41e91f8aabae"
+        }
+      ]
     },
     "ownRoute": {
       "kind": "pathai-declared-native-template",
@@ -50,7 +57,14 @@
       "kind": "active-declared-external-profile",
       "scriptURL": "https://cdn.lyft.com/lyftcomfe/_next/static/chunks/8659-fc53fd2fd183d607.js",
       "scriptSpecifier": "https://cdn.lyft.com/lyftcomfe/_next/static/chunks/8659-fc53fd2fd183d607.js",
-      "scriptSHA256": "512a551cfc1d0f101987ec932f5642896acb4d09dee55d04ee510550b9197faa"
+      "scriptSHA256": "512a551cfc1d0f101987ec932f5642896acb4d09dee55d04ee510550b9197faa",
+      "reviewedAlternates": [
+        {
+          "scriptURL": "https://cdn.lyft.com/lyftcomfe/_next/static/chunks/5994-b0e2e2d94cda6f06.js",
+          "scriptSpecifier": "https://cdn.lyft.com/lyftcomfe/_next/static/chunks/5994-b0e2e2d94cda6f06.js",
+          "scriptSHA256": "35658def5067fd3e8bc79f0a2c34b577113dbfa04caaea3ecf88ae571d2d2d15"
+        }
+      ]
     },
     "ownRoute": {
       "kind": "careerpuck-published-role-shell",

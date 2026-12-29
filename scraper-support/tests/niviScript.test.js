@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { gunzipSync } from 'node:zlib'
 
 const homepageHtml = `
 <!doctype html>
@@ -18,6 +20,8 @@ const homepageHtml = `
   </body>
 </html>
 `
+
+const currentHomepageHtml = gunzipSync(readFileSync(new URL('./fixtures/nivi/homepage-20261228.html.gz', import.meta.url))).toString('utf8')
 
 const aboutBundleSnippet = `
 function PN(){return u.jsxs(Ui,{children:[
@@ -54,6 +58,54 @@ const loadModule = async () => {
     assert.fail('Expected NIVI scraper module at ../../scraper/nivi/script.js')
   }
 }
+
+test('NIVI recognizes the exact current active publisher and bundle declaration', async () => {
+  const nivi = await loadModule()
+  assert.equal(nivi.hasOfficialHomepageShellSignal(currentHomepageHtml), true)
+  const newContext = currentHomepageHtml.replace('data-context-token="context-token"', 'data-context-token="another.event.context"')
+  assert.equal(nivi.hasOfficialHomepageShellSignal(newContext), true)
+  for (const changed of [
+    currentHomepageHtml.replace('Nivi Inc.', 'Unrelated Inc.'),
+    currentHomepageHtml.replace('index-DByv165D.js', 'index-other.js'),
+    currentHomepageHtml.replace('type="module"', 'type="module" hidden'),
+    currentHomepageHtml.replace('<div id="root">', '<div id="root" hidden>'),
+    currentHomepageHtml.replace('</body>', '<div hidden><script src="/assets/unverified.js"></script></div></body>'),
+  ]) {
+    assert.notEqual(changed, currentHomepageHtml)
+    assert.equal(nivi.hasOfficialHomepageShellSignal(changed), false)
+  }
+})
+
+test('NIVI does not qualify zero from a changed current client despite matching copy', async () => {
+  const nivi = await loadModule()
+  const requests = []
+  await assert.rejects(nivi.run({
+    fetchPage: async url => {
+      requests.push(url)
+      return { status: 200, url, html: currentHomepageHtml }
+    },
+    fetchText: async (url, options) => {
+      requests.push(url)
+      assert.equal(options.exactResponse, true)
+      return aboutBundleSnippet
+    },
+  }), /reviewed current careers client changed/)
+  assert.deepEqual(requests, [nivi.HOMEPAGE_URL, nivi.ABOUT_URL, nivi.CAREERS_URL, 'https://nivi.io/assets/index-DByv165D.js'])
+})
+
+test('NIVI preserves the current Careers access stop before reading the client', async () => {
+  const nivi = await loadModule()
+  await assert.rejects(nivi.run({
+    fetchPage: async (url, options) => {
+      if (url === nivi.CAREERS_URL) {
+        assert.equal(options.exactResponse, true)
+        return { status: 403, url, html: '' }
+      }
+      return { status: 200, url, html: currentHomepageHtml }
+    },
+    fetchText: async () => assert.fail('Client read after terminal Careers response'),
+  }), error => error.status === 403 && error.abortRetries && error.lifecycleCleanupAllowed === false)
+})
 
 test('NIVI sentinel stays pinned to the verified homepage shell and client-bundle careers contract', async () => {
   const nivi = await loadModule()

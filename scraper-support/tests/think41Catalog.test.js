@@ -14,7 +14,7 @@ test('getScraperCatalog includes Think41 as an official careers script provider'
   assert.equal(provider.companyName, 'Think41')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.atsPlatform, 'official-company-careers')
-  assert.equal(provider.companyCareerPage, 'https://www.think41.com/careers2')
+  assert.equal(provider.companyCareerPage, 'https://www.think41.com/careers')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.companyDomain, 'think41.com')
   assert.equal(provider.parser, 'custom-script')

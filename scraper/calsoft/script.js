@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
 import { CALSOFT_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runCurrentCalsoftInventory } from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,8 +10,6 @@ export { PROVIDER_METADATA }
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -22,15 +19,6 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/&#39;|&apos;/gi, "'")
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialCareersSignal = (html = '') => {
   const page = String(html ?? '')
@@ -56,7 +44,8 @@ export const hasTrustworthyPublicJobsSignal = (html = '') => {
 }
 
 export const createCalsoftScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText, fetchImpl, signal } = {}) {
+    if (!fetchText) return runCurrentCalsoftInventory({ careersUrl: CAREERS_URL, fetchImpl, signal })
     const html = await fetchText(CAREERS_URL)
 
     if (!hasOfficialCareersSignal(html)) {

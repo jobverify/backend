@@ -1,0 +1,483 @@
+{
+  "reviewedAt": "2026-12-29",
+  "contracts": {
+    "corporate": [
+      {
+        "programs": "089af180c1efee35bed3922cf4129e52f1f3f4618d9f3c4cb9f3b0d184ae5456",
+        "styles": "f9f376d5576c6c9d27ce18c51f9fd6679d9101644503d31cd764efd6ef56a001",
+        "authority": "216c9a5bc4d0963f6d0730ec5f55d565a1b88d6c65ab7664e87e8f79aa2c9080"
+      }
+    ],
+    "board": [
+      {
+        "programs": "d036df92cd1630ee762a51a1aef2866eca658d661de09c9cbd8b8211eef877a6",
+        "styles": "1d9f2754b8618929faf63faf698eb9ba432c7946593834801d549a21722e4425",
+        "authority": "20831f873ee79483faae06bf5611629160af6c42ed1a6b9568e4e2ca0bcfed3b"
+      }
+    ],
+    "role": [
+      {
+        "programs": "bd0f76039e58da56a5887dfa4d3f67df0d59d82e4289d1d97d89b1eba3cf6396",
+        "styles": "d53d6bbb1f7fb3ba48a774125d824c612505910883de52a3c9def8df8ed2c02e",
+        "authority": "c3fef0cef72226f23509a89706058112aaee19475e9fd53867ceb6cd7d49a7de"
+      }
+    ]
+  },
+  "assets": {
+    "https://www.vistex.com/_next/static/css/c8df313db9093bd2.css": {
+      "bytes": 780994,
+      "sha256": "4d40769f8cf4417b0cb39018c2e3a9ff285e01a33099c0bd49daefd2deee66f8",
+      "headers": {
+        "content-type": "text/css; charset=utf-8",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": "inline; filename=\"c8df313db9093bd2.css\"",
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://www.vistex.com/_next/static/chunks/7511-01c0791a8497476e.js": {
+      "bytes": 164971,
+      "sha256": "054e64e8f126b7d8e46bd9d41dff56b60c084d3994427441f3b48680ddfc76b1",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": "inline; filename=\"7511-01c0791a8497476e.js\"",
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://www.vistex.com/_next/static/chunks/5958-677da7c31e4b0a59.js": {
+      "bytes": 418852,
+      "sha256": "5cc535aa2cfd3dfef7c99dde87e39edbdc87f186e7267f21e3db474c43de18f1",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": "inline; filename=\"5958-677da7c31e4b0a59.js\"",
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://www.vistex.com/_next/static/f52b273313d851652af731546d1cdb505d5ce9c8/_buildManifest.js": {
+      "bytes": 6216,
+      "sha256": "0f50331325acc2ad8e7ebc5400e57174afb0fe01814888c9031c8bde090fea88",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": "inline; filename=\"_buildManifest.js\"",
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://www.vistex.com/_next/static/f52b273313d851652af731546d1cdb505d5ce9c8/_ssgManifest.js": {
+      "bytes": 866,
+      "sha256": "24a46bea6da7bb20ecd391bb12249fadae96d95012a21f3a181e0ec5537a2359",
+      "headers": {
+        "content-type": "application/javascript; charset=utf-8",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": "inline; filename=\"_ssgManifest.js\"",
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/site.css": {
+      "bytes": 971128,
+      "sha256": "017e785ce41f8bd0f3b13538448ece4c72e23270a2d15af9fddf8d0208f3d9dd",
+      "headers": {
+        "content-type": "text/css",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/bootstrap-extensions.min.css": {
+      "bytes": 13013,
+      "sha256": "4bbfde07292b94a619f9d3db40d61ddfc47925c50ee3c41e3a264b84808e0e8d",
+      "headers": {
+        "content-type": "text/css",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/modernization.css": {
+      "bytes": 276736,
+      "sha256": "c4387b1864cde2b00837c297d9dfc9484af49dfd66030517fd0d7522dbcd3a8c",
+      "headers": {
+        "content-type": "text/css",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/jqueryBundle.min.js": {
+      "bytes": 405531,
+      "sha256": "d3c0d047faa58a0e39b058f1354a772d1a16f5dbc14168f78e5796ef6c89e19d",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/tinymceBundle.js": {
+      "bytes": 720854,
+      "sha256": "19aecee2d38dca29f485cdce5bac729cbae052a1054a97e1f1b3b2f3993b92b6",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/reactBundle.js": {
+      "bytes": 152149,
+      "sha256": "429abd6f55fe71b19897a8a616bc9b68344e9a073784fcb4590a8a363b8f61e0",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/jslib.min.js": {
+      "bytes": 1243334,
+      "sha256": "a96c39b143f0e2d3e6f4772134951a0c9966394f28380a2e5497c6351f283a7f",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/react-components.min.js": {
+      "bytes": 244452,
+      "sha256": "82955ac88d7add6ae68c8fbf68a96711e4eb70670659e2502676ab98d1f4ce34",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/bootstrapBundle.min.js": {
+      "bytes": 75407,
+      "sha256": "2493467e6ba27ba02225b9d244b81e29e318296f4cad49bcdd648ba760098992",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/npm-imports.js": {
+      "bytes": 1324467,
+      "sha256": "a3a9094fec38ec967985b678fd98a3f2d47039399a9823f41978b65c53e45c21",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/site.min.js": {
+      "bytes": 3317674,
+      "sha256": "60d3c53e016fbdd4da9ff010c015d9cf1792ac08e243fc85edaa0643670fbf38",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/siteBundle.js": {
+      "bytes": 7945747,
+      "sha256": "caabdda64250de1bca586d1fa776d6af23135ab48dd6da9d2cc851d304d72b53",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://rec-cdn-prod.cdn.ultipro.com/rec-web/77ae1bbeeb8997f0ffde4bd76e3fd072dc4552a6/faroBundle.js": {
+      "bytes": 220818,
+      "sha256": "52b0b74903dfa70b1f7b31c2bf2741c3f0687e9b1af91b4641844df3482b67ba",
+      "headers": {
+        "content-type": "text/javascript",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    },
+    "https://recruiting2.ultipro.com/Content/locales/en-US/translation.json?v=169e7a83df412af72e3d56fc4b1c2daf2d82e446": {
+      "bytes": 709353,
+      "sha256": "a63cda44909fec1c372aedd2740c3608f03271cb663da0780443eca3f0498a08",
+      "headers": {
+        "content-type": "application/json",
+        "refresh": null,
+        "content-security-policy": null,
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      }
+    }
+  },
+  "corporateAssetBindings": [
+    {
+      "contract": {
+        "programs": "089af180c1efee35bed3922cf4129e52f1f3f4618d9f3c4cb9f3b0d184ae5456",
+        "styles": "f9f376d5576c6c9d27ce18c51f9fd6679d9101644503d31cd764efd6ef56a001",
+        "authority": "216c9a5bc4d0963f6d0730ec5f55d565a1b88d6c65ab7664e87e8f79aa2c9080"
+      },
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "refresh": null,
+        "content-security-policy": "default-src 'self';    script-src 'self' 'unsafe-inline' https://cdn.buttercms.com https://player.vimeo.com https://pages.vistex.com https://plausible.io https://maps.googleapis.com https://www.googletagmanager.com https://tracking-api.g2.com https://vercel.live https://js.qualified.com https://munchkin.marketo.net https://j.6sc.co https://cmp.osano.com https://googleads.g.doubleclick.net https://snap.licdn.com https://bat.bing.com;     style-src 'self' 'unsafe-inline' https://use.typekit.net https://fonts.googleapis.com https://p.typekit.net https://fonts.gstatic.com https://pages.vistex.com;    img-src 'self' https://cdn.buttercms.com https://pages.vistex.com https://maps.gstatic.com https://maps.googleapis.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://b.6sc.co *.linkedin.com linkedin.com https://www.google.com https://bat.bing.com blob: data:;    font-src 'self' https://use.typekit.net https://fonts.googleapis.com https://p.typekit.net https://fonts.gstatic.com;    frame-src 'self' https://www.vistex.com https://dam.vistex.com https://pages.vistex.com https://cdn.buttercms.com https://player.vimeo.com https://vercel.live https://app.qualified.com;        connect-src 'self' https://api.buttercms.com https://vimeo.com https://maps.googleapis.com https://stats.g.doubleclick.net https://plausible.io/api/event https://tracking-api.g2.com https://analytics.google.com https://www.google-analytics.com https://www.google.com https://pagead2.googlesyndication.com https://ipv6.6sc.co/ https://992-tva-391.mktoresp.com https://app.qualified.com wss://ws1.qualified.com https://tattle.api.osano.com https://ad.doubleclick.net https://px.ads.linkedin.com https://api.mapbox.com https://events.mapbox.com https://*.tiles.mapbox.com;    media-src 'self' https://cdn.buttercms.com;    object-src 'self' https://www.vistex.com https://dam.vistex.com https://cdn.buttercms.com;    worker-src 'self' https://www.vistex.com https://preview.vistex.com blob:;    base-uri 'self';    form-action 'self';    frame-ancestors 'self';    upgrade-insecure-requests;",
+        "content-security-policy-report-only": null,
+        "x-content-security-policy": null,
+        "x-webkit-csp": null,
+        "content-disposition": null,
+        "link": null,
+        "location": null,
+        "content-location": null,
+        "x-content-type-options": "nosniff",
+        "x-frame-options": null,
+        "report-to": null,
+        "reporting-endpoints": null
+      },
+      "assets": {
+        "https://www.vistex.com/_next/static/chunks/webpack-a1e0400821380e5c.js": {
+          "bytes": 4631,
+          "sha256": "4ce84f9fe242e8442d483a9630a019b9f69fe2873a452f3f58296754478a52de",
+          "headers": {
+            "content-type": "application/javascript; charset=utf-8",
+            "refresh": null,
+            "content-security-policy": null,
+            "content-security-policy-report-only": null,
+            "x-content-security-policy": null,
+            "x-webkit-csp": null,
+            "content-disposition": "inline; filename=\"webpack-a1e0400821380e5c.js\"",
+            "link": null,
+            "location": null,
+            "content-location": null,
+            "x-content-type-options": null,
+            "x-frame-options": null,
+            "report-to": null,
+            "reporting-endpoints": null
+          }
+        }
+      }
+    }
+  ],
+  "boardDependencies": [
+    {
+      "literal": "/Content/locales/__lng__/__ns__.json?v=169e7a83df412af72e3d56fc4b1c2daf2d82e446",
+      "url": "https://recruiting2.ultipro.com/Content/locales/en-US/translation.json?v=169e7a83df412af72e3d56fc4b1c2daf2d82e446"
+    }
+  ],
+  "descriptionAttributes": [
+    {
+      "tag": "div",
+      "attrs": {}
+    },
+    {
+      "tag": "p",
+      "attrs": {
+        "style": "text-align: justify;"
+      }
+    },
+    {
+      "tag": "ul",
+      "attrs": {
+        "style": "text-align: justify;"
+      }
+    },
+    {
+      "tag": "br",
+      "attrs": {}
+    }
+  ]
+}

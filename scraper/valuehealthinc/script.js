@@ -2,6 +2,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { hasDomainParkingLander } from '../../scraper-support/utils/domainParking.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -43,30 +45,23 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
+const defaultFetchPage = async (url, { signal } = {}) => {
   try {
-    const html = await fetchTextWithRetry(url, {
+    return await fetchTextWithRetry(url, {
       headers: {
         'User-Agent': USER_AGENT,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       },
       label: SOURCE,
       timeoutMs: 15000,
+      attempts: 1,
+      redirect: 'manual',
+      includeResponseMetadata: true,
+      signal,
     })
-
-    return {
-      status: 200,
-      url,
-      html,
-      errorMessage: '',
-    }
   } catch (error) {
-    return {
-      status: 'FETCH_ERROR',
-      url,
-      html: '',
-      errorMessage: String(error?.message ?? error),
-    }
+    signal?.throwIfAborted()
+    return { status: error?.status ?? 'FETCH_ERROR', url, html: '', errorMessage: String(error?.message ?? error) }
   }
 }
 
@@ -86,18 +81,7 @@ export const hasRedirectShellSignal = (html) => {
     && !hasPublicJobsSignal(rawHtml)
 }
 
-export const hasParkedLanderSignal = (html) => {
-  const rawHtml = String(html ?? '')
-
-  return /window\.LANDER_SYSTEM\s*=\s*["']PW["']/i.test(rawHtml)
-    && /window\._trfd\s*=\s*window\._trfd\s*\|\|\s*\[\]/i.test(rawHtml)
-    && /window\._signalsDataLayer\s*=\s*window\._signalsDataLayer\s*\|\|\s*\[\]/i.test(rawHtml)
-    && /img1\.wsimg\.com\/signals\/js\/clients\/scc-c2\/scc-c2\.min\.js/i.test(rawHtml)
-    && /parking-lander\/static\/js\//i.test(rawHtml)
-    && /parking-lander\/static\/css\//i.test(rawHtml)
-    && /<div id=["']root["']><\/div>/i.test(rawHtml)
-    && !hasPublicJobsSignal(rawHtml)
-}
+export const hasParkedLanderSignal = html => hasDomainParkingLander(html) && !hasPublicJobsSignal(html)
 
 export const hasKnownSitemapSignal = (xml) => {
   const rawXml = normalizeWhitespace(xml)
@@ -110,45 +94,27 @@ export const hasKnownSitemapSignal = (xml) => {
     && !hasPublicJobsSignal(rawXml)
 }
 
+const coverageError = (message, status) => Object.assign(Error(message), {
+  failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+  ...(Number.isInteger(status) ? { status } : {}),
+})
+
 export const createValueHealthIncScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const homepage = await fetchPage(HOMEPAGE_URL)
-
-    if (
-      homepage.status !== 200
-      || !hasRedirectShellSignal(homepage.html)
-      || extractRedirectTarget(homepage.html) !== '/lander'
-    ) {
-      throw new Error('Value Health Inc. verified redirect shell no longer matches the known first-party surface')
+  async run({ fetchPage = defaultFetchPage, signal } = {}) {
+    const homepage = await fetchPage(HOMEPAGE_URL, { signal })
+    if (homepage.status !== 200 || homepage.url !== HOMEPAGE_URL
+      || !hasRedirectShellSignal(homepage.html) || extractRedirectTarget(homepage.html) !== '/lander') {
+      throw coverageError('Value Health Inc. verified redirect shell no longer matches the known first-party surface', homepage.status)
     }
 
-    for (const routeUrl of CHECKED_ROUTE_URLS) {
-      const routePage = await fetchPage(routeUrl)
-
-      if (
-        routePage.status !== 200
-        || !hasRedirectShellSignal(routePage.html)
-        || extractRedirectTarget(routePage.html) !== '/lander'
-      ) {
-        throw new Error(`Value Health Inc. checked first-party route changed: ${routePage.url || routeUrl}`)
-      }
-
-      if (hasPublicJobsSignal(routePage.html)) {
-        throw new Error(`Value Health Inc. checked first-party route now exposes jobs: ${routePage.url || routeUrl}`)
-      }
+    const lander = await fetchPage(LANDER_URL, { signal })
+    if (lander.status !== 200 || lander.url !== LANDER_URL || !hasParkedLanderSignal(lander.html)) {
+      throw coverageError('Value Health Inc. verified parked lander surface changed or now exposes public jobs', lander.status)
     }
 
-    const sitemap = await fetchPage(SITEMAP_URL)
-    if (sitemap.status !== 200 || !hasKnownSitemapSignal(sitemap.html)) {
-      throw new Error('Value Health Inc. verified sitemap surface changed')
-    }
-
-    const lander = await fetchPage(LANDER_URL)
-    if (lander.status !== 200 || !hasParkedLanderSignal(lander.html) || hasPublicJobsSignal(lander.html)) {
-      throw new Error('Value Health Inc. verified parked lander surface changed or now exposes public jobs')
-    }
-
-    return []
+    return attachInventoryEvidence([], { status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: false,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null,
+      indiaFacetCount: null, verifiedAt: new Date().toISOString(), reason: 'value-health-confirmed-parked-domain' })
   },
 })
 

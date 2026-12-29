@@ -5,18 +5,16 @@ const careersPageHtml = `
   <html>
     <head>
       <title>All Job offers at Societe Generale | Careers Société Générale</title>
+      <meta property="og:url" content="https://careers.societegenerale.com/en/Technical/all-job-offers">
     </head>
     <body>
       <h1>All Job offers at Societe Generale</h1>
-      <div>702 offre(s)</div>
-      <a href="https://careers.societegenerale.com/en/job-offers/senior-analyst-260009MF-en">
-        Senior Analyst
+      <div>582 offre(s)</div>
+      <a href="https://careers.societegenerale.com/en/job-offers/specialist-software-engineer-260009MF-en">
+        Specialist Software Engineer
       </a>
       <div>Bangalore, India Permanent contract Banking operations processing</div>
-      <a href="https://careers.societegenerale.com/en/job-offers/delivery-manager-25000FP8-en">
-        Delivery Manager
-      </a>
-      <div>Chennai, India Permanent contract Corporate &amp; Investment banking</div>
+      <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"currentLanguage":"en","currentPath":"Technical/toutes-les-offres"}}</script>
     </body>
   </html>
 `
@@ -150,6 +148,18 @@ test('SocGen run validates the careers page and decorates jobs from the existing
   assert.equal(jobs[0].companyDomain, 'careers.societegenerale.com')
   assert.equal(jobs[0].atsPlatform, 'oracle-taleo')
   assert.equal(jobs[0].scrapedAt, '2026-07-27T19:30:00.000Z')
+})
+
+test('SocGen rejects contradictory, inactive and filtered forms of the publisher identity', async () => {
+  const { hasVerifiedSocGenCareersPageSignal: verified } = await loadModule()
+  const canonical = 'https://careers.societegenerale.com/en/Technical/all-job-offers'
+  const meta = `<meta property="og:url" content="${canonical}">`
+  const json = /<script type="application\/json"[^>]*>[\s\S]*?<\/script>/
+
+  assert.equal(verified(careersPageHtml.replace(meta, `<template>${meta}</template>`)), false)
+  assert.equal(verified(careersPageHtml.replace(meta, `${meta}<meta property="og:url" content="https://example.invalid/">`)), false)
+  assert.equal(verified(careersPageHtml.replace('Technical/toutes-les-offres', 'Technical/recherche')), false)
+  assert.equal(verified(careersPageHtml.replace(json, settings => `<template>${settings}</template>`)), false)
 })
 
 test('SocGen fails closed when the verified careers page drifts materially', async () => {

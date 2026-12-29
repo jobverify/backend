@@ -187,7 +187,7 @@ test('Epassi India validates the verified first-party careers shell and public J
   assert.equal(epassiindia.SOURCE, 'epassiindia')
   assert.equal(epassiindia.COMPANY, 'Epassi India')
   assert.equal(epassiindia.OFFICIAL_BRAND, 'Epassi')
-  assert.equal(epassiindia.VERIFIED_ON, '2026-10-09')
+  assert.equal(epassiindia.VERIFIED_ON, '2026-12-29')
   assert.equal(epassiindia.CAREERS_URL, 'https://www.epassi.com/careers')
   assert.equal(epassiindia.JOBYLON_COMPANY_ID, 2253)
   assert.equal(epassiindia.JOBYLON_EMBED_URL, 'https://cdn.jobylon.com/jobs/companies/2253/embed/v1/?target=jobylon-jobs-widget&page_size=10')
@@ -195,10 +195,9 @@ test('Epassi India validates the verified first-party careers shell and public J
     epassiindia.DISPOSITION,
     'verified-first-party-careers-page-plus-public-jobylon-embed-and-detail-pages',
   )
-  assert.match(epassiindia.VERIFIED_SURFACE_SUMMARY, /2026-10-09/)
-  assert.match(epassiindia.VERIFIED_SURFACE_SUMMARY, /https:\/\/www\.epassi\.com\/careers/i)
-  assert.match(epassiindia.VERIFIED_SURFACE_SUMMARY, /company id 2253/i)
-  assert.match(epassiindia.VERIFIED_SURFACE_SUMMARY, /no public roles exposed India as a location/i)
+  assert.match(epassiindia.VERIFIED_SURFACE_SUMMARY, /December 29, 2026/)
+  assert.match(epassiindia.VERIFIED_SURFACE_SUMMARY, /Jobylon 2253/i)
+  assert.match(epassiindia.VERIFIED_SURFACE_SUMMARY, /Current India and company-wide vacancy totals remain unknown/i)
   assert.equal(epassiindia.hasOfficialCareersPageSignal(VERIFIED_CAREERS_HTML), true)
   assert.deepEqual(epassiindia.extractJobylonConfig(VERIFIED_CAREERS_HTML), {
     companyId: 2253,
@@ -409,16 +408,17 @@ test('Epassi India requires every public detail fetch and marks a listing limit 
   await assert.rejects(epassiindia.run({ fetchText: async url => url.includes('/jobs/372856-') ? Promise.reject(Error('HTTP 403 for public detail')) : fetchText(url) }), /HTTP 403/i)
 })
 
-test('Epassi India catalog records the complete verified current global inventory and India subset', async () => {
+test('Epassi India catalog records the current public roster and unresolved India scope', async () => {
   const local = (await import('../../scraper/epassiindia/catalog.js')).default
   const { getScraperCatalog } = await import('../providers/index.js')
   const provider = getScraperCatalog().find(item => item.source === 'epassiindia')
   for (const entry of [local, provider]) {
-    assert.equal(entry.verifiedOn, '2026-10-09')
-    assert.equal(entry.verifiedPublicJobCount, 17)
-    assert.equal(entry.verifiedIndiaJobCount, 0)
-    assert.match(entry.verifiedSurfaceSummary, /17 distinct Epassi vacancies across two complete embedded pages/i)
-    assert.match(entry.verifiedSurfaceSummary, /Europe-based role/i)
+    assert.equal(entry.verifiedOn, '2026-12-29')
+    assert.equal(entry.verifiedPublicJobCount, 24)
+    assert.equal(entry.verifiedIndiaJobCount, null)
+    assert.equal(entry.verifiedInventoryStatus, 'coverage-gap')
+    assert.equal(entry.lifecycleCleanupAllowed, false)
+    assert.match(entry.verifiedSurfaceSummary, /398413.*one blank address/i)
   }
 })
 

@@ -8,6 +8,10 @@ import {createCurrentReader,need,sha} from './currentRead20261219.js'
 const profile=JSON.parse(readFileSync(new URL('./reviewedNative20261219.json',import.meta.url)))
 const SOURCE='kathirsudhirautomation',clone=value=>structuredClone(value)
 const one=(items,label)=>{need(items.length===1,'missing or ambiguous '+label);return items[0]}
+const december29DeferredProgrammes = new Map([
+  ['https://www.kathirsudhirautomation.com/', 'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/ecaf12e23d14090640b6c2f03b16366a.js?ver=15c45'],
+  ['https://www.kathirsudhirautomation.com/career', 'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/4a7661eabba51ddb3be1ebbb04d4cfe5.js?ver=15c45'],
+])
 function literal(node,depth=0){
  need(node&&depth<=64,'invalid literal nesting')
  if(node.type==='Literal'){need(node.value===null||['string','number','boolean'].includes(typeof node.value),'unsupported literal value');return node.value}
@@ -32,6 +36,14 @@ function declaredProgrammesMatch(actual,expected){
   return Boolean(path&&selected.type==='litespeed/javascript'&&selected['data-optimized']==='1'&&typeof current==='string'&&current.startsWith(prefix)&&/^[a-f0-9]{5}$/.test(current.slice(prefix.length))&&same({...item,'data-src':selected['data-src']},selected))
  })
 }
+function reviewedProgrammesMatch(actual, document) {
+  const original = document.scriptDeclarations
+  const updatedURL = december29DeferredProgrammes.get(document.url)
+  const current = original.map(attributes => attributes.type === 'litespeed/javascript' && attributes['data-optimized'] === '1'
+    ? { ...attributes, 'data-src': updatedURL }
+    : attributes)
+  return declaredProgrammesMatch(actual, original) || declaredProgrammesMatch(actual, current)
+}
 function readPublication(html,index){
  const doc=readNativeDocument(html,{sourceRanges:true}),root=one(doc.nodes(node=>node.tag==='root'),'document root'),parents=new Map(),all=[]
  const visit=(node,parent)=>{parents.set(node,parent);all.push(node);for(const child of node.children)if(typeof child!=='string')visit(child,node)};visit(root,null)
@@ -41,7 +53,7 @@ function readPublication(html,index){
  const canonicals=doc.nodes(node=>node.tag==='link'&&node.attrs.rel==='canonical').map(node=>node.attrs)
  const scriptDeclarations=doc.nodes(node=>node.tag==='script'&&(node.attrs.src||node.attrs['data-src'])).map(node=>node.attrs)
  need(same(titles,selected.titles)&&same(canonicals,selected.canonicals),'current native document identity changed')
- need(declaredProgrammesMatch(scriptDeclarations,selected.scriptDeclarations),'current native programme declarations changed')
+ need(reviewedProgrammesMatch(scriptDeclarations,selected),'current native programme declarations changed')
  const handoffs=doc.nodes(node=>node.tag==='a'&&node.attrs.href===profile.documents[1].url&&doc.text(node)==='Career')
  need(handoffs.length>0,'current first-party career declaration missing')
  const model={url:selected.url,titles,canonicals,scriptDeclarations,handoffs:handoffs.map(node=>({attrs:node.attrs,text:doc.text(node),ancestry:chain(node)})),scope:profile.scope}

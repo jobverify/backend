@@ -5,7 +5,7 @@ import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml
 // Media/state-dependent hiding is treated as uncertain and excluded as well.
 const hiddenDeclaration = body => /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|content-visibility\s*:\s*hidden|opacity\s*:\s*(?:0(?:\.0*)?|\.0+))\s*(?:!important\s*)?(?:;|$)/i.test(String(body).replace(/\/\*[\s\S]*?\*\//g,''))
 const simpleMatches = (node, selector) => {
-  if (!selector || /::(?:before|after|first-letter|first-line)|:(?:before|after)\b/i.test(selector)) return false
+  if (!selector) return false
   let rejected = false
   selector = selector.replace(/:not\(([^()]*)\)/g, (_, inner) => { if (inner.split(',').some(part => simpleMatches(node,part.trim()))) rejected=true; return '' })
   if(rejected) return false
@@ -15,7 +15,9 @@ const simpleMatches = (node, selector) => {
     if(!matches)rejected=true
     return ''
   })
-  if(rejected) return false
+  // Pseudo-elements style generated content and UI, separate from the
+  // originating element and its children.
+  if(rejected || /::|:(?:before|after|first-letter|first-line)\b/i.test(selector)) return false
   // A dynamic state can hide the node for a reader. Ignore its state predicate
   // conservatively, while keeping the type/class/id requirements.
   selector=selector.replace(/:[\w-]+(?:\([^)]*\))?/g,'')

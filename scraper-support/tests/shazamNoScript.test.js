@@ -1,179 +1,96 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const SHAZAM_HTML = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Shazam - Music Discovery, Charts &amp; Song Lyrics</title>
-  </head>
-  <body>
-    <main>
-      <h1>Name songs in seconds</h1>
-      <h2>Find music, concerts and more with Shazam</h2>
-    </main>
-    <footer>
-      <h2>Shazam Footer</h2>
-      <h3>Company</h3>
-      <a href="https://jobs.apple.com/en-us/search?sort=relevance&amp;search=shazam">Careers</a>
-      <a href="https://www.shazam.com/en-us/about">About Us</a>
-      <p>Copyright 2026 Apple Inc. and its affiliates</p>
-    </footer>
-  </body>
-</html>
-`
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
 
-const APPLE_CAREERS_HTML = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Search Jobs - Apple Music - Jobs - Careers at Apple</title>
-  </head>
-  <body>
-    <h1>Find your perfect role.</h1>
-    <input aria-label="Search by role or keyword" value="shazam"/>
-    <section>
-      <h2>QA Lead - Shazam (12 Month Contract)</h2>
-      <p>Software and Services</p>
-      <p>Location London</p>
-      <p>Imagine what you could do here.</p>
-      <p>The role is located in our London office, the tech hub of the Shazam team.</p>
-    </section>
-  </body>
-</html>
-`
+import {
+  COMPANY, HOMEPAGE_URL, OFFICIAL_BRAND_NAME, SOURCE, VERIFIED_ON,
+  containsLiteralBacklogRow, createShazamNoScraper, hasVerifiedShazamBrandPageSignal,
+} from '../../scraper/shazamno/script.js'
 
-const loadModule = async () => {
-  try {
-    return await import('../../scraper/shazamno/script.js')
-  } catch {
-    assert.fail('Expected Shazam? no scraper module at ../../scraper/shazamno/script.js')
-  }
+const SHAZAM_HTML = [
+  '<!doctype html><html lang="en"><head>',
+  '<title>Shazam - Music Discovery, Charts &amp; Song Lyrics</title>',
+  '<link rel="canonical" href="https://www.shazam.com/en-us">',
+  '</head><body><main><h1>Name songs in seconds</h1>',
+  '<h2>Find music, concerts and more with Shazam</h2></main>',
+  '<footer><h2>Shazam Footer</h2><h3>Company</h3>',
+  '<a href="https://jobs.apple.com/en-us/search?sort=relevance&amp;search=shazam">Careers</a>',
+  '<p>Copyright 2026 Apple Inc. and its affiliates</p>',
+  '</footer></body></html>',
+].join('\n')
+
+const makeResponse = (url, html, status = 200, headers = {}) => {
+  const response = new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...headers } })
+  Object.defineProperty(response, 'url', { value: url })
+  return response
 }
 
-test('Shazam? no pins the verified noisy-row contract to the Shazam brand page and Apple careers surface', async () => {
-  const shazamNo = await loadModule()
-
-  assert.equal(shazamNo.SOURCE, 'shazamno')
-  assert.equal(shazamNo.COMPANY, 'Shazam? no')
-  assert.equal(shazamNo.OFFICIAL_BRAND_NAME, 'Shazam')
-  assert.equal(shazamNo.VERIFIED_ON, '2026-07-26')
-  assert.equal(shazamNo.HOMEPAGE_URL, 'https://www.shazam.com/en-us')
-  assert.equal(shazamNo.APPLE_CAREERS_SEARCH_URL, 'https://jobs.apple.com/en-us/search?sort=relevance&search=shazam')
-  assert.equal(shazamNo.hasVerifiedShazamBrandPageSignal(SHAZAM_HTML), true)
-  assert.equal(shazamNo.hasVerifiedAppleCareersSignal(APPLE_CAREERS_HTML), true)
-  assert.equal(
-    shazamNo.extractAppleCareersSearchUrl(SHAZAM_HTML),
-    'https://jobs.apple.com/en-us/search?sort=relevance&search=shazam',
-  )
-  assert.equal(shazamNo.containsLiteralBacklogRow(SHAZAM_HTML), false)
+test('Shazam? no keeps the canonical brand publisher and exact noisy row identity distinct', () => {
+  assert.equal(SOURCE, 'shazamno')
+  assert.equal(COMPANY, 'Shazam? no')
+  assert.equal(OFFICIAL_BRAND_NAME, 'Shazam')
+  assert.equal(HOMEPAGE_URL, 'https://www.shazam.com/en-us')
+  assert.equal(VERIFIED_ON, '2026-12-28')
+  assert.equal(hasVerifiedShazamBrandPageSignal(SHAZAM_HTML), true)
+  assert.equal(hasVerifiedShazamBrandPageSignal(SHAZAM_HTML.replace('<footer>', '<footer hidden>')), false)
+  assert.equal(containsLiteralBacklogRow(SHAZAM_HTML), false)
 })
 
-test('Shazam? no run returns [] only while the exact row remains a noisy note rather than a real first-party company name', async () => {
-  const shazamNo = await loadModule()
-  const requestedUrls = []
+test('Shazam holds the exact row even when the product footer declares Apple Careers', async () => {
+  const calls = []
+  const jobs = await createShazamNoScraper().run({ fetchImpl: async (url, init) => {
+    calls.push(url)
+    assert.equal(init.method, 'GET')
+    assert.equal(init.redirect, 'manual')
+    assert.equal(init.credentials, 'omit')
+    return makeResponse(url, SHAZAM_HTML)
+  } })
 
-  const jobs = await shazamNo.createShazamNoScraper().run({
-    fetchPage: async (url) => {
-      requestedUrls.push(url)
-
-      if (url === shazamNo.HOMEPAGE_URL) {
-        return { status: 200, url, html: SHAZAM_HTML }
-      }
-
-      if (url === shazamNo.APPLE_CAREERS_SEARCH_URL) {
-        return { status: 200, url, html: APPLE_CAREERS_HTML }
-      }
-
-      throw new Error(`Unexpected Shazam? no URL: ${url}`)
-    },
-  })
-
-  assert.deepEqual(requestedUrls, [
-    shazamNo.HOMEPAGE_URL,
-    shazamNo.APPLE_CAREERS_SEARCH_URL,
-  ])
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(calls, [HOMEPAGE_URL])
+  assert.equal(jobs.length, 0)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reason, 'shazamno-exact-employer-identity-unverified')
+  assert.equal(readInventoryEvidence(jobs).firstParty, false)
+  assert.equal(jobs.nativeCollectionEvidence.brandPublisherVerified, true)
+  assert.equal(jobs.nativeCollectionEvidence.recruitingEmployerVerified, false)
+  assert.equal(jobs.nativeCollectionEvidence.companyGlobalTotal, null)
+  assert.equal(jobs.nativeCollectionEvidence.companyIndiaTotal, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
-test('Shazam brand verification tolerates the current artist-specific page title', async () => {
-  const shazamNo = await loadModule()
-  const currentArtistHtml = SHAZAM_HTML.replace(
-    '<title>Shazam - Music Discovery, Charts &amp; Song Lyrics</title>',
-    '<title>DtMF - Bad Bunny: Song Lyrics, Music Videos &amp; Concerts</title>',
-  )
-
-  assert.equal(shazamNo.hasVerifiedShazamBrandPageSignal(currentArtistHtml), true)
-  assert.equal(
-    shazamNo.extractAppleCareersSearchUrl(currentArtistHtml),
-    shazamNo.APPLE_CAREERS_SEARCH_URL,
-  )
+test('Shazam brand verification accepts a variable marketing title with corroborated identity', () => {
+  const titleChanged = SHAZAM_HTML.replace('Shazam - Music Discovery, Charts &amp; Song Lyrics', 'Explore the latest music')
+  assert.equal(hasVerifiedShazamBrandPageSignal(titleChanged), true)
+  assert.equal(hasVerifiedShazamBrandPageSignal(titleChanged.replace('shazam.com/en-us', 'example.test/')), false)
 })
 
-test('Shazam? no fails closed when the Shazam page, Apple careers handoff, or exact-row-noise evidence changes materially', async () => {
-  const shazamNo = await loadModule()
-
-  await assert.rejects(
-    shazamNo.createShazamNoScraper().run({
-      fetchPage: async (url) => {
-        if (url === shazamNo.HOMEPAGE_URL) {
-          return {
-            status: 200,
-            url,
-            html: SHAZAM_HTML.replace(
-              'https://jobs.apple.com/en-us/search?sort=relevance&amp;search=shazam',
-              'https://www.shazam.com/en-us/careers',
-            ),
-          }
-        }
-
-        return { status: 200, url, html: APPLE_CAREERS_HTML }
-      },
-    }),
-    /verified Apple careers handoff/i,
-  )
-
-  await assert.rejects(
-    shazamNo.createShazamNoScraper().run({
-      fetchPage: async (url) => {
-        if (url === shazamNo.HOMEPAGE_URL) {
-          return { status: 200, url, html: SHAZAM_HTML.replace('Shazam', 'Shazam? no') }
-        }
-
-        return { status: 200, url, html: APPLE_CAREERS_HTML }
-      },
-    }),
-    /exact-row literal/i,
-  )
-
-  await assert.rejects(
-    shazamNo.createShazamNoScraper().run({
-      fetchPage: async (url) => {
-        if (url === shazamNo.HOMEPAGE_URL) {
-          return { status: 200, url, html: SHAZAM_HTML }
-        }
-
-        return {
-          status: 200,
-          url,
-          html: APPLE_CAREERS_HTML.replace('Search Jobs - Apple Music - Jobs - Careers at Apple', 'Unrelated careers'),
-        }
-      },
-    }),
-    /verified Apple careers surface/i,
-  )
+test('Shazam keeps a literal row mention in review without assigning an employer', async () => {
+  const mentioned = SHAZAM_HTML.replace('<main>', '<main><p>Shazam? no</p>')
+  assert.equal(containsLiteralBacklogRow(mentioned), true)
+  assert.equal(containsLiteralBacklogRow(SHAZAM_HTML.replace('<main>', '<main><template>Shazam? no</template>')), false)
+  const jobs = await createShazamNoScraper().run({ fetchImpl: async url => {
+    assert.equal(url, HOMEPAGE_URL)
+    return makeResponse(url, mentioned)
+  } })
+  assert.equal(jobs.length, 0)
+  assert.equal(readInventoryEvidence(jobs).reason, 'shazamno-exact-employer-identity-review-required')
+  assert.equal(jobs.nativeCollectionEvidence.exactRowTextObserved, true)
+  assert.equal(jobs.nativeCollectionEvidence.recruitingEmployerVerified, false)
 })
 
-test('Shazam noisy-row verification survives the retirement of an individual Apple vacancy', async () => {
-  const shazamNo = await loadModule()
-  const currentCareers = APPLE_CAREERS_HTML
-    .replace('QA Lead - Shazam (12 Month Contract)', 'Music Content Operations AI/ML Program Lead')
-    .replace('The role is located in our London office, the tech hub of the Shazam team.', 'Work on Apple Music and Shazam services.')
-  assert.equal(shazamNo.hasVerifiedAppleCareersSignal(currentCareers), true)
-  assert.deepEqual(await shazamNo.run({
-    fetchPage: async (url) => ({status: 200, url, html: url === shazamNo.HOMEPAGE_URL ? SHAZAM_HTML : currentCareers}),
-  }), [])
-  await assert.rejects(shazamNo.run({
-    fetchPage: async (url) => ({status: 200, url, html: url === shazamNo.HOMEPAGE_URL ? SHAZAM_HTML : currentCareers.replace('value="shazam"', 'value="unrelated"')}),
-  }), /Apple careers surface/i)
+test('Shazam holds the initial access boundary and never follows a publisher redirect', async () => {
+  for (const status of [302, 403]) {
+    const calls = []
+    const jobs = await createShazamNoScraper().run({ fetchImpl: async url => {
+      calls.push(url)
+      return makeResponse(url, null, status, { location: 'https://jobs.apple.com/en-us/search' })
+    } })
+    assert.deepEqual(calls, [HOMEPAGE_URL])
+    assert.equal(jobs.length, 0)
+    assert.equal(readInventoryEvidence(jobs).reason, 'shazamno-configured-publisher-http-' + status)
+    assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+    assert.equal(jobs.nativeCollectionEvidence.brandPublisherVerified, false)
+    assert.equal(jobs.nativeCollectionEvidence.accessBoundary, status === 403)
+  }
 })

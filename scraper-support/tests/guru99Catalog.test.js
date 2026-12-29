@@ -44,23 +44,22 @@ test('Guru99 local catalog captures the verified first-party content surfaces wi
   assert.equal(provider.atsPlatform, 'official-content-site-no-public-jobs')
   assert.equal(
     provider.paginationStrategy,
-    'verified-first-party-about-contact-terms-plus-career-content-microsite',
+    'canonical-about-and-declared-identity-pages',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-company-identity-pages+verified-career-content-microsite-without-employer-jobs-return-empty',
+    'verified-first-party-company-identity-coverage-gap',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.verifiedOn, '2026-07-17')
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.guru99\.com\/about-us/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.guru99\.com\/contact-us/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.guru99\.com\/terms-of-service/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/career\.guru99\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /Contribute a Tutorial/i)
-  assert.match(provider.verifiedSurfaceSummary, /Interview Question Library/i)
+  assert.match(provider.verifiedSurfaceSummary, /Guru99 Tech Pvt Ltd/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
   assert.equal(provider.modulePath, guru99ModulePath)
   assert.match(provider.dryRunFile, /guru99[\\/]jobs\.json$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Guru99'), false)

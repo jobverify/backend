@@ -14,14 +14,14 @@
   "zeroResultPolicy": "evidence-required",
   "paginationStrategy": "native-meta-total+all-full-native-details+office-country-tree-memberships+independent-final-inventory",
   "extractionStrategy": "current-visible-employer-handoff+full-original-visible-native-criteria+assigned-office-countries+closing+partial-country-scope",
-  "verifiedOn": "2026-11-13",
+  "verifiedOn": null,
   "verifiedAt": null,
-  "verifiedPublicJobCount": 0,
+  "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
   "companyGlobalTotal": null,
   "companyIndiaTotal": null,
   "verifiedInventoryStatus": "unverified",
   "remediationStatus": "conditional-current-public-inventory-native-office-and-employer-scope-proof",
-  "verifiedSurfaceSummary": "Verified partial source recovery on 2026-11-13: current visible employer handoff binds the dataiku Greenhouse board; fifteen complete native roles have explicit foreign primary alternatives and reconciled assigned office-country trees/memberships. All full original same-ID details and final native inventory agree. Current runner accepts declared-board India zero only. Whole-company marketing/Flight scope remains unreviewed, unqualified India rows are held outside publication and all originals remain in audit. Company-wide absence and lifecycle cleanup remain unproved.",
+  "verifiedSurfaceSummary": "December 29 corporate Careers declares the current Dataiku Greenhouse board. Its public records include a New York internship with authored worksite requirements and a separate role whose worksite is listed as Americas. Configured India scope and wider vacancy totals remain unknown. Cleanup is disabled.",
   "lifecycleCleanupAllowed": false
 }

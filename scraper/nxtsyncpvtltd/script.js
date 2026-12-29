@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -136,12 +137,35 @@ const createAccessChallengeError = () => Object.assign(
   },
 )
 
+const isCurrentHostingPlaceholder = (page = {}) => {
+  if (page.status !== 200 || page.url !== HOMEPAGE_URL || typeof page.html !== 'string') return false
+  const { titles } = activeHead(page.html)
+  const document = readNativeDocument(page.html)
+  const [body] = document.nodes(node => node.tag === 'body')
+  const headings = document.nodes(node => node.tag === 'h1')
+  const links = document.nodes(node => node.tag === 'a' && node.attrs.href)
+  return titles.length === 1 && titles[0] === 'Coming Soon'
+    && headings.length === 1 && document.text(headings[0]) === 'Future home of something quite cool.'
+    && links.length === 1 && links[0].attrs.href === '/cpanel' && document.text(links[0]) === 'log in'
+    && body && document.text(body).includes('check back soon.')
+}
+
 export const createNxtsyncScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
 
     if (isSucuriAccessChallengePage(homepage)) {
       throw createAccessChallengeError()
+    }
+
+    if (isCurrentHostingPlaceholder(homepage)) {
+      throw Object.assign(new Error('Nxtsync’s configured homepage serves a hosting setup page'), {
+        code: 'NXTSYNC_PUBLISHER_UNAVAILABLE',
+        failureKind: 'upstream_unavailable',
+        upstreamOutage: true,
+        softFailure: true,
+        abortRetries: true,
+      })
     }
 
     if (homepage.status !== 200 || !hasOfficialHomepageSignal(homepage.html)) {

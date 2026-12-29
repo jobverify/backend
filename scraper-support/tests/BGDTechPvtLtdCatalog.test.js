@@ -22,7 +22,7 @@ const buildCatalogReadyProvider = (catalogEntry) => hydrateProviderCatalogEntry(
   modulePath,
 })
 
-test('BGD Tech PVT LTD local catalog captures the verified first-party careers intake page without public listings', async () => {
+test('BGD Tech PVT LTD local catalog keeps the verified payment-required careers scope', async () => {
   const { BGD_TECH_PVT_LTD_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = buildCatalogReadyProvider(BGD_TECH_PVT_LTD_CATALOG)
 
@@ -33,21 +33,20 @@ test('BGD Tech PVT LTD local catalog captures the verified first-party careers i
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.homepageUrl, 'https://bgd-limited.com/')
   assert.equal(provider.companyCareerPage, 'https://bgd-limited.com/careers')
-  assert.equal(provider.atsPlatform, 'official-company-site-resume-intake-no-public-jobs')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.atsPlatform, 'official-company-site-unresolved')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.paginationStrategy, 'single-page')
-  assert.equal(provider.extractionStrategy, 'verified-careers-intake-page-without-public-listings-or-403-forbidden-surface')
+  assert.equal(provider.extractionStrategy, 'verified-first-party-careers-unavailable')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'bgd-limited.com')
-  assert.equal(provider.verifiedOn, '2026-08-07')
-  assert.equal(provider.verifiedPublicJobCount, 0)
-  assert.equal(provider.verifiedIndiaJobCount, 0)
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, August 7, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /hello@bgd-limited\.com/i)
-  assert.match(provider.verifiedSurfaceSummary, /403 Forbidden|404 Page Not Found/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public listings|no public jobs/i)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 402 Payment Required/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy totals remain unknown/i)
 })
 
 test('BGD Tech PVT LTD exact backlog row resolves from the local provider contract', async () => {

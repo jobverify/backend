@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { LIQUIDHUB_CATALOG as PROVIDER_METADATA } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -13,8 +15,7 @@ export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const ROOT_URL = PROVIDER_METADATA.companyCareerPage
 export const REDIRECTED_HOMEPAGE_URL = PROVIDER_METADATA.redirectedHomepageUrl
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+const ORIGINAL_VIEWPORT = /(<meta\s+name="viewport"\s+content="width=device-width, initial-scale=1, maximum-scale=1")\s+content=""\s*>/i
 
 const PUBLIC_JOBS_SIGNAL_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -52,19 +53,15 @@ const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
+const defaultFetchPage = async (url, { signal } = {}) => {
+  const reply = await boundedDeclaredPublicGet(url, {
+    signal,
+    overflowError: Error('LiquidHub public page exceeded the read boundary'),
+    fetchImpl: (request, init) => fetch(request, { ...init, credentials: 'omit', cache: 'no-store' }),
   })
-
   return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
+    ...reply,
+    html: new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(reply.bodyBase64, 'base64')),
   }
 }
 
@@ -93,9 +90,54 @@ export const hasRedirectedHomepageSignal = (html = '') => {
     && /About us/i.test(normalized)
 }
 
+const isAdvertisingLanding = html => {
+  if (typeof html !== 'string' || !ORIGINAL_VIEWPORT.test(html)) return false
+  // Browsers retain the first content attribute in the observed viewport tag.
+  const document = readNativeDocument(html.replace(ORIGINAL_VIEWPORT, '$1>'))
+  const mounts = document.nodes(node => node.tag === 'div' && /^_ol_one_\d+$/.test(node.attrs.id ?? ''))
+  const scripts = document.nodes(node => node.tag === 'script' && !node.attrs.src).map(node => node.raw ?? '')
+  const publisherContent = document.nodes(node => /^(?:nav|header|main|footer|title|h[1-6]|form|a)$/.test(node.tag))
+  return mounts.length === 1 && publisherContent.length === 0
+    && scripts.some(text => /https:\/\/purefindresults\.com\/sr\/\d+\/SAFEFRAME\.html/i.test(text))
+    && scripts.some(text => /getElementById\('dnslink'\)/.test(text))
+}
+
+const requirePublicAccess = page => {
+  if ([401, 402, 403, 406, 407, 429, 451].includes(page.status)
+    || page.headers?.['cf-mitigated'] === 'challenge'
+    || /cf-chl-|challenge-platform|verify you are human/i.test(page.html ?? '')) {
+    throw Object.assign(Error('LiquidHub public publisher was denied or challenged'), {
+      failureKind: 'blocked_or_access_denied',
+      status: page.status,
+      abortRetries: true,
+    })
+  }
+  return page
+}
+
 export const createLiquidHubScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const rootPage = await fetchPage(ROOT_URL)
+  async run({ fetchPage = defaultFetchPage, signal } = {}) {
+    signal?.throwIfAborted()
+    let rootPage = requirePublicAccess(await fetchPage(ROOT_URL, { signal }))
+    signal?.throwIfAborted()
+    if (rootPage.status === 200 && rootPage.url === ROOT_URL && isAdvertisingLanding(rootPage.html)) {
+      throw Object.assign(Error('LiquidHub exact-name domain now serves an advertising landing page'), {
+        code: 'LIQUIDHUB_PUBLISHER_UNAVAILABLE',
+        status: rootPage.status,
+        failureKind: 'upstream_unavailable',
+        upstreamOutage: true,
+        abortRetries: true,
+        inventoryEvidence: {
+          status: 'coverage-gap', surface: ROOT_URL, firstParty: false, listingComplete: false, pagesFetched: 1,
+          reportedTotal: null, indiaFacetCount: null, lifecycleCleanupAllowed: false,
+        },
+      })
+    }
+    if (rootPage.url === ROOT_URL && [301, 302, 307, 308].includes(rootPage.status)
+      && rootPage.headers?.location === REDIRECTED_HOMEPAGE_URL) {
+      rootPage = requirePublicAccess(await fetchPage(REDIRECTED_HOMEPAGE_URL, { signal }))
+      signal?.throwIfAborted()
+    }
     if (
       rootPage.status !== 200
       || !matchesExpectedUrl(rootPage.url, REDIRECTED_HOMEPAGE_URL)

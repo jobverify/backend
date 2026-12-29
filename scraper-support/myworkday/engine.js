@@ -1699,6 +1699,13 @@ const resolveWorkdayRequisitionLocationBinding = (info = {}) => {
 
 const resolveWorkdayCxsPrimaryCountryScope = (info = {}) => {
   const nestedCountry = resolveWorkdayRequisitionLocationBinding(info) ? null : info.jobRequisitionLocation?.country
+  const countryName = /^[\p{L}][\p{L}\s.'()-]+$/u
+  // Some official typed country names contain punctuation. An untyped label
+  // still needs the existing safeguards, and disagreeing typed fields remain held.
+  const punctuatedTypedCountries = [info.country, nestedCountry].filter(country => country && typeof country === 'object'
+    && !Array.isArray(country) && typeof country.descriptor === 'string'
+    && !countryName.test(country.descriptor.trim()) && hasRecognizedWorkdayCountry(country.descriptor))
+  if (punctuatedTypedCountries.some(country => !hasRecognizedWorkdayCountry(country))) return null
   const countryValues = [
     typeof info.country === 'string' ? info.country : null,
     info.country?.descriptor,
@@ -1708,10 +1715,10 @@ const resolveWorkdayCxsPrimaryCountryScope = (info = {}) => {
     nestedCountry?.alpha2Code,
   ].filter((value) => typeof value === 'string' && value.trim())
   const hasIndia = countryValues.some((value) => /^(?:india|in|ind)$/i.test(value.trim()))
-  const hasForeign = countryValues.some((value) => {
+  const hasForeign = punctuatedTypedCountries.length > 0 || countryValues.some((value) => {
     const country = value.trim()
     return !/^(?:india|in|ind|unknown|multiple countries?)$/i.test(country)
-      && (/^[A-Z]{2}$/i.test(country) || /^[\p{L}][\p{L}\s.'()-]+$/u.test(country))
+      && (/^[A-Z]{2}$/i.test(country) || countryName.test(country))
   })
   if (hasIndia === hasForeign) return null
   return hasIndia ? 'india' : 'foreign'

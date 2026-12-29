@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
 import { EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG } from './catalog.js'
+import { runCurrentEss } from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,9 +10,8 @@ export const PROVIDER_METADATA = EASTERN_SOFTWARE_SOLUTIONS_PVT_LTD_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
+export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
+const LEGACY_CAREERS_URL = 'https://www.essindia.com/careers.php'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -34,22 +32,13 @@ const slugify = (value) => normalizeWhitespace(value)
 
 const toAbsoluteUrl = (value) => {
   try {
-    const url = new URL(value, CAREERS_URL)
+    const url = new URL(value, LEGACY_CAREERS_URL)
     if (url.hostname !== 'www.essindia.com') return null
     return url.toString()
   } catch {
     return null
   }
 }
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialCareersSignal = (html = '') => {
   const normalized = normalizeWhitespace(html)
@@ -96,8 +85,10 @@ export const extractJobCards = (html = '') => {
 }
 
 export const createEasternSoftwareSolutionsScraper = () => ({
-  async run({ fetchText = defaultFetchText, now = () => new Date().toISOString() } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
+  async run(options = {}) {
+    if (typeof options.fetchText !== 'function' || options.fetchImpl) return runCurrentEss(options)
+    const { fetchText, now = () => new Date().toISOString() } = options
+    const careersHtml = await fetchText(LEGACY_CAREERS_URL)
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('The verified Eastern Software Solutions careers page no longer matches the trusted first-party surface')
     }
@@ -124,7 +115,7 @@ export const createEasternSoftwareSolutionsScraper = () => ({
   },
 })
 
-export const run = async (options = {}) => createEasternSoftwareSolutionsScraper().run(options)
+export const run = (options = {}) => createEasternSoftwareSolutionsScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

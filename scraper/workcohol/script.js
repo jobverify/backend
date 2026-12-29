@@ -2,7 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import { hasDomainParkingLander, hasMinimalDomainParkingRedirect } from '../../scraper-support/utils/domainParking.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,6 +14,7 @@ export const HOMEPAGE_URL = 'https://www.workcohol.com/'
 export const CAREERS_URL = 'https://www.workcohol.com/page-career'
 export const ABOUT_URL = 'https://www.workcohol.com/page-about'
 export const CONTACT_URL = 'https://www.workcohol.com/page-contact'
+export const LANDER_URL = 'https://www.workcohol.com/lander'
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
@@ -54,13 +57,15 @@ const slugify = (value) => normalizeWhitespace(value)
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-+|-+$/g, '') || null
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
+const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
   headers: {
     'User-Agent': USER_AGENT,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   },
   label: SOURCE,
   timeoutMs: 15000,
+  redirect: 'manual',
+  signal,
 })
 
 const collectErrorMessages = (error) => {
@@ -193,11 +198,12 @@ const extractJobDetail = (html, { detailUrl, location }) => {
 }
 
 export const createWorkcoholScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
+  async run({ fetchText = defaultFetchText, signal } = {}) {
     const fetchVerifiedText = async (url) => {
       try {
-        return await fetchText(url)
+        return await fetchText(url, { signal })
       } catch (error) {
+        signal?.throwIfAborted()
         if (hasBlockedTlsFailure(error)) {
           return null
         }
@@ -209,6 +215,18 @@ export const createWorkcoholScraper = () => ({
     const homepageHtml = await fetchVerifiedText(HOMEPAGE_URL)
     if (homepageHtml == null) {
       return []
+    }
+
+    if (hasMinimalDomainParkingRedirect(homepageHtml)) {
+      const lander = await fetchVerifiedText(LANDER_URL)
+      if (!hasDomainParkingLander(lander)) {
+        throw Object.assign(Error('Workcohol exact domain parking handoff changed'), {
+          failureKind: 'coverage_gap', abortRetries: true, lifecycleCleanupAllowed: false,
+        })
+      }
+      return attachInventoryEvidence([], { status: 'coverage-gap', surface: HOMEPAGE_URL, firstParty: false,
+        listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+        verifiedAt: new Date().toISOString(), reason: 'workcohol-confirmed-parked-domain' })
     }
 
     if (!hasOfficialHomepageSignal(homepageHtml)) {

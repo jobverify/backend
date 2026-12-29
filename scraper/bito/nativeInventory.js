@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
-import { readNativeDocument, extractActiveDescription, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
+import { activeHead, readNativeDocument, extractActiveDescription, decodeNativeEntities } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { withCallerSignal } from '../abmknowledgeware/publicIntake.js'
 const C = 'https://bito.ai/careers/', B = 'https://bito.freshteam.com', F = B + '/hire/widgets/jobs.json'
+const BOARD = B + '/jobs'
 const W = 'https://s3.amazonaws.com/files.freshteam.com/production/98462/attachments/6016898292/original/6000034511_widget.js?1733908707'
 const J = 'https://assets1.freshteam.com/assets/job_widget.js'
 // The noscript raw-text fallback is not an active stylesheet with JS enabled.
@@ -40,6 +41,15 @@ class BitoNativeIdentityError extends Error { constructor(message) { super('Bito
 const valid = (condition, message) => { if (!condition) throw new BitoNativeIdentityError(message) }
 const one = (nodes, label) => { valid(nodes.length === 1, 'expected one ' + label); return nodes[0] }
 const parse = value => { try { return JSON.parse(value) } catch { throw new BitoNativeIdentityError('invalid public JSON') } }
+const isUnavailableTenant = html => {
+  const titles = activeHead(html).titles
+  if (titles.length !== 1 || titles[0] !== 'Freshteam') return false
+  const doc = readNativeDocument(html), panels = doc.nodes(n => cls(n, 'invalid-domain-wrapper'))
+  if (panels.length !== 1) return false
+  const messages = doc.nodes(n => n.tag === 'h2' && cls(n, 'invalid-domain-header'), panels[0])
+  return messages.length === 1 && doc.text(messages[0]) === "We couldn't find"
+    && doc.nodes(n => cls(n, 'freshteam-logo'), panels[0]).length === 1
+}
 const countries = new Map(), names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
 for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
   const code = String.fromCharCode(a, b), name = names.of(code)
@@ -123,7 +133,7 @@ const readFeed = (payload, reasons) => {
   return rows
 }
 const readBoard = (html, rows, reasons, refs) => {
-  const doc = inspect(html, B + '/jobs', reasons, refs), links = new Map()
+  const doc = inspect(html, BOARD, reasons, refs), links = new Map()
   const container = one(doc.nodes(n => n.attrs['data-portal-id'] === 'job-role-list'), 'public native list')
   for (const node of all(container).filter(n => !n.inert && n.tag === 'a' && n.attrs.href && /\/jobs\//.test(n.attrs.href))) {
     const url = roleURL(node.attrs.href), id = new URL(url).pathname.split('/')[2]
@@ -221,6 +231,14 @@ export const createBitoNativeInventory = (defaults = {}) => ({ async run(options
     signal?.throwIfAborted(); requests++
     if (response?.status !== 200) { const error = new Error('Bito public HTTP ' + response?.status); error.status = response?.status; error.abortRetries = true; throw error }
     valid(response.url === url && typeof response.body === 'string' && Buffer.byteLength(response.body) <= 8 * 1024 * 1024, 'public response identity or size changed')
+    if ([F, BOARD].includes(url) && /^text\/html\b/i.test(response.contentType || '') && isUnavailableTenant(response.body)) {
+      const error = new BitoNativeIdentityError('declared Freshteam tenant unavailable at ' + url)
+      throw Object.assign(error, { code: 'BITO_FRESHTEAM_TENANT_UNAVAILABLE', softFailure: true, upstreamOutage: true,
+        failureKind: 'upstream_unavailable', status: response.status, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+        recruitmentObservations: { source: 'bito', surface: url, observedRecordCount: null, observedVacancyCount: null,
+          companyGlobalTotal: null, companyIndiaTotal: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+          response: { status: response.status, contentType: response.contentType, sha256: hash(response.body) } } })
+    }
     const knownClassicPlainScript = kind === 'js' && url === W && /^text\/plain\b/i.test(response.contentType || '')
     valid(knownClassicPlainScript || (kind === 'json' ? /^application\/json\b/i : kind === 'js' ? /^(?:application|text)\/(?:javascript|ecmascript)\b/i : /^text\/html\b/i).test(response.contentType || ''), 'public response content type changed')
     return kind === 'json' ? parse(response.body) : response.body
@@ -229,7 +247,7 @@ export const createBitoNativeInventory = (defaults = {}) => ({ async run(options
     const identity = corporate(await pageAt(C), reasons, refs)
     const bootstrapHash = hash(await pageAt(W, 'js')), clientHash = hash(await pageAt(J, 'js'))
     if (bootstrapHash !== hashes.bootstrap || clientHash !== hashes.client) { identity.publisherVerified = false; reasons.add('native-widget-client-contract-changed') }
-    const rows = readFeed(await pageAt(F, 'json'), reasons), links = readBoard(await pageAt(B + '/jobs'), rows, reasons, refs), details = new Map()
+    const rows = readFeed(await pageAt(F, 'json'), reasons), links = readBoard(await pageAt(BOARD), rows, reasons, refs), details = new Map()
     for (const [id, row] of rows) if (links.has(id)) details.set(id, detail(await pageAt(links.get(id)), links.get(id), row, now(), reasons, refs))
     return { identity, rows, links, details }
   }

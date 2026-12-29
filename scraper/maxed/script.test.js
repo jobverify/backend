@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {
   COMPANY,
   HOMEPAGE_URL,
@@ -95,6 +97,65 @@ const missingRouteHtml = `
     </body>
   </html>
 `
+
+const currentPublication = (url, title, name, body) => `<!doctype html>
+<html><head><title>${title}</title><link rel="canonical" href="${url}">
+<script type="application/ld+json">${JSON.stringify({ '@graph': [
+  { '@type': 'WebPage', '@id': url + '#webpage', name, url },
+  { '@type': 'Organization', '@id': HOMEPAGE_URL + '#organization', name: COMPANY, url: HOMEPAGE_URL,
+    parentOrganization: { '@id': HOMEPAGE_URL + '#parent-organization' } },
+  { '@type': 'Organization', '@id': HOMEPAGE_URL + '#parent-organization', name: 'i-miRa Knowledge Solutions' },
+] })}</script></head><body>${body}</body></html>`
+
+const currentHomepage = currentPublication(HOMEPAGE_URL, 'Market Research Company in South India | MaxEd', 'Home',
+  `<nav><a href="${INTERNSHIP_URL}">Internship</a></nav>`)
+const currentInternship = currentPublication(INTERNSHIP_URL, 'Internship in Market Research, Data Analytics &amp; HR | MaxEd', 'Internship',
+  `<div class="mx-int"><section><h1>Internship</h1><p>Apply online through the MaxEd application form</p>
+  <a href="${SHARED_APPLY_URL}">Apply now &rarr;</a></section>
+  <section><h2>Three tracks, real work</h2><h3>Market Research</h3><h3>Data Analytics</h3><h3>HR &amp; Operations</h3></section>
+  <a href="${SHARED_APPLY_URL}">Apply now</a><a href="/contact-us/">Contact us</a></div>`)
+
+test('MaxEd retains the three current program tracks as scoped observations', async () => {
+  const urls = []
+  const jobs = await createMaxEdScraper().run({ fetchPage: async (url, options) => {
+    urls.push(url)
+    if (url === HOMEPAGE_URL) return { status: 200, url, html: currentHomepage }
+    assert.equal(url, INTERNSHIP_URL)
+    assert.equal(options.exactResponse, true)
+    return { status: 200, url, html: currentInternship }
+  } })
+  assert.deepEqual(urls, [HOMEPAGE_URL, INTERNSHIP_URL])
+  assert.deepEqual(jobs, [])
+  const inventory = readInventoryEvidence(jobs)
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.reportedTotal, null)
+  assert.equal(inventory.indiaFacetCount, null)
+  assert.equal(inventory.listingComplete, false)
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
+  assert.deepEqual(readSourceObservationEvidence(jobs, SOURCE), { source: SOURCE, recordKind: 'role-areas',
+    observedRecordCount: 3, observedVacancyCount: 0, sourceScopeComplete: false, companyGlobalTotal: null, companyIndiaTotal: null })
+})
+
+test('MaxEd requires the current legal publisher and verified shared enrollment links', async () => {
+  assert.equal(hasOfficialHomepageSignal(currentHomepage), true)
+  assert.equal(hasOfficialHomepageSignal(currentHomepage.replace('i-miRa Knowledge Solutions', 'Another Publisher')), false)
+  for (const changed of [currentInternship.replace(SHARED_APPLY_URL, 'https://example.com/application'),
+    currentInternship.replace('"@graph":[', '"@graph":[{"@type":"JobPosting","title":"New role"},')]) {
+    assert.notEqual(changed, currentInternship)
+    await assert.rejects(createMaxEdScraper().run({ fetchPage: async url => ({
+      status: 200, url, html: url === HOMEPAGE_URL ? currentHomepage : changed,
+    }) }), /reviewed current internship enrollment changed/)
+  }
+})
+
+test('MaxEd preserves terminal access on the current declared internship page', async () => {
+  const urls = []
+  await assert.rejects(createMaxEdScraper().run({ fetchPage: async url => {
+    urls.push(url)
+    return url === HOMEPAGE_URL ? { status: 200, url, html: currentHomepage } : { status: 403, url, html: '' }
+  } }), error => error.status === 403 && error.abortRetries && error.lifecycleCleanupAllowed === false)
+  assert.deepEqual(urls, [HOMEPAGE_URL, INTERNSHIP_URL])
+})
 
 test('MaxEd recognizes the verified homepage, page sitemap, internship page, and missing-route shell', () => {
   assert.equal(SOURCE, 'maxed')

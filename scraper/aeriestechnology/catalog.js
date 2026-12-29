@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { AERIES_NATIVE_EMPLOYER, AERIES_ZOHO_BOARD } from './currentZoho20261229.js'
+import { BOARD as LEGACY_BOARD } from './nativeContract.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -8,19 +10,26 @@ export const AERIES_TECHNOLOGY_CATALOG = {
   companyName: 'Aeries Technology',
   officialBrandName: 'Aeries Technology',
   adapter: 'script',
+  authoritativeCurrentPublication: true,
   homepageUrl: 'https://aeriestechnology.com/',
   companyCareerPage: 'https://aeriestechnology.com/careers/',
-  jobsBoardUrl: 'https://aeriestechnology.talentrecruit.com/Search/',
-  atsPlatform: 'talentrecruit',
+  jobsBoardUrl: AERIES_ZOHO_BOARD,
+  legacyJobsBoardUrl: LEGACY_BOARD,
+  nativeEmployerName: AERIES_NATIVE_EMPLOYER,
+  atsPlatform: 'zohorecruit',
   countryFilter: 'India',
-  paginationStrategy: 'current-all-jobs-local-pagination+stable-native-census+two-authority-rounds-for-empty-wrapper',
-  extractionStrategy: 'official-careers-handoff+reviewed-talentrecruit-client-template-and-unfiltered-configuration+strict-native-inventory-or-bound-empty-response',
+  paginationStrategy: 'native-public-portal-roster-and-closing-roster-reconciliation',
+  extractionStrategy: 'official-careers-handoff+verified-zoho-client+public-role-details',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'aeriestechnology.com',
-  verifiedOn: '2026-12-07',
+  verifiedOn: '2026-12-29',
+  sourceScopeComplete: false,
+  companyIndiaTotal: null,
+  companyGlobalTotal: null,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified December 7, 2026: official careers still declares the same Aeries TalentRecruit board. Its reviewed complete controller, main, template and unfiltered customisation program treat the exact successful {d:""} response as no jobs; the public browser rendered that result on initial load and an unfiltered Search. Two fresh registered authority/API rounds confirm the configured public board is empty. Company-wide totals remain unknown and lifecycle cleanup stays disabled.',
+    'The official Aeries Technology careers page declares the PeoplePlus Zoho portal. Its native employer is ATG Business Solutions Private Limited and its observed public roster held 25 published, unlocked India rows. The former TalentRecruit board returned HTTP 404. Company-wide totals remain unknown and cleanup is disabled.',
   modulePath: path.resolve(currentDir, 'script.js'),
 }
 

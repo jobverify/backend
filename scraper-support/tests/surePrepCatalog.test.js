@@ -16,7 +16,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('SurePrep local catalog captures the verified no-public-jobs exact-name surface', async () => {
+test('SurePrep local catalog records the declared Thomson Reuters Careers scope and unknown vacancy totals', async () => {
   const { default: catalog } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(catalog)
 
@@ -28,16 +28,19 @@ test('SurePrep local catalog captures the verified no-public-jobs exact-name sur
   assert.equal(provider.homepageUrl, 'https://tax.thomsonreuters.com/en/sureprep')
   assert.equal(provider.loginUrl, 'https://production.sureprep.com/')
   assert.equal(provider.parentCareersUrl, 'https://www.thomsonreuters.com/en/careers')
-  assert.equal(provider.atsPlatform, 'no-public-jobs-surface')
-  assert.equal(provider.paginationStrategy, 'fail-closed-sentinel')
+  assert.equal(provider.atsPlatform, 'official-thomson-reuters-careers-handoff')
+  assert.equal(provider.paginationStrategy, 'exact-sureprep-product-to-declared-thomson-reuters-careers')
   assert.equal(
     provider.extractionStrategy,
-    'verified-sureprep-root-redirect-to-thomson-reuters-product-page+verified-production-login+generic-parent-careers-link-without-sureprep-jobs',
+    'current-thomson-reuters-careers-sureprep-employer-scope-hold',
   )
-  assert.equal(provider.verifiedOn, '2026-08-05')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Wednesday, August 5, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /production\.sureprep\.com/i)
+  assert.match(provider.verifiedSurfaceSummary, /Thomson Reuters group Careers/i)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.match(provider.verifiedSurfaceSummary, /tax\.thomsonreuters\.com\/en\/sureprep/i)
 })
 

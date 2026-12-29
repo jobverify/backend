@@ -24,7 +24,7 @@ const loadScraperModule = async () => {
   }
 }
 
-test('PVR INOX local catalog captures the verified generic public careers shell metadata', async () => {
+test('PVR INOX catalog records the verified generic careers intake and unknown vacancy scope', async () => {
   const { PVR_INOX_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const pvrInox = await loadScraperModule()
 
@@ -41,27 +41,28 @@ test('PVR INOX local catalog captures the verified generic public careers shell 
     'https://www.pvrcinemas.com/careers',
   ])
   assert.equal(PVR_INOX_CATALOG.companyDomain, 'pvrcinemas.com')
-  assert.equal(PVR_INOX_CATALOG.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(PVR_INOX_CATALOG.atsPlatform, 'official-company-site-unresolved-listing-contract')
   assert.equal(PVR_INOX_CATALOG.countryFilter, 'India')
   assert.equal(
     PVR_INOX_CATALOG.paginationStrategy,
-    'verified-first-party-careers-routes-plus-generic-spa-shell-validation',
+    'verified-careers-route-and-declared-client',
   )
   assert.equal(
     PVR_INOX_CATALOG.extractionStrategy,
-    'verified-careers-us-route+verified-parallel-career-routes-return-generic-movie-booking-spa-shell+no-public-jobs-markers',
+    'verified-generic-career-intake-with-unknown-vacancy-inventory',
   )
   assert.equal(PVR_INOX_CATALOG.parser, 'custom-script')
   assert.equal(PVR_INOX_CATALOG.normalizationProfile, 'engineering-default')
   assert.equal(PVR_INOX_CATALOG.dryRunFile, 'pvrinox/jobs.json')
-  assert.equal(PVR_INOX_CATALOG.verifiedOn, '2026-07-17')
+  assert.equal(PVR_INOX_CATALOG.verifiedOn, '2026-12-28')
+  assert.equal(PVR_INOX_CATALOG.authoritativeCurrentPublication, true)
+  assert.equal(PVR_INOX_CATALOG.zeroResultPolicy, 'evidence-required')
+  assert.equal(PVR_INOX_CATALOG.sourceScopeComplete, false)
+  assert.equal(PVR_INOX_CATALOG.lifecycleCleanupAllowed, false)
   assert.equal(PVR_INOX_CATALOG.modulePath, modulePath)
-  assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
   assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.pvrcinemas\.com\/careers-us/i)
-  assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.pvrcinemas\.com\/career/i)
-  assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /https:\/\/www\.pvrcinemas\.com\/careers/i)
-  assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /generic movie-booking spa shell/i)
-  assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /one generic resume intake/i)
+  assert.match(PVR_INOX_CATALOG.verifiedSurfaceSummary, /employer vacancy totals remain unknown/i)
 
   assert.equal(pvrInox.PROVIDER_METADATA.source, PVR_INOX_CATALOG.source)
   assert.equal(pvrInox.PROVIDER_METADATA.companyName, PVR_INOX_CATALOG.companyName)

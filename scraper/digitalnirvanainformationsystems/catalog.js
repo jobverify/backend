@@ -17,9 +17,13 @@ export const DIGITAL_NIRVANA_INFORMATION_SYSTEMS_CATALOG = {
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'digital-nirvana.com',
-  verifiedOn: '2026-08-02',
+  authoritativeCurrentPublication: true,
+  zeroResultPolicy: 'evidence-required',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedOn: '2026-12-28',
   verifiedSurfaceSummary:
-    'Verified on Sunday, August 2, 2026 that https://digital-nirvana.com/ is the live first-party homepage and now links to the first-party careers page at https://digital-nirvana.com/careers-at-digital-nirvana/. Verified that the careers page exposes location tabs for California, USA, Hyderabad, India, and Coimbatore, India; that the India tabs currently expose three first-party Apply Now role blocks backed by mailto:jobs@digital-nirvana.com; and that these blocks collapse to two unique India openings after deduping the repeated remote Editor/Senior Editor role. The live India openings verified on that date were Editor/Senior Editor - Financial Content and Editor & Captioner.',
+    'The redesigned homepage at https://digital-nirvana.com/ declares the first-party careers page at https://digital-nirvana.com/careers-at-digital-nirvana/. The careers page lists California, USA, Hyderabad, India, and Coimbatore, India tabs. Three India cards with employer email applications resolve to two unique India openings, Editor/Senior Editor - Financial Content and Editor & Captioner. Employer-wide vacancy totals remain unknown.',
   modulePath: path.resolve(currentDir, 'script.js'),
   dryRunFile: 'digitalnirvanainformationsystems/jobs.json',
 }

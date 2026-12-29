@@ -1,11 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { buildHttpError, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { buildHttpError } from '../../scraper-support/utils/fetch.js'
 
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 
 import { GGK_TECHNOLOGIES_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { readCurrentGgkPublisher } from './currentPublisher.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,9 +16,6 @@ export const COMPANY = PROVIDER_METADATA.companyName
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
 export const REDIRECT_TARGET_URL = PROVIDER_METADATA.redirectTargetUrl
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -42,23 +40,14 @@ export const pageExposesGgkJobListings = (html = '') => {
   return /ggk/i.test(publicHtml) && /careers|jobs|software engineer|developer/i.test(publicHtml)
 }
 
-const defaultFetchText = (url, { signal } = {}) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  redirect: 'follow',
-  label: SOURCE, signal, includeResponseMetadata: true,
-  timeoutMs: 15000,
-})
-
 export const createGGKTechnologiesScraper = () => ({
   async run(options = {}) {
     const signal = options.signal
     try {
       signal?.throwIfAborted()
-      const { fetchText = defaultFetchText } = options
-      const page = await fetchText(HOMEPAGE_URL, { signal })
+      const { fetchText, fetchImpl } = options
+      const page = fetchText ? await fetchText(HOMEPAGE_URL, { signal })
+        : await readCurrentGgkPublisher({ homepageUrl: HOMEPAGE_URL, redirectTargetUrl: REDIRECT_TARGET_URL, signal, fetchImpl })
       signal?.throwIfAborted()
       const status = typeof page === 'object' && page !== null ? page.status : null
       if (Number.isInteger(status) && status !== 200) throw buildHttpError({ status, url: null }, HOMEPAGE_URL)
@@ -70,11 +59,16 @@ export const createGGKTechnologiesScraper = () => ({
         throw new Error('The GGK Technologies first-party domain now exposes GGK-branded public job listings')
       }
       const doc = readNativeDocument(html)
+      const canonicals = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+      if (page?.publicReceipts && (canonicals.length !== 1 || canonicals[0].attrs.href !== REDIRECT_TARGET_URL)) {
+        throw new Error('GGK Technologies redirected publisher canonical address changed')
+      }
       const nativeCollectionEvidence = {
         source: SOURCE, recordKind: 'unqualified-redirected-publisher', configuredEmployerQualified: false,
         currentNativePublicationVerified: false, sourceScopeComplete: false, sourceListingComplete: false,
         companyIndiaTotal: null, companyGlobalTotal: null, lifecycleCleanupAllowed: false,
         applicationURLRead: false, applicationSubmissions: 0,
+        ...(page?.publicReceipts ? { publicReceipts: page.publicReceipts, redirectedPublisherVerified: true } : {}),
         sourceNativeRaw: [{ requestedUrl: HOMEPAGE_URL, sourceNativeHtml: html, country: null, jobId: null,
           legalHiringEmployer: null, fullRoleCriteria: null, observedPublisherName: 'Innova Solutions',
           recruitingDeclarations: doc.nodes(node => node.tag === 'a' && /careers?|jobs?|vacanc|openings?/i.test(doc.text(node)))

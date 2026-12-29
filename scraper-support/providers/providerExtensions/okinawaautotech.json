@@ -14,12 +14,17 @@
   "extractionStrategy": "verified-employer-role-cards+full-native-jd+matched-first-party-application+strict-compatible-cross-chain",
   "parser": "custom-script",
   "normalizationProfile": "engineering-default",
-  "verifiedOn": "2026-10-09",
+  "verifiedOn": "2026-12-29",
+  "verifiedAt": "2026-12-29T06:10:24.594Z",
   "verifiedPublicJobCount": null,
   "verifiedIndiaJobCount": null,
   "officialCareersPageUrl": "https://okinawascooters.com/career",
-  "verifiedSurfaceSummary": "Verified October 9, 2026 that the official Okinawa careers page lists DD-01 AM/Manager Dealer Development in Gurugram, with native job11 detail and application pages. The detail publishes the full 15-item job description and Graduate, MBA qualifications; application confirms code/title/location/job11 and multipart POST. The server omits the compatible GoDaddy R1-to-G2 cross certificate. The source uses only GoDaddy’s pinned non-self-signed cross certificate, validated against an already-trusted G2 root, with hostname/expiry verification and partial-chain trust disabled. One real India role is returned, but vacancy totals remain unknown, inventory incomplete, and every row carries sourceListingComplete:false.",
+  "verifiedSurfaceSummary": "On December 29, 2026 the exact Okinawa Autotec careers page returned matching HTTP 200 responses and retained its employer identity. The Current Openings accordion is blank and provides no current role, replacement hiring link, or explicit vacancy count. The October 9 Gurugram requisition is historical evidence. Current vacancy totals remain unknown, and cleanup is disabled.",
   "verifiedInventoryStatus": "coverage-gap",
+  "verificationDisposition": "verified-current-employer-publisher-inventory-unresolved",
+  "zeroResultPolicy": "coverage-gap",
   "listingComplete": false,
-  "sourceListingComplete": false
+  "sourceListingComplete": false,
+  "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false
 }

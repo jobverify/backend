@@ -30,7 +30,7 @@ const loadAmbraneModule = async () => {
   }
 }
 
-test('Ambrane local catalog captures the verified first-party empty career shell and checked 404 routes', async () => {
+test('Ambrane local catalog captures the current Career shell and historical route checks', async () => {
   const { AMBRANE_CATALOG } = await loadAmbraneCatalog()
   const ambrane = await loadAmbraneModule()
 
@@ -57,21 +57,27 @@ test('Ambrane local catalog captures the verified first-party empty career shell
   assert.equal(AMBRANE_CATALOG.countryFilter, 'India')
   assert.equal(
     AMBRANE_CATALOG.paginationStrategy,
-    'homepage-plus-empty-career-shell-plus-common-route-404-validation',
+    'matched-official-homepage-and-registered-career-shell',
   )
   assert.equal(
     AMBRANE_CATALOG.extractionStrategy,
-    'verified-homepage+verified-empty-career-shell+verified-missing-common-routes-return-empty',
+    'bounded-shopify-publisher-and-empty-career-main',
   )
   assert.equal(AMBRANE_CATALOG.parser, 'custom-script')
   assert.equal(AMBRANE_CATALOG.normalizationProfile, 'engineering-default')
   assert.equal(AMBRANE_CATALOG.verifiedOn, '2026-07-15')
   assert.equal(AMBRANE_CATALOG.dryRunFile, 'ambrane/jobs.json')
-  assert.match(AMBRANE_CATALOG.verifiedSurfaceSummary, /https:\/\/ambraneindia\.com\//i)
-  assert.match(AMBRANE_CATALOG.verifiedSurfaceSummary, /https:\/\/ambraneindia\.com\/pages\/career/i)
-  assert.match(AMBRANE_CATALOG.verifiedSurfaceSummary, /https:\/\/ambraneindia\.com\/careers/i)
-  assert.match(AMBRANE_CATALOG.verifiedSurfaceSummary, /https:\/\/ambraneindia\.com\/sitemap\.xml/i)
-  assert.match(AMBRANE_CATALOG.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.equal(AMBRANE_CATALOG.authoritativeCurrentPublication, true)
+  assert.equal(AMBRANE_CATALOG.lastPublisherReviewOn, '2026-12-29')
+  assert.equal(AMBRANE_CATALOG.observedCareerMainEmpty, true)
+  assert.equal(AMBRANE_CATALOG.observedCareerRobots, 'noindex, nofollow')
+  assert.equal(AMBRANE_CATALOG.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(AMBRANE_CATALOG.verifiedIndiaJobCount, null)
+  assert.equal(AMBRANE_CATALOG.verifiedPublicJobCount, null)
+  assert.equal(AMBRANE_CATALOG.lifecycleCleanupAllowed, false)
+  assert.match(AMBRANE_CATALOG.verifiedSurfaceSummary, /empty active main section/i)
+  assert.match(AMBRANE_CATALOG.historicalVerifiedSurfaceSummary, /https:\/\/ambraneindia\.com\/careers/i)
+  assert.match(AMBRANE_CATALOG.historicalVerifiedSurfaceSummary, /https:\/\/ambraneindia\.com\/sitemap\.xml/i)
   assert.equal(AMBRANE_CATALOG.modulePath, ambraneModulePath)
 
   assert.equal(ambrane.PROVIDER_METADATA.source, AMBRANE_CATALOG.source)

@@ -5,19 +5,20 @@ import companyAliases from '../providers/companyAliases.json' with { type: 'json
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('Ninestars Information Technologies Pvt Ltd is registered against the verified first-party careers handoff and bundle-backed jobs surface without aliases', () => {
+test('Ninestars Information Technologies Pvt Ltd is registered against the current WordPress vacancy cards without aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'ninestarsinformationtechnologiespvtltd')
 
   assert.ok(provider, 'Expected Ninestars Information Technologies Pvt Ltd provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Ninestars Information Technologies Pvt Ltd')
-  assert.equal(provider.companyCareerPage, 'https://career.ninestarsglobal.com/')
+  assert.equal(provider.companyCareerPage, 'https://www.ninestarsglobal.com/career/')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-careers-handoff-plus-client-bundle-validation')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.paginationStrategy, 'first-party-career-html-open-positions')
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage-shell+verified-careers-handoff-shell+verified-client-bundle-static-openings-array',
+    'verified-official-homepage+declared-career-page+authored-vacancy-cards-and-criteria',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
@@ -55,6 +56,6 @@ test('Ninestars Information Technologies Pvt Ltd is runnable through the shared 
   assert.ok(scraper, 'Expected buildScrapers() to return the Ninestars Information Technologies Pvt Ltd scraper')
   assert.equal(typeof scraper.run, 'function')
   assert.equal(scraper.provider.source, 'ninestarsinformationtechnologiespvtltd')
-  assert.equal(scraper.provider.companyCareerPage, 'https://career.ninestarsglobal.com/')
+  assert.equal(scraper.provider.companyCareerPage, 'https://www.ninestarsglobal.com/career/')
   assert.match(scraper.dryRunFile, /ninestarsinformationtechnologiespvtltd[\\/]jobs\.json$/i)
 })

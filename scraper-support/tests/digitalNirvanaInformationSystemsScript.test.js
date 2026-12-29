@@ -107,14 +107,14 @@ const loadModule = async () => {
   }
 }
 
-test('Digital Nirvana Information Systems helpers stay pinned to the Sunday, August 2, 2026 homepage and careers-page contract', async () => {
+test('Digital Nirvana Information Systems keeps extracting the legacy publisher and careers-page layout', async () => {
   const digitalNirvana = await loadModule()
 
   assert.equal(digitalNirvana.SOURCE, 'digitalnirvanainformationsystems')
   assert.equal(digitalNirvana.COMPANY, 'Digital Nirvana Information Systems')
   assert.equal(digitalNirvana.HOMEPAGE_URL, 'https://digital-nirvana.com/')
   assert.equal(digitalNirvana.CAREERS_URL, 'https://digital-nirvana.com/careers-at-digital-nirvana/')
-  assert.equal(digitalNirvana.VERIFIED_ON, '2026-08-02')
+  assert.equal(digitalNirvana.VERIFIED_ON, '2026-12-28')
   assert.equal(digitalNirvana.hasOfficialHomepageSignal(homepageHtml), true)
   assert.equal(digitalNirvana.hasOfficialCareersPageSignal(careersHtml), true)
   assert.deepEqual(digitalNirvana.extractLocationTabs(careersHtml), [

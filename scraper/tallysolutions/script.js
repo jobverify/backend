@@ -1,12 +1,10 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { CAREER_PAGE_URL, LISTING_URL, buildListingRequestBody, readCurrentTallyVacancies } from './currentNative.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const CAREER_PAGE_URL = 'https://tallysolutions.com/careers/opportunities/'
-export const LISTING_URL = 'https://tallysolutions.com/wp-content/themes/tally/api/api-careers-job-listing.php'
-
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
+export { CAREER_PAGE_URL, LISTING_URL, buildListingRequestBody }
 
 const normalizeWhitespace = (value) => {
   if (value == null) return null
@@ -129,16 +127,6 @@ const extractListingRecords = (payload) => {
 
 export const buildListingUrl = () => LISTING_URL
 
-export const buildListingRequestBody = ({
-  companySelector = '',
-  countrySelector = '',
-  departmentSelector = '',
-} = {}) => new URLSearchParams({
-  companySelector,
-  countrySelector,
-  departmentSelector,
-}).toString()
-
 export const extractListings = (payload) => extractListingRecords(payload)
   .map((record) => {
     const title = normalizeWhitespace(getField(record, [
@@ -236,39 +224,13 @@ export const extractListings = (payload) => extractListingRecords(payload)
   })
   .filter(Boolean)
 
-const defaultFetchListings = async ({ url, body }) => {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json,text/javascript,*/*;q=0.01',
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      Referer: CAREER_PAGE_URL,
-      Origin: 'https://tallysolutions.com',
-    },
-    body,
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  const text = await response.text()
-
-  try {
-    return JSON.parse(text)
-  } catch {
-    return text
-  }
-}
-
 export const createTallySolutionsScraper = ({
   maxJobs = null,
   requestFilters = {},
 } = {}) => ({
   async run(options = {}) {
-    const fetchListings = options.fetchListings || defaultFetchListings
-    const payload = await fetchListings({
+    if (!options.fetchListings) return readCurrentTallyVacancies({ ...options, requestFilters })
+    const payload = await options.fetchListings({
       url: buildListingUrl(),
       body: buildListingRequestBody(requestFilters),
     })

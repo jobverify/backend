@@ -1,7 +1,8 @@
 import {fileURLToPath} from 'node:url'
 import CURRENT_METADATA from './catalog.js'
 import {CURRENT_SURFACE} from './currentSurface.js'
-import {createPublicIntakeScraper,inspectHomepage,inspectCareers,possibleVacancyMarkup} from './publicIntake.js'
+import {inspectHomepage,inspectCareers,possibleVacancyMarkup} from './publicIntake.js'
+import {runAbmPublisher} from './currentClient.js'
 export const PROVIDER_METADATA=CURRENT_METADATA
 export const SCRAPER_METADATA=CURRENT_METADATA
 export const SOURCE=CURRENT_METADATA.source,COMPANY=CURRENT_METADATA.companyName,COMPANY_DOMAIN=CURRENT_METADATA.companyDomain
@@ -17,7 +18,7 @@ export const hasResumeOnlyCareersSignal=hasOfficialCareersSignal
 export const pageExposesPublicJobListings=html=>possibleVacancyMarkup(html,CAREERS_URL).length>0
 export const hasPublicJobListingSignal=pageExposesPublicJobListings
 export const extractPublicJobLinks=html=>possibleVacancyMarkup(html,CAREERS_URL).map(row=>row.url).filter(Boolean)
-export const createAbmKnowledgewareScraper=()=>({async run({fetchText,fetchPage,...options}={}){return createPublicIntakeScraper(CURRENT_SURFACE).run({...options,fetchPage:fetchText||fetchPage})}})
+export const createAbmKnowledgewareScraper=()=>({run:runAbmPublisher})
 export const run=options=>createAbmKnowledgewareScraper().run(options)
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const {saveToDB,saveToFile}=await import('../../scraper-support/utils/saveToDB.js')

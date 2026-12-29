@@ -10,6 +10,7 @@ import authorityReview from './currentAuthority20261113.json' with { type: 'json
 import currentStylingReview from './currentStyling20261121.json' with { type: 'json' }
 import decemberStylingReview from './currentStyling20261206.json' with { type: 'json' }
 import currentDecemberStylingReview from './currentStyling20261219.json' with { type: 'json' }
+import lateDecemberStylingReview from './currentStyling20261228.json' with { type: 'json' }
 
 const CAREERS = 'https://www.dialpad.com/careers/', OPENINGS = CAREERS + 'open-opportunities/'
 const API = 'https://boards-api.greenhouse.io/v1/boards/dialpad/', JOBS = API + 'jobs?content=true', OFFICES = API + 'offices'
@@ -186,7 +187,13 @@ export async function runCurrentDialpad(options = {}) {
     const declared = roots.flatMap(walk).filter(node => node.tag === 'link'
       && (decodeHTML(node.attrs.rel || '').toLowerCase().split(/\s+/).includes('stylesheet')
         || decodeHTML(node.attrs.as || '').trim().toLowerCase() === 'style')).map(node => node.attrs)
-    const profiles = [{ id: 'retained-20261113', stylingBySurface: authorityReview.stylingBySurface }, currentStylingReview, decemberStylingReview, currentDecemberStylingReview]
+    const profiles = [
+      { id: 'retained-20261113', stylingBySurface: authorityReview.stylingBySurface },
+      currentStylingReview,
+      decemberStylingReview,
+      currentDecemberStylingReview,
+      lateDecemberStylingReview,
+    ]
     // The native publisher repeats this same complete button style per button.
     // Repetition count carries no rendering semantics; every body/attribute
     // contract must still be one of the exact reviewed original declarations.

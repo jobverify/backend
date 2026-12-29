@@ -18,10 +18,13 @@ test('Grafana Labs is registered against its verified first-party careers page a
   assert.equal(provider.extractionStrategy, 'api')
   assert.equal(provider.parser, 'api-portal')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(
-    provider.verifiedSurfaceSummary,
-    'Verified on Saturday, July 25, 2026 that https://grafana.com/careers/ is the live first-party Grafana Labs careers page, that it visibly promotes "Explore open roles", and that it hands candidates to the official Greenhouse board at https://job-boards.greenhouse.io/grafanalabs. The public Greenhouse jobs API at https://boards-api.greenhouse.io/v1/boards/grafanalabs/jobs?content=true was reachable and returned 131 live Grafana Labs openings on the verified date, but none matched India location signals; the only APAC listings observed were Japan (Remote) and Singapore (Remote). This provider therefore uses the trusted first-party Greenhouse feed and currently returns a verified zero-openings result for India.',
-  )
+  assert.equal(provider.bindingEvidence.officialURL, provider.companyCareerPage)
+  assert.equal(provider.bindingEvidence.httpStatus, 200)
+  assert.deepEqual(provider.bindingEvidence.matchedLinks, ['https://job-boards.greenhouse.io/grafanalabs?pg=careers&plcmt=footer-btn-1'])
+  assert.equal(provider.verifiedInventoryStatus, 'unverified')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Grafana Labs'), false)
 })
 
