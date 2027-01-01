@@ -71,6 +71,27 @@ test('an unreachable public address can fail over only to another validated pinn
   assert.deepEqual(requested, ['93.184.216.34', '93.184.216.35']);
 });
 
+test('the HTTPS transport tries the next pinned address after an immediate IPv6 connection failure', async t => {
+  // Simulate kernel errors while exercising the real TLS transport without network access.
+  const { TCP } = process.binding('tcp_wrap');
+  const { UV_ENETUNREACH, UV_ECONNREFUSED } = process.binding('uv');
+  const attempted = [];
+  t.mock.method(TCP.prototype, 'connect6', (_request, address) => {
+    attempted.push(address);
+    return UV_ENETUNREACH;
+  });
+  t.mock.method(TCP.prototype, 'connect', (_request, address) => {
+    attempted.push(address);
+    return UV_ECONNREFUSED;
+  });
+  const fetch = createGuardedFetcher({
+    lookup: async () => [{ address: '2606:4700::1', family: 6 }, { address: '93.184.216.34', family: 4 }],
+  });
+
+  await assert.rejects(fetch('https://example.test/'), { code: 'source_unavailable' });
+  assert.deepEqual(attempted, ['2606:4700::1', '93.184.216.34']);
+});
+
 test('address failover never bypasses a TLS verification failure or response size limit', async () => {
   for (const code of ['CERT_HAS_EXPIRED', 'response_too_large', 'UND_ERR_SOCKET', 'ECONNRESET', 'EPIPE']) {
     let requests = 0;
