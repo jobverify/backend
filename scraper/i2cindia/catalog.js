@@ -12,17 +12,19 @@ export const I2C_INDIA_CATALOG = {
   companyCareerPage: 'https://careers.i2cinc.com/careers/',
   officialCareersLandingUrl: 'https://www.i2cinc.com/who-we-are/supercharge-your-career/',
   officialJobsListUrl: 'https://careers.i2cinc.com/careers/',
+  listingApiUrl: 'https://careers.i2cinc.com/ajax.php',
   atsPlatform: 'official-company-careers',
   countryFilter: 'India',
-  paginationStrategy: 'verified-official-careers-landing-plus-public-jobs-list-empty-india-sentinel',
-  extractionStrategy:
-    'verified-official-careers-landing-handoff+verified-public-jobs-list-no-india-location-filter-return-empty',
+  paginationStrategy: 'first-party-public-jobs-pager-with-two-reconciled-snapshots',
+  extractionStrategy: 'official-careers-link+counted-public-roster+explicit-country-on-each-posting',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'i2cinc.com',
+  zeroResultPolicy: 'coverage-gap',
+  lifecycleCleanupAllowed: false,
   verifiedOn: '2026-07-16',
   verifiedSurfaceSummary:
-    'Verified on July 16, 2026 that the official i2c careers landing page https://www.i2cinc.com/who-we-are/supercharge-your-career/ hands applicants to the live public jobs list at https://careers.i2cinc.com/careers/, and that the verified jobs surface showed 89 open positions with location filters for United States and Pakistan but no India location filter or India jobs on the verified date.',
+    'On December 30, 2026 the official i2c careers landing page https://www.i2cinc.com/who-we-are/supercharge-your-career/ and the public jobs list https://careers.i2cinc.com/careers/ returned HTTP 403. The July 16 observation of 89 open positions and only United States and Pakistan location filters is historical. The scraper now requires two matching reads of the full public roster with a verified country for each posting before recording zero India postings.',
   dryRunFile: 'i2cindia/jobs.json',
 }
 

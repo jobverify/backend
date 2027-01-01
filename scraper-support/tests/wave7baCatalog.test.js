@@ -184,14 +184,15 @@ test('Vserve Ebusiness Solutions local catalog captures the verified careers pag
   assert.equal(provider.homepageUrl, 'https://vservesolution.com/')
   assert.equal(provider.companyCareerPage, 'https://vservesolution.com/careers/')
   assert.equal(provider.atsPlatform, 'first-party-careers-page-plus-embedded-zoho-recruit-portal')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-plus-embedded-zoho-job-table')
+  assert.equal(provider.paginationStrategy, 'single-embedded-zoho-roster-reconciled-after-role-reads')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+embedded-zoho-job-table+detail-pages+india-filter',
+    'first-party-zoho-handoff+native-role-and-employer-identity+native-country-filter',
   )
-  assert.equal(provider.verifiedOn, '2026-08-06')
-  assert.match(provider.verifiedSurfaceSummary, /recruit\.zoho\.com/i)
-  assert.match(provider.verifiedSurfaceSummary, /Senior Full Stack Developer/i)
+  assert.equal(provider.verifiedOn, '2026-12-30')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedPublicJobCount, 43)
+  assert.equal(provider.verifiedIndiaJobCount, 42)
   assert.match(provider.verifiedSurfaceSummary, /Pasig/i)
 
   assertCatalogMatchesBacklogRow({

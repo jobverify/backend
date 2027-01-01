@@ -6,7 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import dedicatedProviders from '../providers/providerExtensions/zz-002-dedicated-backfill.json' with { type: 'json' }
 import { generateCompanyCoverageReport, getCompanyAliasMap } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
-import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../utils/sourceObservationEvidence.js'
 
 const currentDir = fileURLToPath(new URL('.', import.meta.url))
 const BATCH_04_PROVIDER_SOURCES = [
@@ -66,7 +67,6 @@ const CURRENT_RUNTIME_PROVIDER_SOURCES = new Set([
   'revv',
   'sahamati',
   'sastasundar',
-  'simpliwork',
 ])
 const LIVE_DRIFT_SENSITIVE_PROVIDER_SOURCES = new Set([
   'nectarbits',
@@ -79,7 +79,6 @@ const LIVE_DRIFT_SENSITIVE_PROVIDER_SOURCES = new Set([
   'piramalpharmadigital',
   'qburstindia',
   'selfscribe',
-  'skitai',
   'smartshift',
 ])
 
@@ -161,6 +160,41 @@ test('workbook batch 04 scripts stay fail-closed and never fabricate jobs', asyn
       assert.equal(scraper.provider.lifecycleCleanupAllowed, false)
       continue
     }
+    if (hydratedProvider.source === 'securonixindia') {
+      assert.equal(scraper.provider.atsPlatform, 'bamboohr')
+      assert.equal(scraper.provider.zeroResultPolicy, 'evidence-required')
+      assert.equal(scraper.provider.verifiedPublicJobCount, null)
+      assert.equal(scraper.provider.verifiedIndiaJobCount, null)
+      assert.equal(module.DISPOSITION, 'declared-bamboohr-public-board')
+      continue
+    }
+    if (hydratedProvider.source === 'simpliwork') {
+      assert.equal(scraper.provider.parser, 'custom-script')
+      assert.equal(module.DISPOSITION, 'current-own-SSR-partial-publications')
+      const home = 'https://simpliwork.com/'
+      const careers = home + 'careers/'
+      const pages = {
+        [home]: '<title>Simpliwork</title><link rel="canonical" href="' + home + '">'
+          + '<a href="' + careers + '">CAREERS</a>',
+        [careers]: '<title>Careers | Simpliwork</title><link rel="canonical" href="' + careers + '">'
+          + '<div class="career-job"><h5 class="et_pb_toggle_title">Operations Manager</h5>'
+          + '<div class="et_pb_toggle_content"><p>Location: Bengaluru</p><p>Manage site operations.</p>'
+          + '<a href="mailto:careers@simpliwork.com">Apply Now</a></div></div>',
+      }
+      const jobs = await scraper.run({
+        requestIntervalMs: 0,
+        fetchImpl: async url => {
+          assert.ok(pages[url], 'Simpliwork should only read the declared pages')
+          return Object.defineProperty(new Response(pages[url], { headers: { 'Content-Type': 'text/html; charset=utf-8' } }),
+            'url', { value: url })
+        },
+      })
+      assert.deepEqual(jobs.map(job => [job.title, job.country, job.location, job.sourceDetailComplete]),
+        [['Operations Manager', 'India', 'Bengaluru', false]])
+      assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+      assertIncompleteInventory(jobs)
+      continue
+    }
     if (CURRENT_RUNTIME_PROVIDER_SOURCES.has(hydratedProvider.source)) {
       assert.equal(scraper.provider.verifiedPublicJobCount, null)
       assert.equal(scraper.provider.verifiedIndiaJobCount, null)
@@ -191,7 +225,26 @@ test('workbook batch 04 scripts stay fail-closed and never fabricate jobs', asyn
       }
       continue
     }
-    assert.equal(scraper.provider.verifiedPublicJobCount, 0)
+    if (['openprise', 'skitai'].includes(hydratedProvider.source)) {
+      assert.equal(scraper.provider.zeroResultPolicy, 'evidence-required')
+      assert.equal(scraper.provider.verifiedInventoryStatus, 'complete-inventory')
+      assert.ok(scraper.provider.verifiedPublicJobCount >= scraper.provider.verifiedIndiaJobCount)
+      assert.ok(scraper.provider.verifiedIndiaJobCount > 0)
+      continue
+    }
+    if (hydratedProvider.source === 'redcliffelabs' || hydratedProvider.source === 'slanglabs') {
+      assert.equal(scraper.provider.backfillMode, 'live-parser')
+      assert.equal(scraper.provider.lifecycleCleanupAllowed, false)
+      assert.equal(module.CAREERS_URL, hydratedProvider.companyCareerPage)
+      continue
+    }
+    const publicCount = ['netmeds', 'smartshift'].includes(hydratedProvider.source) ? null : 0
+    assert.equal(scraper.provider.verifiedPublicJobCount, publicCount, hydratedProvider.source)
+    if (publicCount == null) {
+      assert.equal(scraper.provider.verifiedIndiaJobCount, null)
+      assert.equal(scraper.provider.sourceScopeComplete, false)
+      assert.equal(scraper.provider.lifecycleCleanupAllowed, false)
+    }
     if (LIVE_DRIFT_SENSITIVE_PROVIDER_SOURCES.has(hydratedProvider.source)) continue
 
     assert.deepEqual(
@@ -205,4 +258,62 @@ test('workbook batch 04 scripts stay fail-closed and never fabricate jobs', asyn
       `Expected ${hydratedProvider.source} registered scraper to return []`,
     )
   }
+})
+
+test('registered Securonix reads the current BambooHR roster and returns only roles with an India worksite', async () => {
+  const { BAMBOOHR_EMBED_URL, CAREERS_URL, SOURCE } = await import('../../scraper/securonixindia/script.js')
+  const origin = 'https://securonix.bamboohr.com'
+  const clientUrl = origin + '/js/embed.js'
+  const roles = [
+    { id: 1941, name: 'Site Reliability Engineer', location: 'Pune, Maharashtra (Hybrid)', country: 'India', city: 'Pune', state: 'Maharashtra' },
+    { id: 1957, name: 'Sales Development Representative', location: 'Plano, TX (Hybrid)', country: 'United States', city: 'Plano', state: 'TX' },
+  ]
+  const pages = {
+    [CAREERS_URL]: '<title>Careers at Securonix | Join a Leader in AI-Driven Cybersecurity</title>'
+      + '<meta property="og:url" content="' + CAREERS_URL + '">'
+      + '<div id="BambooHR" data-domain="securonix.bamboohr.com" data-version="1.0.0" data-departmentid=""></div>'
+      + '<script src="' + clientUrl + '"></script>',
+    [clientUrl]: "const url = '/jobs/embed2.php?version=' + encodeURIComponent(version) + '&format=json';",
+    [BAMBOOHR_EMBED_URL]: JSON.stringify({
+      version: '1.0.0',
+      success: true,
+      labels: { heading: 'Open Positions', blankStateTitle: 'We currently have no open positions.' },
+      departments: [{
+        id: 22309,
+        label: 'Operations',
+        positions: roles.map(({ id, name, location }) => ({ id, name, location, url: origin + '/careers/' + id })),
+      }],
+    }),
+  }
+  for (const role of roles) {
+    const url = origin + '/careers/' + role.id
+    pages[url] = '<meta property="og:site_name" content="Securonix">'
+      + '<meta property="og:url" content="' + url + '"><meta property="og:title" content="' + role.name + '">'
+    pages[url + '/detail'] = JSON.stringify({
+      result: {
+        jobOpening: {
+          jobOpeningShareUrl: url,
+          jobOpeningName: role.name,
+          jobOpeningStatus: 'Open',
+          location: { addressCountry: role.country, city: role.city, state: role.state },
+          description: '<p>Work with the operations team to deliver services to customers.</p>',
+          departmentId: '22309',
+          departmentLabel: 'Operations',
+          employmentStatusLabel: 'Full-Time',
+          datePosted: '2026-12-10',
+        },
+        formFields: { firstName: { isRequired: true }, lastName: { isRequired: true }, email: { isRequired: true } },
+      },
+    })
+  }
+  const scraper = buildScrapers().find(item => item.name === SOURCE)
+  const jobs = await scraper.run({ fetchText: async url => pages[url] })
+  assert.deepEqual(jobs.map(job => [job.jobId, job.country, job.location, job.remoteStatus, job.postingDate]),
+    [['1941', 'India', 'Pune, Maharashtra, India', 'Hybrid', '2026-12-10']])
+  assert.equal(jobs[0].jobDescription, 'Work with the operations team to deliver services to customers.')
+  assert.equal(jobs[0].applyUrl, origin + '/careers/1941')
+  assert.equal(readInventoryEvidence(jobs)?.status, 'complete-inventory')
+  assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount, 1)
+  assert.equal(readSourceObservationEvidence(jobs, SOURCE)?.observedVacancyCount, 2)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })

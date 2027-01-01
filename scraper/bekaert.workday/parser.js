@@ -8,6 +8,10 @@ export const SEARCH = ORIGIN + '/search/';
 export const NATIVE_CONFIG = Object.freeze({ source: 'bekaert', companyName: 'Bekaert', origin: ORIGIN, companyToken: 'C0000030876P' });
 const rolePath = /^\/job\/[^/]+\/([1-9]\d{5,15})\/$/;
 const continuation = ORIGIN + '/search?q=&sortColumn=referencedate&sortDirection=desc&startrow=';
+const provenIndiaExclusions = new Set([
+  'native-addresses-all-outside-India',
+  'native-typed-and-visible-countries-all-outside-India;foreign-address-labels-unreconciled',
+]);
 export function validateURL(value) {
   requireNative(typeof value === 'string', 'Invalid Bekaert URL'); const url = new URL(value);
   requireNative(url.href === value && url.protocol === 'https:' && !url.username && !url.password && !url.hash, 'Unapproved Bekaert URL/credentials');
@@ -97,6 +101,9 @@ export function parseDetail(html, row) {
 }
 export function createSourceConfig() {
   return { source: 'bekaert', companyName: 'Bekaert', boardURL: SEARCH, validateURL, handoffs: [{ url: CORPORATE, verify: verifyCorporate }, { url: HOME, verify: verifyHome }],
+    recheckAllListingPages: true,
+    allowPartialOnClosingFailure: true,
+    isCompleteIndiaScope: result => result.exclusions.every(excluded => provenIndiaExclusions.has(excluded.reason)),
     parseListing: (html, url) => {
       const requested = validateURL(url), page = parseRmkListing(html, NATIVE_CONFIG), offset = Number(requested.searchParams.get('startrow') || 0);
       requireNative(page.start === offset + 1 && page.end - page.start + 1 === Math.min(25, page.total - offset), 'Native25-row pagination/range changed');

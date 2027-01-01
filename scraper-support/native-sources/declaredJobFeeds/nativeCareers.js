@@ -66,7 +66,7 @@ const brandQualified = (profile, record) => {
   return [record.text, record.categories?.team, record.categories?.department].some(value => keyword.test(text(value)))
     || /(?:you will join|this (?:role|position) (?:is|works))[^.!?]{0,100}\bdelphix (?:team|product)\b/i.test(plain(record.descriptionBody || record.description))
 }
-export const createDeclaredJobFeedScraper = (profile, defaults = {}) => ({ name: profile.source, async run(passed = {}) {
+export const createDeclaredJobFeedScraper = (profile, defaults = {}, { readPublisherBinding } = {}) => ({ name: profile.source, async run(passed = {}) {
   const options = profile.platform === 'greenhouse' ? mergeDefinedNativeOptions(defaults, passed) : { ...defaults, ...passed }, { signal, maxJobs = null, onAudit = () => {}, onRecords = () => {}, now = () => new Date().toISOString() } = options
   const countryFilter = profile.countryFilter ?? 'India'
   signal?.throwIfAborted()
@@ -115,7 +115,21 @@ export const createDeclaredJobFeedScraper = (profile, defaults = {}) => ({ name:
       return value
     } catch (error) { signal?.throwIfAborted();phase.issues.push(error.message);return null }
   }
+  let publisherAccessHold
   const primary = async result => {
+    if (readPublisherBinding) {
+      if (publisherAccessHold) throw publisherAccessHold
+      const page = await load(profile.primaryURL)
+      requireNative(original(page), 'current primary unavailable')
+      result.originalPrimaryPages = [page]
+      try {
+        result.publisherRoleLinks = await readPublisherBinding(page.originalText)
+      } catch (error) {
+        if (error.failureKind === 'blocked_or_access_denied') publisherAccessHold = error
+        throw error
+      }
+      return Object.keys(result.publisherRoleLinks).length > 0
+    }
     if(profile.identityPages){
       result.originalIdentityPages=[]
       for(const[index,url]of profile.identityPages.entries()){
@@ -251,7 +265,11 @@ export const createDeclaredJobFeedScraper = (profile, defaults = {}) => ({ name:
         sourceUrl: url, applyUrl: ownedRecord.applyUrl, link: ownedRecord.applyUrl, applicationUrlIsGeneric: false,
         companyCareerPage: profile.primaryURL, companyDomain: new URL(profile.primaryPages.at(-1)).hostname.replace(/^www\./, ''), atsPlatform: profile.platform,
         sourceNativeApplication: { activationVerified: false, applicantEligibilityQualified: false, originalApplicantLocationRequirements: schema.applicantLocationRequirements ?? null } })
-      job.sourceCurrentNativePostingIdentityQualified = result.publisherQualified
+      if (readPublisherBinding) job.sourcePublisherRole = result.publisherRoleLinks?.[id] ?? null
+      const publisherRoleQualified = !readPublisherBinding
+        || job.sourcePublisherRole?.title === job.title && job.sourcePublisherRole.applyUrl === ownedRecord.applyUrl
+      if (!publisherRoleQualified) job.sourceNativeIssues.push('no matching current publisher role link')
+      job.sourceCurrentNativePostingIdentityQualified = result.publisherQualified && publisherRoleQualified
       job.sourceCurrentNativeRoleQualified = job.sourceCurrentNativePostingIdentityQualified && !job.sourceNativeCountryConflict
     } catch (error) { signal?.throwIfAborted();job.sourceNativeIssues.push(error.message);io.issue('native-own-post-held', { phase: result.phase, id, message: error.message }) }
     const earlier = observations.get(id)

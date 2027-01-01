@@ -493,6 +493,64 @@ test('the real pipeline applies model edits before compilation and independently
   assert.equal(requests.filter(request => request.url.endsWith('/v1/chat/completions')).length, 2);
 });
 
+test('a slow tailoring run keeps supported edits and audits the PDF when other edits invent skills', async t => {
+  let now = Date.now();
+  const deadline = now + (394 + 909 + 300) * 1000;
+  t.mock.method(Date, 'now', () => now);
+  const original = { ...source, pageCount: 2 };
+  const longDescription = 'Deliver customer solutions using Java, Kubernetes, and Oracle Fusion Middleware. '.repeat(300);
+  const job = { title: 'Platform Engineer', description: longDescription };
+  const summary = 'Software engineer focused on Java services and automated tests.';
+  const unsupportedExperience = 'Developed Java services on Kubernetes.';
+  const unsupportedSkills = 'Java, SQL, Git, Oracle Fusion Middleware.';
+  const calls = [], documents = [];
+  const fetchImpl = async (url, request) => {
+    const body = JSON.parse(request.body);
+    if (url.endsWith('/apply-template')) return { ok: true, json: async () => ({ prompt: body.messages[0].content }) };
+    if (url.endsWith('/tokenize')) return { ok: true, json: async () => ({ tokens: Array(6602).fill(1) }) };
+    assert.ok(url.endsWith('/v1/chat/completions'));
+    const type = body.response_format.json_schema.name;
+    const data = JSON.parse(body.messages[0].content.split('\n').at(-1));
+    calls.push(type);
+    let content = supported;
+    if (type === 'resume_tailoring_edits') {
+      now += 394000;
+      const idOf = text => data.preparedResume.find(slot => slot.text === text).id;
+      content = JSON.stringify({ edits: [
+        { id: idOf('Software engineer building Java services and automated tests.'), text: summary },
+        { id: idOf('Developed Java services.'), text: unsupportedExperience },
+        { id: idOf('Java, SQL, Git.'), text: unsupportedSkills },
+      ], leadItems: [idOf('Automated tests, reducing defects by 25%.')] });
+    } else {
+      assert.equal(data.originalResume.text, original.text);
+      assert.ok(data.generatedPdf.text.includes(summary));
+      assert.doesNotMatch(data.generatedPdf.text, /Kubernetes|Oracle Fusion Middleware/);
+    }
+    return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content } }],
+      timings: { prompt_n: 6602, prompt_ms: 330000, predicted_n: 255, predicted_ms: 56000 } }) };
+  };
+  const result = await processResumeDocument({ mode: 'tailored', source: original, baseLatex: latex, jobSnapshot: job }, {
+    deadline,
+    generate: (prompt, options) => generateResumeText(prompt, { ...options, fetchImpl }),
+    compile: async document => {
+      documents.push(document);
+      let text = original.text;
+      for (const [before, after] of [['Software engineer building Java services and automated tests.', summary],
+        ['Developed Java services.', unsupportedExperience], ['Java, SQL, Git.', unsupportedSkills]]) {
+        if (document.includes(after)) text = text.replace(before, after);
+      }
+      return { pdf: Buffer.from('%PDF-test'), text, links: original.links, pageCount: 2 };
+    },
+  });
+  assert.deepEqual(calls, ['resume_tailoring_edits', 'resume_source_comparison']);
+  assert.deepEqual(documents, [result.latex]);
+  assert.equal(result.pageCount, 2);
+  assert.ok(result.latex.includes(summary));
+  assert.doesNotMatch(result.latex, /Kubernetes|Oracle Fusion Middleware/);
+  assert.ok(result.latex.includes('Java, SQL, Git.'));
+  assert.ok(result.latex.indexOf('Automated tests, reducing defects') < result.latex.indexOf('Developed Java services.'));
+});
+
 test('prompt-only job aliases preserve distinct requirements and reconstruct the complete stored snapshot', () => {
   const job = { ...jobSnapshot, jobDescription: description + 'Unique final requirement: weekend support.',
     requirements: ['Java', 'SQL'], responsibilities: ['Java', 'SQL'], qualifications: ['BSc'],

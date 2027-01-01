@@ -1,7 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { composeAbortSignals, fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { parseBoundedProgram } from '../../scraper-support/utils/remoteScriptData.js'
 
 import { I2C_INDIA_CATALOG } from './catalog.js'
 
@@ -31,13 +34,37 @@ const normalizeWhitespace = (value) => String(value ?? '')
 
 const normalizeText = (value) => normalizeWhitespace(value).toLowerCase()
 
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
+const inventoryGap = (message) => Object.assign(new Error(message), {
+  failureKind: 'coverage_gap',
+  abortRetries: true,
+})
+
+const requireUnblockedPage = (html) => {
+  if (hasVerifiedPortalBotChallenge(html)) {
+    throw Object.assign(new Error('The official i2c recruiting surface is blocked by a bot challenge'), {
+      failureKind: 'blocked_or_access_denied', softFailure: true, upstreamOutage: true, abortRetries: true,
+    })
+  }
+}
+
+const readPublicText = async (url, { headers, ...options }) => {
+  const response = await fetchTextWithRetry(url, {
+    ...options,
+    headers: { 'User-Agent': USER_AGENT, ...headers },
+    redirect: 'manual',
+    includeResponseMetadata: true,
+    attempts: 1,
+    label: SOURCE,
+    timeoutMs: 15000,
+  })
+  if (response.status !== 200) throw inventoryGap(`HTTP ${response.status} for i2c recruiting surface ${url}`)
+  if (response.url !== url) throw inventoryGap('The i2c recruiting surface redirected away from the requested URL')
+  return response.html
+}
+
+const defaultFetchText = (url, { signal } = {}) => readPublicText(url, {
+  headers: { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+  signal,
 })
 
 export const hasOfficialCareersLandingSignal = (html) => {
@@ -48,21 +75,22 @@ export const hasOfficialCareersLandingSignal = (html) => {
     || (normalized.includes('build the fintech future together')
       && normalized.includes('we build careers that grow with you and your family')
       && normalized.includes('kick your i2c journey into high gear'))
-  return /careers\s*-\s*be a part of i2c\s*-\s*current openings/i.test(rawHtml)
+  const titles = activeHead(rawHtml).titles
+  return titles.length === 1 && /^careers\s*-\s*be a part of i2c\s*-\s*current openings$/i.test(titles[0])
     && knownCopy
-    && /https:\/\/careers\.i2cinc\.com\/careers\/?/i.test(rawHtml)
+    && extractVerifiedJobsListUrl(rawHtml) === JOBS_LIST_URL
 }
 
-export const extractVerifiedJobsListUrl = (html) => {
-  const match = String(html ?? '').match(/https:\/\/careers\.i2cinc\.com\/careers\/?/i)
-  return match ? match[0] : null
-}
+export const extractVerifiedJobsListUrl = (html) =>
+  readNativeDocument(html ?? '').nodes(node => node.tag === 'a' && node.attrs.href === JOBS_LIST_URL).length
+    ? JOBS_LIST_URL : null
 
 export const hasOfficialJobsListSignal = (html) => {
   const rawHtml = String(html ?? '')
   const normalized = normalizeText(rawHtml)
 
-  return /i2c recruitment portal\s*\|\s*jobs list/i.test(rawHtml)
+  const titles = activeHead(rawHtml).titles
+  return titles.length === 1 && /^i2c recruitment portal\s*\|\s*jobs list$/i.test(titles[0])
     && normalized.includes('open positions')
     && normalized.includes('all locations')
 }
@@ -97,66 +125,102 @@ export const extractLocationFacetSegment = (html) => {
 export const hasIndiaLocationFilter = (html) => /\bindia\b/i.test(extractLocationFacetSegment(html))
 
 
-export const JOBS_API_URL = 'https://careers.i2cinc.com/ajax.php'
+export const JOBS_API_URL = I2C_INDIA_CATALOG.listingApiUrl
 const PAGE_SIZE = 32
-const defaultFetchJobsPage = async (start, { signal } = {}) => {
-  const response = await fetch(JOBS_API_URL, {
-    method: 'POST',
-    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-    body: new URLSearchParams({ f: 'getJobsPager', s: '', st: String(start), pp: String(PAGE_SIZE), cf: String(start / PAGE_SIZE + 1) }),
-    signal: composeAbortSignals(signal, AbortSignal.timeout(15000)),
-  })
-  if (response.status !== 200) throw new Error(`HTTP ${response.status} for i2c public jobs inventory at ${JOBS_API_URL}`)
-  if (response.url !== JOBS_API_URL) throw new Error('i2c public jobs inventory redirected away from the verified API')
-  const text = await response.text()
-  if (hasVerifiedPortalBotChallenge(text)) throw new Error('i2c public jobs inventory is blocked by a bot challenge')
-  return JSON.parse(text)
+
+const objectProperty = (node, name) => {
+  const fields = node?.type === 'ObjectExpression' ? node.properties.filter(property =>
+    property.type === 'Property' && !property.computed && property.key.name === name) : []
+  return fields.length === 1 ? fields[0].value : null
 }
 
-export const verifyNonIndiaInventory = async (fetchJobsPage) => {
-  const seen = new Set()
+const hasPublicJobsPager = (html) => {
+  const document = readNativeDocument(html)
+  const scripts = document.nodes(node => node.tag === 'script' && !node.attrs.src
+    && (!node.attrs.type || /^(?:text|application)\/javascript$/i.test(node.attrs.type))
+    && node.raw?.includes('getJobsPager'))
+  return scripts.some(script => {
+    let program
+    try { program = parseBoundedProgram(script.raw) } catch { return false }
+    const statements = program.body.flatMap(node => node.type === 'FunctionDeclaration' ? node.body.body : [node])
+    return statements.some(({ expression: call }) => {
+      if (call?.type !== 'CallExpression' || call.callee.type !== 'MemberExpression' || call.callee.computed
+        || call.callee.object.name !== '$' || call.callee.property.name !== 'ajax') return false
+      const [route, settings] = call.arguments
+      return route?.type === 'Literal' && route.value === './../ajax.php'
+        && objectProperty(settings, 'type')?.value === 'POST'
+        && objectProperty(objectProperty(settings, 'data'), 'f')?.value === 'getJobsPager'
+    })
+  })
+}
+
+const defaultFetchJobsPage = async (start, { signal } = {}) => {
+  const html = await readPublicText(JOBS_API_URL, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+    body: new URLSearchParams({ f: 'getJobsPager', s: '', st: String(start), pp: String(PAGE_SIZE), cf: String(start / PAGE_SIZE + 1) }),
+    signal,
+  })
+  requireUnblockedPage(html)
+  return JSON.parse(html)
+}
+
+export const verifyNonIndiaInventory = async (fetchJobsPage, { signal } = {}) => {
+  const records = new Map()
   let expectedCount, expectedPositions, totalPositions = 0, received = 0
   for (let pageNumber = 0; pageNumber < 100; pageNumber += 1) {
+    signal?.throwIfAborted()
     const page = await fetchJobsPage(received)
+    signal?.throwIfAborted()
     const positions = Number(page?.totalOpenings)
-    if (!page || !Number.isInteger(page.jobCount) || page.jobCount < 0 || typeof page.html !== 'string'
+    if (!page || !Number.isInteger(page.jobCount) || page.jobCount < 1 || typeof page.html !== 'string'
       || !/^(0|[1-9]\d*)$/.test(String(page.totalOpenings)) || !Number.isSafeInteger(positions)
-      || String(page.startValue) !== String(received) || Number(page.postPerpage) !== PAGE_SIZE || page.limit !== PAGE_SIZE) {
-      throw new Error('i2c public jobs inventory schema or pagination changed')
+      || String(page.startValue) !== String(received) || Number(page.postPerpage) !== PAGE_SIZE || page.limit !== PAGE_SIZE
+      || String(page.counterField) !== String(pageNumber + 1)) {
+      throw inventoryGap('i2c public jobs inventory totals, schema or pagination changed')
     }
     expectedCount ??= page.jobCount
     expectedPositions ??= positions
-    if (page.jobCount !== expectedCount || positions !== expectedPositions) throw new Error('i2c public jobs inventory totals changed during pagination')
-    const cards = [...page.html.matchAll(/<article\b[^>]*class=["'][^"']*\bjoblisting-box\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi)].map(match => match[1])
-    if (cards.length !== (page.html.match(/<article\b/gi) || []).length) throw new Error('i2c inventory card markup changed')
-    if (cards.length > PAGE_SIZE || (!cards.length && received < expectedCount)) throw new Error('i2c incomplete public jobs inventory')
+    if (page.jobCount !== expectedCount || positions !== expectedPositions) throw inventoryGap('i2c public jobs inventory totals changed during pagination')
+    const document = readNativeDocument(page.html)
+    const cards = document.nodes(node => node.tag === 'article')
+    if (cards.some(card => !document.hasClass(card, 'joblisting-box'))) throw inventoryGap('i2c inventory card markup changed')
+    if (cards.length > PAGE_SIZE || !cards.length) throw inventoryGap('i2c incomplete public jobs inventory')
     for (const card of cards) {
-      const links = [...card.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)]
-      const titles = [...card.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)]
-      const locations = [...card.matchAll(/<span\b[^>]*class=["'][^"']*\bjoblisting-location\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi)]
-      const counts = [...card.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/gi)]
-      if ([links, titles, locations, counts].some(matches => matches.length !== 1)) throw new Error('i2c inventory record markup is malformed')
-      const title = normalizeWhitespace(titles[0][1])
-      const country = normalizeWhitespace(locations[0][1])
-      const countText = normalizeWhitespace(counts[0][1])
+      const links = document.nodes(node => node.tag === 'a' && node.attrs.href, card)
+      const titles = document.nodes(node => node.tag === 'h2', card)
+      const locations = document.nodes(node => node.tag === 'span' && document.hasClass(node, 'joblisting-location'), card)
+      const counts = document.nodes(node => node.tag === 'strong', card)
+      if ([links, titles, locations, counts].some(matches => matches.length !== 1)) throw inventoryGap('i2c inventory record markup is malformed')
+      const title = document.text(titles[0])
+      const country = document.text(locations[0])
+      const countText = document.text(counts[0])
+      const count = Number(countText)
       let url
-      try { url = new URL(links[0][1], JOBS_LIST_URL) } catch { throw new Error('i2c inventory job URL is invalid') }
-      if (url.origin !== 'https://careers.i2cinc.com' || !/^\/careers\/index\.php\/showjob\/[^/]+$/.test(url.pathname)
-        || !title || !/^[1-9]\d*$/.test(countText)) throw new Error('i2c inventory record is malformed')
-      if (!/^(Pakistan|United States)$/i.test(country)) throw new Error('i2c public inventory exposes India or unresolved country location: ' + country)
-      if (seen.has(url.href)) throw new Error('i2c public jobs inventory contains duplicate identities')
-      seen.add(url.href)
-      totalPositions += Number(countText)
+      try { url = new URL(links[0].attrs.href, JOBS_LIST_URL) } catch { throw inventoryGap('i2c inventory job URL is invalid') }
+      if (url.origin !== 'https://careers.i2cinc.com' || url.href !== url.origin + url.pathname
+        || !/^\/careers\/index\.php\/showjob\/[a-z0-9-]+$/i.test(url.pathname)
+        || !title || !/^[1-9]\d*$/.test(countText) || !Number.isSafeInteger(count)) throw inventoryGap('i2c inventory record is malformed')
+      const countryKey = country.toLowerCase()
+      if (!['pakistan', 'united states'].includes(countryKey)) throw inventoryGap('i2c public inventory exposes India or unresolved country location: ' + country)
+      const identity = url.pathname.toLowerCase()
+      if (records.has(identity)) throw inventoryGap('i2c public jobs inventory contains duplicate identities')
+      records.set(identity, { url: url.href, title, country: countryKey, count })
+      totalPositions += count
+      if (totalPositions > expectedPositions) throw inventoryGap('i2c public jobs inventory exceeds its advertised positions')
     }
     received += cards.length
-    if (received > expectedCount) throw new Error('i2c public jobs inventory exceeds its advertised count')
+    if (received > expectedCount) throw inventoryGap('i2c public jobs inventory exceeds its advertised count')
     if (received === expectedCount) {
-      if (totalPositions !== expectedPositions) throw new Error('i2c public jobs inventory positions do not match the advertised total')
-      return { records: received, positions: totalPositions, pagesFetched: pageNumber + 1 }
+      if (totalPositions !== expectedPositions) throw inventoryGap('i2c public jobs inventory positions do not match the advertised total')
+      return {
+        records: received, positions: totalPositions, pagesFetched: pageNumber + 1,
+        roster: [...records.values()].sort((a, b) => a.url.localeCompare(b.url)),
+      }
     }
-    if (cards.length < PAGE_SIZE) throw new Error('i2c incomplete public jobs inventory stopped before its advertised count')
+    if (cards.length < PAGE_SIZE) throw inventoryGap('i2c incomplete public jobs inventory stopped before its advertised count')
   }
-  throw new Error('i2c public jobs inventory pagination limit reached')
+  throw inventoryGap('i2c public jobs inventory pagination limit reached')
 }
 
 export const createI2cIndiaScraper = () => ({
@@ -166,36 +230,41 @@ export const createI2cIndiaScraper = () => ({
     signal,
   } = {}) {
     signal?.throwIfAborted()
-    const landingHtml = await fetchText(CAREERS_LANDING_URL)
+    const landingHtml = await fetchText(CAREERS_LANDING_URL, { signal })
+    signal?.throwIfAborted()
+    requireUnblockedPage(landingHtml)
     if (!hasOfficialCareersLandingSignal(landingHtml)) {
-      throw new Error('The official i2c careers landing page no longer matches the verified public surface')
+      throw inventoryGap('The official i2c careers landing page no longer matches the verified public surface')
     }
 
-    const jobsListUrl = extractVerifiedJobsListUrl(landingHtml)
-    if (jobsListUrl !== JOBS_LIST_URL) {
-      throw new Error('The official i2c careers landing page no longer hands off to the verified public jobs list')
-    }
-
-    const jobsListHtml = await fetchText(JOBS_LIST_URL)
-    if (hasVerifiedPortalBotChallenge(jobsListHtml)) {
-      throw new Error('The official i2c jobs portal is blocked by a bot challenge')
-    }
+    const jobsListHtml = await fetchText(JOBS_LIST_URL, { signal })
+    signal?.throwIfAborted()
+    requireUnblockedPage(jobsListHtml)
     if (!hasOfficialJobsListSignal(jobsListHtml)) {
-      throw new Error('The official i2c jobs list no longer matches the verified public portal surface')
+      throw inventoryGap('The official i2c jobs list no longer matches the verified public portal surface')
     }
 
     if (hasIndiaLocationFilter(jobsListHtml)) {
-      throw new Error('The official i2c jobs list now exposes an India location filter or India jobs')
+      throw inventoryGap('The official i2c jobs list now exposes an India location filter or India jobs')
+    }
+    if (!hasPublicJobsPager(jobsListHtml)) {
+      throw inventoryGap('The official i2c jobs list no longer advertises the verified public jobs pager')
     }
 
+    const fetchPage = fetchJobsPage ?? (start => defaultFetchJobsPage(start, { signal }))
+    const opening = await verifyNonIndiaInventory(fetchPage, { signal })
+    const closing = await verifyNonIndiaInventory(fetchPage, { signal })
     signal?.throwIfAborted()
-    if (/getJobsPager/.test(jobsListHtml)) {
-      await verifyNonIndiaInventory(fetchJobsPage || (start => defaultFetchJobsPage(start, { signal })))
-    } else if (!/\b(?:Pakistan|United States)\b/i.test(extractLocationFacetSegment(jobsListHtml))) {
-      throw new Error('The official i2c jobs list has unresolved country location scope')
+    if (JSON.stringify(opening.roster) !== JSON.stringify(closing.roster)) {
+      throw inventoryGap('i2c public jobs inventory changed between reads')
     }
-    signal?.throwIfAborted()
-    return []
+
+    return attachInventoryEvidence([], {
+      status: 'verified-empty', surface: JOBS_LIST_URL, firstParty: true, listingComplete: true,
+      lifecycleCleanupAllowed: false, pagesFetched: opening.pagesFetched + closing.pagesFetched,
+      reportedTotal: 0, indiaFacetCount: 0, verifiedAt: new Date().toISOString(),
+      reason: 'i2c-public-portal-inventory-reconciled-twice-all-roles-have-non-india-locations',
+    })
   },
 })
 

@@ -6,9 +6,18 @@ export const ORGANIZATION='avanadesc9productionlk3bs0x7',HUB='dotcomcareersearch
 export const API='https://'+ORGANIZATION+'.org.coveo.com/rest/search/v2?organizationId='+ORGANIZATION
 export const BOARD=API+'&firstResult=0'
 const CQ='@job_item_type == ActiveJobs AND @joblanguageid == 1 AND @isignoredjob == 0'
+const careersSearchChunk=/^\/_next\/static\/chunks\/(?:8245|5163)-[a-f0-9]{16}\.js$/
+const applicationPath=/^\/AvanadeCareers\/job\/[^/]+\/[^/]+_(R\d{8})(?:-1)?\/apply$/
 const ensure=(value,message)=>requireNative(value,'Avanade: '+message)
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)
 const pageURL=offset=>API+'&firstResult='+offset
+export function isAvanadeApplicationLink(value,requisition){
+ try{
+  const url=new URL(value)
+  return url.origin==='https://accenture.wd103.myworkdayjobs.com'&&!url.username&&!url.password&&!url.search&&!url.hash
+   &&applicationPath.exec(url.pathname)?.[1]===requisition
+ }catch{return false}
+}
 const nextData=html=>{
  const values=document(html).nodes(n=>n.tag==='script'&&n.attrs.id==='__NEXT_DATA__')
  ensure(values.length===1,'Missing unique embedded native page data')
@@ -40,10 +49,7 @@ export function createSourceConfig({now=()=>new Date().toISOString()}={}){
   'Missing or conflicting explicit native India location')
   ensure(Number.isSafeInteger(r.jobposteddate)&&r.jobposteddate>0&&r.job_posted_date===r.jobposteddate
    &&r.jobposteddate<=current,'Missing,conflicting or future native original posting epoch')
-  const application=new URL(r.apply_url)
-  ensure(application.origin==='https://accenture.wd103.myworkdayjobs.com'&&!application.username&&!application.password&&!application.search&&!application.hash
-   &&new RegExp('^/AvanadeCareers/job/[^/]+/[^/]+_'+r.jobid+'/apply$').test(application.pathname),
-  'Unqualified native application href identity')
+  ensure(isAvanadeApplicationLink(r.apply_url,r.jobid),'Unqualified native application href identity')
   return record
  }
  // Search/index/import timestamps and rankings can change without a vacancy
@@ -57,6 +63,8 @@ export function createSourceConfig({now=()=>new Date().toISOString()}={}){
    skills:[r.skill1??null,r.skill2??null,r.skill3??null],expertise:r.jobareaofexpertise??null}
  }
  const config={source:SOURCE,companyName:COMPANY,boardURL:BOARD,detailConcurrency:4,compactResponseReferences:true,
+  recheckAllListingPages:true,allowPartialOnClosingFailure:true,
+  isCompleteIndiaScope:result=>result.nativeReportedTotal>0&&result.nativeReportedTotal===result.jobs.length&&result.exclusions.length===0,
   sameReadIdentity:(from,to)=>from===to,
   expectedContentType:url=>url.startsWith(API+'&')?'application/json':[appURL,clientURL].includes(url)?'application/javascript':'text/html',
   validateURL(value){
@@ -89,7 +97,7 @@ export function createSourceConfig({now=()=>new Date().toISOString()}={}){
     detailBase=ORIGIN+links[0].value.href
     const sources=document(html).nodes(n=>n.tag==='script'&&typeof n.attrs.src==='string').map(n=>new URL(n.attrs.src,ORIGIN))
     const app=sources.filter(u=>u.origin===ORIGIN&&/^\/_next\/static\/chunks\/pages\/_app-[a-f0-9]{16}\.js$/.test(u.pathname)&&!u.search&&!u.hash)
-    const client=sources.filter(u=>u.origin===ORIGIN&&/^\/_next\/static\/chunks\/8245-[a-f0-9]{16}\.js$/.test(u.pathname)&&!u.search&&!u.hash)
+    const client=sources.filter(u=>u.origin===ORIGIN&&careersSearchChunk.test(u.pathname)&&!u.search&&!u.hash)
     ensure(app.length===1&&client.length===1,'Missing uniquely advertised public client assets')
     appURL=app[0].href;clientURL=client[0].href
    }},

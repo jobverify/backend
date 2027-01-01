@@ -43,8 +43,13 @@ export function createSourceConfig({ now = () => new Date().toISOString() } = {}
     ensure(typeof row.postedDate === 'string', 'Missing native ATS listing date')
     return row
   }
+  let advertisedIndiaTotal = null
   const config = {
     source: SOURCE, companyName: COMPANY, boardURL: BOARD,
+    recheckAllListingPages: true,
+    allowPartialOnClosingFailure: true,
+    isCompleteIndiaScope: result => (result.nativeReportedTotal > 0 || advertisedIndiaTotal === 0)
+      && result.exclusions.every(role => role.exclusionReason === 'native-requisition-on-hold'),
     sameReadIdentity: (from, to) => from === to,
     expectedContentType: url => new URL(url).pathname === '/widgets' ? 'application/json' : 'text/html',
     validateURL(value) {
@@ -77,6 +82,7 @@ export function createSourceConfig({ now = () => new Date().toISOString() } = {}
         ensure(Number.isSafeInteger(payload.totalHits) && payload.totalHits >= 0
           && Number.isSafeInteger(payload.aggregations?.country?.IND) && payload.aggregations.country.IND >= 0,
         'Missing advertised native country facet')
+        advertisedIndiaTotal = payload.aggregations.country.IND
       } },
     ],
     parseListing(raw, url) {

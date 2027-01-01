@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
+
+const CLIENT_URL = 'https://www.suki.ai/assets/page-fixture.js'
+const GREENHOUSE_CLIENT = [
+  'i.Settings={targetDomain:"https://job-boards.greenhouse.io",',
+  'boardURI:"https://job-boards.greenhouse.io/embed/job_board?for=suki",',
+  'applicationURI:"https://job-boards.greenhouse.io/embed/job_app?for=suki",',
+  'baseURI:"https://www.suki.ai/open-positions"};',
+  'document.getElementById("grnhse_app");',
+].join('')
+
 const OFFICIAL_CAREERS_HTML = `
 <!doctype html>
 <html lang="en">
@@ -23,11 +34,16 @@ const OPEN_POSITIONS_SHELL_HTML = `
 <html lang="en">
   <head>
     <title>Open Positions at Suki | Healthcare AI Jobs</title>
+    <link rel="modulepreload" href="/assets/page-fixture.js">
   </head>
   <body>
     <main>
       <h1>Current Openings</h1>
       <div id="grnhse_app"></div>
+      <script type="module">
+        import * as route3 from "/assets/page-fixture.js";
+        window.__reactRouterRouteModules = {"web-sub-page":route3};
+      </script>
       <footer>
         <p>Company</p>
         <p>Careers</p>
@@ -101,13 +117,23 @@ const loadModule = async () => {
   }
 }
 
+const fetchFixturePage = async url => ({
+  status: 200,
+  url,
+  html: {
+    'https://www.suki.ai/careers/': OFFICIAL_CAREERS_HTML,
+    'https://www.suki.ai/open-positions/': OPEN_POSITIONS_SHELL_HTML,
+    [CLIENT_URL]: GREENHOUSE_CLIENT,
+  }[url],
+})
+
 test('Suki source contract stays pinned to its first-party page and verified Greenhouse board', async () => {
   const suki = await loadModule()
 
   assert.equal(suki.SOURCE, 'suki')
   assert.equal(suki.COMPANY, 'Suki')
   assert.equal(suki.OFFICIAL_BRAND_NAME, 'Suki AI, Inc.')
-  assert.equal(suki.VERIFIED_ON, '2026-09-13')
+  assert.equal(suki.VERIFIED_ON, '2026-12-29')
   assert.equal(suki.CAREERS_PAGE_URL, 'https://www.suki.ai/careers/')
   assert.equal(suki.OFFICIAL_CAREERS_HANDOFF_URL, 'https://www.suki.ai/open-positions/')
   assert.equal(
@@ -133,16 +159,7 @@ test('Suki enumerates India jobs from the official Greenhouse feed, including st
   const jobs = await suki.createSukiScraper().run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
-
-      if (url === suki.CAREERS_PAGE_URL) {
-        return { status: 200, url, html: OFFICIAL_CAREERS_HTML }
-      }
-
-      if (url === suki.OFFICIAL_CAREERS_HANDOFF_URL) {
-        return { status: 200, url, html: OPEN_POSITIONS_SHELL_HTML }
-      }
-
-      throw new Error(`Unexpected Suki URL: ${url}`)
+      return fetchFixturePage(url)
     },
     fetchJson: async (url) => {
       requestedUrls.push(url)
@@ -155,6 +172,8 @@ test('Suki enumerates India jobs from the official Greenhouse feed, including st
   assert.deepEqual(requestedUrls, [
     suki.CAREERS_PAGE_URL,
     suki.OFFICIAL_CAREERS_HANDOFF_URL,
+    CLIENT_URL,
+    suki.GREENHOUSE_JOBS_API_URL,
     suki.GREENHOUSE_JOBS_API_URL,
   ])
   assert.equal(jobs.length, 2)
@@ -170,6 +189,10 @@ test('Suki enumerates India jobs from the official Greenhouse feed, including st
     'https://www.suki.ai/open-positions?gh_jid=7824002003',
   )
   assert.equal(jobs.some((job) => job.title.includes('Counsel')), false)
+  assert.equal(readInventoryEvidence(jobs)?.status, 'complete-inventory')
+  assert.equal(readInventoryEvidence(jobs)?.reportedTotal, 3)
+  assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount, 2)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 test('Suki default fetch path uses bounded abort signals for each page request', async () => {
@@ -201,6 +224,9 @@ test('Suki default fetch path uses bounded abort signals for each page request',
     if (url === suki.OFFICIAL_CAREERS_HANDOFF_URL) {
       return { status: 200, url, text: async () => OPEN_POSITIONS_SHELL_HTML }
     }
+    if (url === CLIENT_URL) {
+      return { status: 200, url, text: async () => GREENHOUSE_CLIENT }
+    }
 
     throw new Error(`Unexpected Suki URL: ${url}`)
   }
@@ -213,8 +239,9 @@ test('Suki default fetch path uses bounded abort signals for each page request',
     assert.deepEqual(requestedUrls, [
       suki.CAREERS_PAGE_URL,
       suki.OFFICIAL_CAREERS_HANDOFF_URL,
+      CLIENT_URL,
     ])
-    assert.deepEqual(timeoutMs, [15000, 15000])
+    assert.deepEqual(timeoutMs, [15000, 15000, 15000])
     assert.deepEqual(jobs, [])
   } finally {
     globalThis.fetch = originalFetch
@@ -255,15 +282,29 @@ test('Suki never treats an unreadable Greenhouse response as an authoritative em
 
   await assert.rejects(
     suki.createSukiScraper().run({
-      fetchPage: async (url) => ({
-        status: 200,
-        url,
-        html: url === suki.CAREERS_PAGE_URL ? OFFICIAL_CAREERS_HTML : OPEN_POSITIONS_SHELL_HTML,
-      }),
+      fetchPage: fetchFixturePage,
       fetchJson: async () => ({ message: 'temporarily unavailable' }),
     }),
     /Greenhouse jobs API no longer exposes/i,
   )
+})
+
+test('Suki rejects an alternate Greenhouse board and a changed closing roster', async () => {
+  const suki = await loadModule()
+  await assert.rejects(suki.createSukiScraper().run({
+    fetchPage: async url => url === CLIENT_URL
+      ? { status: 200, url, html: GREENHOUSE_CLIENT.replaceAll('for=suki', 'for=other') }
+      : fetchFixturePage(url),
+    fetchJson: async () => assert.fail('The changed declaration cannot authorize a board request'),
+  }), /route client no longer declares the verified Greenhouse board/)
+
+  const changed = structuredClone(GREENHOUSE_PAYLOAD)
+  changed.jobs[0].title += ' (updated)'
+  let reads = 0
+  await assert.rejects(suki.createSukiScraper().run({
+    fetchPage: fetchFixturePage,
+    fetchJson: async () => ++reads === 1 ? GREENHOUSE_PAYLOAD : changed,
+  }), /Greenhouse roster changed/)
 })
 
 test('Suki validates foreign rows and rejects city-only jobs without country or office scope', async () => {

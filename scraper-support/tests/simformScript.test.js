@@ -69,13 +69,14 @@ const loadModule = async () => {
   }
 }
 
-test('Simform sentinel pins the verified current-openings empty state', async () => {
+test('Simform exposes its current provider and still recognizes the legacy board-shell fixture', async () => {
   const simform = await loadModule()
 
   assert.equal(simform.SOURCE, 'simform')
   assert.equal(simform.COMPANY, 'Simform')
   assert.equal(simform.OFFICIAL_BRAND_NAME, 'Simform')
-  assert.equal(simform.VERIFIED_ON, '2026-07-18')
+  assert.equal(simform.VERIFIED_ON, '2026-12-29')
+  assert.equal(simform.PROVIDER_METADATA.zeroResultPolicy, 'evidence-required')
   assert.equal(simform.CURRENT_OPENINGS_URL, 'https://www.simform.com/current-openings/')
   assert.equal(simform.OFFICIAL_CAREERS_URL, 'https://www.simform.com/careers/')
   assert.equal(simform.hasVerifiedEmptyState(CURRENT_OPENINGS_HTML), true)

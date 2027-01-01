@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const yuluModule = await import('../../scraper/yulu/script.js').catch(() => ({}))
 
 const {
   CAREERS_URL,
+  CLIENT_DETAILS_URL,
   COMPANY,
   DISPOSITION,
   JOBS_BOARD_URL,
@@ -63,10 +65,22 @@ const VERIFIED_CAREERS_SURFACE_HTML = `
 const EXPECTED_LISTINGS_ERROR_MESSAGE =
   'Unable to process your request at this time; please try a little later or contact your administrator!'
 
+const CANDIDATE_PAGE_URL = 'https://yulu.careers.mynexthire.io/jd'
+const VERIFIED_CLIENT = {
+  clientName: 'Yulu',
+  companyWebsite: 'https://www.yulu.bike/',
+  tenantPreferencesMap: { career_page_url: { url: [
+    { pageType: 'list', url: CAREERS_URL },
+    { pageType: 'jd', url: CANDIDATE_PAGE_URL },
+    { pageType: 'application', url: CANDIDATE_PAGE_URL },
+  ] } },
+}
+
 const ENUMERABLE_LISTINGS_PAYLOAD = {
   reqDetailsBOList: [
     {
       reqId: 218,
+      statusId: 3,
       reqTitle: 'Full Stack Engineer',
       buName: 'Android Development',
       location: 'Bangalore',
@@ -75,10 +89,11 @@ const ENUMERABLE_LISTINGS_PAYLOAD = {
       employmentType: 'full-time',
       expMin: 0,
       expMax: 0,
-      jdDisplay: '',
+      jdDisplay: 'About Yulu. Build software for shared electric vehicles.',
     },
     {
       reqId: 203,
+      statusId: 3,
       reqTitle: 'Assistant Manager - Refurb & Service Operations',
       buName: 'Electric Vehicles',
       location: 'Mumbai',
@@ -87,13 +102,14 @@ const ENUMERABLE_LISTINGS_PAYLOAD = {
       employmentType: 'full-time',
       expMin: 4,
       expMax: 6,
-      jdDisplay: 'Lead refurbishment workshop operations and quality checks.',
+      jdDisplay: 'At Yulu, lead refurbishment workshop operations and quality checks.',
     },
   ],
 }
 
 test('Yulu parses public MyNextHire requisitions from the verified careers shell', async () => {
   let requestedCareersUrl = null
+  let listingReads = 0
 
   const jobs = await run({
     fetchHtml: async (url) => {
@@ -101,6 +117,7 @@ test('Yulu parses public MyNextHire requisitions from the verified careers shell
       return VERIFIED_CAREERS_SURFACE_HTML
     },
     fetchJson: async (url, options = {}) => {
+      if (url === CLIENT_DETAILS_URL) return VERIFIED_CLIENT
       assert.equal(url, REQUISITION_LIST_URL)
       assert.equal(options.method, 'POST')
       assert.equal(options.headers['Content-Type'], 'application/json')
@@ -110,11 +127,13 @@ test('Yulu parses public MyNextHire requisitions from the verified careers shell
         filterByBuId: -1,
       })
 
+      listingReads++
       return ENUMERABLE_LISTINGS_PAYLOAD
     },
   })
 
   assert.equal(requestedCareersUrl, CAREERS_URL)
+  assert.equal(listingReads, 2)
   assert.equal(SOURCE, 'yulu')
   assert.equal(COMPANY, 'Yulu')
   assert.equal(OFFICIAL_BRAND, 'Yulu')
@@ -128,11 +147,11 @@ test('Yulu parses public MyNextHire requisitions from the verified careers shell
     DISPOSITION,
     'verified-first-party-careers-shell-with-mynexthire-public-openings',
   )
-  assert.equal(VERIFIED_ON, '2026-08-01')
-  assert.match(VERIFIED_SURFACE_SUMMARY, /Saturday, August 1, 2026/)
+  assert.equal(VERIFIED_ON, '2026-12-30')
+  assert.match(VERIFIED_SURFACE_SUMMARY, /December 30, 2026/)
   assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/careers\.yulu\.bike\//i)
   assert.match(VERIFIED_SURFACE_SUMMARY, /https:\/\/yulu\.mynexthire\.com\/employer\/jobs\/careers/i)
-  assert.match(VERIFIED_SURFACE_SUMMARY, /now returned 4 enumerable India openings/i)
+  assert.match(VERIFIED_SURFACE_SUMMARY, /11 active Yulu requisitions/i)
   assert.equal(typeof createYuluScraper, 'function')
   assert.equal(hasVerifiedCareersSurface(VERIFIED_CAREERS_SURFACE_HTML), true)
 
@@ -155,8 +174,8 @@ test('Yulu parses public MyNextHire requisitions from the verified careers shell
       requiredSkills: [],
       postingDate: '2026-02-26T09:25:39.077Z',
       closingDate: null,
-      jobDescription: null,
-      remoteStatus: 'On-site',
+      jobDescription: 'About Yulu. Build software for shared electric vehicles.',
+      remoteStatus: null,
     },
     {
       title: 'Assistant Manager - Refurb & Service Operations',
@@ -176,8 +195,8 @@ test('Yulu parses public MyNextHire requisitions from the verified careers shell
       requiredSkills: [],
       postingDate: '2026-01-20T11:09:02.007Z',
       closingDate: null,
-      jobDescription: 'Lead refurbishment workshop operations and quality checks.',
-      remoteStatus: 'On-site',
+      jobDescription: 'At Yulu, lead refurbishment workshop operations and quality checks.',
+      remoteStatus: null,
     },
   ])
 
@@ -185,15 +204,27 @@ test('Yulu parses public MyNextHire requisitions from the verified careers shell
   assert.equal(jobs[0].source, 'yulu')
   assert.equal(jobs[0].link, jobs[0].applyUrl)
   assert.match(jobs[0].scrapedAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(readInventoryEvidence(jobs)?.status, 'complete-inventory')
+
+  for (const [link, pageType] of [[jobs[0].sourceUrl, 'jd'], [jobs[0].applyUrl, 'application']]) {
+    const [base, query] = link.split('?')
+    const [, context] = decodeURIComponent(query).split('&p=')
+    assert.equal(base, CANDIDATE_PAGE_URL)
+    const nativeRequest = JSON.parse(Buffer.from(context, 'base64').toString('utf8'))
+    assert.equal(nativeRequest.reqId, 218)
+    assert.equal(nativeRequest.pageType, pageType)
+  }
 })
 
 test('Yulu still returns empty when the public requisition endpoint falls back to the historical error payload', async () => {
   const jobs = await run({
     fetchHtml: async () => VERIFIED_CAREERS_SURFACE_HTML,
-    fetchJson: async () => ({ errorMessage: EXPECTED_LISTINGS_ERROR_MESSAGE }),
+    fetchJson: async (url) => url === CLIENT_DETAILS_URL ? VERIFIED_CLIENT : { errorMessage: EXPECTED_LISTINGS_ERROR_MESSAGE },
   })
 
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs)?.status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs)?.lifecycleCleanupAllowed, false)
   assert.equal(
     hasExpectedListingsError({ errorMessage: EXPECTED_LISTINGS_ERROR_MESSAGE }),
     true,
@@ -235,8 +266,37 @@ test('Yulu rejects when the public MyNextHire requisition response changes away 
   await assert.rejects(
     run({
       fetchHtml: async () => VERIFIED_CAREERS_SURFACE_HTML,
-      fetchJson: async () => ({ errorMessage: 'Service unavailable' }),
+      fetchJson: async (url) => url === CLIENT_DETAILS_URL ? VERIFIED_CLIENT : { errorMessage: 'Service unavailable' },
     }),
     /requisition contract changed materially|unexpected public listing response/i,
   )
+})
+
+test('Yulu excludes an explicit foreign worksite and keeps unresolved remote work in a coverage gap', async () => {
+  const [first, second] = ENUMERABLE_LISTINGS_PAYLOAD.reqDetailsBOList
+  const payload = { reqDetailsBOList: [
+    first,
+    { ...second, location: 'Singapore', locationAddress: 'Singapore', countryCode: 'SG' },
+    { ...second, reqId: 219, location: 'Remote', locationAddress: '' },
+  ] }
+  const jobs = await run({
+    fetchHtml: async () => VERIFIED_CAREERS_SURFACE_HTML,
+    fetchJson: async (url) => url === CLIENT_DETAILS_URL ? VERIFIED_CLIENT : payload,
+  })
+
+  assert.deepEqual(jobs.map(job => job.jobId), ['218'])
+  assert.equal(readInventoryEvidence(jobs)?.status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount, null)
+})
+
+test('Yulu rejects a changing public requisition roster', async () => {
+  let listingReads = 0
+  await assert.rejects(run({
+    fetchHtml: async () => VERIFIED_CAREERS_SURFACE_HTML,
+    fetchJson: async (url) => {
+      if (url === CLIENT_DETAILS_URL) return VERIFIED_CLIENT
+      listingReads++
+      return listingReads === 1 ? ENUMERABLE_LISTINGS_PAYLOAD : { reqDetailsBOList: [] }
+    },
+  }), /closing MyNextHire roster changed/i)
 })

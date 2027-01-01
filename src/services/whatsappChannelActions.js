@@ -2,9 +2,8 @@ import Settings from '../models/WhatsAppChannelSettings.js';
 import Batch from '../models/WhatsAppChannelBatch.js';
 import { APIError } from '../middleware/errorHandler.js';
 import { createGowaProvider } from './gowaProvider.js';
-import { isWhatsAppChannelId } from './wahaProvider.js';
-import { getWhatsAppDigest } from './whatsappDigest.js';
-import { publishWhatsAppChannelNow, whatsAppDigestSlot } from './whatsappChannelService.js';
+import { DEFAULT_WHATSAPP_DIGEST_TEMPLATE, getWhatsAppDigest, isWhatsAppChannelId, whatsAppDigestDate } from './whatsappDigest.js';
+import { publishWhatsAppChannelPart } from './whatsappChannelService.js';
 
 export function readWhatsAppChannelActionsConfig(env = process.env, args = []) {
   const mode = args[0] || env.WHATSAPP_CHANNEL_MODE || 'preview';
@@ -14,11 +13,6 @@ export function readWhatsAppChannelActionsConfig(env = process.env, args = []) {
   const publishEnabled = env.WHATSAPP_CHANNEL_PUBLISH_ENABLED === 'true';
   if (mode === 'publish' && !publishEnabled) throw new APIError(409, 'Explicitly enable WHATSAPP_CHANNEL_PUBLISH_ENABLED before publishing.');
   return { mode, channelId, publishEnabled };
-}
-
-function checkSettings(cfg, channelId) {
-  if (cfg?.enabled) throw new APIError(409, 'Disable the server scheduler before using Actions.');
-  if (cfg?.channelId && cfg.channelId !== channelId) throw new APIError(409, 'The saved Channel destination differs from the Actions allowlist.');
 }
 
 function summary(mode, row) {
@@ -32,21 +26,22 @@ export async function runWhatsAppChannelActions({ mode = 'preview', channelId, p
   if (mode === 'publish' && !publishEnabled) throw new APIError(409, 'Explicitly enable publishing before sending.');
   if (!provider) throw new APIError(503, 'Configure GOWA and pair the device before running this workflow.');
   const start = now();
-  const { date } = whatsAppDigestSlot(start, '18:00');
+  const date = whatsAppDigestDate(start);
   const guard = () => {
     const current = now();
-    if (whatsAppDigestSlot(current, '18:00').date !== date) throw new APIError(409, 'IST midnight passed; this run stopped. Review today before running again.');
+    if (whatsAppDigestDate(current) !== date) throw new APIError(409, 'IST midnight passed; this run stopped. Review today before running again.');
     if (current.getTime() - start.getTime() >= 180_000) throw new APIError(409, 'The batch time budget expired. Review delivery history before continuing queued parts.');
     return current;
   };
   const cfg = await Settings.findById('global').lean();
-  checkSettings(cfg, channelId);
+  if (cfg?.channelId && cfg.channelId !== channelId) throw new APIError(409, 'The saved Channel destination differs from the Actions allowlist.');
   if ((await provider.getConnection()).status !== 'WORKING') throw new APIError(503, 'The GOWA device is not ready. Complete pairing or reconnect locally first.');
   await provider.assertChannel(channelId);
   guard();
   if (mode === 'preview') {
     const row = await Batch.findById(`${channelId}:${date}`).lean();
-    const data = row || await digest({ date, limit: String(cfg?.limit || 20) }, guard());
+    const data = row || await digest({ date, limit: String(cfg?.limit || 20) }, guard(),
+      { template: cfg?.template ?? DEFAULT_WHATSAPP_DIGEST_TEMPLATE });
     guard();
     return { mode, date, status: 'preview', jobCount: row ? row.jobCount : data.jobs.length,
       postCount: row ? row.parts.length : data.posts.length, sentCount: row ? row.parts.filter(p => p.status === 'sent').length : 0,
@@ -55,7 +50,7 @@ export async function runWhatsAppChannelActions({ mode = 'preview', channelId, p
   let previousSent = -1;
   for (let part = 0; part < 50; part++) {
     const current = guard();
-    const row = await publishWhatsAppChannelNow({ provider, now: current, digest, expectedChannelId: channelId, beforeSend: guard });
+    const row = await publishWhatsAppChannelPart({ provider, channelId, now: current, digest, beforeSend: guard });
     if (!row) throw new APIError(409, 'Publishing is in progress or settings changed. Refresh delivery history.');
     if (row.status !== 'queued' || row.nextAttemptAt) return summary(mode, row);
     if (row.sentCount <= previousSent) throw new APIError(409, 'Publishing made no progress. Review the saved batch before continuing.');

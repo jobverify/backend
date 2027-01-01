@@ -706,6 +706,23 @@ export function validateLatexSource(value, { requireTemplate = false, pagination
 const technicalSkills = ['JavaScript', 'TypeScript', 'Python', 'Java', 'C++', 'C#', 'React', 'Angular', 'Vue', 'Node.js', 'Next.js', 'Express', 'Django', 'Flask', 'FastAPI', 'Spring', 'SQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes', 'AWS', 'Azure', 'GCP', 'Terraform', 'Ansible', 'Jenkins', 'GitHub Actions', 'Linux', 'Git', 'GraphQL', 'REST', 'Kafka', 'RabbitMQ', 'Spark', 'Hadoop', 'PyTorch', 'TensorFlow', 'Scikit-learn', 'Pandas', 'NumPy', 'LangChain', 'LangGraph', 'OpenAI', 'RAG', 'LLM', 'Agentic AI', 'Machine Learning', 'Deep Learning', 'Generative AI', 'Selenium', 'Playwright', 'Cypress', 'Figma', 'Tableau', 'Power BI', 'Excel', 'Snowflake', 'Databricks', 'Rust', 'Golang', 'Ruby', 'PHP', 'Swift', 'Kotlin', 'Flutter', 'Dart', 'HTML', 'CSS'];
 const occurrences = (text, phrase) => (` ${canonical(text)} `).split(` ${canonical(phrase)} `).length - 1;
 
+function unsupportedResumeSkills(original, generated, skillLines) {
+  const originalPhrases = ` ${canonical(original)} `;
+  const generatedPhrases = ` ${canonical(generated)} `;
+  const phrase = skill => ` ${canonical(skill)} `;
+  const knownSkills = technicalSkills.filter(skill => generatedPhrases.includes(phrase(skill)));
+  const listedSkills = skillLines.flatMap(line => line.replace(/^[\w /+-]+:\s*/, '').split(/[,;|•]/).map(clean).filter(Boolean));
+  return [...knownSkills, ...listedSkills].filter(skill => !originalPhrases.includes(phrase(skill)));
+}
+
+export function resumeEditHasUnsupportedSkill(facts, text, section) {
+  const sourceLinks = [...facts.links, ...resumeLinksFromText(facts.sourceText)];
+  const original = resumeClaimText(facts.sourceText, sourceLinks);
+  const proposed = resumeClaimText(text, sourceLinks);
+  const skillLines = headingType(section) === 'skills' ? [proposed] : [];
+  return unsupportedResumeSkills(original, proposed, skillLines).length > 0;
+}
+
 export function validateResumeFidelity({ facts, text, links = [], tailored = false }) {
   const issues = [];
   const sourceLinks = [...(facts?.links || []), ...resumeLinksFromText(facts?.sourceText)];
@@ -757,8 +774,7 @@ export function validateResumeFidelity({ facts, text, links = [], tailored = fal
   const outputMetrics = metricTokens(generated);
   for (const metric of outputMetrics) if (!(facts.metrics || []).includes(metric)) issues.push(`Unsupported number or metric: ${metric}.`);
   if (!tailored) for (const metric of facts.metrics || []) if (!outputMetrics.includes(metric)) issues.push(`Missing original metric: ${metric}.`);
-  for (const skill of technicalSkills) if (hasPhrase(generated, skill) && !hasPhrase(original, skill)) issues.push(`Unsupported candidate skill: ${skill}.`);
-  for (const line of sectionLines(generated).skills) for (const skill of line.replace(/^[\w /+-]+:\s*/, '').split(/[,;|•]/).map(clean).filter(Boolean)) if (!hasPhrase(original, skill)) issues.push(`Unsupported candidate skill: ${skill}.`);
+  for (const skill of unsupportedResumeSkills(original, generated, sectionLines(generated).skills)) issues.push(`Unsupported candidate skill: ${skill}.`);
   // Candidate headings and job history must not adopt a target role or seniority.
   for (const line of generated.split('\n').map(clean)) if (titleWords.test(line) && !actionStart.test(line) && line.split(/\s+/).length <= 15) {
     const title = line.split(/[|\t]/).find(part => titleWords.test(part));

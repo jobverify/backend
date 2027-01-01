@@ -2,13 +2,14 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {runNative} from '../../scraper-support/shared/rmkNativePair.js'
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {PROVIDER_METADATA} from './catalog.js'
 const currentDir=path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE="hershey"
 export const COMPANY="Hershey"
 export const CAREERS_URL="https://careers.thehersheycompany.com/search/"
-export const DISPOSITION='official-native-RMK-HTML-India-coverage-gap'
-export const VERIFIED_ON=null
-export const VERIFIED_SURFACE_SUMMARY='Full official RMK native descriptions and typed India addresses; original publication, legal employer and whole-employer scope unknown. Cleanup forbidden.'
+export const DISPOSITION=PROVIDER_METADATA.verificationDisposition
+export const VERIFIED_ON=PROVIDER_METADATA.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY=PROVIDER_METADATA.verifiedSurfaceSummary
 export const NATIVE_CONFIG=Object.freeze({
   "source": "hershey",
   "companyName": "Hershey",
@@ -17,7 +18,16 @@ export const NATIVE_CONFIG=Object.freeze({
   "companyToken": "Hersheys",
   "nativeEmployer": "The Hershey Company",
   "requisitionProperty": "customfield3",
-  "holdUnknownListingCountries": true
+  "holdUnknownListingCountries": true,
+  "verifyPublicIndiaRoster": true,
+  reviewUnknownForeignWorksite(row) {
+   // The listing uses CDI. The role's typed address can establish that the
+   // worksite is outside India without resolving the publisher's country labels.
+   if(row.expectedLocationCount===1&&row.locations[0]==='Abidjan, Abidjan, CDI'){
+    return {city:'Abidjan',foreignCodes:['CD','CI']}
+   }
+   return null
+  }
 })
 export async function run(options={}){
  const signal=options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(540000)]):AbortSignal.timeout(540000)

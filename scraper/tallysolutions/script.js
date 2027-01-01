@@ -229,7 +229,7 @@ export const createTallySolutionsScraper = ({
   requestFilters = {},
 } = {}) => ({
   async run(options = {}) {
-    if (!options.fetchListings) return readCurrentTallyVacancies({ ...options, requestFilters })
+    if (!options.fetchListings) return readCurrentTallyVacancies({ ...options, requestFilters, maxJobs: maxJobs ?? Infinity })
     const payload = await options.fetchListings({
       url: buildListingUrl(),
       body: buildListingRequestBody(requestFilters),

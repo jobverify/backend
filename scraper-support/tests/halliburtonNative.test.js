@@ -21,10 +21,62 @@ test('complete native main JD preserves all conditions and branded sections exac
 const receipts=fixture.records;
 const clock=receipts.map(r=>r.completedAt).sort().at(-1);
 const replayFetch=mutate=>{const calls=[];return {calls,fetchText:async url=>{calls.push(url);let r=receipts.find(r=>r.requestedURL===url);if(url.endsWith('/1269750/2/1')&&calls.filter(x=>x===url).length>1)r=receipts.find(r=>r.id==='035-closure-page1');if(!r||r.status!==200||r.error)throw Error('Unmapped replay URL '+url);const text=read(r.hops.at(-1).bodyFile);return mutate?mutate(url,text,calls):text}}};
-test('original-clock full replay maps28 unconflicted India roles with cleanup forbidden',async()=>{const replay=replayFetch();const jobs=await runNative({fetchText:replay.fetchText,now:clock});assert.equal(jobs.length,28);assert.equal(new Set(jobs.map(j=>j.jobId)).size,28);assert(jobs.every(j=>j.sourceListingComplete===false&&j.sourceScopeComplete===false&&j.originalPublicationDate===null&&j.scrapedAt===clock));assert(!jobs.some(j=>j.jobId==='209986'));const evidence=jobs[Symbol.for('jobverify.inventory-evidence')];assert.equal(evidence.status,'coverage-gap');assert.equal(evidence.listingComplete,false);assert.equal(evidence.reportedTotal,29);assert.equal(evidence.pagesFetched,2);assert.match(evidence.reason,/cleanup-forbidden/);assert.equal(replay.calls.length,35);assert(!replay.calls.some(u=>/successfactors|apply/i.test(u)))});
+test('the full replay reconciles both pages and reports the location conflict separately', async () => {
+  const replay = replayFetch()
+  const jobs = await runNative({ fetchText: replay.fetchText, now: clock })
+  assert.equal(jobs.length, 28)
+  assert.equal(new Set(jobs.map(job => job.jobId)).size, 28)
+  assert.ok(jobs.every(job => job.sourceListingComplete === false && job.sourceScopeComplete === false
+    && job.originalPublicationDate === null && job.scrapedAt === clock))
+  assert.ok(!jobs.some(job => job.jobId === '209986'))
+  const evidence = jobs[Symbol.for('jobverify.inventory-evidence')]
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.listingComplete, false)
+  assert.equal(evidence.reportedTotal, 29)
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(evidence.pagesFetched, 4)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.excludedLocationConflicts.length, 1)
+  assert.equal(replay.calls.length, 36)
+  assert.equal(replay.calls.filter(url => url.endsWith('/1269750/2/2')).length, 2)
+  assert.ok(!replay.calls.some(url => /successfactors|apply/i.test(url)))
+})
 test('later-page error rejects whole scrape after earlier listing success',async()=>{const r=replayFetch((url,body)=>{if(url.endsWith('/1269750/2/2'))throw Error('HTTP502 page2');return body});await assert.rejects(runNative({fetchText:r.fetchText,now:clock}),/HTTP502 page2/)});
-test('detail failure after successful details rejects whole scrape',async()=>{const r=replayFetch((url,body)=>{if(url.endsWith('/99527939168'))throw Error('HTTP503 detail');return body});await assert.rejects(runNative({fetchText:r.fetchText,now:clock}),/HTTP503 detail/)});
+test('a temporarily unavailable detail preserves the other verified roles after both closing pages match', async () => {
+  const failedId = '99527939168'
+  const replay = replayFetch((url, body) => {
+    if (url.endsWith('/' + failedId)) throw Object.assign(Error('HTTP 503 detail'), { status: 503 })
+    return body
+  })
+  const jobs = await runNative({ fetchText: replay.fetchText, now: clock })
+  assert.equal(jobs.length, 27)
+  assert.ok(jobs.every(job => job.publicId !== failedId && job.sourceListingComplete === false))
+  const inventory = jobs[Symbol.for('jobverify.inventory-evidence')]
+  assert.equal(inventory.status, 'coverage-gap')
+  assert.equal(inventory.lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.closingInventoryMatches, true)
+  assert.equal(jobs.nativeCollectionEvidence.excludedLocationConflicts.length, 1)
+  assert.deepEqual(jobs.nativeCollectionEvidence.detailFailures.map(({ id, status, kind }) => ({ id, status, kind })), [
+    { id: failedId, status: 503, kind: 'temporary-detail-failure' },
+  ])
+})
+
+test('terminal detail access failures stop before visiting further roles or closing pages', async () => {
+  const deniedId = '99527939168'
+  const replay = replayFetch((url, body) => {
+    if (url.endsWith('/' + deniedId)) throw Object.assign(Error('HTTP 429 detail'), { status: 429 })
+    return body
+  })
+  await assert.rejects(runNative({ fetchText: replay.fetchText, now: clock }), error => error.status === 429)
+  assert.ok(replay.calls.at(-1).endsWith('/' + deniedId))
+  assert.equal(replay.calls.filter(url => url.endsWith('/1269750/2/1')).length, 1)
+})
 test('missing country count and closure drift cannot create authoritative empty inventory',async()=>{const missing=replayFetch((url,body)=>url.endsWith('/search-jobs')?body.replace('data-count="29" data-display="India"','data-display="India"'):body);await assert.rejects(runNative({fetchText:missing.fetchText,now:clock}),/count/);const drift=replayFetch((url,body,calls)=>url.endsWith('/1269750/2/1')&&calls.filter(x=>x===url).length>1?body.replaceAll('data-total-results="29"','data-total-results="30"'):body);await assert.rejects(runNative({fetchText:drift.fetchText,now:clock}),/Pagination|changed/)});
+test('a change on Halliburton’s second closing page rejects the inventory', async () => {
+  const replay = replayFetch((url, body, calls) => url.endsWith('/1269750/2/2') && calls.filter(read => read === url).length === 2
+    ? body.replace('data-current-page="2"', 'data-current-page="1"') : body)
+  await assert.rejects(runNative({ fetchText: replay.fetchText, now: clock }), /Pagination or India facet drift/)
+})
 test('missing public date stays unknown and modified date is never substituted',()=>{const row=parsePage(page1,1).rows[0],modified=detail.replace('"datePosted":"2026-10-21"','"dateModified":"2026-10-21"');const j=parseRole(modified,row,clock);assert.equal(j.nativeDatePosted,null);assert.equal(j.postingDate,null);assert.equal(j.postedAt,null);assert.equal(j.originalPublicationDate,null)});
 
 test('valid future public date is preserved and rejected by unchanged publishing filter',()=>{const row=parsePage(page1,1).rows[0];const j=parseRole(detail.replace('"datePosted":"2026-10-21"','"datePosted":"2099-10-21"'),row,clock);assert.equal(j.nativeDatePosted,'2099-10-21');assert.equal(j.postedAt,'2099-10-21T00:00:00.000Z');const expr=buildPublicJobLifecycleDateScope(new Date(clock)).$expr;const evaluate=value=>{if(value instanceof Date)return value;if(typeof value==='string'&&value.startsWith('$'))return j[value.slice(1)]==null?null:new Date(j[value.slice(1)]);if(Array.isArray(value))return value.map(evaluate);if(value&&typeof value==='object'){if(value.$ifNull){const [a,b]=value.$ifNull.map(evaluate);return a??b}if(value.$and)return value.$and.every(evaluate);if(value.$lte){const [a,b]=value.$lte.map(evaluate);return a<=b}if(value.$gte){const [a,b]=value.$gte.map(evaluate);return a>=b}}return value};assert.equal(evaluate(expr),false)});

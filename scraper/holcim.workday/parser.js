@@ -23,6 +23,9 @@ export function createSourceConfig({source='holcim',now=()=>new Date().toISOStri
  function validateURL(value){const u=new URL(value);ensure(u.href===value&&u.origin===ORIGIN&&!u.username&&!u.password&&!u.hash,'Unqualified native public URL');if(value===HOME||value===boardURL||allowedDetails.has(value))return u;const offset=u.searchParams.get('startrow');ensure(/^[1-9]\d*$/.test(offset||'')&&Number(offset)<=10000&&Number(offset)%25===0&&value===(child?CHILD_API:API)+Number(offset),'Unqualified native continuation/application read');return u}
  function parseTile(d,tile,offset,index){ensure(tile.tag==='li'&&hasClass(tile,'job-tile')&&tile.attrs['data-row-index']===String(offset+index+1),'Native tile index/layout mismatch');const u=new URL(tile.attrs['data-url'],ORIGIN),id=rolePath.exec(u.pathname)?.[1];ensure(id&&u.origin===ORIGIN&&!u.search&&!u.hash&&!u.username&&!u.password,'Native public posting identity missing');if(child)ensure(u.pathname.startsWith('/holcim_ghbs/job/'),'Child inventory changed namespace');const links=d.nodes(n=>n.tag==='a'&&hasClass(n,'jobTitle-link'),tile),title=d.text(links[0]);ensure(title&&links.length>0&&links.every(n=>d.text(n)===title&&new URL(n.attrs.href,ORIGIN).href===u.href),'Responsive native identity conflict');const grouped=field(d,tile,'multilocation'),locations=grouped.split('•').map(norm);ensure(locations.length>0&&locations.length<=32&&locations.every(Boolean),'Native location list missing');const codes=locations.map(countryCode);allowedDetails.add(u.href);return{id,jobId:id,title,url:u.href,sourceUrl:u.href,locations,expectedLocationCount:locations.length,countryCode:codes[0],nativeCountryCodes:codes,nativeGroupedLocationLabel:grouped,rawListingHTML:d.outer(tile)}}
  return{source,companyName,boardURL,validateURL,sameReadIdentity:(a,b)=>a===b,
+  recheckAllListingPages:true,
+  allowPartialOnClosingFailure:true,
+  isCompleteIndiaScope:child?result=>result.exclusions.length===0&&result.listingRecords.every(row=>row.nativeCountryCodes.length===row.locations.length):undefined,
   handoffs:[{url:HOME,verify(html){const d=document(html);verifyRmkCompanyToken(html,nativeConfig);ensure(d.text(oneNative(d.nodes(n=>n.tag==='h1'),'Holcim heading'))==='Holcim Careers','Native portal brand changed');ensure(d.nodes(n=>n.tag==='a'&&n.attrs.href==='https://www.holcim.com/'&&d.text(n)==='Company Homepage').length>0,'Current corporate backlink missing');ensure(d.nodes(n=>n.tag==='a'&&n.attrs.href==='/search/').length>0,'Current native global search handoff missing')}}],
   parseListing(html,url){const p=parseNativeTilePage(html,url,model,{validateURL,nativeConfig,apiPrefix:child?CHILD_API:API,parseTile,initialPath:new URL(boardURL).pathname,expectedApiEndpoint:child?'tile-search-results/category/8823002':'tile-search-results',expectedSearchQuery:child?'':QUERY});model??=p.model;return p},
   pageFingerprint:p=>JSON.stringify({total:p.reportedTotal,lastPage:p.lastPage,rows:p.records.map(r=>[r.id,r.title,r.url,r.locations]),errors:p.errors}),
@@ -92,21 +95,26 @@ export async function verifyHolcimRecruitmentReference(options){
  return (await readHolcimRecruitmentReference(options))?.proof??null
 }
 
-function qualifyParentIndiaZero(jobs,native,reference){
- if(jobs.length||!native?.handoffVerified||!native.listingPaginationComplete||!native.closingInventoryMatches
-  ||native.failures.length||native.candidateDetails!==0||native.pagesFetched<1
+function qualifyParentIndiaRoster(jobs,native,reference){
+ if(!native?.handoffVerified||!native.listingPaginationComplete||!native.closingInventoryMatches
+  ||native.failures.length||native.exclusions.length||native.pagesFetched<1
   ||native.listingRecords.length!==native.nativeReportedTotal||native.observedListingCount!==native.nativeReportedTotal)return
  const india=native.listingRecords.filter(row=>row.nativeCountryCodes.includes('IN'))
- if(india.length&&(!reference?.allIndiaReferencesMatched||india.length!==reference.matchedIndiaReferences))return
+ const delegated=india.filter(row=>row.url.startsWith(ORIGIN+'/holcim_ghbs/job/'))
+ if(delegated.length&&(!reference?.allIndiaReferencesMatched||delegated.length!==reference.matchedIndiaReferences))return
+ const ownIDs=new Set(india.filter(row=>!row.url.startsWith(ORIGIN+'/holcim_ghbs/job/')).map(row=>row.id))
+ if(ownIDs.size!==native.candidateDetails||ownIDs.size!==jobs.length
+  ||jobs.some(job=>job.sourceDetailComplete!==true||!ownIDs.delete(job.jobId)))return
  const timestamps=native.retainedResponses.map(response=>Date.parse(response.completedAt))
  if(reference?.proof)timestamps.push(Date.parse(reference.proof.verifiedAt))
  if(!timestamps.length||timestamps.some(at=>!Number.isFinite(at)||at<=0||at>Date.now()))return
  const verifiedAt=new Date(Math.min(...timestamps)).toISOString()
+ for(const job of jobs)job.sourceListingComplete=true
  attachSourceObservationEvidence(jobs,{source:'holcim',recordKind:'vacancy-rows',observedRecordCount:native.observedListingCount,
   observedVacancyCount:native.observedListingCount,sourceScopeComplete:false})
- attachInventoryEvidence(jobs,{status:'verified-empty',surface:SEARCH,firstParty:true,listingComplete:true,
-  pagesFetched:native.pagesFetched,reportedTotal:null,indiaFacetCount:0,verifiedAt,lifecycleCleanupAllowed:false,
-  reason:'complete-public-parent-owned-india-scope;other-native-business-unit-cards-excluded;whole-company/legal-inventory-unknown;cleanup-forbidden'})
+ attachInventoryEvidence(jobs,{status:jobs.length?'complete-inventory':'verified-empty',surface:SEARCH,firstParty:true,listingComplete:true,
+  pagesFetched:native.pagesFetched,reportedTotal:null,indiaFacetCount:jobs.length,verifiedAt,lifecycleCleanupAllowed:false,
+  reason:'reconciled-public-holcim-parent-owned-india-roster'})
 }
 
 export const runFamily=async(source,options={})=>{
@@ -144,6 +152,6 @@ export const runFamily=async(source,options={})=>{
  }
  signal.throwIfAborted()
  if(!jobs.length&&accessBoundary)throw accessBoundary
- qualifyParentIndiaZero(jobs,native,reference)
+ qualifyParentIndiaRoster(jobs,native,reference)
  return jobs
 }

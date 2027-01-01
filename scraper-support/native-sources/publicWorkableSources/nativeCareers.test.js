@@ -32,12 +32,24 @@ for(const profile of fixture.profiles)test(profile.source+': registered reader a
  if(profile.source==='seeq'){assert.equal(a.companyDeclaredHandoff,true);assert.ok(a.issues.some(s=>s.includes('current-company-handoff-visibility-unqualified')))}
  if(profile.source==='travisci')assert.ok(a.issues.some(s=>s.includes('current-company-handoff-missing')))
 })
-test('catalogues clear stale source-wide dates, counts and fixed-zero claims',()=>{
+test('catalogues scope live verification to the reviewed board and retain unresolved discovery entries',()=>{
  const all=getScraperCatalog()
  for(const p of fixture.profiles){const row=all.find(v=>v.source===p.source)
-  for(const key of ['verifiedOn','verifiedAt','verifiedPublicJobCount','verifiedIndiaJobCount'])assert.equal(row[key],null,p.source+': '+key)
+  assert.equal(row.verifiedPublicJobCount,null)
   assert.equal(row.countryFilter,'India');assert.equal(row.sourceScopeComplete,false);assert.equal(row.lifecycleCleanupAllowed,false)
-  assert.equal(row.backfillMode,'discovery-only');assert.equal(row.atsPlatform,'workable-public-get')
+  assert.equal(row.atsPlatform,'workable-public-get')
+  if(p.source==='seeq'||p.source==='huggingface'){
+   assert.equal(row.backfillMode,'live-parser');assert.equal(row.zeroResultPolicy,'evidence-required')
+   assert.equal(row.verifiedInventoryStatus,'verified-empty');assert.equal(row.verifiedIndiaJobCount,0)
+   assert.equal(row.verifiedAt,row.latestPublicInventoryCheck.observedAt)
+  }else if(p.source==='travisci'){
+   for(const key of ['verifiedOn','verifiedAt','verifiedIndiaJobCount'])assert.equal(row[key],null,p.source+': '+key)
+   assert.equal(row.backfillMode,'live-parser');assert.equal(row.zeroResultPolicy,'evidence-required')
+   assert.equal(row.latestPublicInventoryCheck.publishedRecords,0)
+  }else{
+   for(const key of ['verifiedOn','verifiedAt','verifiedIndiaJobCount'])assert.equal(row[key],null,p.source+': '+key)
+   assert.equal(row.backfillMode,'discovery-only')
+  }
  }
 })
 

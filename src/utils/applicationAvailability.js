@@ -3,6 +3,7 @@ import { safeSourceUrl } from './jobProvenance.js';
 export const APPLICATION_STATUSES = ['available', 'temporarily_unavailable', 'unverified', 'unavailable'];
 export const APPLICATION_UNVERIFIED_MESSAGE = 'Application availability could not be confirmed on the employer portal. Please check again later.';
 export const APPLICATION_TEMPORARY_MESSAGE = 'Applications on the employer portal are temporarily unavailable. Please try again later.';
+export const APPLICATION_CLOSED_MESSAGE = 'The employer is no longer accepting applications for this vacancy.';
 export const APPLICATION_SUCCESS_TTL_MS = 24 * 60 * 60 * 1000;
 export const APPLICATION_RETRY_DELAYS = [15 * 60_000, 2 * 60 * 60_000, 24 * 60 * 60_000];
 
@@ -41,6 +42,13 @@ export function getApplicationAvailability(job = {}, url, now = new Date()) {
   const observation = job.applicationAvailability;
   if (observation && observation.url === url && APPLICATION_STATUSES.includes(observation.status)
     && availabilityDate(observation.checkedAt)) {
+    if (observation.vacancyState === 'closed') {
+      return { ...observation, status: 'unavailable', reason: APPLICATION_CLOSED_MESSAGE };
+    }
+    if (observation.reasonCode?.startsWith('vacancy_')) {
+      // An inconclusive check keeps the original application link usable.
+      return { ...observation, status: 'available', reason: null };
+    }
     const nextCheckAt = availabilityDate(observation.nextCheckAt)
       || new Date(availabilityDate(observation.checkedAt).getTime() + APPLICATION_SUCCESS_TTL_MS);
     if (observation.status === 'available' && nextCheckAt <= now) {
@@ -49,7 +57,8 @@ export function getApplicationAvailability(job = {}, url, now = new Date()) {
     }
     return observation;
   }
-  if (adrenalinPortal(url) || job.applicationUrlIsGeneric === true || observation) {
+  if (adrenalinPortal(url) || job.applicationUrlIsGeneric === true
+    || (observation && !observation.reasonCode?.startsWith('vacancy_'))) {
     return { status: 'unverified', reasonCode: 'application_unverified',
       reason: APPLICATION_UNVERIFIED_MESSAGE };
   }
@@ -70,7 +79,9 @@ export function applicationAvailabilityPatch(job = {}, existing = {}) {
   const failureCount = successful ? 0 : Math.max(1, Number(incoming.failureCount) || 1, (Number(previous?.failureCount) || 0) + 1);
   const delay = successful ? APPLICATION_SUCCESS_TTL_MS
     : APPLICATION_RETRY_DELAYS[Math.min(failureCount - 1, APPLICATION_RETRY_DELAYS.length - 1)];
+  const vacancyState = incoming.vacancyState || previous?.vacancyState;
   return { applicationAvailability: { ...incoming, checkedAt, lastVerifiedAt, failureCount,
+    ...(['open', 'closed'].includes(vacancyState) ? { vacancyState } : {}),
     nextCheckAt: new Date(checkedAt.getTime() + delay) } };
 }
 
@@ -109,8 +120,12 @@ export function applicationAvailabilityUpdate(job, filter) {
   const newer = { $or: [{ $not: [sameUrl] },
     { $ne: [{ $type: '$applicationAvailability.checkedAt' }, 'date'] },
     { $lt: ['$applicationAvailability.checkedAt', literal(incoming.checkedAt)] }] };
+  const vacancyState = incoming.vacancyState ? { vacancyState: literal(incoming.vacancyState) } : {
+    $cond: [{ $and: [sameUrl, { $in: [{ $ifNull: ['$applicationAvailability.vacancyState', ''] }, ['open', 'closed']] }] },
+      { vacancyState: '$applicationAvailability.vacancyState' }, {}],
+  };
   return { updateOne: { filter, update: [{ $set: { applicationAvailability: { $cond: [newer,
-    { $mergeObjects: [literal(incoming), {
+    { $mergeObjects: [literal(incoming), vacancyState, {
       failureCount,
       lastVerifiedAt: { $max: [literal(incoming.lastVerifiedAt), previousVerifiedAt] },
       nextCheckAt: { $add: [literal(incoming.checkedAt), delay] },

@@ -34,10 +34,10 @@ test('fresh official handoff and captured unfiltered tenant inventory certify re
   assert.equal(evidence.listingComplete, true)
   assert.equal(evidence.reportedTotal, 0)
   assert.equal(evidence.indiaFacetCount, 0)
-  assert.equal(evidence.pagesFetched, 7)
+  assert.equal(evidence.pagesFetched, 8)
 })
 
-test('changed tenant, portal identity, client contract or nonempty unsampled records cannot certify zero', async () => {
+test('changed tenant, portal identity, client contract or malformed records cannot certify zero', async () => {
   for (const mutate of [
     x => x.url.endsWith('/careers') ? { ...x, body: x.body.replaceAll('0ec89a02-c247-4dc7-b554-64ae46e3ffc5', 'other-tenant') } : x,
     x => x.url.endsWith('careerportalinfo') ? { ...x, body: x.body.replace('codingninjas.keka.com', 'other.keka.com') } : x,

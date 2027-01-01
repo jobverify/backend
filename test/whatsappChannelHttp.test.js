@@ -8,7 +8,6 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import User from '../src/models/User.js';
 
 Object.assign(process.env,{NODE_ENV:'test',JWT_SECRET:'whatsapp-channel-test-secret-at-least-32-characters',CORS_ORIGIN:'http://localhost:5173'});
-delete process.env.WAHA_BASE_URL; delete process.env.WAHA_API_KEY;
 const { createApp } = await import('../src/app.js');
 
 test('WhatsApp publishing requires admin authentication and CSRF and keeps provider credentials server-side', {timeout:90_000},async t=>{
@@ -29,19 +28,29 @@ test('WhatsApp publishing requires admin authentication and CSRF and keeps provi
     ...(body===undefined?{}:{body:JSON.stringify(body)})});
     return {response:r,body:await r.json()};
   };
-  const draft={enabled:false,channelId:'',time:'18:00',limit:20};
-  for(const [method,path,body] of [['GET',''],['PUT','',draft],['POST','/publish',{}]]){
+  const draft={limit:50};
+  for(const [method,path,body] of [['GET',''],['PUT','',draft],
+    ['GET','/template'],['PUT','/template',{template:'{jobs}'}],['POST','/template/preview',{template:'{jobs}'}]]){
     assert.equal((await request(null,method,path,body)).response.status,401);
     assert.equal((await request(member,method,path,body)).response.status,403);
   }
   const initial=await request(admin);assert.equal(initial.response.status,200);
   assert.match(initial.response.headers.get('cache-control'),/no-store/);
-  assert.equal(initial.body.data.configured,false);
-  assert.equal(initial.body.data.settings.enabled,false);
+  assert.deepEqual(initial.body.data,{settings:{limit:20},history:[]});
   assert.equal((await request(admin,'PUT','',draft,false)).response.status,403);
   assert.equal((await request(admin,'PUT','',draft)).response.status,200);
   assert.equal((await request(admin,'PUT','',{...draft,apiKey:'do-not-store'})).response.status,400);
-  assert.equal((await request(admin,'POST','/publish',{text:'arbitrary message',channelId:'123@c.us'})).response.status,400);
-  assert.equal((await request(admin,'POST','/publish',{})).response.status,503);
-  assert.doesNotMatch(JSON.stringify(initial.body),/claimToken|claimExpiresAt|WAHA_API_KEY/);
+  assert.equal((await request(admin,'POST','/publish',{})).response.status,404);
+
+  const originalTemplate = await request(admin, 'GET', '/template');
+  assert.equal(originalTemplate.body.data.template, originalTemplate.body.data.defaultTemplate);
+  const template = { template: 'Open roles\n\n{jobs}' };
+  assert.equal((await request(admin, 'PUT', '/template', template, false)).response.status, 403);
+  const preview = await request(admin, 'POST', '/template/preview', template);
+  assert.equal(preview.response.status, 200);
+  assert.match(preview.body.data.text, /^Open roles\n\n\*1\./);
+  assert.equal((await request(admin, 'GET', '/template')).body.data.template, originalTemplate.body.data.template);
+  assert.equal((await request(admin, 'PUT', '/template', template)).body.data.template, template.template);
+  assert.equal((await request(admin, 'GET', '/template')).body.data.template, template.template);
+  assert.deepEqual((await request(admin)).body.data.settings, draft);
 });

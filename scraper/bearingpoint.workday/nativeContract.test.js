@@ -18,7 +18,7 @@ test('BearingPoint selected executable replaces sentinel with ten native roles a
  const m=mock(),jobs=await run({transport:m.transport});assert.equal(jobs.length,10)
  const n=jobs[0].nativeCollectionEvidence;assert.equal(n.observedListingCount,10);assert.equal(n.pagesFetched,1);assert.equal(n.candidateDetails,10);assert.equal(n.failures.length,0);assert.equal(n.listingPaginationComplete,true);assert.equal(n.closingInventoryMatches,true)
  assert.equal(m.requests.length,15);assert.ok(m.requests.every(u=>!u.includes('/applications/')&&!u.includes('/login')&&!u.includes('/connect')))
- assert.equal(readInventoryEvidence(jobs).reportedTotal,10);assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.equal(readInventoryEvidence(jobs).reportedTotal,10);assert.equal(readInventoryEvidence(jobs).listingComplete,true)
  for(const j of jobs){assert.equal(j.source,'bearingpoint');assert.equal(j.company,'BearingPoint');assert.equal(j.country,'India');assert.equal(j.city,'Bengaluru');assert.equal(j.remoteStatus,'Hybrid');assert.equal(j.requisitionId,null);assert.equal(j.applyUrl,j.sourceUrl+'/applications/new');assert.equal(j.postingDate,j.nativeFacts.nativeJobPosting.datePosted);assert.equal(new Date(j.postingDate).toISOString(),j.nativeFacts.nativePostedDate.iso);assert.equal(j.nativeHiringOrganization.name,'BearingPoint India');assert.equal(j.sourceScopeComplete,false);assert.equal(j.lifecycleCleanupAllowed,false);assert.equal(j.sourceDescription,j.nativeVisibleDescriptionHTML)}
  const a=analyzePublishableJobs(jobs,{now:new Date('2026-10-22T23:10:00Z')});assert.equal(a.eligibleJobs.length,6);assert.equal(a.filterCounts.old,4)
 })

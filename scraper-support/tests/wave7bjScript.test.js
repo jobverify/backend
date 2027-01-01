@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import fs from 'node:fs/promises'
 import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { collectTrinamixRoles, readTrinamixRole, readTrinamixWorksite } from '../../scraper/trinamix/currentBoard.js'
 
 const FIXED_SCRAPED_AT = '2026-08-01T00:00:00.000Z'
 
@@ -374,4 +375,78 @@ test('TRINAMIX stays fail-closed while the careers page exposes only a current-o
   })
 
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs)?.status, 'coverage-gap')
+})
+
+test('Trinamix separates remote arrangements from explicit worksites', () => {
+  const remote = {
+    jobId: 1, companyId: 15787, location: 'Remote', country: 'United States',
+    city: 'Oregon City', state: 'Oregon', formattedLocation: 'Oregon City, Oregon, United States',
+  }
+  assert.equal(readTrinamixWorksite({ id: 1, location: 'Remote' }), null)
+  assert.equal(readTrinamixWorksite({ id: 1, location: 'Remote', worksites: [remote] })?.country, 'United States')
+  assert.equal(readTrinamixWorksite({ id: 1, location: 'Remote', worksites: [{ ...remote, jobId: 2 }] }), null)
+  assert.equal(readTrinamixWorksite({ id: 2, location: 'Pune, Maharashtra' })?.country, 'India')
+  assert.equal(readTrinamixWorksite({ id: 1, location: 'Pune, Maharashtra', worksites: [{ ...remote, location: 'Pune, Maharashtra' }] }), null)
+})
+
+test('Trinamix verifies its owned role criteria and keeps the creation date distinct from publication', () => {
+  const row = {
+    id: 2, slug: 'integration-engineer', title: 'Integration Engineer', location: 'Pune, Maharashtra',
+    createdAt: 1796302572000, createdDate: '03-Dec-2026', workMode: 'Hybrid',
+  }
+  const detail = {
+    id: row.id, companyId: 15787, jobTitle: row.title, jobUrl: row.slug, location: row.location,
+    status: 1, createdDate: row.createdAt, createDate: row.createdDate,
+    jobConfigurationData: {
+      Location: row.location, Experience: '3 to 5 years',
+      'Job Description': '<p>Build and maintain data integration services and investigate incidents. Coordinate weekly releases with product engineering and support teams.</p>',
+    },
+  }
+  const custom = { responseCode: 200, reponseObject: { customDetails: { Qualification: 'Experience supporting integrations' } } }
+  const site = readTrinamixWorksite(row)
+  const job = readTrinamixRole(detail, custom, row, site)
+  assert.equal(job.applyUrl, 'https://careers.trinamix.com/trinamix/jobview/integration-engineer')
+  assert.equal(job.sourceNativeCreatedDate, row.createdDate)
+  assert.equal(job.postingDate, null)
+  assert.equal(job.remoteStatus, 'Hybrid')
+  assert.match(job.jobDescription, /Experience supporting integrations/)
+  assert.throws(() => readTrinamixRole({ ...detail, location: 'Remote' }, custom, row, site), /disagrees with its listing/)
+  assert.throws(() => readTrinamixRole(detail, {}, row, site), /additional role criteria are unavailable/)
+})
+
+test('Trinamix preserves verified postings and stops starting reads after an access denial', async () => {
+  const rows = Array.from({ length: 7 }, (_, index) => ({
+    id: index + 1, slug: 'integration-engineer-' + (index + 1), title: 'Integration Engineer',
+    location: 'Pune, Maharashtra', createdDate: '03-Dec-2026', createdAt: 1796302572000,
+  }))
+  const readDetails = []
+  const readAdditional = []
+  const accessDenied = new Error('Provider access denied')
+  accessDenied.httpStatus = 403
+  const { eligible, held, blocked } = await collectTrinamixRoles(rows, async (url, _type, request) => {
+    if (request) {
+      const row = rows[request.jobId - 1]
+      readDetails.push(row.id)
+      if (row.id === 5 || row.id === 6) await new Promise(resolve => setImmediate(resolve))
+      return {
+        companyId: 15787, id: row.id, jobUrl: row.slug, status: 1, jobTitle: row.title, location: row.location,
+        createDate: row.createdDate, createdDate: row.createdAt,
+        jobConfigurationData: {
+          Location: row.location,
+          'Job Description': '<p>Maintain data integration services and investigate incidents. Coordinate releases with engineering and support, and document how to troubleshoot service failures.</p>',
+        },
+      }
+    }
+    const id = Number(url.split('/').at(-2))
+    readAdditional.push(id)
+    if (id === 4) throw accessDenied
+    return { responseCode: 200, reponseObject: { customDetails: {} } }
+  })
+
+  assert.deepEqual(eligible.map(job => job.jobId), ['1', '2', '3'])
+  assert.deepEqual(held.map(row => row.id), [4, 5, 6, 7])
+  assert.deepEqual(readDetails, [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(readAdditional, [1, 2, 3, 4])
+  assert.equal(blocked.httpStatus, 403)
 })

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { hasCurrentIndiaCareersHandoff, runCurrentIndiaDelegation } from './currentIndia.js'
 
 import { NCSI_TECHNOLOGIES_PVT_LTD_CATALOG } from './catalog.js'
 
@@ -12,58 +13,27 @@ export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.text()
-}
-
-export const hasVerifiedCareersPageSignal = (html = '') => {
-  const rawHtml = String(html ?? '').toLowerCase()
-  return rawHtml.includes('<title>ncsi careers</title>')
-    && rawHtml.includes('join our renowned team')
-    && rawHtml.includes('your career. our commitment.')
-    && rawHtml.includes('culture at ncsi')
-  }
+export const hasVerifiedCareersPageSignal = hasCurrentIndiaCareersHandoff
 
 export const hasIncapsulaIncidentSignal = (html = '') =>
   /Request unsuccessful\.\s*Incapsula incident ID:/i.test(String(html ?? ''))
   || /\/_Incapsula_Resource\b/i.test(String(html ?? ''))
 
-export const createNcsitechnologiespvtltdScraper = ({ now = () => new Date().toISOString() } = {}) => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
-    if (hasIncapsulaIncidentSignal(careersHtml)) {
-      return attachInventoryEvidence([], {
-        status: 'discovery-only',
-        surface: CAREERS_URL,
-        firstParty: true,
-        listingComplete: false,
-        pagesFetched: 1,
-        reportedTotal: null,
-        indiaFacetCount: null,
-        verifiedAt: now(),
-        reason: 'NCSI careers page is blocked by Incapsula; preserving the existing job snapshot',
-      })
-    }
+export const createNcsitechnologiespvtltdScraper = (defaults = {}) => ({
+  async run(passed = {}) {
+    const { fetchText, ...options } = { ...defaults, ...passed }
+    if (!fetchText || options.fetchImpl) return runCurrentIndiaDelegation(options)
 
-    if (!hasVerifiedCareersPageSignal(careersHtml)) {
-      throw new Error('NCSI verified generic careers landing no longer matches the known fail-closed contract')
+    const careersHtml = await fetchText(CAREERS_URL, { signal: options.signal })
+    const denied = hasIncapsulaIncidentSignal(careersHtml)
+    if (!denied && !hasVerifiedCareersPageSignal(careersHtml)) {
+      throw new Error('NCSI Technologies India: The text response lacks the official India careers handoff.')
     }
-
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: CAREERS_URL, firstParty: false, listingComplete: false,
+      lifecycleCleanupAllowed: false, pagesFetched: 1,
+      reason: denied ? 'The India careers text response contains an access challenge.' : 'The supplied text contains the India careers handoff. The native public inventory remains unverified.',
+    })
   },
 })
 

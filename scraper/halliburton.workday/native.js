@@ -1,11 +1,18 @@
+import { isDeepStrictEqual } from 'node:util'
 import { document, norm } from './html.js'
 import { runApiPortalScraper } from '../../scraper-support/apiPortal/engine.js'
+import { nativeFailureDiagnostics } from '../../scraper-support/shared/nativeFailureDiagnostics.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 export const HOME = 'https://www.halliburton.com/'
 export const CAREERS = 'https://careers.halliburton.com/'
 export const SEARCH = CAREERS + 'search-jobs'
 export const INDIA = CAREERS + 'location/india-jobs/543/1269750/2/'
+const terminalStatuses = new Set([401, 402, 403, 406, 407, 429, 451, 999])
+const temporaryReadCodes = new Set([
+  'ETIMEDOUT', 'ECONNRESET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET',
+])
 const requireNative = (ok, message) => { if (!ok) { const e = new Error('Halliburton native contract: ' + message); e.incompleteScope = true; throw e } }
 const one = (a, label) => { requireNative(a.length === 1, 'Expected one ' + label); return a[0] }
 const integer = value => { requireNative(typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value), 'Missing/invalid count'); const n = Number(value); requireNative(Number.isSafeInteger(n) && n <= 10000, 'Count out of bounds'); return n }
@@ -74,36 +81,94 @@ export function parseRole(html, row, now = new Date().toISOString()) {
     country:'India',city:addresses.length===1?addresses[0].addressLocality:null,jobDescription,sourceDescription:jobDescription,nativeDescriptionHTML:j.description,nativeJobPosting:j,
     sourceDetailComplete:true,sourceDetailStatus:'complete',sourceListingComplete:false,sourceScopeComplete:false,sourceLocationCorroborationComplete:true,scrapedAt:now}
 }
-const defaultFetchText = async url => { const r = await fetch(url,{method:'GET',signal:AbortSignal.timeout(30000)}); if(!r.ok)throw new Error('Halliburton HTTP ' + r.status); return r.text() }
-export async function runNative({fetchText = defaultFetchText, now = new Date().toISOString()} = {}) {
+async function defaultFetchText(url, { signal, fresh }) {
+  const timeout = AbortSignal.timeout(30000)
+  const response = await fetch(url, { method: 'GET', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    ...(fresh ? { cache: 'no-store' } : {}) })
+  const accessChallenge = isHttpAccessChallenge(response)
+  if (!response.ok || accessChallenge) {
+    await response.body?.cancel().catch(() => {})
+    const error = Object.assign(buildHttpError(response, url), { requestUrl: url })
+    if (accessChallenge || terminalStatuses.has(response.status)) Object.assign(error, { abortRetries: true, accessChallenge })
+    throw error
+  }
+  return response.text()
+}
+
+function detailFailure(row, error) {
+  const status = error?.status ?? error?.httpStatus
+  if (terminalStatuses.has(status) || error?.accessChallenge) return null
+  const diagnostics = nativeFailureDiagnostics(error)
+  const unavailable = status === 404 || status === 410
+  const temporary = (status >= 500 && status < 600) || diagnostics.name === 'TimeoutError'
+    || temporaryReadCodes.has(error?.code) || temporaryReadCodes.has(error?.cause?.code)
+  const invalidDetail = error?.incompleteScope === true || error instanceof SyntaxError
+  if (!unavailable && !temporary && !invalidDetail) return null
+  return { id: row.publicId, sourceUrl: row.sourceUrl, status: status ?? null,
+    kind: unavailable ? 'role-unavailable' : temporary ? 'temporary-detail-failure' : 'unqualified-role-detail',
+    reason: diagnostics.message }
+}
+
+export async function runNative({fetchText = defaultFetchText, now = new Date().toISOString(), signal} = {}) {
   requireNative(Number.isFinite(Date.parse(now)), 'Invalid observation clock')
-  const home = document(await fetchText(HOME)), careers = document(await fetchText(CAREERS))
+  const get = (url, fresh = false) => {
+    signal?.throwIfAborted()
+    return fetchText(url, { signal, fresh })
+  }
+  const home = document(await get(HOME)), careers = document(await get(CAREERS))
   requireNative(links(home,HOME).includes(CAREERS) && links(careers,CAREERS).includes(SEARCH), 'Current official recruitment handoff unavailable')
-  const global = document(await fetchText(SEARCH)), facet = one(global.nodes(n => n.tag === 'input' && n.attrs['data-facet-type'] === '2' && n.attrs['data-id'] === '1269750' && n.attrs['data-display'] === 'India'),'India country facet')
+  const global = document(await get(SEARCH)), facet = one(global.nodes(n => n.tag === 'input' && n.attrs['data-facet-type'] === '2' && n.attrs['data-id'] === '1269750' && n.attrs['data-display'] === 'India'),'India country facet')
   const total = integer(facet.attrs['data-count']); requireNative(total <= 300, 'India inventory exceeds reviewed bound')
-  const rows = [], pageIds = new Set(); let pages = null
+  const rows = [], opening = [], pageIds = new Set(); let pages = null
   for (let page = 1; page <= (pages ?? 1); page++) {
-    const parsed = parsePage(await fetchText(INDIA + page),page)
+    const parsed = parsePage(await get(INDIA + page),page)
     requireNative(parsed.total === total && (pages == null || parsed.pages === pages), 'Native India totals changed'); pages = parsed.pages
+    opening.push(parsed)
     for (const row of parsed.rows) { requireNative(!pageIds.has(row.publicId),'Repeated native vacancy identity'); pageIds.add(row.publicId); rows.push(row) }
   }
   requireNative(rows.length === total, 'Native inventory incomplete')
-  const records = [], excluded = []
+  const records = [], excluded = [], detailFailures = []
   const requisitions = new Set()
   for (const row of rows) {
-    const job = parseRole(await fetchText(row.sourceUrl),row,now)
+    let job
+    try {
+      job = parseRole(await get(row.sourceUrl), row, now)
+    } catch (error) {
+      signal?.throwIfAborted()
+      const hold = detailFailure(row, error)
+      if (!hold) throw error
+      detailFailures.push(hold)
+      continue
+    }
     if (job) { requireNative(!requisitions.has(job.jobId),'Duplicate native requisition identity'); requisitions.add(job.jobId); records.push(job) }
-    else excluded.push(row.publicId)
+    else excluded.push({ id: row.publicId, sourceUrl: row.sourceUrl, reason: 'Native India location and role placement do not reconcile' })
   }
-  const closure = parsePage(await fetchText(INDIA + '1'),1)
-  requireNative(closure.total === total && closure.rows.map(r=>r.publicId).join() === rows.slice(0,15).map(r=>r.publicId).join(),'Native inventory changed during capture')
+  for (const page of opening) {
+    const closure = parsePage(await get(INDIA + page.page, true), page.page)
+    requireNative(isDeepStrictEqual(closure, page), 'Native India inventory changed during capture on page ' + page.page)
+  }
+  signal?.throwIfAborted()
+  if (!records.length && detailFailures.length) {
+    throw Object.assign(Error('Halliburton could not verify any role details: ' + detailFailures[0].reason), { detailFailures })
+  }
   // Reuse the shared API portal mapper with validated in-memory records. This
   // callback performs no network request and advertises no synthetic native API.
   const fields = ['title','location','jobId','requisitionId','sourceUrl','applyUrl','jobDescription','postingDate']
   const mapped = await runApiPortalScraper({provider:{source:'halliburton',companyName:'Halliburton',countryFilter:'India',companyCareerPage:SEARCH,
     config:{discovery:{listingApiUrl:SEARCH},pagination:{strategy:'single-page',resultsPath:'records',totalCountPath:'total'},mapping:Object.fromEntries(fields.map(f=>[f,f]))}},fetchJson:async()=>({records,total:records.length})})
   const byId = new Map(records.map(r=>[r.jobId,r]))
-  const jobs = mapped.map(job=>({...job,...byId.get(job.jobId),sourceListingComplete:false,sourceScopeComplete:false}))
-  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:INDIA+'1',firstParty:true,listingComplete:false,pagesFetched:pages,reportedTotal:total,indiaFacetCount:total,verifiedAt:now,
-    reason:'bounded-native-India-facet-original-publication-and-whole-employer-scope-unknown;cleanup-forbidden' + (excluded.length?';country-conflicts-excluded:'+excluded.join(','):'')})
+  const complete = excluded.length === 0 && detailFailures.length === 0 && mapped.length === total
+  const jobs = mapped.map(job=>({...job,...byId.get(job.jobId),sourceListingComplete:complete,sourceScopeComplete:false,lifecycleCleanupAllowed:false}))
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+    source: 'halliburton', lifecycleCleanupAllowed: false, nativeIndiaFacetTotal: total, verifiedIndiaRoleCount: jobs.length,
+    closingInventoryMatches: true, excludedLocationConflicts: excluded, detailFailures,
+  } })
+  const holds = []
+  if (excluded.length) holds.push('Native India role placement conflicts: ' + excluded.map(role => role.id).join(','))
+  if (detailFailures.length) holds.push('Native Halliburton role details incomplete: ' + detailFailures.length)
+  return attachInventoryEvidence(jobs,{status:complete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',
+    surface:INDIA+'1',firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:false,
+    pagesFetched:opening.length*2,reportedTotal:total,indiaFacetCount:complete?jobs.length:null,verifiedAt:now,
+    reason:complete?'All opening and closing Halliburton India pages and role details reconcile'
+      :holds.join('. ') || 'Native Halliburton India role mapping was incomplete'})
 }

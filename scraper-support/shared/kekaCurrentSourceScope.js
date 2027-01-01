@@ -35,8 +35,8 @@ export function captureActiveHiringScope(html,url){
  return{activeTextSha256:hash(doc.text(root)),activeElementAttributesSha256,links,forms,frames,scripts,interactions,styles}
 }
 
-export function createCurrentSourceScope({baselines,kekaRootUrl}){
- const gaps=new Set(),approved=new URL(kekaRootUrl)
+export function createCurrentSourceScope({baselines,kekaRootUrl,reviewedPageScopeHashes={}}){
+ const gaps=new Set(),approved=new URL(kekaRootUrl),openingBaselines=new Map()
  return{
   gaps,
   observeRenderer(url,body){
@@ -44,8 +44,13 @@ export function createCurrentSourceScope({baselines,kekaRootUrl}){
    if(!expected||hash(body)!==expected)gaps.add(`unreviewed-renderer-content:${url}`)
   },
   observe(url,html){
-   const current=captureActiveHiringScope(html,url),baseline=baselines[url]
+   const current=captureActiveHiringScope(html,url)
+   let baseline=openingBaselines.get(url)??baselines[url]
    if(!baseline){gaps.add(`unreviewed-native-page:${url}`);return}
+   if(!openingBaselines.has(url)){
+    if(reviewedPageScopeHashes[url]?.includes(hash(JSON.stringify(current))))baseline=current
+    openingBaselines.set(url,baseline)
+   }
    for(const key of Object.keys(current))if(JSON.stringify(current[key])!==JSON.stringify(baseline[key]))gaps.add(`changed-active-${key}:${url}`)
    for(const value of [...current.links,...current.frames,...current.scripts.filter(s=>s.startsWith('src:')).map(s=>s.slice(4))]){
     let u;try{u=new URL(value)}catch{continue}
@@ -61,7 +66,7 @@ export function createCurrentSourceScope({baselines,kekaRootUrl}){
 // Parse publisher JavaScript as data. Only a direct, top-level, literal object
 // assignment in its own executable script establishes khConfig. Comments,
 // strings, template literals, functions, computed fields and expressions cannot.
-export function hasLiteralActiveKekaConfiguration(html,{identifier,kekaRootUrl,portalName='default'}){
+export function hasLiteralActiveKekaConfiguration(html,{identifier,kekaRootUrl,portalName='default',targetContainer}){
  const doc=readNativeDocument(html),candidates=[]
  for(const script of doc.nodes(n=>n.tag==='script'&&!n.attrs.src&&(!n.attrs.type||/^(?:application|text)\/(?:java|ecma)script$/i.test(n.attrs.type)))){
   let program;try{program=parse(script.raw||'',{ecmaVersion:'latest',sourceType:'script'})}catch{if((script.raw||'').includes('khConfig'))return false;continue}
@@ -74,6 +79,7 @@ export function hasLiteralActiveKekaConfiguration(html,{identifier,kekaRootUrl,p
  const values={}
  for(const prop of node.right.properties){if(prop.type!=='Property'||prop.computed||prop.method||prop.shorthand||prop.kind!=='init'||!['Identifier','Literal'].includes(prop.key.type)||prop.value.type!=='Literal'||typeof prop.value.value!=='string')return false;const key=prop.key.name??prop.key.value;if(!['identifier','domain','portalName','targetContainer'].includes(key)||Object.hasOwn(values,key))return false;values[key]=prop.value.value}
  return values.identifier===identifier&&values.domain===kekaRootUrl&&(values.portalName??'default')===portalName
+  &&(targetContainer===undefined||targetContainer===values.targetContainer)
 }
 
 const geographicKey=/location|countr|cit(?:y|ies)|state|region|address|geograph|workplace|office|remote|worksite|territor|eligib|residen|relocat|timezone|postal|zip|province/i
@@ -91,8 +97,15 @@ export function unhandledKekaGeography(job){
  return sorted(unknown)
 }
 
-export function finishCurrentKekaInventory(jobs,{raw,unknown=[],scope,evidence}){
- const incomplete=unknown.length>0||scope.gaps.size>0
+export function finishCurrentKekaInventory(jobs,{raw,unknown=[],detailFailures=[],scope,evidence}){
+ const incomplete=unknown.length>0||detailFailures.length>0||scope.gaps.size>0
  for(const job of jobs){job.sourceListingComplete=!incomplete;job.lifecycleCleanupAllowed=!incomplete;if(unknown.length){job.sourceCountryCoverageGapIds=unknown.map(row=>String(row.id));job.sourceNativeUnresolvedPayloads=unknown}if(scope.gaps.size)job.sourceUnreviewedHiringSurfaces=[...scope.gaps]}
- return attachInventoryEvidence(jobs,{...evidence,status:incomplete?'coverage-gap':raw.length?'complete-inventory':'verified-empty',listingComplete:!incomplete,reportedTotal:scope.gaps.size?null:raw.length,indiaFacetCount:incomplete?null:jobs.length,reason:incomplete?[unknown.length?`unresolved-role-country:${unknown.map(row=>row.id).join(',')}`:null,...scope.gaps].filter(Boolean).join(';'):evidence.reason})
+ const reasons=[...scope.gaps]
+ if(unknown.length)reasons.unshift(`unresolved-role-country:${unknown.map(row=>row.id).join(',')}`)
+ if(detailFailures.length)reasons.push(`unverified-role-detail:${detailFailures.map(row=>row.id).join(',')}`)
+ return attachInventoryEvidence(jobs,{
+  ...evidence,status:incomplete?'coverage-gap':raw.length?'complete-inventory':'verified-empty',
+  listingComplete:!incomplete,reportedTotal:scope.gaps.size?null:raw.length,indiaFacetCount:incomplete?null:jobs.length,
+  ...(detailFailures.length?{lifecycleCleanupAllowed:false}:{}),reason:incomplete?reasons.join(';'):evidence.reason,
+ })
 }

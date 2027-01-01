@@ -11,11 +11,11 @@ export function validateURL(value,{method='GET',advertisedAssets=[]}={}){
 }
 export function createNativeTransport({fetchImpl=globalThis.fetch,maxBytes=16*1024*1024,timeoutMs=30000,signal}={}){
  if(!Number.isSafeInteger(maxBytes)||maxBytes<=0||!Number.isFinite(timeoutMs)||timeoutMs<=0)throw Error('Invalid transport bounds');
- return async(value,{advertisedAssets=[]}={})=>{
+ return async(value,{advertisedAssets=[],fresh=false}={})=>{
   let url=validateURL(value,{advertisedAssets});const startedAt=new Date().toISOString(),controller=new AbortController(),combined=signal?AbortSignal.any([signal,controller.signal]):controller.signal;
   const timer=setTimeout(()=>controller.abort(new Error('Global Payments request timeout')),timeoutMs);
   try{for(let hop=0;hop<=3;hop++){
-   combined.throwIfAborted();const response=await fetchImpl(url,{method:'GET',headers:{accept:'text/html, application/javascript;q=0.9'},redirect:'manual',credentials:'omit',signal:combined});
+   combined.throwIfAborted();const response=await fetchImpl(url,{method:'GET',headers:{accept:'text/html, application/javascript;q=0.9'},redirect:'manual',credentials:'omit',signal:combined,...(fresh?{cache:'no-store'}:{})});
    if(response.url&&response.url!==url)throw Error('Unexpected implicit redirect');
    if([301,302,303,307,308].includes(response.status)){
     const location=response.headers.get('location');let next;

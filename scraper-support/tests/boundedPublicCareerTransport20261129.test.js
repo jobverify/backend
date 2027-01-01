@@ -61,6 +61,14 @@ test('unexpected MIME is terminal and disposes the unread response',async contex
  await assert.rejects(io.fetchText(page),/unexpected response MIME/);assert.equal(p.stats.reads,0);assert.equal(p.stats.cancels,1)
 })
 
+test('plain-text scripts require the exact configured URL',async context=>{
+ const io=create(context,async url=>packet({url,mime:'text/plain; charset=utf-8',body:'const jobs=[]'}).response,
+  {plainTextScriptURL:scriptURL})
+ assert.equal(await io.fetchScript(scriptURL),'const jobs=[]')
+ await assert.rejects(io.fetchScript(page),/unexpected response MIME/)
+ await assert.rejects(io.fetchText(scriptURL),/unexpected response MIME/)
+})
+
 test('an observed typed challenge survives a local deadline while cleanup is pending',async context=>{
  const p=packet({headers:{'cf-mitigated':'challenge'},cancel:async()=>delay(45)}),io=create(context,async()=>p.response,{timeoutMs:15})
  await assert.rejects(io.fetchText(page),error=>error.httpStatus===200&&error.accessChallenge===true)

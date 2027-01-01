@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto'
 import {parse} from 'acorn'
+import {countryName} from '../../scraper-support/native-sources/jobPostingData.js'
 import {activeHead,readNativeDocument,extractActiveDescription} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 
@@ -10,7 +11,10 @@ const AJAX='https://www.simform.com/wp-admin/admin-ajax.php'
 // These complete, first-party programs were reviewed together. The app displays
 // response.data.description and uses the proxy's GET job-posts routes. It also
 // contains application writes; this reader implements only the declared reads.
-const APP_SHA='5c66bf8601fb023d0f59551db356957142b1beaa43ba7152d458f2e9bfa48f97'
+const APP_SHAS=new Set([
+ '5c66bf8601fb023d0f59551db356957142b1beaa43ba7152d458f2e9bfa48f97',
+ '8edc2365ec3f270cdb839b1c142f98567242f1b845349b0fd7e760c66318bab4',
+])
 const API_SHA='9ac1eabf21d0ccb380795f702473a447f545dddedb87c435315ab515173540ee'
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const requireCurrent=(condition,message)=>{if(!condition)throw new Error('Simform current Kula: '+message)}
@@ -63,9 +67,10 @@ function qualifyDetail(row,detail,now){
   &&norm(detail.title)===norm(row.title)&&detail.job_board_url===row.job_board_url,'detail identity does not match the listing')
  requireCurrent(detail.job_board_url===`https://careers.kula.ai/simform/${row.id}`,'detail employer delegation is unqualified')
  const offices=detail.offices
- requireCurrent(Array.isArray(offices)&&offices.length>0&&offices.every(o=>typeof o.country==='string'&&norm(o.country)),'country is unknown')
+ requireCurrent(Array.isArray(offices)&&offices.length>0&&offices.every(o=>countryName(o?.country)),'country is unknown')
  requireCurrent(JSON.stringify(offices)===JSON.stringify(row.offices),'listing/detail country or location conflict')
- if(!offices.some(o=>norm(o.country)==='India'))return null
+ const india=offices.filter(office=>countryName(office.country)==='India')
+ if(!india.length)return null
  const description=extractActiveDescription(detail.description)
  requireCurrent(description&&description.length>=200&&/responsibilit|requirements?|qualifications?|skills?|experience/i.test(description)&&!/lorem ipsum/i.test(description),'full required criteria are unqualified')
  const doc=readNativeDocument(detail.description)
@@ -77,15 +82,17 @@ function qualifyDetail(row,detail,now){
  requireCurrent(!/walk[- ]?in\s+drive/i.test(detail.title),'recruitment event lifecycle is unqualified')
  requireCurrent(typeof detail.posted_at==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(detail.posted_at)
   &&Number.isFinite(Date.parse(detail.posted_at))&&Date.parse(detail.posted_at)<=now.getTime(),'posted date is unqualified')
+ requireCurrent(row.posted_at==null||Date.parse(detail.posted_at)===Date.parse(row.posted_at),'listing/detail posting date conflict')
+ const postedDate=new Date(detail.posted_at).toISOString()
  const jobURL=`${PUBLISHER}?jobId=${row.id}`
  return {
   jobId:String(row.id),title:norm(detail.title),company:'Simform',companyName:'Simform',source:'simform',
-  location:offices.filter(o=>norm(o.country)==='India').map(o=>norm(o.location)||[o.city,o.state,o.country].filter(Boolean).join(', ')).join(' | '),
-  country:'India',countryCode:'IN',description,descriptionHtml:detail.description,sourceDescription:detail.description,
-  postedDate:new Date(detail.posted_at).toISOString(),jobUrl:jobURL,url:jobURL,applyUrl:jobURL,
+  location:india.map(o=>norm(o.location)||[o.city,o.state,o.country].filter(Boolean).join(', ')).join(' | '),
+  country:'India',countryCode:'IN',description,jobDescription:description,descriptionHtml:detail.description,sourceDescription:detail.description,
+  postedDate,postingDate:postedDate,scrapedAt:now.toISOString(),jobUrl:jobURL,url:jobURL,sourceUrl:jobURL,applyUrl:jobURL,link:jobURL,
   employmentType:detail.employment_type,workplaceType:detail.workplace,department:detail.department?.name,
   sourceDetailUrl:jobURL,sourceListingUrl:PUBLISHER,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
-  sourceEmployerVerified:true,sourceCountryVerified:true,sourceDescriptionComplete:true,
+  sourceEmployerVerified:true,sourceCountryVerified:true,sourceDescriptionComplete:true,sourceDetailComplete:true,
   nativeJobBoardUrl:detail.job_board_url,nativeJobId:String(detail.job_id),nativeOffices:offices,
  }
 }
@@ -108,7 +115,7 @@ export async function runCurrentSimform({fetchImpl=globalThis.fetch,signal,now=n
   return text
  }
  const config=publisherContract(await read(PUBLISHER))
- requireCurrent(sha(await read(APP))===APP_SHA,'unreviewed app client contract')
+ requireCurrent(APP_SHAS.has(sha(await read(APP))),'unreviewed app client contract')
  requireCurrent(sha(await read(API_CLIENT))===API_SHA,'unreviewed API client contract')
  const api=async endpoint=>{
   requireCurrent(/^\/v1\/job-boards\/job-posts(?:\?page=\d+&limit=20|\/\d+)$/.test(endpoint),'unreviewed read endpoint')
@@ -141,13 +148,16 @@ export async function runCurrentSimform({fetchImpl=globalThis.fetch,signal,now=n
  const closing=await inventory()
  requireCurrent(opening.total===closing.total&&listSignature(opening.rows)===listSignature(closing.rows),'closing inventory changed; cannot reconcile current membership')
  publisherContract(await read(PUBLISHER))
+ const listingComplete=heldRecords.length===0
+ const result=jobs.map(job=>({...job,sourceListingComplete:listingComplete}))
  const evidence={source:'simform',surface:PUBLISHER,nativeContract:'first-party-kula-wordpress-proxy',reportedTotal:opening.total,
-  observedRecords:opening.rows.length,observedInventoryComplete:true,qualifiedInventoryComplete:heldRecords.length===0,
+  observedRecords:opening.rows.length,observedInventoryComplete:true,qualifiedInventoryComplete:listingComplete,
   detailsRead,detailBoundReached:opening.rows.length>detailLimit,heldRecords,returnedJobs:jobs.length,
   sourceScopeComplete:false,browserEquivalent:false,applicationRouteVerified:false,lifecycleCleanupAllowed:false,
   remainingConditions:['complete-company-scope-unverified','browser-execution-and-application-route-unverified',...(heldRecords.length?['native-records-held']:[])],receipts}
- Object.defineProperty(jobs,'nativeCollectionEvidence',{value:evidence,configurable:true})
- return attachInventoryEvidence(jobs,{status:jobs.length?'discovery-only':'coverage-gap',surface:PUBLISHER,firstParty:true,listingComplete:false,
-  lifecycleCleanupAllowed:false,pagesFetched:requests,reportedTotal:opening.total,verifiedAt:new Date().toISOString(),
-  reason:'current-kula-native-inventory; full-company-scope-and-browser-equivalence-unverified'+(heldRecords.length?'; native-records-held':'')})
+ Object.defineProperty(result,'nativeCollectionEvidence',{value:evidence,configurable:true})
+ const status=listingComplete?(opening.total?'complete-inventory':'verified-empty'):result.length?'discovery-only':'coverage-gap'
+ return attachInventoryEvidence(result,{status,surface:PUBLISHER,firstParty:true,listingComplete,
+  lifecycleCleanupAllowed:false,pagesFetched:requests,reportedTotal:opening.total,indiaFacetCount:listingComplete?result.length:null,
+  verifiedAt:new Date().toISOString(),reason:listingComplete?'current-kula-native-board-reconciled':'current-kula-native-records-held'})
 }

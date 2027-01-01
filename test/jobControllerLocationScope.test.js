@@ -16,6 +16,7 @@ import { buildPublishableJobPostedAtCutoff } from '../src/utils/jobLifecycle.js'
 import { buildAggregateHiringSignalFilter } from '../src/utils/jobListingEvidence.js'
 import { buildExcludedJobTitleFilter } from '../src/utils/jobTitleEligibility.js'
 import { buildMissingSourceDescriptionFilter } from '../src/utils/jobSourceContent.js'
+import { buildHighExperienceJobFilter } from '../src/utils/publicJobExperienceScope.js'
 import { ACCESS_ROLES, PLAN_IDS } from '../src/constants/accessPlans.js'
 import {
   JOB_LIST_CARD_PROJECTION,
@@ -117,12 +118,23 @@ const assertHasPublishedDateScope = (scope) => {
   })
 }
 
-const assertMatchesPublicJobScope = (scope, expectedFilters = {}, { publicVisibility = true } = {}) => {
+const expectedPublicExclusions = (includeClosedVacancies = false) => {
+  const closed = {
+    'applicationAvailability.vacancyState': 'closed',
+    $expr: { $eq: ['$applicationAvailability.url', {
+      $cond: [{ $eq: [{ $ifNull: ['$applyUrl', ''] }, ''] }, '$sourceUrl', '$applyUrl'],
+    }] },
+  }
+  return [buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter(),
+    buildHighExperienceJobFilter(), ...(includeClosedVacancies ? [] : [closed])]
+}
+
+const assertMatchesPublicJobScope = (scope, expectedFilters = {}, { publicVisibility = true, includeClosedVacancies = false } = {}) => {
   assert.ok(scope)
   assert.deepEqual(stripPublishedDateScope(scope), {
     ...expectedFilters,
     isPublicIndia: true,
-    $nor: [buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter()],
+    $nor: expectedPublicExclusions(includeClosedVacancies),
   })
   if (publicVisibility) {
     const [dates, category] = scope.$expr?.$and || []
@@ -503,7 +515,7 @@ test('getJobById applies the public location scope to the detail query', async (
     assert.deepEqual(capturedFilter.$or[0], { closingDate: null })
     assert.ok(capturedFilter.$or[1].closingDate.$gt instanceof Date)
     assert.ok(capturedFilter.$or[1].closingDate.$gt.getTime() >= queryStartedAt && capturedFilter.$or[1].closingDate.$gt.getTime() <= Date.now())
-    assertMatchesPublicJobScope(capturedFilter, { _id: jobId, status: 'active', $or: capturedFilter.$or })
+    assertMatchesPublicJobScope(capturedFilter, { _id: jobId, status: 'active', $or: capturedFilter.$or }, { includeClosedVacancies: true })
     assert.equal(res.statusCode, 404)
   } finally {
     Job.findOne = originalFindOne
@@ -913,7 +925,7 @@ test('getJobMeta applies the public location scope to metadata queries', async (
     const common = capturedCompanyPipeline[0].$match
     assert.equal(common.isPublicIndia, true)
     assert.equal(common.status, 'active')
-    assert.deepEqual(common.$nor, [buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter()])
+    assert.deepEqual(common.$nor, expectedPublicExclusions())
     const expression = capturedCompanyPipeline[2].$match.$expr
     assertHasPublishedDateScope({ $expr: expression.$and[0] })
     assert.deepEqual(expression.$and[1], { $in: ['$_metadataJobType', PUBLIC_JOB_TYPES] })

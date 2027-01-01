@@ -80,9 +80,9 @@ export async function run(options={}){
   signal.throwIfAborted();let listener
   try{return await Promise.race([Promise.resolve().then(fn),new Promise((_,reject)=>{listener=()=>reject(signal.reason);signal.addEventListener('abort',listener,{once:true})})])}finally{signal.removeEventListener('abort',listener);signal.throwIfAborted()}
  }
- async function get(url,type='application/json'){
+ async function get(url,type='application/json',fresh=false){
   check(++requests<=650,'Native request cap exceeded')
-  const text=await bounded(()=>fetchTextWithRetry(url,{attempts:1,timeoutMs:20000,signal,method:'GET',redirect:'error',headers:{Accept:type,'User-Agent':'Mozilla/5.0'},label:'entain',fetchImpl:async(u,init)=>{
+  const text=await bounded(()=>fetchTextWithRetry(url,{attempts:1,timeoutMs:20000,signal,method:'GET',redirect:'error',...(fresh?{cache:'no-store'}:{}),headers:{Accept:type,'User-Agent':'Mozilla/5.0'},label:'entain',fetchImpl:async(u,init)=>{
    const response=await bounded(()=>fetchImpl(u,init))
    check(response.status===200&&response.url===url,'Upstream status or exact final URL mismatch ('+response.status+')')
    const content=response.headers?.get?.('content-type')??''
@@ -107,29 +107,35 @@ export async function run(options={}){
   const payload=await get(url),parsed=await parseDetail(payload,row,{now});details.set(row.id,payload);return parsed
  }
  try{
-  parseBinding(await get(CORPORATE,'text/html,application/xhtml+xml'))
+  const openingBoard=parseBinding(await get(CORPORATE,'text/html,application/xhtml+xml'))
   const provider={source:'entain',companyName:'Entain',countryFilter:'India',companyCareerPage:'https://entaincareers.com/',atsPlatform:'smartrecruiters-public-postings',config:{
    discovery:{listingApiUrl:API},request:{method:'GET',query:{destination:'PUBLIC',country:'in'}},pagination:{strategy:'offset-limit',offsetParam:'offset',limitParam:'limit',pageSize:100,totalCountPath:'totalFound',resultsPath:'content',maxPages:3},
    mapping:{jobId:'id',requisitionId:'refNumber',title:'name',location:'location.fullLocation',sourceUrl:'postingUrl',applyUrl:'applyUrl',postingDate:'releasedDate',employmentType:'typeOfEmployment.label',experienceLevel:'experienceLevel.label',remoteStatus:{path:'location.hybrid',valueMap:{true:'Hybrid',false:'On-site'}}},
    detail:{enabled:true,required:true,urlTemplate:API+'/{{jobId}}',concurrency:1,mapping:{jobDescription:'jobDescription',minimumQualification:'minimumQualification'}}
   }}
   const jobs=await runApiPortalScraper({provider,fetchJson:fetchPortalJson})
-  check(readInventoryEvidence(jobs)?.listingComplete===true&&rows.size===pages[0].payload.totalFound&&details.size===rows.size,'Shared native inventory incomplete')
+  const mappedIds=new Set(jobs.map(job=>String(job.jobId)))
+  check(readInventoryEvidence(jobs)?.listingComplete===true&&rows.size===pages[0].payload.totalFound
+   &&details.size===rows.size&&jobs.length===rows.size&&mappedIds.size===rows.size
+   &&[...mappedIds].every(id=>details.has(id)),'Shared native inventory incomplete')
   // Confirm a genuine empty terminal beyond the declared list, then repeat all
   // pages and full details. A late closure, rate limit or changed field fails.
   const terminalURL=listingURL(rows.size),terminal=parsePage(await get(terminalURL),rows.size,{now})
   check(terminal.totalFound===rows.size&&terminal.content.length===0,'Native terminal mismatch')
-  for(const p of pages){const last=parsePage(await get(p.url),p.payload.offset,{now});check(equal(last,p.payload),'Native listing fields changed during extraction')}
-  const lastTerminal=parsePage(await get(terminalURL),rows.size,{now});check(equal(lastTerminal,terminal),'Native terminal changed during extraction')
-  for(const row of rows.values()){const last=await get(row.ref);await parseDetail(last,row,{now});check(equal(last,details.get(row.id)),'Native detail fields changed during extraction')}
+  for(const p of pages){const last=parsePage(await get(p.url,undefined,true),p.payload.offset,{now});check(equal(last,p.payload),'Native listing fields changed during extraction')}
+  const lastTerminal=parsePage(await get(terminalURL,undefined,true),rows.size,{now});check(equal(lastTerminal,terminal),'Native terminal changed during extraction')
+  for(const row of rows.values()){const last=await get(row.ref,undefined,true);await parseDetail(last,row,{now});check(equal(last,details.get(row.id)),'Native detail fields changed during extraction')}
+  check(parseBinding(await get(CORPORATE,'text/html,application/xhtml+xml',true))===openingBoard,'Native employer handoff changed during extraction')
   signal.throwIfAborted()
   for(const job of jobs){const d=details.get(job.jobId),row=rows.get(job.jobId);Object.assign(job,{
    city:d.location.city,
    nativeReleasedDate:d.releasedDate,nativePublicationDate:d.releasedDate,nativeFirstPublicationDate:null,nativeUpdatedAt:null,nativeClosingDate:null,closingDate:null,postedAt:d.releasedDate,publicationDateQualified:true,nativeDateUnknown:false,
    nativePostingStatus:{active:d.active,visibility:d.visibility},nativeLegalEmployer:null,nativeJobUUID:d.jobId,nativeLocationOriginal:d.location,nativeListingOriginal:row,nativeBrand:d.customField?.find(x=>x.fieldLabel==='Brands')?.valueLabel??null,
-   sourceDescription:job.jobDescription,sourceDetailComplete:true,sourceDetailStatus:'active-public-native-full-JD',sourceListingComplete:false,sourceScopeComplete:false,sourceGlobalJobCount:null,sourceIndiaJobCount:null,sourceObservedNativeIndiaRecords:rows.size,sourceCheckedNativeEnumerationComplete:true,sourceCheckedNativeReconciled:true,
+   sourceDescription:job.jobDescription,sourceDetailComplete:true,sourceDetailStatus:'active-public-native-full-JD',sourceListingComplete:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,sourceGlobalJobCount:null,sourceIndiaJobCount:rows.size,sourceObservedNativeIndiaRecords:rows.size,sourceCheckedNativeEnumerationComplete:true,sourceCheckedNativeReconciled:true,
    applicationAccessValidated:false,applicationEligibilityQualified:false,applicationSubmitted:false,applicationAccess:'configured-native-application-URL-only',scrapedAt:now,
   })}
-  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:listingURL(0),firstParty:true,listingComplete:false,pagesFetched:pages.length*2+2,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,reason:rows.size?'native-public-India-tenant-surface-exhausted-and-rechecked-whole-group-scope-unknown':'native-public-India-tenant-surface-verified-empty-whole-group-zero-unqualified'})
+  return attachInventoryEvidence(jobs,{status:rows.size?'complete-inventory':'verified-empty',surface:listingURL(0),
+   firstParty:true,listingComplete:true,lifecycleCleanupAllowed:false,pagesFetched:requests,
+   reportedTotal:rows.size,indiaFacetCount:rows.size,verifiedAt:now,reason:'entain-reconciled-public-smartrecruiters-india-roster'})
  }finally{clearTimeout(timer)}
 }

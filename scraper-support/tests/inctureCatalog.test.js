@@ -16,6 +16,10 @@ test('getScraperCatalog includes Incture as an official Zoho Recruit script prov
   assert.equal(provider.companyCareerPage, 'https://incture.zohorecruit.com/jobs/Careers')
   assert.equal(provider.companyDomain, 'incture.zohorecruit.com')
   assert.match(provider.modulePath, /incture[\\/]script\.js$/i)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-configured-india-roster')
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
 })
 
 test('buildScrapers exposes a runnable Incture scraper without changing the runner contract', () => {

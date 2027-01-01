@@ -1,322 +1,180 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { createCatalogScraper, getScraperCatalog } from '../providers/index.js'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../utils/sourceObservationEvidence.js'
+import {
+  CAREERS_URL, DEFAULT_COMPANY_QUERY_VALUE, PAGE_SIZE, REDIRECT_CAREERS_URL,
+  SEARCH_API_URL, SEARCH_PAGE_URL, inferExperienceFromDescription,
+} from '../../scraper/replicon/script.js'
 
-import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+const provider = getScraperCatalog().find(entry => entry.source === 'replicon')
+const scraper = createCatalogScraper(provider)
+const now = () => '2026-12-30T03:00:00.000Z'
+const posted = '2026-12-01'
+const testDuties = 'Oversee successful implementation/configuration of Replicon solutions for enterprise customers.'
+const portalFilter = 'ats_portalid="Kenexa"'
+const countryFilter = 'education="India" AND ' + portalFilter
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const modulePath = path.resolve(currentDir, '../../scraper/replicon/script.js')
-
-const loadCatalog = async () => {
-  try {
-    return await import('../../scraper/replicon/catalog.js')
-  } catch {
-    assert.fail('Expected Replicon catalog module at ../../scraper/replicon/catalog.js')
+function nativeRow(id, country = 'IN') {
+  return {
+    id, ref: id + 'BR', clientid: id + 'BR', company_name: 'Deltek', scout_orgid: 2458, ats_portalid: 'Kenexa',
+    title: 'Consultant ' + id, primary_country: country, education: country === 'IN' ? 'India' : 'United States',
+    primary_city: 'Bengaluru', primary_state: 'Karnataka', primary_category: 'Consulting',
+    google_locations: [{ country }], addtnl_locations: [], open_date: posted + 'T03:00:00',
+    url: SEARCH_PAGE_URL + 'job/' + id + '/consultant-' + id + '/',
+    seo_url: 'https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25397&siteid=5259&jobid=' + id,
+    description: '<p>Implement accounting software for clients.</p>',
   }
 }
 
-const loadScript = async () => {
-  try {
-    return await import('../../scraper/replicon/script.js')
-  } catch {
-    assert.fail('Expected Replicon scraper module at ../../scraper/replicon/script.js')
+function html(url, body, title = 'Current opportunities') {
+  return '<!doctype html><html><head><title>' + title + '</title><link rel="canonical" href="' + url
+    + '"></head><body>' + body + '</body></html>'
+}
+
+function rolePage(row, duties, applyUrl = row.seo_url) {
+  const schema = {
+    '@type': 'JobPosting', title: row.title, hiringOrganization: { name: 'Deltek' },
+    identifier: { name: 'Deltek', value: row.ref }, datePosted: posted,
+    jobLocation: { address: { addressLocality: 'Bengaluru', addressRegion: 'Karnataka', addressCountry: 'IN' } },
   }
+  return html(row.url, '<script type="application/ld+json">' + JSON.stringify(schema) + '</script><h1>' + row.title
+    + '</h1><div data-field="responsibilities" class="jd-responsibilities"><p>' + duties
+    + '</p></div><div data-field="qualifications" class="jd-qualifications"><p>At least 3 years of consulting experience.</p></div>'
+    + '<a class="apply-btn" href="' + applyUrl.replaceAll('&', '&amp;') + '">Apply</a>')
 }
 
-const redirectedCareersPage = {
-  status: 200,
-  url: 'https://www.deltek.com/company/careers/',
-  html: `
-    <!doctype html>
-    <html lang="en">
-      <head>
-        <title>Drive Your Career with #TeamDeltek | Search Jobs | Deltek</title>
-      </head>
-      <body>
-        <h1>Drive Your Career with #TeamDeltek</h1>
-        <p>Explore Deltek opportunities and Replicon product teams.</p>
-        <a href="https://careers.deltek.com/">Search Jobs</a>
-        <a href="https://careers.deltek.com/">Apply Now</a>
-      </body>
-    </html>
-  `,
+function response(url, body, { status = 200, type = 'text/html', headers = {} } = {}) {
+  const result = new Response(body, { status, headers: { 'Content-Type': type, ...headers } })
+  Object.defineProperty(result, 'url', { value: url })
+  return result
 }
 
-const deltekSearchPage = {
-  status: 200,
-  url: 'https://careers.deltek.com/',
-  html: `
-    <!doctype html>
-    <html lang="en">
-      <head>
-        <title>Find Open Job Opportunities Near You</title>
-      </head>
-      <body>
-        <script>
-          var cws_opts = {
-            "org":"companies\\/d78c5717-c840-461e-8f42-7e005f1a8068"
-          };
-        </script>
-        <h1>Job Search Results</h1>
-        <select>
-          <option value="India">India (44)</option>
-          <option value="United States">United States (30)</option>
-        </select>
-      </body>
-    </html>
-  `,
+function transport({
+  replaceOpening, replaceMembership, editClosingRows, corruptFeed, duplicatePage, denySearch, redirectLocation = REDIRECT_CAREERS_URL,
+} = {}) {
+  const indiaRows = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => nativeRow(index + 1))
+  const specialty = indiaRows.at(-1)
+  specialty.description = '<p>' + testDuties + '</p>'
+  indiaRows[0].description = '<p>Familiarity with Replicon is a plus.</p>'
+  const first = indiaRows[0]
+  const jobs = [...indiaRows, nativeRow(99, 'US')]
+  const requests = []
+  const counters = new Map()
+
+  const fetchImpl = async (uri, request) => {
+    requests.push(uri)
+    assert.equal(request.method, 'GET')
+    assert.equal(request.redirect, 'manual')
+    assert.equal(request.credentials, 'omit')
+    if (uri === CAREERS_URL) return response(uri, null, { status: 301, headers: { Location: redirectLocation } })
+    if (uri === REDIRECT_CAREERS_URL) return response(uri, html(uri,
+      '<h1>Deltek Careers</h1><a href="' + SEARCH_PAGE_URL + '">Search Jobs</a>', 'Search Jobs | Deltek'))
+    if (uri === SEARCH_PAGE_URL) {
+      const config = {
+        org: DEFAULT_COMPANY_QUERY_VALUE, smartPost_org: '2458',
+        api: 'https://jobsapi-google.m-cloud.io/api/', job_detail_path: '/job',
+      }
+      return response(uri, html(uri, '<h1>Job Search Results</h1>'
+        + '<script>var cws_opts = ' + JSON.stringify(config) + ';</script>'
+        + '<script>CWS.jobs.set_options({filters:["ats_portalid:Kenexa"]});</script>'
+        + '<select name="education" data-param="facet" data-facet="education">'
+        + '<option value="India">India (' + indiaRows.length + ')</option></select>'))
+    }
+    const url = new URL(uri)
+    if (url.origin + url.pathname === SEARCH_API_URL) {
+      if (denySearch) return response(uri, null, { status: 403, headers: { 'cf-mitigated': 'challenge' } })
+      const { searchParams } = url
+      assert.equal(searchParams.get('companyName'), DEFAULT_COMPANY_QUERY_VALUE)
+      assert.equal(searchParams.get('pageSize'), String(PAGE_SIZE))
+      assert.equal(searchParams.get('orderBy'), 'posting_publish_time desc')
+      const filter = searchParams.get('customAttributeFilter')
+      assert.ok([portalFilter, countryFilter].includes(filter))
+      const india = filter === countryFilter
+      const all = india ? indiaRows : jobs
+      const offset = Number(searchParams.get('offset'))
+      const count = (counters.get(uri) ?? 0) + 1
+      counters.set(uri, count)
+      let current = all.slice(offset, offset + PAGE_SIZE)
+      if (india && offset === PAGE_SIZE) {
+        if (count === 1 && duplicatePage) current = [indiaRows[0]]
+        if (count === 2 && editClosingRows) current = editClosingRows(current)
+      }
+      const payload = {
+        totalHits: all.length, searchResults: current.map(job => ({ job })),
+        histogramResults: [{ field: 'count(string_custom_attribute["education"])',
+          values: india ? { India: indiaRows.length } : { India: indiaRows.length, 'United States': 1 } }],
+      }
+      const body = corruptFeed ? corruptFeed(payload) : 'CWS.jobs.jobCallback(' + JSON.stringify(payload) + ');'
+      return response(uri, body, { type: 'application/json' })
+    }
+    if (uri === first.url) return response(uri, rolePage(first, 'Resolve customer issues and maintain account history.'))
+    if (uri === specialty.url) return response(uri,
+      rolePage(specialty, replaceMembership ?? testDuties, replaceOpening ?? specialty.seo_url))
+    assert.fail('Unexpected URL ' + uri)
+  }
+
+  return { requests, specialty, run: options => scraper.run({ fetchImpl, requestIntervalMs: 0, now, ...options }) }
 }
 
-const firstPagePayload = {
-  totalHits: 3,
-  nextPageToken: 'next-page-token',
-  searchResults: [
-    {
-      summary: {
-        job_summary: 'Build AI-first platform experiences for Deltek teams.',
-      },
-      job: {
-        id: 23644423,
-        title: 'AI Solutions Engineer',
-        ref: '11138BR',
-        primary_city: 'Bengaluru',
-        primary_state: 'Karnataka',
-        primary_country: 'IN',
-        primary_category: 'Engineering',
-        location_type: 'Remote',
-        url: 'https://careers.deltek.com/job/23644423/ai-solutions-engineer-remote/',
-        seo_url: 'https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25397&siteid=5259&jobid=623208&gqid=0&al=1',
-        employment_type: 'Full-time',
-        open_date: '2026-07-29T11:51:16',
-        close_date: null,
-        description: '<p>Build AI-first platform experiences for Deltek teams.</p>',
-      },
-    },
-    {
-      summary: {
-        job_summary: 'Lead finance planning from Virginia.',
-      },
-      job: {
-        id: 23555966,
-        title: 'VP, Finance Planning & Analysis',
-        ref: '11106BR',
-        primary_city: 'Herndon',
-        primary_state: 'VA',
-        primary_country: 'US',
-        primary_category: 'Finance',
-        location_type: 'Remote',
-        url: 'https://careers.deltek.com/job/23555966/vp-finance-planning-analysis-remote/',
-        seo_url: 'https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25397&siteid=5259&jobid=623137&gqid=0&al=1',
-        employment_type: 'Full-time',
-        open_date: '2026-07-01T14:15:01',
-        close_date: null,
-        description: '<p>Lead finance planning from Virginia.</p>',
-      },
-    },
-  ],
-}
-
-const secondPagePayload = {
-  totalHits: 3,
-  nextPageToken: null,
-  searchResults: [
-    {
-      summary: {
-        job_summary: 'Own engineering quality for Bengaluru product teams.',
-      },
-      job: {
-        id: 23606699,
-        title: 'Principal Quality Assurance Engineer',
-        ref: '11095BR',
-        primary_city: 'Bengaluru',
-        primary_state: 'Karnataka',
-        primary_country: 'IN',
-        primary_category: 'Engineering',
-        location_type: 'Remote',
-        employment_type: 'Full-time',
-        open_date: '2026-07-27T10:23:05',
-        close_date: null,
-        google_locations: [
-          {
-            city: 'Bengaluru',
-            state: 'KA',
-            country: 'IN',
-            address: 'Bengaluru, Karnataka, India',
-          },
-        ],
-      },
-    },
-  ],
-}
-
-test('Replicon catalog records the verified Deltek handoff and public jobs API contract', async () => {
-  const { REPLICON_CATALOG, default: defaultCatalog } = await loadCatalog()
-  const provider = hydrateProviderCatalogEntry(REPLICON_CATALOG)
-  const report = generateCompanyCoverageReport({
-    csvText: 'Replicon\n',
-    catalog: [provider],
-  })
-
-  assert.equal(defaultCatalog, REPLICON_CATALOG)
-  assert.equal(provider.source, 'replicon')
-  assert.equal(provider.companyName, 'Replicon')
-  assert.equal(provider.officialBrandName, 'Replicon')
-  assert.equal(provider.adapter, 'script')
-  assert.equal(provider.companyCareerPage, 'https://www.replicon.com/company/careers/')
-  assert.equal(provider.redirectCareersUrl, 'https://www.deltek.com/company/careers/')
-  assert.equal(provider.genericSearchJobsUrl, 'https://careers.deltek.com/')
-  assert.equal(provider.searchApiUrl, 'https://jobsapi-google.m-cloud.io/api/job/search')
-  assert.equal(provider.searchApiCompanyName, 'companies/d78c5717-c840-461e-8f42-7e005f1a8068')
-  assert.equal(provider.upstreamCompanyName, 'Deltek')
-  assert.equal(provider.companyDomain, 'replicon.com')
-  assert.equal(provider.atsPlatform, 'deltek-careers-google-jobs-api')
-  assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'verified-replicon-redirect-plus-deltek-page-token-search-api')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-replicon-careers-redirect+verified-deltek-search-page+discovered-companyname+jobsapi-google-search',
-  )
-  assert.equal(provider.verifiedOn, '2026-08-04')
-  assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.dryRunFile, /replicon[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /August 4, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /jobsapi-google\.m-cloud\.io/i)
-  assert.equal(report.matchedCount, 1)
-  assert.equal(report.unmatchedCount, 0)
+test('registered Replicon source verifies both India pages and only returns roles with current Replicon duties', async () => {
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  const io = transport()
+  const jobs = await io.run()
+  assert.deepEqual(jobs.map(job => ({
+    requisition: job.requisitionId, company: job.company, location: job.location, postingDate: job.postingDate,
+    source: job.source, applyUrl: job.applyUrl,
+  })), [{
+    requisition: io.specialty.ref, company: 'Deltek', location: 'Bengaluru, Karnataka, India', postingDate: posted,
+    source: 'replicon', applyUrl: io.specialty.seo_url,
+  }])
+  assert.match(jobs[0].jobDescription, /enterprise customers/)
+  assert.equal(jobs[0].experienceRequired, '3+ years')
+  assert.equal(jobs.nativeCollectionEvidence.publisherIndiaTotal, PAGE_SIZE + 1)
+  assert.equal(jobs.nativeCollectionEvidence.checkedPublisherIndiaRows, PAGE_SIZE + 1)
+  assert.equal(readSourceObservationEvidence(jobs, 'replicon').companyIndiaTotal, null)
+  assert.equal(readInventoryEvidence(jobs).listingComplete, false)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+  const filteredPages = io.requests.map(uri => new URL(uri))
+    .filter(url => url.searchParams.get('customAttributeFilter') === countryFilter)
+  assert.deepEqual(filteredPages.map(page => Number(page.searchParams.get('offset'))), [0, PAGE_SIZE, 0, PAGE_SIZE])
 })
 
-test('Replicon infers experience from public Deltek detail HTML when it is present', async () => {
-  const replicon = await loadScript()
-
-  assert.equal(
-    replicon.inferExperienceFromDescription('<li>Prior customer service experience of 2+ years.</li>'),
-    '2+ years',
-  )
-  assert.equal(
-    replicon.inferExperienceFromDescription('<p>Hands-on experience architecting cloud AI systems.</p>'),
-    null,
-  )
+test('an empty Replicon selection stays a coverage gap even after a stable Deltek census', async () => {
+  const jobs = await transport({ replaceMembership: 'Configure cloud accounting for enterprise customers.' }).run()
+  assert.equal(jobs.length, 0)
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
-test('Replicon discovers the Deltek jobs feed from the official redirect and paginates India jobs', async () => {
-  const replicon = await loadScript()
-
-  assert.equal(replicon.CAREERS_URL, 'https://www.replicon.com/company/careers/')
-  assert.equal(replicon.REDIRECT_CAREERS_URL, 'https://www.deltek.com/company/careers/')
-  assert.equal(replicon.SEARCH_PAGE_URL, 'https://careers.deltek.com/')
-  assert.equal(replicon.SEARCH_API_URL, 'https://jobsapi-google.m-cloud.io/api/job/search')
-  assert.equal(
-    replicon.extractSearchJobsUrl(redirectedCareersPage.html),
-    'https://careers.deltek.com/',
-  )
-  assert.equal(
-    replicon.extractSearchApiCompanyName(deltekSearchPage.html),
-    'companies/d78c5717-c840-461e-8f42-7e005f1a8068',
-  )
-  assert.equal(replicon.hasRedirectedDeltekCareersSignal(redirectedCareersPage), true)
-  assert.equal(replicon.hasDeltekSearchPageSignal(deltekSearchPage), true)
-  assert.equal(
-    replicon.buildSearchUrl(),
-    'https://jobsapi-google.m-cloud.io/api/job/search?CompanyName=companies%2Fd78c5717-c840-461e-8f42-7e005f1a8068&limit=20&sortfield=open_date&sortorder=descending',
-  )
-
-  const requestedPages = []
-  const requestedJsonUrls = []
-  const jobs = await replicon.createRepliconScraper().run({
-    fetchPage: async (url) => {
-      requestedPages.push(url)
-
-      if (url === replicon.CAREERS_URL) return redirectedCareersPage
-      if (url === 'https://careers.deltek.com/') return deltekSearchPage
-
-      throw new Error(`Unexpected Replicon page URL: ${url}`)
-    },
-    fetchJson: async (url) => {
-      requestedJsonUrls.push(url)
-
-      if (requestedJsonUrls.length === 1) return firstPagePayload
-      if (requestedJsonUrls.length === 2) return secondPagePayload
-
-      throw new Error(`Unexpected Replicon API URL: ${url}`)
-    },
-    now: () => '2026-08-04T12:00:00.000Z',
-  })
-
-  assert.deepEqual(requestedPages, [
-    'https://www.replicon.com/company/careers/',
-    'https://careers.deltek.com/',
-  ])
-  assert.deepEqual(requestedJsonUrls, [
-    'https://jobsapi-google.m-cloud.io/api/job/search?CompanyName=companies%2Fd78c5717-c840-461e-8f42-7e005f1a8068&limit=20&sortfield=open_date&sortorder=descending',
-    'https://jobsapi-google.m-cloud.io/api/job/search?CompanyName=companies%2Fd78c5717-c840-461e-8f42-7e005f1a8068&limit=20&sortfield=open_date&sortorder=descending&pageToken=next-page-token',
-  ])
-  assert.deepEqual(jobs, [
-    {
-      title: 'AI Solutions Engineer',
-      company: 'Replicon',
-      department: 'Engineering',
-      location: 'Bengaluru, Karnataka, India',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      country: 'India',
-      jobId: '23644423',
-      requisitionId: '11138BR',
-      sourceUrl: 'https://careers.deltek.com/job/23644423/ai-solutions-engineer-remote/',
-      applyUrl: 'https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25397&siteid=5259&jobid=623208&gqid=0&al=1',
-      employmentType: 'Full-time',
-      experienceRequired: null,
-      minimumQualification: null,
-      preferredQualification: null,
-      requiredSkills: [],
-      postingDate: '2026-07-29T11:51:16',
-      closingDate: null,
-      jobDescription: '<p>Build AI-first platform experiences for Deltek teams.</p>',
-      publicExperienceChecked: true,
-      source: 'replicon',
-      link: 'https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25397&siteid=5259&jobid=623208&gqid=0&al=1',
-      scrapedAt: '2026-08-04T12:00:00.000Z',
-    },
-    {
-      title: 'Principal Quality Assurance Engineer',
-      company: 'Replicon',
-      department: 'Engineering',
-      location: 'Bengaluru, Karnataka, India',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      country: 'India',
-      jobId: '23606699',
-      requisitionId: '11095BR',
-      sourceUrl: 'https://careers.deltek.com/job/23606699/principal-quality-assurance-engineer-bengaluru-karnataka/',
-      applyUrl: 'https://careers.deltek.com/job/23606699/principal-quality-assurance-engineer-bengaluru-karnataka/',
-      employmentType: 'Full-time',
-      experienceRequired: null,
-      minimumQualification: null,
-      preferredQualification: null,
-      requiredSkills: [],
-      postingDate: '2026-07-27T10:23:05',
-      closingDate: null,
-      jobDescription: 'Own engineering quality for Bengaluru product teams.',
-      publicExperienceChecked: true,
-      source: 'replicon',
-      link: 'https://careers.deltek.com/job/23606699/principal-quality-assurance-engineer-bengaluru-karnataka/',
-      scrapedAt: '2026-08-04T12:00:00.000Z',
-    },
-  ])
+test('Replicon rejects a different application, duplicate native ID, or moving roster', async () => {
+  await assert.rejects(transport({ replaceOpening: 'https://careers.deltek.com/' }).run(), /matching application/)
+  await assert.rejects(transport({ duplicatePage: true }).run(), /repeated a vacancy/)
+  await assert.rejects(transport({ editClosingRows: rows => rows.map(row => ({
+    ...row, description: 'Another job description',
+  })) }).run(), /roster changed/)
 })
 
-test('Replicon fails closed when the verified Deltek handoff drifts', async () => {
-  const replicon = await loadScript()
+test('Replicon stops before undeclared redirects and stops after a blocked public request', async () => {
+  const unexpected = transport({ redirectLocation: 'https://example.com/careers/' })
+  await assert.rejects(unexpected.run(), /official Replicon careers redirect/)
+  assert.deepEqual(unexpected.requests, [CAREERS_URL])
+  const blocked = transport({ denySearch: true })
+  await assert.rejects(blocked.run(), /HTTP 403/)
+  assert.equal(blocked.requests.length, 4)
+  await assert.rejects(transport({ corruptFeed: payload => 'otherCallback(' + JSON.stringify(payload) + ')' }).run(),
+    /public callback/)
+})
 
-  await assert.rejects(
-    replicon.createRepliconScraper().run({
-      fetchPage: async () => ({
-        status: 200,
-        url: 'https://www.replicon.com/company/careers/',
-        html: '<html><body><h1>Unexpected Replicon Careers</h1></body></html>',
-      }),
-    }),
-    /Replicon careers redirect/i,
-  )
+test('Replicon preserves caller cancellation and the public experience signal', async () => {
+  const io = transport()
+  const signal = AbortSignal.abort(Error('caller canceled'))
+  await assert.rejects(io.run({ signal }), /caller canceled/)
+  assert.deepEqual(io.requests, [])
+  assert.equal(inferExperienceFromDescription('<li>Prior customer service experience of 2+ years.</li>'), '2+ years')
+  assert.equal(inferExperienceFromDescription('<p>Hands-on experience architecting cloud AI systems.</p>'), null)
 })

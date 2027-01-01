@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { PRAMATI_TECHNOLOGIES_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -54,7 +56,8 @@ export const hasVerifiedHomepageSignal = (html = '') => {
 }
 
 export const hasLinkedZappyhireCareersBoard = (html = '') =>
-  /recruitcareers\.zappyhire\.com\/pramati/i.test(String(html ?? ''))
+  readNativeDocument(html).nodes(node => node.tag === 'a' && node.attrs.href === LINKED_CAREERS_BOARD_URL
+    && !Object.hasOwn(node.attrs, 'disabled') && node.attrs['aria-disabled'] !== 'true').length > 0
 
 export const isExpectedMissingCareersRoute = (response = {}) =>
   response?.status === 404 && /page not found/i.test(normalizeWhitespace(response?.html ?? ''))
@@ -72,12 +75,13 @@ export const pageExposesPublicJobs = (html = '') =>
 export const createPramatiTechnologiesScraper = () => ({
   async run({ fetchPage = defaultFetchPage } = {}) {
     const homepage = await fetchPage(HOMEPAGE_URL)
-    if (homepage?.status !== 200 || !hasVerifiedHomepageSignal(homepage.html) || !hasLinkedZappyhireCareersBoard(homepage.html)) {
+    if (homepage?.status !== 200 || homepage.url !== HOMEPAGE_URL
+      || !hasVerifiedHomepageSignal(homepage.html) || !hasLinkedZappyhireCareersBoard(homepage.html)) {
       throw new Error('The trusted exact-name Pramati homepage contract changed materially')
     }
 
     const careersRoute = await fetchPage(CAREERS_URL)
-    if (!isExpectedMissingCareersRoute(careersRoute)) {
+    if (careersRoute?.url !== CAREERS_URL || !isExpectedMissingCareersRoute(careersRoute)) {
       throw new Error('The trusted Pramati exact-name careers route no longer returns the verified missing-page response')
     }
 
@@ -85,11 +89,19 @@ export const createPramatiTechnologiesScraper = () => ({
     if (pageExposesPublicJobs(board?.html ?? '')) {
       throw new Error('The linked Pramati careers board now exposes public jobs and requires a scraper upgrade')
     }
-    if (board?.status !== 200 || !isOpaqueZappyhireShell(board.html)) {
+    if (board?.status !== 200 || board.url !== LINKED_CAREERS_BOARD_URL || !isOpaqueZappyhireShell(board.html)) {
       throw new Error('The linked Pramati careers board no longer matches the verified opaque careers shell')
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap',
+      surface: LINKED_CAREERS_BOARD_URL,
+      firstParty: true,
+      listingComplete: false,
+      lifecycleCleanupAllowed: false,
+      pagesFetched: 3,
+      reason: 'The official Zappyhire handoff is visible, but its initial page supplies no vacancy records or count.',
+    })
   },
 })
 

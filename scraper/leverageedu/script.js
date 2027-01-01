@@ -7,7 +7,7 @@ export const COMPANY = "Leverage Edu"
 export const CAREERS_URL = "https://leverageedu.com/work-with-us/"
 export const DISPOSITION = 'runtime-verified-recruitment'
 export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'The current careers page supplies five dated Noida listing observations. Vacancy activation, application availability, and wider inventory remain unverified.'
+export const VERIFIED_SURFACE_SUMMARY = 'The current careers client declares the public feed and role-detail route. The scraper reconciles the live feed with the employer schema and records unavailable role pages.'
 export const run = options => runCurrentLeverageEdu(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

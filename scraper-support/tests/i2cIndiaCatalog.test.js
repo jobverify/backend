@@ -38,15 +38,16 @@ test('i2c India local catalog captures the verified no-India slice on the offici
   assert.equal(provider.companyCareerPage, 'https://careers.i2cinc.com/careers/')
   assert.equal(provider.officialCareersLandingUrl, 'https://www.i2cinc.com/who-we-are/supercharge-your-career/')
   assert.equal(provider.officialJobsListUrl, 'https://careers.i2cinc.com/careers/')
+  assert.equal(provider.listingApiUrl, 'https://careers.i2cinc.com/ajax.php')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-official-careers-landing-plus-public-jobs-list-empty-india-sentinel',
+    'first-party-public-jobs-pager-with-two-reconciled-snapshots',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-careers-landing-handoff+verified-public-jobs-list-no-india-location-filter-return-empty',
+    'official-careers-link+counted-public-roster+explicit-country-on-each-posting',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
@@ -58,7 +59,9 @@ test('i2c India local catalog captures the verified no-India slice on the offici
   assert.match(provider.verifiedSurfaceSummary, /89 open positions/i)
   assert.match(provider.verifiedSurfaceSummary, /United States/i)
   assert.match(provider.verifiedSurfaceSummary, /Pakistan/i)
-  assert.match(provider.verifiedSurfaceSummary, /no India location filter|no India jobs/i)
+  assert.match(provider.verifiedSurfaceSummary, /HTTP 403/i)
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, i2cIndiaModulePath)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'i2c India'), false)
 
@@ -85,7 +88,7 @@ test('i2c India backlog row matches directly from the local catalog without alia
   )
 })
 
-test('getScraperCatalog includes i2c India as a verified empty-India-slice provider', () => {
+test('getScraperCatalog keeps i2c India at coverage-gap while the public portal is unavailable', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'i2cindia')
 
   assert.ok(provider)
@@ -94,6 +97,7 @@ test('getScraperCatalog includes i2c India as a verified empty-India-slice provi
   assert.equal(provider.companyCareerPage, 'https://careers.i2cinc.com/careers/')
   assert.equal(provider.companyDomain, 'i2cinc.com')
   assert.equal(provider.atsPlatform, 'official-company-careers')
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
   assert.match(provider.modulePath, /i2cindia[\\/]script\.js$/i)
 })
 

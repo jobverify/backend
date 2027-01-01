@@ -113,9 +113,9 @@ test('ZoopPlus India validates the verified ZOOP careers surface and maps render
   assert.equal(zoopPlusIndia.CAREERS_URL, 'https://www.zoop.one/career')
   assert.equal(
     zoopPlusIndia.DISPOSITION,
-    'verified-official-brand-careers-surface-with-current-empty-shell',
+    'published-native-role-cards-with-incomplete-details',
   )
-  assert.match(zoopPlusIndia.VERIFIED_SURFACE_SUMMARY, /Friday, August 14, 2026/)
+  assert.match(zoopPlusIndia.VERIFIED_SURFACE_SUMMARY, /reconciled ten role cards/)
   assert.deepEqual(jobs, [
     {
       title: 'ML Lead',
@@ -124,10 +124,15 @@ test('ZoopPlus India validates the verified ZOOP careers surface and maps render
       location: 'Pune, India',
       city: 'Pune',
       country: 'India',
+      sourceCountryScopeUnresolved: false,
+      sourceNativeLocationText: 'Pune',
       jobId: 'ml-lead-engineering-pune-full-time',
       requisitionId: null,
+      companyCareerPage: 'https://www.zoop.one/career',
       sourceUrl: 'https://www.zoop.one/career',
       applyUrl: 'https://forms.gle/zoop-ml-lead',
+      nativeAdvertisedApplicationURL: 'https://forms.gle/zoop-ml-lead',
+      applicationUrlIsGeneric: true,
       employmentType: 'Full Time',
       experienceRequired: '6-8 years',
       minimumQualification: null,
@@ -135,7 +140,11 @@ test('ZoopPlus India validates the verified ZOOP careers surface and maps render
       requiredSkills: [],
       postingDate: null,
       closingDate: null,
-      jobDescription: 'Apply via the official ZOOP careers page for ML Lead (Engineering, 6-8 years, Pune).',
+      jobDescription: null,
+      sourceDetailComplete: false,
+      sourceListingComplete: false,
+      sourceScopeComplete: false,
+      lifecycleCleanupAllowed: false,
       source: 'zoopplusindia',
       link: 'https://forms.gle/zoop-ml-lead',
       scrapedAt: '2026-08-02T00:00:00.000Z',

@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util'
 import {document,norm} from '../../scraper-support/shared/rmkNativePairHtml.js'
 import {requireNative,nativeDate,nativeCountryName,plainNativeHTML} from '../../scraper-support/shared/nativeJobPosting.js'
 import {mapWorkablePublicDetail} from '../../scraper-support/utils/workablePublicApi.js'
@@ -14,6 +15,31 @@ function locations(rows){
  return rows
 }
 function payload(raw){const p=JSON.parse(raw);ensure(p&&typeof p==='object'&&!Array.isArray(p)&&!p.error&&!p.errors&&p.success!==false,'Native upstream error');return p}
+export function groupWidgetPostings(rows){
+ const byShortcode=new Map()
+ for(const row of rows){
+  ensure(row&&/^[A-Z0-9]{6,32}$/.test(row.shortcode||'')&&text(row.title)&&row.title.trim(),'Missing native public role identity')
+  ensure(row.url==='https://apply.workable.com/j/'+row.shortcode&&row.application_url===row.url+'/apply','Native public/application URL mismatch')
+  const {country,city,state,locations:rawLocations,...identity}=row
+  const places=locations(rawLocations)
+  const primary=places.find(place=>place.country===country&&key(place.city??'')===key(city??'')&&key(place.region??'')===key(state??''))
+  ensure(primary,'Native primary location conflicts')
+  const group=byShortcode.get(row.shortcode)??{identity,variants:[],primaryKeys:new Set(),locations:new Map()}
+  ensure(isDeepStrictEqual(group.identity,identity),'Same native role has conflicting non-location fields')
+  ensure(!group.primaryKeys.has(locationKey(primary)),'Duplicate native primary location variant')
+  group.primaryKeys.add(locationKey(primary))
+  group.variants.push(row)
+  for(const place of places){
+   const id=locationKey(place),previous=group.locations.get(id)
+   ensure(!previous||isDeepStrictEqual(previous,place),'Same native role has conflicting location metadata')
+   group.locations.set(id,place)
+  }
+  byShortcode.set(row.shortcode,group)
+ }
+ return [...byShortcode.values()].map(group=>({
+  variants:group.variants,locations:[...group.locations.values()].sort((a,b)=>locationKey(a).localeCompare(locationKey(b))),
+ }))
+}
 export function createSourceConfig({now=()=>new Date().toISOString()}={}){
  const clock=now(),current=Date.parse(clock);ensure(Number.isFinite(current),'Invalid collection clock')
  let clientURL,total,markdownRows
@@ -35,24 +61,34 @@ export function createSourceConfig({now=()=>new Date().toISOString()}={}){
    }},
   ],
   parseListing(raw,url){
-   ensure(url===WIDGET,'Unqualified native listing');const p=payload(raw);ensure(p.name===COMPANY&&Array.isArray(p.jobs)&&p.jobs.length===total,'Native account/count mismatch')
-   const ids=new Set(),records=p.jobs.map(r=>{
-    ensure(r&&/^[A-Z0-9]{6,32}$/.test(r.shortcode||'')&&!ids.has(r.shortcode)&&text(r.title)&&r.title.trim(),'Duplicate/missing native public role identity');ids.add(r.shortcode)
-    const md=markdownRows.get(r.shortcode);ensure(md&&key(md.title)===key(r.title)&&md.posted===r.published_on,'Native widget/listing identity or date mismatch')
-    locations(r.locations);ensure(r.locations.some(l=>l.country===r.country&&key(l.city??'')===key(r.city??'')&&key(l.region??'')===key(r.state??'')),'Native primary location conflicts')
-    ensure(md.location.replace(/ \((?:Hybrid|Remote|On-site)\)$/,'').endsWith(r.country),'Native listing/widget country conflict')
-    ensure(r.url==='https://apply.workable.com/j/'+r.shortcode&&r.application_url===r.url+'/apply','Native public/application URL mismatch')
+   ensure(url===WIDGET,'Unqualified native listing');const p=payload(raw)
+   ensure(p.name===COMPANY&&Array.isArray(p.jobs)&&p.jobs.length<=32000,'Native account or widget envelope mismatch')
+   const groups=groupWidgetPostings(p.jobs)
+   ensure(groups.length===total,'Native widget and Markdown role totals do not reconcile')
+   const records=groups.map(({variants,locations:nativeLocations})=>{
+    const id=variants[0].shortcode,md=markdownRows.get(id)
+    ensure(md&&key(md.title)===key(variants[0].title)&&md.posted===variants[0].published_on,'Native widget/listing identity or date mismatch')
+    const mdLocation=md.location.replace(/ \((?:Hybrid|Remote|On-site)\)$/,'')
+    const primary=variants.find(r=>mdLocation===r.country||mdLocation.endsWith(', '+r.country))
+    ensure(primary,'Native listing/widget country conflict')
+    const r={...primary,locations:nativeLocations}
     const posted=nativeDate(r.published_on,{required:true});ensure(Date.parse(posted.iso)<=current,'Future native listing publication');if(r.created_at)ensure(Date.parse(nativeDate(r.created_at,{required:true}).iso)<=current,'Future native widget creation date')
-    allowedDetails.add(detailURL(r.shortcode));return{id:r.shortcode,title:r.title,url:detailURL(r.shortcode),rawWidget:r,nativeMarkdownRow:md}
+    allowedDetails.add(detailURL(id));return{id,title:r.title,url:detailURL(id),rawWidget:r,nativeWidgetVariants:variants,nativeMarkdownRow:md}
    })
    return{pageNumber:1,lastPage:1,reportedTotal:total,observedRows:records.length,records,nextURL:null,terminationKnown:true}
   },
-  pageFingerprint:p=>JSON.stringify({total:p.reportedTotal,records:p.records.map(r=>r.rawWidget)}),candidateForIndia:r=>r.rawWidget.locations.some(l=>l.countryCode==='IN'),
+  pageFingerprint:p=>JSON.stringify({total:p.reportedTotal,records:p.records.map(r=>[r.rawWidget,r.nativeMarkdownRow])}),
+  candidateForIndia:r=>r.nativeWidgetVariants.length>1||r.rawWidget.locations.some(l=>l.countryCode==='IN'),
+  isCompleteIndiaScope:result=>result.exclusions.every(row=>row.exclusionReason==='native-workable-locations-outside-india'),
   parseDetail(raw,row){
    const d=payload(raw),r=row.rawWidget;locations(d.locations)
-   ensure(d.accountUid===ACCOUNT_UID&&d.shortcode===r.shortcode&&d.title===r.title&&d.code===r.code,'Native detail account/identity changed')
+   ensure(d.accountUid===ACCOUNT_UID&&d.shortcode===r.shortcode&&d.title===r.title&&d.code===r.code
+    &&d.state==='published'&&d.approvalStatus==='approved','Native detail account/identity or publication status changed')
    ensure(JSON.stringify(d.locations.map(locationKey).sort())===JSON.stringify(r.locations.map(locationKey).sort()),'Native detail/listing locations conflict')
    ensure(text(d.published)&&d.published.slice(0,10)===r.published_on,'Native publication calendar conflict')
+   if(!d.locations.some(place=>place.countryCode==='IN'))return{
+    id:row.id,title:row.title,nativeListingRecord:row,nativeDetail:d,excluded:true,exclusionReason:'native-workable-locations-outside-india'
+   }
    ensure(text(d.description)&&plainNativeHTML(d.description).length>=100,'Missing full native description')
    const mapped=mapWorkablePublicDetail(d,d,d.locations,{source:SOURCE,company:COMPANY,tenant:'fortanix',accountUid:ACCOUNT_UID,requiredContentSections:['description'],careersUrl:CORPORATE,companyDomain:'fortanix.com'},clock)
    const validated={...mapped,jobId:row.id,requisitionId:d.code.trim()||null,sourceUrl:r.url,applyUrl:r.application_url,link:r.application_url}
@@ -64,5 +100,6 @@ export function createSourceConfig({now=()=>new Date().toISOString()}={}){
    return jobs.map((f,index)=>{const r=f.nativeListingRecord.rawWidget,d=f.nativeDetail,sections=['description','requirements','benefits'].map(k=>d[k]).filter(v=>typeof v==='string');return{...f.mappedValidation,jobId:f.id,requisitionId:d.code.trim()||null,sourceUrl:f.sourceURL,applyUrl:f.nativeApplicationURL,link:f.nativeApplicationURL,applicationLinkSource:'native-widget-application-url',nativeApplicationURL:f.nativeApplicationURL,employmentType:r.employment_type||null,jobDescription:sections.join('\n\n'),sourceDescription:sections.join('\n\n'),nativeContentSections:Object.fromEntries(['description','requirements','benefits'].map(k=>[k,d[k]??null])),nativePublished:d.published,nativeWidgetPublishedOn:r.published_on,nativeWidgetCreatedAt:r.created_at??null,nativeAccountUID:d.accountUid,nativeNumericID:d.id,nativeFacts:f,nativeCollectionEvidence:index===0?result:compact,sourceListingComplete:false,sourceDetailComplete:true,sourceDetailStatus:'complete',sourceScopeComplete:false,lifecycleCleanupAllowed:false,applicationsVisited:false,firstEverPublication:null,legalEmployer:null}})
   },
  }
+ config.closingHandoffs=config.handoffs.slice(2)
  return config
 }

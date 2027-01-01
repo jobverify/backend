@@ -5,6 +5,7 @@ import {validateURL, createNativeFetchText} from './transport.js';
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js';
 import {normalizeCity} from '../../scraper-support/utils/cityNormalizer.js';
 import {CANONICAL_CITIES} from '../../scraper-support/utils/cities.js';
+import {nativeCountryName} from '../../scraper-support/shared/nativeJobPosting.js';
 export const HOME='https://www.gigamon.com/',CAREERS='https://www.gigamon.com/company/careers.html',BOARD='https://jobs.jobvite.com/gigamon';
 const need=(ok,message)=>{if(!ok)throw Error(message);};
 const norm=x=>String(x??'').replace(/\s+/g,' ').trim();
@@ -13,6 +14,13 @@ const descendants=(n,p)=>[...(p(n)?[n]:[]),...(n.children||[]).filter(x=>typeof 
 const one=(nodes,label)=>{need(nodes.length===1,'Expected one '+label);return nodes[0];};
 const cls=(n,c)=>(n.attrs.class||'').split(/\s+/).includes(c);
 const knownIndiaCities=new Set(Object.values(CANONICAL_CITIES).filter(x=>x&&x!=='None').map(x=>x.toLowerCase()));
+export function roleWorksiteSentences(description){
+ const assignment=/\b(?:(?:based|located)\s+in|(?:role|position)\s+is\s+in)\s+([^,;.?!]+)/i;
+ return description.split(/(?<=[.!?])\s+/).flatMap(context=>{
+  const match=context.match(assignment);
+  return match?[{context:context.trim(),assignedPlace:match[1].trim()}]:[];
+ });
+}
 export function rawElement(html,predicate){
  const tokens=/<!--[\s\S]*?(?:-->|$)|<![^>]*>|<\/?([a-z][a-z0-9:-]*)\b((?:[^"'<>]|"[^"]*"|'[^']*')*)>/gi,stack=[],voids=new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']),raw=new Set(['script','style','title','textarea','xmp','iframe','noembed','noframes','noscript']);let match,target=null;
  while((match=tokens.exec(html))){if(!match[1])continue;const tag=match[1].toLowerCase();if(match[0][1]==='/'){const at=stack.findLastIndex(n=>n.tag===tag);if(at>=0){if(target&&stack.slice(at).includes(target)){need(stack[at]===target,'Unbalanced content element');return html.slice(target.start,tokens.lastIndex);}stack.length=at;}continue;}
@@ -86,16 +94,17 @@ export function parseDetail(html,listing,{now=new Date().toISOString()}={}){
  const supplementalHTML=supplements.length?[rawElement(html,n=>cls(n,'jv-disclaimer-cws-wrapper'))]:[];
  const visibleDescription=extractActiveDescription(nativeDescriptionHTML),modelText=extractActiveDescription(model.description);
  need(visibleDescription&&modelText&&modelText.length>=120&&visibleDescription.includes(modelText),'Missing/incomplete native job description');
- const locations=Array.isArray(model.jobLocation)?model.jobLocation:[model.jobLocation];need(locations.length&&locations.every(x=>x?.address&&country(x.address.addressCountry)),'Missing typed role country');
- const india=locations.filter(x=>['india','in'].includes(country(x.address.addressCountry))),visibleLocation=d.text(meta);
+ const locations=Array.isArray(model.jobLocation)?model.jobLocation:[model.jobLocation];need(locations.length&&locations.every(x=>x?.address&&nativeCountryName(country(x.address.addressCountry))),'Missing or unresolved typed role country');
+ const india=locations.filter(x=>nativeCountryName(country(x.address.addressCountry))==='India'),visibleLocation=d.text(meta);
  const corroboration=india.map(x=>{const a=x.address,parts=[a.addressLocality,a.addressRegion].filter(Boolean).map(norm);const visible=parts.length?parts.every(p=>visibleLocation.includes(p)):/\bIndia\b/.test(visibleLocation);const listingEvidence=(parts.length>0&&parts.every(p=>listing.listingLocation.includes(p)))||/\bIndia\b|\b\d+ Locations\b/.test(listing.listingLocation);return{address:a,visible,listing:listingEvidence};});
  need(!india.length||corroboration.every(x=>x.visible&&x.listing),'Ambiguous India role assignment');
  const posted=parseDate(model.datePosted,'datePosted'),modified=parseDate(model.dateModified,'dateModified'),validThrough=parseDate(model.validThrough,'validThrough');
  const applyURLs=[...new Set(d.nodes(n=>n.tag==='a'&&n.attrs.href&&new URL(n.attrs.href,listing.detailURL).pathname===`/gigamon/job/${listing.id}/apply`).map(n=>new URL(n.attrs.href,listing.detailURL).href))];
  need(applyURLs.length===1,'Missing/ambiguous advertised apply URL');
  const applyURL=new URL(applyURLs[0]);need(applyURL.protocol==='https:'&&applyURL.hostname==='jobs.jobvite.com'&&!applyURL.username&&!applyURL.password&&!applyURL.port,'Untrusted advertised apply origin');
- const roleAssignmentEvidence=[...visibleDescription.matchAll(/(?:^|[.!?]\s+)([^.!?]*\b(?:based in|located in|position is (?:based |located )?in|role is (?:based |located )?in)[^.!?]*[.!?])/gi)].map(m=>m[1].trim());
- const roleAssignments=roleAssignmentEvidence.filter(s=>!/\b(?:headquarters|headquartered|head office)\b/i.test(s)).map(context=>({context,assignedPlace:context.match(/\b(?:based in|located in|position is (?:based |located )?in|role is (?:based |located )?in)\s+([^,;.]+)/i)?.[1]?.trim()??null}));
+ const worksiteSentences=roleWorksiteSentences(visibleDescription);
+ const roleAssignmentEvidence=worksiteSentences.map(row=>row.context);
+ const roleAssignments=worksiteSentences.filter(row=>!/\b(?:headquarters|headquartered|head office)\b/i.test(row.context));
  const indiaAssignment=x=>/\bIndia\b/i.test(x.assignedPlace||'')||knownIndiaCities.has(normalizeCity(x.assignedPlace)?.toLowerCase())||india.some(p=>[p.address.addressRegion,...String(p.address.addressLocality||'').split(',')].some(v=>norm(v).toLowerCase()===norm(x.assignedPlace).toLowerCase()));
  const foreignAssignments=roleAssignments.filter(x=>!indiaAssignment(x)||/\b(?:United States|United Kingdom|USA|U\.?S\.?|California|Santa Clara|Mexico|London|Australia|Sydney|Melbourne|Thailand|Singapore)\b/i.test(x.assignedPlace||''));
  const scopeDisposition=india.length?(foreignAssignments.length?'excluded-ambiguous-explicit-role-assignment':'corroborated-india'):'excluded-foreign-typed-role-country';
@@ -107,18 +116,29 @@ export function parseDetail(html,listing,{now=new Date().toISOString()}={}){
 export async function collect(options={}){
  const nowValue=typeof options.now==='function'?options.now():options.now??new Date().toISOString(),now=new Date(nowValue).toISOString();
  const maxPages=options.maxPages??30,packets=[],fetchText=createNativeFetchText({...options,packets});
- const jobs=[],excluded=[],failures=[],pages=[],seen=new Set(),listingMap=new Map();let firstPage=null,closureComplete=false;
+ const jobs=[],excluded=[],failures=[],pages=[],seen=new Map(),listingMap=new Map();let closureComplete=false;
  try{
   verifyIdentity(await fetchText(HOME),await fetchText(CAREERS));let queue=[BOARD];
-  while(queue.length){options.signal?.throwIfAborted();const u=queue.shift();need(!seen.has(u),'Native pagination cycle');need(seen.size<maxPages,'Native pagination bound');seen.add(u);const b=parseBoard(await fetchText(u),u);if(firstPage===null)firstPage=b;pages.push(b.paginationEvidence);for(const l of b.listings){if(listingMap.has(l.id))need(JSON.stringify(listingMap.get(l.id))===JSON.stringify(l),'Conflicting duplicate native role');else listingMap.set(l.id,l);}queue.push(...b.next);}
+  while(queue.length){options.signal?.throwIfAborted();const u=queue.shift();need(!seen.has(u),'Native pagination cycle');need(seen.size<maxPages,'Native pagination bound');const b=parseBoard(await fetchText(u),u);seen.set(u,b);pages.push(b.paginationEvidence);for(const l of b.listings){if(listingMap.has(l.id))need(JSON.stringify(listingMap.get(l.id))===JSON.stringify(l),'Conflicting duplicate native role');else listingMap.set(l.id,l);}queue.push(...b.next);}
   for(const listing of listingMap.values()){options.signal?.throwIfAborted();let rawHTML=null;try{rawHTML=await fetchText(listing.detailURL);const j=parseDetail(rawHTML,listing,{now});(j.isIndia?jobs:excluded).push(j);}catch(e){failures.push({id:listing.id,url:listing.detailURL,listing,message:e.message,rawHTML});}}
-  const finalPage=parseBoard(await fetchText(BOARD));need(JSON.stringify(finalPage)===JSON.stringify(firstPage),'Native inventory changed during detail capture');closureComplete=true;
+  for(const [url,snapshot] of seen){
+   const finalPage=parseBoard(await fetchText(url),url);
+   need(JSON.stringify(finalPage)===JSON.stringify(snapshot),'Native inventory changed during detail capture');
+  }
+  closureComplete=true;
  }catch(e){failures.push({stage:'identity-pagination-or-closure',name:e.name,message:e.message});}
  const complete=failures.length===0&&pages.length>0&&closureComplete&&jobs.length+excluded.length===listingMap.size;
- return{complete,nativePortalComplete:complete,status:complete?(jobs.length?'native-portal-complete':'native-portal-empty-coverage-gap'):'partial',cleanupAllowed:false,sourceScopeComplete:false,jobs,excluded,failures,transportPackets:packets,pages,listingCount:complete?listingMap.size:null,observedListingCount:listingMap.size,checkedAt:now};
+ return{complete,nativePortalComplete:complete,status:complete?(jobs.length?'native-portal-complete':'native-portal-empty'):'partial',cleanupAllowed:false,sourceScopeComplete:false,jobs,excluded,failures,transportPackets:packets,pages,listingCount:complete?listingMap.size:null,observedListingCount:listingMap.size,checkedAt:now};
 }
 export async function runNative(options={}){
  const result=await collect(options);if(!result.complete){const error=new Error('Gigamon collection incomplete; cleanup forbidden');error.nativeEvidence=result;throw error;}
- const jobs=attachInventoryEvidence(result.jobs,{status:'coverage-gap',surface:BOARD,firstParty:true,listingComplete:false,pagesFetched:result.pages.length,reportedTotal:result.listingCount,indiaFacetCount:result.jobs.length,verifiedAt:result.checkedAt,reason:'native-Jobvite-public-portal-closure-only;whole-employer-and-original-publication-unknown;cleanup-forbidden'});
+ const listingComplete=result.excluded.every(job=>job.scopeDisposition==='excluded-foreign-typed-role-country');
+ if(listingComplete)for(const job of result.jobs)job.sourceListingComplete=true;
+ const jobs=attachInventoryEvidence(result.jobs,{
+  status:listingComplete?(result.jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',
+  surface:BOARD,firstParty:true,listingComplete,lifecycleCleanupAllowed:false,pagesFetched:result.pages.length,
+  reportedTotal:listingComplete&&!result.jobs.length?0:result.listingCount,indiaFacetCount:listingComplete?result.jobs.length:null,
+  verifiedAt:result.checkedAt,reason:listingComplete?'gigamon-reconciled-public-jobvite-india-roster':'gigamon-public-role-assignment-unresolved',
+ });
  Object.defineProperty(jobs,Symbol.for('jobverify.gigamon-native-evidence'),{value:result});return jobs;
 }

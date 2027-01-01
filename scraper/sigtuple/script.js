@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
-import { createSigtupleNativeScraper } from './native.js'
+import { runCurrentBoard } from './currentBoard.js'
 export { HOMEPAGE_URL } from './native.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -111,7 +111,27 @@ export const extractJobsFromMarkdown = (markdown) => {
     }))
 }
 
-export const PROVIDER_METADATA = nativeGetMetadata('sigtuple')
-export const createSigtupleScraper = (defaults = {}) => createNativeGetSource('sigtuple', defaults)
+export const PROVIDER_METADATA = {
+  ...nativeGetMetadata('sigtuple'),
+  zeroResultPolicy: 'evidence-required',
+  backfillMode: 'live-parser',
+  boardIdentityVerified: true,
+  runtimeInventoryVerification: true,
+  verificationDisposition: 'verified-configured-public-workable-board',
+  paginationStrategy: 'paired-workable-widget-and-markdown-rosters',
+  extractionStrategy: 'exact-company-and-reciprocal-workable-account+owned-posting-worksites-and-details',
+  verifiedSurfaceSummary: 'SigTuple’s official publisher and its exact Workable account agree. The public widget and Markdown rosters are checked twice.',
+}
+
+export const createSigtupleScraper = (defaults = {}) => ({
+  name: 'sigtuple',
+  run(passed = {}) {
+    const options = { ...defaults, ...passed }
+    if (options.fetchPage || options.fetchText || options.fetchJson) {
+      return createNativeGetSource('sigtuple', defaults).run(passed)
+    }
+    return runCurrentBoard({ ...options, maxJobs: options.maxJobs ?? Infinity })
+  },
+})
 
 export const run = async (options = {}) => createSigtupleScraper().run(options)

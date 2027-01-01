@@ -6,12 +6,13 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { isIndiaJob as isIndiaJobInScope } from '../../scraper-support/utils/indiaLocationFilter.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
+import { isCurrentPortal, PORTAL_URL, runCurrentPortal } from './currentPortal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
 
 export const CAREERS_URL = 'https://incture.com/careers/'
-export const CAREERS_PORTAL_URL = 'https://incture.zohorecruit.com/jobs/Careers'
+export const CAREERS_PORTAL_URL = PORTAL_URL
 
 const COMPANY = 'Incture'
 const SOURCE = 'incture'
@@ -167,8 +168,11 @@ export const extractIndiaJobs = (html) => {
 export const countPortalJobRecords = (html) =>
   new Set(Array.from(String(html ?? '').matchAll(DETAIL_URL_REGEX), (match) => normalizeWhitespace(match[1])).filter(Boolean)).size
 
-const defaultFetchText = (url) =>
+const defaultFetchText = (url, { signal, cache } = {}) =>
   fetchTextWithRetry(url, {
+    signal,
+    cache,
+    redirect: 'error',
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -183,33 +187,40 @@ export const createInctureScraper = ({
   async run({
     fetchText = defaultFetchText,
     now = () => new Date().toISOString(),
+    signal,
+    maxJobs: requestedMaxJobs = maxJobs,
   } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
+    const careersHtml = await fetchText(CAREERS_URL, { signal })
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('Response is not the verified official Incture careers page')
     }
 
-    const portalHtml = await fetchText(CAREERS_PORTAL_URL)
+    const portalHtml = await fetchText(CAREERS_PORTAL_URL, { signal })
     if (!hasOfficialPortalSignal(portalHtml)) {
       throw new Error('Response is not the verified official Incture careers portal')
     }
 
+    if (isCurrentPortal(portalHtml)) {
+      return runCurrentPortal({ careersUrl: CAREERS_URL, firstCareers: careersHtml, firstPortal: portalHtml,
+        fetchText, now, signal, maxJobs: requestedMaxJobs })
+    }
     const jobs = extractIndiaJobs(portalHtml)
     if (jobs.length === 0) {
       return attachInventoryEvidence([], {
-        status: 'complete-inventory',
+        status: 'coverage-gap',
         surface: CAREERS_PORTAL_URL,
         firstParty: true,
-        listingComplete: true,
+        listingComplete: false,
+        lifecycleCleanupAllowed: false,
         pagesFetched: 2,
-        reportedTotal: countPortalJobRecords(portalHtml),
-        indiaFacetCount: 0,
+        reportedTotal: null,
+        indiaFacetCount: null,
         verifiedAt: now(),
-        reason: 'incture-official-zoho-portal-zero-india-jobs',
+        reason: 'The legacy Zoho markup lacks a published inventory.',
       })
     }
 
-    const selectedJobs = maxJobs ? jobs.slice(0, maxJobs) : jobs
+    const selectedJobs = jobs.slice(0, requestedMaxJobs ?? jobs.length)
 
     return selectedJobs.map((job) => ({
       ...job,

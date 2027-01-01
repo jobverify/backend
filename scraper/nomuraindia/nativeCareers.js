@@ -3,6 +3,7 @@ import { document, compact } from './nativeHtml.js'
 import { createPublicIO } from '../../scraper-support/native-sources/publicIO.js'
 import { countryName } from '../../scraper-support/native-sources/jobPostingData.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 export const HOME = 'https://careers.nomura.com/Nomura/go/Career-Opportunities-India/9050900/'
 const origin = 'https://careers.nomura.com', category = '/Nomura/go/Career-Opportunities-India/9050900/'
@@ -24,10 +25,35 @@ const nativeUTCDate = value => {
     && timestamp.getUTCHours() === Number(match[4]) && timestamp.getUTCMinutes() === Number(match[5]) && timestamp.getUTCSeconds() === Number(match[6])
     && ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][timestamp.getUTCDay()] === match[1] ? timestamp.toISOString() : null
 }
-const placeholder = value => /^(?:(?:NA|TBD|TBC|TOBEUPDATED|TOBEDETERMINED|LPITOBEONHOLD))+$/.test(value.replace(/[\s/.,:;!_\-–—()]/g, '').toUpperCase())
-const heldPlaceholder = value => /^(?:LPITOBEONHOLD)+$/.test(value.replace(/[\s/.,:;!_\-–—()]/g, '').toUpperCase())
+const criteriaKey = value => value.replace(/[\s/.,:;!_\-–—()]/g, '').toUpperCase()
+const placeholder = value => /^(?:NA|TBD|TBC|TOBEUPDATED|TOBEDETERMINED|(?:LPI|JR)TOBE(?:PUT)?ONHOLD)+$/.test(criteriaKey(value))
+const heldPlaceholder = value => /^(?:(?:LPI|JR)TOBE(?:PUT)?ONHOLD)+$/.test(criteriaKey(value))
 const memberPath = node => node?.type === 'Identifier' ? node.name : node?.type === 'MemberExpression'
   ? memberPath(node.object) + '.' + (node.computed ? node.property.type === 'Literal' ? node.property.value : '?' : node.property.name) : ''
+
+function contains(ancestor, node) {
+  for (let parent = node.parent; parent; parent = parent.parent) if (parent === ancestor) return true
+  return false
+}
+
+function publicApplication(doc, scope, roleURL, id, call) {
+  if (call.fields.locale !== 'en_US' || call.fields.relocateApplyURL) return null
+  const controls = doc.nodes(node => node.tag === 'a' && doc.hasClass(node, 'apply') && contains(scope, node))
+  const expected = origin + '/talentcommunity/apply/' + id + '/?locale=en_US'
+  const qualified = controls.length > 0 && controls.every(node => node.closed && !node.duplicateAttributes.length
+    && !Object.hasOwn(node.attrs, 'disabled') && node.attrs['aria-disabled']?.toLowerCase() !== 'true'
+    && /^Apply now(?:\s*»)?$/i.test(doc.text(node)) && URL.canParse(node.attrs.href, roleURL)
+    && new URL(node.attrs.href, roleURL).href === expected)
+  return qualified ? expected : null
+}
+
+function locationMatchesRoster(rows, city, country) {
+  if (!city || !country) return false
+  return rows.every(row => {
+    const match = /^([^,]+),\s*([A-Z]{2})(?:,\s*\d{6})?$/.exec(row.location || '')
+    return match && compact(match[1]).toLowerCase() === compact(city).toLowerCase() && countryName(match[2]) === country
+  })
+}
 
 // Parse published JavaScript syntax as data. Never execute page code. Strings,
 // comments, templates and regex literals cannot supply an application identity.
@@ -79,20 +105,20 @@ const readApply = (doc, cache) => {
 }
 const listing = page => {
   requireNative(page?.usable && page.originalText, 'Native category response unavailable')
-  const doc = document(page.originalText), rows = [], pages = [], totals = []
-  for (const row of doc.nodes(node => node.tag === 'tr' && doc.hasClass(node, 'data-row'))) {
-    const anchors = doc.nodes(node => node.tag === 'a' && doc.hasClass(node, 'jobTitle-link')).filter(node => {
-      let parent = node.parent
-      while (parent && parent !== row) parent = parent.parent
-      return parent === row
-    })
+  const doc = document(page.originalText), rows = [], pages = []
+  const rowNodes = doc.nodes(node => node.tag === 'tr' && doc.hasClass(node, 'data-row'))
+  for (const row of rowNodes) {
+    const anchors = doc.nodes(node => node.tag === 'a' && doc.hasClass(node, 'jobTitle-link') && contains(row, node))
+    const locationCells = row.children.filter(node => typeof node !== 'string' && !node.inert && node.tag === 'td'
+      && node.attrs.headers === 'hdrLocation' && !node.duplicateAttributes.length)
+    const location = locationCells.length === 1 ? doc.text(locationCells[0]) : null
     const links = anchors.flatMap(node => {
       try {
         const url = new URL(node.attrs.href, page.url).href, id = roleId(url)
         return id ? [{ id, url, title: doc.text(node), attrs: { ...node.attrs }, duplicateAttributes: node.duplicateAttributes }] : []
       } catch { return [] }
     })
-    if (links.length) rows.push(...links.map(link => ({ ...link, originalRowHTML: doc.original(row), listingURL: page.url,
+    if (links.length) rows.push(...links.map(link => ({ ...link, location, originalRowHTML: doc.original(row), listingURL: page.url,
       listingBodySHA256: page.bodySHA256, ambiguous: links.some(other => other.id !== link.id || other.url !== link.url || other.title !== link.title)
         || link.duplicateAttributes.length > 0 })))
   }
@@ -105,12 +131,61 @@ const listing = page => {
       if (allowed(url) && !roleId(url.href) && !node.duplicateAttributes.length) pages.push(url.href)
     } catch { /* malformed navigation stays in original document */ }
   }
-  for (const node of doc.nodes(node => doc.hasClass(node, 'paginationLabel'))) {
-    const match = /\bof\s+(\d+)\s*$/.exec(doc.text(node))
-    if (match) totals.push(Number(match[1]))
-  }
-  return { rows, pages: [...new Set(pages)], nativeCategoryReportedTotals: [...new Set(totals)], originalResponseSHA256: page.bodySHA256 }
+  const labels = doc.nodes(node => doc.hasClass(node, 'paginationLabel')).map(node => doc.text(node))
+  const totals = labels.flatMap(label => {
+    const match = /\bof\s+(\d+)\s*$/.exec(label)
+    return match ? [Number(match[1])] : []
+  })
+  const rangeMatch = labels.length > 0 && labels.every(label => label === labels[0])
+    ? /^Results\s+(\d+)(?:\s*[–-]\s*(\d+))?\s+of\s+(\d+)$/i.exec(labels[0]) : null
+  const nativeRange = rangeMatch ? { first: Number(rangeMatch[1]), last: Number(rangeMatch[2] ?? rangeMatch[1]), total: Number(rangeMatch[3]) } : null
+  const canonical = doc.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
+  const publisherQualified = page.transportQualified && Boolean(page.bodySHA256) && canonical.length === 1 && !canonical[0].duplicateAttributes.length
+    && canonical[0].attrs.href === HOME && doc.nodes(node => node.tag === 'h1' && doc.text(node) === 'Career Opportunities - India').length === 1
+  return { rows, pages: [...new Set(pages)], nativeCategoryReportedTotals: [...new Set(totals)], nativeRange,
+    nativeRowCount: rowNodes.length, publisherQualified, originalResponseSHA256: page.bodySHA256 }
 }
+
+function qualifiedCategory(snapshots) {
+  const urls = new Set(snapshots.map(snapshot => snapshot.url))
+  if (!urls.has(HOME)) return null
+  const ranges = new Map()
+  for (const page of snapshots) {
+    const { nativeRange: range } = page
+    const url = new URL(page.url)
+    const offset = Number(url.pathname.slice(category.length).replace(/\/$/, ''))
+    const queryKeys = [...url.searchParams.keys()]
+    const unfiltered = !url.username && !url.password && !url.hash && !url.searchParams.get('q')
+      && queryKeys.every(key => ['q', 'sortColumn', 'sortDirection'].includes(key))
+      && new Set(queryKeys).size === queryKeys.length
+    if (!page.publisherQualified || !unfiltered || !range || !Object.values(range).every(Number.isSafeInteger)
+      || range.first !== offset + 1 || range.first > range.last || range.last > range.total
+      || page.nativeRowCount !== range.last - range.first + 1 || page.pages.some(url => !urls.has(url))) return null
+
+    const rows = new Map()
+    for (const row of page.rows) {
+      const identity = JSON.stringify([row.url, row.title, row.location])
+      if (row.ambiguous || !row.title || !row.location || (rows.has(row.id) && rows.get(row.id) !== identity)) return null
+      rows.set(row.id, identity)
+    }
+    if (rows.size !== page.nativeRowCount) return null
+    const signature = JSON.stringify([...rows].sort(([a], [b]) => a.localeCompare(b)))
+    const earlier = ranges.get(range.first)
+    if (earlier && (earlier.last !== range.last || earlier.total !== range.total || earlier.signature !== signature)) return null
+    ranges.set(range.first, { ...range, ids: [...rows.keys()], signature })
+  }
+
+  const pages = [...ranges.values()].sort((a, b) => a.first - b.first)
+  const total = pages[0].total, ids = new Set()
+  let last = 0
+  for (const page of pages) {
+    if (page.first !== last + 1 || page.total !== total || page.ids.some(id => ids.has(id))) return null
+    page.ids.forEach(id => ids.add(id))
+    last = page.last
+  }
+  return last === total ? { total, ids, signature: JSON.stringify(pages.map(page => page.signature)) } : null
+}
+
 const contexts = (snapshots, io) => {
   const indexed = new Map()
   for (const snapshot of snapshots) for (const row of snapshot.rows) {
@@ -118,7 +193,7 @@ const contexts = (snapshots, io) => {
     indexed.get(row.id).push(row)
   }
   return [...indexed].map(([id, rows]) => {
-    const signatures = [...new Set(rows.map(row => JSON.stringify([row.title, row.url])))]
+    const signatures = [...new Set(rows.map(row => JSON.stringify([row.title, row.url, row.location])))]
     const ambiguous = rows.some(row => row.ambiguous) || signatures.length !== 1
     if (ambiguous) io.issue('native-listing-identity-conflict', { id })
     return { id, url: rows[0].url, title: rows[0].title, rows, ambiguous, signature: JSON.stringify(signatures.sort()) }
@@ -126,7 +201,7 @@ const contexts = (snapshots, io) => {
 }
 
 export const runNative = async (options = {}) => {
-  const { signal, now = () => new Date().toISOString(), onAudit = () => {}, maxJobs = null } = options
+  const { signal, now = () => new Date().toISOString(), onAudit, maxJobs = null } = options
   signal?.throwIfAborted()
   const observedAt = typeof now === 'function' ? now() : now
   requireNative(typeof observedAt === 'string' && Number.isFinite(Date.parse(observedAt)), 'Invalid observation clock')
@@ -151,8 +226,9 @@ export const runNative = async (options = {}) => {
   const inspect = async (context, fresh = false) => {
     const page = await io.load(context.url, { fresh }), problems = []
     let properties = [], metas = [], canonicals = [], applications = { calls: [], errors: [] }, originalDescriptionHTML = null
-    let bound = false, title = context.title, nativeCompany = null, country = null, city = null, description = null, held = false
+    let bound = false, title = context.title, nativeCompany = null, country = null, city = null, description = null, held = false, verifiedIndiaHold = false
     let postingDate = null, closingDate = null, department = null, criteriaPlaceholder = false, roleLayout = null
+    let publicRoleApplicationURL = null, detailComplete = false, verifiedPlaceholder = false
     if (page?.usable && page.originalText) {
       try {
         const doc = document(page.originalText)
@@ -212,6 +288,21 @@ export const runNative = async (options = {}) => {
         postingDate = nativeUTCDate(meta('datePosted'));closingDate = nativeUTCDate(meta('validThrough'))
         if (meta('datePosted') && !postingDate) problems.push('Native posting date is not a qualified explicit UTC date')
         if (meta('validThrough') && !closingDate) problems.push('Native closing date is not a qualified explicit UTC date')
+        publicRoleApplicationURL = publicApplication(doc, scope, context.url, context.id, call)
+        const worksiteMatches = locationMatchesRoster(context.rows, city, country)
+        verifiedIndiaHold = held && country === 'India' && worksiteMatches
+        const closingFields = metas.filter(field => field.roleOwned && field.itemprop === 'validThrough')
+        const publicationCurrent = postingDate && Date.parse(postingDate) <= Date.parse(observedAt)
+          && (closingFields.length === 0 || closingFields.length === 1 && closingDate && Date.parse(closingDate) >= Date.parse(observedAt))
+        if (!publicRoleApplicationURL) problems.push('Role-bound public apply link unavailable')
+        if (!worksiteMatches) problems.push('Native listing and role worksite do not reconcile')
+        if (!publicationCurrent) problems.push('Native public posting date or availability window is unqualified')
+        const fullCriteria = description?.length >= 100
+          && !/\b(?:this (?:job|position|vacancy) is no longer (?:available|active)|position (?:has been|is) filled)\b/i.test(description)
+        if (!fullCriteria) problems.push(held ? 'Employer explicitly placed the role on hold' : 'Full current role criteria unavailable')
+        const currentIndiaPosting = country === 'India' && worksiteMatches && Boolean(publicationCurrent && publicRoleApplicationURL) && !held
+        detailComplete = currentIndiaPosting && Boolean(fullCriteria)
+        verifiedPlaceholder = currentIndiaPosting && criteriaPlaceholder
       } catch (error) { signal?.throwIfAborted();problems.push(error.message);io.issue('native-role-unqualified', { id: context.id, message: error.message }) }
     } else problems.push('Native role response unavailable')
     const location = country ? [city, country].filter(Boolean).join(', ') : null
@@ -229,10 +320,13 @@ export const runNative = async (options = {}) => {
       sourceNativeRoleDetail: { bound, url: context.url, bodySHA256: page?.bodySHA256 ?? null, issues: problems },
       sourceNativeCriteria: { unavailable: !description, placeholder: criteriaPlaceholder,
         normalizedTextIncludesMetadataBoilerplate: false },
-      sourceNativeAvailability: { held, deadlinePassed: closingDate ? Date.parse(closingDate) < Date.parse(observedAt) : null,
-        activeRecruitmentVerified: false },
-      sourceNativeApplication: { originalCalls: applications.calls, activationVerified: false, allControlsQualified: false, applicantEligibilityQualified: false },
-      sourceNativeObservedAt: observedAt, sourceCurrentNativeRoleQualified: bound, sourceDetailComplete: false, sourceListingComplete: false, lifecycleCleanupAllowed: false }
+      sourceNativeAvailability: { held, verifiedIndiaHold, deadlinePassed: closingDate ? Date.parse(closingDate) < Date.parse(observedAt) : null,
+        activeRecruitmentVerified: detailComplete },
+      sourceNativeApplication: { originalCalls: applications.calls, publicRoleApplicationURL,
+        activationVerified: false, allControlsQualified: Boolean(publicRoleApplicationURL), applicantEligibilityQualified: false },
+      sourceNativeObservedAt: observedAt, sourceCurrentNativeRoleQualified: bound, sourceDetailComplete: detailComplete,
+      ...(verifiedPlaceholder ? { sourceNativePartialDetailQualified: true, sourceDetailFailureKind: 'missing-description', preserveExistingSourceContent: true } : {}),
+      sourceListingComplete: false, lifecycleCleanupAllowed: false }
   }
   const inspectMany = async entries => {
     let next = 0
@@ -261,24 +355,60 @@ export const runNative = async (options = {}) => {
       const retained = earlier?.jobDescription ? { ...earlier, sourceNativeClosingObservation: snapshot(current),
         sourceCurrentNativeRoleQualified: false, sourceNativeTemporalQualification: 'earlier-positive-retained-closing-inspection-has-separate-original-observation' }
         : current
+      retained.sourceDetailComplete = false
+      retained.sourceNativePartialDetailQualified = false
+      retained.sourceNativeAvailability = { ...retained.sourceNativeAvailability, activeRecruitmentVerified: false }
       observations.set(context.id, { ...retained, sourceNativeObservationHistory: history })
       known.set(context.id, context)
     }
   }
   for (const job of observations.values()) if (!closingIds.has(job.jobId)) {
+    job.sourceDetailComplete = false;job.sourceNativePartialDetailQualified = false;job.sourceNativeAvailability.activeRecruitmentVerified = false
     job.sourceCurrentNativeRoleQualified = false;job.sourceNativeTemporalQualification = 'earlier-positive-retained-closing-category-omission-or-failure'
   }
   const all = [...observations.values()].sort((a, b) => a.jobId.localeCompare(b.jobId))
+  const completeDetails = all.filter(job => job.sourceDetailComplete)
+  const partialDetails = all.filter(job => job.sourceNativePartialDetailQualified === true)
+  const eligible = [...completeDetails, ...partialDetails]
+  const firstCategory = qualifiedCategory(opening), lastCategory = qualifiedCategory(closing)
+  const categoryReconciled = Boolean(firstCategory && lastCategory && firstCategory.signature === lastCategory.signature)
+  const holds = all.filter(job => job.sourceNativeAvailability.verifiedIndiaHold)
+  const rolesAccountedFor = categoryReconciled && all.length === lastCategory.total
+    && all.every(job => lastCategory.ids.has(job.jobId) && job.sourceNativeRoleDetail.bodySHA256)
+    && eligible.length + holds.length === lastCategory.total
+  const closingHiringHoldChecks = []
+  if (rolesAccountedFor) {
+    for (const role of holds) {
+      const current = await inspect(known.get(role.jobId), true)
+      closingHiringHoldChecks.push({ id: role.jobId, verifiedIndiaHold: Boolean(current.sourceNativeRoleDetail.bodySHA256)
+        && current.sourceNativeAvailability.verifiedIndiaHold })
+    }
+  }
+  const complete = rolesAccountedFor && closingHiringHoldChecks.every(check => check.verifiedIndiaHold)
+  const configuredCategoryScope = { complete, categoryReconciled, advertisedPostings: categoryReconciled ? lastCategory.total : null,
+    currentIndiaPostings: complete ? eligible.length : null, explicitHiringHolds: complete ? holds.length : null }
   const audit = { source: 'nomuraindia', observations: all, rawPages: io.rawPages, issues: io.issues, opening, closing,
     nativeCategoryReportedTotals: [...new Set([...opening, ...closing].flatMap(snapshot => snapshot.nativeCategoryReportedTotals))],
+    verifiedIndiaDetails: completeDetails.length, verifiedPartialIndiaPostings: partialDetails.length, configuredCategoryScope, closingHiringHoldChecks,
     authoritativeSourceTotal: null, authoritativeIndiaFacetCount: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
-    qualification: 'Native category, role HTML, literal application identity and explicit country observations. Whole-company inventory, activation, active recruitment and publication remain unqualified.' }
-  await onAudit(structuredClone(audit));signal?.throwIfAborted()
-  const eligible = all.filter(job => job.sourceNativeRoleDetail.bound && job.jobDescription && !job.sourceNativeAvailability.held
-    && (!job.country || job.country === 'India'))
-  const jobs = (Number.isSafeInteger(maxJobs) && maxJobs >= 0 ? eligible.slice(0, maxJobs) : eligible).map(job => ({ ...job, scrapedAt: observedAt }))
+    qualification: 'Returned postings require matching published India worksites, a current publication window and a role-specific application link. Recognized publisher placeholders retain the posting with incomplete details.' }
+  if (onAudit) await onAudit(structuredClone(audit))
+  signal?.throwIfAborted()
+  const selected = Number.isSafeInteger(maxJobs) && maxJobs >= 0 ? eligible.slice(0, maxJobs) : eligible
+  const listingComplete = complete && selected.length === eligible.length
+  const jobs = selected.map(job => ({ ...job, scrapedAt: observedAt, sourceListingComplete: listingComplete }))
+  attachSourceObservationEvidence(jobs, { source: 'nomuraindia', recordKind: 'vacancy-rows', observedRecordCount: all.length,
+    observedVacancyCount: all.length, sourceScopeComplete: false })
+  const verifiedDetails = jobs.filter(job => job.sourceDetailComplete).length
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { ...jobs.nativeCollectionEvidence,
+    currentCategoryRows: closingIds.size, verifiedIndiaDetails: audit.verifiedIndiaDetails, returnedVerifiedIndiaDetails: verifiedDetails,
+    returnedVerifiedPartialIndiaPostings: jobs.length - verifiedDetails, configuredCategoryScope, lifecycleCleanupAllowed: false } })
   Object.defineProperty(jobs, 'sourceAudit', { value: audit })
-  return attachInventoryEvidence(jobs, { status: 'discovery-only', surface: HOME, firstParty: io.rawPages.some(page => page.transportQualified),
-    pagesFetched: io.rawPages.filter(page => page.usable).length, listingComplete: false, reportedTotal: null, indiaFacetCount: null, verifiedAt: observedAt,
-    reason: 'native-category-role-criteria-and-explicit-country-observations-whole-source-scope-and-activation-unqualified' })
+  const status = listingComplete ? (jobs.length ? 'complete-inventory' : 'verified-empty') : (jobs.length ? 'coverage-gap' : 'discovery-only')
+  return attachInventoryEvidence(jobs, { status, surface: HOME, firstParty: io.rawPages.some(page => page.transportQualified),
+    pagesFetched: io.rawPages.filter(page => page.usable).length, listingComplete,
+    reportedTotal: listingComplete ? jobs.length : null, indiaFacetCount: listingComplete ? jobs.length : null, verifiedAt: observedAt,
+    lifecycleCleanupAllowed: false, reason: listingComplete
+      ? 'Both category reads reconciled the advertised roster and verified each posting as a current India vacancy or an explicit hiring hold.'
+      : 'Complete current India category inventory is unverified for this result.' })
 }

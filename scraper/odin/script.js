@@ -1,4 +1,6 @@
 import {createNativeGetSource,nativeGetMetadata} from '../../scraper-support/native-sources/publicNativeGetSources/nativeCareers.js'
+import { readOdinPublisherRoles } from './currentBoard.js'
+import { readOdinHostedBoard } from './hostedBoard.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -89,8 +91,24 @@ const defaultFetchJson = (url) => fetchJsonWithRetry(url, {
   timeoutMs: 15000,
 })
 
-export const PROVIDER_METADATA = nativeGetMetadata('odin')
-export const createOdinScraper = (defaults = {}) => createNativeGetSource('odin', defaults)
+export const PROVIDER_METADATA = {
+  ...nativeGetMetadata('odin'),
+  paginationStrategy: 'paired-notion-roster-and-public-ashby-board',
+  extractionStrategy: 'employer-linked-ashby-board-and-matched-public-role-details',
+  zeroResultPolicy: 'evidence-required',
+  backfillMode: 'live-parser',
+  verifiedOn: '2026-12-30',
+  verifiedAt: '2026-12-30T07:53:39.375Z',
+  verifiedInventoryStatus: 'complete-inventory',
+  boardIdentityVerified: true,
+  officialBindingVerifiedAt: '2026-12-30T07:53:39.375Z',
+  verificationDisposition: 'verified-configured-public-ashby-board',
+  verifiedSurfaceSummary: 'A Notion-linked role leads to Odin’s public Ashby board. Two reads verified all six posted roles, including one absent from Notion. The postings name worksites in the United Kingdom or United States. Wider company coverage remains unverified.',
+}
+export const createOdinScraper = (defaults = {}) => createNativeGetSource('odin', defaults, {
+  readPublisherBinding: readOdinPublisherRoles,
+  readPublisherBoard: readOdinHostedBoard,
+})
 export const run = async (options = {}) => createOdinScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

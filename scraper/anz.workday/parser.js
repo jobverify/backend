@@ -90,6 +90,9 @@ export function parseDetail(html, row) {
 }
 export function createSourceConfig() {
   return { source: 'anz', companyName: 'ANZ', boardURL: SEARCH, validateURL,
+    recheckAllListingPages: true,
+    allowPartialOnClosingFailure: true,
+    isCompleteIndiaScope: result => result.exclusions.length === 0,
     handoffs: [{ url: CORPORATE, verify: verifyCorporate }, { url: LIST_HOME, verify: verifyListHome }],
     parseListing: (html, url) => {
       const requested = validateURL(url), page = parseRmkListing(html, NATIVE_CONFIG), offset = requested.searchParams.get('startrow') || '0';

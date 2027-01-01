@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { createEmployerBoundWorkableScraper } from '../../scraper-support/utils/workableEmployerInventory.js'
+import { runCurrentBoard } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -111,6 +112,7 @@ const fetchNativeJson = async (url, options = {}) => {
 export const run = async (options = {}) => {
   const signal = options.signal
   const profile = nativeProfile(signal)
+  if (!options.fetchPage && !options.fetchJson) return runCurrentBoard(profile, options, nativeRequest)
   const loadJson = options.fetchJson || fetchNativeJson
   const nativeDetails = new Map()
   try {

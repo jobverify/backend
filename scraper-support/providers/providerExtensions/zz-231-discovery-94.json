@@ -29,6 +29,11 @@
     "verifiedInventoryStatus": "unverified",
     "runtimeQualification": "locally-live-qualified-positive-partial;native-Node-HTTP-with-configured-proxy",
     "verificationDisposition": "native-India-extraction-and-local-publishing-validated;whole-employer-and-production-unverified",
+    "currentPublicBoardObservation": {
+      "observedAt": "2026-12-29T23:47:35.163Z",
+      "surface": "https://careers.cvent.com/",
+      "status": "upstream_maintenance"
+    },
     "sourceResearchNativeIndiaTotal": 43,
     "sourceResearchPublicDetailsInspected": 1,
     "knownUpstreamMetadataConflict": "All 43 API rows have written country India and full location Gurugram, India, while machine country_code is RS and coordinates point outside India. Every exact public role JobPosting and native role configuration independently corroborates the written India address. Raw conflicts are retained; machine coordinates are never used for country or city.",

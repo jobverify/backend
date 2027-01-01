@@ -15,7 +15,7 @@ function reason(error, depth = 0, seen = new Set()) {
 
 export function createHTMLTransport(config, { fetchImpl = globalThis.fetch, signal, timeoutMs = HTML_REQUEST_TIMEOUT_MS } = {}) {
   requireNative(Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= HTML_REQUEST_TIMEOUT_MS, 'Invalid request timeout');
-  return async url => {
+  return async (url, { fresh = false } = {}) => {
     config.validateURL(url);
     const requestedAt = new Date().toISOString();
     const controller = new AbortController(), abort = () => controller.abort(signal.reason);
@@ -28,7 +28,8 @@ export function createHTMLTransport(config, { fetchImpl = globalThis.fetch, sign
     });
     const task = (async () => {
       const accept = config.expectedContentType ? config.expectedContentType(url) : 'text/html';
-      const response = await fetchImpl(url, { method: 'GET', redirect: 'manual', credentials: 'omit', headers: { Accept: accept }, signal: controller.signal });
+      const response = await fetchImpl(url, { method: 'GET', redirect: 'manual', credentials: 'omit',
+        ...(fresh ? { cache: 'no-store' } : {}), headers: { Accept: accept }, signal: controller.signal });
       controller.signal.throwIfAborted();
       requireNative(response.url === url && Number.isInteger(response.status) && typeof response.headers?.entries === 'function', 'Invalid manual response identity');
       const headers = Object.fromEntries(response.headers.entries()), length = headers['content-length'];
@@ -70,12 +71,13 @@ export function createFirstPartyHTMLScraper(config) {
     if (config.maxAggregateBytes !== undefined) result.collectionLimits = { ...result.collectionLimits, maxRequests, detailConcurrency, maxAggregateBytes };
     const failure = (stage, error, candidate = null) => { result.failures.push({ stage, ...reason(error) }); if (candidate) result.unknownRawFailures.push({ stage, candidate }); };
     let requestCount = 0, totalBytes = 0;
-    const read = async url => {
+    const read = async (url, fresh = false) => {
       let current = url; const seen = new Set();
       for (let hop = 0; hop <= 3; hop++) {
         config.validateURL(current); signal.throwIfAborted();
         requireNative(++requestCount <= maxRequests && !seen.has(current), 'Native request/redirect bound'); seen.add(current);
-        const response = await transport(current, { method: 'GET', redirect: 'manual', credentials: 'omit', signal });
+        const response = await transport(current, { method: 'GET', redirect: 'manual', credentials: 'omit',
+          ...(fresh ? { fresh: true } : {}), signal });
         requireNative(response && response.url === current && response.bodyComplete === true && Number.isInteger(response.status) && response.headers && !Array.isArray(response.headers) && response.body instanceof Uint8Array, 'Incomplete native transport response');
         const body = Buffer.from(response.body); totalBytes += body.length;
         requireNative(body.length <= MAX_HTML_BYTES && totalBytes <= maxAggregateBytes, 'Native HTML aggregate/body bound');
@@ -89,7 +91,7 @@ export function createFirstPartyHTMLScraper(config) {
         }
         requireNative(response.status === 200, 'HTTP ' + response.status + ' native upstream response');
         const expectedContentType = config.expectedContentType ? config.expectedContentType(current) : 'text/html';
-        requireNative(['text/html', 'application/json', 'text/markdown', 'text/javascript', 'application/javascript'].includes(expectedContentType)
+        requireNative(['text/html', 'application/json', 'text/markdown', 'text/javascript', 'application/javascript', 'text/vnd.turbo-stream.html'].includes(expectedContentType)
           && typeof headers['content-type'] === 'string' && headers['content-type'].split(';')[0].trim().toLowerCase() === expectedContentType, 'Unexpected native content type');
         const html = new TextDecoder('utf-8', { fatal: true }).decode(body); requireNative(html.trim(), 'Empty native HTML');
         const frame = config.resolveReadFrame?.(html, current);
@@ -108,6 +110,7 @@ export function createFirstPartyHTMLScraper(config) {
     } catch (error) { failure('native-handoff', error); return result; }
     let next = config.boardURL, pageNumber = 1, firstPage = null;
     const seenPages = new Set(), ids = new Set(), urls = new Set();
+    const openingPages = new Map();
     while (next) {
       try {
         requireNative(!seenPages.has(next) && pageNumber <= 1000, 'Native pagination cycle/bound'); seenPages.add(next);
@@ -115,6 +118,7 @@ export function createFirstPartyHTMLScraper(config) {
         requireNative(page.pageNumber === pageNumber, 'Non-contiguous native pagination');
         if (firstPage === null) { firstPage = page; result.nativeReportedTotal = page.reportedTotal; }
         else requireNative(page.reportedTotal === result.nativeReportedTotal && page.lastPage === firstPage.lastPage, 'Native pagination total/scope changed');
+        if (config.recheckAllListingPages) openingPages.set(next, config.pageFingerprint(page));
         result.pagesFetched++; result.observedListingCount += page.observedRows;
         for (const item of page.errors || []) { failure('native-listing-row', Object.assign(Error(item.message), { code: 'NATIVE_ROW_UNKNOWN' }), item.rawCandidate); }
         for (const row of page.records) {
@@ -134,7 +138,7 @@ export function createFirstPartyHTMLScraper(config) {
     const details = await mapWithConcurrency(candidates, detailConcurrency, async row => {
       let html;
       try {
-        html = await read(row.url); const fact = await config.parseDetail(html, row);
+        html = await read(row.url); const fact = await config.parseDetail(html, row, { read });
         return { fact };
       } catch (error) { return { error, row, html }; }
     });
@@ -147,8 +151,14 @@ export function createFirstPartyHTMLScraper(config) {
     }
     if (firstPage) {
       try {
-        const closing = config.parseListing(await read(config.boardURL), config.boardURL);
-        requireNative(config.pageFingerprint(closing) === config.pageFingerprint(firstPage), 'Native inventory changed during check'); result.closingInventoryMatches = true;
+        for (const step of config.closingHandoffs ?? []) step.verify(await read(step.url, config.recheckAllListingPages));
+        const checks = config.recheckAllListingPages ? openingPages
+          : [[config.boardURL, config.pageFingerprint(firstPage)]];
+        for (const [url, expected] of checks) {
+          const closing = config.parseListing(await read(url, config.recheckAllListingPages), url);
+          requireNative(config.pageFingerprint(closing) === expected, 'Native inventory changed during check');
+        }
+        result.closingInventoryMatches = true;
       } catch (error) { result.closingInventoryMatches = false; failure('closing-inventory', error); }
     }
     if (detailConcurrency > 1) {
@@ -160,12 +170,27 @@ export function createFirstPartyHTMLScraper(config) {
   }
   async function run(options = {}) {
     const result = await collect(options);
-    if (!result.jobs.length && result.failures.length) throw Object.assign(Error(config.companyName + ' native collection incomplete; cleanup forbidden'), { name: 'NativeHTMLIncompleteError', code: 'NATIVE_HTML_INCOMPLETE', nativeEvidence: result });
-    const jobs = attachInventoryEvidence((config.projectJobs || nativePostingJobs)(result, config), {
-      status: 'coverage-gap', surface: config.boardURL, firstParty: Boolean(result.handoffVerified), listingComplete: false,
-      pagesFetched: result.pagesFetched, reportedTotal: result.nativeReportedTotal,
-      indiaFacetCount: null, verifiedAt: null,
-      reason: 'first-party-native-public-HTML;whole-company/legal-inventory-unknown;cleanup-forbidden;state=' + result.status + ';pagination-complete=' + result.listingPaginationComplete + ';rejected=' + result.exclusions.length,
+    if ((!result.jobs.length && result.failures.length)
+      || (config.recheckAllListingPages && result.closingInventoryMatches === false && !config.allowPartialOnClosingFailure)) {
+      throw Object.assign(Error(config.companyName + ' native collection incomplete; cleanup forbidden'), {
+        name: 'NativeHTMLIncompleteError', code: 'NATIVE_HTML_INCOMPLETE', nativeEvidence: result,
+      });
+    }
+    const jobs = (config.projectJobs || nativePostingJobs)(result, config);
+    const complete = result.handoffVerified === true && result.listingPaginationComplete && result.closingInventoryMatches === true
+      && result.failures.length === 0 && result.listingRecords.length === result.observedListingCount
+      && result.candidateDetails === result.jobs.length + result.exclusions.length && jobs.length === result.jobs.length
+      && config.isCompleteIndiaScope?.(result) === true;
+    if (complete) for (const job of jobs) job.sourceListingComplete = true;
+    result.verifiedZeroInventory = complete && jobs.length === 0;
+    attachInventoryEvidence(jobs, {
+      status: complete ? (jobs.length ? 'complete-inventory' : 'verified-empty') : 'coverage-gap',
+      surface: config.boardURL, firstParty: Boolean(result.handoffVerified), listingComplete: complete,
+      ...(config.isCompleteIndiaScope ? { lifecycleCleanupAllowed: false } : {}),
+      pagesFetched: result.pagesFetched, reportedTotal: complete && jobs.length === 0 ? 0 : result.nativeReportedTotal,
+      indiaFacetCount: complete ? jobs.length : null, verifiedAt: complete ? new Date().toISOString() : null,
+      reason: complete ? 'reconciled-first-party-public-india-inventory'
+        : 'first-party-native-public-HTML;whole-company/legal-inventory-unknown;cleanup-forbidden;state=' + result.status + ';pagination-complete=' + result.listingPaginationComplete + ';rejected=' + result.exclusions.length,
     });
     Object.defineProperty(jobs, Symbol.for('jobverify.native-html-evidence'), { value: result });
     return jobs;

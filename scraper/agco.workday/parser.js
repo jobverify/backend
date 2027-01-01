@@ -98,8 +98,12 @@ export function createSourceConfig() {
   let model = null;
   return { source: 'agco', companyName: 'AGCO', boardURL: SEARCH, validateURL,
     handoffs: [{ url: CORPORATE, verify: verifyCorporate }, { url: HOME, verify: verifyHome }],
+    detailConcurrency: 3,
+    recheckAllListingPages: true,
     parseListing: (html, url) => { const page = parseNativeTilePage(html, url, model, { validateURL, nativeConfig: NATIVE_CONFIG, apiPrefix: API, parseTile }); if (!model) model = page.model; return page; },
     parseDetail, candidateForIndia: row => row.nativeCountryCodes.includes('IN'),
+    isCompleteIndiaScope: result => result.listingRecords.every(row => row.nativeCountryCodes.length === row.locations.length)
+      && result.exclusions.length === 0,
     sameReadIdentity: (left, right) => validateURL(left).href === validateURL(right).href,
     pageFingerprint: page => JSON.stringify({ total: page.reportedTotal, records: page.records.map(row => [row.id, row.requisitionId, row.title, row.locations]), errors: page.errors }),
   };

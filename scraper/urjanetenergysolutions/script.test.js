@@ -1,68 +1,64 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const loadModule = async () => import('./script.js')
+import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readInventoryDelegationEvidence } from '../../scraper-support/utils/inventoryDelegationEvidence.js'
+import { LISTING_URL } from '../arcadia/script.js'
+import { createUrjanetEnergySolutionsScraper, PROVIDER_METADATA } from './script.js'
 
-const acquisitionBlogHtml = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Arcadia acquires Urjanet | Arcadia</title>
-  </head>
-  <body>
-    <h1>Arcadia acquires Urjanet</h1>
-    <p>Urjanet, the largest utility data provider in the world, is now part of Arcadia.</p>
-    <p>The Urjanet data network will significantly expand Arc.</p>
-  </body>
-</html>
-`
+const historyUrl = PROVIDER_METADATA.inventoryDelegation.evidence.url
+const integration = '<p>Urjanet is fully integrated into Arcadia.</p><p>Urjanet is not a separate company or competitor.</p>'
+const historyPage = content => {
+  const response = new Response(
+    '<html><head><title>Company History &amp; Acquisitions | Arcadia</title><link rel="canonical" href="' + historyUrl
+    + '"></head><body><main>' + content + '</main><a href="/careers">Careers</a></body></html>',
+    { headers: { 'Content-Type': 'text/html' } },
+  )
+  Object.defineProperty(response, 'url', { value: historyUrl })
+  return response
+}
 
-const redirectPlatformHtml = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>The Most Comprehensive Energy Data Platform | Arcadia</title>
-  </head>
-  <body>
-    <h1>Power every decision with energy intelligence.</h1>
-    <p>The Arcadia Platform provides comprehensive data and intelligent analytics.</p>
-  </body>
-</html>
-`
-
-const careersHtml = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <title>Careers | Arcadia</title>
-  </head>
-  <body>
-    <h1>Change the future of energy with us</h1>
-    <a href="/careers/openings">View job openings</a>
-    <div>Arcadia careers</div>
-  </body>
-</html>
-`
-
-test('Urjanet Energy Solutions recognizes the updated Arcadia acquisition evidence set', async () => {
-  const urjanet = await loadModule()
-
-  assert.equal(urjanet.hasAcquisitionBlogSignal(acquisitionBlogHtml), true)
-  assert.equal(urjanet.hasRedirectPlatformSignal(redirectPlatformHtml), true)
-  assert.equal(urjanet.hasParentCareersSignal(careersHtml), true)
+const partialArcadia = () => attachInventoryEvidence([{ source: 'arcadia', company: 'Arcadia', country: 'India', jobId: 'native-id' }], {
+  status: 'coverage-gap', surface: LISTING_URL, firstParty: true, listingComplete: false, pagesFetched: 1,
 })
 
-test('Urjanet Energy Solutions returns no jobs while it remains an Arcadia acquisition sentinel', async () => {
-  const urjanet = await loadModule()
-
-  const jobs = await urjanet.createUrjanetEnergySolutionsScraper().run({
-    fetchText: async (url) => {
-      if (url === urjanet.ACQUISITION_BLOG_URL) return acquisitionBlogHtml
-      if (url === urjanet.URJANET_REDIRECT_URL) return redirectPlatformHtml
-      if (url === urjanet.CAREERS_URL) return careersHtml
-      throw new Error(`Unexpected URL: ${url}`)
-    },
+test('verified integration delegates partial positive Arcadia roles with cleanup disabled', async () => {
+  const canonicalJobs = partialArcadia()
+  const calls = []
+  const scraper = createUrjanetEnergySolutionsScraper({
+    runArcadia: async () => { calls.push('arcadia'); return canonicalJobs },
+  })
+  const jobs = await scraper.run({
+    fetchImpl: async url => { calls.push(url); return historyPage(integration) },
   })
 
-  assert.deepEqual(jobs, [])
+  assert.deepEqual(calls, [historyUrl, 'arcadia', historyUrl])
+  assert.equal(jobs, canonicalJobs)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.deepEqual(readInventoryDelegationEvidence(jobs).sources, ['arcadia'])
+})
+
+test('hidden integration text cannot authorize delegation', async () => {
+  const scraper = createUrjanetEnergySolutionsScraper({
+    runArcadia: async () => assert.fail('A hidden relationship must not authorize Arcadia collection'),
+  })
+  await assert.rejects(scraper.run({
+    fetchImpl: async () => historyPage('<template>' + integration + '</template>'),
+  }), /company history no longer confirms integration/)
+})
+
+test('the alias rejects a changed relationship at closing', async () => {
+  let requests = 0
+  const scraper = createUrjanetEnergySolutionsScraper({ runArcadia: async () => partialArcadia() })
+  await assert.rejects(scraper.run({
+    fetchImpl: async () => historyPage(++requests === 1 ? integration : '<p>Hiring separately.</p>'),
+  }), /company history no longer confirms integration/)
+})
+
+test('an upstream roster failure propagates without issuing an empty result', async () => {
+  const failure = new Error('Arcadia current public response HTTP 403')
+  const scraper = createUrjanetEnergySolutionsScraper({ runArcadia: async () => { throw failure } })
+  await assert.rejects(scraper.run({ fetchImpl: async () => historyPage(integration) }), error => error === failure)
 })

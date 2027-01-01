@@ -90,18 +90,14 @@ test('CDW local catalog captures the verified first-party job search results and
   assert.equal(provider.companyDomain, 'cdwjobs.com')
   assert.equal(provider.atsPlatform, 'first-party-careers-site')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'server-rendered-search-results-plus-detail-pages-or-blocked-empty-sentinel')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-search-results-page-or-cloudflare-blocked-shell+verified-india-route-or-blocked-india-route+detail-pages-or-empty-sentinel',
-  )
+  assert.equal(provider.paginationStrategy, 'server-rendered-india-results-and-detail-pages')
+  assert.equal(provider.extractionStrategy, 'verified-search-handoff-and-public-india-role-details')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-13')
-  assert.match(provider.verifiedSurfaceSummary, /Cloudflare "Just a moment\.\.\."/i)
-  assert.match(provider.verifiedSurfaceSummary, /search\/jobs\/in\/country\/india/i)
-  assert.match(provider.verifiedSurfaceSummary, /HTTP 403/i)
-  assert.match(provider.verifiedSurfaceSummary, /empty sentinel/i)
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /access denial/i)
 
   assertCatalogMatchesBacklogRow({
     provider,
@@ -190,7 +186,7 @@ test('Vertex Global Services local and registered catalogs retain its generic fi
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('TRINAMIX local catalog captures the current-openings shell fail-closed contract', async () => {
+test('TRINAMIX registers the live-verified public India Zwayam reader', async () => {
   const { constant, defaultExport } = await loadCatalog('../../scraper/trinamix/catalog.js', 'TRINAMIX_CATALOG')
   const provider = hydrateProviderCatalogEntry(constant)
 
@@ -202,19 +198,17 @@ test('TRINAMIX local catalog captures the current-openings shell fail-closed con
   assert.equal(provider.homepageUrl, 'https://www.trinamix.com/')
   assert.equal(provider.companyCareerPage, 'https://careers.trinamix.com/trinamix/')
   assert.equal(provider.companyDomain, 'trinamix.com')
-  assert.equal(provider.atsPlatform, 'first-party-careers-shell-with-client-rendered-search')
+  assert.equal(provider.atsPlatform, 'zwayam')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'fail-closed-sentinel')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-careers-page+current-openings-search-shell-without-server-rendered-roles+fail-closed-sentinel',
-  )
+  assert.equal(provider.paginationStrategy, 'paired-zwayam-public-search-offsets')
+  assert.equal(provider.extractionStrategy, 'declared-careers-client-and-owned-role-criteria')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Innovate with Us/i)
-  assert.match(provider.verifiedSurfaceSummary, /Current Openings/i)
-  assert.match(provider.verifiedSurfaceSummary, /Submit Your Resume/i)
+  assert.equal(provider.verifiedInventoryStatus, 'complete-inventory')
+  assert.equal(provider.verifiedIndiaJobCount, 42)
+  assert.equal(provider.verifiedPublicJobCount, 47)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
 
   assertCatalogMatchesBacklogRow({
     provider,

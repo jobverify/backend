@@ -11,16 +11,23 @@ export const EMTEC_CATALOG = {
   modulePath: path.resolve(currentDir, 'script.js'),
   companyCareerPage: 'https://www.bridgenext.com/company/careers/',
   companyDomain: 'emtecinc.com',
-  atsPlatform: 'parent-brand-careers-page-external-icims-handoff-sentinel',
+  indiaJobsBoardUrl: 'https://indcareers-bridgenext.icims.com/jobs/search?hashed=-435827062',
+  atsPlatform: 'first-party-declared-india-icims',
   countryFilter: 'India',
-  paginationStrategy: 'single-parent-careers-page-external-handoff-sentinel',
-  extractionStrategy:
-    'emtec-brand-unification-verification+bridgenext-careers-india-section+external-icims-handoff-detection+fail-closed-sentinel',
+  paginationStrategy: 'declared-india-search-handoff',
+  extractionStrategy: 'verified-bridgenext-publisher-and-region-specific-icims-link',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: null,
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  verifiedInventoryStatus: 'coverage-gap',
+  zeroResultPolicy: 'coverage-gap',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  lastPublisherReviewOn: '2026-12-30',
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that Bridgenext is the unified public brand for Emtec, that https://www.bridgenext.com/company/careers/ is the live public careers page for the merged company, and that the page exposes an India Openings section but hands applicants off to careers-bridgenext.icims.com instead of publishing a trustworthy first-party jobs inventory on the company domain. The local scraper therefore fails closed until Emtec/Bridgenext exposes stable first-party company-attributable listings.',
+    'Bridgenext publishes a dedicated India openings link for its hiring board. Its India iCIMS hostname did not resolve during the December 30, 2026 check. The vacancy count is unverified.',
 }
 
 export default EMTEC_CATALOG

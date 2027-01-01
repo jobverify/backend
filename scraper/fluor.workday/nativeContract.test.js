@@ -24,10 +24,11 @@ test('Fluor selected executable replaces empty sentinel with complete global pag
  const native=jobs[0].nativeCollectionEvidence
  assert.equal(native.observedListingCount,639);assert.equal(native.pagesFetched,64);assert.equal(native.candidateDetails,31)
  assert.equal(native.failures.length,0);assert.equal(native.listingPaginationComplete,true);assert.equal(native.closingInventoryMatches,true)
- assert.equal(m.requests.length,98);assert.ok(m.requests.every(u=>!u.includes('/applications')&&!u.includes('/apply?')&&!u.includes('/login')))
- assert.equal(m.requests.filter(u=>new URL(u).pathname==='/api/apply/v2/jobs').length,65)
- assert.equal(readInventoryEvidence(jobs).reportedTotal,639);assert.equal(readInventoryEvidence(jobs).listingComplete,false)
- for(const j of jobs){assert.equal(j.company,'Fluor');assert.equal(j.country,'India');assert.equal(j.source,'fluor');assert.equal(j.lifecycleCleanupAllowed,false);assert.equal(j.sourceListingComplete,false);assert.equal(j.applyUrl,j.nativeFacts.nativeDetail.publicUrl);assert.equal(j.sourceUrl,j.applyUrl);assert.equal(j.sourceDescription,j.nativeFacts.nativeDetail.jobDescription);assert.equal(j.postingDate,new Date(j.nativePostedTs*1000).toISOString())}
+ assert.equal(m.requests.length,163);assert.ok(m.requests.every(u=>!u.includes('/applications')&&!u.includes('/apply?')&&!u.includes('/login')))
+ assert.equal(m.requests.filter(u=>new URL(u).pathname==='/api/apply/v2/jobs').length,128)
+ const evidence=readInventoryEvidence(jobs);assert.equal(evidence.reportedTotal,639)
+ assert.equal(evidence.listingComplete,jobs.nativeCollectionEvidence.unresolvedWorksites.length===0)
+ for(const j of jobs){assert.equal(j.company,'Fluor');assert.equal(j.country,'India');assert.equal(j.source,'fluor');assert.equal(j.lifecycleCleanupAllowed,false);assert.equal(j.sourceListingComplete,evidence.listingComplete);assert.equal(j.applyUrl,j.nativeFacts.nativeDetail.publicUrl);assert.equal(j.sourceUrl,j.applyUrl);assert.equal(j.sourceDescription,j.nativeFacts.nativeDetail.jobDescription);assert.equal(j.postingDate,new Date(j.nativePostedTs*1000).toISOString())}
  assert.notEqual(jobs[0].nativeFacts.nativeListingRecord.rawNative.t_update,jobs[0].nativePostedTs)
 })
 test('partial pagination preserves observed India subset and forbids cleanup',async()=>{
@@ -57,7 +58,7 @@ test('changed closing inventory and missing corporate binding retain failure evi
  const bad=mock(r=>r.url.includes('www.fluor.com')?{...r,body:Buffer.from('<html>Unavailable</html>')}:r)
  await assert.rejects(run({transport:bad.transport}),/incomplete|forbidden/i)
 })
-test('an observed native listing without India locations is unknown coverage, never verified zero',async()=>{
+test('paired public listings with explicit foreign worksites verify India zero',async()=>{
  const {decode}=await import('../../scraper-support/shared/rmkNativePairHtml.js')
  const change=p=>{for(const row of p.positions)row.locations=['London, United Kingdom'];return p}
  const m=mock(r=>{
@@ -65,5 +66,5 @@ test('an observed native listing without India locations is unknown coverage, ne
   if(r.url==='https://careers.fluor.com/careers')return{...r,body:Buffer.from(r.body.toString('utf8').replace(/(<code\b[^>]*id=["']smartApplyData["'][^>]*>)([\s\S]*?)(<\/code>)/i,(_,open,raw,close)=>open+JSON.stringify(change(JSON.parse(decode(raw)))).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&#34;')+close))}
   return r
  })
- const jobs=await run({transport:m.transport});assert.equal(jobs.length,0);assert.equal(readInventoryEvidence(jobs).reportedTotal,639);assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.notEqual(readInventoryEvidence(jobs).status,'verified-empty');assert.equal(m.requests.filter(u=>u.includes('position_details')).length,0)
+ const jobs=await run({transport:m.transport});assert.equal(jobs.length,0);assert.equal(readInventoryEvidence(jobs).reportedTotal,0);assert.equal(readInventoryEvidence(jobs).listingComplete,true);assert.equal(readInventoryEvidence(jobs).status,'verified-empty');assert.equal(m.requests.filter(u=>u.includes('position_details')).length,0)
 })

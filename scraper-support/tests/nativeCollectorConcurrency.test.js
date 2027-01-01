@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createFirstPartyHTMLScraper } from '../shared/firstPartyHtmlJobs.js'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 const BOARD = 'https://careers.example.invalid/India'
 function fixture({ count = 7, options = {}, failIDs = [] } = {}) {
   const calls = [], active = new Set(); let peak = 0
@@ -59,4 +60,49 @@ test('native collection overrides are bounded integers and fail before public re
     await assert.rejects(createFirstPartyHTMLScraper(f.config).collect({ transport: f.transport }))
     assert.equal(f.calls.length, 0)
   }
+})
+
+test('paired listing pages hold the opening jobs when the later page changes', async () => {
+  const nextPage = BOARD + '?page=2'
+  const f = fixture({ options: {
+    recheckAllListingPages: true,
+    validateURL: url => assert.ok(url === BOARD || url === nextPage || /\/job\/\d+$/.test(url)),
+    parseListing: (body, url) => {
+      const first = url === BOARD
+      const { id } = JSON.parse(body)
+      return {
+        pageNumber: first ? 1 : 2, lastPage: 2, reportedTotal: 2, observedRows: 1,
+        nextURL: first ? nextPage : null, terminationKnown: !first,
+        records: [{ id, title: 'Engineer', url: 'https://careers.example.invalid/job/' + id }],
+      }
+    },
+    pageFingerprint: page => JSON.stringify(page.records),
+    projectJobs: result => result.jobs.map(job => ({ jobId: job.id, sourceListingComplete: false })),
+  } })
+  const closingPages = []
+  const transport = async (url, { fresh }) => {
+    const response = await f.transport(url)
+    if (/\/job\/\d+$/.test(url)) return response
+    if (fresh) closingPages.push(url)
+    const id = url === BOARD ? '1' : fresh ? '3' : '2'
+    return { ...response, body: Buffer.from(JSON.stringify({ id })) }
+  }
+  await assert.rejects(createFirstPartyHTMLScraper(f.config).run({ transport }), error => {
+    assert.equal(error.nativeEvidence.closingInventoryMatches, false)
+    assert.equal(error.nativeEvidence.failures[0].stage, 'closing-inventory')
+    return true
+  })
+  assert.deepEqual(closingPages, [BOARD, nextPage])
+
+  closingPages.length = 0
+  const partial = await createFirstPartyHTMLScraper({
+    ...f.config,
+    allowPartialOnClosingFailure: true,
+    isCompleteIndiaScope: () => true,
+  }).run({ transport })
+  assert.deepEqual(partial.map(job => job.jobId), ['1', '2'])
+  assert.ok(partial.every(job => job.sourceListingComplete === false))
+  assert.equal(readInventoryEvidence(partial).listingComplete, false)
+  assert.equal(readInventoryEvidence(partial).lifecycleCleanupAllowed, false)
+  assert.deepEqual(closingPages, [BOARD, nextPage])
 })

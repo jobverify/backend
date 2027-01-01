@@ -2,15 +2,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { runNativeEptura } from './nativeRun.js'
+import { PROVIDER_METADATA } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = "eptura"
 export const COMPANY = "Eptura"
 export const CAREERS_URL = 'https://eptura.com/careers/'
-export const DISPOSITION = 'current-advertised-public-Pinpoint-native-company-scope-partial'
-export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Current official Pinpoint delegation, typed India geography, full descriptions, native original dates and advertised public application entries are reconciled each run. Whole-company counts remain unknown.'
+export const DISPOSITION = 'public-Pinpoint-India-roster'
+export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
 export const run = options => runNativeEptura(options)
 

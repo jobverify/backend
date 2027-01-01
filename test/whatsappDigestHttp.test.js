@@ -8,6 +8,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import User from '../src/models/User.js';
 import Job from '../src/models/Job.js';
 import SiteSettings from '../src/models/SiteSettings.js';
+import WhatsAppChannelSettings from '../src/models/WhatsAppChannelSettings.js';
 
 Object.assign(process.env, { NODE_ENV: 'test', JWT_SECRET: 'whatsapp-digest-test-secret-at-least-32-characters',
   CORS_ORIGIN: 'http://localhost:5173', FRONTEND_ORIGIN: 'https://www.jobverify.in' });
@@ -98,6 +99,10 @@ test('daily digest HTTP access is admin-only, private, bounded and limited to cu
   assert.equal(full.body.data.jobs.find(row => row.title === 'Software Engineer contract').jobType, 'Contract');
   assert.equal(full.body.data.jobs.find(row => row.title === 'Software Engineer multi-location').location, 'Pune [India], Bengaluru [India]');
   assert.equal(full.body.data.posts.length, 1);
+  await WhatsAppChannelSettings.create({ _id: 'global', template: 'Today’s openings · {jobCount} listings\n\n{jobs}' });
+  const customized = await request(`?date=${today}&limit=20`);
+  assert.match(customized.body.data.posts[0].text, /^Today’s openings · 4 listings\n\n/);
+  assert.deepEqual(customized.body.data.jobs, full.body.data.jobs);
   await SiteSettings.updateOne({ _id: 'global' }, { $set: { experiencedJobsEnabled: true } });
   const withExperienced = await request(`?date=${today}&limit=20`);
   assert.equal(withExperienced.body.data.jobs.find(row => row.title === 'Software Engineer experienced-text').jobType, 'Full-time Experienced');

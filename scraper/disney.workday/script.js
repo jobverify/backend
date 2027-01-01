@@ -12,11 +12,11 @@ export async function run(options={}){
  const cap=(value,name)=>{if(value!==undefined&&(!Number.isSafeInteger(value)||value<1))throw Error('Invalid Disney '+name);return value??Infinity}
  const maxJobs=cap(options.maxJobs,'job cap'),maxPages=cap(options.maxPages,'page cap')
  function aborted(){if(signal?.aborted)throw signal.reason}
- async function get(url){
+ async function get(url,fresh=false){
   aborted();const controller=new AbortController();let timer,onAbort
   const check=()=>{aborted();if(controller.signal.aborted)throw controller.signal.reason}
   const stopped=new Promise((_,reject)=>{onAbort=()=>{const reason=signal.reason;controller.abort(reason);reject(reason)};signal?.addEventListener('abort',onAbort,{once:true});timer=setTimeout(()=>{const reason=Error('Disney native HTTP timeout');controller.abort(reason);reject(reason)},timeout)})
-  try{return await Promise.race([(async()=>{const response=await fetcher(url,{method:'GET',signal:controller.signal,headers:{accept:'text/html, application/json'}});check();if(response?.status!==200||response.url!==url)throw Error('Disney native HTTP status/redirect unavailable');const body=await response.text();check();if(typeof body!=='string'||!body.trim())throw Error('Disney native empty response');return body})(),stopped])}
+  try{return await Promise.race([(async()=>{const response=await fetcher(url,{method:'GET',signal:controller.signal,headers:{accept:'text/html, application/json'},...(fresh?{cache:'no-store'}:{})});check();if(response?.status!==200||response.url!==url)throw Error('Disney native HTTP status/redirect unavailable');const body=await response.text();check();if(typeof body!=='string'||!body.trim())throw Error('Disney native empty response');return body})(),stopped])}
   catch(error){aborted();throw error}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',onAbort)}
  }
@@ -38,14 +38,24 @@ export async function run(options={}){
  const jobs=[];for(const row of rows)jobs.push(parseDetail(await get(row.url),row,now))
  if(new Set(jobs.map(j=>j.jobId)).size!==jobs.length)throw Error('Disney duplicate detail requisitions')
  for(let index=0;index<snapshots.length;index++){
-  const s=snapshots[index],final=parsePage(await get(s.url),{scope,page:index+1,now})
+  const s=snapshots[index],final=parsePage(await get(s.url,true),{scope,page:index+1,now})
   if(JSON.stringify(final.rows)!==JSON.stringify(s.rows))throw Error('Disney final native listing drift')
  }
- if(discrepancy){
-  const closingDiscovery=inspectSearch(await get(SEARCH_URL))
-  if(JSON.stringify(closingDiscovery)!==JSON.stringify(discovery))throw Error('Disney discovery scope changed during filtered reconciliation')
+ const closingDiscovery=inspectSearch(await get(SEARCH_URL,true))
+ if(closingDiscovery.count!==discovery.count
+  ||discrepancy&&closingDiscovery.content!==discovery.content)throw Error('Disney discovery scope changed during filtered reconciliation')
+ const listingComplete=!discrepancy&&jobs.every(job=>job.sourceDetailComplete&&job.country==='India')
+ for(const job of jobs){
+  job.sourceListingComplete=listingComplete
+  job.lifecycleCleanupAllowed=false
  }
- for(const job of jobs)job.lifecycleCleanupAllowed=false
  aborted()
- return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:SEARCH_URL,firstParty:true,listingComplete:false,pagesFetched:pages*2,reportedTotal:null,indiaFacetCount:scope.count,verifiedAt:now.toISOString(),reason:(discrepancy?'current-Radancy-filtered-India-inventory-reconciled; discovery-India-facet-count-discrepancy:'+discovery.count+'-versus-'+scope.count:'current-Radancy-India-facet-reconciled')+'; whole-employer-and-other-career-surfaces-unproven; original-Radancy-publication-dates-preserved'})
+ return attachInventoryEvidence(jobs,{
+  status:listingComplete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',
+  surface:SEARCH_URL,firstParty:true,listingComplete,lifecycleCleanupAllowed:false,pagesFetched:pages*2,
+  reportedTotal:listingComplete?scope.count:null,indiaFacetCount:scope.count,verifiedAt:now.toISOString(),
+  reason:discrepancy?'current-Radancy-filtered-India-inventory-reconciled; discovery-India-facet-count-discrepancy:'+discovery.count+'-versus-'+scope.count
+   :listingComplete?'current-Radancy-India-facet-and-complete-role-details-reconciled'
+    :'reconciled-Radancy-India-listing-with-incomplete-role-details',
+ })
 }

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import profile from './currentNativeProfile20261129.json' with { type: 'json' }
+import { projectZoopNativeCards } from './currentNative20261129.js'
+import { analyzePublishableJobs } from '../../scraper-support/utils/publishableJobMetrics.js'
 
 const loadZoopPlusIndiaModule = async () => {
   try {
@@ -136,8 +139,38 @@ test('ZoopPlus India falls back to browser-rendered HTML when static fetch does 
   assert.equal(jobs.length, 2)
   assert.equal(jobs[0].company, 'ZoopPlus India')
   assert.equal(jobs[0].location, 'Pune, India')
-  assert.equal(jobs[0].applyUrl, 'https://forms.gle/5UCs1YZiSugpu6La6')
+  assert.equal(jobs[0].applyUrl, null)
+  assert.equal(jobs[0].link, null)
+  assert.equal(jobs[0].sourceUrl, null)
+  assert.equal(jobs[0].nativeAdvertisedApplicationURL, 'https://forms.gle/5UCs1YZiSugpu6La6')
   assert.equal(jobs[0].scrapedAt, '2026-08-02T20:00:00.000Z')
+  assert.equal(jobs[0].sourceNativeLocationText, 'Pune')
+  assert.equal(jobs[0].jobDescription, null)
+  assert.equal(jobs[0].sourceDetailComplete, false)
+})
+
+test('native cards normalize exact India worksites while preserving held role details', () => {
+  const locations = ['Pune', 'Bengaluru', 'Remote', 'Pune, Singapore']
+  const payload = { results: locations.map((location, index) => ({
+    id: (index + 1).toString(16).padStart(32, '0'), modelId: profile.modelId,
+    name: 'Engineer', published: 'published', query: [], folders: [], variations: {}, testRatio: 1,
+    meta: { kind: 'data', lastPreviewUrl: '' }, createdDate: 1, lastUpdated: 2, firstPublished: 2,
+    createdBy: 'fixture', lastUpdatedBy: 'fixture', rev: 'fixture',
+    data: { experience: '2–4 years', jobCategory: 'Engineering', jobTitle: 'Engineer', location, team: 'Product', type: 'Full Time' },
+  })) }
+  const jobs = projectZoopNativeCards(payload)
+
+  assert.deepEqual(jobs.map(job => job.location), ['Pune, India', 'Bengaluru, India', 'Remote', 'Pune, Singapore'])
+  assert.deepEqual(jobs.map(job => job.country), ['India', 'India', null, null])
+  assert.deepEqual(jobs.map(job => job.sourceCountryScopeUnresolved), [false, false, true, true])
+  assert.deepEqual(jobs.map(job => job.sourceNativeLocationText), locations)
+  assert.ok(jobs.every(job => job.jobDescription === null && job.postingDate === null && job.sourceDetailComplete === false
+    && job.sourceAvailabilityVerified === false && job.sourceApplicationQualificationComplete === false && job.lifecycleCleanupAllowed === false
+    && job.applyUrl === null && job.link === null && job.sourceUrl === null && job.companyCareerPage === profile.careerURL))
+  const metrics = analyzePublishableJobs(jobs)
+  assert.equal(metrics.indiaJobs.length, 2)
+  assert.equal(metrics.eligibleJobs.length, 0)
+  assert.equal(metrics.filterCounts.invalidUrl, 2)
 })
 
 test('ZoopPlus India returns an empty list for the current verified branded shell without role cards', async () => {

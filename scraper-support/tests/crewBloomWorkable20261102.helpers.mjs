@@ -65,14 +65,13 @@ export const exercise=async(t,{change=()=>{},mode='one',registered=false,options
   }
   let mock,jobs,error,rejected=false
   if(defaultTransport)mock=t.mock.method(globalThis,'fetch',async(input,init={})=>{
-    const url=String(input),page=url===URLS.corporate
-    const value=page?await callPage(url,init):await callJson(url,init)
-    const response=new Response(page?value.html:JSON.stringify(value),{status:page?value.status:200,headers:{'content-type':page?'text/html':'application/json'}})
-    Object.defineProperty(response,'url',{value:page?value.url:url})
+    const url=String(input),value=await callJson(url,init)
+    const response=new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}})
+    Object.defineProperty(response,'url',{value:url})
     return response
   })
   try{
-    const runOptions={now:referenceNow,...(!defaultTransport?{fetchPage:callPage,fetchJson:callJson}:{}),...options}
+    const runOptions={now:referenceNow,fetchPage:callPage,...(!defaultTransport?{fetchJson:callJson}:{}),...options}
     jobs=registered?await createCatalogScraper(provider()).run(runOptions):await source.run(runOptions)
   }catch(cause){rejected=true;error=cause}
   finally{mock?.mock.restore()}

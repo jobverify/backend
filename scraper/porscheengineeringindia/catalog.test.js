@@ -13,14 +13,15 @@ import {
 
 const PORTAL_SHELL = '<title>Career-Portal</title> Search for jobs Keywords Country Location'
 
-test('Porsche Engineering India is registered as an exact-name fail-closed sentinel without aliases', () => {
+test('Porsche Engineering India is registered as an exact-name public Job Locator without aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'porscheengineeringindia')
 
   assert.ok(provider)
   assert.equal(provider.companyName, 'Porsche Engineering India')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.atsPlatform, 'official-porsche-career-portal-non-enumerable-india-surface')
+  assert.equal(provider.atsPlatform, 'porsche-job-locator-public')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Porsche Engineering India'), false)
 })
 

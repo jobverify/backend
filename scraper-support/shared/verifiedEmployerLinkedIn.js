@@ -145,6 +145,25 @@ const parseDetail = (html, row, config, at) => {
   return { ...row, sourceUrl: source.href, description, geography, schema, remoteStatus }
 }
 
+function projectIndiaJob(row, config, scrapedAt) {
+  const primary = row.geography.find(place => place.country === 'IN')
+  if (!primary) return null
+  const schema = row.schema
+  return { source: config.source, company: config.companyName, companyCareerPage: config.companyJobsUrl, atsPlatform: 'linkedin-employer',
+    jobId: row.id, requisitionId: row.id, title: row.title, sourceUrl: row.sourceUrl, applyUrl: row.sourceUrl, link: row.sourceUrl,
+    applicationRequiresAccount: true, location: row.location, locations: row.geography.map(place => place.location),
+    city: primary.city ? normalizeCity(primary.city) || primary.city : null, state: primary.state, country: 'India', remoteStatus: row.remoteStatus,
+    jobDescription: row.description, experienceRequired: extractAshbyExperienceRequired({ title: row.title, jobDescription: row.description }),
+    employmentType: employmentType(schema?.employmentType), publicExperienceChecked: true, sourceListingComplete: true,
+    postedAt: schema?.datePosted ?? null, closingDate: schema?.validThrough ?? null, scrapedAt }
+}
+
+export function readVerifiedEmployerLinkedInIndiaRole(html, card, config, scrapedAt) {
+  const at = Date.parse(scrapedAt)
+  if (!Number.isFinite(at)) return error('invalid scrape date')
+  return projectIndiaJob(parseDetail(html, card, config, at), config, scrapedAt)
+}
+
 export async function runVerifiedEmployerLinkedIn(config, { signal, fetchImpl = fetch, now = () => new Date().toISOString(), maxJobs } = {}) {
   signal?.throwIfAborted()
   if (!clean(config?.source) || !clean(config.companyName) || !/^[a-z0-9-]+$/.test(config.companyTenant ?? '') || !/^\d+$/.test(config.companyId ?? '')) return error('invalid employer configuration')
@@ -188,12 +207,5 @@ export async function runVerifiedEmployerLinkedIn(config, { signal, fetchImpl = 
   for (const row of rows) detailed.push(parseDetail(await request(row.url, value => roleIdentity(value, row.id).pathname === new URL(row.url).pathname), row, config, at))
   signal?.throwIfAborted()
   const limit = Number.isFinite(Number(maxJobs)) && Number(maxJobs) > 0 ? Math.floor(Number(maxJobs)) : Infinity
-  return detailed.filter(row => row.geography.some(p => p.country === 'IN')).map(row => {
-    const primary = row.geography.find(p => p.country === 'IN'), schema = row.schema
-    return { source: config.source, company: config.companyName, companyCareerPage: config.companyJobsUrl, atsPlatform: 'linkedin-employer', jobId: row.id, requisitionId: row.id, title: row.title,
-      sourceUrl: row.sourceUrl, applyUrl: row.sourceUrl, link: row.sourceUrl, applicationRequiresAccount: true,
-      location: row.location, locations: row.geography.map(p => p.location), city: primary.city ? normalizeCity(primary.city) || primary.city : null, state: primary.state, country: 'India', remoteStatus: row.remoteStatus,
-      jobDescription: row.description, experienceRequired: extractAshbyExperienceRequired({ title: row.title, jobDescription: row.description }), employmentType: employmentType(schema?.employmentType),
-      publicExperienceChecked: true, sourceListingComplete: true, postedAt: schema?.datePosted ?? null, closingDate: schema?.validThrough ?? null, scrapedAt }
-  }).slice(0, limit)
+  return detailed.map(row => projectIndiaJob(row, config, scrapedAt)).filter(Boolean).slice(0, limit)
 }

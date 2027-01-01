@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { buildScrapers } from '../../scraper-support/providers/index.js'
 
 const loadModule = async () => {
   try {
@@ -273,10 +275,13 @@ test('NimbleWork validates the verified official homepage, careers handoff, and 
   assert.deepEqual(jobs[0], {
     title: 'Full Stack Developer',
     company: 'Nimble Work, Inc',
-    location: 'India',
+    location: null,
     city: null,
     state: null,
-    country: 'India',
+    country: null,
+    sourceCountryScopeUnresolved: true,
+    sourceIndiaWorksiteQualified: false,
+    sourceRemoteStatusUnresolved: true,
     jobId: 'nimblework-full-stack-developer',
     requisitionId: '1-full-stack-developer',
     sourceUrl: 'https://www.nimblework.com/careers/current-openings/#1-full-stack-developer',
@@ -330,12 +335,14 @@ test('NimbleWork run fetches the verified first-party pages in sequence and norm
   assert.ok(nimble)
 
   const requestedUrls = []
+  const openingsWithWorksites = currentOpeningsHtml.replace(/(aria-labelledby="[^"]+"\s*>)/g,
+    '$1<p><strong>Work Location:</strong> Bengaluru, India</p>')
   const jobs = await nimble.createNimbleWorkScraper().run({
     fetchText: async (url) => {
       requestedUrls.push(url)
       if (url === nimble.HOMEPAGE_URL) return homepageHtml
       if (url === nimble.CAREERS_URL) return careersHtml
-      if (url === nimble.CURRENT_OPENINGS_URL) return currentOpeningsHtml
+      if (url === nimble.CURRENT_OPENINGS_URL) return openingsWithWorksites
       throw new Error(`Unexpected URL: ${url}`)
     },
     now: () => '2026-07-11T00:00:00.000Z',
@@ -359,6 +366,7 @@ test('NimbleWork run fetches the verified first-party pages in sequence and norm
   assert.equal(jobs[0].sourceUrl, 'https://www.nimblework.com/careers/current-openings/#1-full-stack-developer')
   assert.equal(jobs[0].link, 'https://www.nimblework.com/careers/current-openings/#1-full-stack-developer')
   assert.equal(jobs[0].scrapedTimestamp?.toISOString(), '2026-07-11T00:00:00.000Z')
+  assert.equal(jobs[0].remoteStatus, null)
 
   assert.equal(jobs[1].jobType, 'Full-time Experienced')
   assert.equal(jobs[1].experienceLevel, 'Senior Level')
@@ -372,6 +380,26 @@ test('NimbleWork run fetches the verified first-party pages in sequence and norm
   assert.equal(jobs.nativeCollectionEvidence.observedNativeRoleCount, jobs.length)
   assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
   assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+})
+
+test('NimbleWork keeps roles with no explicit worksite as coverage observations', async () => {
+  const nimble = await loadModule()
+  const registered = buildScrapers().find(scraper => scraper.name === 'nimblework')
+  const openings = currentOpeningsHtml.replace('aria-labelledby="1-full-stack-developer"\n      >',
+    'aria-labelledby="1-full-stack-developer"\n      ><p hidden>Work Location: Bengaluru, India</p>')
+  const jobs = await registered.run({ fetchText: async url => {
+    if (url === nimble.HOMEPAGE_URL) return homepageHtml
+    if (url === nimble.CAREERS_URL) return careersHtml
+    assert.equal(url, nimble.CURRENT_OPENINGS_URL)
+    return openings
+  } })
+
+  assert.equal(jobs.length, 0)
+  assert.equal(jobs.nativeCollectionEvidence.observedNativeRoleCount, 5)
+  assert.equal(jobs.nativeCollectionEvidence.unresolvedWorksites.length, 5)
+  assert.equal(readSourceObservationEvidence(jobs, 'nimblework').observedVacancyCount, 5)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
 })
 
 test('NimbleWork fails closed when the verified homepage, careers, or current openings surface drifts', async () => {

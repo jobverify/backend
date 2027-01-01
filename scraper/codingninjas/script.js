@@ -2,7 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { document } from '../../scraper-support/shared/rmkNativePairHtml.js'
+import { kekaRosterSignature, readKekaIndiaInventory } from '../../scraper-support/shared/kekaPublicInventory.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { CODING_NINJAS_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -21,6 +23,14 @@ const GROUP_STATUS_URL = `${OFFICIAL_KEKA_CAREERS_URL}/api/embedjobs/grouplinkst
 // Captured client makes one unfiltered active GET and assigns that entire array
 // to jobList before applying any client-side filters. Pin changes fail closed.
 const CLIENT_SHA256 = '176878893ddcd1a0dabb3b84d1c8a98bde7c16c6ace1af2871db06c741fa022b'
+const check = (condition, message) => {
+  if (!condition) throw Error('Coding Ninjas ' + message)
+}
+
+export const readCodingNinjasInventory = rows => readKekaIndiaInventory(rows, {
+  check, source: SOURCE, company: COMPANY, careersUrl: OFFICIAL_KEKA_CAREERS_URL,
+  companyDomain: PROVIDER_METADATA.companyDomain, boardUrl: OFFICIAL_KEKA_CAREERS_URL + '/',
+})
 const activeDocument = body => {
   const html = document(body)
   for (const node of html.nodes(() => true)) {
@@ -44,7 +54,7 @@ export const createCodingNinjasScraper = (defaults = {}) => ({
     })
     const gap = reason => attachInventoryEvidence([], {
       status: 'coverage-gap', surface: OFFICIAL_KEKA_CAREERS_URL, firstParty,
-      listingComplete: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
       verifiedAt: new Date().toISOString(), reason,
     })
     const request = async url => {
@@ -81,11 +91,23 @@ export const createCodingNinjasScraper = (defaults = {}) => ({
       const groupStatus = JSON.parse(await request(GROUP_STATUS_URL))
       if (groupStatus?.isGroupLinked !== false) throw Error('Coding Ninjas native group-linked contract-unverified')
       const inventory = JSON.parse(await request(OFFICIAL_KEKA_ACTIVE_JOBS_FEED_URL))
-      if (!Array.isArray(inventory)) throw Error('Coding Ninjas native active inventory is not an array')
-      if (inventory.length) return gap('nonempty-native-job-detail-contract-unverified')
-      return attachInventoryEvidence([], { status: 'verified-empty', surface: OFFICIAL_KEKA_ACTIVE_JOBS_FEED_URL,
-        firstParty: true, listingComplete: true, pagesFetched, reportedTotal: 0, indiaFacetCount: 0,
-        verifiedAt: new Date().toISOString(), reason: 'fresh-official-handoff-tenant-portal-and-unfiltered-native-empty-array' })
+      const { jobs, unresolved } = readCodingNinjasInventory(inventory)
+      const closing = JSON.parse(await request(OFFICIAL_KEKA_ACTIVE_JOBS_FEED_URL))
+      check(Array.isArray(closing) && kekaRosterSignature(inventory) === kekaRosterSignature(closing),
+        'native active inventory changed during collection')
+      const listingComplete = unresolved === 0
+      for (const job of jobs) job.sourceListingComplete = listingComplete
+      attachSourceObservationEvidence(jobs, {
+        source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: inventory.length,
+        observedVacancyCount: inventory.length, sourceScopeComplete: false,
+      })
+      return attachInventoryEvidence(jobs, {
+        status: listingComplete ? (jobs.length ? 'complete-inventory' : 'verified-empty') : 'coverage-gap',
+        surface: OFFICIAL_KEKA_ACTIVE_JOBS_FEED_URL, firstParty: true, listingComplete, lifecycleCleanupAllowed: false,
+        pagesFetched, reportedTotal: listingComplete && (jobs.length || !inventory.length) ? inventory.length : null,
+        indiaFacetCount: listingComplete ? jobs.length : null, verifiedAt: new Date().toISOString(),
+        reason: listingComplete ? 'coding-ninjas-reconciled-public-keka-india-roster' : 'coding-ninjas-native-worksite-unresolved',
+      })
     }
     try {
       return await Promise.race([collect(), stopped])

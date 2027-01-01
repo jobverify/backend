@@ -4,16 +4,14 @@ import {runCurrentKeka} from '../acciojob/currentKeka.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { createVerifiedCareersEmptyStateScraper } from './verifiedCareersEmptyState.js'
-
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = "skitai"
 export const COMPANY = "Skit.ai"
 export const CAREERS_URL = "https://skit.ai/careers/"
-export const DISPOSITION = "verified-first-party-careers-empty-result"
-export const VERIFIED_ON = "2026-07-25"
-export const VERIFIED_SURFACE_SUMMARY = "Verified on Saturday, July 25, 2026 that https://skit.ai/careers/ was the live first-party careers surface for Skit.ai and exposed zero trustworthy public jobs. The dedicated batch-04 snapshot scraper returns this authoritative empty result; a future review must replace it with a parser before publishing jobs."
+export const DISPOSITION = "official-keka-active-inventory"
+export const VERIFIED_ON = "2026-12-30"
+export const VERIFIED_SURFACE_SUMMARY = "Both official Skit.ai careers pages bind the same Keka tenant. The embedded and standalone feeds agreed on 10 India postings in Bengaluru and Mumbai, and all 10 matched their public job pages."
 
 export const run = (options={}) => runCurrentKeka(currentConfig,currentScope,options)
 

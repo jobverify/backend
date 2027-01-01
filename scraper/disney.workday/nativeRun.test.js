@@ -12,7 +12,7 @@ import {getScraperCatalog,createCatalogScraper} from '../../scraper-support/prov
 const original=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-radancy-41.json.gz',import.meta.url))))
 const now=new Date(original.records[0].startedAt)
 const replay=async(mutate=()=>{},options={})=>{
- const records=structuredClone(original.records);mutate(records);let index=0
+ const records=structuredClone(original.records);mutate(records);records.push(records[0]);let index=0
  const jobs=await run({now,...options,fetch:async(url,init={})=>{
   const p=records[index++];assert.ok(p,'Unexpected request');assert.equal(String(url),p.url);assert.equal(init.method||'GET',p.method)
   return{status:p.status,url:p.finalURL,text:async()=>p.body}
@@ -21,12 +21,12 @@ const replay=async(mutate=()=>{},options={})=>{
 }
 test('actual 41 HTTP packets yield 32 full India roles with original dates and partial employer scope',async()=>{
  const jobs=await replay();assert.equal(jobs.length,32)
- assert.equal(jobs.every(j=>j.source==='disney'&&j.country==='India'&&j.sourceDetailComplete===true&&j.sourceListingComplete===false),true)
+ assert.equal(jobs.every(j=>j.source==='disney'&&j.country==='India'&&j.sourceDetailComplete===true&&j.sourceListingComplete===true),true)
  assert.equal(new Set(jobs.map(j=>j.jobId)).size,32)
  assert.equal(jobs.find(j=>j.jobId==='10152359').postedAt,'2026-05-27T00:00:00.000Z')
  assert.equal(jobs.find(j=>j.jobId==='10163368').postedAt,'2026-10-21T00:00:00.000Z')
  assert.equal(analyzePublishableJobs(jobs,{now}).eligibleJobs.length,9)
- assert.equal(readInventoryEvidence(jobs).status,'coverage-gap');assert.equal(readInventoryEvidence(jobs).reportedTotal,null)
+ assert.equal(readInventoryEvidence(jobs).status,'complete-inventory');assert.equal(readInventoryEvidence(jobs).reportedTotal,32)
 })
 
 function pageMutation(records,index,fn){const body=JSON.parse(records[index].body);fn(body);records[index].body=JSON.stringify(body)}
@@ -107,8 +107,9 @@ test('caller cancellation on final response rejects even an uncooperative fetch'
 test('uncooperative transport remains bounded',async()=>assert.rejects(run({now,timeoutMs:10,fetch:()=>new Promise(()=>{})}),/timeout/))
 test('catalog decoration and storage normalization preserve exact canonical source and native apply identities',async()=>{
  const provider=getScraperCatalog().find(p=>p.source==='disney');let i=0
- const jobs=await createCatalogScraper(provider).run({now,fetch:async url=>{const p=original.records[i++];assert.equal(url,p.url);return{url,status:200,text:async()=>p.body}}})
- assert.equal(i,41);assert.equal(jobs.length,32)
+ const records=[...original.records,original.records[0]]
+ const jobs=await createCatalogScraper(provider).run({now,fetch:async url=>{const p=records[i++];assert.equal(url,p.url);return{url,status:200,text:async()=>p.body}}})
+ assert.equal(i,42);assert.equal(jobs.length,32)
  for(const job of jobs){const normalized=normalizeScrapedJob(job,provider);assert.equal(normalized.source,'disney');assert.equal(normalized.sourceUrl,job.sourceUrl);assert.equal(normalized.applyUrl,job.applyUrl);assert.equal(job.companyDomain,'thewaltdisneycompany.com');assert.equal(job.companyCareerPage,'https://join.disneycareers.com/global/en/home')}
  assert.equal(analyzePublishableJobs(jobs,{now}).eligibleJobs.length,9)
 })

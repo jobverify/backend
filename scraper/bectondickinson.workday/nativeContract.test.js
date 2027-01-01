@@ -92,7 +92,8 @@ test('31 synthetic roles traverse all three native 15-row pages and a closing ch
   assert.equal(jobs.length, 31); assert.equal(new Set(jobs.map(j => j.jobId)).size, 31)
   assert.equal(jobs[0].nativeCollectionEvidence.pagesFetched, 3)
   assert.equal(jobs[0].nativeCollectionEvidence.closingInventoryMatches, true)
-  assert.deepEqual(m.calls.filter(c => c.url.startsWith(BOARD)).map(c => c.url), [BOARD, BOARD + '/2', BOARD + '/3', BOARD])
+  assert.deepEqual(m.calls.filter(c => c.url.startsWith(BOARD)).map(c => c.url),
+    [BOARD, BOARD + '/2', BOARD + '/3', BOARD, BOARD + '/2', BOARD + '/3'])
 })
 
 test('partial upstream pagination retains verified first-page jobs and unresolved inventory evidence', async () => {

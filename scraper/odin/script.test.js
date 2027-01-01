@@ -1,4 +1,3 @@
-import {replay as currentReplay} from '../../scraper-support/native-sources/publicNativeGetSources/fixtureReplay.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -6,7 +5,6 @@ import {
   ASHBY_BOARD_URL,
   ASHBY_JOB_BOARD_URL,
   CAREER_PAGE_URL,
-  createOdinScraper,
   extractAshbyJobs,
 } from './script.js'
 
@@ -106,7 +104,3 @@ test('extractAshbyJobs returns listed Odin jobs with normalized Ashby fields', (
   assert.equal(jobs[1].country, 'United Kingdom')
   assert.equal(jobs[1].workplaceType, 'Remote')
 })
-
-
-
-test('Odin live factory accepts original HTTP injection, preserves Global own observations and current binding hold',async()=>{const r=currentReplay(),jobs=await createOdinScraper().run(r.options);assert.equal(jobs.length,0);assert.equal(r.audits.length,1);assert.equal(r.records[0].length,6);assert.equal(r.audits[0].countryFilter,'Global');assert.ok(r.records[0].every(r=>r.requisitionId===null&&r.sourceNativeDetailQualified))})

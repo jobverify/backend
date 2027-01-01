@@ -84,7 +84,7 @@ export const verifyCurrentPresentation = async (html, getPage) => {
 // Reviewed complete bodies bind the board origin -> netcoreai/prod/us1,
 // public default context -> unfiltered list, and jd -> read-only detail POST.
 // No downloaded code is executed; application/auth/activity consumers are unused.
-export const verifyNativeReadPrograms = async (boardHtml, boardUrl, getPage) => {
+export const verifyNativeReadPrograms = async (boardHtml, boardUrl, getPage, { includePublicationDates = false } = {}) => {
   const board = readNativeDocument(boardHtml)
   requireContract([GLOBALS_URL, ENCODER_URL, BOARD_SCRIPT_URL].every(url => declared(board, url, boardUrl)), 'verified public careers board handoff unavailable')
   const globals = await checkedProgram(GLOBALS_URL, getPage)
@@ -103,5 +103,12 @@ export const verifyNativeReadPrograms = async (boardHtml, boardUrl, getPage) => 
     && client.includes('url: `${baseUrl}/d17/careers/requisition/object`')
     && client.includes('url: careersFactory.smaclifyUrl + "/jobboard/details_by_shortname/get/" + clientShortName + "/"')
     && client.includes('let region = (inClientList).indexOf(csn) == -1 ? "us1" : "in1";'), 'complete public inventory contract changed materially')
+  if (includePublicationDates) {
+    requireContract(client.includes('url:  $mnh.protocol + "/ats/public-apis/v1/careers/job-posting-dates/list"')
+      && client.includes('input.srcShortName =  "careers";')
+      && client.includes('input.requisitionIdList = $scope.reqIdsList;')
+      && client.includes('careersFactory.getReqIdsList(input)')
+      && client.includes('response.data.data.careersJobPostingDatesList'), 'public publication dates program changed materially')
+  }
   return profile.name
 }

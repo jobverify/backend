@@ -6,11 +6,13 @@ export const HOME = 'https://intl.garena.com/';
 export const CAREERS_ROOT = 'https://careers.garena.com/';
 // Captured native redirect's final HTTPS target. Do not follow its HTTP downgrade.
 export const PORTAL = 'https://careers.garena.com/global/';
+export const ABOUT = 'https://careers.garena.com/global/about';
 export const BOARD = 'https://careers.garena.com/global/careers';
 export const requireNative = (condition, message) => { if (!condition) throw Object.assign(Error(message), { code: 'GARENA_SOURCE_SHAPE' }); };
 const one = (values, name) => { requireNative(values.length === 1, 'Missing/ambiguous ' + name); return values[0]; };
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const text = value => typeof value === 'string' && value.trim().length > 0;
+const renderedTitle = value => value.replace(/\s+/g, ' ').trim();
 const classes = node => (node.attrs.class || '').split(/\s+/);
 export const detailURL = id => { requireNative(/^J\d{8}$/.test(id), 'Invalid native job ID'); return BOARD + '/' + id; };
 
@@ -20,14 +22,14 @@ function htmlDocument(html) {
   requireNative(!doc.nodes(node => node.tag === 'base').length, 'Unexpected HTML base');
   return doc;
 }
-export function verifyHandoff(homeHTML, portalHTML) {
+export function verifyHandoff(homeHTML, portalHTML, portalURL = PORTAL) {
   const home = htmlDocument(homeHTML), portal = htmlDocument(portalHTML);
   const urls = (doc, base) => doc.nodes(node => node.tag === 'a' && node.attrs.href).map(node => {
     try { return new URL(node.attrs.href, base).href; } catch { return null; }
   });
   requireNative(urls(home, HOME).includes(CAREERS_ROOT), 'Corporate careers handoff missing');
-  requireNative(urls(portal, PORTAL).includes(BOARD), 'Native global careers handoff missing');
-  return { corporateAdvertisedCareersRoot: CAREERS_ROOT, canonicalHTTPSPortal: PORTAL, boardURL: BOARD, scope: 'Garena brand portal; legal employer and Sea/group inventory equivalence unknown' };
+  requireNative(urls(portal, portalURL).includes(BOARD), 'Native global careers handoff missing');
+  return { corporateAdvertisedCareersRoot: CAREERS_ROOT, canonicalHTTPSPortal: portalURL, boardURL: BOARD, scope: 'Garena brand portal; legal employer and Sea/group inventory equivalence unknown' };
 }
 export function pageModel(html, routePath) {
   const doc = htmlDocument(html);
@@ -59,7 +61,8 @@ export function parseListing(html) {
   requireNative(cards.length === Math.min(10, records.length), 'SSR first page/serialized inventory mismatch');
   cards.forEach((card, index) => {
     const title = one(doc.nodes(node => node.tag === 'div' && classes(node).includes('title'), card), 'SSR role title');
-    requireNative(new URL(card.attrs.href, PORTAL).href === detailURL(records[index].id) && doc.text(title) === records[index].title, 'SSR/native inventory identity mismatch');
+    requireNative(new URL(card.attrs.href, PORTAL).href === detailURL(records[index].id)
+      && doc.text(title) === renderedTitle(records[index].title), 'SSR/native inventory identity mismatch');
   });
   const pageNodes = doc.nodes(node => node.tag === 'div' && classes(node).includes('page-desc'));
   const pageText = pageNodes.length ? doc.text(one(pageNodes, 'native page count')) : null;

@@ -6,6 +6,7 @@
 import { normalizeCity } from "../../scraper-support/utils/cityNormalizer.js";
 import { buildAggregateHiringSignalFilter } from "./jobListingEvidence.js";
 import { buildExcludedJobTitleFilter } from "./jobTitleEligibility.js";
+import { INDIA_OR_ABROAD_LOCATION_REGEX, INDIA_WIDE_LOCATION_LABEL, INDIA_WIDE_LOCATION_REGEX } from "./jobLocations.js";
 import { buildMissingSourceDescriptionFilter } from "./jobSourceContent.js";
 import { CANONICAL_CITIES } from "../../scraper-support/utils/cities.js";
 import { buildHighExperienceJobFilter } from './publicJobExperienceScope.js';
@@ -26,6 +27,7 @@ export const PUBLIC_JOB_ALLOWED_CITIES = Object.freeze([
 export const PUBLIC_JOB_ALLOWED_LOCATION_LABELS = Object.freeze([
   "IND-Trivandrum-Equifax Analytics-PEC",
   "India",
+  INDIA_WIDE_LOCATION_LABEL,
   "India Offsite",
   "India Offsite (ZIN99)",
 ]);
@@ -86,6 +88,7 @@ const CANONICAL_CITY_REGEXES = Object.freeze([
 ]);
 const INDIA_LOCATION_MARKER_REGEXES = Object.freeze([
   ...SPECIAL_LOCATION_REGEXES,
+  INDIA_WIDE_LOCATION_REGEX,
   /(?:^|,\s*)India(?:$|[\s,)(-])/i,
   /^IND[-\s(]/i,
 ]);
@@ -118,7 +121,7 @@ const matchesIndiaLocationMarker = (value = "") => {
   return INDIA_LOCATION_MARKER_REGEXES.some((regex) => regex.test(trimmed));
 };
 
-const matchesNonIndiaLocationMarker = (value = "") => {
+export const matchesNonIndiaLocationMarker = (value = "") => {
   const trimmed = String(value || "").trim();
   return Boolean(trimmed && NON_INDIA_LOCATION_MARKER_REGEX.test(trimmed));
 };
@@ -134,6 +137,7 @@ const isNoisyLocationCandidate = (value = "") => {
 
 const extractCityCandidate = (value = "") => {
   if (isNoisyLocationCandidate(value)) return null;
+  if (INDIA_WIDE_LOCATION_REGEX.test(value)) return INDIA_WIDE_LOCATION_LABEL;
   if (matchesSpecialLocationLabel(value)) return "Remote";
 
   const normalized = normalizeCity(value);
@@ -157,7 +161,26 @@ const extractExplicitIndiaCityCandidate = (value = "") => {
 
 const isRemoteCity = (value = "") => /^remote$/i.test(String(value || "").trim());
 
+const hasVerifiedIndiaCountryOnlyWorksite = (job) => (
+  job.sourceCountryOnlyWorksite === true
+  && matchesCountryValue(job.country)
+  && matchesCountryValue(job.location)
+  && !String(job.city || "").trim()
+  && (!Array.isArray(job.locations) || job.locations.every(matchesCountryValue))
+);
+
+const matchesIndiaOrAbroadLocation = (value) => INDIA_OR_ABROAD_LOCATION_REGEX.test(String(value || "").trim());
+
+export const hasVerifiedIndiaScopeWithoutCity = (job) => (
+  hasVerifiedIndiaCountryOnlyWorksite(job)
+  || (matchesCountryValue(job.country)
+    && !String(job.city || "").trim()
+    && matchesIndiaOrAbroadLocation(job.location)
+    && (!Array.isArray(job.locations) || job.locations.every(matchesIndiaOrAbroadLocation)))
+);
+
 export const getValidIndiaCityForJob = (job = {}) => {
+  if (hasVerifiedIndiaScopeWithoutCity(job)) return null;
   const country = typeof job.country === "string" ? job.country.trim() : "";
   // A collector's explicit unresolved-country result is stronger than the
   // legacy inference from a city or Remote label. Keep an independently
@@ -252,7 +275,7 @@ export const getValidIndiaCityForJob = (job = {}) => {
 };
 
 export const isJobInPublicLocationScope = (job = {}) => {
-  return getValidIndiaCityForJob(job) !== null;
+  return hasVerifiedIndiaScopeWithoutCity(job) || getValidIndiaCityForJob(job) !== null;
 };
 
 export const buildPublishedJobDateScope = (
@@ -303,9 +326,17 @@ export const buildPublicJobLifecycleDateScope = (
   };
 };
 
+const confirmedVacancyClosure = () => ({
+  'applicationAvailability.vacancyState': 'closed',
+  $expr: { $eq: ['$applicationAvailability.url', {
+    $cond: [{ $eq: [{ $ifNull: ['$applyUrl', ''] }, ''] }, '$sourceUrl', '$applyUrl'],
+  }] },
+});
+
 export const buildPublicJobLocationScope = (now = new Date(), options = {}) => ({
   isPublicIndia: true,
-  $nor: [buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter(), buildHighExperienceJobFilter()],
+  $nor: [buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter(), buildHighExperienceJobFilter(),
+    ...(options.includeClosedVacancies ? [] : [confirmedVacancyClosure()])],
   ...buildPublicJobLifecycleDateScope(now, options),
 });
 
@@ -313,8 +344,7 @@ export const applyPublicJobLocationScope = (
   filters = {},
   now = new Date(),
   options = {},
-) => ({
-  ...filters,
-  ...buildPublicJobLocationScope(now, options),
-  $nor: [...(filters.$nor || []), buildAggregateHiringSignalFilter(), buildMissingSourceDescriptionFilter(), buildExcludedJobTitleFilter(), buildHighExperienceJobFilter()],
-});
+) => {
+  const scope = buildPublicJobLocationScope(now, options);
+  return { ...filters, ...scope, $nor: [...(filters.$nor || []), ...scope.$nor] };
+};

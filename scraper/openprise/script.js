@@ -1,18 +1,18 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { createVerifiedCareersEmptyStateScraper } from './verifiedCareersEmptyState.js'
+import { CAREERS, runNative } from './native.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const SOURCE = "openprise"
 export const COMPANY = "Openprise"
-export const CAREERS_URL = "https://www.openprisetech.com/careers"
-export const DISPOSITION = "verified-first-party-careers-empty-result"
-export const VERIFIED_ON = "2026-07-25"
-export const VERIFIED_SURFACE_SUMMARY = "Verified on Saturday, July 25, 2026 that https://www.openprisetech.com/careers was the live first-party careers surface for Openprise and exposed zero trustworthy public jobs. The dedicated batch-04 snapshot scraper returns this authoritative empty result; a future review must replace it with a parser before publishing jobs."
+export const CAREERS_URL = CAREERS
+export const DISPOSITION = "official-jazzhr-public-roster"
+export const VERIFIED_ON = "2026-12-30"
+export const VERIFIED_SURFACE_SUMMARY = "The official careers widget and the public JazzHR board agreed on six postings. Native descriptions and worksite data verified three India roles, including two remote listings with explicit India eligibility."
 
-export const run = async () => createVerifiedCareersEmptyStateScraper().run()
+export const run = options => runNative(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { createPublishingGapAtsScraper } from './publishingGapAts.js'
 import { identifyPublicAtsBoard } from './publicAtsIdentity.js'
 import { readNativeDocument, activeIframeSources } from './activeNativeHtml.js'
@@ -80,6 +81,11 @@ const nativeIndiaScope = (record, kind, provider, officeScope) => {
     indiaLabel(candidate.location) || indiaCountry((candidate.address?.postalAddress || candidate.address || {}).addressCountry))
 }
 
+const nativeRoster = payload => Array.isArray(payload?.jobs)
+  && payload.jobs.every(row => typeof row?.id === 'string' || Number.isSafeInteger(row?.id))
+  ? { ...payload, jobs: [...payload.jobs].sort((left, right) => String(left.id).localeCompare(String(right.id))) }
+  : null
+
 // Opt-in runtime replacement for historical source-scope uncertainty. Only an
 // inspected employer handoff and reconciled full native inventory can replace
 // the configured false flag. Ordinary public ATS providers retain their policy.
@@ -110,6 +116,10 @@ export const createRuntimeVerifiedPublicAtsScraper = provider => ({
     }
     if (policy.nativeRemoteCountryScope !== undefined
       && (policy.nativeRemoteCountryScope !== 'US' || provider.atsPlatform !== 'ashby')) fail('invalid configured native remote country scope')
+    if (policy.confirmNativeRoster !== undefined
+      && (policy.confirmNativeRoster !== true || !['ashby', 'greenhouse'].includes(provider.atsPlatform))) {
+      fail('invalid configured closing roster verification')
+    }
     if (policy.unavailableAdvertisedRoles !== undefined
       && (policy.unavailableAdvertisedRoles !== 'ashby-native-404' || provider.atsPlatform !== 'ashby'
         || policy.mode !== 'board-handoff')) fail('invalid configured unavailable advertised role scope')
@@ -209,11 +219,16 @@ export const createRuntimeVerifiedPublicAtsScraper = provider => ({
     }
     if (!bound) fail(`active ${policy.mode} handoff not established`)
 
-    let payload
+    let payload, nativeFeedUrl
     const nativeScraper = createPublishingGapAtsScraper({ ...provider, sourceScopeComplete: true })
     let jobs = await nativeScraper.run({ signal,
-      fetchJson: async (url, options) => { payload = await fetchJson(url, options); return payload },
+      fetchJson: async (url, options) => {
+        nativeFeedUrl = url
+        payload = await fetchJson(url, options)
+        return payload
+      },
     })
+    const openingRoster = policy.confirmNativeRoster ? nativeRoster(jobs.nativeCollectionEvidence.nativePayload) : null
     const originalNativeJobs = jobs
     let nativeCountryAudit = { proofs: [], failures: [], pagesFetched: 0 }
     if (policy.nativeRemoteCountryScope === 'US' && readInventoryEvidence(jobs)?.listingComplete !== true) {
@@ -267,11 +282,29 @@ export const createRuntimeVerifiedPublicAtsScraper = provider => ({
     }
     if (selectedJobs.length !== jobs.length) reasons.push('native-location-scope-unresolved:india-country-evidence-unavailable')
     if (!evidence?.listingComplete) reasons.push(evidence?.reason || 'native-inventory-evidence-unavailable')
+    const pagesFetched = (evidence?.pagesFetched || 0) + employerPages.length + Number(verifiedCaseHandoff)
+      + nativeCountryAudit.pagesFetched + unavailableAudit.pagesFetched
+    let closingReads = 0
+    if (policy.confirmNativeRoster && !reasons.length) {
+      const closing = await fetchJson(nativeFeedUrl, { signal, cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+      signal?.throwIfAborted()
+      closingReads = 1
+      if (!openingRoster || !isDeepStrictEqual(openingRoster, nativeRoster(closing))) {
+        return attachInventoryEvidence(copyNativeCollectionEvidence(originalNativeJobs, []), {
+          status: 'coverage-gap', surface: evidence.surface, firstParty: true, listingComplete: false,
+          lifecycleCleanupAllowed: false, pagesFetched: pagesFetched + closingReads,
+          reason: provider.atsPlatform + '-native-roster-changed-during-collection',
+        })
+      }
+    }
     const listingComplete = reasons.length === 0
-    if (!listingComplete) for (const job of selectedJobs) {
-      job.sourceListingComplete = false
-      job.sourceScopeComplete = false
-      job.lifecycleCleanupAllowed = false
+    const cleanupHeld = policy.confirmNativeRoster && provider.lifecycleCleanupAllowed === false
+    for (const job of selectedJobs) {
+      if (!listingComplete) {
+        job.sourceListingComplete = false
+        job.sourceScopeComplete = false
+      }
+      if (!listingComplete || cleanupHeld) job.lifecycleCleanupAllowed = false
     }
     const countryProofReason = nativeCountryAudit.proofs.length
       ? `:native-remote-applicant-country-verified:${nativeCountryAudit.proofs.map(proof => `${proof.jobId}=US@${proof.sha256}`).join(',')}` : ''
@@ -285,10 +318,13 @@ export const createRuntimeVerifiedPublicAtsScraper = provider => ({
     return attachInventoryEvidence(selectedJobs, { ...evidence, listingComplete,
       status: listingComplete ? evidence.status : 'discovery-only',
       firstParty: evidence?.firstParty === true,
-      pagesFetched: (evidence?.pagesFetched || 0) + employerPages.length + Number(verifiedCaseHandoff) + nativeCountryAudit.pagesFetched + unavailableAudit.pagesFetched,
+      ...(cleanupHeld ? { lifecycleCleanupAllowed: false } : {}),
+      pagesFetched: pagesFetched + closingReads,
+      verifiedAt: closingReads ? new Date().toISOString() : evidence?.verifiedAt,
       indiaFacetCount: reasons.some(reason => /identities-not-reconciled|additional-employer|native-location-scope-unresolved/.test(reason)) ? null : evidence?.indiaFacetCount,
       reason: (listingComplete ? `public-ats-current-employer-and-native-inventory-verified:${policy.mode}`
         : `public-ats-runtime-incomplete:${reasons.join(';')}`) + (verifiedCaseHandoff ? ':native-case-canonical-board-verified' : '')
+        + (closingReads ? ':closing-native-roster-reconciled' : '')
         + countryProofReason + countryFailureReason + unavailableProofReason + nativeProofReason,
     })
   },

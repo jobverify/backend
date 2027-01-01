@@ -1,6 +1,8 @@
 import{models}from'./models.js';
+import {extractActiveDescription, readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js';
 export const decode=s=>String(s??'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
 export const plain=s=>decode(s).replace(/<\/?[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+export const jobDescriptionBody=html=>html?.match(/Job Description:\s*<\/b>\s*<\/h1>([\s\S]*?)(?=<h1[^>]*>\s*<b>Location:|$)/i)?.[1];
 const country=s=>/^India$|^IN$/i.test(String(s??'').trim());
 const endsIndia=s=>/(?:,\s*India|\bIN-[A-Z]{2}-[^,]+,\s*India(?:\s*\([^)]*\))?)\s*$/i.test(String(s??''));
 export function locationEvidence(row){const locations=[...(Array.isArray(row.multi_location)?row.multi_location:[]),...(Array.isArray(row.multi_location_array)?row.multi_location_array:[])];const india=locations.filter(x=>typeof x==='string'?endsIndia(x):country(x?.country)||endsIndia(x?.location)||endsIndia(x?.cityStateCountry));return {primaryIndia:country(row.country),secondaryIndia:india.length>0,indiaLocations:india,raw:{country:row.country,location:row.location,cityStateCountry:row.cityStateCountry,multi_location:row.multi_location,multi_location_array:row.multi_location_array}};}
@@ -10,7 +12,7 @@ export function normalizeDetail(listing,detail,{posting=null,canonical=null,now=
  if(canonical){try{const u=new URL(canonical);if(u.origin!=='https://careers.arrow.com'||u.pathname.split('/job/')[1]?.split('/')[0]!==listing.reqId)failures.push('canonical-mismatch');}catch{failures.push('canonical-mismatch');}}
  const nativeCountryEvidence=reconcileNativeCountries(listing,detail,posting);if(nativeCountryEvidence.failures.length)failures.push('country-conflict');
  if(loc.primaryIndia&&detail?.ml_country&&!country(detail.ml_country))provenanceFlags.push('derived-country-disagreement');
- const html=typeof detail?.description==='string'?detail.description:null,text=plain(html);const body=html?.match(/Job Description:\s*<\/b>\s*<\/h1>([\s\S]*?)(?=<h1[^>]*>\s*<b>Location:|$)/i)?.[1];if(!text||body!=null&&!plain(body))failures.push('missing-description');
+ const html=typeof detail?.description==='string'?detail.description:null,text=plain(html);const body=jobDescriptionBody(html);if(!text||body!=null&&!plain(body))failures.push('missing-description');
  const publicationAssertions=resolvePublicationAssertions(listing,detail,posting,{sameRoleVerified:!failures.some(f=>['identity-mismatch','canonical-mismatch'].includes(f)),now});
  const known=publicationAssertions.selectedRawValue,jsonDate=posting?.datePosted??null;
  provenanceFlags.push(...publicationAssertions.flags);
@@ -50,13 +52,14 @@ for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){
  const code=String.fromCharCode(a,b),name=displayNames.of(code);
  if(name!==code&&!['ZZ','EU','EZ','UN','XA','XB','QO'].includes(code)){const canonical=new Intl.Locale('und-'+code).region;nativeCountryNames.set(name.toLowerCase(),canonical);nativeCountryNames.set(code.toLowerCase(),canonical);}
 }
-for(const[name,code]of Object.entries({'united states of america':'US','usa':'US','uk':'GB','great britain':'GB','korea, republic of':'KR','south korea':'KR','czech republic':'CZ','viet nam':'VN','turkey':'TR'}))nativeCountryNames.set(name,code);
+for(const[name,code]of Object.entries({'united states of america':'US','usa':'US','uk':'GB','great britain':'GB','korea, republic of':'KR','south korea':'KR','czech republic':'CZ','viet nam':'VN','turkey':'TR','hong kong':'HK'}))nativeCountryNames.set(name,code);
+const nativeCountrySuffixes=[...nativeCountryNames].sort((a,b)=>b[0].length-a[0].length);
 const countryLabel=value=>typeof value==='string'?value:value&&typeof value==='object'&&!Array.isArray(value)?value.name??value['@id']??null:null;
 const nativeCountry=value=>{const label=countryLabel(value);return typeof label==='string'?nativeCountryNames.get(label.trim().toLowerCase())??null:null;};
 const countrySuffix=value=>{
  if(typeof value!=='string')return null;
  const text=value.trim().toLowerCase();
- for(const[label,code]of[...nativeCountryNames].sort((a,b)=>b[0].length-a[0].length))if(text===label||text.endsWith(', '+label)||text.endsWith(','+label))return code;
+ for(const[label,code]of nativeCountrySuffixes)if(text===label||text.endsWith(', '+label)||text.endsWith(','+label))return code;
  return null;
 };
 export function reconcileNativeCountries(listing,detail,posting){
@@ -85,4 +88,42 @@ export function reconcileNativeCountries(listing,detail,posting){
  if(expected&&structuredCodes.size&&!structuredCodes.has(expected))failures.push('structured-addresses-omit-primary-country');
  for(const code of structuredCodes)if(nativeCodes.size&&!nativeCodes.has(code))failures.push('structured-address-country-without-native-placement:'+code);
  return{failures:[...new Set(failures)],typedPrimaryCountries:typed,primaryPlacements:primary,secondaryPlacements:secondary,structuredAddresses:structured,mlContext:{country:detail?.ml_country??null,authority:'context-only'},rawListing:listing,rawDetailPlacements:{country:detail?.country??null,standardisedCountry:detail?.standardisedCountry??null,location:detail?.location??null,address:detail?.address??null,cityStateCountry:detail?.cityStateCountry??null,multi_location:detail?.multi_location??null,multi_location_array:detail?.multi_location_array??null},rawStructuredLocations:posting?.jobLocation??null};
+}
+
+export function listedCountryScope(row) {
+ const {failures,typedPrimaryCountries,primaryPlacements,secondaryPlacements}=reconcileNativeCountries(row,null,null);
+ const placements=[...typedPrimaryCountries,...primaryPlacements,...secondaryPlacements];
+ if(placements.some(placement=>placement.code==='IN'))return 'india';
+ if(!nativeCountry(row.country)||failures.length||secondaryPlacements.some(placement=>placement.rawValue&&!placement.code))return 'unresolved';
+ const validSecondary=['multi_location','multi_location_array'].every(field=>{
+  const entries=row[field];
+  return entries==null||Array.isArray(entries)&&entries.every((_,index)=>{
+   const path=`listing.${field}[${index}]`;
+   return secondaryPlacements.some(placement=>placement.code&&(placement.field===path||placement.field.startsWith(path+'.')));
+  });
+ });
+ return validSecondary?'foreign':'unresolved';
+}
+
+// Some public roles omit their primary placement from both the listing and
+// schema. In this case require the employer's separate worksite fields to agree.
+export function resolveStandardisedIndiaWorksite(listing, detail, posting) {
+ const primaryFields=['country','standardisedCountry','location','address','cityStateCountry'];
+ if(!detail||[listing,detail].some(row=>primaryFields.some(key=>row[key])
+  ||['multi_location','multi_location_array'].some(key=>row[key]!=null&&(!Array.isArray(row[key])||row[key].length))))return null;
+ const address=posting?.jobLocation?.address;
+ if(!address||['addressCountry','addressLocality','addressRegion','streetAddress','postalCode'].some(key=>address[key]))return null;
+ const locations=detail.standardised_multi_location;
+ if(!Array.isArray(locations)||locations.length!==1)return null;
+ const worksite=locations[0];
+ if(worksite?.isLocationStandardized!==true||nativeCountry(worksite.standardisedCountry)!=='IN')return null;
+ const {standardisedCity:city,standardisedState:state,standardisedStateCode:stateCode,standardisedMapQueryLocation:mapLocation}=worksite;
+ const parts=typeof mapLocation==='string'?mapLocation.split(',').map(part=>part.trim()):null;
+ if(!city||!state||!stateCode||parts?.length!==3||parts[0]!==city||parts[1]!==state||nativeCountry(parts[2])!=='IN')return null;
+ const doc=readNativeDocument(detail.description??'');
+ const headings=doc.nodes(node=>node.tag==='h1'&&doc.text(node)==='Location:');
+ const authored=extractActiveDescription(detail.description)??'';
+ const claims=[...authored.matchAll(/\bLocation:\s*IN-([A-Z]{2})-([^,]+),\s*India(?=[-\s]|$)/g)];
+ if(headings.length!==1||claims.length!==1||claims[0][1]!==stateCode||claims[0][2].trim()!==city)return null;
+ return {city,state,country:'India',location:[city,state,'India'].join(', '),authoredLocation:claims[0][0]};
 }

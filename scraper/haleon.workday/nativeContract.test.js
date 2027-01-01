@@ -2,12 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { run } from './script.js'
+import { run as runHaleon } from './script.js'
 import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { getScraperCatalog } from '../../scraper-support/providers/index.js'
 import { classifyProviderImplementation } from '../../scripts/reportScriptCatalogTopology.js'
 import { createFirstPartyHTMLScraper } from '../../scraper-support/shared/firstPartyHtmlJobs.js'
 import { createSourceConfig } from './parser.js'
+const run = options => runHaleon({ ...options, indiaSearch: false })
 const fixture = JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/native-20261022.json.gz', import.meta.url))))
 const first = JSON.parse(Buffer.from(fixture.packets.find(p => p.body === 'search-0.body').rawBodyBase64, 'base64'))
 const primaryIndia = first.data.positions.filter(p => p.locations.some(l => /,\s*India$/.test(l)))

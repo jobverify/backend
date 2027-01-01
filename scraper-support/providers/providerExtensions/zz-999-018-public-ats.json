@@ -6,7 +6,8 @@
     "runtimeInventoryVerification": {
       "mode": "board-embed",
       "boardUrl": "https://jobs.ashbyhq.com/clearco",
-      "employerHandoffPages": ["https://www.clear.co/careers/open-roles"]
+      "employerHandoffPages": ["https://www.clear.co/careers/open-roles"],
+      "confirmNativeRoster": true
     }
   },
   {

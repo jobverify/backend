@@ -1,5 +1,6 @@
-import { APIError } from '../middleware/errorHandler.js';
-import { getWhatsAppChannelStatus, saveWhatsAppChannelSettings, publishWhatsAppChannelNow } from '../services/whatsappChannelService.js';
+import { getWhatsAppChannelStatus, saveWhatsAppChannelSettings, saveWhatsAppDigestTemplate } from '../services/whatsappChannelService.js';
+import { DEFAULT_WHATSAPP_DIGEST_TEMPLATE, WHATSAPP_DIGEST_POST_LIMIT, WHATSAPP_DIGEST_TEMPLATE_TOKENS,
+  getSavedWhatsAppDigestTemplate, previewWhatsAppDigestTemplate } from '../services/whatsappDigest.js';
 
 const handle = operation => async (req, res, next) => {
   res.set('Cache-Control','private, no-store');
@@ -8,9 +9,9 @@ const handle = operation => async (req, res, next) => {
 };
 export const getAdminWhatsAppChannel = handle(()=>getWhatsAppChannelStatus());
 export const saveAdminWhatsAppChannel = handle(req=>saveWhatsAppChannelSettings(req.body,req.user._id));
-export const publishAdminWhatsAppChannel = handle(req=>{
-  if (!req.body || Array.isArray(req.body) || typeof req.body !== 'object' || Object.keys(req.body).length) {
-    throw new APIError(400,"Publish today's digest using the saved Channel settings.");
-  }
-  return publishWhatsAppChannelNow();
-});
+export const getAdminWhatsAppTemplate = handle(async () => ({
+  template: await getSavedWhatsAppDigestTemplate(), defaultTemplate: DEFAULT_WHATSAPP_DIGEST_TEMPLATE,
+  tokens: WHATSAPP_DIGEST_TEMPLATE_TOKENS, characterLimit: WHATSAPP_DIGEST_POST_LIMIT,
+}));
+export const saveAdminWhatsAppTemplate = handle(req => saveWhatsAppDigestTemplate(req.body));
+export const previewAdminWhatsAppTemplate = handle(req => previewWhatsAppDigestTemplate(req.body ?? {}));

@@ -8,10 +8,14 @@ import {createCurrentReader} from './currentRead20261119.js'
 
 const SOURCE='leverageedu',HOME='https://leverageedu.com/',CAREERS=HOME+'work-with-us/',ORGANIZATION=HOME+'#organization'
 const profile=JSON.parse(readFileSync(new URL('./reviewedCurrent20261119.json',import.meta.url),'utf8'))
+const deployments = [
+ { mode: 'current-public-list-client', programmes: profile.deployedPrograms },
+ { mode: 'previous-public-list-client', programmes: profile.programs },
+]
 const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,message)}
 const cap=(value,label)=>{if(value===undefined)return Infinity;need(Number.isSafeInteger(value)&&value>=0,'invalid '+label);return value}
 const roleURL=url=>/^https:\/\/leverageedu\.com\/work-with-us\/job-details\/?\?id=[1-9]\d{0,8}$/.test(url)
-const allowed=(url,kind)=>kind==='javascript'?profile.programs.some(p=>p.url===url):kind==='json'?url===profile.apiURL:kind==='application'?roleURL(url):[HOME,CAREERS].includes(url)
+const allowed=(url,kind)=>kind==='javascript'?deployments.some(d=>d.programmes.some(p=>p.url===url)):kind==='json'?url===profile.apiURL:kind==='application'?roleURL(url):[HOME,CAREERS].includes(url)
 const publicKeys=['career_id','job_roles','job_description','status','category','last_date','created_at','min_salary','max_salary','job_location','job_level','job_type']
 const publicRole=row=>Object.fromEntries(publicKeys.filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]))
 const datedRoleIDs=[4,8,14,17,19]
@@ -58,10 +62,11 @@ export async function runCurrentLeverageEdu(options={}){
    const home=readNativeDocument((await io.read(HOME,{phase:name})).text);need(home.nodes(n=>n.tag==='a'&&new URL(n.attrs.href??'',HOME).href===CAREERS).length>0,'own homepage careers link changed')
    const html=(await io.read(CAREERS,{phase:name})).text,{document,schema}=parseCareers(html),programs=[]
    const declared=document.nodes(n=>n.tag==='script'&&n.attrs.src).map(n=>new URL(n.attrs.src,CAREERS).href)
-   const mode=profile.programs.every(programme=>declared.includes(programme.url))?'previous-public-list-client':'dated-structured-listing'
+   const deployment = deployments.find(candidate => candidate.programmes.every(programme => declared.includes(programme.url)))
+   const mode = deployment?.mode ?? 'dated-structured-listing'
    need(expectedMode===undefined||expectedMode===mode,'native Leverage Edu publication changed at closing')
    if(mode==='dated-structured-listing')return datedPublisherSnapshot(html,document,schema,declared)
-   for(const p of profile.programs){const program=await io.read(p.url,{phase:name,kind:'javascript'});need(program.sha256===p.sha256,'reviewed native programme changed');programs.push({url:p.url,sha256:program.sha256})}
+   for(const p of deployment.programmes){const program=await io.read(p.url,{phase:name,kind:'javascript'});need(program.sha256===p.sha256,'reviewed native programme changed');programs.push({url:p.url,sha256:program.sha256})}
    const api=JSON.parse((await io.read(profile.apiURL,{phase:name,kind:'json'})).text)
    need(api?.meta?.status===true&&api.meta.code===200&&Array.isArray(api.data)&&api.data.length<=18,'current native API envelope changed')
    const rows=api.data.flatMap(group=>{need(typeof group.category==='string'&&Array.isArray(group.jobs)&&group.jobs.length<=18&&Object.keys(group).every(k=>['category','jobs'].includes(k)),'native category model changed');return group.jobs.map(row=>{need(row&&row.category===group.category&&Object.keys(row).every(k=>[...publicKeys,'created_by'].includes(k)),'native category binding or public record contract changed');return publicRole(row)})})

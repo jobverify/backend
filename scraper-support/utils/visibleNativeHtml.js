@@ -120,11 +120,19 @@ const simpleMatches = (node, { tag, ids, classes, attributes }, ambiguous) => (!
     return actual.includes(value)
   }) && classes.every(name => (node.attrs.class || '').split(/[\t\n\f\r ]+/).includes(name) || ambiguous(node, 'class'))
 
-// Only delimiters are consumed here, not cascade, media applicability or
-// pseudo-class evaluation. Escaped/quoted braces cannot begin a CSS block.
-const hidingRules = (css, statusContext = false) => {
+const outsideViewport = (selector, width) => {
+  if (width == null) return false
+  const bound = selector.match(/^@media\b\s*(?:screen\s+and\s*)?\(\s*(min|max)-width\s*:\s*(\d+(?:\.\d+)?)px\s*\)$/i)
+  if (!bound) return false
+  const pixels = Number(bound[2])
+  return bound[1].toLowerCase() === 'min' ? width < pixels : width > pixels
+}
+
+// Read block delimiters and, when given a viewport, only unambiguous width bounds.
+// Escaped/quoted braces cannot begin a CSS block.
+const hidingRules = (css, statusContext = false, viewportWidth = null) => {
   const legacy = () => [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].map(([, selector, declarations]) => [selector, declarations])
-  if (!statusContext && !css.includes('\\') && !/@(?:-[a-z]+-)?keyframes\b/i.test(css)) return legacy()
+  if (!statusContext && viewportWidth == null && !css.includes('\\') && !/@(?:-[a-z]+-)?keyframes\b/i.test(css)) return legacy()
   const rules = [], stack = []
   let start = 0, quote = '', depth = 0, bracket = 0, malformed = false
   for (let index = 0; index < css.length; index++) {
@@ -144,11 +152,12 @@ const hidingRules = (css, statusContext = false) => {
       // Preserve their block boundary, including escaped/vendor rule names,
       // without letting a nested offset become a global hiding selector.
       const keyframes = stack.at(-1)?.keyframes || !!(atRule && !atRule.invalid && /^(?:-[a-z]+-)?keyframes$/i.test(atRule.name))
-      stack.push({ selector, body: index + 1, nested: false, keyframes }); start = index + 1
+      const excluded = stack.at(-1)?.excluded || outsideViewport(selector, viewportWidth)
+      stack.push({ selector, body: index + 1, nested: false, keyframes, excluded }); start = index + 1
     } else if (!depth && !bracket && char === '}') {
       const block = stack.pop()
       if (!block) malformed = true
-      else if (block.keyframes) { /* Animation declarations do not select elements. */ }
+      else if (block.keyframes || block.excluded) { /* No applicable element selector in this block. */ }
       else if (!block.nested) rules.push(statusContext
         ? [block.selector, css.slice(block.body, index), { qualified: !stack.length && !block.selector.startsWith('@') }]
         : [block.selector, css.slice(block.body, index)])
@@ -417,11 +426,11 @@ const statusLayoutQualifier = (html, document, parents) => {
 }
 
 // Extend the static native tree with conservative stylesheet/opacity visibility.
-// Conditional hiding rules count as hidden evidence; scripts are never executed.
-export const readVisibleNativeDocument = (html, { strict = false, statusLayout = false } = {}) => {
+// Unresolved conditional hiding rules count as hidden evidence.
+export const readVisibleNativeDocument = (html, { strict = false, statusLayout = false, viewportWidth = null } = {}) => {
   const document = readNativeDocument(html)
   const selectors = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)].flatMap(([, css]) =>
-    hidingRules(css.replace(/\/\*[\s\S]*?\*\//g, ''))
+    hidingRules(css.replace(/\/\*[\s\S]*?\*\//g, ''), false, viewportWidth)
       .filter(([, declarations]) => hiddenStyle(declarations)).flatMap(([list]) => strict || list.includes('\\') ? selectorList(list) : list.split(','))).map(selector => selectorParts(selector))
   const ambiguous = selectors.some(({ parts }) => parts.some(part => part.includes('\\'))) ? ambiguousAttributes(html) : () => false
   const parents = new Map()

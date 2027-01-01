@@ -5,7 +5,7 @@ import { disposeResponseBody, disposeResponseReader } from '../shared/responseBo
 // Only current, explicitly bound public career endpoints belong in allowedURL.
 export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchImpl = globalThis.fetch,
   fetchText: injectedText, fetchJson: injectedJson, signal: callerSignal,
-  timeoutMs = 180000, requestIntervalMs = 1000 } = {}) => {
+  timeoutMs = 180000, requestIntervalMs = 1000, plainTextScriptURL } = {}) => {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 180000
     || !Number.isSafeInteger(requestIntervalMs) || requestIntervalMs < 0
     || requestIntervalMs < 1000 && fetchImpl === globalThis.fetch && !injectedText && !injectedJson)
@@ -77,6 +77,7 @@ export const createBoundedPublicCareerTransport = ({ source, allowedURL, fetchIm
         const jsonMime = /(?:application|text)\/(?:[\w.+-]*\+)?json\b/i.test(mime)
         const htmlMime = /text\/html|application\/xhtml\+xml/i.test(mime)
         const acceptedMime = script ? /(?:application|text)\/(?:x-)?(?:java|ecma)script/i.test(mime)
+          || url === plainTextScriptURL && /^text\/plain(?:\s*;|$)/i.test(mime)
           : ((json || jsonText) && jsonMime) || (!json && htmlMime)
         if (!acceptedMime) throw fail('unexpected response MIME')
         const body = response.body

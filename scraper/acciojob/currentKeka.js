@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {parse} from 'acorn'
 import {createVerifiedFirstPartyKekaScraper} from '../../scraper-support/shared/verifiedFirstPartyKeka.js'
 import {readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
-import {createCurrentSourceScope,hasLiteralActiveKekaConfiguration,unhandledKekaGeography,finishCurrentKekaInventory} from '../../scraper-support/shared/kekaCurrentSourceScope.js'
+import {captureActiveHiringScope,createCurrentSourceScope,hasLiteralActiveKekaConfiguration,unhandledKekaGeography,finishCurrentKekaInventory} from '../../scraper-support/shared/kekaCurrentSourceScope.js'
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const clean=value=>String(value??'').replace(/\s+/g,' ').trim()
 const countries=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
@@ -14,6 +14,18 @@ export function canonicalPublicResponseProgram(body){
  const[whole,ray,timestamp]=matches[0],decoded=Buffer.from(timestamp,'base64').toString('ascii')
  if(!/^[1-9]\d{9}$/.test(decoded)||Buffer.from(decoded).toString('base64')!==timestamp||body.split(ray).length!==3||body.split('?ray='+ray).length!==2)return null
  return body.replace(whole,"window.__CF$cv$params={r:'REVIEWED_RAY',t:'REVIEWED_TIMESTAMP'}").replace('?ray='+ray,'?ray=REVIEWED_RAY')
+}
+export function captureReviewedPublisherScope(html,url){
+ const observed=captureActiveHiringScope(html,url)
+ const scripts=new Map()
+ for(const node of readNativeDocument(html).nodes(n=>n.tag==='script'&&!n.attrs.src&&!n.attrs.type)){
+  const canonical=canonicalPublicResponseProgram(node.raw||'')
+  if(canonical)scripts.set('inline:javascript:'+hash(node.raw),'inline:javascript:'+hash(canonical))
+ }
+ // A reviewed revision covers the whole observed page structure. Only the
+ // known response program's per-request ray and numeric timestamp vary.
+ const canonical={...observed,scripts:observed.scripts.map(entry=>scripts.get(entry)||entry).sort()}
+ return {observed,sha256:hash(JSON.stringify(canonical))}
 }
 function delayedLiteral(html,c){
  const doc=readNativeDocument(html),loader=doc.nodes(n=>n.tag==='script'&&n.attrs.id==='perfmatters-delayed-scripts-js')
@@ -41,6 +53,11 @@ export async function runCurrentKeka(c,baselines,{fetchImpl=fetch,signal,fetchTe
     if(candidates.length===1&&reviewed.scripts.includes(original))reviewed.scripts=reviewed.scripts.map(value=>value===original?'inline:javascript:'+hash(candidates[0].raw):value).sort()
    }
    runtimeBaselines[url]=reviewed
+   const reviewedRevision=c.reviewedPublisherScopes?.[url]
+   if(reviewedRevision){
+    const revision=captureReviewedPublisherScope(html,url)
+    if(revision.sha256===reviewedRevision)runtimeBaselines[url]=revision.observed
+   }
   }
   // The actual publisher HTML is unchanged; only the comparison admits the
   // exact reviewed program with validated per-response identity literals.

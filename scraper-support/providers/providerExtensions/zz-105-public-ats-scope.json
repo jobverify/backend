@@ -98,7 +98,8 @@
     "adapter": "publicAts",
     "runtimeInventoryVerification": {
       "mode": "board-handoff",
-      "boardUrl": "https://jobs.ashbyhq.com/character"
+      "boardUrl": "https://jobs.ashbyhq.com/character",
+      "confirmNativeRoster": true
     }
   },
   {

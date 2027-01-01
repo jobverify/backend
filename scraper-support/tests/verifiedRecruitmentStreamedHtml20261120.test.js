@@ -5,6 +5,8 @@ import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { createVerifiedRecruitmentScraper, RECRUITMENT_OBSERVATIONS } from '../utils/verifiedRecruitment.js'
 import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { MAXGEN_TECHNOLOGIES_CATALOG } from '../../scraper/maxgentechnologies/catalog.js'
+import { readMaxgenRole } from '../../scraper/maxgentechnologies/currentBoard.js'
 
 const runtime = readFileSync(new URL('./fixtures/recruitment-streaming/react-runtime-20261120.txt', import.meta.url), 'utf8')
 const board = 'https://jobs.ashbyhq.com/streamed-fixture'
@@ -50,6 +52,26 @@ test('completed native React stream declares the exact current board and acquire
   assert.equal(readInventoryEvidence(jobs).listingComplete, false)
   assert.equal(jobs[RECRUITMENT_OBSERVATIONS].receipts.find(receipt => receipt.requestedURL === config.companyCareerPage).bodySHA256,
     createHash('sha256').update('<title>Example Employer</title>' + html).digest('hex'))
+})
+
+test('Maxgen verifies the authored role in a completed stream and preserves unknown dates', () => {
+  const title = 'Integration Developer'
+  const slug = 'integration-developer'
+  const url = MAXGEN_TECHNOLOGIES_CATALOG.companyCareerPage + '/' + slug
+  const row = { id: 31, slug, title, location: 'Ahemdabad', description, created_at: '08:24:04' }
+  const role = '<div><h3>' + title + '</h3><div class="prose">' + description + '</div><button>Apply Now</button></div>'
+  const html = '<head><title>' + title + ' Job opening in Ahemdabad | Maxgen Technologies</title>' +
+    '<link rel="canonical" href="' + url + '">' +
+    '<script type="application/ld+json">{"@type":"Organization","name":"Maxgen Technologies Pvt Ltd","url":"https://www.maxgentechnologies.com/"}</script></head>' +
+    '<body><main>' + boundary + '</main>' + segment(role)
+
+  assert.throws(() => readMaxgenRole(html + '</body>', row, MAXGEN_TECHNOLOGIES_CATALOG), { failureKind: 'coverage_gap' })
+  const job = readMaxgenRole(html + complete + '</body>', row, MAXGEN_TECHNOLOGIES_CATALOG)
+  assert.equal(job.location, 'Ahmedabad, Gujarat, India')
+  assert.equal(job.sourceNativeLocation, 'Ahemdabad')
+  assert.equal(job.sourceDetailComplete, true)
+  assert.equal(job.postingDate, null)
+  assert.equal(job.sourceNativeClocks.created, '08:24:04')
 })
 
 for (const [name, html] of [

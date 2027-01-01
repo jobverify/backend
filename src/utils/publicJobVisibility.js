@@ -18,8 +18,8 @@ export const withPublicCategoryFilters = filters => {
   return result;
 };
 
-export function applyPublicJobVisibility(filters = {}, siteSettings = {}, now = new Date()) {
-  const visible = withPublicCategoryFilters(applyPublicJobLocationScope(filters, now));
+export function applyPublicJobVisibility(filters = {}, siteSettings = {}, now = new Date(), options = {}) {
+  const visible = withPublicCategoryFilters(applyPublicJobLocationScope(filters, now, options));
   const categories = siteSettings.experiencedJobsEnabled === false
     ? PUBLIC_JOB_TYPES.filter(type => type !== 'Full-time Experienced') : PUBLIC_JOB_TYPES;
   return { ...visible, $expr: { $and: [visible.$expr, {

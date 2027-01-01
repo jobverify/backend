@@ -38,6 +38,33 @@ export async function githubRequest(repo,endpoint,{token=process.env.GITHUB_PAT,
   }
   return [202,204].includes(response.status)?null:response.json();
 }
+
+export async function getScraperRepairStatus(repo = process.env.GITHUB_REPO) {
+  if (!process.env.GITHUB_PAT || !/^[-\w.]+\/[-\w.]+$/.test(repo || '')) return null;
+
+  const file = 'scraper-auto-repair.yml';
+  const endpoint = `/actions/workflows/${file}`;
+  const workflowUrl = `https://github.com/${repo}/actions/workflows/${file}`;
+  const [workflow, runs] = await Promise.allSettled([
+    githubRequest(repo, endpoint),
+    githubRequest(repo, `${endpoint}/runs?per_page=1`),
+  ]);
+  const latest = runs.status === 'fulfilled' ? runs.value?.workflow_runs?.[0] : null;
+
+  return {
+    workflowUrl,
+    workflowState: workflow.status === 'fulfilled' ? workflow.value?.state ?? null : null,
+    runsUnavailable: runs.status === 'rejected',
+    latestRun: latest ? {
+      title: latest.display_title,
+      status: latest.status,
+      conclusion: latest.conclusion,
+      createdAt: latest.created_at,
+      url: `https://github.com/${repo}/actions/runs/${latest.id}`,
+    } : null,
+  };
+}
+
 export const dispatchGithubStage=(run,stage,token=process.env.GITHUB_PAT)=>githubRequest(run.repo,`/actions/workflows/${WORKFLOWS[stage.key]}/dispatches`,{
   token,method:'POST',body:{ref:run.ref,inputs:{pipeline_id:run._id,dispatch_token:stage.dispatchToken,pipeline_sha:run.sha||''}},
 });

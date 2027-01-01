@@ -16,11 +16,11 @@ const alter=(r,fn)=>{const p=JSON.parse(r.body.toString('utf8'));fn(p);return{..
 const text=(r,fn)=>({...r,body:Buffer.from(fn(r.body.toString('utf8')))})
 test('Fortanix selected executable replaces sentinel with ten India roles from complete nineteen-role native inventory',async()=>{
  const m=mock(),jobs=await run({transport:m.transport});assert.equal(jobs.length,10);const n=jobs[0].nativeCollectionEvidence
- assert.equal(n.observedListingCount,19);assert.equal(n.nativeReportedTotal,19);assert.equal(n.candidateDetails,10);assert.equal(n.failures.length,0);assert.equal(n.listingPaginationComplete,true);assert.equal(n.closingInventoryMatches,true);assert.equal(m.requests.length,16)
+ assert.equal(n.observedListingCount,19);assert.equal(n.nativeReportedTotal,19);assert.equal(n.candidateDetails,10);assert.equal(n.failures.length,0);assert.equal(n.listingPaginationComplete,true);assert.equal(n.closingInventoryMatches,true);assert.equal(m.requests.length,18)
  assert.ok(m.requests.every(u=>!u.includes('/apply')||u.includes('https://apply.workable.com/')));assert.ok(m.requests.every(u=>!new URL(u).pathname.endsWith('/apply')&&!u.includes('/applications/')&&!u.includes('/login')))
  for(const j of jobs){assert.equal(j.source,'fortanix');assert.equal(j.company,'Fortanix');assert.equal(j.country,'India');assert.equal(j.requisitionId,null);assert.equal(j.sourceUrl,j.nativeFacts.nativeListingRecord.rawWidget.url);assert.equal(j.applyUrl,j.nativeFacts.nativeListingRecord.rawWidget.application_url);assert.equal(j.sourceDescription,['description','requirements','benefits'].map(k=>j.nativeFacts.nativeDetail[k]).filter(v=>typeof v==='string').join('\n\n'));assert.equal(j.postingDate,j.nativeFacts.nativeDetail.published);assert.equal(j.sourceScopeComplete,false);assert.equal(j.lifecycleCleanupAllowed,false)}
  const remote=jobs.find(j=>j.jobId===firstID);assert.equal(remote.city,null);assert.equal(remote.location,'India');assert.equal(remote.remoteStatus,'Remote')
- assert.equal(readInventoryEvidence(jobs).reportedTotal,19);assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.equal(readInventoryEvidence(jobs).reportedTotal,19);assert.equal(readInventoryEvidence(jobs).listingComplete,true)
  const a=analyzePublishableJobs(jobs,{now:new Date('2026-10-22T23:30:00Z')});assert.equal(a.eligibleJobs.length,4);assert.equal(a.filterCounts.old,6)
 })
 test('missing native counts, stale listing, changed corporate account and truncated widget cannot become verified zero',async()=>{
@@ -49,7 +49,7 @@ test('counted native zero remains a whole-employer coverage gap',async()=>{
   if(r.url.endsWith('/llms.txt'))return text(r,s=>s.replace('19 current openings','0 current openings'))
   if(r.url.endsWith('/jobs.md'))return text(r,s=>s.split(/\r?\n/).filter(l=>!l.startsWith('|')||l.startsWith('| Title |')||/^\|[-|]+\|$/.test(l)).join('\n'))
   if(r.url===widget)return alter(r,p=>{p.jobs=[]});return r
- });const jobs=await run({transport:m.transport});assert.equal(jobs.length,0);assert.equal(readInventoryEvidence(jobs).reportedTotal,0);assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.notEqual(readInventoryEvidence(jobs).status,'verified-empty')
+ });const jobs=await run({transport:m.transport});assert.equal(jobs.length,0);assert.equal(readInventoryEvidence(jobs).reportedTotal,0);assert.equal(readInventoryEvidence(jobs).status,'verified-empty');assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed,false)
 })
 test('script and markdown MIME types are explicit opt-ins and advertised script text is never executed',async()=>{
  const {createSourceConfig}=await import('./parser.js'),{createFirstPartyHTMLScraper}=await import('../../scraper-support/shared/firstPartyHtmlJobs.js')

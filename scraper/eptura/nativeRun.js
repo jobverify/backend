@@ -1,6 +1,7 @@
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readNativeDocument,activeHead,extractActiveDescription} from '../../scraper-support/utils/activeNativeHtml.js'
 import {CANONICAL_CITIES} from '../../scraper-support/utils/cities.js'
+import {nativeCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
 
 export const SOURCE='eptura',COMPANY='Eptura',CAREERS='https://eptura.com/careers/',BOARD='https://eptura.pinpointhq.com/',LISTING=BOARD+'postings.json'
 const requireNative=(ok,message)=>{if(!ok)throw Error('Eptura native: '+message)}
@@ -37,6 +38,24 @@ function board(html){
  requireNative(Array.isArray(config.excludeFilters)&&config.excludeFilters.length===2&&config.excludeFilters.every(x=>['exclude_location_id','exclude_department_id'].includes(x.attribute)&&Array.isArray(x.values)&&x.values.length===0),'Native listing has unqualified excluded scope')
  return config
 }
+function worksiteCountry(location){
+ const {city,name,province}=location
+ const cityLocation=indiaCity(city)&&name===city&&!foreign.test(name+' '+province)
+ const india=name==='India'||province==='India'||cityLocation
+ const labels=[location.country,location.country_code,location.countryCode].filter(value=>value!=null)
+ const typed=labels.map(nativeCountryName)
+ requireNative(typed.every(Boolean),'Native country/geography contradiction')
+ const named=nativeCountryName(name)??nativeCountryName(name.split(/\s+[-–]\s+/).at(-1))
+ const countries=new Set([...typed,...(named?[named]:[])])
+ if(india){
+  requireNative((name==='India'&&province==='India'||cityLocation)&&indiaCity(city)&&!foreign.test(city)
+   &&[...countries].every(country=>country==='India'),'Native India city/geography contradiction')
+  return 'India'
+ }
+ requireNative(!indiaCity(city)&&!/\bIndia\b/i.test(name+' '+province)&&!countries.has('India')&&countries.size<=1,
+  'Native foreign city/geography contradiction')
+ return [...countries][0]??null
+}
 function rows(body,now,maxRecords){
  let value;try{value=JSON.parse(body)}catch{throw Error('Eptura native: Native listing JSON unavailable')}
  envelope(value)
@@ -49,11 +68,7 @@ function rows(body,now,maxRecords){
   const u=new URL(r.url),id=u.pathname.split('/').at(-1)
   requireNative(u.origin===BOARD.slice(0,-1)&&uuid.test(id)&&u.pathname==='/en/postings/'+id&&!u.search&&!u.hash&&!u.username&&!u.password&&r.path===u.pathname,'Native role URL identity mismatch')
   const l=r.location;requireNative(l&&plain(l.city)&&plain(l.name)&&plain(l.province),'Native geography unavailable')
-  const cityLocation=indiaCity(l.city)&&l.name===l.city&&!foreign.test(l.name+' '+l.province)
-  if(l.name==='India'||l.province==='India'||cityLocation){
-   requireNative((l.name==='India'&&l.province==='India'||cityLocation)&&indiaCity(l.city)&&!foreign.test(l.city),'Native India city/geography contradiction')
-  }else requireNative(!indiaCity(l.city)&&!(/\bIndia\b/i.test(l.name+' '+l.province)),'Native foreign city/geography contradiction')
-  for(const k of ['country','country_code','countryCode'])if(l[k]!=null)requireNative(l[k]===((l.name==='India'||cityLocation)?(k==='country'?'India':'IN'):(k==='country'?'United Kingdom':'GB')),'Native country/geography contradiction')
+  worksiteCountry(l)
   for(const k of ['company','company_name','employer','organization'])if(r[k]!=null)requireNative(r[k]===COMPANY,'Native employer identity mismatch')
   for(const k of ['closed','is_closed','archived','is_archived','is_internal'])if(r[k]!=null)requireNative(r[k]===false,'Native role status is closed/internal')
   if(r.deadline_at!=null)requireNative(Date.parse(timestamp(r.deadline_at,now,'deadline'))>Date.parse(now),'Native role deadline closed')
@@ -94,24 +109,28 @@ function detailCore(doc,schemaDescription){
  requireNative(renderedCore===schemaCore,'Native detail/schema core description contradiction or truncation')
  return renderedCore
 }
-const SKILLS_SUBHEADING = 'What success looks like'
-function hasSkillsSubheading(html) {
- const doc = document(html)
- return doc.nodes(node => node.tag === 'h2' && Object.keys(node.attrs).length === 0
-   && doc.text(node) === SKILLS_SUBHEADING).length === 1
+function richSkills(html) {
+ const reader = document(html)
+ const [root] = reader.nodes(node => node.tag === 'root')
+ const headings = reader.nodes(node => ['h2', 'h3'].includes(node.tag) && Object.keys(node.attrs).length === 0)
+ const keepText = node => typeof node === 'string' ? node : {
+  ...node, children: node.children.filter(child => !headings.includes(child)).map(keepText),
+ }
+ return { headings: headings.map(node => [node.tag, reader.text(node)]), text: reader.text(keepText(root)) }
 }
-function matchesRenderedSkillsHeading(doc, section, schemaDescription) {
- if (section.key !== 'skills_knowledge_expertise' || section.header !== 'About You'
-   || section.text.split(SKILLS_SUBHEADING).length !== 2 || !hasSkillsSubheading(section.html)) return false
- const withoutHeading = section.text.replace(SKILLS_SUBHEADING + ' ', '')
- if (!withoutHeading || withoutHeading === section.text || schemaSectionText(schemaDescription, section.header) !== withoutHeading) return false
 
+export function matchesRenderedSkillsHeadings(doc, section, schemaDescription) {
+ if (section.key !== 'skills_knowledge_expertise' || section.header !== 'About You') return false
+ const listing = richSkills(section.html)
+ if (!listing.headings.length || listing.headings.some(([, text]) => !text)
+   || new Set(listing.headings.map(([, text]) => text.toLowerCase())).size !== listing.headings.length
+   || !listing.text || schemaSectionText(schemaDescription, section.header) !== listing.text) return false
  const containers = doc.nodes(node => node.attrs.id === 'skills-body')
  if (containers.length !== 1) return false
  const component = nativeComponent(descendants(containers[0], node => node.tag === 'script'
    && node.attrs['data-component-name'] === 'External::Careerspage::Renderrichtrixcontent'), 'detail skills')
- return typeof component?.htmlString === 'string' && hasSkillsSubheading(component.htmlString)
-   && extractActiveDescription(component.htmlString) === section.text
+ return typeof component?.htmlString === 'string' && extractActiveDescription(component.htmlString) === section.text
+   && JSON.stringify(richSkills(component.htmlString)) === JSON.stringify(listing)
 }
 function role(html,row,now){
  const doc=document(html),head=activeHead(html),schemas=doc.nodes(n=>n.tag==='script'&&n.attrs.type==='application/ld+json').map(n=>{try{return JSON.parse(n.raw)}catch{return null}}).filter(v=>v?.['@type']==='JobPosting')
@@ -130,7 +149,7 @@ function role(html,row,now){
  requireNative(description===detailCore(doc,s.description),'Native full core description changed/truncated between listing/detail')
  const sections=['description','key_responsibilities','skills_knowledge_expertise','benefits'].map(key=>({key,header:key==='description'?'Description':row[key+'_header']??null,html:row[key]??null,text:row[key]?extractActiveDescription(row[key]):null}))
  for(const section of sections)if(section.text)requireNative(!closed.test(section.text)
-  && (schemaDescription.includes(section.text) || matchesRenderedSkillsHeading(doc,section,s.description)),'Native description section changed/closed')
+  && (schemaDescription.includes(section.text) || matchesRenderedSkillsHeadings(doc,section,s.description)),'Native description section changed/closed')
  const links=doc.nodes(n=>n.tag==='a'&&/^Apply Now$/i.test(doc.text(n))).map(n=>new URL(n.attrs.href,row.url).href)
  requireNative(links.length>=1&&new Set(links).size===1,'Native advertised application entry missing/ambiguous')
  const applyURL=canonical(links[0],row.url+'/applications/new')
@@ -171,13 +190,19 @@ export async function runNativeEptura(options={}){
  }
  const official=document(await get(CAREERS)),delegations=official.nodes(n=>n.tag==='a'&&n.attrs.href===BOARD&&/Open positions/i.test(official.text(n)))
  requireNative(delegations.length>=1,'Current official Pinpoint delegation unavailable')
- const config=board(await get(BOARD)),native=rows(await get(LISTING),now,maxRecords),selected=native.filter(r=>indiaCity(r.location.city))
- requireNative(selected.length>0,'No qualified native India roles; company zero is unknown')
+ const config=board(await get(BOARD)),native=rows(await get(LISTING),now,maxRecords)
+ const countries=native.map(row=>worksiteCountry(row.location))
+ const selected=native.filter((_,index)=>countries[index]==='India')
  const jobs=[]
  for(let i=0;i<selected.length;i+=concurrency)jobs.push(...await Promise.all(selected.slice(i,i+concurrency).map(async row=>{const job=role(await get(row.url),row,now);application(await get(job.applyUrl),job);return job})))
  const final=rows(await get(LISTING),now,maxRecords),finalConfig=board(await get(BOARD))
  requireNative(JSON.stringify(native)===JSON.stringify(final)&&JSON.stringify(config)===JSON.stringify(finalConfig),'Native listing/client changed during extraction')
- for(const job of jobs){job.sourceObservedNativeBoardRecords=native.length;job.sourceObservedNativeIndiaRecords=selected.length;job.nativeTenantTarget=config.target;job.sourceOfficialBinding={officialURL:CAREERS,boardURL:BOARD,listingURL:LISTING,checkedAt:now};job.sourceNativeListingTerminalEvidence={showPagination:false,pageSize:null,excludedLocations:[],excludedDepartments:[],envelope:'data-only',stableRecheck:true}}
- return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:LISTING,firstParty:true,listingComplete:false,pagesFetched:2,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,reason:'current-advertised-native-feed-enumerated-and-rechecked-whole-company-scope-unproven'})
+ const listingComplete=countries.every(Boolean)
+ for(const job of jobs){job.sourceObservedNativeBoardRecords=native.length;job.sourceObservedNativeIndiaRecords=selected.length;job.nativeTenantTarget=config.target;job.sourceOfficialBinding={officialURL:CAREERS,boardURL:BOARD,listingURL:LISTING,checkedAt:now};job.sourceNativeListingTerminalEvidence={showPagination:false,pageSize:null,excludedLocations:[],excludedDepartments:[],envelope:'data-only',stableRecheck:true};job.sourceListingComplete=listingComplete;job.lifecycleCleanupAllowed=false}
+ return attachInventoryEvidence(jobs,{
+  status:listingComplete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',
+  surface:LISTING,firstParty:true,listingComplete,lifecycleCleanupAllowed:false,pagesFetched:2,
+  reportedTotal:listingComplete&&!jobs.length?0:null,indiaFacetCount:listingComplete?jobs.length:null,verifiedAt:now,
+  reason:listingComplete?'eptura-reconciled-public-pinpoint-india-roster':'eptura-public-worksite-country-unresolved'})
 }
 export const run=runNativeEptura

@@ -1,8 +1,9 @@
-# GOWA with GitHub Actions
+# GOWA for WhatsApp Channel alerts
 
-This batch proof of concept starts GOWA on a GitHub runner, reconnects a paired account, prepares today's Jobverify digest, publishes it and stops. A computer is needed for the initial pairing; it can be switched off afterwards. PostgreSQL keeps the WhatsApp session between runs. MongoDB keeps Jobverify's job data and delivery receipts.
-
-Publishing and the daily trigger are **off by default**. The GOWA integration is unofficial. A successful local/unit test does not prove WhatsApp reconnects reliably on hosted runners; complete the controlled live checks below before enabling the daily job.
+In **Admin > WhatsApp alerts > Channel**, choose which newly published jobs to
+send, set the daily time slots and minutes between posts, and edit the per-job
+message using the live sample. GOWA reuses the paired WhatsApp session stored in
+PostgreSQL. Jobverify stores the queue and delivery history in MongoDB.
 
 ## 1. Pair once
 
@@ -28,61 +29,58 @@ Set `WHATSAPP_CHANNEL_ID` to that JID. An invite URL, phone number, group or Sta
 
 ```powershell
 node --env-file=deploy/gowa/.env scripts/whatsapp-channel-gowa.js check
-docker compose --env-file deploy/gowa/.env -f deploy/gowa/compose.yaml down
 ```
 
-**Stop the local container before any workflow run.** Only one GOWA instance may use this database. Stopping disconnects; do not click logout, delete the device slot, or revoke the linked device on the phone. Those actions invalidate the saved session. Local volumes retain QR/UI files locally; they are never copied to GitHub. Text-only workflow runs use ephemeral filesystem storage with media downloads, auto replies, reads, webhooks, UI and MCP disabled; sessions, device registry and message history are explicitly stored in PostgreSQL.
+You can also pair using [a private Codespace](ONLINE.md). Use the same PostgreSQL
+database and device ID when moving the paired account. Stop the pairing instance
+without logging out before starting the publishing instance. One GOWA instance
+owns the saved session at a time.
 
-## 2. Configure GitHub
+## 2. Connect the backend scheduler
 
-Put the workflow and its backend files on the repository's **default branch**. It rejects dispatches from other branches. Configure **Settings > Secrets and variables > Actions**:
+Run the paired GOWA service continuously on a host the backend can reach. For
+a Node backend on the same host, use the Compose loopback port. A Cloudflare API
+Worker uses an authenticated HTTPS origin. Restrict that origin to the GOWA
+provider paths `/app/info`, `/devices/<device-id>/status`, `/newsletter/info`,
+and `/send/message`, and keep GOWA Basic Auth enabled.
 
-| Kind | Name | Value |
-| --- | --- | --- |
-| Secret | `GOWA_DB_URI` | Same dedicated PostgreSQL URI used for pairing |
-| Secret | `GOWA_BASIC_AUTH` | Same `username:password` (16+ password characters; no spaces, colon or comma in the password) |
-| Secret | `MONGO_URI` | Jobverify MongoDB connection with authenticated, verified TLS and access to jobs/site settings and the two WhatsApp publishing collections |
-| Variable | `GOWA_DEVICE_ID` | Exact paired device slot ID |
-| Variable | `WHATSAPP_CHANNEL_ID` | The allowed numeric Channel JID |
-| Variable | `WHATSAPP_CHANNEL_PUBLISH_ENABLED` | `false` initially; explicit send gate |
-| Variable | `WHATSAPP_CHANNEL_ACTIONS_ENABLED` | `false` initially; daily trigger gate |
+Set these values in the backend runtime environment.
 
-The databases must accept the runner's network connection. Use approved network access for your database provider. GOWA needs schema creation/migration rights in its dedicated database. The Jobverify MongoDB database must support transactions (replica set/Atlas), and the existing jobs `createdAt` index must be deployed as it is for the admin digest. Apply normal application indexes through the existing index tooling, separately from this workflow. The CLI disables automatic collection/index creation, including in preview.
-
-If the earlier WAHA integration was configured, disable its server daily publishing in **Admin > WhatsApp digest**. Leave it disabled while using Actions. The workflow refuses an enabled server scheduler or a saved destination different from the allowlist. On the first explicit publish, it initializes an empty destination with the existing default of 20 jobs. It otherwise uses the saved job limit. The admin delivery history shows the same receipts; its WAHA connection indicator and server time controls do not represent the temporary GOWA connection or Actions schedule.
-
-## 3. Controlled check and activation
-
-1. Open **Actions > Jobverify WhatsApp Channel > Run workflow**, leave `publish` unchecked, and run on the default branch. Success prints a JSON preview with today's IST date, eligible job count, post count and any saved receipt status. It sends nothing and writes no settings/receipts. Use the existing admin digest preview to read the canonical post text.
-2. Set `WHATSAPP_CHANNEL_PUBLISH_ENABLED=true`. Run manually with `publish` checked. This publishes the **real current day's digest to the configured Channel**. Use a Channel you control for this check. Empty digests are recorded without a message.
-3. Inspect that Channel on the phone and verify every expected part and its saved message ID/history. Run again with `publish` checked to verify it returns the same completed receipt without another post. The first run's content snapshot is retained even if new jobs arrive later.
-4. After the controlled check, set `WHATSAPP_CHANNEL_ACTIONS_ENABLED=true` to enable the daily **18:07 IST** run (`37 12 * * *` UTC). GitHub can delay or drop scheduled jobs; it is not an exact-time scheduler. A delayed run uses the current IST day, and an in-flight run stops at IST midnight. There is no historical backfill.
-
-To stop daily runs, set `WHATSAPP_CHANNEL_ACTIONS_ENABLED=false`. To block every new publishing invocation, also set `WHATSAPP_CHANNEL_PUBLISH_ENABLED=false`. Variable changes apply to subsequent runs; allow an already-running job to finish or cancel it and inspect any interrupted part before continuing.
-
-The job has a ten-minute limit and one shared concurrency group. The send loop has a three-minute budget and fifty-part cap. Each request is bounded and each part uses a stable idempotency key. MongoDB's primary key and shared lease serialize delivery; each batch has an immutable executor so the older WAHA recovery loop cannot take it over. No session cache, artifact upload, keepalive workflow, public GOWA endpoint or Cloudflare deployment is involved.
-
-## Recovery
-
-| Result | Action |
+| Variable | Value |
 | --- | --- |
-| `sent` / `empty` | Complete. Re-running today does not create another digest. |
-| `queued`, `rate_limited` | Job exits nonzero with `nextAttemptAt`. Wait until then and rerun on the same IST day; confirmed parts remain sent. At most three explicit 429 attempts are allowed per part. |
-| `uncertain` / interrupted in-flight part | Check the actual Channel and saved receipt. There is no automatic resend/reset. Do not delete its receipt to make the job green. |
-| `uncertain`, `send_window_ended` | The transaction completed after midnight/the invocation budget. No POST was started after that guard failed; the in-flight part stays held conservatively for inspection. |
-| `failed` / `skipped` | Check permissions/settings and delivery history. Terminal receipts stay held for that Channel/day. |
-| Not ready / authentication / version / database failure | Fix pairing/configuration, stop other GOWA instances, then preview again. Provider bodies and container logs are intentionally suppressed. Never publish session dumps for troubleshooting. |
+| `GOWA_BASE_URL` | `http://127.0.0.1:3000` on the same host or the protected HTTPS origin |
+| `GOWA_BASIC_AUTH` | Paired GOWA instance's `username:password` |
+| `GOWA_DEVICE_ID` | Exact paired device slot ID |
+| `WHATSAPP_CHANNEL_ID` | Allowed numeric Channel JID |
+| `WHATSAPP_CHANNEL_PUBLISH_ENABLED` | Set to `true` when the backend may deliver alerts |
 
-Unfinished parts are continued only on the same IST day. An old queued batch remains in history rather than silently posting stale content. A cancellation can interrupt a network send before its acknowledgement is saved; the next run holds it as uncertain. Exactly-once delivery cannot be guaranteed across WhatsApp/network failures.
+Apply the new collections and indexes with the existing `db:indexes:plan` and
+`db:indexes:apply` commands before deploying to the Worker. MongoDB needs replica
+set or Atlas transaction support. The full Node server checks for due alerts
+every 15 seconds. The API Worker uses its existing one-minute maintenance trigger
+with `CLOUDFLARE_MAINTENANCE_ENABLED=true`. Put the GOWA credentials on whichever
+runtime owns publishing.
 
-For local preview with a running paired container, fill the same MongoDB/Channel fields in the ignored `deploy/gowa/.env` and run:
+The GitHub workflow is now an on-demand pairing check. Update it on the default
+branch and let any running daily digest finish before starting the continuous
+GOWA service. To run the pairing check later, first stop the publishing
+instance. The check uses `GOWA_DB_URI` and `GOWA_BASIC_AUTH` from Actions secrets
+and `GOWA_DEVICE_ID` from Actions variables.
 
-```powershell
-node --env-file=deploy/gowa/.env scripts/whatsapp-channel-actions.js preview
-```
+## 3. Save and enable Channel alerts
 
-## Runtime and hosting limits
+1. Open **Admin > WhatsApp alerts > Channel** and use the configured numeric
+   Channel ID. Choose job filters or explicitly match all eligible jobs.
+2. Add at least one time slot in IST and set the minimum and maximum interval
+   in minutes. Overnight slots are supported. With zero slots, the queue waits.
+3. Edit the message if needed and check the live sample. It renders a sample job
+   with the same template as delivery.
+4. Turn on **Enable channel alerts** and choose **Save channel settings** to start
+   queuing eligible jobs from the publication feed. Check **Delivery logs** for
+   results. Disable the switch and save to pause the queue.
 
-GitHub-hosted jobs get a fresh VM; the external PostgreSQL state is required. Ordinary Cloudflare Workers cannot launch the unchanged GOWA native executable. This workflow is a bounded integration proof of concept, not a guaranteed free production host. GitHub Actions allowance/billing and acceptable uses apply, including restrictions on use as part of a serverless application. Review those terms for ongoing production operation. Keep the two switches off until the live proof succeeds.
-
-References checked 2026-12-20: [GOWA release](https://github.com/aldinokemal/go-whatsapp-web-multidevice/releases/tag/v10.8.0), [GOWA API](https://github.com/aldinokemal/go-whatsapp-web-multidevice/blob/main/docs/openapi.yaml), [PostgreSQL setup](https://github.com/aldinokemal/go-whatsapp-web-multidevice/blob/main/docs/neon.md), [GitHub hosted runners](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), [scheduled events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), [Actions terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#actions), [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+The scheduler rechecks job availability and the saved filters before sending.
+Each send verifies the paired connection and the account's role on the exact
+Channel. Definite rejections can retry. An uncertain send stays in the logs for
+review. Clearing logs resets the visible history while preserving receipts that
+prevent duplicate posts.

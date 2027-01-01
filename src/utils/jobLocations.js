@@ -1,3 +1,8 @@
+export const INDIA_WIDE_LOCATION_LABEL = 'Anywhere in India'
+export const INDIA_WIDE_LOCATION_REGEX = /^any\s*where\s+in\s+india$/i
+export const INDIA_OR_ABROAD_LOCATION_LABEL = 'Anywhere in India or Abroad'
+export const INDIA_OR_ABROAD_LOCATION_REGEX = /^any\s*where\s+in\s+india\s+or\s+abroad$/i
+
 const NON_SPECIFIC_LOCATION_REGEX =
   /^(?:\d+\s+locations?|multiple locations|various locations|unknown|none)$/i
 

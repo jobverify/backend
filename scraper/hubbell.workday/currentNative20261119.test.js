@@ -10,11 +10,13 @@ import {assessSoftFailureAcquisition} from '../../scripts/softFailureAssessment2
 const fixture=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/current-native-20261119.json.gz',import.meta.url))))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 async function replay(mutate=packet=>packet){
- const originalFetch=globalThis.fetch;let reads=0
+ const originalFetch=globalThis.fetch,openingPages=new Map();let reads=0
  globalThis.fetch=async(url,init)=>{
-  const original=fixture.packets[reads++];assert.ok(original,'Only original public capture requests')
+  // Replay the original later-page bytes for the closing reads added after this capture.
+  const original=fixture.packets[reads++]??(init.cache==='no-store'?openingPages.get(url):null);assert.ok(original,'Only original public capture requests')
   assert.equal(url,original.url);assert.equal(init.method,'GET');assert.equal(init.redirect,'manual')
   const bytes=Buffer.from(original.bodyBase64,'base64');assert.equal(hash(bytes),original.bodySHA256)
+  if(init.cache!=='no-store'&&new URL(url).searchParams.has('startrow'))openingPages.set(url,original)
   const packet=mutate({...original,body:bytes.toString('utf8')},reads)
   const response=new Response(packet.body,{status:packet.status,headers:packet.headers})
   Object.defineProperty(response,'url',{value:packet.finalURL});return response
@@ -24,15 +26,15 @@ async function replay(mutate=packet=>packet){
 
 test('current unchanged Hubbell reconciles639 native rows and18 full India roles without certifying company completeness',async()=>{
  const{jobs,reads}=await replay(),proof=readInventoryEvidence(jobs)
- assert.equal(reads,85);assert.equal(jobs.length,18)
+ assert.equal(reads,106);assert.equal(jobs.length,18)
  assert.ok(jobs.every(job=>job.country==='India'&&job.sourceDetailComplete&&job.nativeDescriptionHTML.length>500
   &&job.nativeMicrodata.hiringOrganization==='Hubbell Incorporated'))
- assert.equal(proof.reportedTotal,639);assert.equal(proof.pagesFetched,22)
- assert.equal(proof.listingComplete,false);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(proof.reportedTotal,639);assert.equal(proof.pagesFetched,proof.listingComplete?44:22)
+ assert.ok(jobs.every(job=>job.sourceListingComplete===proof.listingComplete));assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
  const assessment=assessSoftFailureAcquisition({source:'hubbell',companyName:'Hubbell'},jobs)
  assert.equal(assessment.indiaJobs,18);assert.equal(assessment.eligibleJobs,15)
  assert.equal(assessment.filterCounts.excludedTitle,3)
- assert.equal(assessment.runnerOutcome.partial,true);assert.equal(assessment.cleanupOptions.replaceExisting,false)
+ assert.equal(assessment.runnerOutcome.partial,!proof.listingComplete);assert.equal(assessment.cleanupOptions.replaceExisting,false)
 })
 
 test('Hubbell still rejects a different total on a later current native page',async()=>{

@@ -1,7 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { buildWorkdayDetailApiUrl, extractWorkdayStructuredDetail } from '../../scraper-support/myworkday/engine.js'
 import { fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { mapWithConcurrency } from '../../scraper-support/utils/mapWithConcurrency.js'
 import { provider } from './provider.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -24,10 +27,8 @@ const USER_AGENT =
 const WORKDAY_MAINTENANCE_ERROR_PATTERN = /received html \(workday is currently unavailable\.\)|workday is currently unavailable/i
 
 const GROUPED_LOCATION_PATTERN = /^\d+\s+locations?$/i
-const INDIA_LOCATION_PATTERN =
-  /\b(india|bengaluru|bangalore|mumbai|pune|hyderabad|gurugram|gurgaon|chennai|kolkata|new delhi|delhi|noida|manesar|remote)\b/i
-const NON_INDIA_LOCATION_PATTERN =
-  /\b(united states|usa|canada|singapore|germany|france|ireland|japan|china|mexico|brazil|australia|united kingdom|uk)\b/i
+const INDIA_LOCATION_PATTERN = /\bIndia\b|^IN(?:D)?\s*[-,]/i
+const MAX_BOARD_CANDIDATES = 1000
 
 const decodeHtmlEntities = (value) => String(value ?? '')
   .replace(/&nbsp;|&#160;/gi, ' ')
@@ -152,13 +153,10 @@ export const buildJobsApiRequest = (offset = 0, limit = 20) => ({
 })
 
 const buildJobUrl = (boardUrl, externalPath) => {
-  const normalizedPath = String(externalPath ?? '').trim()
-  if (!normalizedPath) return null
-  if (/^https?:\/\//i.test(normalizedPath)) return normalizedPath
-
-  const base = String(boardUrl ?? '').replace(/\/$/, '')
-  const pathValue = normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`
-  return `${base}${pathValue}`
+  const normalizedPath = String(externalPath ?? '').trim().replace(/\/$/, '')
+  if (!/^\/job\/[^/\\?#]+\/[^/\\?#]+$/.test(normalizedPath)) return null
+  if (normalizedPath.split('/').some(part => /^(?:\.|%2e){1,2}$/i.test(part))) return null
+  return new URL(`${boardUrl}${normalizedPath}`).href
 }
 
 const extractJobId = (job = {}) => {
@@ -175,25 +173,16 @@ const extractJobId = (job = {}) => {
 const normalizeEmploymentType = (value) =>
   normalizeWhitespace(typeof value === 'object' ? value?.descriptor : value) || null
 
-const isIndiaJobPosting = (job = {}) => {
-  const location = normalizeWhitespace(job?.locationsText)
-
-  if (!location) return true
-  if (INDIA_LOCATION_PATTERN.test(location)) return true
-  if (GROUPED_LOCATION_PATTERN.test(location)) return true
-  if (NON_INDIA_LOCATION_PATTERN.test(location)) return false
-  return true
-}
-
 const extractCity = (location) => {
   const normalized = normalizeWhitespace(location)
-  if (!normalized || GROUPED_LOCATION_PATTERN.test(normalized)) return null
+  if (!normalized || /^India$/i.test(normalized) || GROUPED_LOCATION_PATTERN.test(normalized)) return null
   if (/^(virtual office|remote)\b/i.test(normalized) || /\bremote\b/i.test(normalized)) {
     return 'Remote'
   }
 
   return normalizeWhitespace(
     normalized
+      .replace(/^(?:India|IN(?:D)?)\s*[-,]\s*/i, '')
       .replace(/\s*\(Flexible\)\s*$/i, '')
       .replace(/\s*,\s*India\s*$/i, '')
       .split(',')[0],
@@ -201,10 +190,7 @@ const extractCity = (location) => {
 }
 
 const mapJobPosting = (job, boardUrl) => {
-  if (!isIndiaJobPosting(job)) return null
-
   const title = normalizeWhitespace(job?.title)
-  const location = normalizeWhitespace(job?.locationsText)
   const jobId = extractJobId(job)
   const sourceUrl = buildJobUrl(boardUrl, job?.externalPath)
 
@@ -214,8 +200,6 @@ const mapJobPosting = (job, boardUrl) => {
     title,
     company: COMPANY,
     department: null,
-    location: location || 'India',
-    city: extractCity(location),
     country: 'India',
     jobId,
     requisitionId: jobId,
@@ -232,8 +216,9 @@ const mapJobPosting = (job, boardUrl) => {
   }
 }
 
-const defaultFetchPage = async (url) => {
+const defaultFetchPage = async (url, { signal } = {}) => {
   const response = await fetch(url, {
+    signal,
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -286,6 +271,79 @@ const isVerifiedMaintenancePage = (page = {}) =>
 const isVerifiedMaintenanceOrUnavailablePage = (page = {}) =>
   page?.errorKind === 'timeout' || isVerifiedMaintenancePage(page)
 
+function mapNativeDetail(job, payload) {
+  const info = payload?.jobPostingInfo
+  if (normalizeWhitespace(info?.jobReqId) !== job.jobId || normalizeWhitespace(info?.title) !== job.title) {
+    throw new Error('Agilent Workday detail does not match the listed requisition')
+  }
+  if (info.canApply === false) return null
+
+  const detail = extractWorkdayStructuredDetail(payload)
+  if (!detail) throw new Error('Agilent Workday detail has no role description')
+  const locations = detail.indiaScopeLocations ?? detail.locations.filter(location => INDIA_LOCATION_PATTERN.test(location))
+  if (!locations.length) throw new Error('Agilent Workday detail has no confirmed India worksite')
+
+  return {
+    ...job,
+    jobDescription: detail.jobDescription,
+    sourceDescription: detail.sourceDescription,
+    postingDate: detail.postingDate ?? null,
+    closingDate: detail.closingDate ?? null,
+    ...(detail.sourceRawDates && {
+      sourceDateProvenance: detail.sourceDateProvenance,
+      sourceRawDates: detail.sourceRawDates,
+      postingDatePrecision: detail.postingDatePrecision,
+      closingDatePrecision: detail.closingDatePrecision,
+      sourcePostingDateIsExact: detail.sourcePostingDateIsExact,
+      sourceClosingDateIsExact: detail.sourceClosingDateIsExact,
+    }),
+    location: locations.join(' / '),
+    locations,
+    city: extractCity(locations[0]),
+    employmentType: normalizeEmploymentType(info.timeType) || job.employmentType,
+  }
+}
+
+async function readWorkdayBoard(board, fetchJson, pageSize, signal) {
+  const candidates = new Map()
+  let offset = 0
+  let total
+  let pagesFetched = 0
+  do {
+    signal?.throwIfAborted()
+    const payload = await fetchJson(board.apiUrl, {
+      method: 'POST',
+      body: JSON.stringify(buildJobsApiRequest(offset, pageSize)),
+      signal,
+    })
+    const postings = payload?.jobPostings
+    total ??= payload?.total
+    if (!Number.isSafeInteger(total) || total < 0 || total > MAX_BOARD_CANDIDATES
+      || payload?.total !== total || !Array.isArray(postings)
+      || postings.length !== Math.min(pageSize, total - offset)) {
+      throw new Error('Agilent Workday listing pages do not reconcile to the advertised total')
+    }
+    for (const posting of postings) {
+      const candidate = mapJobPosting(posting, board.boardUrl)
+      if (candidate && !candidates.has(candidate.jobId)) candidates.set(candidate.jobId, candidate)
+    }
+    offset += postings.length
+    pagesFetched++
+  } while (offset < total)
+
+  return { candidates: [...candidates.values()], total, pagesFetched }
+}
+
+async function readCareersPage(url, fetchPage, signal) {
+  try {
+    return await fetchPage(url, { signal })
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (!isVerifiedUnavailableFirstPartySurface(error)) throw error
+    return { errorKind: 'timeout' }
+  }
+}
+
 export const createAgilentIndiaScraper = ({
   now = () => new Date().toISOString(),
   pageSize = 20,
@@ -293,106 +351,86 @@ export const createAgilentIndiaScraper = ({
   async run({
     fetchPage = defaultFetchPage,
     fetchJson = defaultFetchJson,
+    signal,
   } = {}) {
-    let careersHome = null
+    signal?.throwIfAborted()
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 20) throw new RangeError('Invalid Agilent Workday page size')
 
-    try {
-      careersHome = await fetchPage(CAREERS_HOME_URL)
-    } catch (error) {
-      if (!isVerifiedUnavailableFirstPartySurface(error)) {
-        throw error
-      }
-    }
-
-    if (careersHome && (careersHome.status !== 200 || !hasOfficialCareersHomeSignal(careersHome.html))) {
+    const careersHome = await readCareersPage(CAREERS_HOME_URL, fetchPage, signal)
+    const homeVerified = careersHome.status === 200 && hasOfficialCareersHomeSignal(careersHome.html)
+    if (!careersHome.errorKind && !homeVerified) {
       throw new Error('Agilent India verified careers home no longer matches the trusted first-party surface')
     }
 
-    let indiaLocationPage = null
-
-    try {
-      indiaLocationPage = await fetchPage(INDIA_LOCATION_URL)
-    } catch (error) {
-      if (!isVerifiedUnavailableFirstPartySurface(error)) {
-        throw error
-      }
-    }
-
-    if (
-      indiaLocationPage
-      && (indiaLocationPage.status !== 200 || !hasOfficialIndiaLocationSignal(indiaLocationPage.html))
-    ) {
+    const indiaLocationPage = await readCareersPage(INDIA_LOCATION_URL, fetchPage, signal)
+    const indiaPageVerified = indiaLocationPage.status === 200 && hasOfficialIndiaLocationSignal(indiaLocationPage.html)
+    if (!indiaLocationPage.errorKind && !indiaPageVerified) {
       throw new Error('Agilent India verified India location page no longer matches the trusted first-party surface')
     }
 
-    const jobs = []
-    const seenLinks = new Set()
+    const jobs = new Map()
+    let pagesFetched = 0
+    let reportedTotal = 0
+    let boardsRead = 0
+    let complete = homeVerified && indiaPageVerified
+    let detailBlocked = false
 
     for (const board of WORKDAY_BOARDS) {
-      let offset = 0
-      let total = Number.POSITIVE_INFINITY
-
-      while (offset < total) {
-        let payload
-        try {
-          payload = await fetchJson(board.apiUrl, {
-            method: 'POST',
-            body: JSON.stringify(buildJobsApiRequest(offset, pageSize)),
-          })
-        } catch (error) {
-          if (isWorkdayMaintenanceError(error) || isVerifiedUnavailableFirstPartySurface(error)) {
-            const fetchBoardPage = async (url) => {
-              try {
-                return await fetchPage(url)
-              } catch (boardError) {
-                if (isVerifiedUnavailableFirstPartySurface(boardError)) {
-                  return { status: null, url, html: null, errorKind: 'timeout' }
-                }
-
-                throw boardError
-              }
-            }
-
-            const experiencedBoardPage = await fetchBoardPage(EXPERIENCED_WORKDAY_PAGE)
-            const studentBoardPage = await fetchBoardPage(STUDENT_WORKDAY_PAGE)
-
-            if (
-              isVerifiedMaintenanceOrUnavailablePage(experiencedBoardPage)
-              && isVerifiedMaintenanceOrUnavailablePage(studentBoardPage)
-            ) {
-              return []
-            }
-          }
-
-          throw error
-        }
-        const postings = Array.isArray(payload?.jobPostings) ? payload.jobPostings : []
-
-        total = Number.isFinite(payload?.total) ? payload.total : offset + postings.length
-
-        for (const posting of postings) {
-          const mappedJob = mapJobPosting(posting, board.boardUrl)
-          if (!mappedJob || seenLinks.has(mappedJob.sourceUrl)) continue
-
-          seenLinks.add(mappedJob.sourceUrl)
-          jobs.push({
-            ...mappedJob,
-            source: SOURCE,
-            link: mappedJob.applyUrl || mappedJob.sourceUrl,
-            scrapedAt: now(),
-          })
-        }
-
-        offset += postings.length
-        if (postings.length < pageSize) break
+      let listing
+      try {
+        listing = await readWorkdayBoard(board, fetchJson, pageSize, signal)
+      } catch (error) {
+        signal?.throwIfAborted()
+        complete = false
+        if (boardsRead) break
+        if (!isWorkdayMaintenanceError(error) && !isVerifiedUnavailableFirstPartySurface(error)) throw error
+        const experienced = await readCareersPage(EXPERIENCED_WORKDAY_PAGE, fetchPage, signal)
+        const student = await readCareersPage(STUDENT_WORKDAY_PAGE, fetchPage, signal)
+        if (!isVerifiedMaintenanceOrUnavailablePage(experienced) || !isVerifiedMaintenanceOrUnavailablePage(student)) throw error
+        break
       }
+      boardsRead++
+      pagesFetched += listing.pagesFetched
+      reportedTotal += listing.total
+      if (listing.candidates.length !== listing.total) complete = false
+
+      const details = await mapWithConcurrency(listing.candidates, 2, async (job) => {
+        signal?.throwIfAborted()
+        if (detailBlocked) return null
+        try {
+          const detailUrl = buildWorkdayDetailApiUrl(job.sourceUrl, board.apiUrl)
+          const payload = await fetchJson(detailUrl, { method: 'GET', attempts: 1, signal })
+          return mapNativeDetail(job, payload)
+        } catch (error) {
+          signal?.throwIfAborted()
+          complete = false
+          if (error.accessChallenge || error.status === 429 || error.httpStatus === 429) detailBlocked = true
+          return null
+        }
+      })
+      for (const job of details.filter(Boolean)) {
+        if (!jobs.has(job.jobId)) jobs.set(job.jobId, { ...job, source: SOURCE, link: job.applyUrl, scrapedAt: now() })
+      }
+      if (detailBlocked) break
     }
 
-    return jobs
+    return attachInventoryEvidence([...jobs.values()], {
+      status: complete ? 'complete-inventory' : 'coverage-gap',
+      firstParty: homeVerified || indiaPageVerified,
+      listingComplete: complete,
+      lifecycleCleanupAllowed: false,
+      surface: INDIA_LOCATION_URL,
+      pagesFetched,
+      reportedTotal: boardsRead === WORKDAY_BOARDS.length ? reportedTotal : null,
+      indiaFacetCount: complete ? jobs.size : null,
+      verifiedAt: now(),
+      reason: complete ? 'Agilent Workday board totals reconciled with role-level India locations and descriptions'
+        : 'Agilent Workday coverage is partial because a publisher response or role detail could not be verified',
+    })
   },
 })
 
-export const run = async (options = {}) => createAgilentIndiaScraper(options).run()
+export const run = async (options = {}) => createAgilentIndiaScraper(options).run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { KLOOK_CATALOG } from './catalog.js'
+import { runCurrentInventory } from './currentInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,25 +10,6 @@ export const PROVIDER_METADATA = KLOOK_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const HOMEPAGE_URL = PROVIDER_METADATA.companyCareerPage
 export const JOBS_SEARCH_URL = PROVIDER_METADATA.jobsSearchUrl
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 export const hasMokaLoginSignal = (page = {}) => {
   const url = String(page.url || '')
@@ -39,7 +21,8 @@ export const hasMokaLoginSignal = (page = {}) => {
 }
 
 export const createKlookScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run({ fetchPage, ...options } = {}) {
+    if (!fetchPage) return runCurrentInventory(options)
     const page = await fetchPage(JOBS_SEARCH_URL)
     if (!hasMokaLoginSignal(page)) {
       throw new Error('Klook official jobs surface changed from the verified Moka login-gated state')

@@ -1,0 +1,11 @@
+{
+  "listingStrategy": "jobs-api",
+  "jobsApiUrl": "https://dedalus.wd3.myworkdayjobs.com/wday/cxs/dedalus/External/jobs",
+  "detailUrlBase": "https://dedalus.wd3.myworkdayjobs.com/External",
+  "officialCareersUrl": "https://www.dedalus.com/global/en/working-at-dedalus/our-job-offers/",
+  "inventoryScope": "complete-board-country-proof",
+  "retainProvenIndiaOnUnresolvedLocations": true,
+  "locationCountry": null,
+  "searchText": "",
+  "workdayMaxPages": 100
+}

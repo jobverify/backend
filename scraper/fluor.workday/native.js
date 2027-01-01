@@ -1,13 +1,39 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { createFirstPartyHTMLScraper } from '../../scraper-support/shared/firstPartyHtmlJobs.js'
 import { runApiPortalScraper } from '../../scraper-support/apiPortal/engine.js'
 import { expandApiPortalProviderTemplate } from '../../scraper-support/providers/apiPortalTemplates.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { requireNative } from '../../scraper-support/shared/nativeJobPosting.js'
-import { createSourceConfig, SOURCE, COMPANY, ORIGIN, BOARD, searchURL } from './parser.js'
-export const collect = options => createFirstPartyHTMLScraper(createSourceConfig(options)).collect(options)
+import { createSourceConfig, SOURCE, COMPANY, ORIGIN, BOARD, searchURL, worksiteCountry } from './parser.js'
+
+export function collect(options = {}) {
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch
+  let nextBoardRead = 0
+  let accessFailure = null
+  const scraper = createFirstPartyHTMLScraper(createSourceConfig(options))
+  return scraper.collect({ ...options, async fetchImpl(url, request) {
+    if (accessFailure) throw accessFailure
+    // Both full listing passes use the same sequential request spacing.
+    if (new URL(url).origin === ORIGIN) {
+      const wait = nextBoardRead - performance.now()
+      if (wait > 0) await delay(wait, undefined, { signal: request.signal })
+      nextBoardRead = performance.now() + 800
+    }
+    const response = await fetchImpl(url, request)
+    if ([401, 403, 429, 451].includes(response.status) || isHttpAccessChallenge(response)) {
+      accessFailure = Object.assign(new Error('Fluor’s public publisher stopped accepting inventory requests.'), {
+        code: 'FLUOR_PUBLIC_ACCESS_UNAVAILABLE', httpStatus: response.status, abortRetries: true,
+      })
+    }
+    return response
+  } })
+}
 
 export async function runNative(options = {}) {
   const result = await collect(options)
+  options.signal?.throwIfAborted()
   if (!result.jobs.length && result.failures.length) throw Object.assign(Error('Fluor native collection incomplete; cleanup forbidden'), {
     name: 'NativeHTMLIncompleteError', code: 'NATIVE_HTML_INCOMPLETE', nativeEvidence: result })
   const byID = new Map(result.jobs.map(fact => [fact.id, fact]))
@@ -28,6 +54,11 @@ export async function runNative(options = {}) {
     return { data: { ...fact.nativeDetail, verifiedApplyURL: fact.nativeApplicationURL } }
   } })
   requireNative(mapped.length === records.length, 'Shared mapper dropped a validated Fluor role')
+  const unresolvedWorksites = [...new Set(result.listingRecords.flatMap(row => row.locations.filter(label => !worksiteCountry(label))))]
+  const complete = result.handoffVerified === true && result.listingPaginationComplete && result.closingInventoryMatches === true
+    && result.failures.length === 0 && result.listingRecords.length === result.observedListingCount
+    && result.candidateDetails === mapped.length && unresolvedWorksites.length === 0
+  result.verifiedZeroInventory = complete && mapped.length === 0
   const { jobs: details, retainedResponses, listingRecords, unknownRawFailures, ...summary } = result
   const compact = { ...summary, extractedDetailJobs: details.length, listingRecordCount: listingRecords.length, unknownRawFailureCount: unknownRawFailures.length,
     fullBatchEvidenceOnFirstExtractedJob: true, retainedResponses: retainedResponses.map(({ url, status, bodyBytes, bodySHA256, requestedAt, completedAt }) => ({ url, status, bodyBytes, bodySHA256, requestedAt, completedAt })) }
@@ -45,12 +76,21 @@ export async function runNative(options = {}) {
       nativeStandardizedLocations: native.standardizedLocations, nativeLocationLabels: native.locations,
       nativeFacts: fact, nativeApplicationURL: fact.nativeApplicationURL, applicationsVisited: false,
       firstEverPublication: null, legalEmployer: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
-      sourceListingComplete: false, sourceDetailComplete: true, sourceDetailStatus: 'complete',
+      sourceListingComplete: complete, sourceDetailComplete: true, sourceDetailStatus: 'complete',
       nativeCollectionEvidence: index === 0 ? result : compact }
   })
   Object.defineProperty(jobs, Symbol.for('jobverify.native-html-evidence'), { value: result })
-  return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: searchURL(0),
-    firstParty: result.handoffVerified === true, listingComplete: false, pagesFetched: result.pagesFetched, reportedTotal: result.nativeReportedTotal,
-    indiaFacetCount: result.candidateDetails ?? null, verifiedAt: null,
-    reason: 'Fluor-global-native-API-pages-and-validated-India-details;whole-employer-scope-unresolved;cleanup-forbidden;state=' + result.status })
+  attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: listingRecords.length,
+    observedVacancyCount: listingRecords.length, sourceScopeComplete: false })
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: { ...jobs.nativeCollectionEvidence,
+    verifiedIndiaDetails: jobs.length, fullClosingRosterMatched: result.closingInventoryMatches === true,
+    unresolvedWorksites, lifecycleCleanupAllowed: false } })
+  return attachInventoryEvidence(jobs, { status: complete ? (jobs.length ? 'complete-inventory' : 'verified-empty') : 'coverage-gap',
+    surface: searchURL(0), firstParty: result.handoffVerified === true, listingComplete: complete,
+    lifecycleCleanupAllowed: false, pagesFetched: retainedResponses.length,
+    reportedTotal: result.verifiedZeroInventory ? 0 : result.nativeReportedTotal, indiaFacetCount: complete ? jobs.length : null,
+    verifiedAt: complete ? (options.now?.() ?? new Date().toISOString()) : null,
+    reason: complete ? 'Fluor’s complete public listings and India role details match the closing inventory.'
+      : unresolvedWorksites.length ? 'Some Fluor listing worksites lack a verified country.'
+        : 'Fluor’s public roster or India role details could not be fully reconciled.' })
 }

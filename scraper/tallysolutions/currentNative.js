@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { parse } from 'acorn'
 import { boundedDeclaredPublicRead } from '../../scraper-support/native-sources/boundedDeclaredPublicRead.js'
 import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
@@ -6,12 +7,16 @@ import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDi
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { CANONICAL_CITIES } from '../../scraper-support/utils/cities.js'
+import reviewedEmployers from './reviewedEmployers.json' with { type: 'json' }
 
 export const CAREER_PAGE_URL = 'https://tallysolutions.com/careers/opportunities/'
 export const LISTING_URL = 'https://tallysolutions.com/wp-content/themes/tally/api/api-careers-job-listing.php'
 
 const SOURCE = 'tallysolutions'
 const SELECTORS = ['companySelector', 'countrySelector', 'departmentSelector']
+const TALLY_SELECTOR = 'tally-solutions'
+const EDUCATION_SELECTOR = 'tally-education'
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
 export const buildListingRequestBody = ({
   companySelector = '',
@@ -37,6 +42,26 @@ const identifier = (node, value) => node?.type === 'Identifier' && node.name ===
 const member = (node, key) => node?.type === 'MemberExpression' && !node.computed && identifier(node.property, key)
 const variable = (body, name) => one(body.flatMap(node => node.type === 'VariableDeclaration'
   ? node.declarations.filter(decl => identifier(decl.id, name)) : []), name + ' declaration').init
+const jquery = (node, selector) => node?.type === 'CallExpression' && identifier(node.callee, '$')
+  && node.arguments.length === 1 && literal(node.arguments[0], selector)
+
+function declaresRoleDialog(statements) {
+  const handlers = statements.map(node => node.expression).filter(call => call?.type === 'CallExpression'
+    && member(call.callee, 'on') && jquery(call.callee.object, 'body') && literal(call.arguments[0], 'click')
+    && literal(call.arguments[1], '.applyNowBtn') && call.arguments[2]?.type === 'FunctionExpression')
+  if (handlers.length !== 1) return false
+  const [binding, display] = handlers[0].arguments[2].body.body
+  const id = binding?.declarations?.[0]
+  const readId = id?.init
+  const show = display?.expression
+  const selector = show?.callee?.object
+  const target = selector?.arguments?.[0]
+  return identifier(id?.id, 'popupID') && member(readId?.callee, 'attr')
+    && readId.callee.object?.callee?.name === '$' && readId.callee.object.arguments?.[0]?.type === 'ThisExpression'
+    && literal(readId.arguments[0], 'data-id') && member(show?.callee, 'modal')
+    && identifier(selector?.callee, '$') && target?.type === 'BinaryExpression' && target.operator === '+'
+    && literal(target.left, '.applyPopup') && identifier(target.right, 'popupID') && literal(show.arguments[0], 'show')
+}
 
 function requireDeclaration(html, filters) {
   const doc = readNativeDocument(html)
@@ -80,6 +105,7 @@ function requireDeclaration(html, filters) {
     || !member(rendered.arguments[0], 'creersList') || !identifier(rendered.arguments[0].object, 'result')) {
     throw fail('Public vacancy fragment declaration changed')
   }
+  const choices = {}
   for (const key of SELECTORS) {
     const field = one(data.properties.filter(property => !property.computed
       && identifier(property.key, key) && identifier(property.value, key)), key + ' POST field')
@@ -95,6 +121,24 @@ function requireDeclaration(html, filters) {
     const options = one(doc.nodes(node => node.tag === 'select' && doc.hasClass(node, key)), key + ' choices')
     one(doc.nodes(node => node.tag === 'option' && node.attrs.value === (filters[key] ?? ''), options),
       key + ' requested choice')
+    choices[key] = doc.nodes(node => node.tag === 'option', options)
+      .map(node => ({ value: node.attrs.value, label: doc.text(node) }))
+  }
+  const hasChoice = (key, value, label) => choices[key].filter(option => option.value === value).length === 1
+    && choices[key].some(option => option.value === value && option.label === label)
+  const countLabels = classes(doc, 'roboto-medium').filter(node => node.tag === 'div')
+    .map(node => /^(\d+) jobs? in \d+ countr(?:y|ies) in \d+ compan(?:y|ies)\.?$/i.exec(doc.text(node)))
+    .filter(Boolean)
+  const publicCount = countLabels.length === 1 ? Number(countLabels[0][1]) : null
+  return {
+    advertisedPublicCards: Number.isSafeInteger(publicCount) ? publicCount : null,
+    publishedCountryLabels: choices.countrySelector.filter(option => option.value).map(option => option.label),
+    employerFilter: hasChoice('companySelector', TALLY_SELECTOR, 'Tally Solutions'),
+    educationFilter: hasChoice('companySelector', EDUCATION_SELECTOR, 'Tally Education'),
+    indiaFilter: hasChoice('countrySelector', 'india', 'India'),
+    roleDialog: declaresRoleDialog(top),
+    reviewedEmployerLink: doc.nodes(node => node.tag === 'a' && [reviewedEmployers.employerProfile,
+      reviewedEmployers.employerProfile + '/'].includes(node.attrs.href)).length > 0,
   }
 }
 
@@ -107,7 +151,13 @@ function withoutApplicationFields(node) {
   }
 }
 
-function readCriteria(fragment, doc, card, joinKey) {
+function roleInputs(node) {
+  if (['template', 'noscript', 'script'].includes(node.tag) || Object.hasOwn(node.attrs, 'disabled')) return []
+  if (node.tag === 'input' && node.attrs.name === 'your-role') return [node]
+  return node.children.filter(child => typeof child !== 'string').flatMap(roleInputs)
+}
+
+function readRoleDetails(fragment, doc, card, joinKey, title) {
   // The employer displays this initially hidden dialog from the card's
   // Apply button. Interpret its existing public role text without running JS.
   const modal = one(card.children.filter(node => typeof node !== 'string' && node.tag === 'div'
@@ -130,7 +180,12 @@ function readCriteria(fragment, doc, card, joinKey) {
   if (!sections.some(section => section.heading === 'What You Will Own' && section.content)
     || !sections.some(section => /^(?:Where Your Expertise Meets Our Future|Experience You Should Bring)$/.test(section.heading)
       && section.content)) throw fail('Missing authored vacancy responsibilities or qualifications')
-  return sections
+  const forms = detail.nodes(node => node.tag === 'form' && node.attrs.method?.toLowerCase() === 'post'
+    && [CAREER_PAGE_URL, new URL(CAREER_PAGE_URL).pathname].includes(node.attrs.action))
+  const fields = forms.length === 1 ? roleInputs(forms[0]) : []
+  const roleSpecificApplication = fields.length === 1 && fields[0].attrs.type === 'hidden' && fields[0].attrs.value === title
+    && detail.nodes(node => node.tag === 'button' && node.attrs.type === 'submit' && !Object.hasOwn(node.attrs, 'disabled'), forms[0]).length === 1
+  return { sections, roleSpecificApplication }
 }
 
 export function readPublishedCards(body) {
@@ -156,12 +211,72 @@ export function readPublishedCards(body) {
         throw fail('Incomplete or ambiguous public vacancy card')
       }
       dialogKeys.add(joinKey)
-      const sections = readCriteria(fragment, doc, card, joinKey)
-      return { title, department, team, countryLabel, experienceRequired, sections }
+      const details = readRoleDetails(fragment, doc, card, joinKey, title)
+      return { title, department, team, countryLabel, experienceRequired, ...details }
     })
   })
   if (!observed.length || observed.length !== cards.length) throw fail('Vacancy groups could not account for every public card')
   return observed
+}
+
+const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+const roleDigest = ({ title, department, team, countryLabel, experienceRequired, sections }) =>
+  digest([title, department, team, countryLabel, experienceRequired, sections])
+const listingId = ({ title, department, team, countryLabel, experienceRequired }) =>
+  digest([title, department, team, countryLabel, experienceRequired])
+const snapshot = records => records.map(record => [roleDigest(record), record.roleSpecificApplication]).sort()
+
+function uniqueIndex(records, keyFor) {
+  const index = new Map()
+  for (const record of records) {
+    const key = keyFor(record)
+    index.set(key, index.has(key) ? null : record)
+  }
+  return index
+}
+
+function reconcileFilter(records, roster) {
+  const matches = records.map(record => roleDigest(record))
+  return new Set(matches).size === matches.length && records.every((record, index) => {
+    const original = roster.get(matches[index])
+    return original && original.roleSpecificApplication === record.roleSpecificApplication
+  }) ? new Set(matches) : null
+}
+
+function reviewedEmployer(record, fingerprint, hasPublisherBinding) {
+  if (!hasPublisherBinding) return null
+  const evidence = reviewedEmployers.publicHiringEvidence.find(entry =>
+    Object.hasOwn(entry.roleDigests, record.title) && entry.roleDigests[record.title] === fingerprint)
+  return evidence ? { method: 'reviewed-employer-publication', url: evidence.url, reviewedOn: reviewedEmployers.reviewedOn } : null
+}
+
+function indiaWorksites(title) {
+  const suffix = title.split(' - ').at(-1)
+  if (suffix === title) return []
+  const locations = suffix.split('/').map(value => {
+    const label = value.trim()
+    return ['Amritsar', 'Durgapur'].includes(label) ? label : CANONICAL_CITIES[label.toLowerCase()]
+  })
+  return locations.every(Boolean) ? [...new Set(locations)] : []
+}
+
+function toIndiaJob(record, id, employerEvidence, observedAt) {
+  const cities = indiaWorksites(record.title)
+  const locations = cities.length ? cities.map(city => city + ', India') : ['India']
+  const description = record.sections.filter(section => section.content)
+    .map(section => [section.heading, section.content].filter(Boolean).join('\n')).join('\n\n')
+  const sourceUrl = CAREER_PAGE_URL + '#careersList'
+  return {
+    source: SOURCE, company: 'Tally Solutions', title: record.title, department: record.department,
+    jobId: id, requisitionId: null, nativePostingId: null, country: 'India',
+    city: cities.length === 1 ? cities[0] : null, location: locations.join('; '), locations,
+    sourceUrl, applyUrl: sourceUrl, link: sourceUrl, applicationUrlIsGeneric: true,
+    nativeApplicationTitle: record.title, sourceEmployerEvidence: employerEvidence,
+    experienceRequired: record.experienceRequired, sourceExperienceRequired: record.experienceRequired,
+    jobDescription: description, sourceDescription: description, nativeRoleCriteria: record.sections,
+    postingDate: null, closingDate: null, nativeDateUnknown: true, scrapedAt: observedAt,
+    sourceDetailComplete: true, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+  }
 }
 
 async function readOriginal(url, { fetchImpl, signal, timeoutMs }, request, receipts) {
@@ -207,36 +322,112 @@ async function readOriginal(url, { fetchImpl, signal, timeoutMs }, request, rece
 }
 
 export async function readCurrentTallyVacancies({ requestFilters = {}, signal, fetchImpl = fetch,
-  requestTimeoutMs = 15000 } = {}) {
+  requestTimeoutMs = 15000, maxJobs = Infinity } = {}) {
+  if (maxJobs !== Infinity && (!Number.isSafeInteger(maxJobs) || maxJobs < 0)) throw RangeError('Invalid Tally Solutions job limit')
   const receipts = []
   const transport = { fetchImpl, signal, timeoutMs: requestTimeoutMs }
   const filters = Object.fromEntries(SELECTORS.map(key => [key, requestFilters[key] ?? '']))
+  const unfiltered = Object.values(filters).every(value => value === '')
+  const readRoster = async selections => readPublishedCards(await readOriginal(LISTING_URL, transport,
+    { method: 'POST', body: buildListingRequestBody(selections) }, receipts))
   try {
     const home = await readOriginal(CAREER_PAGE_URL, transport, { method: 'GET' }, receipts)
-    requireDeclaration(home, filters)
-    const fragment = await readOriginal(LISTING_URL, transport,
-      { method: 'POST', body: buildListingRequestBody(filters) }, receipts)
-    const records = readPublishedCards(fragment)
-    // The same publisher lists multiple hiring companies. The cards expose
-    // departments and display indexes while employer binding remains open.
-    const jobs = attachSourceObservationEvidence([], {
+    const publisher = requireDeclaration(home, filters)
+    const records = await readRoster(filters)
+    const scope = {
+      tallySolutionsCards: null, tallyEducationCards: null, indiaFilterCards: null,
+      indiaCardsOmittedByFilter: null, unmatchedFilters: [],
+    }
+    const eligible = []
+    let qualifiedOtherEmployerIndiaCards = 0
+    let configuredIndiaRosterComplete = false
+    const candidates = records.filter(record => record.countryLabel === 'India')
+
+    if (unfiltered && (publisher.employerFilter || publisher.educationFilter || publisher.indiaFilter
+      || publisher.reviewedEmployerLink && publisher.roleDialog)) {
+      const roster = uniqueIndex(records, roleDigest)
+      const readScope = async (name, selections) => {
+        const rows = await readRoster(selections)
+        scope[name] = rows.length
+        const matches = reconcileFilter(rows, roster)
+        if (!matches) scope.unmatchedFilters.push(name)
+        return matches
+      }
+      const tally = publisher.employerFilter ? await readScope('tallySolutionsCards', { companySelector: TALLY_SELECTOR }) : null
+      const education = publisher.educationFilter ? await readScope('tallyEducationCards', { companySelector: EDUCATION_SELECTOR }) : null
+      const india = publisher.indiaFilter ? await readScope('indiaFilterCards', { countrySelector: 'india' }) : null
+      const employerConflict = Boolean(tally && education && [...tally].some(key => education.has(key)))
+      if (employerConflict) scope.unmatchedFilters.push('employerFilterOverlap')
+      if (india && [...india].every(key => roster.get(key)?.countryLabel === 'India')) {
+        scope.indiaCardsOmittedByFilter = candidates.length - india.size
+      }
+      const closing = await readRoster(filters)
+      const closingPublisher = requireDeclaration(await readOriginal(CAREER_PAGE_URL, transport, { method: 'GET' }, receipts), filters)
+      if (!isDeepStrictEqual(snapshot(records), snapshot(closing)) || !isDeepStrictEqual(publisher, closingPublisher)) {
+        throw fail('Published vacancy roster or employer controls changed during reconciliation')
+      }
+
+      const ids = uniqueIndex(candidates, listingId)
+      const observedAt = new Date().toISOString()
+      for (const record of candidates) {
+        const fingerprint = roleDigest(record)
+        const reviewed = reviewedEmployer(record, fingerprint, publisher.reviewedEmployerLink)
+        const tallyMatch = tally?.has(fingerprint)
+        if (education?.has(fingerprint)) {
+          if (!tallyMatch && !reviewed) qualifiedOtherEmployerIndiaCards++
+          continue
+        }
+        const employerEvidence = !employerConflict && tallyMatch
+          ? { method: 'publisher-company-filter', url: CAREER_PAGE_URL } : reviewed
+        const id = listingId(record)
+        if (employerEvidence && publisher.roleDialog && record.roleSpecificApplication && ids.get(id) === record) {
+          eligible.push(toIndiaJob(record, id, employerEvidence, observedAt))
+        }
+      }
+
+      // The country filter can omit roles. Use the two unfiltered snapshots
+      // and the publisher's advertised total for inventory completeness.
+      const fullRoster = records.length > 0 && publisher.advertisedPublicCards === records.length
+        && records.every(record => publisher.publishedCountryLabels.includes(record.countryLabel)
+          && roster.get(roleDigest(record)) === record)
+      const everyIndiaEmployerVerified = candidates.length === eligible.length + qualifiedOtherEmployerIndiaCards
+      if (fullRoster && everyIndiaEmployerVerified && publisher.roleDialog && tally && education
+        && scope.indiaCardsOmittedByFilter !== null && !scope.unmatchedFilters.length) {
+        for (const [selector, earlier] of [[TALLY_SELECTOR, tally], [EDUCATION_SELECTOR, education]]) {
+          const later = reconcileFilter(await readRoster({ companySelector: selector }), roster)
+          if (!isDeepStrictEqual(earlier, later)) throw fail('Published employer filter membership changed during reconciliation')
+        }
+        configuredIndiaRosterComplete = true
+      }
+    }
+    signal?.throwIfAborted()
+    const jobs = attachSourceObservationEvidence(eligible.slice(0, maxJobs), {
       source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: records.length,
       observedVacancyCount: records.length, sourceScopeComplete: false,
     })
+    const listingComplete = configuredIndiaRosterComplete && jobs.length === eligible.length
+    for (const job of jobs) job.sourceListingComplete = listingComplete
     Object.defineProperty(jobs, 'nativeCollectionEvidence', {
       value: { ...jobs.nativeCollectionEvidence, originalResponses: receipts, observations: records,
-        observedIndiaCards: records.filter(record => record.countryLabel === 'India').length,
+        advertisedPublicCards: publisher.advertisedPublicCards, configuredIndiaRosterComplete,
+        observedIndiaCards: candidates.length, scope, qualifiedOtherEmployerIndiaCards,
+        qualifiedTallySolutionsIndiaCards: eligible.length,
+        unresolvedIndiaCards: candidates.length - eligible.length - qualifiedOtherEmployerIndiaCards,
         sourceScopeComplete: false, lifecycleCleanupAllowed: false },
       configurable: true,
     })
     return attachInventoryEvidence(jobs, {
-      status: 'coverage-gap',
+      status: listingComplete ? (jobs.length ? 'complete-inventory' : 'verified-empty') : 'coverage-gap',
       surface: CAREER_PAGE_URL,
       firstParty: true,
-      listingComplete: false,
+      listingComplete,
       lifecycleCleanupAllowed: false,
+      reportedTotal: listingComplete ? jobs.length : null,
+      indiaFacetCount: listingComplete ? jobs.length : null,
       pagesFetched: receipts.length,
-      reason: records.length ? 'mixed-employer-vacancy-cards-without-verified-company-scope' : 'empty-filter-fragment-without-verified-inventory',
+      reason: listingComplete ? 'The advertised public roster reconciled and every India posting had verified employer attribution.'
+        : eligible.length ? 'The returned India postings have role-specific employer and application evidence. Complete configured inventory is unverified for this result.'
+          : records.length ? 'mixed-employer-vacancy-cards-without-verified-company-scope' : 'empty-filter-fragment-without-verified-inventory',
       verifiedAt: new Date().toISOString(),
     })
   } catch (error) {

@@ -30,7 +30,7 @@ const loadScraperModule = async () => {
   }
 }
 
-test('OYO local catalog captures the verified exact-name no-first-party-jobs sentinel state', async () => {
+test('OYO local catalog describes the declared LinkedIn group search and its inventory hold', async () => {
   const { OYO_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const oyo = await loadScraperModule()
   const provider = hydrateProviderCatalogEntry(OYO_CATALOG)
@@ -45,26 +45,26 @@ test('OYO local catalog captures the verified exact-name no-first-party-jobs sen
   assert.equal(provider.officialCareersPageUrl, 'https://www.oyorooms.com/careers')
   assert.equal(provider.linkedinCareersUrl, 'https://www.linkedin.com/company/oyo-rooms/jobs/')
   assert.equal(provider.companyDomain, 'oyorooms.com')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'linkedin-employer-public-board')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'homepage-footer-link-plus-non-jobs-careers-route-validation',
+    'declared-linkedin-group-search-observations',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage-linkedin-handoff+verified-non-jobs-careers-route-return-empty',
+    'verified-oyo-homepage+linkedin-employer-profile+scoped-listing-observations',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.zeroResultPolicy, 'discovery-only')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /oyo[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.oyorooms\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.oyorooms\.com\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.linkedin\.com\/company\/oyo-rooms\/jobs\//i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy first-party public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /December 30, 2026/i)
+  assert.match(provider.verifiedSurfaceSummary, /21 company accounts.*HTTP 429/i)
+  assert.match(provider.verifiedSurfaceSummary, /vacancy counts are unknown/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'OYO'), false)
 
   assert.equal(oyo.PROVIDER_METADATA.source, OYO_CATALOG.source)
@@ -144,7 +144,7 @@ test('OYO hydrated local catalog stays script-runner compatible for central regi
   assert.equal(provider.companyName, 'OYO')
   assert.equal(provider.companyCareerPage, 'https://www.oyorooms.com/careers')
   assert.equal(provider.companyDomain, 'oyorooms.com')
-  assert.equal(provider.atsPlatform, 'official-company-site-no-public-careers')
+  assert.equal(provider.atsPlatform, 'linkedin-employer-public-board')
   assert.match(provider.modulePath, /oyo[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /oyo[\\/]jobs\.json$/i)
   assert.equal(typeof module.run, 'function')

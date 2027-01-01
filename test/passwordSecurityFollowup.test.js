@@ -77,6 +77,21 @@ test('password screening and verified-account authority', { timeout: 180000 }, a
     assert.equal(stored.resetPasswordTokenHash, hashVerificationToken(token));
     assert.equal(res.cookies.length, 0);
   });
+  await t.test('reusing the current password preserves credentials and permits retrying the reset link', async () => {
+    range = 'clean';
+    const user = await account(), token = await resetToken(user), res = response();
+    await resetPassword({ body: { token, password: oldPassword } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.message, 'Choose a new password that is different from your current password.');
+    const stored = await User.findById(user._id);
+    assert.equal(stored.password, user.password);
+    assert.equal(stored.sessionVersion, user.sessionVersion);
+    assert.equal(stored.resetPasswordTokenHash, hashVerificationToken(token));
+
+    const retry = response();
+    await resetPassword({ body: { token, password: newPassword } }, retry);
+    assert.equal(retry.statusCode, 200);
+  });
   await t.test('screening failure permits retrying the same reset link', async () => {
     range = 'unavailable';
     const user = await account(false), token = await resetToken(user), res = response();

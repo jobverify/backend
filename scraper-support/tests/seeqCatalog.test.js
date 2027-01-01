@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/seeq/script.js')
@@ -26,13 +26,18 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Seeq catalogue records discovery policy without stale verification claims',async()=>{
+test('Seeq catalog records the verified India inventory for the declared Workable board',async()=>{
  const {SEEQ_CATALOG,default:defaultCatalog}=await loadCatalogModule(),seeq=await loadScriptModule(),provider=hydrateProviderCatalogEntry(SEEQ_CATALOG)
+ const registered=getScraperCatalog().find(row=>row.source==='seeq')
  assert.equal(defaultCatalog,SEEQ_CATALOG);assert.equal(provider.source,'seeq');assert.equal(provider.companyName,'Seeq')
- assert.equal(provider.companyCareerPage,'https://www.seeq.com/careers/');assert.equal(provider.workableBoardUrl,'https://apply.workable.com/seeq/')
- assert.equal(provider.atsPlatform,'workable-public-get');assert.equal(provider.countryFilter,'India');assert.equal(provider.verifiedOn,null)
- assert.equal(provider.verifiedPublicJobCount,null);assert.equal(provider.verifiedIndiaJobCount,null)
- assert.equal(provider.sourceScopeComplete,false);assert.equal(provider.lifecycleCleanupAllowed,false);assert.equal(provider.backfillMode,'discovery-only')
+ assert.equal(provider.companyCareerPage,'https://www.seeq.com/company/careers/');assert.equal(provider.workableBoardUrl,'https://apply.workable.com/seeq/')
+ assert.equal(provider.atsPlatform,'workable-public-get');assert.equal(provider.countryFilter,'India')
+ assert.equal(provider.verifiedPublicJobCount,null);assert.equal(provider.verifiedIndiaJobCount,0)
+ assert.equal(provider.sourceScopeComplete,false);assert.equal(provider.lifecycleCleanupAllowed,false);assert.equal(provider.backfillMode,'live-parser')
+ assert.equal(provider.zeroResultPolicy,'evidence-required');assert.equal(provider.verifiedInventoryStatus,'verified-empty')
+ assert.equal(provider.latestPublicInventoryCheck.publishedRecords,22)
+ assert.equal(provider.latestPublicInventoryCheck.verifiedWorksiteRecords,22)
+ assert.deepEqual(registered.latestPublicInventoryCheck,provider.latestPublicInventoryCheck)
  assert.equal(provider.modulePath,modulePath);assert.equal(seeq.PROVIDER_METADATA.source,SEEQ_CATALOG.source)
  assert.equal(Object.prototype.hasOwnProperty.call(companyAliases,'Seeq'),false)
 })
@@ -59,7 +64,7 @@ test('Seeq hydrated local catalog stays script-runner compatible for central reg
 
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Seeq')
-  assert.equal(provider.companyCareerPage, 'https://www.seeq.com/careers/')
+  assert.equal(provider.companyCareerPage, 'https://www.seeq.com/company/careers/')
   assert.equal(provider.companyDomain, 'seeq.com')
   assert.equal(provider.atsPlatform, 'workable-public-get')
   assert.match(provider.modulePath, /seeq[\\/]script\.js$/i)

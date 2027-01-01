@@ -7,6 +7,7 @@ const pagePath = /^\/jobs\/search\/-1\/(?:([1-9]\d{0,3})\/?)?$/;
 const rolePath = /^\/jobs\/job\/([A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*)\/([1-9]\d{0,9})\/?$/;
 const locationKey = value => norm(value).toLowerCase().replace(/\s*([,;])\s*/g, '$1');
 const locationLabelsAgree = (visible, listed) => JSON.stringify(visible.map(locationKey)) === JSON.stringify(listed.map(locationKey));
+export const individualLocalities = value => norm(value).replace(/[,;\s]+$/, '').split(/[,;]/).map(norm);
 export function validateURL(value) {
   requireNative(typeof value === 'string', 'Invalid Buro Happold URL type');
   const url = new URL(value);
@@ -90,9 +91,19 @@ const postingConfig = {
     return { nativeApplicationURL: applications[0] };
   },
 };
-export function parseDetail(html, row) {
+export function parseDetail(html, row, { verifyPublicPostingID = false } = {}) {
   const doc = docOf(html), reference = summaryValue(doc, 'Job Reference');
-  requireNative(new RegExp('^burohappold/TP/[1-9]\\d*/' + row.id + '$').test(reference), 'Native job reference/URL identity mismatch');
+  const referenceMatch = /^burohappold\/TP\/[1-9]\d*\/([1-9]\d*)$/.exec(reference);
+  const referenceMatchesPublicID = referenceMatch?.[1] === row.id;
+  requireNative(referenceMatch && (referenceMatchesPublicID || verifyPublicPostingID), 'Native job reference/URL identity mismatch');
+  if (!referenceMatchesPublicID) {
+    const watchlist = [...new Set(doc.nodes(node => node.tag === 'a' && node.attrs.href && doc.text(node) === 'Add to watchlist')
+      .map(node => new URL(node.attrs.href, row.url).href))];
+    const url = new URL(oneNative(watchlist, 'native public posting watchlist link'));
+    requireNative(url.origin === 'https://careershub.burohappold.com' && !url.username && !url.password && !url.hash
+      && url.pathname === '/members/' && url.searchParams.size === 1 && url.searchParams.get('w') === row.id,
+    'Native watchlist/role identity mismatch');
+  }
   const fact = readNativeJobPosting(html, row, postingConfig);
   if (fact.excluded) return { ...fact, nativeJobReference: reference, nativeVisibleSummary: Object.fromEntries(summary(doc)),
     nativeVisibleClosingDateLabel: summary(doc).get('Closing Date') ?? null,
@@ -100,7 +111,7 @@ export function parseDetail(html, row) {
   for (const address of fact.nativeCountryAddresses.filter(value => value.country === 'India')) {
     const city = address.raw.addressLocality;
     requireNative(typeof city === 'string' && city.trim(), 'Missing explicit native India locality');
-    const cities = city.split(/[,;]/).map(part => norm(part).toLowerCase());
+    const cities = individualLocalities(city).map(part => part.toLowerCase());
     requireNative(cities.every(Boolean) && row.locations.some(label => {
       const parts = label.split(/[,;]/).map(part => norm(part).toLowerCase());
       return cities.every(city => parts.includes(city));
@@ -111,7 +122,8 @@ export function parseDetail(html, row) {
     const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(fact.nativeValidThrough.iso));
     requireNative(closingLabel.replace(/,\s*/g, ' ') === day, 'Visible/JobPosting expiry mismatch');
   } else requireNative(/^No expiry date$/i.test(closingLabel), 'Unreconciled visible expiry');
-  return { ...fact, nativeJobReference: reference, nativeVisibleSummary: Object.fromEntries(summary(doc)), nativeVisibleClosingDateLabel: closingLabel };
+  return { ...fact, nativeJobReference: reference, nativeJobReferenceMatchesPublicID: referenceMatchesPublicID,
+    nativeVisibleSummary: Object.fromEntries(summary(doc)), nativeVisibleClosingDateLabel: closingLabel };
 }
 export const CONFIG = {
   source: 'burohappold', companyName: 'Buro Happold', boardURL: BOARD, validateURL, parseListing, parseDetail, locationLabelsAgree,

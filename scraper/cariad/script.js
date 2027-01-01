@@ -229,7 +229,7 @@ export const createCariadScraper = (defaults = {}) => ({
     signal.throwIfAborted()
     return attachInventoryEvidence(jobs, { status: complete ? 'complete-inventory' : 'coverage-gap',
       surface: nativeProfile.searchURL, firstParty: opening.employerBindingQualified && closing.employerBindingQualified,
-      listingComplete: complete, pagesFetched: opening.rawPages.length + closing.rawPages.length,
+      listingComplete: complete, lifecycleCleanupAllowed: false, pagesFetched: opening.rawPages.length + closing.rawPages.length,
       reportedTotal: opening.opening.reportedTotal, indiaFacetCount: complete ? jobs.length : null,
       verifiedAt: closing.observedAt, reason: complete
         ? 'declared-official-CARIAD-SE-native-board-only; repeated-full-own-post-criteria-address-and-labelled-field-models-match; opening-and-closing-native-counts-and-identities-reconciled; no-company-wide-channel-claim'

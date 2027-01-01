@@ -4,10 +4,12 @@ import {activeHead, readNativeDocument} from '../../scraper-support/utils/active
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
-export const PUBLIC_HOME_URL = 'https://3edge.com/'
-export const THREE_EDGE_METADATA = Object.freeze({source: '3edge', companyName: '3Edge Technologies',
-  companyDomain: '3edge.com', companyCareerPage: PUBLIC_HOME_URL, countryFilter: 'India',
-  atsPlatform: 'unqualified-corporate-homepage', paginationStrategy: 'configured-homepage-diagnostic-only',
+export const PUBLIC_HOME_URL = 'https://www.3edge.in/'
+const publisherHost = new URL(PUBLIC_HOME_URL).hostname
+const publisherName = '3Edge Solutions'
+export const THREE_EDGE_METADATA = Object.freeze({source: '3edge', companyName: publisherName,
+  companyDomain: '3edge.in', companyCareerPage: PUBLIC_HOME_URL, countryFilter: 'India',
+  atsPlatform: 'official-company-site', paginationStrategy: 'first-party-homepage-discovery',
   extractionStrategy: 'original-public-response-and-unresolved-recruiting-declarations',
   verifiedAt: null, verifiedOn: null, verifiedPublicJobCount: null, verifiedIndiaJobCount: null,
   runtimeInventoryVerification: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
@@ -20,8 +22,31 @@ const ignore = operation => {try {Promise.resolve(operation()).catch(() => {})} 
 const header = (headers, name) => typeof headers?.get === 'function' ? headers.get(name)
   : Object.entries(headers || {}).find(([key]) => key.toLowerCase() === name)?.[1] ?? null
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-const publisherTitle = /^3Edge Technologies: When it comes down to IT$/i
 const recruiting = /\b(?:careers?|jobs?|vacanc(?:y|ies)|join us|open positions?|current openings?|apply now|hiring)\b|lever\.co|greenhouse\.io|myworkdayjobs|smartrecruiters|ashbyhq\.com|darwinbox|peoplestrong/i
+const hiringHeading = /\b(?:join our team|job openings?|open positions?|current openings?|we(?: are|[’']re) hiring)\b/i
+
+export function hasCurrentPublisher(html) {
+  if (typeof html !== 'string' || !html.trim()) return false
+  const {titles} = activeHead(html)
+  if (titles.length !== 1 || !/^3Edge (?:Institute|Solutions)\b/i.test(titles[0])) return false
+
+  const doc = readNativeDocument(html)
+  if (doc.nodes(node => node.tag === 'base').length) return false
+  try {
+    const organizations = doc.nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json')
+      .flatMap(node => {
+        const model = JSON.parse(node.raw)
+        return Array.isArray(model) ? model : Array.isArray(model?.['@graph']) ? model['@graph'] : [model]
+      })
+      .filter(model => model?.['@type'] === 'EducationalOrganization')
+    const [organization] = organizations
+    return organizations.length === 1 && organization.name === publisherName &&
+      new URL(organization.url).href === PUBLIC_HOME_URL && organization.address?.addressCountry === 'IN' &&
+      organization.address.addressLocality === 'Chennai'
+  } catch {
+    return false
+  }
+}
 
 // Attach abort handlers before creating any task, including reader.read(). A
 // synchronous stream pull can abort and throw before its returned promise runs.
@@ -125,7 +150,7 @@ const discover = html => {
       sourceScopeComplete: false, lifecycleCleanupAllowed: false})}
   }
   const declared = (kind, value, text = '') => {
-    if (!recruiting.test(value + ' ' + text)) return
+    if (!value.trim() || /^\s*(?:#|javascript:)/i.test(value) || !recruiting.test(value + ' ' + text)) return
     let url = null
     try {url = new URL(value, PUBLIC_HOME_URL).href} catch {}
     add(kind, {url, declaredValue: value, text, followed: false})
@@ -141,8 +166,10 @@ const discover = html => {
       && /\bJobPosting\b/i.test(node.raw || '')) add('jobposting-marker', {marker: 'JobPosting', parsedAsVacancy: false})
   }
   if (doc.nodes(node => /JobPosting/i.test(node.attrs.itemtype || '')).length) add('jobposting-marker', {marker: 'JobPosting', parsedAsVacancy: false})
-  const text = root ? doc.text(root) : ''
-  if (recruiting.test(text)) add('hiring-signal', {text: text.slice(0, 2000)})
+  for (const heading of doc.nodes(node => /^h[1-6]$/.test(node.tag))) {
+    const text = doc.text(heading)
+    if (hiringHeading.test(text)) add('hiring-signal', {text})
+  }
   return observations
 }
 
@@ -161,7 +188,7 @@ export const run3EdgePublicRead = async (options = {}) => {
   const gap = () => ({status: 'coverage-gap', surface: PUBLIC_HOME_URL, firstParty, listingComplete: false,
     pagesFetched: audit.responses.filter(row => row.transportQualified && row.bodyComplete).length,
     reportedTotal: null, indiaFacetCount: null, verifiedAt: null,
-    reason: 'Configured corporate homepage discovery only; public recruiting leads are not enumerated. Native, company and India vacancy totals remain unknown.'})
+    reason: 'The public company homepage supports publisher discovery. Company and India vacancy totals remain unknown.'})
   const failure = (message, details = {}) => Object.assign(Error('3Edge ' + message, details.cause ? {cause: details.cause} : undefined), {
     source: '3edge', threeEdgePublicReadFailure: true, softFailure: true, abortRetries: true,
     lifecycleCleanupAllowed: false, failureKind: 'source_inventory_unavailable', ...details, inventoryEvidence: gap()})
@@ -193,7 +220,7 @@ export const run3EdgePublicRead = async (options = {}) => {
   const assertBytes = size => {if (size > byteBudget()) throw failure('decoded body byte budget exceeded')}
   const read = async () => {
     source.check()
-    if (heldHosts.has('3edge.com')) throw failure('public host is held after denial; no retry or bypass', {failureKind: 'blocked_or_access_denied'})
+    if (heldHosts.has(publisherHost)) throw failure('public publisher host is held after access denial', {failureKind: 'blocked_or_access_denied'})
     if (audit.responses.length >= bounds.maxRequests || audit.responses.length >= bounds.maxPages) throw failure('public request/page limit exceeded')
     const row = {requestUrl: PUBLIC_HOME_URL, observedRequestedAt: clock.wall(), observedCompletedAt: null,
       status: null, finalUrl: null, headers: {}, bodyBase64: null, bytes: null, sha256: null,
@@ -231,7 +258,7 @@ export const run3EdgePublicRead = async (options = {}) => {
         sourceRequestedAt: page?.sourceRequestedAt ?? originalReceipt?.sourceRequestedAt ?? null,
         sourceCompletedAt: page?.sourceCompletedAt ?? originalReceipt?.sourceCompletedAt ?? null,
         sourceHttpDate: page?.sourceHttpDate ?? header(page?.headers, 'date')})
-      if ([401, 403, 429, 451].includes(row.status)) heldHosts.add('3edge.com')
+      if ([401, 403, 429, 451].includes(row.status)) heldHosts.add(publisherHost)
       if (row.status !== 200) throw failure('original public document returned HTTP ' + row.status, {status: row.status,
         requestUrl: PUBLIC_HOME_URL, finalUrl: row.finalUrl,
         failureKind: [401, 403, 429, 451].includes(row.status) ? 'blocked_or_access_denied' : 'surface_drift_or_fail_closed'})
@@ -281,7 +308,7 @@ export const run3EdgePublicRead = async (options = {}) => {
       try {text = new TextDecoder('utf-8', {fatal: true}).decode(bytes)} catch (cause) {throw failure('original body is not valid UTF8', {cause})}
       if (['html', 'text', 'body'].some(key => typeof page[key] === 'string' && page[key] !== text)) throw failure('decoded text contradicts original response bytes')
       request.check()
-      if (!activeHead(text).titles.some(title => publisherTitle.test(title))) throw failure('original public document publisher identity changed')
+      if (!hasCurrentPublisher(text)) throw failure('original public document publisher identity changed')
       request.check()
       row.transportQualified = true; firstParty = true; audit.decodedBytes += bytes.length; complete = true
       return {html: text, qualified: true}

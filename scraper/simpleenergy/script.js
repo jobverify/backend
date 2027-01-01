@@ -1,25 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { COMPANY, HOMEPAGE_URL, runCurrentBoard, SOURCE } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = 'simpleenergy'
-export const COMPANY = 'Simple Energy'
-export const HOMEPAGE_URL = 'https://www.simpleenergy.in/'
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
+export { COMPANY, HOMEPAGE_URL, SOURCE }
 
 const stripTags = (value) => String(value ?? '')
   .replace(/<[^>]+>/g, ' ')
@@ -34,13 +20,14 @@ export const hasOfficialHomepageSignal = (html = '') => {
 }
 
 export const createSimpleEnergyScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const html = await fetchText(HOMEPAGE_URL)
+  async run(options = {}) {
+    if (!options.fetchText) return runCurrentBoard(options)
+    const html = await options.fetchText(HOMEPAGE_URL)
     if (!hasOfficialHomepageSignal(html)) {
       throw new Error('Simple Energy homepage no longer matches the verified first-party surface')
     }
 
-    // No official careers or ATS-backed public jobs surface is currently published.
+    // A body-only caller can verify the homepage but cannot certify the live job board.
     return []
   },
 })

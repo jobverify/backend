@@ -5,6 +5,7 @@ import JobAlertOutbox from '../models/JobAlertOutbox.js';
 import { findJobAlertRecipientPage, stageJobAlertDeliveries } from './jobAlertService.js';
 import { retryMongoOperation } from '../utils/mongoOperationalError.js';
 import { stageTelegramChannelDeliveries } from './telegramChannelService.js';
+import { stageWhatsAppChannelDeliveries } from './whatsappBroadcastService.js';
 import { canProcessClassifiedJobAlerts } from './jobAlertClassificationGate.js';
 import { applicationRetryAt, isApplicationPromotionEligible } from '../utils/applicationAvailability.js';
 
@@ -110,7 +111,10 @@ export const processClaimedJobAlertEvent = async event => {
           if (recipients.length) cursor = recipients[recipients.length - 1]._id;
           terminal = recipients.length < RECIPIENT_PAGE_SIZE || String(cursor) === String(upperBound);
           // Public deliveries share only the terminal page's completion commit.
-          if (terminal) await stageTelegramChannelDeliveries([job], { session });
+          if (terminal) {
+            await stageTelegramChannelDeliveries([job], { session });
+            await stageWhatsAppChannelDeliveries([job], { session });
+          }
         }
         const release = !terminal && page === MAX_PAGES_PER_SLICE - 1;
         // Each page and its cursor share one commit. Cleaned sent rows behind this

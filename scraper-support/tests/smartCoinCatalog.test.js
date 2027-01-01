@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/smartcoin/script.js')
@@ -26,7 +26,7 @@ const loadScraperModule = async () => {
   }
 }
 
-test('SmartCoin local catalog captures the verified Olyv first-party page and fail-closed Keka handoff state', async () => {
+test('SmartCoin catalog records its verified public board and the unresolved worksite coverage', async () => {
   const { SMARTCOIN_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const smartcoin = await loadScraperModule()
   const provider = hydrateProviderCatalogEntry(SMARTCOIN_CATALOG)
@@ -40,25 +40,36 @@ test('SmartCoin local catalog captures the verified Olyv first-party page and fa
   assert.equal(provider.officialCareersPageUrl, 'https://www.olyv.co.in/about-us')
   assert.equal(provider.officialCareersHandoffUrl, 'https://smartcoin.keka.com/careers')
   assert.equal(provider.companyDomain, 'olyv.co.in')
-  assert.equal(provider.atsPlatform, 'keka-handoff-unverifiable')
+  assert.equal(provider.atsPlatform, 'keka-embed-api')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'official-about-page-plus-external-keka-handoff-no-verifiable-public-board',
+    'paired-public-Keka-board-and-embedded-rosters',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-about-page+verified-keka-handoff+fail-closed-sentinel',
+    'verified-first-party-handoff+Keka-role-detail-and-worksite-verification',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, '2026-12-30')
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.deepEqual(provider.latestPublicInventoryCheck, {
+    observedAt: provider.verifiedAt,
+    publishedRecords: 40,
+    verifiedIndiaRoles: 38,
+    unresolvedWorksiteCount: 2,
+  })
+  const registered = getScraperCatalog().find(entry => entry.source === 'smartcoin')
+  assert.equal(registered.zeroResultPolicy, provider.zeroResultPolicy)
+  assert.deepEqual(registered.latestPublicInventoryCheck, provider.latestPublicInventoryCheck)
   assert.match(provider.dryRunFile, /smartcoin[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.olyv\.co\.in\/about-us/i)
   assert.match(provider.verifiedSurfaceSummary, /https:\/\/smartcoin\.keka\.com\/careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /two postings lack worksite information/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'SmartCoin'), false)
 
   assert.equal(smartcoin.PROVIDER_METADATA.source, SMARTCOIN_CATALOG.source)
@@ -89,7 +100,7 @@ test('SmartCoin hydrated local catalog stays script-runner compatible for centra
   assert.equal(provider.companyName, 'SmartCoin')
   assert.equal(provider.companyCareerPage, 'https://www.olyv.co.in/about-us')
   assert.equal(provider.companyDomain, 'olyv.co.in')
-  assert.equal(provider.atsPlatform, 'keka-handoff-unverifiable')
+  assert.equal(provider.atsPlatform, 'keka-embed-api')
   assert.match(provider.modulePath, /smartcoin[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /smartcoin[\\/]jobs\.json$/i)
   assert.equal(typeof module.run, 'function')

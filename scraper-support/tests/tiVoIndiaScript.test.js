@@ -60,17 +60,17 @@ const loadModule = async () => {
   }
 }
 
-test('TiVo India sentinel helpers stay pinned to the verified TiVo homepage and shared Xperi careers surfaces', async () => {
+test('TiVo India legacy helpers recognize the TiVo homepage and shared Xperi careers surfaces', async () => {
   const tivoIndia = await loadModule()
 
   assert.equal(tivoIndia.SOURCE, 'tivoindia')
   assert.equal(tivoIndia.COMPANY, 'TiVo India')
   assert.equal(tivoIndia.OFFICIAL_BRAND_NAME, 'TiVo')
-  assert.equal(tivoIndia.VERIFIED_ON, '2026-07-17')
+  assert.equal(tivoIndia.VERIFIED_ON, null)
   assert.equal(tivoIndia.BRAND_HOMEPAGE_URL, 'https://www.tivo.com/')
   assert.equal(tivoIndia.SHARED_CAREERS_URL, 'https://xperi.com/careers/')
   assert.equal(tivoIndia.LOCATIONS_URL, 'https://xperi.com/company/locations/')
-  assert.match(tivoIndia.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(tivoIndia.VERIFIED_SURFACE_SUMMARY, /TiVo India’s vacancy count unresolved/i)
   assert.equal(tivoIndia.hasOfficialTiVoHomepageSignal(TIVO_HOMEPAGE_HTML), true)
   assert.equal(tivoIndia.hasSharedXperiCareersSignal(XPERI_CAREERS_HTML), true)
   assert.equal(tivoIndia.hasIndiaLocationsSignal(XPERI_LOCATIONS_HTML), true)

@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { PORSCHE_ENGINEERING_INDIA_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runNativeInventory } from './nativeInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,15 +12,6 @@ export { PROVIDER_METADATA }
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': 'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialCareerPortalShell = (html = '') => {
   const page = String(html ?? '')
@@ -38,10 +29,12 @@ export const createPorscheEngineeringIndiaScraper = ({
   now: defaultNow = () => new Date().toISOString(),
 } = {}) => ({
   async run({
-    fetchText = defaultFetchText,
+    fetchText,
     now = defaultNow,
+    ...options
   } = {}) {
-    const html = await fetchText(CAREERS_URL)
+    if (!fetchText) return runNativeInventory(options)
+    const html = await fetchText('https://jobs.porsche.com/?ac=start&language=2')
 
     if (hasPublicListingSignal(html)) {
       throw new Error('Porsche Engineering India official portal now exposes a public listing surface; replace the sentinel with an enumerating scraper')
@@ -56,9 +49,10 @@ export const createPorscheEngineeringIndiaScraper = ({
       surface: CAREERS_URL,
       firstParty: true,
       listingComplete: false,
+      lifecycleCleanupAllowed: false,
       pagesFetched: 1,
-      reportedTotal: 0,
-      indiaFacetCount: 0,
+      reportedTotal: null,
+      indiaFacetCount: null,
       verifiedAt: now(),
       reason: 'porsche-engineering-india-non-enumerable-career-portal-shell',
     })

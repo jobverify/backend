@@ -1,18 +1,15 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
-import {PUBLIC_HOME_URL, THREE_EDGE_METADATA, run3EdgePublicRead} from './currentPublic.js'
+import {PUBLIC_HOME_URL, THREE_EDGE_METADATA, hasCurrentPublisher, run3EdgePublicRead} from './currentPublic.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const CAREER_PAGE_URL = PUBLIC_HOME_URL
-export const CAREERS_ROUTE_URL = 'https://3edge.com/careers'
-export const JOBS_ROUTE_URL = 'https://3edge.com/jobs'
 
-const CAREERS_SIGNAL_PATTERN = /\b(career|careers|job opening|job openings|vacancy|vacancies|join us)\b/i
+const CAREERS_SIGNAL_PATTERN = /\b(job openings?|vacanc(?:y|ies)|join our team|open positions?)\b/i
 const MISSING_ROUTE_PATTERN = /\b404 not found\b/i
 
-export const hasOfficialSiteSignal = (html) =>
-  /3Edge Technologies: When it comes down to IT/i.test(html || '')
+export const hasOfficialSiteSignal = hasCurrentPublisher
 
 export const hasCareersSignal = (html) => CAREERS_SIGNAL_PATTERN.test(html || '')
 

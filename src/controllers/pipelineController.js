@@ -8,7 +8,7 @@ import AdminAudit from '../models/AdminAudit.js';
 import { validateConfiguration } from '../pipeline/policy.js';
 import { savedPipelineConfiguration as configuration } from '../pipeline/configuration.js';
 import { createPipeline, dispatchNext, failPipeline, pipelineError, requestPipelineStop } from '../pipeline/execution.js';
-import { githubRequest, dispatchGithubStage, reconcileGithub } from '../pipeline/github.js';
+import { githubRequest, dispatchGithubStage, reconcileGithub, getScraperRepairStatus } from '../pipeline/github.js';
 import { localEnabled, launchLocal, reconcileLocal, readLocalLog } from '../pipeline/local.js';
 
 export const capabilities=()=>({github:Boolean(process.env.GITHUB_PAT&&process.env.GITHUB_REPO),local:localEnabled(),localMachine:localEnabled()?os.hostname():null});
@@ -19,8 +19,9 @@ const endpoint=fn=>async(req,res)=>{
 };
 export const getPipelineStatus=endpoint(async(_req,res)=>{
   let run=await PipelineRun.findOne().sort({createdAt:-1}).lean();let warning=null;
+  const scraperRepair=getScraperRepairStatus();
   try{run=run?.target==='github'?await reconcileGithub(run):await reconcileLocal(run);}catch(error){warning=error.status?error.message:'Status could not be reconciled.';}
-  res.json({success:true,data:{configuration:await configuration(),capabilities:capabilities(),run,warning}});
+  res.json({success:true,data:{configuration:await configuration(),capabilities:capabilities(),run,warning,scraperRepair:await scraperRepair}});
 });
 export const savePipelineConfiguration=endpoint(async(req,res)=>{
   const config=validateConfiguration(req.body);

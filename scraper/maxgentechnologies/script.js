@@ -1,9 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { MAXGEN_TECHNOLOGIES_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runCurrentMaxgen } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,18 +11,6 @@ export { PROVIDER_METADATA }
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 20000,
-})
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -49,8 +37,10 @@ export const hasPublicJobsSignal = (html = '') =>
 
 export const createMaxgenTechnologiesScraper = () => ({
   async run({
-    fetchText = defaultFetchText,
+    fetchText,
+    ...options
   } = {}) {
+    if (!fetchText || options.fetchImpl) return runCurrentMaxgen(PROVIDER_METADATA, options)
     const careersHtml = await fetchText(CAREERS_URL)
 
     if (!hasOfficialCareersSignal(careersHtml)) {
@@ -61,7 +51,11 @@ export const createMaxgenTechnologiesScraper = () => ({
       throw new Error('Maxgen Technologies verified no-jobs careers shell changed materially')
     }
 
-    return []
+    return attachInventoryEvidence([], {
+      status: 'coverage-gap', surface: CAREERS_URL, firstParty: false, listingComplete: false,
+      lifecycleCleanupAllowed: false, pagesFetched: 1,
+      reason: 'The careers HTML alone does not include the active jobs feed.',
+    })
   },
 })
 

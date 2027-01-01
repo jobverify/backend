@@ -38,7 +38,7 @@ const main = async () => {
         ...(cursor ? { _id: { $gt: cursor } } : {}),
       };
       const jobs = await Job.find(query)
-        .select("_id postedAt scrapedAt scrapedTimestamp sortDate createdAt city location locations")
+        .select("_id postedAt scrapedAt scrapedTimestamp sortDate createdAt city location locations country sourceCountryOnlyWorksite")
         .sort({ _id: 1 })
         .limit(batchSize)
         .lean()

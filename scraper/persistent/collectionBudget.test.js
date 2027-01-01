@@ -12,7 +12,7 @@ const SEARCH = 'https://public.zwayam.com/jobs/search'
 const DETAIL = 'https://public.zwayam.com/jobs-service/v1/jobs/careersite'
 const nativeDescription = json('current-detail.json.gz').jobConfigurationData.Description
 
-const replay = ({ beforeRead = () => {}, requestIntervalMs = 0, rowTransform = row => row } = {}) => {
+const replay = ({ beforeRead = () => {}, requestIntervalMs = 0, rowTransform = row => row, detailTransform = detail => detail } = {}) => {
   const requests = []
   const rows = Array.from({ length: 2 }, (_, index) => {
     const row = json('current-search.json.gz').data.data[0]._source
@@ -33,7 +33,9 @@ const replay = ({ beforeRead = () => {}, requestIntervalMs = 0, rowTransform = r
       const payload = json('current-search.json.gz')
       Object.assign(payload.data, { data: rows.map(row => ({ _source: structuredClone(row) })), totalCount: 2, hasMoreData: false })
       payload.data.facetedSearchConfig.paginationHowMuch = '2'
-      payload.data.facets.Location = [{ key: 'India', doc_count: 2 }]
+      const counts = new Map()
+      for (const row of rows) counts.set(row.text1, (counts.get(row.text1) ?? 0) + 1)
+      payload.data.facets.Location = [...counts].map(([key, doc_count]) => ({ key, doc_count }))
       return payload
     }
     if (url === DETAIL) {
@@ -41,7 +43,7 @@ const replay = ({ beforeRead = () => {}, requestIntervalMs = 0, rowTransform = r
       const detail = json('current-detail.json.gz')
       Object.assign(detail, { id: row.id, jobCode: row.jobCode, jobUrl: row.jobUrl })
       detail.jobConfigurationData['Job Code'] = row.jobCode
-      return detail
+      return detailTransform(detail, rows.indexOf(row))
     }
     if (url.includes('/getReqFieldsForCareersSite/')) return json('current-requisition.json.gz')
     throw Error(`Uncaptured public URL: ${url}`)
@@ -145,14 +147,160 @@ test('Persistent validates collection bounds before starting any public reads', 
   }
 })
 
-test('Persistent avoids details already disqualified by contradictory native country authority while still checking closing membership', async () => {
+for (const [scenario, visible, native] of [
+  ['blank descriptions', '<p>&nbsp;</p>', ''],
+  ['published placeholders', 'placeholder', 'placeholder'],
+  ['HTML-wrapped placeholders', '<p>Placeholder</p>', 'placeholder'],
+]) test(`Persistent returns a reconciled India posting with ${scenario} as incomplete detail`, async () => {
+  const { scraper } = replay({ detailTransform: (detail, index) => {
+    if (index === 1) {
+      detail.jobConfigurationData.Description = visible
+      detail.longDescription = native
+    }
+    return detail
+  } })
+  const jobs = await scraper.run()
+  assert.equal(jobs.length, 2)
+  const audit = jobs[0].sourceNativeInventory
+  const [missing] = audit.verifiedIndiaPostingsMissingDescriptions
+  assert.ok(missing)
+  assert.equal(missing.country, 'India')
+  assert.equal(missing.sourceDetailStatus, 'missing-description')
+  assert.equal(missing.closingReconciled, true)
+  const partial = jobs.find(job => job.nativePostingId === missing.nativePostingId)
+  assert.equal(partial.sourceDetailComplete, false)
+  assert.equal(partial.sourceDetailFailureKind, 'missing-description')
+  assert.equal(partial.jobDescription, null)
+  assert.equal(partial.sourceDescription, null)
+  assert.equal(partial.jobDescriptionHtml, null)
+  assert.equal(partial.preserveExistingSourceContent, true)
+  assert.equal(partial.lifecycleCleanupAllowed, false)
+  assert.equal(audit.returnedPartialIndiaRecords, 1)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(partial.sourceListingComplete, true)
+  assert.equal(audit.closingStable, true)
+})
+
+test('Persistent keeps a missing-description role in the audit when the closing roster is unavailable', async () => {
+  let rosterReads = 0
+  const { scraper } = replay({
+    detailTransform: (detail, index) => {
+      if (index === 1) {
+        detail.jobConfigurationData.Description = 'placeholder'
+        detail.longDescription = 'placeholder'
+      }
+      return detail
+    },
+    beforeRead: url => {
+      if (url === SEARCH && ++rosterReads === 2) throw Object.assign(Error('HTTP 403'), { status: 403 })
+    },
+  })
+  const jobs = await scraper.run()
+  assert.equal(jobs.length, 1)
+  const audit = jobs[0].sourceNativeInventory
+  assert.equal(audit.returnedPartialIndiaRecords, 0)
+  assert.equal(audit.verifiedIndiaPostingsMissingDescriptions[0].closingReconciled, false)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+})
+
+test('Persistent still holds a role when its visible description differs from the native description', async () => {
+  const { scraper } = replay({ detailTransform: (detail, index) => {
+    if (index === 1) detail.longDescription = '<p>The employer supplied different role duties here.</p>'
+    return detail
+  } })
+  const jobs = await scraper.run()
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].sourceDetailComplete, true)
+  assert.match(readInventoryEvidence(jobs).reason, /full-visible-description-missing/)
+})
+
+const foreignFacetConflict = ({ visibleWorksite = 'Dublin' } = {}) => replay({
+  rowTransform: (row, index) => {
+    if (index === 1) {
+      row.text1 = 'United States'
+      row.location = 'Dublin'
+      row.country = 'Ireland'
+      row.jobLocationRecord = [{
+        jobId: row.id, companyId: row.companyId, country: 'Ireland', city: 'Dublin',
+        formattedLocation: 'Dublin, Ireland',
+      }]
+    }
+    return row
+  },
+  detailTransform: (detail, index) => {
+    if (index === 1) {
+      detail.location = 'Dublin'
+      detail.jobConfigurationData.Location = visibleWorksite
+    }
+    return detail
+  },
+})
+
+test('Persistent excludes a verified Dublin worksite from India despite a United States browsing facet', async () => {
+  const { scraper, requests } = foreignFacetConflict()
+  const jobs = await scraper.run()
+  assert.equal(jobs.length, 1)
+  assert.equal(requests.filter(url => url === DETAIL).length, 2)
+  assert.equal(requests.filter(url => url.includes('/getReqFieldsForCareersSite/')).length, 1)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(jobs[0].sourceNativeInventory.unknownCountries, 0)
+  const [proof] = jobs[0].sourceNativeInventory.foreignWorksitesReconciled
+  assert.deepEqual({ country: proof.country, facet: proof.facet, displayed: proof.displayed }, {
+    country: 'Ireland', facet: 'United States', displayed: 'Dublin',
+  })
+})
+
+test('Persistent keeps the coverage gap if the displayed role conflicts with the foreign office record', async () => {
+  const { scraper } = foreignFacetConflict({ visibleWorksite: 'Bengaluru, India' })
+  const jobs = await scraper.run()
+  assert.equal(jobs.length, 1)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(jobs[0].sourceNativeInventory.unknownCountries, 1)
+  assert.deepEqual(jobs[0].sourceNativeInventory.foreignWorksitesReconciled, [])
+})
+
+test('Persistent reconciles the browse count and a separately confirmed India worksite', async () => {
+  const location = 'Pune, Maharashtra, India'
+  const { scraper } = replay({
+    rowTransform: (row, index) => {
+      if (index === 1) Object.assign(row, {
+        text1: 'United States', location, country: 'India',
+        jobLocationRecord: [{ jobId: row.id, companyId: row.companyId, country: 'India', city: 'Pune',
+          state: 'Maharashtra', formattedLocation: location }],
+      })
+      return row
+    },
+    detailTransform: (detail, index) => {
+      if (index === 1) {
+        detail.location = location
+        detail.jobConfigurationData.Location = location
+      }
+      return detail
+    },
+  })
+  const jobs = await scraper.run()
+  const evidence = readInventoryEvidence(jobs)
+  const audit = jobs[0].sourceNativeInventory
+  assert.equal(jobs.length, 2)
+  assert.equal(audit.nativeIndiaFacetCount, 1)
+  assert.equal(audit.indiaRecordsRecoveredFromFacetConflict, 1)
+  assert.equal(audit.unknownCountries, 0)
+  assert.equal(evidence.status, 'complete-inventory')
+  assert.equal(evidence.indiaFacetCount, 2)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
+})
+
+test('Persistent skips a conflicting facet without an explicit India listing worksite and still checks closing membership', async () => {
   const { scraper, requests } = replay({ rowTransform: (row, index) => {
-    if (index === 1) row.text1 = 'United States'
+    if (index === 1) {
+      row.text1 = 'United States'
+      row.location = 'Pune'
+    }
     return row
   } })
   const jobs = await scraper.run()
   assert.equal(jobs.length, 1)
-  assert.equal(requests.filter(url => url === DETAIL).length, 1, 'A detail cannot resolve the listing country contradiction required by the geography gate')
+  assert.equal(requests.filter(url => url === DETAIL).length, 1)
   assert.equal(requests.filter(url => url === SEARCH).length, 2, 'A scope gap must still remove stale roles through closing membership')
   assert.equal(jobs[0].sourceNativeInventory.unknownCountries, 1)
   assert.equal(jobs[0].sourceNativeInventory.detailsUnattempted, 1)

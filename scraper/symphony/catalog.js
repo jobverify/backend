@@ -20,9 +20,17 @@ export const SYMPHONY_CATALOG = {
   extractionStrategy: 'active-complete-public-empty-content+reviewed-declared-controllers+matching-closing-pages',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-12-06',
+  verifiedOn: '2026-12-30',
+  verifiedAt: '2026-12-29T21:11:18.672Z',
+  verifiedPublicJobCount: 0,
+  verifiedIndiaJobCount: 0,
+  verifiedInventoryStatus: 'verified-empty',
+  zeroResultPolicy: 'evidence-required',
+  backfillMode: 'live-parser',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Current English and declared Hindi public openings pages explicitly state there are no vacancies. Their complete active main content has no role cards, vacancy filters or loader. The runtime reviews each declared custom controller version, rejects new recruitment handoffs or contradictory roles, and verifies matching closing pages before reporting complete empty public inventory.',
+    'The current English and Hindi openings pages both explicitly report zero vacancies. The scraper verified the declared site controllers and repeated both pages before qualifying the public roster.',
 }
 
 export default SYMPHONY_CATALOG

@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { normalizeInventoryEvidence, attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { parseCompany, parseListing, parseRole, discoverOfficialClient, verifyOfficialClient, verifyOfficialCMS, hasUnreviewedGeography } from './native.js'
 
@@ -10,16 +12,22 @@ export const COMPANY = 'Tata CLiQ'
 export const FIRST_PARTY_ROOT_URL = 'https://www.tatacliq.com/careers'
 
 export const OFFICIAL_ATS_URL = 'https://cliqonnect.darwinbox.in/ms/candidate/careers'
+const isAccessDenied = error => error?.accessChallenge || [401, 403, 429, 451].includes(error?.httpStatus)
 
 export const createTataCliqScraper = () => ({
   async run({ fetchImpl = globalThis.fetch, timeoutMs = 120000, signal, now=new Date() } = {}) {
     let pagesFetched = 0
+    let publisherVerified = false
     const controller = new AbortController()
     const coverageGap = (reason, cause) => Object.assign(new Error(`TataCliq coverage gap: ${reason}`, { cause }), {
       code: 'TATACLIQ_COVERAGE_GAP', sourceListingComplete: false,
+      ...(isAccessDenied(cause) ? {
+        httpStatus: cause.httpStatus, accessChallenge: cause.accessChallenge === true,
+        failureKind: 'blocked_or_access_denied', softFailure: true, upstreamOutage: true, abortRetries: true,
+      } : {}),
       inventoryEvidence: normalizeInventoryEvidence({
-        status: 'coverage-gap', surface: FIRST_PARTY_ROOT_URL, firstParty: false,
-        listingComplete: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
+        status: 'coverage-gap', surface: FIRST_PARTY_ROOT_URL, firstParty: publisherVerified,
+        listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched, reportedTotal: null, indiaFacetCount: null,
         verifiedAt: new Date().toISOString(), reason,
       }),
     })
@@ -52,7 +60,12 @@ export const createTataCliqScraper = () => ({
         })
         if (controller.signal.aborted) throw coverageGap('Request cancelled')
         pagesFetched++
-        if (response?.status !== 200) throw coverageGap(`Official careers HTTP ${response?.status ?? 'unknown'}`)
+        if (response?.status !== 200 || isHttpAccessChallenge(response)) {
+          if (!response) throw coverageGap('Official careers response unavailable')
+          const failure = buildHttpError(response, url)
+          await disposeResponseBody(response, { signal: controller.signal, bestEffort: true })
+          throw coverageGap(failure.message, failure)
+        }
         if (response.url !== url) throw coverageGap('Unverified official careers redirect or identity')
         const body = await response.text()
         if (controller.signal.aborted) throw coverageGap('Request cancelled')
@@ -64,6 +77,7 @@ export const createTataCliqScraper = () => ({
         if (!official.includes('TATACLIQ-WEB-APP')) throw coverageGap('Unrecognized official careers inventory contract')
         verifyOfficialClient(await request(discoverOfficialClient(official)))
         verifyOfficialCMS(JSON.parse(await request('https://apimw.tatacliq.com/content-aggregator-service/v1/pages/landing/custom/careers',undefined,{'x-tenant-id':'beaute'})))
+        publisherVerified = true
         const api = 'https://cliqonnect.darwinbox.in/ms/candidateapi/'
         const {total} = parseCompany(JSON.parse(await request(api+'getCompanyConfig?is_preview=false&companyId=main')))
         if (!total) throw coverageGap('Native empty inventory requires reviewed current handoff proof')
@@ -76,28 +90,54 @@ export const createTataCliqScraper = () => ({
           next.forEach(row=>{ids.add(row.id);rows.push(row)})
         }
         const jobs = []
-        let scopeComplete=true
-        for(const row of rows) {
-          const detail=JSON.parse(await request(api+'job/'+row.id+'?companyId=main'))
-          const selected=detail.message?.job
-          if(detail.status!=='success'||!Array.isArray(selected)||selected.length!==1||selected[0].id!==row.id||selected[0].title!==row.title||selected[0].designation_display_name!==row.designation_display_name||selected[0].internal_job_code!==row.internal_job_code)throw coverageGap('Selected native role identity changed')
-          const nativeDetail=selected[0]
-          const publications=[row.posted_on,row.job_posting?.careers?.from,nativeDetail.posted_on,nativeDetail.job_posting?.careers?.from].filter(value=>Number.isSafeInteger(value)&&value>0)
-          const merged={...row,...nativeDetail,nativeUnreviewedGeography:hasUnreviewedGeography(row)||hasUnreviewedGeography(nativeDetail),nativeCountryHints:[row.country,nativeDetail.country].filter(Boolean),posted_on:publications.length?Math.min(...publications):null,
-            job_posting:{...row.job_posting,careers:{...row.job_posting?.careers,...nativeDetail.job_posting?.careers}}}
-          for(const field of ['officelocations_without_area','officelocations_area','tool_tip_locations','officelocation_arr'])merged[field]=[...new Set([...(row[field]||[]),...(nativeDetail[field]||[])])]
-          // Each native publication window must be internally consistent even
-          // when merging the detail's subset would hide a listing contradiction.
-          const listingWindow=parseRole(row,filters.message.location,{now}).nativeWindowEligible
-          const job=parseRole(merged,filters.message.location,{now})
-          job.nativeListingPublication={posted_on:row.posted_on??null,careers:row.job_posting?.careers??null}
-          job.nativeDetailPublication={posted_on:nativeDetail.posted_on??null,careers:nativeDetail.job_posting?.careers??null}
-          if(!job.nativeLocationScopeComplete)scopeComplete=false
-          if(job.country==='India'&&job.nativeWindowEligible&&listingWindow)jobs.push(job)
+        const gaps = new Set()
+        let scopeComplete = true
+        for (const row of rows) {
+          try {
+            const detail = JSON.parse(await request(api + 'job/' + row.id + '?companyId=main'))
+            const selected = detail.message?.job
+            const nativeDetail = selected?.[0]
+            if (detail.status !== 'success' || !Array.isArray(selected) || selected.length !== 1
+              || nativeDetail?.id !== row.id || nativeDetail.title !== row.title
+              || nativeDetail.designation_display_name !== row.designation_display_name
+              || nativeDetail.internal_job_code !== row.internal_job_code) throw coverageGap('Selected native role identity changed')
+            const publications=[row.posted_on,row.job_posting?.careers?.from,nativeDetail.posted_on,nativeDetail.job_posting?.careers?.from].filter(value=>Number.isSafeInteger(value)&&value>0)
+            const merged={...row,...nativeDetail,nativeUnreviewedGeography:hasUnreviewedGeography(row)||hasUnreviewedGeography(nativeDetail),nativeCountryHints:[row.country,nativeDetail.country].filter(Boolean),posted_on:publications.length?Math.min(...publications):null,
+              job_posting:{...row.job_posting,careers:{...row.job_posting?.careers,...nativeDetail.job_posting?.careers}}}
+            for(const field of ['officelocations_without_area','officelocations_area','tool_tip_locations','officelocation_arr'])merged[field]=[...new Set([...(row[field]||[]),...(nativeDetail[field]||[])])]
+            // Validate each publication window before the merged detail can
+            // replace fields from the listing.
+            const listingWindow=parseRole(row,filters.message.location,{now}).nativeWindowEligible
+            const job=parseRole(merged,filters.message.location,{now})
+            job.nativeListingPublication={posted_on:row.posted_on??null,careers:row.job_posting?.careers??null}
+            job.nativeDetailPublication={posted_on:nativeDetail.posted_on??null,careers:nativeDetail.job_posting?.careers??null}
+            if (!job.nativeLocationScopeComplete) {
+              scopeComplete = false
+              gaps.add('unresolved-or-contradictory-native-country-scope')
+            }
+            if (job.country === 'India' && job.nativeWindowEligible && listingWindow) {
+              jobs.push(job)
+              if (!job.sourceDetailComplete) gaps.add('selected-native-description-incomplete')
+            }
+          } catch (error) {
+            controller.signal.throwIfAborted()
+            scopeComplete = false
+            if (isAccessDenied(error)) {
+              if (!jobs.length) throw error
+              gaps.add(error.message)
+              break
+            }
+            gaps.add('selected-native-role-unverified')
+          }
         }
-        const complete=scopeComplete&&jobs.every(job=>job.sourceDetailComplete)
+        const complete = gaps.size === 0
         for(const job of jobs){job.sourceListingComplete=complete;job.sourceScopeComplete=scopeComplete}
-        return attachInventoryEvidence(jobs,{status:complete?'complete-inventory':'discovery-only',surface:OFFICIAL_ATS_URL,firstParty:true,listingComplete:complete,pagesFetched,reportedTotal:total,indiaFacetCount:scopeComplete?jobs.length:null,verifiedAt:new Date().toISOString(),reason:complete?'fresh-official-client-active-careers-cms-exact-unistore-tenant-full-pages-selected-details-and-native-countries-reconciled':!scopeComplete?'unresolved-or-contradictory-native-country-scope':'selected-native-description-incomplete'})
+        return attachInventoryEvidence(jobs, {
+          status: complete ? 'complete-inventory' : 'coverage-gap', surface: OFFICIAL_ATS_URL,
+          firstParty: true, listingComplete: complete, lifecycleCleanupAllowed: false, pagesFetched,
+          reportedTotal: total, indiaFacetCount: scopeComplete ? jobs.length : null, verifiedAt: new Date().toISOString(),
+          reason: complete ? 'fresh-official-client-active-careers-cms-exact-unistore-tenant-full-pages-selected-details-and-native-countries-reconciled' : [...gaps].join(' | '),
+        })
       })()])
     } catch (error) {
       controller.abort()

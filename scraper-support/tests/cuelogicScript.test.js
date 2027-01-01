@@ -1,59 +1,83 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
-import {
-  buildSearchRequestPayload,
-  buildSearchUrl,
-  createCuelogicScraper,
-  SEARCH_TERM,
-} from '../../scraper/cuelogic/script.js'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
+import { buildSearchUrl, CAREERS_URL, createCuelogicScraper, SEARCH_TERM } from '../../scraper/cuelogic/script.js'
 
-const page = (total) => `<JobPageVO><startJobIndex>0</startJobIndex><maxJobSize>10</maxJobSize><totalJobCount>${total}</totalJobCount>${total ? '<jobVoList><jobSeq>898694</jobSeq></jobVoList>' : '<jobVoList/>'}</JobPageVO>`
+const checkedAt = '2026-12-30T00:00:00.000Z'
+const token = 'published-india-board'
+const html = '<title>Join LTM | LTM Careers</title><link rel="canonical" href="' + CAREERS_URL + '">'
+  + '<a href="https://ltm.ripplehire.com/candidate/?token=' + token
+  + '&amp;lang=en&amp;source=CAREERSITE#list/geo=India"><span>01</span> India</a>'
 
-const fetchText = async (url, options) => {
-  assert.equal(url, buildSearchUrl())
-  assert.equal(options.method, 'POST')
-  const payload = JSON.parse(new URLSearchParams(options.body).get('careerSiteUrlParams'))
-  assert.equal(payload.geo, 'India')
-  return page(payload.search === '*:*' ? 1 : 0)
+const page = (total) => '<JobPageVO><startJobIndex>0</startJobIndex><maxJobSize>10</maxJobSize><totalJobCount>'
+  + total + '</totalJobCount>' + (total ? '<jobVoList><jobSeq>898694</jobSeq></jobVoList>' : '<jobVoList/>') + '</JobPageVO>'
+
+function fixture({ careerPage = html, responses = [page(1), page(0), page(0), page(1)] } = {}) {
+  const searches = []
+  let reads = 0
+  return {
+    searches,
+    get reads() { return reads },
+    async fetchText(url, options) {
+      reads += 1
+      if (options.method === 'GET') {
+        assert.equal(url, CAREERS_URL)
+        return careerPage
+      }
+      assert.equal(url, buildSearchUrl())
+      const form = new URLSearchParams(options.body)
+      assert.equal(form.get('lang'), 'en')
+      const payload = JSON.parse(form.get('careerSiteUrlParams'))
+      assert.deepEqual(payload, { page: 0, search: payload.search, token, source: 'CAREERSITE', pagesize: 10, geo: 'India' })
+      searches.push([payload.search, options.fresh])
+      return responses[searches.length - 1]
+    },
+  }
 }
 
-test('Cuelogic searches the current official LTM Ripplehire India board', () => {
-  assert.equal(SEARCH_TERM, 'Cuelogic')
-  assert.equal(buildSearchUrl(), 'https://ltimindtree.ripplehire.com/candidate/candidatejobsearch')
-  assert.deepEqual(buildSearchRequestPayload(), {
-    page: 0, search: 'Cuelogic', token: 'xviyQvbnyYZdGtozXoNm', source: 'CAREERSITE', pagesize: 10, geo: 'India',
-  })
-})
-
-test('Cuelogic records verified empty inventory when parent board works but has no matching India jobs', async () => {
-  const jobs = await createCuelogicScraper({ now: () => '2026-10-03T00:00:00.000Z' }).run({ fetchText })
+test('Cuelogic verifies the former employer scope against the current LTM board twice', async () => {
+  const source = fixture()
+  const jobs = await createCuelogicScraper({ now: () => checkedAt }).run(source)
+  assert.equal(buildSearchUrl(), 'https://ltm.ripplehire.com/candidate/candidatejobsearch')
+  assert.deepEqual(source.searches, [['*:*', false], [SEARCH_TERM, false], [SEARCH_TERM, true], ['*:*', true]])
   assert.deepEqual(jobs, [])
   assert.deepEqual(readInventoryEvidence(jobs), {
     status: 'verified-empty',
     surface: buildSearchUrl(),
     firstParty: true,
     listingComplete: true,
+    lifecycleCleanupAllowed: false,
     pagesFetched: 2,
     reportedTotal: 0,
     indiaFacetCount: 0,
-    verifiedAt: '2026-10-03T00:00:00.000Z',
-    reason: 'cuelogic-ltm-ripplehire-india-search-zero',
+    verifiedAt: checkedAt,
+    reason: 'former-cuelogic-employer-merged-with-ltm-and-no-successor-name-matches',
   })
+  assert.equal(jobs.nativeCollectionEvidence.successorSource, 'ltimindtree')
+  assert.equal(jobs.nativeCollectionEvidence.parentIndia, 1)
+  assert.equal(jobs.nativeCollectionEvidence.closingParentIndia, 1)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
-test('Cuelogic fails closed when matching roles appear or parent API is incomplete', async () => {
-  await assert.rejects(
-    createCuelogicScraper().run({ fetchText: async () => page(1) }),
-    /matching jobs/i,
-  )
-  await assert.rejects(
-    createCuelogicScraper().run({ fetchText: async () => '<html>Maintenance</html>' }),
-    /changed/i,
-  )
-  await assert.rejects(
-    createCuelogicScraper().run({ fetchText: async () => page(0) }),
-    /no control results/i,
-  )
+test('Cuelogic retains uncertainty if a successor search returns a reference to the legacy name', async () => {
+  const jobs = await createCuelogicScraper().run(fixture({ responses: [page(1), page(0), page(1), page(1)] }))
+  assert.equal(jobs.length, 0)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).listingComplete, false)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(jobs.nativeCollectionEvidence.closingMatches, 1)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('Cuelogic requires the current official handoff and functioning opening and closing controls', async () => {
+  for (const [source, error] of [
+    [fixture({ careerPage: html.replace('ltm.ripplehire.com', 'other.ripplehire.com') }), /handoff/i],
+    [fixture({ responses: ['<html>Maintenance</html>'] }), /response changed/i],
+    [fixture({ responses: [page(0)] }), /no control results/i],
+    [fixture({ responses: [page(1), page(0), page(0), page(0)] }), /no closing control results/i],
+    [fixture({ responses: [page(1), page(0).replace('<totalJobCount>0</totalJobCount>', '')] }), /response changed/i],
+  ]) {
+    await assert.rejects(createCuelogicScraper().run(source), error)
+  }
 })

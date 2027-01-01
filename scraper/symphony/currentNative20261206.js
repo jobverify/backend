@@ -74,7 +74,7 @@ export async function runCurrentSymphony({fetchImpl=globalThis.fetch,signal,maxR
  }
  const opening=await reviewedPage(PAGE),alternate=await reviewedPage(HI)
  current(await reviewedPage(PAGE)===opening&&await reviewedPage(HI)===alternate,'closing public inventory changed')
- const jobs=[],audit={source:'symphony',scope:'current-public-openings-page-and-declared-Hindi-alternate',nativeInventoryCount:0,indiaRecords:0,returnedJobs:0,heldRecords:[],languagesVerified:['en','hi'],observedInventoryComplete:true,qualifiedInventoryComplete:true,sourceScopeComplete:true,lifecycleCleanupAllowed:true,receipts}
+ const jobs=[],audit={source:'symphony',scope:'current-public-openings-page-and-declared-Hindi-alternate',nativeInventoryCount:0,indiaRecords:0,returnedJobs:0,heldRecords:[],languagesVerified:['en','hi'],observedInventoryComplete:true,qualifiedInventoryComplete:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false,receipts}
  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
- return attachInventoryEvidence(jobs,{status:'verified-empty',surface:PAGE,firstParty:true,listingComplete:true,lifecycleCleanupAllowed:true,pagesFetched:requests,reportedTotal:0,indiaFacetCount:0,verifiedAt:new Date().toISOString(),reason:'active-complete-public-empty-assertions-in-both-declared-languages+reviewed-current-controllers+matching-closing-pages'})
+ return attachInventoryEvidence(jobs,{status:'verified-empty',surface:PAGE,firstParty:true,listingComplete:true,lifecycleCleanupAllowed:false,pagesFetched:requests,reportedTotal:0,indiaFacetCount:0,verifiedAt:new Date().toISOString(),reason:'active-complete-public-empty-assertions-in-both-declared-languages+reviewed-current-controllers+matching-closing-pages'})
 }

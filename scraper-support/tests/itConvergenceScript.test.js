@@ -45,13 +45,13 @@ const loadModule = async () => {
   }
 }
 
-test('IT Convergence sentinel pins the verified first-party careers page and no-public-openings state', async () => {
+test('IT Convergence keeps the archived corporate page checks available', async () => {
   const itConvergence = await loadModule()
 
   assert.equal(itConvergence.SOURCE, 'itconvergence')
   assert.equal(itConvergence.COMPANY, 'IT Convergence')
   assert.equal(itConvergence.OFFICIAL_BRAND_NAME, 'IT Convergence')
-  assert.equal(itConvergence.VERIFIED_ON, '2026-07-18')
+  assert.equal(itConvergence.VERIFIED_ON, null)
   assert.equal(itConvergence.CAREERS_URL, 'https://www.itconvergence.com/careers/')
   assert.equal(itConvergence.HOMEPAGE_URL, 'https://www.itconvergence.com/')
   assert.equal(itConvergence.hasOfficialCareersSignal(CAREERS_HTML), true)

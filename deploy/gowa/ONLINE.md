@@ -64,9 +64,8 @@ After a failed startup the helper attempts to stop this dedicated Compose
 project without deleting its volumes or logging out. If cleanup fails, stop
 the Codespace before retrying. Do not run it alongside a publishing instance.
 
-Daily publishing remains disabled. Codespaces is for development; GitHub also
-restricts Actions as production/serverless application hosting. Use a suitable
-cloud host for ongoing publishing.
+Follow [GOWA deployment](README.md) to connect the saved pairing to the WhatsApp
+alert scheduler on an ongoing host.
 
 References: [private ports](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace),
 [GitHub terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features),

@@ -97,6 +97,7 @@ for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
   if (name && name.length > 3 && !['Georgia', 'Jersey'].includes(name)) aliases.set(name.toLowerCase(), countryName(name))
 }
 for (const [label, name] of [['us', 'United States'], ['usa', 'United States'], ['u.s.', 'United States'], ['u.s.a.', 'United States'], ['uk', 'United Kingdom'], ['united states of america', 'United States']]) aliases.set(label, name)
+aliases.set('korea, republic of', 'South Korea')
 const literalCountries = value => {
   const label = text(value), exact = aliases.get(label.toLowerCase())
   if (exact) return [exact]
@@ -117,6 +118,8 @@ const pieces = value => text(value).split(/\s*(?:;|\||\s+or\s+|\s+and\s+|\s*\/\s
     return tokens.length > 1 && (tokens.every(token => aliases.has(token.toLowerCase())) || flatMixed) ? tokens : [label]
   })
 const place = label => {
+  const exact = literalCountries(label)
+  if (exact.length === 1) return { originalLabel: label, country: exact[0], ambiguousCountries: false, cityLabel: null, state: null }
   const tokens = label.split(',').map(text), lastCountries = literalCountries(tokens.at(-1)), countries = []
   for (const token of tokens) {
     if (token.toLowerCase() === 'georgia' && lastCountries.includes('United States')) continue

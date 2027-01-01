@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/urjanetenergysolutions/script.js')
@@ -17,7 +17,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Urjanet Energy Solutions local catalog captures the exact-name acquisition fail-closed contract', async () => {
+test('Urjanet Energy Solutions catalog declares canonical Arcadia delegation', async () => {
   const { URJANET_ENERGY_SOLUTIONS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(URJANET_ENERGY_SOLUTIONS_CATALOG)
 
@@ -28,19 +28,19 @@ test('Urjanet Energy Solutions local catalog captures the exact-name acquisition
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyCareerPage, 'https://www.arcadia.com/careers')
   assert.equal(provider.companyDomain, 'arcadia.com')
-  assert.equal(provider.atsPlatform, 'acquired-company-no-standalone-jobs-surface')
+  assert.equal(provider.atsPlatform, 'rippling-first-party-feed')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'exact-name-acquisition-sentinel')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-arcadia-faq+verified-company-history+verified-arcadia-careers-shell+fail-closed-sentinel',
-  )
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, July 18, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /Urjanet is fully integrated/i)
-  assert.match(provider.verifiedSurfaceSummary, /not a separate company/i)
+  assert.equal(provider.canonicalSource, 'arcadia')
+  assert.deepEqual(provider.inventoryDelegation.sources, ['arcadia'])
+  assert.equal(provider.inventoryDelegation.preservesChildSourceAndCompany, true)
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /urjanetenergysolutions[\\/]jobs\.json$/i)
+  const registered = getScraperCatalog().find(row => row.source === provider.source)
+  assert.deepEqual(registered.inventoryDelegation, provider.inventoryDelegation)
+  assert.equal(registered.zeroResultPolicy, provider.zeroResultPolicy)
+  assert.equal(registered.canonicalSource, provider.canonicalSource)
 })
 
 test('Urjanet Energy Solutions exact backlog row resolves from local provider metadata', async () => {

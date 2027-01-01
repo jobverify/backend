@@ -82,7 +82,10 @@ const createEmployerBoundWorkableSnapshot = (config, defaults = {}) => ({
     if (page?.status !== 200 || !finalUrl || !allowedUrls.includes(finalUrl.href)
       || typeof page.html !== 'string' || !page.html.trim()) fail('current first-party careers page unavailable or redirected', { status: page?.status })
     const employerHosts = new Set([companyHost(config.careersUrl), companyHost(finalUrl.href)])
-    const document = readNativeDocument(page.html)
+    const document = readNativeDocument(page.html, {
+      strict: config.careersViewportWidth != null,
+      viewportWidth: config.careersViewportWidth,
+    })
     const activeDocument = readActiveNativeDocument(page.html)
     const executable = node => node.tag === 'script' && node.attrs.src
       && !Object.hasOwn(node.attrs, 'nomodule')
@@ -128,12 +131,15 @@ const createEmployerBoundWorkableSnapshot = (config, defaults = {}) => ({
       || !['http:', 'https:'].includes(website.protocol) || website.username || website.password || website.port
       || (config.reciprocalWebsiteUrl ? website.href !== config.reciprocalWebsiteUrl : website.pathname !== '/') || website.search || website.hash
       || companyHost(website.href) !== companyHost(config.careersUrl)) fail('native account/employer/reciprocal website identity changed')
+    const inspectedLocations = []
+    const scopeDetails = new Map()
     const inspectLocations = record => {
       if (!Array.isArray(record?.locations)) return
-      if (record.locations.some(location => location.hidden !== false)) reasons.add('hidden-native-location-scope-unresolved')
+      const outsideScope = config.excludeFromWorksiteScope?.(record, scopeDetails.get(record.shortcode)) === true
+      if (!outsideScope && record.locations.some(location => location.hidden !== false)) reasons.add('hidden-native-location-scope-unresolved')
       if (record.locations.some(location => location.countryCode === 'IN' && location.hidden !== false)) unsafeIndiaIds.add(record.shortcode)
       if (record.location && Object.hasOwn(record.location, 'hidden') && record.location.hidden !== false) {
-        reasons.add('hidden-primary-native-location-scope-unresolved')
+        if (!outsideScope) reasons.add('hidden-primary-native-location-scope-unresolved')
         if (record.location.countryCode === 'IN') unsafeIndiaIds.add(record.shortcode)
       }
     }
@@ -149,11 +155,15 @@ const createEmployerBoundWorkableSnapshot = (config, defaults = {}) => ({
         const payload = await loadJson(url, init)
         signal?.throwIfAborted()
         if (url === `https://apply.workable.com/api/v3/accounts/${config.tenant}/jobs`) {
-          for (const record of payload?.results || []) { nativeRoleIds.add(record.shortcode); inspectLocations(record) }
-        } else inspectLocations(payload)
+          for (const record of payload?.results || []) { nativeRoleIds.add(record.shortcode); inspectedLocations.push(record) }
+        } else {
+          if (payload && config.excludeFromWorksiteScope) scopeDetails.set(payload.shortcode, payload)
+          inspectedLocations.push(payload)
+        }
         return payload
       } })
     signal?.throwIfAborted()
+    for (const record of inspectedLocations) inspectLocations(record)
     if ([...advertisedIds].some(id => !nativeRoleIds.has(id))) reasons.add('official-native-role-identities-not-reconciled')
     const visibleJobs = jobs.filter(job => !unsafeIndiaIds.has(job.jobId))
     const selected = maxJobs > 0 ? visibleJobs.slice(0, maxJobs) : visibleJobs
@@ -275,6 +285,13 @@ export const createEmployerBoundWorkableScraper = (config, defaults = {}) => {
       if (!closing.evidence.listingComplete) reasons.add(closing.evidence.reason)
       if (initial.records.size !== closing.records.size || [...initial.records].some(([id, row]) => compareNativeState(row) !== compareNativeState(closing.records.get(id)))) {
         reasons.add('closing-native-role-inventory-changed')
+      }
+      if (config.excludeFromWorksiteScope) {
+        for (const id of new Set([...initial.details.keys(), ...closing.details.keys()])) {
+          const before = initial.details.get(id), after = closing.details.get(id)
+          if ((before && config.excludeFromWorksiteScope(before, before) || after && config.excludeFromWorksiteScope(after, after))
+            && stable(before) !== stable(after)) reasons.add(`closing-excluded-native-role-details-changed:${id}`)
+        }
       }
       const healthy = closing.jobs.filter(job => {
         const id = job.jobId

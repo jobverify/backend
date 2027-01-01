@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import provider from './provider.js'
+import { runCurrentRayRoster } from './currentOpenings.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -10,7 +11,6 @@ export const SOURCE = provider.source
 export const COMPANY = provider.companyName
 export const CAREERS_URL = provider.companyCareerPage
 
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 const APPLY_URL = new URL('/about-us/careers/apply-online', CAREERS_URL).toString()
 
 const HTML_ENTITY_MAP = new Map([
@@ -48,21 +48,6 @@ const normalizeWhitespace = (value) => decodeHtmlEntities(String(value ?? ''))
   .replace(/<[^>]+>/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchText = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
-  return response.text()
-}
 
 export const hasOfficialCareersShellSignal = (html = '') => {
   const page = String(html ?? '')
@@ -190,7 +175,9 @@ export const extractJobs = (html = '') => {
     .filter(Boolean)
 }
 
-export const run = async ({ fetchText = defaultFetchText } = {}) => {
+export const run = async ({ fetchText, ...options } = {}) => {
+  if (!fetchText) return runCurrentRayRoster(options)
+
   const html = await fetchText(CAREERS_URL)
 
   if (!hasOfficialCareersShellSignal(html)) {

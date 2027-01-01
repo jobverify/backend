@@ -10,7 +10,7 @@ import { LUPIN_CATALOG } from './catalog.js'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
 
-export const PROVIDER_METADATA = Object.freeze({...LUPIN_CATALOG,...nativeMetadata,verifiedSurfaceSummary:'First-party public native discovery with complete own models before caps; authoritative totals, own-model stability and employer-wide scope remain unverified.'})
+export const PROVIDER_METADATA = Object.freeze({...LUPIN_CATALOG,...nativeMetadata})
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY_NAME = PROVIDER_METADATA.companyName
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn

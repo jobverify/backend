@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Saturday, July 25, 2026 that Porsche\'s official career portal at https://jobs.porsche.com/?ac=start&language=2 is live and exposes a JavaScript-backed search shell, but no enumerable India-specific Porsche Engineering public listing surface was identified. The official Porsche Engineering company description lists subsidiaries in Germany, Czech Republic, Italy, Romania, and China, not India; Porsche India is a separate vehicle-importer entity. This exact-name provider therefore fails closed and returns no jobs until a trustworthy India-specific first-party listing surface appears.'
+  'The registered scraper matched all 48 public postings across five opening and closing pages of the official Porsche Engineering Job Locator. Every published worksite was outside India.'
 
 export const PORSCHE_ENGINEERING_INDIA_CATALOG = {
   source: 'porscheengineeringindia',
@@ -12,17 +12,31 @@ export const PORSCHE_ENGINEERING_INDIA_CATALOG = {
   officialBrandName: 'Porsche Engineering India',
   adapter: 'script',
   homepageUrl: 'https://www.porscheengineering.com/en/peg/',
-  companyCareerPage: 'https://jobs.porsche.com/?ac=start&language=2',
-  officialCareersPageUrl: 'https://jobs.porsche.com/?ac=start&language=2',
+  companyCareerPage: 'https://www.porscheengineering.com/en/peg/career/',
+  officialCareersPageUrl: 'https://www.porscheengineering.com/en/peg/career/',
   companyDomain: 'porscheengineering.com',
-  atsPlatform: 'official-porsche-career-portal-non-enumerable-india-surface',
+  atsPlatform: 'porsche-job-locator-public',
   countryFilter: 'India',
-  paginationStrategy: 'official-career-portal-shell-without-enumerable-india-listings',
+  paginationStrategy: 'publisher-declared-engineering-search-with-paired-native-pages',
   extractionStrategy:
-    'verified-official-porsche-career-portal-shell+no-india-specific-public-listings+fail-closed-sentinel',
+    'official-engineering-job-locator+exact-native-organization-criteria+typed-public-worksites',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-25',
+  verifiedOn: '2026-12-30',
+  verifiedAt: '2026-12-30T00:58:22.232Z',
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: 0,
+  verifiedInventoryStatus: 'verified-empty',
+  zeroResultPolicy: 'evidence-required',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  latestPublicInventoryCheck: {
+    observedAt: '2026-12-30T00:58:22.232Z',
+    scope: 'official public Porsche Engineering Job Locator',
+    publishedPostings: 48,
+    nativePages: 5,
+    indiaJobs: 0,
+  },
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'porscheengineeringindia/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),

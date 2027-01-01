@@ -71,7 +71,9 @@ test('Lupin historical local descriptor preserves its original declared surface'
   assert.equal(lupin.PROVIDER_METADATA.source, provider.source)
   assert.equal(lupin.PROVIDER_METADATA.indiaJobsPageUrl, LUPIN_CATALOG.indiaJobsPageUrl)
   assert.equal(lupin.PROVIDER_METADATA.verifiedPublicJobCount,null)
-  assert.equal(lupin.PROVIDER_METADATA.verifiedOn,null)
+  assert.equal(lupin.PROVIDER_METADATA.verifiedOn,'2026-12-30')
+  assert.equal(lupin.PROVIDER_METADATA.verifiedIndiaJobCount,43)
+  assert.equal(lupin.PROVIDER_METADATA.zeroResultPolicy,'evidence-required')
   assert.equal(lupin.PROVIDER_METADATA.sourceScopeComplete,false)
 })
 

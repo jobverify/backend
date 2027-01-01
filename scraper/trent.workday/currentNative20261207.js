@@ -258,9 +258,8 @@ export function trentPublicationProgram(proof, {roleId = null, expectedRowCount 
   return {model, modelSHA256: trentDigest(JSON.stringify(model))}
 }
 
-export function trentListing(proof) {
-  const {document} = proof
-  const rows = document.nodes(node => node.tag === 'li' && hasClass(node, 'job-tile')).map(node => {
+export function readTrentJobTiles(document) {
+  return document.nodes(node => node.tag === 'li' && hasClass(node, 'job-tile')).map(node => {
     const nodes = all(node), ids = (node.attrs.class ?? '').split(/\s+/).filter(value => /^job-id-\d+$/.test(value))
     const id = one(ids, 'tile route identity').slice(7), url = new URL(node.attrs['data-url'], TRENT_ORIGIN).href
     need(new URL(url).origin === TRENT_ORIGIN && /^\d{1,12}$/.test(id)
@@ -273,8 +272,15 @@ export function trentListing(proof) {
     const title = one([...new Set(anchors.map(anchor => document.text(anchor)))], 'tile title')
     const text = document.text(node), division = /\bDivison (.+?) Title /.exec(text)?.[1]
     need(title && division, 'native authored division is missing')
-    return {id, url, title, division, text, originalTree: node}
+    const locations = nodes.filter(child => !child.inert && hasClass(child, 'section-field') && hasClass(child, 'location'))
+      .map(child => document.text(child).replace(/^Location\s+/, ''))
+    return {id, url, title, division, text, locations, originalTree: node}
   })
+}
+
+export function trentListing(proof) {
+  const {document} = proof
+  const rows = readTrentJobTiles(document)
   need(rows.length <= 25 && new Set(rows.map(row => row.id)).size === rows.length,
     'native one-page inventory changed')
   const body = one(document.nodes(node => node.tag === 'body'), 'native listing body')
@@ -288,6 +294,47 @@ export function trentListing(proof) {
 const dateISO = value => {
   need(typeof value === 'string' && Number.isFinite(Date.parse(value)), 'native date is missing or invalid')
   return new Date(Date.parse(value)).toISOString()
+}
+
+function reconcileTrentWorksite(row, posting, document, owner) {
+  if (!owner || posting.jobLocation.length !== 1) return posting
+  const location = posting.jobLocation[0], address = location.address
+  const listingLabels = [...new Set(row.locations ?? [])]
+  if (listingLabels.length !== 1) return posting
+  const [listing] = listingLabels
+  const countryOnly = address.nativeCountryOnlyWorksite
+  if (row.division === 'Common' && countryOnly?.country === 'India' && listing === countryOnly.literalCountryLabel
+    && !address.addressRegion && !address.postalCode && posting.nativeMicrodataIssues.length === 0) {
+    return { ...posting, nativeCountryOnlyWorksite: { country: 'India', listing, role: countryOnly.literalCountryLabel } }
+  }
+
+  if (row.division !== 'Westside' || !/^in$/i.test(address.addressCountry ?? '')
+    || !same(posting.nativeMicrodataIssues, ['native-microdata-visible-country-unresolved'])) return posting
+  const roleLabels = [...new Set(document.nodes(node => !node.inert && hasClass(node, 'jobGeoLocation'), owner)
+    .map(node => document.text(node)))]
+  if (roleLabels.length !== 1) return posting
+
+  const [role] = roleLabels
+  const normalized = value => norm(value).replace(/\s*,\s*/g, ', ').toLowerCase()
+  const locality = normalized(address.addressLocality)
+  const nativeRegion = normalized(address.addressRegion)
+  const cityAlias = label => /^karnataka\s*-\s*(?:bangalore|bengaluru), india$/.test(normalized(label))
+  const [place, region, country, ...extra] = normalized(role).split(', ')
+  const visibleLocationMatches = normalized(listing) === normalized(role)
+  const storeMatch = visibleLocationMatches && /^w\d{3}\b/.test(locality) && locality === place
+    && country === 'india' && extra.length === 0 && nativeRegion.length >= 3 && region.startsWith(nativeRegion)
+  const rajasthanMatch = visibleLocationMatches && locality === 'bhiwadi' && nativeRegion === 'raja'
+    && /^rajasthan\s*-\s*jaipur & bhiwadi, india$/.test(normalized(role))
+  const bengaluruMatch = locality === 'bengaluru' && [listing, role].every(cityAlias)
+  if (!storeMatch && !rajasthanMatch && !bengaluruMatch) {
+    const countryOnlyMatch = visibleLocationMatches && region === 'india' && country === undefined
+      && nativeRegion.length >= 3 && place.startsWith(nativeRegion) && /^[^,]+, india$/.test(locality)
+    return countryOnlyMatch ? { ...posting, nativeCountryOnlyWorksite: { country: 'India', listing, role } } : posting
+  }
+
+  return { ...posting, nativeMicrodataIssues: [], jobLocation: [{ ...location, address: { ...address, addressCountry: 'India',
+    nativeAddressCountry: address.addressCountry, nativeWorksiteLabels: { listing, role },
+  } }] }
 }
 
 const roleModel = (proof, response, row) => {
@@ -308,10 +355,20 @@ const roleModel = (proof, response, row) => {
   const content = section?.children.filter(node => typeof node !== 'string' && node !== parents.get(headings[0])) ?? []
   const ownDescription = content.map(node => proof.document.text(node)).join(' ').trim()
   const canonical = proof.document.nodes(node => node.tag === 'link' && node.attrs.rel === 'canonical')
-  return {row, posting: postings.length === 1 ? postings[0] : null,
+  const posting = postings.length === 1 ? reconcileTrentWorksite(row, postings[0], proof.document, owner) : null
+  const expectedApplication = new URL(`/talentcommunity/apply/${row.id}/`, TRENT_ORIGIN).href
+  const applicationLinks = owner ? proof.document.nodes(node => !node.inert && node.tag === 'a'
+    && /^Apply now(?:\s+»)?$/i.test(proof.document.text(node)), owner) : []
+  const applicationTargets = [...new Set(applicationLinks.map(node => node.attrs.href && URL.canParse(node.attrs.href, row.url)
+    ? new URL(node.attrs.href, row.url).href : null))]
+  const declaredApplication = applicationTargets[0]
+  const applyUrl = applicationTargets.length === 1 && [expectedApplication, expectedApplication + '?locale=en_GB',
+    expectedApplication + '?locale=en_US'].includes(declaredApplication) ? declaredApplication : null
+  return {row, posting,
     ownerOriginalTree: owner, descriptionOriginalTree: criteria,
     substantiveOwnDescription: extractActiveDescription(ownDescription),
     canonicalURL: canonical.length === 1 ? canonical[0].attrs.href : null,
+    applyUrl,
     completeCriteria: postings.length === 1 ? postings[0].description : null,
     modelSHA256: proof.modelSHA256, originalRoleHTML: response.originalText}
 }
@@ -321,7 +378,7 @@ const roleModel = (proof, response, row) => {
 const rolePublication = role => ({row: {id: role.row.id, url: role.row.url, title: role.row.title, division: role.row.division},
   posting: role.posting, ownerOriginalTree: role.ownerOriginalTree, canonicalURL: role.canonicalURL})
 
-const roleHold = (role, source, now) => {
+function roleIdentityHold(role, source) {
   const {row, posting} = role
   if (source === 'westside' && row.division !== 'Westside') return row.division === 'Common'
     ? 'native-Common-division-does-not-establish-Westside-employment' : 'native-other-division'
@@ -329,16 +386,72 @@ const roleHold = (role, source, now) => {
   if (!posting || posting.title !== row.title || posting.url !== row.url || role.canonicalURL !== row.url
     || !posting.nativeVisibleTitleConfirmed) return 'native-own-role-identity-unqualified'
   if (posting.hiringOrganization?.name !== 'trentlimit') return 'native-employer-account-unqualified'
+  return null
+}
+
+function roleWorksiteHold(posting) {
   if (posting.nativeMicrodataIssues.length || posting.jobLocation.length !== 1
     || posting.jobLocation[0].address.addressCountry !== 'India'
     || !norm(posting.jobLocation[0].address.addressLocality)) return 'native-country-worksite-unqualified'
-  if (!role.substantiveOwnDescription || !posting.description) return 'native-own-description-empty-or-template'
+  return null
+}
+
+function roleDateHold(posting, now) {
   if (![posting.datePosted, posting.validThrough].every(value => typeof value === 'string' && Number.isFinite(Date.parse(value)))) {
     return 'native-role-dates-unqualified'
   }
   const postedAt = dateISO(posting.datePosted), closingDate = dateISO(posting.validThrough)
   if (postedAt > now || closingDate <= postedAt) return 'native-role-dates-unqualified'
   return closingDate <= now ? 'native-role-expired' : null
+}
+
+const roleHold = (role, source, now) => {
+  const identityHold = roleIdentityHold(role, source)
+  if (identityHold) return identityHold
+  const worksiteHold = roleWorksiteHold(role.posting)
+  if (worksiteHold) return role.posting.nativeCountryOnlyWorksite ? 'native-local-worksite-unqualified' : worksiteHold
+  if (!role.substantiveOwnDescription || !role.posting.description) return 'native-own-description-empty-or-template'
+  return roleDateHold(role.posting, now)
+}
+
+export { roleModel as readTrentRoleModel, roleHold as getTrentRoleHold }
+
+export function observeTrentPublicRole(role, source, now, holdReason) {
+  const { row, posting } = role
+  if (roleIdentityHold(role, source) || roleDateHold(posting, now)) return null
+  const worksite = roleWorksiteHold(posting) ? null : posting.jobLocation[0].address
+  return {
+    id: row.id, title: row.title, division: row.division, sourceUrl: row.url, applyUrl: role.applyUrl,
+    postingDate: dateISO(posting.datePosted), closingDate: dateISO(posting.validThrough),
+    publishedWorksiteLabels: [...new Set(row.locations)],
+    country: worksite?.addressCountry ?? posting.nativeCountryOnlyWorksite?.country ?? null,
+    nativeLocality: worksite?.addressLocality ?? null, publicationHold: holdReason,
+  }
+}
+
+export function mapTrentPublicJob(role, source, now, { detailComplete = true } = {}) {
+  const { posting, row } = role
+  const postedAt = dateISO(posting.datePosted), closingDate = dateISO(posting.validThrough)
+  const countryOnly = posting.nativeCountryOnlyWorksite
+  const city = countryOnly ? null : posting.jobLocation[0].address.addressLocality
+  const description = detailComplete || (countryOnly && role.substantiveOwnDescription) ? posting.description : null
+  return {source, company: source === 'westside' ? 'Westside' : 'Trent',
+    companyDomain: source === 'westside' ? 'westside.com' : 'trentlimited.com',
+    companyCareerPage: source === 'westside' ? 'https://www.westside.com/' : TRENT_CAREERS,
+    jobId: row.id, requisitionId: null, title: posting.title, location: city ? `${city}, India` : 'India', city, state: null,
+    country: 'India', sourceUrl: row.url, link: row.url, applyUrl: role.applyUrl ?? row.url,
+    sourceDescription: description, jobDescription: description, postingDate: postedAt, postedAt,
+    closingDate, nativePostingDate: posting.datePosted, nativeClosingDate: posting.validThrough,
+    nativeHiringOrganization: posting.hiringOrganization, nativeLegalEmployer: null,
+    nativeEmployerLabel: 'trentlimit', nativeSourceRecord: role, scrapedAt: now,
+    sourceNativeIdentity: {kind: 'native-SAP-public-route-ID', routeID: row.id, requisitionId: null},
+    sourceCountryOnlyWorksite: Boolean(countryOnly),
+    ...(countryOnly && { sourceRemoteStatusUnresolved: true }),
+    sourceDetailComplete: detailComplete,
+    ...(detailComplete ? {} : { sourceNativePartialDetailQualified: true,
+      sourceDetailFailureKind: countryOnly ? 'unresolved-worksite' : 'missing-description', preserveExistingSourceContent: !description }),
+    sourceScopeComplete: false, sourceListingComplete: false,
+    lifecycleCleanupAllowed: false, applicationVisited: false, applicationQualified: false}
 }
 
 export async function runCurrentTrentNative(options = {}, source = 'trent') {
@@ -406,21 +519,7 @@ export async function runCurrentTrentNative(options = {}, source = 'trent') {
       : !same(rolePublication(role), rolePublication(fresh)) ? 'native-role-changed-during-observation'
         : roleHold(fresh, source, now)
     if (reason) {hold(role, reason);continue}
-    const posting = role.posting
-    const postedAt = dateISO(posting.datePosted), closingDate = dateISO(posting.validThrough)
-    const city = posting.jobLocation[0].address.addressLocality
-    jobs.push({source, company: source === 'westside' ? 'Westside' : 'Trent',
-      companyDomain: source === 'westside' ? 'westside.com' : 'trentlimited.com',
-      companyCareerPage: source === 'westside' ? 'https://www.westside.com/' : TRENT_CAREERS,
-      jobId: role.row.id, requisitionId: null, title: posting.title, location: city + ', India', city, state: null,
-      country: 'India', sourceUrl: role.row.url, link: role.row.url, applyUrl: role.row.url,
-      sourceDescription: posting.description, jobDescription: posting.description, postingDate: postedAt, postedAt,
-      closingDate, nativePostingDate: posting.datePosted, nativeClosingDate: posting.validThrough,
-      nativeHiringOrganization: posting.hiringOrganization, nativeLegalEmployer: null,
-      nativeEmployerLabel: 'trentlimit', nativeSourceRecord: fresh, scrapedAt: now,
-      sourceNativeIdentity: {kind: 'native-SAP-public-route-ID', routeID: role.row.id, requisitionId: null},
-      sourceDetailComplete: true, sourceScopeComplete: false, sourceListingComplete: false,
-      lifecycleCleanupAllowed: false, applicationVisited: false, applicationQualified: false})
+    jobs.push(mapTrentPublicJob(fresh, source, now))
   }
   for (const role of closing.roleModels) if (!roleModels.some(item => item.row.id === role.row.id)) {
     hold(role, 'native-role-added-during-observation')

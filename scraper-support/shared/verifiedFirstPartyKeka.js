@@ -286,6 +286,8 @@ const validateInventory = (payload, config) => {
   }).filter(Boolean)
 }
 
+export const normalizeVerifiedFirstPartyKekaJobs = (payload, input) => validateInventory(payload, validateConfig(input))
+
 export const createVerifiedFirstPartyKekaScraper = (input) => {
   const config = validateConfig(input)
   return {

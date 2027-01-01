@@ -24,6 +24,7 @@ test('Cariad qualifies the declared6-role native German board only after repeati
   assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
   assert.equal(readInventoryEvidence(jobs).reportedTotal, 6)
   assert.equal(readInventoryEvidence(jobs).indiaFacetCount, 0)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
   assert.equal(audit.ownModelStabilityQualified, true)
   assert.equal(audit.companyWideCoverageClaimed, false)
   assert.equal(audit.opening.reportedTotal, 6)

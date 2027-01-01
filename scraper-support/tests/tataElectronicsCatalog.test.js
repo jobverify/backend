@@ -7,7 +7,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('Tata Electronics catalog exposes native public discovery while retaining incomplete source scope', () => {
+test('Tata Electronics catalog exposes live native scraping with incomplete source scope', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'tataelectronics')
 
   assert.ok(provider)
@@ -21,11 +21,12 @@ test('Tata Electronics catalog exposes native public discovery while retaining i
   assert.equal(provider.parser, 'tataelectronics-native-public-get')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'tataelectronics.com')
-  assert.equal(provider.backfillMode, 'discovery-only')
-  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.backfillMode, 'live-parser')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
   assert.equal(provider.sourceScopeComplete, false)
   assert.equal(provider.lifecycleCleanupAllowed, false)
-  assert.equal(provider.verifiedInventoryStatus, 'unverified')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-configured-india-roster')
+  assert.equal(provider.boardIdentityVerified, true)
   assert.equal(provider.verifiedPublicJobCount, null)
   assert.equal(provider.verifiedIndiaJobCount, null)
   assert.match(provider.modulePath, /tataelectronics[\\/]script\.js$/i)

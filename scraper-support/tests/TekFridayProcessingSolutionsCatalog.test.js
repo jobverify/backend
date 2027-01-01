@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/tekfridayprocessingsolutions/script.js')
@@ -17,7 +17,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('TekFriday Processing Solutions local catalog captures the verified embedded Zoho Recruit careers contract', async () => {
+test('TekFriday Processing Solutions catalogs bind the reviewed Zoho Recruit tenant', async () => {
   const { TEKFRIDAY_PROCESSING_SOLUTIONS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(TEKFRIDAY_PROCESSING_SOLUTIONS_CATALOG)
 
@@ -25,19 +25,19 @@ test('TekFriday Processing Solutions local catalog captures the verified embedde
   assert.equal(provider.source, 'tekfridayprocessingsolutions')
   assert.equal(provider.companyName, 'TekFriday Processing Solutions')
   assert.equal(provider.homepageUrl, 'https://www.tekfriday.com/')
-  assert.equal(provider.companyCareerPage, 'https://www.tekfriday.com/careers.html')
+  assert.equal(provider.companyCareerPage, 'https://tekfriday.zohorecruit.in/jobs/Careers')
+  assert.equal(provider.officialCareersPageUrl, 'https://www.tekfriday.com/careers.html')
   assert.equal(provider.atsPlatform, 'zohorecruit')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-plus-zohorecruit-portal-plus-public-api')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-homepage+verified-first-party-careers-page+embedded-zohorecruit-portal+public-job-openings-api',
-  )
+  assert.equal(provider.paginationStrategy, 'complete-public-zoho-roster-with-closing-reconciliation')
+  assert.equal(provider.extractionStrategy, 'reviewed-zoho-tenant+paired-board-and-api+full-native-role-details')
   assert.equal(provider.verifiedOn, '2026-08-05')
-  assert.match(provider.verifiedSurfaceSummary, /Wednesday, August 5, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.tekfriday\.com\/careers\.html/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/tekfriday\.zohorecruit\.in\/jobs\/Careers/i)
-  assert.match(provider.verifiedSurfaceSummary, /Job_Openings\?pagename=Careers&source=CareerSite/i)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.modulePath, modulePath)
+  const registered = getScraperCatalog().find(entry => entry.source === provider.source)
+  for (const field of ['companyCareerPage', 'jobsBoardUrl', 'zeroResultPolicy', 'verifiedInventoryStatus', 'lifecycleCleanupAllowed']) {
+    assert.equal(registered?.[field], provider[field])
+  }
 })
 
 test('TekFriday Processing Solutions exact backlog row resolves from the local provider metadata', async () => {

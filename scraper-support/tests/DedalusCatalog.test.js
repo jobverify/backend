@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/dedalus.workday/script.js')
@@ -31,7 +31,7 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Dedalus local catalog captures the verified first-party careers handoff and current India-empty Workday surface', async () => {
+test('Dedalus local and registered catalogs identify the current first-party Workday handoff and unresolved coverage', async () => {
   const { DEDALUS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const dedalus = await loadScriptModule()
   const provider = hydrateProviderCatalogEntry(DEDALUS_CATALOG)
@@ -51,36 +51,29 @@ test('Dedalus local catalog captures the verified first-party careers handoff an
     provider.jobsApiUrl,
     'https://dedalus.wd3.myworkdayjobs.com/wday/cxs/dedalus/External/jobs',
   )
-  assert.equal(provider.verifiedIndiaCountryFacetId, 'c4f78be1a8f14da0ab49ce1162348a5e')
-  assert.deepEqual(provider.verifiedIndiaLocationDescriptors, [
-    'IND - Chennai',
-    'IND - New Delhi - Noida',
-  ])
-  assert.deepEqual(provider.verifiedIndiaJobUrls, [
-    'https://dedalus.wd3.myworkdayjobs.com/External/job/IND---Chennai/PAS-Integration-Engineer_JR108480',
-    'https://dedalus.wd3.myworkdayjobs.com/External/job/IND---Chennai/Solution-Architect_JR108318',
-  ])
   assert.equal(provider.companyDomain, 'dedalus.com')
   assert.equal(provider.atsPlatform, 'workday')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-first-party-careers-handoff-plus-workday-country-facet',
+    'unfiltered-workday-pages-with-closing-reconciliation',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-careers-page+verified-workday-board+unfiltered-workday-jobs-api+india-country-facet-or-empty-india-sentinel',
+    'official-dedalus-careers-handoff-and-native-workday-country-and-role-verification',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-04')
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.authoritativeCurrentPublication, true)
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /dedalus.workday[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Tuesday, August 4, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.dedalus\.com\/global\/en\/careers\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/dedalus\.wd3\.myworkdayjobs\.com\/External/i)
-  assert.match(provider.verifiedSurfaceSummary, /no longer exposes an India country facet/i)
-  assert.match(provider.verifiedSurfaceSummary, /blank generic Workday shells/i)
+  assert.match(provider.verifiedSurfaceSummary, /current India count remains unverified/i)
+  const registered = getScraperCatalog().find(entry => entry.source === 'dedalus')
+  assert.equal(registered.modulePath, provider.modulePath)
+  assert.equal(registered.zeroResultPolicy, provider.zeroResultPolicy)
+  assert.equal(registered.authoritativeCurrentPublication, provider.authoritativeCurrentPublication)
   assert.equal(companyAliases['DH Healthcare Software Services India Private Limited'], 'dedalus')
   assert.equal(companyAliases['DH Healthcare Software Services India Pvt Ltd'], 'dedalus')
 

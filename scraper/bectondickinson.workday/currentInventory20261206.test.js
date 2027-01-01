@@ -9,8 +9,10 @@ const fixture=JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/current-
 const replay=(mutate=()=>{})=>{
  const queues=new Map()
  for(const p of fixture.responses){if(!queues.has(p.url))queues.set(p.url,[]);queues.get(p.url).push(p)}
- return {now:()=>fixture.capturedAt,transport:async url=>{
-  const p=queues.get(url)?.shift();assert.ok(p,'Uncaptured request '+url)
+ const lastPackets=new Map([...queues].map(([url,packets])=>[url,packets.at(-1)]))
+ return {now:()=>fixture.capturedAt,transport:async (url,{fresh}={})=>{
+  // The archive predates fresh continuations and the closing country-facet check.
+  const p=queues.get(url)?.shift()??(fresh?lastPackets.get(url):undefined);assert.ok(p,'Uncaptured request '+url)
   const packet={url,status:p.status,headers:{...p.headers},body:Buffer.from(p.rawBodyBase64,'base64'),bodyComplete:true}
   mutate(packet);return packet
  }}

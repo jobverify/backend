@@ -242,7 +242,7 @@ export const resolveZeroResultPolicy = (provider = {}) => {
     provider.paginationStrategy,
   ].filter(Boolean).join(' ')
 
-  return /sentinel|verified-empty-state|exact-name-sentinel/i.test(inventoryMetadata)
+  return /\b(?:sentinel|verified-empty-state)\b/i.test(inventoryMetadata)
     ? 'coverage-gap'
     : 'evidence-required'
 }
@@ -396,12 +396,13 @@ const hasDiscoveryOnlyProviderSnapshot = (provider = {}) => (
 const buildDiscoveryOnlyProviderEvidence = (provider = {}) => ({
   status: 'discovery-only',
   surface: provider.companyCareerPage,
-  firstParty: Boolean(provider.companyCareerPage),
+  firstParty: false,
   listingComplete: false,
-  pagesFetched: 1,
-  reportedTotal: 0,
-  indiaFacetCount: 0,
-  verifiedAt: provider.verifiedOn,
+  lifecycleCleanupAllowed: false,
+  pagesFetched: 0,
+  reportedTotal: null,
+  indiaFacetCount: null,
+  verifiedAt: null,
   reason: provider.verifiedSurfaceSummary || `discovery-only-provider-snapshot:${provider.source}`,
 })
 

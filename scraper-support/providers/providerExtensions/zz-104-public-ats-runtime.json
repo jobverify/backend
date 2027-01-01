@@ -2,37 +2,37 @@
   {
     "source": "close",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/Close", "handoffBoardUrl": "https://jobs.ashbyhq.com/close" },
+    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/Close", "handoffBoardUrl": "https://jobs.ashbyhq.com/close", "confirmNativeRoster": true },
     "catalogOverride": true
   },
   {
     "source": "classdojo",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/ClassDojo" },
+    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/ClassDojo", "confirmNativeRoster": true },
     "catalogOverride": true
   },
   {
     "source": "coalesce",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/Coalesce", "handoffBoardUrl": "https://jobs.ashbyhq.com/coalesce" },
+    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/Coalesce", "handoffBoardUrl": "https://jobs.ashbyhq.com/coalesce", "confirmNativeRoster": true },
     "catalogOverride": true
   },
   {
     "source": "deepl",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/DeepL" },
+    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/DeepL", "confirmNativeRoster": true },
     "catalogOverride": true
   },
   {
     "source": "fellowapp",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/fellowai" },
+    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/fellowai", "confirmNativeRoster": true },
     "catalogOverride": true
   },
   {
     "source": "charthop",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/ChartHop" },
+    "runtimeInventoryVerification": { "mode": "board-handoff", "boardUrl": "https://jobs.ashbyhq.com/ChartHop", "confirmNativeRoster": true },
     "catalogOverride": true
   },
   {
@@ -44,13 +44,13 @@
   {
     "source": "datagrail",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "role-links-exact", "boardUrl": "https://job-boards.greenhouse.io/datagrail" },
+    "runtimeInventoryVerification": { "mode": "role-links-exact", "boardUrl": "https://job-boards.greenhouse.io/datagrail", "confirmNativeRoster": true },
     "catalogOverride": true
   },
   {
     "source": "fireworksai",
     "adapter": "publicAts",
-    "runtimeInventoryVerification": { "mode": "role-links-exact", "boardUrl": "https://jobs.ashbyhq.com/fireworks" },
+    "runtimeInventoryVerification": { "mode": "role-links-exact", "boardUrl": "https://jobs.ashbyhq.com/fireworks", "confirmNativeRoster": true },
     "catalogOverride": true
   }
 ]

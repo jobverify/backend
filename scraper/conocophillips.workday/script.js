@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 
 import {runVerifiedWorkdayBoardUnion} from '../../scraper-support/shared/workdayBoardUnion.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import { verifyCorporateIndiaInventory } from './corporateInventory.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -56,11 +57,24 @@ export const run = async (options = {}) => {
   if(options.maxJobs===0)return attachInventoryEvidence([],{status:'coverage-gap',surface:CAREERS_URL,firstParty:false,
     listingComplete:false,pagesFetched:0,reason:'caller-cap-zero-no-public-reads'})
   assertNativeProfile(options.signal)
-  return runVerifiedWorkdayBoardUnion({source:SOURCE,company:COMPANY,
-    boards:[{tenant:'conocophillips',site:'External',baseUrl:REQUIRED_PROFILE.detailUrlBase,scraperDir:currentDir}],
-    employerPattern:/\bConocoPhillips\b/i,requireEmployer:true,completeSourceScope:false,allowUnresolvedCountryScope:true,
-    scopeReason:'current-published-board-reconciled;uncertain-worksite-countries-remain-unresolved;company-scope-incomplete',
-  },{...options,nativeDetailRecovery:false,retainNativeProof:true})
+  try {
+    return await runVerifiedWorkdayBoardUnion({source:SOURCE,company:COMPANY,
+      boards:[{tenant:'conocophillips',site:'External',baseUrl:REQUIRED_PROFILE.detailUrlBase,scraperDir:currentDir}],
+      employerPattern:/\bConocoPhillips\b/i,requireEmployer:true,completeSourceScope:false,allowUnresolvedCountryScope:true,
+      scopeReason:'current-published-board-reconciled;uncertain-worksite-countries-remain-unresolved;company-scope-incomplete',
+    },{...options,nativeDetailRecovery:false,retainNativeProof:true})
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    const workdayAccessLimited = error?.accessChallenge === true || error?.failureKind === 'blocked_or_access_denied'
+    if (!workdayAccessLimited || !URL.canParse(error.requestedUrl)
+      || new URL(error.requestedUrl).origin !== new URL(REQUIRED_PROFILE.detailUrlBase).origin) throw error
+    try {
+      return await verifyCorporateIndiaInventory(options)
+    } catch (corporateError) {
+      options.signal?.throwIfAborted()
+      throw Object.assign(error, { corporateInventoryError: corporateError.message })
+    }
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

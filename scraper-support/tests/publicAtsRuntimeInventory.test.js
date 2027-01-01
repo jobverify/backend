@@ -2,12 +2,18 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCatalogScraper, getScraperCatalog } from '../providers/index.js'
 import { readInventoryEvidence, isFreshCompleteInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { createRuntimeVerifiedPublicAtsScraper } from '../utils/publicAtsRuntimeInventory.js'
 
 // Synthetic native contracts. Current employer responses and full native feeds
 // are separately archived by verify-public-ats-scope.mjs.
+const embeddedAshby = {
+  source: 'ashby-embed-fixture', companyName: 'Embedded Board', companyCareerPage: 'https://example.test/careers',
+  atsPlatform: 'ashby', boardToken: 'embedded',
+  runtimeInventoryVerification: { mode: 'board-embed', boardUrl: 'https://jobs.ashbyhq.com/embedded' },
+}
 const modes = { close: 'board-handoff', classdojo: 'board-handoff', coalesce: 'board-handoff',
   deepl: 'board-handoff', fellowapp: 'board-handoff', charthop: 'board-handoff',
-  freshpaint: 'board-embed', datagrail: 'role-links-exact', fireworksai: 'role-links-exact' }
+  [embeddedAshby.source]: 'board-embed', datagrail: 'role-links-exact', fireworksai: 'role-links-exact' }
 const catalog = getScraperCatalog()
 const boardUrl = p => `https://${p.atsPlatform === 'ashby' ? 'jobs.ashbyhq.com' : 'job-boards.greenhouse.io'}/${p.boardToken}`
 const nativeRow = (p, id = '1', location = 'Boston, United States', country = 'US') => p.atsPlatform === 'ashby'
@@ -25,12 +31,12 @@ const pageFor = (p, rows) => ({ status: 200, url: p.source === 'charthop' ? boar
       ? rows.map(row => `<a href="${row.jobUrl || row.absolute_url}">${row.title}</a>`).join('')
       : `<a href="${boardUrl(p)}">All open roles</a>`),
 })
-const run = (p, rows, options = {}) => createCatalogScraper(p).run({
+const run = (p, rows, options = {}) => (p === embeddedAshby ? createRuntimeVerifiedPublicAtsScraper(p) : createCatalogScraper(p)).run({
   fetchPage: async () => pageFor(p, rows), fetchJson: async () => payloadFor(p, rows), ...options,
 })
 
 for (const [source, mode] of Object.entries(modes)) {
-  const provider = catalog.find(row => row.source === source)
+  const provider = source === embeddedAshby.source ? embeddedAshby : catalog.find(row => row.source === source)
 
   test(`${source} verifies the current employer before accepting a complete native zero-India inventory`, async () => {
     const rows = [nativeRow(provider)]
@@ -46,7 +52,7 @@ for (const [source, mode] of Object.entries(modes)) {
     })
     assert.equal(jobs.length, 0)
     assert.equal(pages, 1)
-    assert.equal(nativeRequests, 1)
+    assert.equal(nativeRequests, provider.runtimeInventoryVerification?.confirmNativeRoster ? 2 : 1)
     assert.equal(provider.runtimeInventoryVerification?.mode, mode)
     assert.equal(readInventoryEvidence(jobs)?.reportedTotal, 1)
     assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount, 0)
@@ -109,6 +115,20 @@ test('current exact board handoff plus an empty native feed verifies empty inven
   assert.equal(isFreshCompleteInventoryEvidence(readInventoryEvidence(jobs)), true)
 })
 
+test('DataGrail holds an opening Greenhouse role when its closing location changes', async () => {
+  const provider = catalog.find(row => row.source === 'datagrail')
+  const opening = [nativeRow(provider, '1', 'Bengaluru, India')]
+  let reads = 0
+  const jobs = await run(provider, opening, {
+    fetchJson: async () => payloadFor(provider, ++reads === 1 ? opening : [nativeRow(provider, '1')]),
+  })
+  assert.equal(reads, 2)
+  assert.deepEqual([...jobs], [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.match(readInventoryEvidence(jobs).reason, /greenhouse-native-roster-changed/)
+})
+
 test('hidden, inert, template, comment and inline-script handoffs cannot establish full board scope', async () => {
   const p = catalog.find(row => row.source === 'classdojo'), rows = [nativeRow(p)]
   const anchor = `<a href="${boardUrl(p)}">All roles</a>`
@@ -121,7 +141,7 @@ test('hidden, inert, template, comment and inline-script handoffs cannot establi
 })
 
 test('non-executable or hidden embed scripts cannot establish full native scope', async () => {
-  const p = catalog.find(row => row.source === 'freshpaint'), rows = [nativeRow(p)]
+  const p = embeddedAshby, rows = [nativeRow(p)]
   for (const html of [`<div hidden><script src="${boardUrl(p)}/embed"></script></div>`,
     `<script type="application/ld+json" src="${boardUrl(p)}/embed"></script>`,
     `<script nomodule src="${boardUrl(p)}/embed"></script>`,

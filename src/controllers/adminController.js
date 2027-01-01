@@ -149,6 +149,10 @@ export const getDashboardStats = async (req, res) => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const chartEnd = new Date(now);
+    chartEnd.setUTCHours(0, 0, 0, 0);
+    const chartStart = new Date(chartEnd);
+    chartStart.setUTCDate(chartStart.getUTCDate() - 7);
 
     const [
       totalUsers,
@@ -186,7 +190,7 @@ export const getDashboardStats = async (req, res) => {
       Job.aggregate([
         {
           $match: {
-            createdAt: { $gte: sevenDaysAgo },
+            createdAt: { $gte: chartStart, $lt: chartEnd },
           },
         },
         {
@@ -210,9 +214,8 @@ export const getDashboardStats = async (req, res) => {
     ])];
 
     const dailySeries = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-      const dateStr = d.toISOString().split("T")[0];
+    for (const day = new Date(chartStart); day < chartEnd; day.setUTCDate(day.getUTCDate() + 1)) {
+      const dateStr = day.toISOString().split("T")[0];
       const dayData = { date: dateStr };
       uniqueSources.forEach((source) => {
         dayData[source] = 0;

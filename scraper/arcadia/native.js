@@ -3,7 +3,7 @@ import { nativeCountryName, nativeLocationCountryName, nativePostingJobs, requir
 import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
-import { collectPublicControllers, finalizePublicInventory, PUBLIC_ASSETS } from './publicInventory.js'
+import { collectPublicControllers, finalizePublicInventory, isArcadiaAccessDenial, PUBLIC_ASSETS } from './publicInventory.js'
 import { NATIVE_BOARD_URL } from './nativeBoard.js'
 
 export const CAREERS_URL = 'https://www.arcadia.com/careers'
@@ -11,6 +11,7 @@ export const LISTING_URL = 'https://www.arcadia.com/api/rippling-jobs'
 const BOARD_URL = 'https://ats.rippling.com/arcadiacareers/jobs'
 const ROLE_PREFIX = BOARD_URL + '/'
 const UUID = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/
+const workplaceLabels = { ON_SITE: 'On-site', HYBRID: 'Hybrid', REMOTE: 'Remote' }
 const norm = value => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 const same = (a, b) => norm(a).normalize('NFKC') === norm(b).normalize('NFKC')
 const one = (values, name) => { requireNative(values.length === 1, 'Arcadia missing/ambiguous ' + name); return values[0] }
@@ -213,6 +214,33 @@ const config = {
     department: result.jobs[index].nativePost.department?.name || null })),
 }
 
+function listedIndiaRoles(result) {
+  if (!result.nativeBoardAccessDenied || !result.corporateRosterProof.complete) return []
+  const unavailable = new Set(result.blockedNativeRoleIds)
+  const details = new Set([...result.jobs, ...result.exclusions].map(fact => fact.id))
+  return result.listingRecords.flatMap(row => {
+    if (!unavailable.has(row.id) || details.has(row.id)) return []
+    const offices = row.nativeRecord.locations.filter(office => office.countryCode === 'IN')
+    if (!offices.length) return []
+    const workplace = offices[0].workplaceType
+    const sameWorkplace = offices.every(office => office.workplaceType === workplace)
+    const locations = offices.map(office => office.name)
+    return [{
+      source: config.source, company: config.companyName, companyCareerPage: CAREERS_URL,
+      companyDomain: 'arcadia.com', jobId: row.id, title: row.title,
+      country: 'India', location: locations.join(' / '), locations,
+      city: offices.length === 1 ? offices[0].city : null, state: offices.length === 1 ? offices[0].state : null,
+      remoteStatus: sameWorkplace ? workplaceLabels[workplace] : null, sourceRemoteStatusUnresolved: !sameWorkplace,
+      department: row.nativeRecord.department.name, sourceUrl: row.url, applyUrl: row.url, link: row.url,
+      postingDate: null, closingDate: null, nativePublicationDate: null, jobDescription: null, sourceDescription: null,
+      sourceDetailComplete: false, sourceDetailStatus: 'unavailable', sourceDetailFailureKind: 'blocked_or_access_denied',
+      preserveExistingSourceContent: true, applicationAccessValidated: false, sourceNativeListing: row.nativeRecord,
+      sourceListingComplete: false, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+      scrapedAt: result.corporateRosterProof.verifiedAt,
+    }]
+  })
+}
+
 export const createArcadiaScraper = () => {
   const engine = createFirstPartyHTMLScraper(config)
   const collect = async (options = {}) => {
@@ -221,7 +249,25 @@ export const createArcadiaScraper = () => {
     try {
       const transport = options.transport || createHTMLTransport(config, { ...options, signal })
       const controllers = await collectPublicControllers(transport, signal)
-      const result = await engine.collect({ ...options, transport, signal })
+      const blockedNativeRoleIds = new Set()
+      let blockedRoleStatus
+      const read = async (url, request) => {
+        const watchRole = controllers.nativeBoardAccessDenied && url.startsWith(ROLE_PREFIX)
+        if (watchRole && blockedRoleStatus) {
+          blockedNativeRoleIds.add(url.slice(ROLE_PREFIX.length))
+          throw Object.assign(new Error('Arcadia native role reads stopped after an access denial'), {
+            code: 'ARCADIA_NATIVE_ROLE_ACCESS_DENIED', status: blockedRoleStatus,
+          })
+        }
+        const response = await transport(url, request)
+        if (watchRole && response?.url === url && response.bodyComplete === true && isArcadiaAccessDenial(response.status)) {
+          blockedRoleStatus = response.status
+          blockedNativeRoleIds.add(url.slice(ROLE_PREFIX.length))
+        }
+        return response
+      }
+      const result = await engine.collect({ ...options, transport: read, signal })
+      result.blockedNativeRoleIds = [...blockedNativeRoleIds]
       await finalizePublicInventory(result, transport, controllers, signal)
       options.signal?.throwIfAborted()
       signal.throwIfAborted()
@@ -234,18 +280,27 @@ export const createArcadiaScraper = () => {
   }
   return { collect, async run(options = {}) {
     const result = await collect(options), complete = result.publicInventoryProof.complete
-    if (!complete && !result.jobs.length) throw Object.assign(new Error('Arcadia current India inventory remains unverified'),
+    const listingOnly = listedIndiaRoles(result)
+    if (!complete && !result.jobs.length && !listingOnly.length) throw Object.assign(new Error('Arcadia current India inventory remains unverified'),
       { softFailure: true, abortRetries: true, failureKind: 'coverage_gap', nativeEvidence: result })
     const jobs = config.projectJobs(result, config).map(job => ({ ...job,
       sourceListingComplete: complete, sourceScopeComplete: complete, lifecycleCleanupAllowed: complete }))
+    jobs.push(...listingOnly)
+    result.listingOnlyIndiaRoleCount = listingOnly.length
     attachInventoryEvidence(jobs, { status: complete ? result.verifiedZeroInventory ? 'verified-empty' : 'complete-inventory' : 'coverage-gap',
       surface: LISTING_URL, firstParty: result.handoffVerified === true, listingComplete: complete,
       pagesFetched: result.pagesFetched, reportedTotal: result.nativeReportedTotal,
-      indiaFacetCount: complete ? result.jobs.length : null, verifiedAt: result.publicInventoryProof.verifiedAt,
+      indiaFacetCount: complete ? result.jobs.length : null,
+      verifiedAt: result.publicInventoryProof.verifiedAt ?? result.corporateRosterProof.verifiedAt,
       lifecycleCleanupAllowed: complete,
       reason: complete ? 'current-employer-advertised-unfiltered-public-feed;native-board-inventory-reconciled;native-board-declarations-qualified;all-countries-and-native-details-verified;stable-closing-native-board-careers-and-feed;publisher-rows=' + result.observedListingCount + ';distinct-roles=' + result.listingRecords.length
-        : 'public-inventory-proof-incomplete;cleanup-forbidden;failures=' + result.failures.length })
+        : listingOnly.length ? 'The employer roster reconciled. Native role details were unavailable for ' + listingOnly.length + ' India listings.'
+          : 'public-inventory-proof-incomplete;cleanup-forbidden;failures=' + result.failures.length })
     Object.defineProperty(jobs, Symbol.for('jobverify.native-html-evidence'), { value: result })
+    Object.defineProperty(jobs, 'nativeCollectionEvidence', { configurable: true, value: {
+      source: config.source, corporateRosterProof: result.corporateRosterProof, nativeBoardAccessDenied: result.nativeBoardAccessDenied,
+      verifiedIndiaDetails: result.jobs.length, listingOnlyIndiaRoles: listingOnly.length, lifecycleCleanupAllowed: complete,
+    } })
     return jobs
   } }
 }

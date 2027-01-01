@@ -113,7 +113,8 @@ const decodedBody=response=>{
 }
 
 export const createPublicPageReader=(options={})=>{
- const {signal,resolveHost=host=>lookup(host,{all:true,verbatim:true})}=options
+ const {signal,requestLimit=128,accept='text/html,application/json,text/markdown,*/*;q=0.5',resolveHost=host=>lookup(host,{all:true,verbatim:true})}=options
+ if(!Number.isSafeInteger(requestLimit)||requestLimit<1||requestLimit>160)throw Error('Invalid bounded public GET request limit')
  const injected=Boolean(options.fetchImpl&&!options.fetchPage)
  if(injected&&options.testOnlyInjectedTransport!==true)throw Error('Unpinned raw fetch override refused; use retained original fetchPage or explicit test-only transport injection')
  const fetchImpl=injected?options.fetchImpl:pinnedHTTPSFetch,events=[],held=options.heldHosts||new Set(initialHolds)
@@ -125,7 +126,7 @@ export const createPublicPageReader=(options={})=>{
   if(url.protocol!=='https:'||url.username||url.password||/\/(?:apply|application|applications|login|sign-in|sign_in|register|consent|form|forms|signup|sign-up)(?:\/|$)/i.test(url.pathname))refuse(url.href,'prohibited HTTP/auth/form route')
   if(held.has(host))refuse(url.href,'held host')
   if(isIP(host)&&!isPublicAddress(host))refuse(url.href,'no public destination')
-  if(++count>128)refuse(url.href,'source request limit')
+  if(++count>requestLimit)refuse(url.href,'source request limit')
   let page
   if(options.fetchPage)page=await within(()=>options.fetchPage(url.href,{signal}),signal,15000,cancelLateResponse)
   else{
@@ -146,7 +147,7 @@ export const createPublicPageReader=(options={})=>{
     return options.onResponseHeaders?.(structuredClone(info))
    }
    const response=await within(()=>fetchImpl(url,{method:'GET',redirect:'manual',signal:requestSignal,validatedAddresses:addresses,
-    headers:{Accept:'text/html,application/json,text/markdown,*/*;q=0.5','Accept-Encoding':'identity','User-Agent':'Mozilla/5.0 (compatible; Jobverify scraper)'},
+    headers:{Accept:accept,'Accept-Encoding':'identity','User-Agent':'Mozilla/5.0 (compatible; Jobverify scraper)'},
     onResponseHeaders:headersReceived,onConnected:info=>{events.push({kind:'connected-public-destination',...info});return options.onConnected?.(structuredClone(info))}}),requestSignal,15000,cancelLateResponse)
    if(injected)events.push({kind:'test-only-injected-transport',url:url.href,currentNetworkProof:false})
    await within(()=>headersReceived({url:url.href,status:response.status,headers:Object.fromEntries(response.headers)}),requestSignal)
@@ -172,5 +173,5 @@ export const createPublicPageReader=(options={})=>{
   return page
   }catch(error){signal?.throwIfAborted();throw error}
  }
- return {read,events,held,get remainingRequests(){return Math.max(0,128-count)}}
+ return {read,events,held,get remainingRequests(){return Math.max(0,requestLimit-count)}}
 }

@@ -153,6 +153,11 @@ export const createZohoNativeInventoryScraper = (config, defaults = {}) => ({
       || boardUrl.pathname !== '/jobs/' + encodeURIComponent(pageName)) fail('native configured page name and board path disagree')
     const firstPartyBoard = boardUrl.protocol === 'https:' && !boardUrl.username && !boardUrl.password && !boardUrl.port
       && (host(config.boardUrl) === config.companyDomain || host(config.boardUrl).endsWith(`.${config.companyDomain}`))
+    const reviewedTenant = config.officialBinding === 'zoho-reviewed-tenant'
+    if (reviewedTenant && (config.officialUrl || boardUrl.protocol !== 'https:' || boardUrl.username || boardUrl.password ||
+      boardUrl.port || boardUrl.search || boardUrl.hash || !/^[a-z0-9-]+\.zohorecruit\.(?:com|in)$/i.test(boardUrl.hostname) ||
+      (config.organizationType ?? 'internal') !== 'internal' || !clean(config.nativeCompany) || !clean(config.companyDomain) ||
+      !/^\d{12,30}$/.test(config.orgId ?? '') || !/^\d{12,30}$/.test(config.pageId ?? ''))) fail('invalid reviewed Zoho tenant binding')
     let currentOfficialBinding = false
     const inspectScope = (document, baseUrl) => {
       let bound = false
@@ -188,7 +193,7 @@ export const createZohoNativeInventoryScraper = (config, defaults = {}) => ({
       }
       if (!bound) fail('active exact employer careers handoff unavailable')
       currentOfficialBinding = true
-    } else if (!firstPartyBoard) fail('unverified first-party board domain')
+    } else if (!firstPartyBoard && !reviewedTenant) fail('unverified first-party board domain')
     const organizationType = config.organizationType || 'internal'
     if (!['internal', 'staffing'].includes(organizationType)
       || (organizationType === 'staffing' && !clean(config.employerClientName))) fail('staffing employer/client contract unavailable')
@@ -206,6 +211,14 @@ export const createZohoNativeInventoryScraper = (config, defaults = {}) => ({
       const document = await pageAt(config.boardUrl), meta = readHidden(document, 'meta')
       inspectScope(document, config.boardUrl)
       checkMeta(meta)
+      if (reviewedTenant) {
+        const matches = (property, content) => {
+          const tags = document.nodes(node => node.tag === 'meta' && node.attrs.property === property)
+          return tags.length === 1 && tags[0].attrs.content === content
+        }
+        if (!matches('og:site_name', config.nativeCompany) || !matches('og:url', config.boardUrl))
+          fail('public reviewed tenant publisher changed')
+      }
       const embedded = validateRows(readHidden(document, 'jobs')), payload = await jsonAt(apiUrl)
       const records = envelope(payload), byId = validateRows(records)
       inspectContinuation(payload)

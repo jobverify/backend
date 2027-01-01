@@ -19,14 +19,14 @@ export const REPLICON_CATALOG = {
   companyDomain: 'replicon.com',
   atsPlatform: 'deltek-careers-google-jobs-api',
   countryFilter: 'India',
-  paginationStrategy: 'verified-replicon-redirect-plus-deltek-page-token-search-api',
-  extractionStrategy:
-    'verified-replicon-careers-redirect+verified-deltek-search-page+discovered-companyname+jobsapi-google-search',
+  paginationStrategy: 'deltek-india-country-facet-offset-pagination-with-closing-reconciliation',
+  extractionStrategy: 'replicon-to-deltek-careers-handoff-and-role-detail-confirmed-replicon-duties',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-04',
-  verifiedSurfaceSummary:
-    'Verified on Tuesday, August 4, 2026 that https://www.replicon.com/company/careers/ resolves to https://www.deltek.com/company/careers/, that the Deltek careers page title is "Drive Your Career with #TeamDeltek | Search Jobs | Deltek", that the hiring CTAs point to https://careers.deltek.com/, and that the linked Deltek search page exposes public India hiring via company search identifier companies/d78c5717-c840-461e-8f42-7e005f1a8068 on the jobsapi-google.m-cloud.io job search feed.',
+  authoritativeCurrentPublication: true,
+  zeroResultPolicy: 'coverage-gap',
+  verifiedOn: '2026-12-30',
+  verifiedSurfaceSummary: 'Replicon careers redirects to Deltek. The declared public board listed 32 India roles, of which two had Replicon duties confirmed on their public detail pages. The board has no Replicon filter, so the full Replicon inventory remains unverified.',
 }
 
 export default REPLICON_CATALOG

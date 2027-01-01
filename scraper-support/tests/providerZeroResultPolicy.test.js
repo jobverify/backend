@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   decorateJobsWithProviderMetadata,
+  getScraperCatalog,
   hydrateProviderCatalogEntry,
   resolveZeroResultPolicy,
 } from '../providers/index.js'
@@ -22,6 +23,11 @@ test('provider policy classifies placeholder zeros as coverage gaps', () => {
 test('provider policy requires runtime evidence for normal ATS and company scripts', () => {
   assert.equal(resolveZeroResultPolicy({ adapter: 'workday', atsPlatform: 'workday' }), 'evidence-required')
   assert.equal(resolveZeroResultPolicy({ adapter: 'script', atsPlatform: 'greenhouse' }), 'evidence-required')
+})
+
+test('SentinelOne’s native board name does not make it a placeholder source', () => {
+  const provider = getScraperCatalog().find(({ source }) => source === 'sentinelone')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
 })
 
 test('an explicit zero policy overrides inferred metadata', () => {
@@ -60,7 +66,7 @@ test('provider adapters preserve non-enumerable inventory evidence while decorat
   assert.equal(readInventoryEvidence(decoratedJobs)?.status, 'discovery-only')
 })
 
-test('verified no-public-careers snapshots attach discovery-only zero evidence', () => {
+test('historical no-public-careers snapshots attach discovery evidence with unknown counts', () => {
   const provider = hydrateProviderCatalogEntry({
     source: 'consumer-shell-source',
     companyName: 'Consumer Shell Source',
@@ -80,7 +86,12 @@ test('verified no-public-careers snapshots attach discovery-only zero evidence',
   assert.equal(provider.zeroResultPolicy, 'evidence-required')
   assert.equal(inventoryEvidence?.status, 'discovery-only')
   assert.equal(inventoryEvidence?.listingComplete, false)
-  assert.equal(inventoryEvidence?.reportedTotal, 0)
+  assert.equal(inventoryEvidence?.lifecycleCleanupAllowed, false)
+  assert.equal(inventoryEvidence?.firstParty, false)
+  assert.equal(inventoryEvidence?.pagesFetched, 0)
+  assert.equal(inventoryEvidence?.reportedTotal, null)
+  assert.equal(inventoryEvidence?.indiaFacetCount, null)
+  assert.equal(inventoryEvidence?.verifiedAt, null)
 })
 
 test('legacy verified fail-closed snapshots without explicit counts attach discovery-only evidence', () => {
@@ -170,7 +181,7 @@ test('legacy discovery-only inference does not override explicit positive counts
   assert.equal(readInventoryEvidence(decoratedJobs), null)
 })
 
-test('verified zero public count is sufficient for discovery-only India zero evidence', () => {
+test('a historical public count supplies discovery evidence without a current India count', () => {
   const provider = hydrateProviderCatalogEntry({
     source: 'zero-public-source',
     companyName: 'Zero Public Source',
@@ -186,7 +197,7 @@ test('verified zero public count is sufficient for discovery-only India zero evi
   const inventoryEvidence = readInventoryEvidence(decoratedJobs)
 
   assert.equal(inventoryEvidence?.status, 'discovery-only')
-  assert.equal(inventoryEvidence?.indiaFacetCount, 0)
+  assert.equal(inventoryEvidence?.indiaFacetCount, null)
 })
 
 test('historical zero India catalog notes cannot substitute for fetched inventory', () => {

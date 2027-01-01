@@ -16,7 +16,7 @@ const schema = new Schema({
   date: { type: String, required: true, immutable: true },
   revision: { type: Number, required: true, immutable: true },
   trigger: { type: String, enum: ['manual','schedule'], required: true, immutable: true },
-  executor: { type: String, enum: ['server','github-actions'], default: 'server', immutable: true },
+  executor: { type: String, enum: ['server','github-actions'], default: 'github-actions', immutable: true },
   status: { type: String, enum: ['queued','sending','sent','empty','failed','uncertain','skipped'], required: true },
   jobCount: { type: Number, required: true },
   parts: [part],

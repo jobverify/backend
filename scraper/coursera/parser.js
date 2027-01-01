@@ -30,6 +30,31 @@ export function verifyHref(html, base, expected) {
   const urls = doc.nodes(node => node.tag === 'a' && node.attrs.href).map(node => { try { return new URL(node.attrs.href, base).href; } catch { return null; } });
   requireNative(urls.includes(expected), 'Current corporate/native handoff missing');
 }
+
+function readEmptyScope(doc, region, pagination, page, cards) {
+  const noResults = 'No results found';
+  const count = oneNative(doc.nodes(node => hasClass(node, 'table-counts'), pagination), 'empty result count');
+  requireNative(page === 1 && cards.length === 0 && doc.text(region) === noResults && doc.text(count) === noResults
+    && !doc.nodes(node => node.tag === 'a' && (node.attrs.rel || '').split(/\s+/).includes('next'), pagination).length,
+  'Missing native range/total or qualified empty state');
+  const form = oneNative(doc.nodes(node => node.tag === 'form' && hasClass(node, 'job-search-results-form')), 'native search form');
+  requireNative(new URL(form.attrs.action, BOARD).href === BOARD, 'Empty result form changed its board');
+  const query = oneNative(doc.nodes(node => node.tag === 'input' && node.attrs.name === 'query', form), 'native search query');
+  requireNative(!query.attrs.value?.trim(), 'A filtered search cannot verify an empty board');
+  const facets = name => {
+    const select = oneNative(doc.nodes(node => node.tag === 'select' && node.attrs.name === name, form), name + ' selector');
+    const options = doc.nodes(node => node.tag === 'option' && node.attrs.value, select);
+    requireNative(options.length > 0 && new Set(options.map(node => node.attrs.value)).size === options.length
+      && options.every(node => /\(0\)$/.test(doc.text(node)) && !Object.hasOwn(node.attrs, 'selected')),
+    'An empty board requires all advertised facet counts to be zero');
+    return options.map(node => [node.attrs.value, doc.text(node)]);
+  };
+  const countries = facets('country_codes[]'), departments = facets('department_uids[]');
+  requireNative(countries.some(([code, label]) => code === 'IN' && label === 'India (0)'), 'Explicit India zero is missing');
+  return { records: [], errors: [], observedRows: 0, reportedTotal: 0, pageNumber: 1,
+    lastPage: 1, nextURL: null, terminationKnown: true, emptyFacets: { countries, departments } };
+}
+
 export function parseListing(html, url = BOARD) {
   validateURL(url); requireNative(new URL(url).pathname.replace(/\/$/, '') === '/jobs/search/careers', 'Not a native search page');
   const doc = docOf(html), page = pageNumber(url);
@@ -37,7 +62,7 @@ export function parseListing(html, url = BOARD) {
   const cards = doc.nodes(node => node.tag === 'div' && hasClass(node, 'job-search-results-card'), region);
   const pagination = oneNative(doc.nodes(node => node.tag === 'div' && hasClass(node, 'bottom-pagination')), 'native result range/pagination');
   const range = /Displaying (\d+) - (\d+) of (\d+) in total/.exec(doc.text(pagination));
-  requireNative(range, 'Missing native range/total');
+  if (!range) return readEmptyScope(doc, region, pagination, page, cards);
   const start = Number(range[1]), end = Number(range[2]), total = Number(range[3]), lastPage = Math.max(1, Math.ceil(total / 20));
   requireNative(total > 0 && total <= 20000 && start === (page - 1) * 20 + 1 && end === Math.min(page * 20, total) && cards.length === end - start + 1, 'Native range/card count mismatch');
   const active = oneNative(doc.nodes(node => node.tag === 'li' && node.attrs['aria-current'] === 'page', pagination), 'active native page');
@@ -94,5 +119,8 @@ export const CONFIG = {
     return a.origin === b.origin && a.pathname.replace(/\/$/, '') === b.pathname.replace(/\/$/, '') && (a.pathname.replace(/\/$/, '') !== '/jobs/search/careers' ? a.search === b.search : pageNumber(left) === pageNumber(right));
   },
   candidateForIndia: row => row.countries.some(value => nativeCountryName(value) === 'India') || row.countries.some(value => !nativeCountryName(value)),
-  pageFingerprint: page => JSON.stringify({ total: page.reportedTotal, page: page.pageNumber, last: page.lastPage, rows: page.records.map(row => [row.id, row.title, row.url, row.locations]), errors: page.errors }),
+  recheckAllListingPages: true,
+  allowPartialOnClosingFailure: true,
+  isCompleteIndiaScope: result => result.nativeReportedTotal === 0 && result.pagesFetched === 1,
+  pageFingerprint: page => JSON.stringify({ total: page.reportedTotal, page: page.pageNumber, last: page.lastPage, rows: page.records.map(row => [row.id, row.title, row.url, row.locations]), errors: page.errors, emptyFacets: page.emptyFacets }),
 };

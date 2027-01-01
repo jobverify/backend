@@ -73,7 +73,7 @@ test('QualiZeal local catalog captures the verified anti-bot first-party sentine
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('Solera local catalog captures the verified first-party careers page and Workday handoff sentinel', async () => {
+test('Solera catalog records the verified Workday handoff with unverified vacancy counts', async () => {
   const { constant, defaultExport } = await loadCatalog('../../scraper/solera/catalog.js', 'SOLERA_CATALOG')
   const provider = hydrateProviderCatalogEntry(constant)
 
@@ -86,20 +86,22 @@ test('Solera local catalog captures the verified first-party careers page and Wo
   assert.equal(provider.companyCareerPage, 'https://www.solera.com/careers/')
   assert.equal(provider.workdayTenantUrl, 'https://solera.wd5.myworkdayjobs.com/Global_Career_Site')
   assert.equal(provider.companyDomain, 'solera.com')
-  assert.equal(provider.atsPlatform, 'first-party-careers-page-linking-to-workday-without-inline-inventory')
+  assert.equal(provider.atsPlatform, 'first-party-declared-workday-native')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-workday-link-sentinel')
+  assert.equal(provider.paginationStrategy, 'paired-native-global-workday-pagination')
   assert.equal(
     provider.extractionStrategy,
-    'first-party-careers-copy+workday-link-detection+no-inline-job-inventory+fail-closed-sentinel',
+    'declared-workday-board-and-reconciled-india-role-details',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.equal(provider.verifiedPublicJobCount, 0)
-  assert.match(provider.verifiedSurfaceSummary, /Revving Up For Growth/i)
-  assert.match(provider.verifiedSurfaceSummary, /See Open Positions/i)
-  assert.match(provider.verifiedSurfaceSummary, /Workday/i)
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /Workday board.*HTTP 429/i)
 
   assertBacklogRowMatches({
     provider,

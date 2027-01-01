@@ -5,16 +5,17 @@ import {activeHead, readNativeDocument} from '../../scraper-support/utils/active
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {candidateIndiaCards, declaredEmployer, readAlaanListing, readAlaanRole, readEmployerListing} from './employerPublication.js'
+import {ALAAN_CAREERS as HOME, ALAAN_KULA_BOARD, collectAlaanKula, declaresAlaanKulaWidget, isAlaanKulaURL} from './currentKula.js'
 
-const HOME = 'https://www.alaan.com/careers'
-export const VERIFIED_SURFACE_SUMMARY = 'The first-party careers page declares a reciprocal LinkedIn employer profile and its public jobs listing. Cards are observations until independently qualified by their public role pages. The credential-required Kula API is outside this publication. Current publishable and wider vacancy totals remain unknown, and lifecycle cleanup is disabled.'
+export const VERIFIED_SURFACE_SUMMARY = 'On December 30, 2026 UTC, Alaan’s careers widget and public Kula board agreed on 34 postings. The registered scraper verified all 24 India postings against their public role pages and reconciled the board again after collection.'
 export const ALAAN_PUBLIC_METADATA = Object.freeze({source:'alaan',companyName:'Alaan',
   companyCareerPage:HOME,companyDomain:'alaan.com',countryFilter:'India',
-  atsPlatform:'linkedin-employer-publication',paginationStrategy:'declared-employer-listing-and-bounded-role-details',
-  extractionStrategy:'first-party-link-and-reciprocal-employer-detail',zeroResultPolicy:'coverage-gap',
+  atsPlatform:'kula',paginationStrategy:'opening-and-closing-public-Kula-roster',
+  extractionStrategy:'official-careers-widget+reciprocal-Kula-board+native-India-role-pages',zeroResultPolicy:'evidence-required',
   verifiedAt:null,verifiedOn:null,verifiedPublicJobCount:null,verifiedIndiaJobCount:null,
-  verifiedInventoryStatus:'coverage-gap',verifiedSurfaceSummary:VERIFIED_SURFACE_SUMMARY,
-  runtimeInventoryVerification:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
+  sourceObservedNativeRecords:34,verifiedQualifiedIndiaJobCount:24,
+  verifiedInventoryStatus:'complete-inventory',verifiedSurfaceSummary:VERIFIED_SURFACE_SUMMARY,
+  runtimeInventoryVerification:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false})
 
 const own = (value,key) => {
   try {return value && ['object','function'].includes(typeof value) ? Object.getOwnPropertyDescriptor(value,key)?.value : undefined}
@@ -131,12 +132,23 @@ export const runAlaanPublicRead = async (options={}) => {
     inventoryVerifiedAt:null,lifecycleCleanupAllowed:false,redirectsFollowed:false,nativeListing:null,terminalAccess:null,
     corporateJavaScriptExecuted:false,subresourcesRequested:false,heldHosts:[...held]}
   let firstParty=false
-  const inventory=()=>({status:'coverage-gap',surface:audit.nativeListing?.url??HOME,firstParty,listingComplete:false,
-    pagesFetched:audit.responses.filter(row=>row.bodyComplete&&row.transportQualified).length,
+  const inventory=()=>{
+    const pagesFetched = audit.responses.filter(row=>row.bodyComplete&&row.transportQualified).length
+    if (audit.kulaAttempted) {
+      const complete = audit.kula?.complete === true && audit.kula.qualified > 0
+      return {status:complete?'complete-inventory':'coverage-gap',surface:ALAAN_KULA_BOARD,firstParty,listingComplete:complete,
+        lifecycleCleanupAllowed:false,pagesFetched,reportedTotal:audit.kula?.observed??null,
+        indiaFacetCount:complete?audit.kula.qualified:null,verifiedAt:complete?audit.completedAt:null,
+        reason:complete?'Both reads of Alaan’s public Kula roster agree with the verified India role pages.'
+          :'The public Kula roster or its India role details could not be fully reconciled.'}
+    }
+    return {status:'coverage-gap',surface:audit.nativeListing?.url??HOME,firstParty,listingComplete:false,
+    pagesFetched,
     reportedTotal:null,indiaFacetCount:null,verifiedAt:null,
     reason:audit.terminalAccess ? `The published employer listing contains ${audit.nativeListing?.observedCards??'unconfirmed'} observed cards. HTTP ${audit.terminalAccess.status} held the anonymous LinkedIn read. Current publishable and wider vacancy totals remain unknown.`
       : audit.nativeListing ? 'The employer listing supplies observations and individually qualified role details. Wider current vacancy totals remain unknown.'
-        : 'The configured careers document supplies hiring and loading context. No employer vacancy inventory was independently qualified.'})
+        : 'The configured careers document supplies hiring and loading context. No employer vacancy inventory was independently qualified.'}
+  }
   const failure=(message,details={})=>Object.assign(Error('Alaan '+message),{source:'alaan',softFailure:true,
     abortRetries:true,failureKind:'source_inventory_unavailable',lifecycleCleanupAllowed:false,...details})
   const scope=(name,milliseconds,parent)=>{
@@ -200,9 +212,13 @@ export const runAlaanPublicRead = async (options={}) => {
   const rawMetadata=(page,row)=>({url:page.url??null,requestedUrl:page.requestedUrl??null,status:row.status,
     headers:structuredClone(row.headers),sourceHttpDate:row.sourceHttpDate,
     ...structuredClone(row.rawAcquisitionClocks),acquisitionClocksQualified:row.acquisitionClocksQualified})
-  const retainBytes=(page,row)=>{
+  const retainKulaReceipt=(page,row,index)=>{
+    row.bodyBase64=null;row.bodyRedacted=true
+    audit.rawPages[index]={...rawMetadata(page,row),bytes:row.bytes,sha256:row.sha256,bodyRedacted:true}
+  }
+  const retainBytes=(page,row,allowEmpty=false)=>{
     const encoded=page.bodyBase64
-    if(typeof encoded!=='string'||!encoded)throw failure('original response body unavailable')
+    if(typeof encoded!=='string'||!encoded&&!allowEmpty)throw failure('original response body unavailable')
     if(encoded.length>Math.ceil(remaining()/3)*4)throw failure('original response body byte limit exceeded')
     if(encoded.length%4||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))throw failure('original response body encoding is malformed')
     const bytes=Buffer.from(encoded,'base64');requireBytes(bytes.length)
@@ -229,8 +245,8 @@ export const runAlaanPublicRead = async (options={}) => {
   }
   const read=async(url=HOME)=>{
     source.check()
-    const host=new URL(url).hostname,external=url!==HOME
-    const family=external?employerHosts:new Set(['www.alaan.com','alaan.com'])
+    const host=new URL(url).hostname,external=url!==HOME,kula=isAlaanKulaURL(url)
+    const family=kula?new Set([host]):external?employerHosts:new Set(['www.alaan.com','alaan.com'])
     if([...family].some(member=>held.has(member)))throw failure('public host held after denial',{failureKind:'blocked_or_access_denied'})
     if(audit.responses.length>=bounds.maxRequests||audit.responses.length>=bounds.maxPages)throw failure('request/page limit exceeded')
     const row={requestUrl:url,observedRequestedAt:wall(),observedCompletedAt:null,status:null,finalUrl:null,headers:{},
@@ -271,7 +287,8 @@ export const runAlaanPublicRead = async (options={}) => {
       audit.rawPages.push(rawMetadata(page,row))
       const isChallenge=challenged(row.headers)
       if(isChallenge||accountRedirect(row.headers,url)||external&&denied(row.status))throw holdAccess(isChallenge)
-      const httpError=Number.isInteger(row.status)&&row.status>=100&&row.status<=599&&row.status!==200
+      const roleRedirect=kula&&row.status===308&&/^\/alaan\/[1-9]\d*$/.test(new URL(url).pathname)
+      const httpError=Number.isInteger(row.status)&&row.status>=100&&row.status<=599&&row.status!==200&&!roleRedirect
         ?failure('original public HTTP '+row.status,{status:row.status,headers:row.headers,
           failureKind:denied(row.status)?'blocked_or_access_denied':'source_inventory_unavailable'}):null
       let bytes
@@ -279,27 +296,36 @@ export const runAlaanPublicRead = async (options={}) => {
         if(response){
           const declared=header(row.headers,'content-length')
           if(declared!=null&&(!/^\d+$/.test(declared)||Number(declared)>remaining()))throw failure('declared response byte limit exceeded')
-          if(!response.body?.getReader)throw failure('original readable body unavailable')
-          const entity=scope('entity',bounds.entityTimeoutMs,request)
-          try {
-            reader=await race(()=>response.body.getReader(),entity,cancelReader)
-            const chunks=[];let size=0
-            for(;;){
-              const chunk=await race(()=>reader.read(),entity);entity.check()
-              if(chunk.done)break
-              if(!types.isUint8Array(chunk.value))throw failure('native response chunk is not a Uint8Array')
-              const length=byteLength.call(chunk.value);requireBytes(size+length)
-              chunks.push(Buffer.from(new Uint8Array(arrayBuffer.call(chunk.value),byteOffset.call(chunk.value),length)))
-              size+=length;row.bytesRead=size;entity.check()
-            }
-            page.bodyBase64=Buffer.concat(chunks,size).toString('base64')
-          } finally {entity.close()}
+          if(roleRedirect&&response.body===null)page.bodyBase64=''
+          else {
+            if(!response.body?.getReader)throw failure('original readable body unavailable')
+            const entity=scope('entity',bounds.entityTimeoutMs,request)
+            try {
+              reader=await race(()=>response.body.getReader(),entity,cancelReader)
+              const chunks=[];let size=0
+              for(;;){
+                const chunk=await race(()=>reader.read(),entity);entity.check()
+                if(chunk.done)break
+                if(!types.isUint8Array(chunk.value))throw failure('native response chunk is not a Uint8Array')
+                const length=byteLength.call(chunk.value);requireBytes(size+length)
+                chunks.push(Buffer.from(new Uint8Array(arrayBuffer.call(chunk.value),byteOffset.call(chunk.value),length)))
+                size+=length;row.bytesRead=size;entity.check()
+              }
+              page.bodyBase64=Buffer.concat(chunks,size).toString('base64')
+            } finally {entity.close()}
+          }
         }
-        bytes=retainBytes(page,row)
-        audit.rawPages[rawIndex]=structuredClone(page)
+        bytes=retainBytes(page,row,roleRedirect)
         // Canonical admitted bytes survive clock/provenance qualification or
         // completion-clock failure. A missing clock is never filled by a guess.
-        if(response){page.sourceCompletedAt=wall();audit.rawPages[rawIndex]=structuredClone(page)}
+        // Known Kula documents are retained as receipts to omit the widget credential.
+        const redact=kula||!external&&bytes.includes('https://api.kula.ai/v1/job-boards/job-posts')&&bytes.includes('job_board_url')
+        if(redact)retainKulaReceipt(page,row,rawIndex)
+        else audit.rawPages[rawIndex]=structuredClone(page)
+        if(response){
+          page.sourceCompletedAt=wall()
+          if(!redact)audit.rawPages[rawIndex]=structuredClone(page)
+        }
         validateOriginal(page,row)
       } catch(error){
         caller?.throwIfAborted()
@@ -308,16 +334,23 @@ export const runAlaanPublicRead = async (options={}) => {
         Object.defineProperty(httpError,'bodyReadError',{value:error,configurable:true})
       }
       if(httpError)throw httpError
-      if(row.status!==200)throw failure('original response status unavailable')
+      if(row.status!==200&&!roleRedirect)throw failure('original response status unavailable')
       if(page.url!==url||row.finalUrl!==url||page.requestedUrl!==undefined&&page.requestedUrl!==url)throw failure('original response URL identity changed')
+      if(roleRedirect){
+        const redirect=header(row.headers,'location')
+        if(!redirect)throw failure('public Kula role redirect has no target')
+        request.check();row.transportQualified=true;complete=true
+        return {redirect,qualified:true}
+      }
       if(!/^text\/html(?:\s*;|$)/i.test(header(row.headers,'content-type')??''))throw failure('original response HTML MIME is unqualified')
       let text
       try {text=new TextDecoder('utf8',{fatal:true}).decode(bytes)}catch(cause){throw failure('original response is not valid UTF8',{cause})}
       if(['html','text','body'].some(key=>typeof page[key]==='string'&&page[key]!==text))throw failure('decoded text contradicts original response bytes')
       if(!text.trim())throw failure('original response body unavailable')
       if(activeHead(text).titles.some(title=>/^(?:just a moment|request blocked|access denied|attention required|linkedin login|sign in)/i.test(title)))throw holdAccess(true)
+      const kulaPublisher=!external&&declaresAlaanKulaWidget(text)
       request.check();row.transportQualified=true;complete=true
-      return {html:text,qualified:true}
+      return {html:text,qualified:true,kulaPublisher}
     } catch(error){
       rejected=true;rejection=error
       // A thrown transport denial may carry its own immutable original entity.
@@ -376,7 +409,16 @@ export const runAlaanPublicRead = async (options={}) => {
       const page=await read();source.check()
       const {observations,employer}=context(page.html);source.check()
       if(page.qualified){firstParty=true;audit.observations=observations}
-      if(page.qualified&&employer){
+      if(page.qualified&&page.kulaPublisher){
+        audit.kulaAttempted=true
+        if(options.maxRequests==null)bounds.maxRequests=128
+        if(options.maxPages==null)bounds.maxPages=128
+        if(options.maxSourceBytes==null)bounds.maxSourceBytes=24*1024*1024
+        if(options.maxTotalBytes==null)bounds.maxTotalBytes=24*1024*1024
+        const {jobs,...kula}=await collectAlaanKula({read,check:source.check,now:audit.startedAt,maxJobs:options.maxJobs})
+        audit.kula=kula
+        records.push(...jobs)
+      } else if(page.qualified&&employer){
         const profile=await read(employer),url=readEmployerListing(profile.html)
         const board=await read(url),listing=readAlaanListing(board.html)
         audit.nativeListing={url,reportedCards:listing.reportedCards,observedCards:listing.cards.length,
@@ -409,8 +451,9 @@ export const runAlaanPublicRead = async (options={}) => {
     if(rejected)throw rejection
     source.check()
     const jobs=attachInventoryEvidence(records,inventory())
-    attachSourceObservationEvidence(jobs,{source:'alaan',recordKind:'hiring-signals',observedRecordCount:audit.observations.length,
-      observedVacancyCount:records.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
+    attachSourceObservationEvidence(jobs,{source:'alaan',recordKind:audit.kula?'vacancy-rows':'hiring-signals',
+      observedRecordCount:audit.kula?.observed??audit.observations.length,
+      observedVacancyCount:audit.kula?.observed??records.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
     const retained=structuredClone(audit)
     Object.defineProperties(jobs,{nativeCollectionEvidence:{value:retained,configurable:true},sourceAudit:{value:retained},
       metadata:{value:structuredClone(ALAAN_PUBLIC_METADATA)}})

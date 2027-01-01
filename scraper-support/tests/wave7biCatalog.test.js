@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -36,7 +36,7 @@ const assertHydratedCatalogLoadsScript = async (provider) => {
   assert.equal(typeof module.run, 'function')
 }
 
-test('Tangoe local catalog captures the verified first-party careers page and opaque ADP handoff sentinel', async () => {
+test('Tangoe local catalog identifies the first-party careers page and public ADP roster', async () => {
   const { constant, defaultExport } = await loadCatalog('../../scraper/tangoe/catalog.js', 'TANGOE_CATALOG')
   const provider = hydrateProviderCatalogEntry(constant)
 
@@ -49,19 +49,20 @@ test('Tangoe local catalog captures the verified first-party careers page and op
   assert.equal(provider.companyCareerPage, 'https://www.tangoe.com/careers/')
   assert.equal(provider.careersVendorHost, 'workforcenow.adp.com')
   assert.equal(provider.companyDomain, 'tangoe.com')
-  assert.equal(provider.atsPlatform, 'first-party-careers-page-plus-opaque-adp-handoff')
+  assert.equal(provider.atsPlatform, 'first-party-declared-adp-career-center')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'first-party-careers-page-only')
+  assert.equal(provider.paginationStrategy, 'unfiltered-native-start-sequence-and-closing-roster')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+opaque-adp-search-handoff+fail-closed-sentinel',
+    'company-bound-adp-roster-and-public-requisition-details',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
+  assert.equal(provider.verifiedOn, '2026-12-30')
   assert.match(provider.verifiedSurfaceSummary, /Search Careers/i)
   assert.match(provider.verifiedSurfaceSummary, /workforcenow\.adp\.com/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs inventory/i)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedIndiaJobCount, 0)
 
   assertBacklogRowMatches({
     provider,
@@ -71,7 +72,7 @@ test('Tangoe local catalog captures the verified first-party careers page and op
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('Smart Energy Water local catalog captures the verified SEW careers shell and India-detail-only sentinel', async () => {
+test('Smart Energy Water local catalog uses the current SEW openings and role reader', async () => {
   const { constant, defaultExport } = await loadCatalog(
     '../../scraper/smartenergywater/catalog.js',
     'SMART_ENERGY_WATER_CATALOG',
@@ -87,19 +88,18 @@ test('Smart Energy Water local catalog captures the verified SEW careers shell a
   assert.equal(provider.companyCareerPage, 'https://www.sew.ai/sew-career')
   assert.equal(provider.knownIndiaJobDetailUrl, 'https://www.sew.ai/careers/product-engineer-net')
   assert.equal(provider.companyDomain, 'sew.ai')
-  assert.equal(provider.atsPlatform, 'first-party-careers-site-with-unenumerable-detail-pages')
+  assert.equal(provider.atsPlatform, 'first-party-current-SSR-openings-native-role-application-form')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'detail-pages-not-indexed-publicly')
+  assert.equal(provider.paginationStrategy, 'bounded-current-own-native-roster-and-every-literal-role-opening-closing-observation')
   assert.equal(
     provider.extractionStrategy,
-    'verified-sew-careers-branding+verified-india-job-detail-page+no-trustworthy-public-listing-index+fail-closed-sentinel',
+    'current-own-careers-declaration+native-SSR-vacancy-roster+same-canonical-role-title-country-and-native-form+valid-partials',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /SEW\.AI careers landing page/i)
-  assert.match(provider.verifiedSurfaceSummary, /Product Engineer- \.Net/i)
-  assert.match(provider.verifiedSurfaceSummary, /Noida \(India\)/i)
+  assert.equal(provider.authoritativeCurrentPublication, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.verifiedSurfaceSummary, /Current Openings roster/i)
 
   assertBacklogRowMatches({
     provider,
@@ -148,7 +148,7 @@ test('Lumiq local catalog captures the verified first-party careers page and pub
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('Shipco It local catalog captures the verified first-party careers shell and client-rendered search sentinel', async () => {
+test('Shipco IT local and registered catalogs use the verified Pinpoint India board', async () => {
   const { constant, defaultExport } = await loadCatalog(
     '../../scraper/shipcoit/catalog.js',
     'SHIPCO_IT_CATALOG',
@@ -158,24 +158,24 @@ test('Shipco It local catalog captures the verified first-party careers shell an
   assert.equal(defaultExport, constant)
   assert.equal(provider.source, 'shipcoit')
   assert.equal(provider.companyName, 'Shipco It')
-  assert.equal(provider.officialBrandName, 'Shipco Transport')
+  assert.equal(provider.officialBrandName, 'Shipco IT')
   assert.equal(provider.adapter, 'script')
-  assert.equal(provider.homepageUrl, 'https://www.shipco.com/')
-  assert.equal(provider.companyCareerPage, 'https://www.shipco.com/career')
-  assert.equal(provider.companyDomain, 'shipco.com')
-  assert.equal(provider.atsPlatform, 'first-party-careers-shell-with-client-rendered-search-form')
+  assert.equal(provider.homepageUrl, 'https://www.shipco-it.com/')
+  assert.equal(provider.companyCareerPage, 'https://careers.scan-group.com/shipco-it')
+  assert.equal(provider.jobsBoardUrl, 'https://careers.scan-group.com/postings.json')
+  assert.equal(provider.companyDomain, 'shipco-it.com')
+  assert.equal(provider.atsPlatform, 'pinpoint-public-postings')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'first-party-careers-shell-no-server-rendered-openings')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-first-party-careers-shell+search-form-without-server-rendered-openings+fail-closed-sentinel',
-  )
+  assert.equal(provider.paginationStrategy, 'unpaginated-public-feed-with-reconciliation')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Apply for a job/i)
-  assert.match(provider.verifiedSurfaceSummary, /Title Office Job Type Date Of Publishing/i)
-  assert.match(provider.verifiedSurfaceSummary, /no server-rendered public inventory/i)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-inventory')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  const registered = getScraperCatalog().find(entry => entry.source === provider.source)
+  for (const key of ['companyCareerPage', 'jobsBoardUrl', 'zeroResultPolicy', 'verifiedIndiaJobCount', 'lifecycleCleanupAllowed']) {
+    assert.equal(registered[key], provider[key], key)
+  }
 
   assertBacklogRowMatches({
     provider,

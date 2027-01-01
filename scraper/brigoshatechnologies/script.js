@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import BRIGOSHA_TECHNOLOGIES_CATALOG from './catalog.js'
+import { runCurrentCareers } from './currentCareers.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,9 +12,6 @@ export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_PAGE_URL = PROVIDER_METADATA.officialCareersPageUrl
 export const OFFICIAL_CAREERS_HANDOFF_URL = PROVIDER_METADATA.officialCareersHandoffUrl
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -34,22 +32,6 @@ const matchesExpectedUrl = (value, expected) => {
       && actualUrl.pathname.replace(/\/+$/, '/') === expectedUrl.pathname.replace(/\/+$/, '/')
   } catch {
     return false
-  }
-}
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
   }
 }
 
@@ -81,7 +63,9 @@ export const matchesVerifiedOpaquePortalState = ({ status, url, html } = {}) =>
   && !pageExposesPublicJobListings(html)
 
 export const createBrigoshaTechnologiesScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    if (!options.fetchPage) return runCurrentCareers(options)
+    const { fetchPage } = options
     const careersPage = await fetchPage(CAREERS_PAGE_URL)
     if (
       Number(careersPage?.status) !== 200

@@ -1,6 +1,5 @@
 import { APIError } from '../middleware/errorHandler.js';
-import { isWhatsAppChannelId } from './wahaProvider.js';
-import { WHATSAPP_DIGEST_POST_LIMIT } from './whatsappDigest.js';
+import { WHATSAPP_DIGEST_POST_LIMIT, isWhatsAppChannelId } from './whatsappDigest.js';
 
 export const GOWA_VERSION = '10.8.0';
 const channelError = () => new APIError(400, 'Choose an active WhatsApp Channel where the linked account is an owner or admin.');

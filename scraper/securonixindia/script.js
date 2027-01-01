@@ -1,18 +1,33 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { createVerifiedCareersEmptyStateScraper } from './verifiedCareersEmptyState.js'
+import { createDeclaredBambooHrBoard } from '../../scraper-support/utils/declaredBambooHrBoard.js'
+import PROVIDER_METADATA from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = "securonixindia"
-export const COMPANY = "Securonix India"
-export const CAREERS_URL = "https://www.securonix.com/company/careers/"
-export const DISPOSITION = "verified-first-party-careers-empty-result"
-export const VERIFIED_ON = "2026-07-25"
-export const VERIFIED_SURFACE_SUMMARY = "Verified on Saturday, July 25, 2026 that https://www.securonix.com/company/careers/ was the live first-party careers surface for Securonix India and exposed zero trustworthy public jobs. The dedicated batch-04 snapshot scraper returns this authoritative empty result; a future review must replace it with a parser before publishing jobs."
+export const SOURCE = PROVIDER_METADATA.source
+export const COMPANY = PROVIDER_METADATA.companyName
+export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
+export const DISPOSITION = 'declared-bamboohr-public-board'
+export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
-export const run = async () => createVerifiedCareersEmptyStateScraper().run()
+export const {
+  embedURL: BAMBOOHR_EMBED_URL,
+  createScraper: createSecuronixIndiaScraper,
+} = createDeclaredBambooHrBoard({
+  source: SOURCE,
+  company: COMPANY,
+  tenant: 'securonix',
+  employerName: 'Securonix',
+  careersURL: CAREERS_URL,
+  careersTitle: 'Careers at Securonix | Join a Leader in AI-Driven Cybersecurity',
+  countryFilter: 'India',
+  readDefaults: { sourceTimeoutMs: 120000, maxRequests: 200 },
+})
+
+export const run = async (options = {}) => createSecuronixIndiaScraper().run(options)
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')

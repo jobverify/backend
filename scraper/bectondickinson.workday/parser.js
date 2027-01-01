@@ -63,6 +63,8 @@ export function createSourceConfig({ now = () => new Date().toISOString() } = {}
   }
   const config = {
     source: SOURCE, companyName: COMPANY, boardURL: BOARD, sameReadIdentity: (from, to) => from === to,
+    recheckAllListingPages: true,
+    allowPartialOnClosingFailure: true,
     nativeIndiaFacetCount: () => nativeGlobalIndiaFacetCount,
     validateURL(value) {
       if ([HOME, GLOBAL, CORPORATE, BOARD].includes(value) || details.has(value)) return
@@ -84,7 +86,9 @@ export function createSourceConfig({ now = () => new Date().toISOString() } = {}
       { url: GLOBAL, verify(html) {
         const d = document(html), facet = single(d, n => n.tag === 'input' && n.attrs['data-facet-type'] === '2'
           && n.attrs['data-id'] === '1269750' && n.attrs['data-display'] === 'India', 'India country facet')
-        nativeGlobalIndiaFacetCount = integer(facet.attrs['data-count'], 'Native India facet count')
+        const count = integer(facet.attrs['data-count'], 'Native India facet count')
+        ensure(nativeGlobalIndiaFacetCount === null || nativeGlobalIndiaFacetCount === count, 'Native India facet count changed')
+        nativeGlobalIndiaFacetCount = count
       } },
     ],
     parseListing(html, url) {
@@ -149,5 +153,6 @@ export function createSourceConfig({ now = () => new Date().toISOString() } = {}
       }
     },
   }
+  config.closingHandoffs = config.handoffs.slice(-1)
   return config
 }

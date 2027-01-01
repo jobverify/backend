@@ -10,6 +10,7 @@ import { validateRepairDiff } from './lib/scraperRepairPatch.js'
 import { createIsolatedRepairDiff } from './lib/scraperRepairExport.js'
 import { githubRequest, repairRunContext, shouldScheduleRepairs, prBlocksRepair, publishRepairPullRequest } from './lib/scraperRepairGithub.js'
 import { runRepairSandbox } from './lib/scraperRepairSandbox.js'
+import { proposeRepair, readRepairModelContext } from './lib/scraperRepairModel.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const json = async (file, limit = 32 * 1024 * 1024) => {
@@ -187,6 +188,43 @@ async function prepareCommand(options) {
   await summary(`Prepared frozen HTTP evidence and verified offline reproduction for ${group.sources.join(', ')}.`)
 }
 
+async function generateCommand(options) {
+  const { plan, group, repoRoot } = await loadTask(options, 'prepare')
+  const model = process.env.REPAIR_MODEL
+  if (!model) throw new Error('REPAIR_MODEL must name the downloaded Ollama model')
+  const evidenceDirectory = path.resolve(options.evidence)
+  const task = await json(path.join(evidenceDirectory, 'task.json'))
+  if (task.version !== 1 || task.plan.sourceSha !== plan.sourceSha || task.group.id !== group.id
+    || JSON.stringify(task.group.sources) !== JSON.stringify(group.sources)) throw new Error('Evidence task mismatch')
+
+  const instructions = await fs.readFile(path.join(root, 'scripts/scraper-repair/prompt.md'), 'utf8')
+  const files = []
+  for (const source of group.sources) {
+    const baseline = task.baselines.find(item => item.source === source)
+    if (!baseline || classifyRepairResult(baseline.result) !== 'repair') throw new Error('Missing repairable frozen baseline')
+    const records = await json(path.join(evidenceDirectory, source, 'http.json'))
+    const trackedFiles = git(repoRoot, ['ls-files', '-z', '--', `scraper/${source}/`]).split('\0').filter(Boolean)
+    const context = await readRepairModelContext(repoRoot, source, trackedFiles)
+    const proposal = await proposeRepair({ model, instructions, source, result: baseline.result, records, ...context })
+    if (!proposal) {
+      await output('has_patch', 'false')
+      await summary(`The local model produced no usable repair for ${source}.`)
+      return
+    }
+    files.push(...proposal.files.map(([file, content]) => ({ file, content })), {
+      file: `scraper/${source}/repair-${group.id}-${plan.sourceSha.slice(0, 8)}.test.js`, content: proposal.test, isNew: true,
+    })
+  }
+
+  // Candidates are edited only after every source has a usable proposal. No output is executed here.
+  for (const { file, content, isNew } of files) {
+    const absolute = path.join(repoRoot, file)
+    if (isNew && await fs.realpath(path.dirname(absolute)) !== path.dirname(absolute)) throw new Error('Unsafe regression test path')
+    await fs.writeFile(absolute, content, { flag: isNew ? 'wx' : 'w' })
+  }
+  await output('has_patch', 'true')
+}
+
 async function patchFiles(repoRoot, diff, sources) {
   const validation = validateRepairDiff({ diff, sources })
   const files = []
@@ -277,7 +315,7 @@ async function recentRepairPulls(repository, cooldownHours, now) {
 
 export async function main(argv = process.argv.slice(2)) {
   const { command, options } = argumentsFor(argv)
-  const commands = { manifest: manifestCommand, plan: planCommand, prepare: prepareCommand,
+  const commands = { manifest: manifestCommand, plan: planCommand, prepare: prepareCommand, generate: generateCommand,
     export: exportCommand, validate: validateCommand, publish: publishCommand }
   if (!Object.hasOwn(commands, command)) throw new Error('Unknown scraper repair command')
   await commands[command](options)

@@ -153,7 +153,13 @@ test('reset tokens and logout enforce durable revocation under concurrent reques
     let started; let release;
     const comparing = new Promise(resolve => { started = resolve; });
     const gate = new Promise(resolve => { release = resolve; });
-    t.mock.method(bcrypt, 'compare', async (...args) => { started(); await gate; return comparePassword(...args); });
+    t.mock.method(bcrypt, 'compare', async (password, hash) => {
+      if (password === oldPassword) {
+        started();
+        await gate;
+      }
+      return comparePassword(password, hash);
+    });
     const res = response();
     const signingIn = login({ body: { email: `${_id}@gmail.com`, password: oldPassword } }, res);
     await comparing;

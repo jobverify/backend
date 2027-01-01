@@ -8,6 +8,6 @@ function projectJobs(result) {
     retainedResponses: retainedResponses.map(({ url, status, bodySHA256, bodyBytes, requestedAt, completedAt }) => ({ url, status, bodySHA256, bodyBytes, requestedAt, completedAt })), fullBatchEvidenceOnFirstExtractedJob: true };
   return jobs.map((job, index) => ({ ...job, nativeCollectionEvidence: index === 0 ? result : compact }));
 }
-const source = () => createFirstPartyHTMLScraper({ ...createSourceConfig(), projectJobs });
-export const collect = options => source().collect(options);
-export const runNative = options => source().run(options);
+const source = options => createFirstPartyHTMLScraper({ ...createSourceConfig(options), projectJobs });
+export const collect = options => source(options).collect(options);
+export const runNative = options => source(options).run(options);

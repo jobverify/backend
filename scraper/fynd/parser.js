@@ -195,4 +195,7 @@ export const CONFIG = {
   sameReadIdentity: (left, right) => { const a = validateURL(left), b = validateURL(right); return a.origin === b.origin && a.pathname.replace(/\/$/, '') === b.pathname.replace(/\/$/, ''); },
   candidateForIndia: row => !row.geography.country || row.geography.country === 'India',
   pageFingerprint: page => JSON.stringify({ total: page.reportedTotal, models: page.nativeSerializedJobs, rows: page.records.map(row => [row.id, row.publicToken, row.title, row.locations, row.publication.raw]), errors: page.errors }),
+  isCompleteIndiaScope: result => result.listingRecords.every(row => Boolean(row.geography.country))
+    && result.jobs.every(role => role.nativeGeography.country === 'India')
+    && result.exclusions.every(role => ['native-visible-role-closed', 'native-role-not-published-or-application-disabled'].includes(role.exclusionReason)),
 };

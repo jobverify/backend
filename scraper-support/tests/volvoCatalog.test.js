@@ -7,7 +7,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('getScraperCatalog includes Volvo Group as a public native HTML discovery provider', () => {
+test('getScraperCatalog includes Volvo Group as a verified public India search provider', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'volvo')
 
   assert.ok(provider)
@@ -15,6 +15,12 @@ test('getScraperCatalog includes Volvo Group as a public native HTML discovery p
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.atsPlatform, 'successfactors-public-native-get')
   assert.equal(provider.companyCareerPage, 'https://www.volvogroup.com/en/careers.html')
+  assert.equal(provider.jobsBoardUrl, 'https://jobs.volvogroup.com/search/?q=&locationsearch=India')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedIndiaJobCount, 37)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedInventoryStatus, 'complete-inventory')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.countryFilter, 'India')
   assert.equal(provider.paginationStrategy, 'published-native-table-ranges')
   assert.equal(provider.extractionStrategy, 'native-listings-and-complete-own-models-before-caps')

@@ -24,8 +24,14 @@ test('changed missing or inactive CMS handoff and public client contract fail cl
  for(const mutate of [r=>r.body=r.body.replace('cliqonnect.darwinbox.in','other.darwinbox.in'),r=>r.body=r.body.replace('<a href=', '<a inert href='),r=>r.status=400])await assert.rejects(exercise(rows=>mutate(rows.find(r=>r.url.includes('/custom/careers')))),error=>error.code==='TATACLIQ_COVERAGE_GAP')
  await assert.rejects(exercise(rows=>{const r=rows.find(r=>r.url.includes('/client.'));r.body=r.body.replaceAll('beaute','other')}),error=>error.code==='TATACLIQ_COVERAGE_GAP')
 })
-test('changed tenant identity count duplicate page or selected detail identity never returns a successful inventory',async()=>{
- for(const change of [rows=>{const r=rows.find(r=>r.url.includes('getCompanyConfig'));r.body=r.body.replace('Tata Unistore Limited','Tata Digital')},rows=>{const r=rows.find(r=>r.requestBody?.includes('"page":2'));r.body=r.body.replace('"job_counts":25','"job_counts":26')},rows=>{const first=rows.find(r=>r.requestBody?.includes('"page":1'));rows.find(r=>r.requestBody?.includes('"page":2')).body=first.body},rows=>{const r=rows.find(r=>/\/job\/a[0-9]/.test(r.url));r.body=r.body.replace('Category Intern - Lifestyle','Other title')}])await assert.rejects(exercise(change),error=>error.code==='TATACLIQ_COVERAGE_GAP')
+test('changed tenant identity, count or duplicate pages never return a successful inventory',async()=>{
+ for(const change of [rows=>{const r=rows.find(r=>r.url.includes('getCompanyConfig'));r.body=r.body.replace('Tata Unistore Limited','Tata Digital')},rows=>{const r=rows.find(r=>r.requestBody?.includes('"page":2'));r.body=r.body.replace('"job_counts":25','"job_counts":26')},rows=>{const first=rows.find(r=>r.requestBody?.includes('"page":1'));rows.find(r=>r.requestBody?.includes('"page":2')).body=first.body}])await assert.rejects(exercise(change),error=>error.code==='TATACLIQ_COVERAGE_GAP')
+})
+
+test('a changed selected detail leaves the captured roster incomplete and retains independently verified roles',async()=>{
+ const {jobs}=await exercise(rows=>{const r=rows.find(r=>/\/job\/a[0-9]/.test(r.url));const native=JSON.parse(r.body);native.message.job[0].title='Other title';r.body=JSON.stringify(native)})
+ assert.equal(jobs.length,24);assert.ok(jobs.every(job=>!job.sourceListingComplete))
+ assert.equal(readInventoryEvidence(jobs).status,'coverage-gap')
 })
 test('missing selected native detail JD preserves otherwise eligible role and partial evidence',async()=>{
  const {jobs}=await exercise(rows=>{const r=rows.find(r=>/\/job\/a[0-9]/.test(r.url));const b=JSON.parse(r.body);b.message.job[0].jd='';r.body=JSON.stringify(b)})

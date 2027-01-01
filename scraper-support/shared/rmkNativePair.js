@@ -87,6 +87,15 @@ export function parseNativeRole(html,row,config,now=new Date().toISOString()){
  }
  const addresses=property(d,scope,'address').map(n=>{const read=p=>{const v=meta(d,n,p);requireNative(v.length<=1,'Ambiguous address field');return v[0]??null};const a={addressLocality:read('addressLocality'),addressRegion:read('addressRegion'),addressCountry:read('addressCountry'),postalCode:read('postalCode'),streetAddress:read('streetAddress')};const explicitCode=config.caseInsensitiveNativeCountryCodes===true&&typeof a.addressCountry==='string'?a.addressCountry.toUpperCase():a.addressCountry,foreignCode=foreignStreetCode(a);return{...a,nativeCountryCode:explicitCode||(/^[A-Z]{2}$/.test(a.streetAddress||'')&&visible.includes(a.streetAddress)?a.streetAddress:null)||foreignCode,countryEvidence:a.addressCountry?'native-addressCountry':a.streetAddress&&visible.includes(a.streetAddress)?'native-country-only-visible-location-corroborated-by-streetAddress':foreignCode?'native-full-streetAddress-explicit-foreign-country-corroborated':null}})
  requireNative(addresses.length===row.expectedLocationCount&&addresses.every(a=>/^[A-Z]{2}$/.test(a.nativeCountryCode||'')),'Native detail/listing address count or typed country mismatch')
+ if(row.nativeCountryUnresolved){
+  const review=config.reviewUnknownForeignWorksite?.(row)
+  if(review){
+   const outsideIndia=addresses.length===1&&addresses[0].addressLocality===review.city
+    &&addresses[0].nativeCountryCode!=='IN'&&review.foreignCodes.includes(addresses[0].nativeCountryCode)
+   return {excluded:true,reason:outsideIndia?'native-addresses-all-outside-India':'unrecognized-native-listing-country',
+    publicId:row.jobId,nativeAddresses:addresses,nativeReviewedListingLocation:row.locations[0]}
+  }
+ }
  const primary=addresses.find(a=>a.nativeCountryCode===row.countryCode&&(norm(a.addressLocality).toLowerCase()===row.locations[0].split(',')[0].trim().toLowerCase()||row.locations[0]===row.countryCode&&a.streetAddress===row.countryCode&&visible.includes(row.countryCode)))
  requireNative(primary,'Native primary location disagrees with listing')
  const india=addresses.filter(a=>a.nativeCountryCode==='IN')
@@ -131,14 +140,15 @@ export async function runNative(config,{fetchText,signal,now=new Date().toISOStr
   }
   return u
  }
- const get=async url=>{
+ const get=async (url,fresh=false)=>{
   activeSignal.throwIfAborted();const initial=approveURL(url)
-  if(fetchText)return fetchText(url,{signal:activeSignal})
+  const cache=fresh?{cache:'no-store'}:{}
+  if(fetchText)return fetchText(url,{signal:activeSignal,...cache})
   const visited=new Set();let current=initial
   for(let hop=0;hop<=5;hop++){
    activeSignal.throwIfAborted();requireNative(!visited.has(current.href),'Native redirect loop');visited.add(current.href)
    const requestSignal=AbortSignal.any([activeSignal,AbortSignal.timeout(30000)])
-   const r=await fetch(current.href,{method:'GET',redirect:'manual',signal:requestSignal,headers:{accept:'text/html','user-agent':'Mozilla/5.0'}});let consumed=false,failed=false,failure,html
+   const r=await fetch(current.href,{method:'GET',redirect:'manual',signal:requestSignal,...cache,headers:{accept:'text/html','user-agent':'Mozilla/5.0'}});let consumed=false,failed=false,failure,html
    try{
     requireNative(!r.redirected&&r.url===current.href,'Native fetch followed an unvalidated redirect')
     if([301,302,303,307,308].includes(r.status)){
@@ -168,20 +178,52 @@ export async function runNative(config,{fetchText,signal,now=new Date().toISOStr
  requireNative(links(home,config.home).includes(config.origin+'/'),'Current corporate career handoff missing')
  requireNative(advertisesNativeSearch(careers,config),'Current advertised GET search missing or changed origin/scope')
  const readListing=html=>parseRmkListing(html,config,{holdUnknownCountries:config.holdUnknownListingCountries===true})
- const search=config.origin+'/search/',rows=[],seen=new Map();let next=search,total=null,pages=0,first=null,observedRows=0,repeatedRows=0
+ const search=config.origin+'/search/',rows=[],seen=new Map(),openingPages=new Map();let next=search,total=null,pages=0,first=null,observedRows=0,repeatedRows=0
  while(next){requireNative(++pages<=100,'Native pagination bound exceeded');const p=readListing(await get(next));if(total===null){total=p.total;first=p}
   if(p.total!==total||p.start!==observedRows+1)throw Object.assign(Error('RMK source contract: Changed native total/range'),{
    incompleteScope:true,code:'RMK_NATIVE_INVENTORY_CHANGED',nativeInventoryChange:{expectedTotal:total,reportedTotal:p.total,expectedStart:observedRows+1,reportedStart:p.start,
     opening:{reportedTotal:total,observedRows,rows:structuredClone(rows)},currentPage:structuredClone(p)},
   })
+  if(config.verifyPublicIndiaRoster)openingPages.set(next,p)
   observedRows+=p.jobs.length;for(const row of p.jobs){const prior=seen.get(row.jobId);if(prior){requireNative(isDeepStrictEqual(prior,row),'Conflicting duplicate native public ID');repeatedRows++}else{seen.set(row.jobId,row);rows.push(row)}}next=p.nextUrl
   if(next){const u=new URL(next);requireNative(u.origin===config.origin&&u.pathname.replace(/\/$/,'')==='/search'&&!u.hash,'Unapproved continuation');const allowed={q:'',sortColumn:'referencedate',sortDirection:'desc',startrow:String(p.end)};for(const key of new Set(u.searchParams.keys()))requireNative(u.searchParams.getAll(key).length===1&&Object.hasOwn(allowed,key)&&u.searchParams.get(key)===allowed[key],'Native pagination scope changed');requireNative(u.searchParams.get('startrow')===String(p.end),'Wrong native continuation')}
  }
  requireNative(total===observedRows,'Native inventory does not reconcile')
- const jobs=[],excluded=[],ids=new Set(),countryHolds=rows.filter(row=>row.nativeCountryUnresolved===true).map(row=>({...row,reason:'unrecognized-native-listing-country',detailInspected:false}))
+ const jobs=[],excluded=[],ids=new Set(),countryHolds=[],reviewedForeignWorksites=[]
+ for(const row of rows.filter(row=>row.nativeCountryUnresolved===true)){
+  if(!config.reviewUnknownForeignWorksite?.(row)){
+   countryHolds.push({...row,reason:'unrecognized-native-listing-country',detailInspected:false})
+   continue
+  }
+  const html=await get(row.sourceUrl)
+  let detail
+  try{detail=parseNativeRole(html,row,config,now)}catch(error){
+   countryHolds.push({...row,reason:'unrecognized-native-listing-country',detailInspected:true,detailFailure:error.message})
+   continue
+  }
+  if(detail.reason==='native-addresses-all-outside-India'||detail.reason==='native-visible-source-closed'){
+   excluded.push(detail)
+   reviewedForeignWorksites.push(detail)
+  }else countryHolds.push({...row,reason:'unrecognized-native-listing-country',detailInspected:true,nativeAddresses:detail.nativeAddresses})
+ }
  for(const row of rows.filter(r=>r.countryCode!==null&&(r.countryCode==='IN'||r.expectedLocationCount>r.locations.length))){const job=parseNativeRole(await get(row.sourceUrl),row,config,now);if(job.excluded)excluded.push(job);else{requireNative(!ids.has(job.jobId),'Duplicate native requisition identity');ids.add(job.jobId);jobs.push(job)}}
- const closure=readListing(await get(search));requireNative(closure.total===total&&JSON.stringify(closure.jobs)===JSON.stringify(first.jobs),'Native inventory changed during capture')
+ if(config.verifyPublicIndiaRoster){
+  for(const [url,opening] of openingPages){const closing=readListing(await get(url,true));requireNative(isDeepStrictEqual(opening,closing),'Native inventory changed during capture')}
+ }else{
+  const closure=readListing(await get(search));requireNative(closure.total===total&&JSON.stringify(closure.jobs)===JSON.stringify(first.jobs),'Native inventory changed during capture')
+ }
  activeSignal.throwIfAborted()
- if(countryHolds.length)Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{source:config.source,sourceScopeComplete:false,lifecycleCleanupAllowed:false,nativeCountryHolds:countryHolds}})
+ const complete=config.verifyPublicIndiaRoster===true&&rows.length>0&&!repeatedRows&&!countryHolds.length
+  &&jobs.every(job=>job.sourceDetailComplete)&&excluded.every(job=>job.reason==='native-addresses-all-outside-India'||job.reason==='native-visible-source-closed')
+ if(countryHolds.length||reviewedForeignWorksites.length)Object.defineProperty(jobs,'nativeCollectionEvidence',{configurable:true,value:{
+  source:config.source,sourceScopeComplete:false,lifecycleCleanupAllowed:false,nativeCountryHolds:countryHolds,
+  ...(reviewedForeignWorksites.length?{reviewedForeignWorksites}:{}),
+ }})
+ if(complete){
+  for(const job of jobs){job.sourceListingComplete=true;job.lifecycleCleanupAllowed=false}
+  return attachInventoryEvidence(jobs,{status:jobs.length?'complete-inventory':'verified-empty',firstParty:true,listingComplete:true,
+   lifecycleCleanupAllowed:false,surface:search,pagesFetched:pages+openingPages.size,reportedTotal:jobs.length?total:0,indiaFacetCount:jobs.length,
+   verifiedAt:now,reason:'The opening and closing public roster pages agree, with native worksite and full role details for the India postings.'})
+ }
  return attachInventoryEvidence(jobs,{status:'coverage-gap',firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,surface:search,pagesFetched:pages,reportedTotal:total,indiaFacetCount:repeatedRows||countryHolds.length?null:jobs.length,verifiedAt:now,reason:'full-native-rmk-pagination-and-detail-corrob;whole-employer-and-original-publication-unknown;cleanup-forbidden;'+(repeatedRows?'repeated-identical-native-rows:'+repeatedRows+';unique-observed-rows:'+rows.length+';inventory-coverage-unresolved;':'')+(countryHolds.length?'unresolved-native-country-rows:'+countryHolds.length+';India-scope-unknown;':'')+'excluded-public-ids:'+excluded.map(x=>x.publicId+':'+x.reason).join(',')})
 }

@@ -535,6 +535,14 @@ export const resetPassword = async (req, res) => {
       });
     }
 
+    if (user.password && await bcrypt.compare(password, user.password)) {
+      return res.status(400).json({
+        code: 400,
+        success: false,
+        message: "Choose a new password that is different from your current password.",
+      });
+    }
+
     const sessionVersion = user.sessionVersion ?? 0;
     await passwordSafety.check(password);
     const passwordHash = await bcrypt.hash(password, 10);

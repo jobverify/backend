@@ -1,3 +1,5 @@
+import { collectUnbxdBoard } from './currentBoard.js'
+
 export const SOURCE = 'unbxd'
 export const COMPANY = 'Unbxd'
 export const CAREERS_URL = 'https://try.unbxd.com/'
@@ -147,24 +149,15 @@ const assertVerifiedContract = ({ aboutHtml = '' } = {}) => {
 }
 
 export const createUnbxdScraper = () => ({
-  async run({ fetchHtml = defaultFetchHtml } = {}) {
+  async run(options = {}) {
+    const { fetchHtml, signal } = options
+    if (!fetchHtml) return collectUnbxdBoard(options)
+    signal?.throwIfAborted()
     const aboutHtml = await fetchHtml(ABOUT_URL)
-
+    signal?.throwIfAborted()
     assertVerifiedContract({ aboutHtml })
     return []
   },
 })
 
 export const run = async (options = {}) => createUnbxdScraper().run(options)
-
-const defaultFetchHtml = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'User-Agent': 'Mozilla/5.0 (compatible; Jobverify/1.0)',
-    },
-  })
-
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-  return response.text()
-}

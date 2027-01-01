@@ -1,0 +1,32 @@
+[
+  {
+    "source": "unbxd",
+    "companyName": "Unbxd",
+    "catalogOverride": true,
+    "adapter": "script",
+    "modulePath": "../unbxd/script.js",
+    "dryRunFile": "unbxd/jobs.json",
+    "companyCareerPage": "https://netcoreai.mynexthire.com/employer/jobs/careers",
+    "companyDomain": "netcoreunbxd.com",
+    "atsPlatform": "mynexthire",
+    "countryFilter": "India",
+    "parser": "custom-script",
+    "paginationStrategy": "complete-public-reqlist-and-published-detail-reconciliation",
+    "extractionStrategy": "unbxd-business-unit+published-native-description+corroborated-bengaluru-worksite+publication-history",
+    "normalizationProfile": "engineering-default",
+    "zeroResultPolicy": "coverage-gap",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": null,
+    "verifiedOn": "2026-12-30",
+    "verifiedSurfaceSummary": "The public Netcore MyNextHire board reconciled 24 open requisitions on December 30. Four were explicitly assigned to Unbxd, with matching native descriptions and a corroborated Bengaluru worksite. The configured candidate application handoff returned HTTP 403. The scraper retains those roles without publishing application links or establishing employer-wide coverage.",
+    "latestPublicInventoryCheck": {
+      "verifiedAt": "2026-12-30T16:16:25.604Z",
+      "publisherVacancyCount": 24,
+      "verifiedUnbxdIndiaRoleCount": 4,
+      "eligibleIndiaRoleCount": 0,
+      "candidateHandoffHttpStatus": 403
+    }
+  }
+]

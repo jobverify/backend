@@ -26,13 +26,16 @@ test('missing secrets and non-verifying database URLs are rejected before Docker
 
 test('Docker receives secrets only in its environment and no backend installation or sends run', async () => {
   const calls = [];
-  const result = await runOnlinePairing('start', { env, checkReady: async () => true,
+  const codespaceEnv = { ...env, CODESPACE_NAME: 'jobverify-pairing',
+    GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: 'app.github.dev' };
+  const result = await runOnlinePairing('start', { env: codespaceEnv, checkReady: async () => true,
     execute: async (args, variables) => { calls.push({ args, variables }); return true; } });
   assert.equal(result.started, true);
   assert.equal(calls.length, 2);
   assert.equal(calls[1].args.includes(env.GOWA_DB_URI), false);
   assert.equal(calls[1].args.includes(env.GOWA_BASIC_AUTH), false);
   assert.equal(calls[1].variables.GOWA_DB_URI, env.GOWA_DB_URI);
+  assert.equal(calls[1].variables.APP_TRUSTED_ORIGINS, 'https://jobverify-pairing-3000.app.github.dev');
   assert.deepEqual(calls[1].args.slice(-2), ['up', '-d']);
   assert.doesNotMatch(JSON.stringify(result), /password|postgresql:|a-long-random/);
 });

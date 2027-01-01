@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+
 const VERIFIED_HOMEPAGE_HTML = `
 <!doctype html>
 <html lang="en-US">
@@ -54,6 +56,8 @@ test('Pramati Technologies sentinel helpers stay pinned to the homepage link, mi
 
   assert.equal(pramati.hasVerifiedHomepageSignal(VERIFIED_HOMEPAGE_HTML), true)
   assert.equal(pramati.hasLinkedZappyhireCareersBoard(VERIFIED_HOMEPAGE_HTML), true)
+  assert.equal(pramati.hasLinkedZappyhireCareersBoard(`<!-- <a href="${pramati.LINKED_CAREERS_BOARD_URL}">Careers</a> -->`), false)
+  assert.equal(pramati.hasLinkedZappyhireCareersBoard(`<a href="${pramati.LINKED_CAREERS_BOARD_URL}-other">Careers</a>`), false)
   assert.equal(
     pramati.isExpectedMissingCareersRoute({ status: 404, html: VERIFIED_CAREERS_404_HTML }),
     true,
@@ -89,7 +93,7 @@ test('Pramati Technologies default page fetch preserves the verified 404 careers
   }
 })
 
-test('Pramati Technologies run validates the homepage handoff contract before returning []', async () => {
+test('Pramati Technologies records unknown vacancy counts for an opaque careers handoff', async () => {
   const pramati = await loadModule()
   const requestedUrls = []
 
@@ -111,6 +115,13 @@ test('Pramati Technologies run validates the homepage handoff contract before re
     pramati.LINKED_CAREERS_BOARD_URL,
   ])
   assert.deepEqual(jobs, [])
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.surface, pramati.LINKED_CAREERS_BOARD_URL)
+  assert.equal(evidence.listingComplete, false)
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.indiaFacetCount, null)
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
 })
 
 test('Pramati Technologies fails closed when the linked careers board exposes public jobs directly', async () => {

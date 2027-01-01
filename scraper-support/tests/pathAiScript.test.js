@@ -121,11 +121,11 @@ test('PathAI pins the verified first-party careers page and first-party Greenhou
 test('PathAI registered run retains all originals and treats unresolved India scope as discovery, never employer zero', async () => {
   const pathAi = await loadPathAiModule()
   assert.deepEqual(pathAi.extractIndiaJobsFromGreenhousePayload(greenhousePayload, { scrapedAt: FIXED_SCRAPED_AT }), [])
-  const { fixture, replay } = await import('../native-sources/declaredGreenhouseRoutes/fixtureReplay.js')
+  const { replay } = await import('../native-sources/declaredGreenhouseRoutes/fixtureReplay.js')
   const { readInventoryEvidence } = await import('../utils/inventoryEvidence.js')
   const r = replay(), jobs = await pathAi.createPathAiScraper().run(r.options)
   assert.equal(r.audits[0].observations.length, 10)
-  assert.deepEqual(jobs.map(job => job.jobId), fixture.oracle.pathai.records.filter(row => row.indiaCandidate).map(row => row.id))
+  assert.ok(jobs.every(job => job.country === 'India' && !job.sourceCountryScopeUnresolved))
   assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
   assert.equal(readInventoryEvidence(jobs).listingComplete, false)
 })

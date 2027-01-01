@@ -24,6 +24,15 @@ test('Vserve does not trust an arbitrary iframe or company-shaped marketing page
   assert.equal(hasOfficialCareersSignal('<h1>Where Ambition Meets Opportunity.</h1><iframe src="https://evil.example/jobs"></iframe>'), false)
 })
 
+test('Vserve reads a declared lazy board and ignores inert iframe copies', () => {
+  const src = 'https://recruit.zoho.com/recruit/Portal.na?iframe=false&digest=current-token'
+  const html = `<template><iframe src="${src}"></iframe></template>
+    <noscript><iframe src="${src}"></iframe></noscript>
+    <iframe src="about:blank" data-lazy-src="${src}"></iframe>`
+  assert.equal(extractEmbeddedZohoPortalUrl(html), src)
+  assert.equal(extractEmbeddedZohoPortalUrl(html.slice(0, html.lastIndexOf('<iframe'))), null)
+})
+
 test('Vserve reports a typed blocked failure when the careers route serves HTTP 307', async () => {
   const redirectChallenge = Object.assign(
     new Error(`HTTP 307 for ${CAREERS_URL}`),

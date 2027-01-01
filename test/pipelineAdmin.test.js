@@ -21,7 +21,7 @@ test('pipeline API authorizes configuration, exact dispatch, tracking and confli
  const oldEnv={...process.env};
  Object.assign(process.env,{JWT_SECRET:'pipeline-test-only-jwt-secret-with-32-characters',GITHUB_PAT:'test-only-token',GITHUB_REPO:'owner/repository',PIPELINE_LOCAL_ENABLED:'false'});
  t.after(()=>{for(const key of ['JWT_SECRET','GITHUB_PAT','GITHUB_REPO','PIPELINE_LOCAL_ENABLED']){if(oldEnv[key]===undefined)delete process.env[key];else process.env[key]=oldEnv[key];}});
- t.mock.method(User,'findById',id=>({select:async()=>({_id:id,role:id==='admin'?'admin':'user'})}));
+ t.mock.method(User,'findById',id=>({select:async()=>({_id:id,role:id==='admin'?'admin':'user',isVerified:true})}));
  t.mock.method(BlacklistedToken,'findOne',async()=>null);t.mock.method(AdminAudit,'create',async()=>({}));
  const nativeFetch=globalThis.fetch,calls=[];
  t.mock.method(globalThis,'fetch',async(url,options={})=>{
@@ -36,6 +36,10 @@ test('pipeline API authorizes configuration, exact dispatch, tracking and confli
   if(pathname.endsWith('/dispatches'))return new Response(null,{status:204});
   if(pathname.endsWith('/cancel'))return new Response(null,{status:202});
   if(pathname.endsWith('/actions/runs/786'))return Response.json({id:786,status:'in_progress'});
+  if(pathname.endsWith('/scraper-auto-repair.yml/runs'))return Response.json({workflow_runs:[
+   {id:789,display_title:'Scraper repair #1',status:'completed',conclusion:'failure',created_at:'2026-12-29T22:02:34Z'},
+  ]});
+  if(pathname.endsWith('/scraper-auto-repair.yml'))return Response.json({state:'disabled_manually'});
   if(pathname.endsWith('/runs'))return Response.json({workflow_runs:[]});
   if(pathname.includes('/actions/workflows/'))return Response.json({state:'active'});
   throw new Error('Unexpected mocked request');
@@ -67,6 +71,11 @@ test('pipeline API authorizes configuration, exact dispatch, tracking and confli
  assert.equal((await request('pipeline/runs/missing/download')).status,404);
  const first=await request('pipeline/status');assert.deepEqual(first.body.data.configuration,defaultConfiguration());
  assert.equal(first.body.data.capabilities.local,false);
+ assert.deepEqual(first.body.data.scraperRepair,{
+  workflowUrl:'https://github.com/owner/repository/actions/workflows/scraper-auto-repair.yml',
+  workflowState:'disabled_manually',runsUnavailable:false,
+  latestRun:{title:'Scraper repair #1',status:'completed',conclusion:'failure',createdAt:'2026-12-29T22:02:34Z',url:'https://github.com/owner/repository/actions/runs/789'},
+ });
  const bad=await request('pipeline/configuration',{method:'PUT',body:{stages:[]}});assert.equal(bad.status,400);
  const config={stages:[{key:'classification',enabled:true},{key:'scraper',enabled:false},{key:'rewrite',enabled:true}],scraperConcurrency:7};
  assert.equal((await request('pipeline/configuration',{method:'PUT',body:config})).status,200);

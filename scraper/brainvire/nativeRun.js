@@ -7,6 +7,19 @@ import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDi
 import { CAREERS_URL, canonical, inspectNativeInventory, sha256 } from './nativeContract.js'
 
 const check = (ok,message) => { if (!ok) throw Error('Brainvire current native inventory: '+message) }
+const origin = new URL(CAREERS_URL).origin
+// These versions provide page UI, application form behavior or analytics.
+// Any changed or new client leaves the configured roster unverified.
+const reviewedScripts = new Map([
+  ['https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092', '637381256384554e1cc3309a62fb238a51b83e7f10b2a56d8ba15dbc73ca762e'],
+  [origin + '/wp-content/plugins/akismet/_inc/akismet-frontend.js?ver=1788779228', '9c5694d541bc0ecce9d203117d0ae57a34fa7a30859fcbd0fa603981e2f3f709'],
+  [origin + '/wp-content/plugins/contact-form-7/includes/js/index.js?ver=6.1.7', 'ddcce687729cb358abf9d0d8e1217a097859be2b0d18c23d7c851b38c87bc9c0'],
+  [origin + '/wp-content/plugins/contact-form-7/includes/swv/js/index.js?ver=6.1.7', '29fdd17a7002a2e1bbd9b33adafc53457c64006b5aca8f6e4dbf907de35433ca'],
+  [origin + '/wp-content/themes/bricks-child/js/bv-replica.js?ver=1787726603', 'ffee4ed5c49f3125610d583bd61585794fd57611c95d7be8854099bf1459bdd1'],
+  [origin + '/wp-content/themes/bricks/assets/js/bricks.min.js?ver=1787726603', 'b8d470f6699a88f454bfb2c7669ffb19ef7ef58cb8ec5a18620a06f41802956b'],
+  [origin + '/wp-includes/js/dist/hooks.min.js?ver=f0f188028580e8dc1255', 'fc774906082b59dedcfc55b8ef127783b6d056578ff4586a8ebbdb81bbe286f1'],
+  [origin + '/wp-includes/js/dist/i18n.min.js?ver=1dfe7db3940c23ea9216', '5083905862c2b7aa8a84c4f2313d359d2288fb25fbe1ff577fa7325eff2ed2d9'],
+])
 const maxBytes=3000000
 const byteLength=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype),'byteLength').get
 const ignore=operation=>{try{Promise.resolve(operation()).catch(()=>{})}catch{}}
@@ -72,18 +85,22 @@ export async function runNativeBrainvire(options={}) {
   }
   let observedHTTPError,hasObservedHTTPError=false
   let previousRequest=0
-  const get=async()=>{
+  const fetchPage = options.fetchPage || options.fetchImpl || globalThis.fetch
+  const waitForRead = async () => {
     checkOwned()
     const remaining=interval-(Date.now()-previousRequest)
     if(remaining>0) await bounded(()=>delay(remaining,undefined,{signal}),signal,options.signal)
-    checkOwned();previousRequest=Date.now()
+    checkOwned()
+    previousRequest=Date.now()
+  }
+  const get=async()=>{
+    await waitForRead()
     let html,rawSHA,http,response,streamOwnsBody=false
     try{
       if(options.fetchText && !options.fetchPage && !options.fetchImpl){
         html=await bounded(()=>options.fetchText(CAREERS_URL,{signal}),signal,options.signal)
         http={status:null,url:CAREERS_URL,bodyComplete:null,qualification:'injected-string-only;original-wire-metadata-unavailable'}
       }else{
-        const fetchPage=options.fetchPage || options.fetchImpl || globalThis.fetch
         response=await bounded(()=>fetchPage(CAREERS_URL,{method:'GET',signal,redirect:'manual',credentials:'omit',headers:{Accept:'text/html'}}),signal,options.signal,dispose)
         checkOwned()
         const status=response.status,url=response.url,providedHeaders=response.headers
@@ -117,6 +134,19 @@ export async function runNativeBrainvire(options={}) {
       checkOwned();throw error
     }
   }
+  const verifyScript = async url => {
+    await waitForRead()
+    const receipt = await boundedDeclaredPublicRead(url, {
+      signal, timeoutMs: 5000, overflowError: new Error('Brainvire careers client exceeded the response budget'),
+      fetchImpl: async (address, init) => {
+        const response = await fetchPage(address, { ...init, credentials: 'omit', cache: 'no-store' })
+        await requireNativeHttpResponse(response, address, { context: 'Brainvire careers client', signal: init.signal, callerSignal: options.signal })
+        return response
+      },
+    })
+    return /^(?:text|application)\/(?:javascript|ecmascript)\b/i.test(receipt.headers['content-type'] ?? '')
+      && sha256(Buffer.from(receipt.bodyBase64, 'base64')) === reviewedScripts.get(url)
+  }
   try {
     const first=await get(), opening=inspectNativeInventory(first.html,{now})
     const last=await get(), closing=inspectNativeInventory(last.html,{now})
@@ -124,17 +154,48 @@ export async function runNativeBrainvire(options={}) {
     const stable=inventory=>({...inventory,records:[...inventory.records].sort((a,b)=>a.jobId.localeCompare(b.jobId))})
     check(canonical(stable(opening))===canonical(stable(closing)),'native identities, content, dates, application or hiring scope changed during closing reconciliation')
     const currentIndia=opening.records.filter(job=>job.countryCode==='IN' && !job.closed && !job.expired)
-    const reasons=[...opening.reasons,...(maxJobs<currentIndia.length?['caller-cap-after-full-reconciliation']:[])]
+    const rosterIssues = [...opening.rosterIssues]
+    if (maxJobs < currentIndia.length) rosterIssues.push('caller-cap-after-full-reconciliation')
+    if (!opening.reviewedRoster || !first.http.bodyComplete || !last.http.bodyComplete
+      || opening.externalClients.length !== reviewedScripts.size || !opening.externalClients.every(url => reviewedScripts.has(url))) {
+      rosterIssues.push('published-roster-declarations-unverified')
+    }
+    let verifiedPageClients = 0
+    if (!rosterIssues.length) {
+      for (const url of opening.externalClients) {
+        try {
+          if (await verifyScript(url)) {
+            verifiedPageClients++
+            continue
+          }
+        } catch {
+          checkOwned()
+        }
+        rosterIssues.push('published-roster-client-unverified')
+        break
+      }
+    }
+    const complete = rosterIssues.length === 0
+    const reasons = [...new Set([...opening.reasons, ...rosterIssues])]
     const evidence={...opening,reasons,closingReconciled:true,openingResponse:{sha256:first.sha256,observedAt:first.observedAt,http:first.http},closingResponse:{sha256:last.sha256,observedAt:last.observedAt,http:last.http},
       observedGlobalRecords:opening.records.length,confirmedIndiaRecords:currentIndia.length,
       confirmedForeignRecords:opening.records.filter(job=>job.countryCode && job.countryCode!=='IN').length,
       unresolvedCountryRecords:opening.records.filter(job=>!job.countryCode).length,fullEligibleIndiaRecords:0,
+      rosterIssues, verifiedPageClients, configuredIndiaRosterComplete:complete,
       currentNativePageReconciled:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false}
-    const jobs=currentIndia.slice(0,maxJobs).map(job=>({...job,source:'brainvire',link:job.applyUrl || job.sourceUrl,scrapedAt:now,sourceObservedIndiaJobCount:currentIndia.length,sourceObservedGlobalJobCount:opening.records.length}))
+    const jobs=currentIndia.slice(0,maxJobs).map(job=>({...job,source:'brainvire',link:job.applyUrl || job.sourceUrl,scrapedAt:now,
+      sourceListingComplete:complete,sourceObservedIndiaJobCount:currentIndia.length,sourceObservedGlobalJobCount:opening.records.length}))
     Object.defineProperty(jobs,'nativeInventoryEvidence',{value:evidence,enumerable:false})
     Object.defineProperty(jobs,'nativeCollectionEvidence',{value:evidence,enumerable:false})
     checkOwned()
-    return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS_URL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:2,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,reason:reasons.join(';')})
+    return attachInventoryEvidence(jobs, {
+      status: complete ? 'complete-inventory' : 'coverage-gap', surface: CAREERS_URL, firstParty: true,
+      listingComplete: complete, lifecycleCleanupAllowed: false, pagesFetched: 2,
+      reportedTotal: complete ? opening.records.length : null, indiaFacetCount: complete ? currentIndia.length : null,
+      verifiedAt: last.observedAt, reason: complete
+        ? 'Both reads reconciled the published roster and its role-specific application controls. The employer publishes role summaries.'
+        : reasons.join('; '),
+    })
   }catch(error){
     options.signal?.throwIfAborted()
     if(hasObservedHTTPError)throw observedHTTPError

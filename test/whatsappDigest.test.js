@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWhatsAppDigestPosts, parseWhatsAppDigestQuery, WHATSAPP_DIGEST_POST_LIMIT } from '../src/services/whatsappDigest.js';
+import { buildWhatsAppDigestPosts, parseWhatsAppDigestQuery, previewWhatsAppDigestTemplate,
+  validateWhatsAppDigestTemplate, WHATSAPP_DIGEST_POST_LIMIT } from '../src/services/whatsappDigest.js';
 
 const now = new Date('2026-11-20T19:00:00.000Z');
 const job = (index, overrides = {}) => ({
@@ -8,6 +9,7 @@ const job = (index, overrides = {}) => ({
   company: 'Example Technologies', city: 'Pune', jobType: 'Intern', ...overrides,
 });
 const origin = 'https://www.jobverify.in';
+process.env.FRONTEND_ORIGIN = origin;
 
 test('digest uses India calendar dates with exclusive midnight boundaries and a bounded default limit', () => {
   const selected = parseWhatsAppDigestQuery({}, now);
@@ -73,4 +75,32 @@ test('digest bounds malformed source text and removes incomplete markup without 
   assert.match(posts[0].text, /\*1\. Engineer\*/);
   assert.doesNotMatch(posts[0].text, /[<>]/);
   assert.ok(posts[0].text.length <= WHATSAPP_DIGEST_POST_LIMIT);
+});
+
+test('custom templates keep each listing intact and give every part its own number and job count', () => {
+  const jobs = Array.from({ length: 50 }, (_, index) => job(index + 1, { title: `Engineer ${index + 1} ${'🚀'.repeat(100)}` }));
+  const template = `{jobs}\n\n${'x'.repeat(2800)}\n{part}\n{date} · {jobCount} jobs\n{boardUrl}`;
+  const posts = buildWhatsAppDigestPosts(jobs, '2026-11-20', origin, template);
+  assert.ok(posts.length > 1);
+  assert.equal(posts.reduce((sum, post) => sum + post.jobCount, 0), 50);
+  for (const [index, post] of posts.entries()) {
+    assert.ok(post.text.length <= WHATSAPP_DIGEST_POST_LIMIT);
+    assert.ok(post.text.isWellFormed());
+    assert.ok(post.text.endsWith(`Part ${index + 1} of ${posts.length}\n20 November 2026 · ${post.jobCount} jobs\n${origin}/jobs`));
+  }
+  const text = posts.map(post => post.text).join('\n');
+  for (const row of jobs) assert.equal(text.split(`/jobs/${row._id}`).length - 1, 1);
+});
+
+test('template validation protects the job list and leaves room for a full listing', () => {
+  for (const template of ['No listings', '{jobs}\n{jobs}', '{{jobs}}', '{jobs} {invalid}', `${'a'.repeat(3100)}\n{jobs}`]) {
+    assert.throws(() => validateWhatsAppDigestTemplate(template, origin), error => error.statusCode === 400);
+  }
+  const complete = previewWhatsAppDigestTemplate({ template: 'Open roles · {date}\n{part}\n\n{jobs}' }, now);
+  const minimal = previewWhatsAppDigestTemplate({ template: 'Open roles · {date}\n{part}\n\n{jobs}', sample: 'minimal' }, now);
+  assert.ok(complete.text.startsWith('Open roles · 21 November 2026\n\n'));
+  assert.equal(complete.characters, complete.text.length);
+  assert.match(complete.text, /Pune/);
+  assert.doesNotMatch(minimal.text, /Pune|Bengaluru|Part \d/);
+  assert.match(minimal.text, /\/jobs\/507f1f77bcf86cd799439011/);
 });
