@@ -163,7 +163,7 @@ test('Northcorp Software local catalog captures the verified first-party inline 
   })
 })
 
-test('Maxgen Technologies local catalog captures the verified contradictory no-jobs careers shell sentinel', async () => {
+test('Maxgen Technologies registers the verified first-party active roster', async () => {
   const modulePath = path.resolve(currentDir, '../../scraper/maxgentechnologies/script.js')
   const {
     MAXGEN_TECHNOLOGIES_CATALOG,
@@ -178,15 +178,13 @@ test('Maxgen Technologies local catalog captures the verified contradictory no-j
   assert.equal(provider.homepageUrl, 'https://www.maxgentechnologies.com/')
   assert.equal(provider.companyCareerPage, 'https://www.maxgentechnologies.com/career')
   assert.equal(provider.companyDomain, 'maxgentechnologies.com')
-  assert.equal(provider.atsPlatform, 'official-careers-no-jobs-shell-with-unlinked-detail-pages')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-page-validation')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-no-jobs-shell+unlinked-detail-pages-not-trusted+fail-closed-sentinel',
-  )
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /No jobs available\./i)
-  assert.match(provider.verifiedSurfaceSummary, /Python Developer with 0-1 year of experience/i)
+  assert.equal(provider.jobsBoardUrl, 'https://maxgenapi.maxgentechnologies.com/jobs/')
+  assert.equal(provider.atsPlatform, 'first-party-maxgen-public-jobs-api')
+  assert.equal(provider.paginationStrategy, 'paired-first-party-active-rosters')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-inventory')
+  assert.equal(provider.verifiedIndiaJobCount, 5)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
 
   assertBacklogRowMatches({
     provider,

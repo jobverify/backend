@@ -8,9 +8,9 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = "blenheimchalcot"
 export const COMPANY = "Blenheim Chalcot"
 export const CAREERS_URL = 'https://blenheimchalcot.com/careers'
-export const DISPOSITION = 'official-primary-greenhouse-board-bounded-native-coverage-gap'
-export const VERIFIED_ON = '2026-10-22'
-export const VERIFIED_SURFACE_SUMMARY = 'The scraper uses the primary Blenheim Chalcot Greenhouse board and preserves native recruiter and business labels, publication dates and complete role content. Whole-company employer coverage remains unknown.'
+export const DISPOSITION = 'official-two-greenhouse-boards'
+export const VERIFIED_ON = '2026-12-30'
+export const VERIFIED_SURFACE_SUMMARY = 'The official careers page loads two Greenhouse boards. Both boards reconciled on a second read with 19 public postings, including five in Mumbai. Native role descriptions, worksite evidence and publication dates are preserved.'
 
 export const run = (options = {}) => runNative(options)
 

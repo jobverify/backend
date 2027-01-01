@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {run} from './script.js'
+import {run as runArcadis} from './script.js'
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 const origin='https://jobs.arcadis.com',search=origin+'/api/pcsx/search?domain=arcadis.com&query=&location=&start=0&num=10'
+const run=options=>runArcadis({...options,indiaSearch:false})
 const fixture=()=>JSON.parse(gunzipSync(fs.readFileSync(new URL('./fixtures/native-20261023.json.gz',import.meta.url))))
 function mock(mutate=r=>r){const requests=[],index=new Map(),calls=new Map();for(const r of fixture().requests)index.set(r.url,[...(index.get(r.url)||[]),r]);return{requests,transport:async url=>{requests.push(url);const rows=index.get(url);assert.ok(rows,'Unexpected fixture request: '+url);const i=calls.get(url)||0;calls.set(url,i+1);const r=rows[Math.min(i,rows.length-1)];return mutate({...r,body:Buffer.from(r.rawBodyBase64,'base64')},requests)}}}
 const alter=(r,fn)=>{const p=JSON.parse(r.body);fn(p);return{...r,body:Buffer.from(JSON.stringify(p))}}

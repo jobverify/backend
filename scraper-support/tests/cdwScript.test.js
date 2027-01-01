@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const searchHtml = `
 <!doctype html>
@@ -214,13 +215,15 @@ test('CDW still accepts legacy article-based India result cards when the first-p
   ])
 })
 
-test('CDW accepts the live blocked search and India routes as a trusted empty state', async () => {
+test('CDW stops on a blocked search and leaves job counts unknown', async () => {
   const cdw = await loadModule()
+  const { createCatalogScraper, getScraperCatalog } = await import('../providers/index.js')
+  const registered = createCatalogScraper(getScraperCatalog().find(provider => provider.source === 'cdw'))
   const requestedUrls = []
 
   assert.equal(cdw.hasBlockedSearchSurfaceSignal(blockedChallengeHtml), true)
 
-  const jobs = await cdw.createCdwScraper().run({
+  const jobs = await registered.run({
     fetchPage: async (url) => {
       requestedUrls.push(url)
       return {
@@ -231,6 +234,36 @@ test('CDW accepts the live blocked search and India routes as a trusted empty st
     },
   })
 
-  assert.deepEqual(requestedUrls, [cdw.SEARCH_URL, cdw.INDIA_SEARCH_URL])
+  assert.deepEqual(requestedUrls, [cdw.SEARCH_URL])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).firstParty, false)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
+  assert.equal(readInventoryEvidence(jobs).verifiedAt, null)
+})
+
+test('CDW preserves collected role details when a later public detail read is rate-limited', async () => {
+  const cdw = await loadModule()
+  const indiaResults = currentIndiaSearchHtml.replace(/<p>Country[^<]+<\/p>/, '<p>Country India (2 jobs)</p>')
+  const details = cdw.extractListingCards(indiaResults)
+  const reads = []
+  const jobs = await cdw.run({
+    fetchPage: async url => {
+      reads.push(url)
+      if (url === cdw.SEARCH_URL) return { url, status: 200, html: searchHtml }
+      if (url === cdw.INDIA_SEARCH_URL) return { url, status: 200, html: indiaResults }
+      if (url === details[0].detailUrl) return { url, status: 200, html: detailHtml.replaceAll('Senior Data Engineer-2', details[0].title) }
+      assert.equal(url, details[1].detailUrl)
+      return { url, status: 429, html: 'Too many requests' }
+    },
+  })
+
+  assert.deepEqual(reads, [cdw.SEARCH_URL, cdw.INDIA_SEARCH_URL, ...details.map(item => item.detailUrl)])
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].title, details[0].title)
+  assert.equal(jobs[0].sourceListingComplete, false)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).firstParty, true)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
 })

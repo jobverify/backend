@@ -13,10 +13,10 @@ const PROVIDER_METADATA={...{
   "companyCareerPage": "https://careers.holcimgroup.com/",
   "jobsBoardUrl": "https://careers.holcimgroup.com/search/",
   "countryFilter": "India",
-  "paginationStrategy": "all25-row-native-tiles;declared-exact-query/category-scope;native-total/unique-ID-reconciliation;closing-firstpage-recheck",
+  "paginationStrategy": "all25-row-native-tiles;declared-exact-query/category-scope;native-total/unique-ID-reconciliation;closing-all-pages-recheck",
   "extractionStrategy": "owned-native-portal;corporate-backlink/tenant/employer-binding;explicit-India-locations;native-full-description/requisition/post-date/application-validation",
   "backfillMode": "live-parser",
-  "zeroResultPolicy": "coverage-gap",
+  "zeroResultPolicy": "evidence-required",
   "sourceScopeComplete": false,
   "lifecycleCleanupAllowed": false,
   "originalModulePath": "../workbookbatch11b/failClosedSentinel.js",
@@ -33,15 +33,15 @@ const PROVIDER_METADATA={...{
     "scriptsExecuted": false,
     "applicationsOpened": false
   },
-  "verifiedOn": null,
-  "verifiedAt": null,
+  "verifiedOn": "2026-12-30",
+  "verifiedAt": "2026-12-29T20:08:17.752Z",
   "verifiedPublicJobCount": null,
-  "verifiedIndiaJobCount": null,
-  "verifiedInventoryStatus": "unverified",
+  "verifiedIndiaJobCount": 0,
+  "verifiedInventoryStatus": "verified-empty",
   "runtimeQualification": "actual-isolated-native-extraction-and-loopback-save-status-history-public-predicates-validated;positive-partial",
   "remediationStatus": "434global roles;17India listed;15GHBSdelegated;2parent-owned eligible/local saves;whole-employer/production unknown",
-  "verifiedSurfaceSummary": "Actual isolated source attempt 2026-10-23T01:28:35.765Z to 2026-10-23T01:28:49.278Z retained22HTTP200 bodies;native pagination and closing recheck reconcile. Global434roles across18pages contain17India listings.15GHBS IDs exactly match the separately validated registered child source;parent publishes the remaining2HSSA roles. HSSA titles come from exact native document-head metadata,not invented visible headings or microdata titles. Existing publishing rules accept2jobs;local saves2,repeat0;experienced enabled2/disabled0. Native NaviMumbai labels preserved;existing public city filter Mumbai returns2. Prior inventory and complete-check clock/counts preserved. Ownedportal corporatebacklink,tenant holcimgrou and employer HOLCIM Group bind company identity;corporate403 retained separately. Whole-employer/legal/original-first-publication and production visibility remain unknown;cleanup forbidden.",
-  "sourceScopeNotes": "One registered source owns each of17nativeIndia ads. GHBS namespace preserves child source/company;parent reports15delegated records and only publishes remaining2. Full native microdata descriptions retained,including AbouttheRole/DesiredProfile/JobPurpose sections;no fallback descriptions. Native post/expiry timestamps and distinct publicposting/requisition IDs preserved. HSSA document metadata supplies missing title while nativeMicrodata.title remainsnull. SourceNaviMumbai and existing storedMumbai labels retained separately without policy changes. No application,login,form,alert or script execution. No lifecycle cleanup.",
+  "verifiedSurfaceSummary": "All 18 public group listing pages agreed on a second read. The 443 group cards included 14 India cards that exactly matched the separate GHBS category. The parent-owned India roster was empty. The October local publication results apply to that historical run.",
+  "sourceScopeNotes": "The GHBS namespace owns its India postings. The group adapter reconciles those postings with the category and returns only separately owned India jobs. Native descriptions, dates, posting IDs and requisition IDs are retained. HSSA titles use native page metadata where the visible title is missing. Inventory verification applies to the configured public India roster. Lifecycle cleanup is disabled.",
   "sourceOwnershipExclusions": [
     {
       "namespace": "holcim_ghbs",
@@ -62,7 +62,7 @@ const PROVIDER_METADATA={...{
       "sha256": "319283cb8058aa9c7d4ea0c722c64f09b467040976792d105692bc06e6f51efd"
     }
   },
-  "verificationDisposition": "native-positive-partial;source-ownership-and-local-publication-validated;production-unknown",
+  "verificationDisposition": "verified-configured-parent-india-roster",
   "sourceLatestLiveAttemptedAt": "2026-10-23T01:28:35.765Z",
   "sourceLatestLiveCompletedAt": "2026-10-23T01:28:49.278Z",
   "sourceLatestLiveOutcome": "positive-extraction-incomplete-evidence",

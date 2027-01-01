@@ -32,7 +32,27 @@ const LEGACY_DEHAAT_CATALOG = {
   modulePath: path.resolve(currentDir, 'script.js'),
 }
 
-export const DEHAAT_CATALOG = nativeGetMetadata('dehaat', LEGACY_DEHAAT_CATALOG)
+const observedAt = '2026-12-30T09:32:20.561Z'
+export const DEHAAT_CATALOG = {
+  ...nativeGetMetadata('dehaat', LEGACY_DEHAAT_CATALOG),
+  zeroResultPolicy: 'evidence-required',
+  backfillMode: 'live-parser',
+  runtimeInventoryVerification: true,
+  verifiedInventoryStatus: 'verified-empty',
+  boardIdentityVerified: true,
+  officialBindingVerifiedAt: observedAt,
+  bindingEvidence: {
+    verified: true,
+    checkedAt: observedAt,
+    officialURL: LEGACY_DEHAAT_CATALOG.homepageUrl,
+    matchedLinks: [LEGACY_DEHAAT_CATALOG.workableBoardUrl],
+  },
+  verificationDisposition: 'registered-public-board-inventory-verified',
+  latestPublicInventoryCheck: { observedAt, publishedRecords: 0, indiaJobs: 0 },
+  paginationStrategy: 'paired-workable-widget-and-markdown-rosters',
+  extractionStrategy: 'first-party-hiring-handoff+owned-posting-worksites-and-public-role-details',
+  verifiedSurfaceSummary: 'The DeHaat homepage hiring carousel declares the public Workable board. The linked board and account matched, and two complete widget and Markdown roster reads showed zero published postings on this board.',
+}
 export const VERIFIED_SURFACE_SUMMARY = DEHAAT_CATALOG.verifiedSurfaceSummary
 
 export default DEHAAT_CATALOG

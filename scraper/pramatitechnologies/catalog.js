@@ -19,9 +19,11 @@ export const PRAMATI_TECHNOLOGIES_CATALOG = {
     'verified-homepage-careers-link+verified-404-careers-route+verified-opaque-zappyhire-shell+fail-closed-sentinel',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-04',
+  verifiedOn: '2026-12-30',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Tuesday, August 4, 2026 that https://pramati.com/ remained the exact-name first-party homepage, that it still linked the careers handoff https://recruitcareers.zappyhire.com/pramati while the exact-name route https://pramati.com/careers/ returned a Page not found response, and that the linked Zappyhire destination stayed an opaque careers shell without server-rendered public job cards, so this provider remains fail-closed until a trustworthy public Pramati listings contract is confirmed.',
+    'On December 30, 2026 https://pramati.com/ linked to https://recruitcareers.zappyhire.com/pramati. The first-party https://pramati.com/careers/ route returned HTTP 404. The Zappyhire careers shell loaded, and its public tenant configuration and vacancy filters returned HTTP 404. India and company vacancy counts remain unverified.',
   modulePath: path.join(currentDir, 'script.js'),
   dryRunFile: 'pramatitechnologies/jobs.json',
 }

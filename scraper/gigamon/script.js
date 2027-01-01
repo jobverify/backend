@@ -10,9 +10,9 @@ export const SOURCE = "gigamon"
 export const COMPANY = "Gigamon"
 export { PROVIDER_METADATA }
 export const CAREERS_URL = 'https://www.gigamon.com/company/careers.html'
-export const DISPOSITION = 'official-native-Jobvite-India-coverage-gap'
-export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Full official Jobvite native descriptions and corroborated India addresses; legal employer, requisition semantics, first-ever publication and whole-employer scope unknown. Cleanup forbidden.'
+export const DISPOSITION = 'public-Jobvite-India-roster'
+export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 
 export const run = (options = {}) => runNative(options)
 

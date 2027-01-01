@@ -34,12 +34,13 @@ const replay=(rows,change=packet=>packet)=>{
   else if(url===NATIVE_CONFIG.origin+'/')body='<a href="/search/">Search all jobs</a>'
   else if(url===search)body=page(rows)
   else if(url===india.sourceUrl)body=indiaDetail
+  else if(url.endsWith('/'+unknownId+'/'))body=unknownDetail
   else assert.fail('Unapproved or held detail read: '+url)
   return change({url,body,attempt}).body
  }}
 }
 
-test('exact current Hershey CDI row stays country-unknown while unrelated listing rows parse',()=>{
+test('the exact Hershey CDI row stays unknown in the listing and its typed detail establishes a foreign worksite',()=>{
  assert.throws(()=>parseRmkListing(listingHTML,NATIVE_CONFIG),/Unknown native location country/)
  const parsed=parseRmkListing(listingHTML,NATIVE_CONFIG,{holdUnknownCountries:true})
  assert.equal(parsed.jobs.length,25)
@@ -52,7 +53,10 @@ test('exact current Hershey CDI row stays country-unknown while unrelated listin
  const detailDoc=document(unknownDetail)
  assert.deepEqual(detailDoc.nodes(n=>n.attrs.itemprop==='addressCountry').map(n=>n.attrs.content),['CD'])
  assert.match(detailDoc.text(detailDoc.root),/Côte d'Ivoire/)
- assert.throws(()=>parseNativeRole(unknownDetail,held,NATIVE_CONFIG),/location disagrees/)
+ const assessed=parseNativeRole(unknownDetail,held,NATIVE_CONFIG)
+ assert.equal(assessed.reason,'native-addresses-all-outside-India')
+ assert.equal(assessed.nativeAddresses[0].nativeCountryCode,'CD')
+ assert.equal(assessed.nativeReviewedListingLocation,'Abidjan, Abidjan, CDI')
 })
 
 test('strict RMK country callers still reject unrecognized countries and retain normal codes',()=>{
@@ -61,23 +65,21 @@ test('strict RMK country callers still reject unrecognized countries and retain 
  assert.throws(()=>parseRmkListing(page([unknownRow]),{...NATIVE_CONFIG,source:'hubbell'}),/Unknown native location country/)
 })
 
-test('registered Hershey returns unchanged complete India siblings and retains an unread country hold',async()=>{
+test('registered Hershey returns the same India role once the CDI detail corroborates the non-India worksite',async()=>{
  const io=replay([indiaRow,unknownRow]),jobs=await run(io)
  const baseline=await run(replay([indiaRow,unknownRow.replaceAll('Abidjan, Abidjan, CDI','Abidjan, Abidjan, US')]))
  assert.deepEqual([...jobs],[...baseline])
  assert.equal(jobs.length,1)
  assert.equal(jobs[0].sourceDetailComplete,true)
  const audit=jobs.nativeCollectionEvidence
- assert.equal(audit.nativeCountryHolds.length,1)
- assert.equal(audit.nativeCountryHolds[0].jobId,unknownId)
- assert.equal(audit.nativeCountryHolds[0].country,null)
- assert.equal(audit.nativeCountryHolds[0].detailInspected,false)
- assert.match(audit.nativeCountryHolds[0].nativeListingRowContentHTML,/Abidjan, Abidjan, CDI/)
- assert.equal(io.requests.some(url=>url.includes('/'+unknownId+'/')),false)
+ assert.deepEqual(audit.nativeCountryHolds,[])
+ assert.equal(audit.reviewedForeignWorksites[0].publicId,unknownId)
+ assert.equal(audit.reviewedForeignWorksites[0].nativeAddresses[0].nativeCountryCode,'CD')
+ assert.equal(io.requests.some(url=>url.includes('/'+unknownId+'/')),true)
  const evidence=readInventoryEvidence(jobs)
- assert.equal(evidence.indiaFacetCount,null)
+ assert.equal(evidence.indiaFacetCount,1)
  assert.equal(evidence.reportedTotal,2)
- assert.equal(evidence.listingComplete,false)
+ assert.equal(evidence.listingComplete,true)
  assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
 })
 
@@ -90,13 +92,23 @@ test('country-unknown grouped rows are held without an unqualified detail reques
 })
 
 test('a country-held-only collection is an unknown inventory, never verified zero',async()=>{
- const jobs=await run(replay([unknownRow])),evidence=readInventoryEvidence(jobs)
+ const otherLabel=unknownRow.replaceAll('Abidjan, Abidjan, CDI','Abidjan, Abidjan, Unknown')
+ const jobs=await run(replay([otherLabel])),evidence=readInventoryEvidence(jobs)
  assert.equal(jobs.length,0)
  assert.equal(jobs.nativeCollectionEvidence.nativeCountryHolds.length,1)
  assert.equal(evidence.status,'coverage-gap')
  assert.equal(evidence.indiaFacetCount,null)
  assert.equal(evidence.listingComplete,false)
  assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+})
+
+test('Hershey holds a CDI row if its detail unexpectedly supplies an India address',async()=>{
+ const jobs=await run(replay([unknownRow],packet=>packet.url.endsWith('/'+unknownId+'/')
+  ?{...packet,body:packet.body.replace(/(itemprop="addressCountry" content=")CD(")/,'$1IN$2')}:packet))
+ assert.equal(jobs.length,0)
+ assert.equal(jobs.nativeCollectionEvidence.nativeCountryHolds[0].detailInspected,true)
+ assert.equal(jobs.nativeCollectionEvidence.nativeCountryHolds[0].nativeAddresses[0].nativeCountryCode,'IN')
+ assert.equal(readInventoryEvidence(jobs).status,'coverage-gap')
 })
 
 test('country hold opt-in does not relax tenant, unique IDs or pagination checks',()=>{
@@ -112,7 +124,7 @@ test('changed held row at closing still rejects the collection',async()=>{
  await assert.rejects(run(io),/inventory changed during capture/)
 })
 
-test('a reconciled restart keeps both country holds and discarded-pass evidence',async()=>{
+test('a reconciled restart keeps both the corroborated foreign worksite and discarded-pass evidence',async()=>{
  let searches=0
  const next=NATIVE_CONFIG.origin+'/search?startrow=1'
  const io=replay([indiaRow,unknownRow])
@@ -124,7 +136,8 @@ test('a reconciled restart keeps both country holds and discarded-pass evidence'
  }
  const jobs=await run(io)
  assert.equal(jobs.length,1)
- assert.equal(jobs.nativeCollectionEvidence.nativeCountryHolds.length,1)
+ assert.equal(jobs.nativeCollectionEvidence.nativeCountryHolds.length,0)
+ assert.equal(jobs.nativeCollectionEvidence.reviewedForeignWorksites.length,1)
  assert.equal(jobs.nativeCollectionEvidence.nativeCaptureAttempts.length,2)
  assert.equal(jobs.nativeCollectionEvidence.nativeCaptureAttempts[0].status,'discarded-inventory-change')
 })

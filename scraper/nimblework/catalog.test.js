@@ -18,7 +18,7 @@ test('NimbleWork is registered against its verified first-party current openings
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-official-homepage+verified-first-party-careers-page+verified-current-openings-accordion-listings',
+    'verified-first-party-opening-accordions-with-role-specific-worksites',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.historicalAccessHttpStatus, 403)

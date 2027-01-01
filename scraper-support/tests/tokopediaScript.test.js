@@ -1,168 +1,113 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const GOTO_CAREERS_HTML = `
-<!doctype html>
-<html lang="id">
-  <body>
-    <main>
-      <h1>Temukan Peluang Karier Anda Telusuri Beragam Pilihan Karier di GoTo</h1>
-      <p>0 pekerjaan tersedia di semua departemen dan di semua lokasi</p>
-      <p>Temukan pekerjaan di ekosistem kami</p>
-      <h2>Karier di Gojek</h2>
-      <h2>Karier di GoTo Financial</h2>
-    </main>
-  </body>
-</html>
-`
+import { createCatalogScraper, getScraperCatalog } from '../providers/index.js'
+import { isVerifiedEmptyEvidence, readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
+import { readSourceObservationEvidence } from '../utils/sourceObservationEvidence.js'
+import { CAREERS_URL, JOBS_API_URL, JOBS_URL } from '../../scraper/tokopedia/script.js'
 
-const TOKOPEDIA_REFERENCE_HTML = `
-<!doctype html>
-<html lang="en">
-  <body>
-    <main>
-      <h1>CAUTION: GoTo Group | Fake Job listings - What you should be aware of</h1>
-      <p>All authentic job postings from any of GoTo's operating companies would be listed on the respective company's official websites or their official LinkedIn pages.</p>
-      <h2>Career Sites</h2>
-      <a href="https://career.gojek.com">Gojek Career</a>
-      <a href="https://tokopedia.darwinbox.com/ms/candidate/careers">Tokopedia Career</a>
-      <a href="https://gotofinancial.com">GoTo Financial Services Careers</a>
-    </main>
-  </body>
-</html>
-`
+const ASSET_ROOT = 'https://lf-web-assets.tokopedia-static.net/obj/tokopedia-web-sg/arael_v3/'
+const MAIN = ASSET_ROOT + 'main.abc123.js'
+const PROGRAM = ASSET_ROOT + 'chunk.career-jobs.abc123.js'
+const NOW = '2026-12-30T11:25:00.000Z'
+const provider = getScraperCatalog().find(row => row.source === 'tokopedia')
 
-const OPAQUE_DARWINBOX_SHELL = `
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title></title>
-    <base href="/ms/candidate/">
-  </head>
-  <body>
-    <noscript>Please enable Javascript!</noscript>
-  </body>
-</html>
-`
+const careers = '<html><head><title>Find Your Purpose in E-commerce - Tokopedia Career</title></head><body>'
+  + '<a href="/careers/jobs">Join Us</a><footer>PT Tokopedia</footer></body></html>'
+// The client starts with zero before the native listing request completes.
+const listing = [
+  '<html><head><title>Embark on A Journey and Craft the Future - Tokopedia Career</title>',
+  '<script src="' + MAIN + '"></script><script src="' + PROGRAM + '"></script>',
+  '</head><body><p>0 jobs available in all departments and in all location</p><footer>PT Tokopedia</footer></body></html>',
+].join('')
+const main = 'const app={CAREER_API_HRIS:String("https://api.tokopedia.com/ent-hris/")};'
+const client = 'const endpoint=base.concat("/career","/job");fetchList(endpoint,{variables:{search:t,department:r,location:i}});'
+  + 'const rows=payload.items.flatMap(group=>group.job_list);'
+const order = [CAREERS_URL, JOBS_URL, MAIN, PROGRAM, JOBS_API_URL]
 
-const PUBLIC_JOBS_HTML = `
-<!doctype html>
-<html lang="en">
-  <body>
-    <h1>Current Openings</h1>
-    <h2>Software Engineer</h2>
-    <a href="https://tokopedia.darwinbox.com/ms/candidate/careers/software-engineer">View job</a>
-    <a href="https://tokopedia.darwinbox.com/ms/candidate/careers/software-engineer/apply">Apply now</a>
-  </body>
-</html>
-`
-
-const loadModule = async () => {
-  try {
-    return await import('../../scraper/tokopedia/script.js')
-  } catch {
-    assert.fail('Expected Tokopedia scraper module at ../../scraper/tokopedia/script.js')
-  }
-}
-
-test('Tokopedia sentinel helpers stay pinned to the verified GoTo reference and opaque Darwinbox shell', async () => {
-  const tokopedia = await loadModule()
-
-  assert.equal(tokopedia.SOURCE, 'tokopedia')
-  assert.equal(tokopedia.COMPANY, 'Tokopedia')
-  assert.equal(tokopedia.OFFICIAL_BRAND_NAME, 'Tokopedia')
-  assert.equal(tokopedia.VERIFIED_ON, '2026-08-06')
-  assert.equal(tokopedia.GOTO_CAREERS_URL, 'https://www.gotocompany.com/careers')
-  assert.equal(
-    tokopedia.TOKOPEDIA_REFERENCE_URL,
-    'https://www.gotocompany.com/en/news/press/goto-group-fake-job-listings',
-  )
-  assert.equal(
-    tokopedia.OFFICIAL_CAREERS_HANDOFF_URL,
-    'https://tokopedia.darwinbox.com/ms/candidate/careers',
-  )
-  assert.match(tokopedia.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
-  assert.equal(tokopedia.hasOfficialGroupCareersSignal(GOTO_CAREERS_HTML), true)
-  assert.equal(tokopedia.hasOfficialGroupCareersSignal(TOKOPEDIA_REFERENCE_HTML), false)
-  assert.equal(
-    tokopedia.extractTokopediaDarwinboxUrl(TOKOPEDIA_REFERENCE_HTML),
-    'https://tokopedia.darwinbox.com/ms/candidate/careers',
-  )
-  assert.equal(tokopedia.hasAuthorizedTokopediaReferenceSignal(TOKOPEDIA_REFERENCE_HTML), true)
-  assert.equal(tokopedia.hasOpaqueTokopediaDarwinboxShellSignal(OPAQUE_DARWINBOX_SHELL), true)
-  assert.equal(tokopedia.pageExposesPublicJobListings(OPAQUE_DARWINBOX_SHELL), false)
-  assert.equal(tokopedia.pageExposesPublicJobListings(PUBLIC_JOBS_HTML), true)
-  assert.equal(
-    tokopedia.matchesVerifiedOpaqueDarwinboxState({
-      status: 200,
-      url: tokopedia.OFFICIAL_CAREERS_HANDOFF_URL,
-      html: OPAQUE_DARWINBOX_SHELL,
-    }),
-    true,
-  )
-})
-
-test('Tokopedia returns [] only while the verified GoTo reference and Darwinbox shell remain unchanged', async () => {
-  const tokopedia = await loadModule()
-  const requestedUrls = []
-
-  const jobs = await tokopedia.createTokopediaScraper().run({
-    fetchPage: async (url) => {
-      requestedUrls.push(url)
-
-      if (url === tokopedia.GOTO_CAREERS_URL) {
-        return { status: 200, url, html: GOTO_CAREERS_HTML }
-      }
-
-      if (url === tokopedia.TOKOPEDIA_REFERENCE_URL) {
-        return { status: 200, url, html: TOKOPEDIA_REFERENCE_HTML }
-      }
-
-      if (url === tokopedia.OFFICIAL_CAREERS_HANDOFF_URL) {
-        return { status: 200, url, html: OPAQUE_DARWINBOX_SHELL }
-      }
-
-      throw new Error(`Unexpected Tokopedia URL: ${url}`)
+function replay({ apiStatus = 200, apiBody = { data: { items: [] } }, listingPage = listing, jobsProgram = client } = {}) {
+  const calls = []
+  const answers = new Map([
+    [CAREERS_URL, { type: 'text/html', body: careers }],
+    [JOBS_URL, { type: 'text/html', body: listingPage }],
+    [MAIN, { type: 'application/javascript', body: main }],
+    [PROGRAM, { type: 'application/javascript', body: jobsProgram }],
+    [JOBS_API_URL, { type: 'application/json', body: JSON.stringify(apiBody), status: apiStatus }],
+  ])
+  const run = createCatalogScraper(provider).run({
+    now: () => new Date(NOW),
+    fetchImpl: async (url, init) => {
+      calls.push(url)
+      assert.deepEqual([init.method, init.redirect, init.credentials, init.body], ['GET', 'manual', 'omit', undefined])
+      const answer = answers.get(url)
+      assert.ok(answer, 'Only publisher-declared URLs may be read')
+      const response = new Response(answer.body, { status: answer.status ?? 200, headers: { 'content-type': answer.type } })
+      return Object.defineProperty(response, 'url', { value: url })
     },
   })
+  return { calls, run }
+}
 
-  assert.deepEqual(requestedUrls, [
-    tokopedia.GOTO_CAREERS_URL,
-    tokopedia.TOKOPEDIA_REFERENCE_URL,
-    tokopedia.OFFICIAL_CAREERS_HANDOFF_URL,
-  ])
-  assert.deepEqual(jobs, [])
+test('registered Tokopedia records the native HTTP 404 and holds the displayed zero', async () => {
+  const { calls, run } = replay({ apiStatus: 404 })
+  await assert.rejects(run, error => {
+    assert.equal(error.code, 'TOKOPEDIA_COVERAGE_GAP')
+    assert.equal(error.httpStatus, 404)
+    assert.equal(error.requestedUrl, JOBS_API_URL)
+    const audit = error.nativeCollectionEvidence
+    assert.equal(audit.firstPartyPublisherVerified, true)
+    assert.equal(audit.renderedJobCount, 0)
+    assert.equal(audit.nativeListingRows, null)
+    assert.equal(audit.companyIndonesiaTotal, null)
+    assert.equal(error.inventoryEvidence.reportedTotal, null)
+    assert.equal(error.inventoryEvidence.status, 'coverage-gap')
+    assert.equal(error.inventoryEvidence.lifecycleCleanupAllowed, false)
+    return true
+  })
+  assert.deepEqual(calls, order)
 })
 
-test('Tokopedia fails closed when the verified reference or Darwinbox shell drifts into a public jobs surface', async () => {
-  const tokopedia = await loadModule()
+test('Tokopedia retains a native empty list without certifying company-wide vacancy counts', async () => {
+  const { calls, run } = replay()
+  const jobs = await run
+  assert.deepEqual(calls, order)
+  assert.equal(jobs.length, 0)
+  assert.deepEqual(jobs.nativeCollectionEvidence.nativeListingRows, [])
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.reportedTotal, null)
+  assert.equal(evidence.verifiedAt, NOW)
+  assert.equal(isVerifiedEmptyEvidence(evidence), false)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
 
-  await assert.rejects(
-    tokopedia.createTokopediaScraper().run({
-      fetchPage: async (url) => ({
-        status: 200,
-        url,
-        html: '<html><body><h1>Unexpected</h1></body></html>',
-      }),
-    }),
-    /verified GoTo careers page|authorized Tokopedia handoff|opaque Darwinbox shell/i,
-  )
+test('Tokopedia retains native vacancy rows as observations until role details are verified', async () => {
+  const { run } = replay({ apiBody: { data: { items: [
+    { parent_department: 'engineering', job_list: [
+      { id: 8123, text: 'Software Engineer', categories: { location: 'Jakarta' } },
+    ] },
+  ] } } })
+  const jobs = await run
+  assert.equal(jobs.length, 0)
+  assert.deepEqual(jobs.nativeCollectionEvidence.nativeListingRows, [
+    { id: '8123', title: 'Software Engineer', location: 'Jakarta', department: 'engineering' },
+  ])
+  assert.equal(readSourceObservationEvidence(jobs, 'tokopedia').observedVacancyCount, 1)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+})
 
-  await assert.rejects(
-    tokopedia.createTokopediaScraper().run({
-      fetchPage: async (url) => {
-        if (url === tokopedia.GOTO_CAREERS_URL) {
-          return { status: 200, url, html: GOTO_CAREERS_HTML }
-        }
+test('Tokopedia holds a changed program declaration before requesting the listing API', async () => {
+  const missingProgram = replay({ listingPage: listing.replace(PROGRAM, 'https://jobs.example.test/chunk.career-jobs.abc123.js') })
+  await assert.rejects(missingProgram.run, /careers program declaration changed/i)
+  assert.deepEqual(missingProgram.calls, order.slice(0, 2))
 
-        if (url === tokopedia.TOKOPEDIA_REFERENCE_URL) {
-          return { status: 200, url, html: TOKOPEDIA_REFERENCE_HTML }
-        }
+  const changedContract = replay({ jobsProgram: client.replace('"/job"', '"/different"') })
+  await assert.rejects(changedContract.run, /public listing declaration changed/i)
+  assert.deepEqual(changedContract.calls, order.slice(0, 4))
+})
 
-        return { status: 200, url, html: PUBLIC_JOBS_HTML }
-      },
-    }),
-    /opaque Darwinbox shell|appears to expose public jobs/i,
-  )
+test('Tokopedia stops on a native rate limit with no substitute inventory', async () => {
+  const { calls, run } = replay({ apiStatus: 429 })
+  await assert.rejects(run, { httpStatus: 429, failureKind: 'blocked_or_access_denied', abortRetries: true })
+  assert.deepEqual(calls, order)
 })

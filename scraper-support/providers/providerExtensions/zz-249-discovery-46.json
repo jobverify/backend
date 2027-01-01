@@ -14,18 +14,24 @@
     "countryFilter": "India",
     "parser": "source-local-corporate-api-and-full-native-India-details",
     "normalizationProfile": "engineering-default",
-    "paginationStrategy": "all-finite-zero-based-native-pages-and-full-final-recheck",
+    "paginationStrategy": "paired-zero-based-corporate-pages-and-location-filters",
     "extractionStrategy": "explicit-India-native-IDs-matching-full-corporate-JDs-and-exact-configured-Jobvite-links",
     "backfillMode": "live-parser",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-30T01:24:19.431Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedInventoryStatus": "complete-inventory",
     "sourceScopeComplete": false,
-    "zeroResultPolicy": "coverage-gap",
-    "remediationStatus": "implemented-awaiting-ordinary-audit-and-independent-review",
-    "runtimeQualification": "unqualified-offline-evidence-only-until-ordinary-audit",
+    "lifecycleCleanupAllowed": false,
+    "zeroResultPolicy": "evidence-required",
+    "remediationStatus": "registered-corporate-India-inventory-verified",
+    "runtimeQualification": "live-registered-corporate-board-location-filters-and-active-India-role-details",
+    "latestPublicInventoryCheck": {
+      "observedAt": "2026-12-30T01:24:19.431Z",
+      "publishedRecords": 32,
+      "verifiedOpenIndiaRoles": 9
+    },
     "bindingEvidence": {
       "verified": true,
       "checkedAt": "2026-10-21T18:03:29.228Z",
@@ -39,7 +45,7 @@
       "nativeCaptureSeal": "artifacts/full-catalog/enphase-native-002/seal.json",
       "nativeCaptureSealSHA256": "60ceb5a52f9d4cd275cf811a512459be0d6429c5a6e252513e631605763cd670"
     },
-    "sourceScopeNotes": "Only the current corporate API checked surface can be exhausted. Whole-company/global/India totals remain unknown. Native original posting/closing dates, status and typed legal employer are absent and remain null with nativeDateUnknown. No assertion that all roles were posted this calendar month. Exact configured application links are retained; research reached Data Consent only and no form access or application eligibility is qualified. Ordinary runtime evidence remains separate from the original native capture window. Any failed or partial run throws and cannot authorize prior-job deletion.",
-    "verifiedSurfaceSummary": "Sealed native corporate client, finite API inventory and matching full India JDs support implementation only. Runtime counts and company scope stay unqualified until separately observed."
+    "sourceScopeNotes": "Verification covers the employer-declared corporate board. Each India listing matched an active corporate role page with its full description and exact Jobvite handoff. Employer-wide totals, legal employer and original publication dates remain unknown for this adapter. Cleanup is disabled.",
+    "verifiedSurfaceSummary": "Two reads of the corporate board and location filters reconciled 32 postings. All nine India role pages matched their full descriptions and active postings in the public listing."
   }
 ]

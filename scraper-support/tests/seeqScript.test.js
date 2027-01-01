@@ -1,5 +1,7 @@
 import { emptyNativeOptions } from './fixtures/workableSourceOptions.js'
 import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
+import { publicURLs } from '../native-sources/publicWorkableSources/nativeData.js'
+import { PUBLIC_WORKABLE_PROFILES } from '../native-sources/publicWorkableSources/nativeCareers.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -82,9 +84,9 @@ test('Seeq helper exports stay pinned to the verified careers handoff, Workable 
   assert.equal(seeq.SOURCE, 'seeq')
   assert.equal(seeq.COMPANY, 'Seeq')
   assert.equal(seeq.OFFICIAL_BRAND_NAME, 'Seeq')
-  assert.equal(seeq.VERIFIED_ON, null)
+  assert.equal(seeq.VERIFIED_ON, '2026-12-30')
   assert.equal(seeq.HOMEPAGE_URL, 'https://www.seeq.com/')
-  assert.equal(seeq.CAREERS_URL, 'https://www.seeq.com/careers/')
+  assert.equal(seeq.CAREERS_URL, 'https://www.seeq.com/company/careers/')
   assert.equal(seeq.WORKABLE_BOARD_URL, 'https://apply.workable.com/seeq/')
   assert.equal(seeq.JOBS_FEED_URL, 'https://apply.workable.com/seeq/jobs.md')
   assert.equal(seeq.hasOfficialCareersPageSignal(CAREERS_PAGE_HTML), true)
@@ -139,6 +141,61 @@ test('Seeq helper exports stay pinned to the verified careers handoff, Workable 
   ])
 })
 
+
+test('Seeq current reader verifies a secondary India worksite from the owned posting', async context => {
+  let clock = Date.parse('2026-12-30T00:00:00.000Z')
+  context.mock.method(Date, 'now', () => { clock += 1700; return clock })
+  const seeq = await loadScriptModule()
+  const profile = PUBLIC_WORKABLE_PROFILES.find(item => item.source === 'seeq')
+  const id = 'ABC123DEF4'
+  const urls = publicURLs(profile, id)
+  const title = 'Integration Developer'
+  const day = '2026-12-10'
+  const prose = 'Build and maintain integration software with the product engineering team.'
+  const uk = { countryCode: 'GB', country: 'United Kingdom', city: 'London', region: null, hidden: false }
+  const india = { countryCode: 'IN', country: 'India', city: 'Bengaluru', region: 'Karnataka', hidden: false }
+  const row = {
+    shortcode: id, title, published_on: day, url: urls.generic, shortlink: urls.generic,
+    application_url: urls.generic + '/apply', description: '<p>' + prose + '</p>',
+    employment_type: 'Full-time', department: null, telecommuting: false,
+  }
+  const detail = {
+    id: 42, accountUid: profile.accountUid, shortcode: id, title, published: day + 'T01:00:00Z',
+    approvalStatus: 'approved', state: 'published', isInternal: false, type: 'full', department: [],
+    remote: false, description: row.description, location: uk, locations: [uk, india],
+  }
+  const json = value => ['application/json', JSON.stringify(value)]
+  const pages = new Map([
+    [seeq.CAREERS_URL, ['text/html', `
+      <head><title>Careers: Join our Team | Seeq</title><link rel="canonical" href="${seeq.CAREERS_URL}"></head>
+      <main id="primary"><a class="btn-site" href="${urls.board}">SEE OPENINGS</a></main>`]],
+    [urls.board, ['text/html', `<head><title>Seeq - Current Openings</title><meta name="subdomain" content="seeq">
+      <link rel="canonical" href="${urls.board}"></head>`]],
+    [urls.account, json({ id: profile.accountId, uid: profile.accountUid, subdomain: 'seeq', name: 'Seeq', url: 'https://www.seeq.com/' })],
+    [urls.widget, json({ name: 'Seeq', jobs: [uk, india].map(location => ({ ...row, country: location.country, locations: [location] })) })],
+    [seeq.JOBS_FEED_URL, ['text/markdown',
+      '# Seeq Jobs\n| Title | Department | Location | Type | Salary | Posted | Details |\n' +
+      `| ${title} |  | London, United Kingdom | Full-time |  | ${day} | [View](${urls.markdown}) |\n`]],
+    [urls.ownAPI, json(detail)],
+    [urls.own, ['text/html', `<head><title>${title} - Seeq</title><link rel="canonical" href="${urls.own}">
+      <script>window.careers = {};</script></head>`]],
+    [urls.markdown, ['text/markdown', `# ${title}\n> Seeq \u00b7 Posted ${day}\n## Description\n${prose}\n`]],
+  ])
+  const jobs = await seeq.run({
+    fetchImpl: async (url, init) => {
+      assert.equal(init.method, 'GET')
+      assert.ok(pages.has(url), 'Unexpected public read: ' + url)
+      const [type, body] = pages.get(url)
+      return Object.defineProperty(new Response(body, { headers: { 'Content-Type': type } }), 'url', { value: url })
+    },
+  })
+
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].country, 'India')
+  assert.deepEqual(jobs[0].locations, ['Bengaluru, Karnataka, India'])
+  assert.equal(jobs[0].sourceDetailComplete, true)
+  assert.equal(readInventoryEvidence(jobs)?.status, 'complete-inventory')
+})
 
 test('Seeq registered original reader retains all24 pairs while company links await animation',async()=>{
  const seeq=await loadScriptModule(),{replay}=await import('../native-sources/publicWorkableSources/fixtureReplay.js'),r=replay()

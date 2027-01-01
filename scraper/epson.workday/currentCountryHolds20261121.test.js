@@ -37,7 +37,7 @@ test('one current unqualified country row preserves two complete independently q
  assert.equal(evidence.heldRoles[0].role.countryEvidence.country,null)
  assert.equal(evidence.cleanupAllowed,false);assert.equal(evidence.verifiedZeroInventory,false)
  assert.equal(readInventoryEvidence(result.jobs).listingComplete,false)
- assert.deepEqual(result.calls,[HOME,CAREERS])
+ assert.deepEqual(result.calls,[HOME,CAREERS,HOME,CAREERS])
 })
 
 test('a conflicting country stays held without changing an unrelated full India role',async t=>{

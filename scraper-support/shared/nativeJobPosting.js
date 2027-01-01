@@ -11,6 +11,7 @@ for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
   const code = String.fromCharCode(a, b), name = display.of(code);
   if (name !== code && !['ZZ', 'EU', 'EZ', 'UN', 'QO', 'XA', 'XB'].includes(code)) { names.set(key(name), name); codes.set(code, name); }
 }
+if (codes.has('HK')) names.set('hong kong', codes.get('HK'));
 // Only explicit country labels/ISO country values are recognized; never cities.
 export const nativeCountryName = value => typeof value === 'string' ? codes.get(value.trim().toUpperCase()) || names.get(key(value)) || null : null;
 // A native location label may end in a written country ("Toronto, Ontario,

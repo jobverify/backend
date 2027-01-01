@@ -18,7 +18,7 @@ async function listing() {
   return { config, pages, rows: pages.flatMap(page => page.records) };
 }
 test('selected Ball catalog source extracts two retained India roles instead of placeholder zero', async () => {
-  const jobs = await createCatalogScraper(getScraperCatalog().find(provider => provider.source === 'ballcorporation')).run({ transport });
+  const jobs = await createCatalogScraper(getScraperCatalog().find(provider => provider.source === 'ballcorporation')).run({ transport, recheckAllListingPages: false });
   assert.equal(jobs.length, 2); assert.deepEqual(jobs.map(job => job.jobId), ['49765', '51235']);
 });
 test('all266native rows reconcile across eleven scoped pages and every grouped foreign row gets a detail check', async () => {
@@ -40,7 +40,7 @@ test('Bangalore is corroborated while an unshown schema city stays raw and never
 });
 test('native UTC dates, exact expiry, complete descriptions and public application identities survive projection', async () => {
   const { runNative } = await import('./native.js'); const calls = [];
-  const jobs = await runNative({ transport: async url => { calls.push(url); return transport(url); } });
+  const jobs = await runNative({ recheckAllListingPages: false, transport: async url => { calls.push(url); return transport(url); } });
   assert.equal(jobs[0].postingDate, fixture.oracle.firstPostingDate); assert.equal(jobs[0].closingDate, null);
   assert.equal(jobs[1].postingDate, fixture.oracle.secondPostingDate); assert.equal(jobs[1].closingDate, fixture.oracle.secondClosingDate); assert.equal(jobs[1].sourceClosingDateIsExact, true);
   assert.ok(jobs[0].sourceDescription.includes('key responsibilities')); assert.ok(jobs[1].sourceDescription.includes('Essential Responsible Areas'));
@@ -78,7 +78,7 @@ test('source publication age is preserved and impossible calendar values fail', 
   assert.throws(() => parseDetail(html.replace('Sat Oct 17 07:00:00 UTC 2026', 'Sat Feb 31 07:00:00 UTC 2026'), row));
 });
 test('representative fixture keeps two positive rows, one foreign exclusion and19unretained groups separate without authorizing cleanup', async () => {
-  const result = await (await import('./native.js')).collect({ transport });
+  const result = await (await import('./native.js')).collect({ transport, recheckAllListingPages: false });
   assert.equal(result.jobs.length, 2); assert.equal(result.exclusions.length, 1); assert.equal(result.candidateDetails, 22); assert.equal(result.observedListingCount, 266);
   assert.equal(result.listingPaginationComplete, true); assert.equal(result.closingInventoryMatches, true); assert.equal(result.failures.filter(failure => failure.code === 'FIXTURE_UNRETAINED').length, 19);
   assert.equal(result.verifiedZeroInventory, false); assert.equal(result.cleanupAllowed, false);
@@ -86,7 +86,8 @@ test('representative fixture keeps two positive rows, one foreign exclusion and1
 test('upstream503 and forbidden application redirects retain failures and never certify zero inventories', async () => {
   const { collect } = await import('./native.js');
   for (const response of [{ status: 503, headers: { 'content-type': 'text/html' }, body: Buffer.from('Upstream unavailable') }, { status: 302, headers: { location: '/talentcommunity/apply/1409029300/?locale=en_GB' }, body: Buffer.alloc(0) }]) {
-    const result = await collect({ transport: async url => url === fixture.oracle.companySecretaryURL ? { ...response, url, bodyComplete: true } : transport(url) });
+    const result = await collect({ recheckAllListingPages: false,
+      transport: async url => url === fixture.oracle.companySecretaryURL ? { ...response, url, bodyComplete: true } : transport(url) });
     assert.equal(result.jobs.length, 1); assert.equal(result.verifiedZeroInventory, false); assert.equal(result.cleanupAllowed, false);
     assert.ok(result.retainedResponses.some(retained => retained.status === response.status));
   }

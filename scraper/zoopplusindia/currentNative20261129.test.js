@@ -32,24 +32,27 @@ test('current fixture preserves original public entities without claiming an act
  assert.equal(JSON.parse(Buffer.from(packets.get(fixture.profile.apiURL).bodyBase64,'base64')).results.length,10)
 })
 
-test('registered current native GET data retains ten card identities with country, criteria, application and company holds',async()=>{
+test('registered current native GET data retains ten India card identities with criteria and application holds',async()=>{
  const transport=replay(),audits=[]
  const jobs=await createCatalogScraper(provider).run({...transport.options,onAudit:audit=>audits.push(audit)})
  assert.equal(jobs.length,10);assert.equal(new Set(jobs.map(job=>job.jobId)).size,10)
  for(const job of jobs){
-  assert.equal(job.source,'zoopplusindia');assert.equal(job.country,null);assert.equal(job.sourceCountryScopeUnresolved,true)
+  assert.equal(job.source,'zoopplusindia');assert.equal(job.country,'India');assert.equal(job.sourceCountryScopeUnresolved,false)
+  assert.equal(job.location,job.city+', India');assert.equal(job.sourceNativeLocationText,job.nativeSourceRecord.nativeRecord.data.location)
   assert.equal(job.sourceDetailComplete,false);assert.equal(job.jobDescription,null);assert.equal(job.postingDate,null);assert.equal(job.closingDate,null)
   assert.equal(job.sourceScopeComplete,false);assert.equal(job.lifecycleCleanupAllowed,false);assert.equal(job.nativeRoleClosingReconciled,true)
-  assert.equal(job.sourceUrl,CAREERS_URL);assert.equal(job.nativeSourceRecord.nativeRecord.id,job.jobId)
+  assert.equal(job.companyCareerPage,CAREERS_URL);assert.equal(job.sourceUrl,null);assert.equal(job.applyUrl,null)
+  assert.equal(job.nativeSourceRecord.nativePublicRosterURL,CAREERS_URL+'#open-positions');assert.equal(job.nativeSourceRecord.nativeRecord.id,job.jobId)
  }
  assert.equal(transport.calls.length,46);assert.equal(transport.calls.every(call=>call.method==='GET'&&!call.body),true)
  assert.equal(transport.calls.some(call=>/forms\.gle|application|candidate|login/.test(call.url)),false)
  for(const url of packets.keys())assert.equal(transport.calls.filter(call=>call.url===url).length,2)
- assert.equal(audits.length,1);assert.equal(audits[0].observedRecordCount,10);assert.equal(audits[0].browserRenderingQualified,false);assert.equal(audits[0].applicationQualified,false)
+ assert.equal(audits.length,1);assert.equal(audits[0].observedRecordCount,10);assert.equal(audits[0].observedIndiaWorksites,10)
+ assert.equal(audits[0].unresolvedWorksites,0);assert.equal(audits[0].browserRenderingQualified,false);assert.equal(audits[0].applicationQualified,false)
  assert.equal(audits[0].companyGlobalTotal,null);assert.equal(audits[0].companyIndiaTotal,null)
  assert.equal(readInventoryEvidence(jobs).listingComplete,false);assert.equal(readInventoryEvidence(jobs).reportedTotal,null);assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
  const assessment=assessSoftFailureAcquisition(provider,jobs)
- assert.equal(assessment.rawJobs,10);assert.equal(assessment.indiaJobs,0);assert.equal(assessment.eligibleJobs,0)
+ assert.equal(assessment.rawJobs,10);assert.equal(assessment.indiaJobs,10);assert.equal(assessment.eligibleJobs,0)
  assert.equal(assessment.runnerOutcome.partial,true);assert.equal(isCompleteScraperAttempt(assessment.runnerOutcome),false)
  assert.notEqual(assessment.zeroJobEvidence,'verified-empty');assert.equal(assessment.cleanupOptions.replaceExisting,false)
 })

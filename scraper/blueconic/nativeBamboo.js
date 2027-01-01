@@ -5,6 +5,7 @@ import {countryName,postingDate} from '../../scraper-support/native-sources/jobP
 import {matchesAuthoredIntegrity} from '../../scraper-support/native-sources/declaredGreenhouse/reviewedDeclaredAssets.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
+import {CANONICAL_CITIES} from '../../scraper-support/utils/cities.js'
 
 const corporate='https://www.blueconic.com/about/careers/careers---open-positions'
 const origin='https://blueconic.bamboohr.com',client=origin+'/js/embed.js'
@@ -14,12 +15,12 @@ const clean=value=>typeof value==='string'?value.replace(/\s+/g,' ').trim():''
 const check=(ok,message)=>{if(!ok)throw Object.assign(Error('BlueConic BambooHR: '+message),{failureKind:'surface_drift_or_fail_closed'})}
 export const BLUECONIC_METADATA={source:'blueconic',companyName:'BlueConic',adapter:'script',modulePath:'../../scraper/blueconic/script.js',
  companyCareerPage:corporate,companyDomain:'blueconic.com',atsPlatform:'bamboohr',countryFilter:'India',
- verifiedOn:null,verifiedAt:null,verifiedPublicJobCount:null,verifiedIndiaJobCount:null,boardIdentityVerified:false,bindingEvidence:null,
+ verifiedOn:'2026-12-30',verifiedAt:'2026-12-29T19:23:49.028Z',verifiedPublicJobCount:4,verifiedIndiaJobCount:4,boardIdentityVerified:true,bindingEvidence:null,
  listingComplete:false,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,
- verifiedInventoryStatus:'unverified',backfillMode:'discovery-only',zeroResultPolicy:'coverage-gap',
+ verifiedInventoryStatus:'complete-inventory',backfillMode:'live-parser',zeroResultPolicy:'evidence-required',
  extractionStrategy:'current-active-employer-BambooHR-embed+same-ID-open-native-country-and-full-criteria+closing',
- paginationStrategy:'unfiltered-employer-declared-native-embed-collection;whole-company-scope-unqualified',
- verifiedSurfaceSummary:'Runtime qualification required. Current BlueConic careers declares BambooHR; historical Greenhouse dates/counts do not qualify current inventory, whole-company totals, applications, persistence or cleanup.'}
+ paginationStrategy:'employer-declared-unfiltered-native-embed-collection-and-stable-recheck',
+ verifiedSurfaceSummary:'On December 30, 2026, BlueConic’s official BambooHR feed listed four open postings. The native role records verified all four in Pune, India. The employer handoff and the public roster matched before and after the detail reads.'}
 
 const handoff=html=>{
  const doc=readNativeDocument(html),head=activeHead(html)
@@ -56,6 +57,17 @@ const inventory=model=>{
  check(rows.length<=500,'native collection exceeds source role bound');return rows
 }
 const stable=value=>JSON.stringify(value)
+export function worksiteDisplay(location,country){
+ const locality=clean(location?.city),region=clean(location?.state)
+ const display={city:locality||null,state:region||null,location:country?[locality,region,country].filter(Boolean).join(', '):null}
+ if(country!=='India'||Object.hasOwn(CANONICAL_CITIES,locality.toLowerCase()))return display
+ const parts=region.split(',').map(clean).filter(Boolean),subdivision=parts.at(-1)
+ const municipality=parts.at(-2)?.toLowerCase()
+ if(!municipality||!Object.hasOwn(CANONICAL_CITIES,municipality)||!subdivision||countryName(subdivision)
+  ||Object.hasOwn(CANONICAL_CITIES,subdivision.toLowerCase()))return display
+ const city=CANONICAL_CITIES[municipality]
+ return city==='Remote'||city==='None'?display:{...display,city,state:subdivision}
+}
 export const createBlueConicScraper=(defaults={})=>({name:'blueconic',async run(passed={}){
  const options={...defaults,...passed},timeoutMs=options.timeoutMs??180000,maxJobs=options.maxJobs===Infinity?null:options.maxJobs??null
  check(Number.isSafeInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=600000,'invalid source timeout')
@@ -149,8 +161,7 @@ export const createBlueConicScraper=(defaults={})=>({name:'blueconic',async run(
    const description=extractActiveDescription(record?.description)
    if(!country)observation.sourceNativeIssues.push(conflict?'native country declarations conflict':'native worksite country unresolved')
    if(!description)observation.sourceNativeIssues.push('full native role criteria unavailable')
-   Object.assign(observation,{country,city:clean(record?.location?.city)||null,state:clean(record?.location?.state)||null,
-    location:country?[record?.location?.city,record?.location?.state,country].filter(Boolean).join(', '):null,
+   Object.assign(observation,{country,...worksiteDisplay(record?.location,country),
     sourceNativeLocation:record?.location??null,sourceNativeAtsLocation:alternate??null,sourceNativeCountryConflict:conflict,sourceCountryScopeUnresolved:!country,
     sourceDetailComplete:Boolean(description),jobDescription:description,sourceDescription:description,sourceNativeDescriptionHTML:record?.description??null,
     employmentType:clean(record?.employmentStatusLabel)||null,department:clean(record?.departmentLabel)||null,postingDate:postingDate(record?.datePosted),
@@ -166,11 +177,16 @@ export const createBlueConicScraper=(defaults={})=>({name:'blueconic',async run(
    qualification:'Current employer-declared native embed channel only. Whole-employer scope, active applications, persistence, publication and zero-inventory cleanup remain unqualified.'}
   await wait(()=>(options.onAudit??(()=>{}))(structuredClone(audit)));await wait(()=>(options.onRecords??(()=>{}))(structuredClone(observations)));assertActive()
   const eligible=observations.filter(o=>o.sourceCurrentNativeRoleQualified&&o.country==='India')
-  const jobs=(maxJobs===null?eligible:eligible.slice(0,maxJobs)).map(j=>({...j,scrapedAt:new Date().toISOString()}))
+  const selected=maxJobs===null?eligible:eligible.slice(0,maxJobs)
+  const listingComplete=closingInventoryMatches&&observations.every(o=>o.sourceCurrentNativeRoleQualified)&&selected.length===eligible.length
+  const jobs=selected.map(j=>({...j,sourceListingComplete:listingComplete,scrapedAt:new Date().toISOString()}))
   Object.defineProperty(jobs,'sourceAudit',{value:audit})
   attachSourceObservationEvidence(jobs,{source:'blueconic',recordKind:'vacancy-rows',observedRecordCount:observations.length,observedVacancyCount:observations.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null})
-  const result=attachInventoryEvidence(jobs,{firstParty:true,status:'discovery-only',surface:feed,listingComplete:false,reportedTotal:null,indiaFacetCount:null,pagesFetched:requestCount,verifiedAt:new Date().toISOString(),
-   reason:'current-employer-declared-BambooHR-native-channel;typed-country-full-criteria-and-closing-checked;whole-company-and-application-publication-unqualified'})
+  const result=attachInventoryEvidence(jobs,{
+   firstParty:true,status:listingComplete?(jobs.length?'complete-inventory':'verified-empty'):'discovery-only',surface:feed,
+   listingComplete,lifecycleCleanupAllowed:false,reportedTotal:listingComplete?(jobs.length?rows.length:0):null,
+   indiaFacetCount:listingComplete?jobs.length:null,pagesFetched:requestCount,verifiedAt:new Date().toISOString(),
+   reason:listingComplete?'blueconic-reconciled-public-bamboohr-india-roster':'blueconic-public-worksite-or-role-inventory-unresolved'})
   assertActive();return result
  }finally{clearTimeout(timer)}
 }})

@@ -6,8 +6,8 @@ import {
   isHardSourceFailure,
   resolveZeroJobOutcome,
 } from '../runner.js'
-import adpushupProviderMetadata from '../../scraper/adpushup/catalog.js'
 import { run as runHistoricalAdpushupSnapshot } from '../../scraper/adpushup/verifiedCareersEmptyState.js'
+import historicalWorkbookProviders from '../providers/providerExtensions/workbook-batch-02.json' with { type: 'json' }
 import {
   decorateJobsWithProviderMetadata,
   hydrateProviderCatalogEntry,
@@ -52,14 +52,14 @@ test('valid first-party verified-empty evidence authorizes a verified zero', () 
 })
 
 test('generated workbook zero snapshots cannot authorize a current empty inventory', async () => {
-  const provider = hydrateProviderCatalogEntry(adpushupProviderMetadata)
-  // The current source has a public reader. This case exercises its retained
-  // historical generated template, whose empty array is not current evidence.
+  const historicalSnapshot = historicalWorkbookProviders.find(({ source }) => source === 'adpushup')
+  assert.ok(historicalSnapshot)
+  const provider = hydrateProviderCatalogEntry(historicalSnapshot)
   const jobs = decorateJobsWithProviderMetadata(await runHistoricalAdpushupSnapshot(), provider)
 
   assert.deepEqual(jobs, [])
   assert.equal(readInventoryEvidence(jobs)?.status, 'unverified')
-  assert.equal(resolveZeroJobOutcome({ provider }, jobs, []), 'coverage-gap')
+  assert.equal(resolveZeroJobOutcome({ provider }, jobs, []), 'unverified-zero')
 })
 
 test('historical no-current-openings notes attach unverified zero evidence', () => {
@@ -81,7 +81,7 @@ test('historical no-current-openings notes attach unverified zero evidence', () 
   assert.equal(resolveZeroJobOutcome({ provider }, jobs, []), 'coverage-gap')
 })
 
-test('verified no-enumerable-listings providers attach discovery-only zero evidence', () => {
+test('historical no-enumerable-listings snapshots stay blocked with unknown current counts', () => {
   const provider = hydrateProviderCatalogEntry({
     source: 'public-surface-without-feed',
     companyName: 'Public Surface Without Feed',
@@ -96,7 +96,10 @@ test('verified no-enumerable-listings providers attach discovery-only zero evide
   })
   const jobs = decorateJobsWithProviderMetadata([], provider)
 
-  assert.equal(readInventoryEvidence(jobs)?.status, 'discovery-only')
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence?.status, 'discovery-only')
+  assert.equal(evidence?.reportedTotal, null)
+  assert.equal(evidence?.indiaFacetCount, null)
   assert.equal(resolveZeroJobOutcome({ provider }, jobs, []), 'blocked-zero')
 })
 

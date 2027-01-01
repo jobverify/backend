@@ -16,7 +16,27 @@
     "source": "conocophillips",
     "companyName": "ConocoPhillips",
     "catalogOverride": true,
-    "extractionStrategy": "current-corporate-visible-Workday-handoff+complete-native-board-reconciliation+full-role-country-models+unresolved-secondary-worksite-scope-retained",
-    "sourceScopeNotes": "The exact source profile and current company-published board remain mandatory. Native whole-board identities reconcile at closing; missing secondary-worksite countries are retained as coverage gaps instead of aborting all observations. City/state labels cannot establish a work country. Zero qualified India records with unresolved countries is not verified empty. No unrelated board, provider country default, complete-company claim or lifecycle cleanup is permitted."
+    "atsPlatform": "workday",
+    "zeroResultPolicy": "evidence-required",
+    "paginationStrategy": "paired-native-Workday-pages-or-paired-corporate-rosters-and-declared-country-filters",
+    "extractionStrategy": "published-Workday-requisitions-and-role-details-with-independent-corporate-India-scope-when-Workday-access-is-limited",
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-30T00:43:22.547Z",
+    "verifiedPublicJobCount": null,
+    "verifiedIndiaJobCount": 0,
+    "verifiedInventoryStatus": "verified-empty",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "verificationDisposition": "verified-no-India-worksites-on-current-corporate-roster",
+    "remediationStatus": "live-public-corporate-India-scope-verified",
+    "verifiedSurfaceSummary": "The registered scraper reconciled all 23 postings on the official corporate search with five country filters and a fresh all-locations read. Every published worksite was outside India.",
+    "sourceScopeNotes": "The corporate search independently verifies the public India scope during a Workday access limit. Published worksite labels must agree with the corresponding country-filtered results. If the corporate search lists a possible India role or an unresolved worksite, it cannot establish an empty India roster.",
+    "latestPublicInventoryCheck": {
+      "observedAt": "2026-12-30T00:43:22.547Z",
+      "surface": "https://careers.conocophillips.com/job-search-results/",
+      "corporateVacancies": 23,
+      "countryFilters": 5,
+      "indiaJobs": 0
+    }
   }
 ]

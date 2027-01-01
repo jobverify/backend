@@ -90,6 +90,9 @@ export function createSourceConfig() {
     handoffs: [{ url: HOME, verify: verifyHome }],
     parseListing: (html, url) => { const page = parsePage(html, url, model); if (!model) model = page.model; return page; },
     parseDetail, candidateForIndia: row => !row.countryCode || row.countryCode === 'IN',
+    recheckAllListingPages: true,
+    isCompleteIndiaScope: result => result.listingRecords.every(row => Boolean(row.countryCode))
+      && result.exclusions.length === 0,
     sameReadIdentity: (left, right) => validateURL(left).href === validateURL(right).href,
     pageFingerprint: page => JSON.stringify({ total: page.reportedTotal, records: page.records.map(row => [row.id, row.requisitionId, row.title, row.locations, row.countryCode, row.nativePostedDay]), errors: page.errors }),
   };

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const FIXED_SCRAPED_AT = '2026-07-18T00:00:00.000Z'
 
@@ -510,6 +511,15 @@ const vserveBusinessInsightsAnalystDetailHtml = `
 </html>
 `
 
+const vserveZohoDetails = new Map([
+  ['561596000068496005', [vserveSeniorFullStackDetailHtml, '07/20/2026']],
+  ['561596000068137073', [vserveTechnicalProjectManagerDetailHtml, '06/26/2026']],
+  ['561596000068474016', [vserveBusinessInsightsAnalystDetailHtml, '07/23/2026']],
+].map(([id, [html, postedOn]]) => [id, html.replace('data={',
+  'data={"companyName":"VSERVE EBUSINESS SOLUTIONS INDIA PRIVATE LIMITED","widgetId":"561596000000290237","embedsource":"CareerSite","applyName":"Apply Now","postedOn":'
+  + JSON.stringify(postedOn) + ',',
+)]))
+
 test('Novigo Solutions run returns normalized jobs from the verified first-party careers page', async () => {
   const novigo = await loadModule('../../scraper/novigosolutions/script.js')
 
@@ -653,9 +663,8 @@ test('Vserve Ebusiness Solutions run validates the first-party careers page, ext
       requestedUrls.push(url)
       if (url === vserve.CAREERS_URL) return vserveCareersHtml
       if (url === 'https://recruit.zoho.com/recruit/Portal.na?iframe=false&digest=test-digest') return vserveZohoPortalHtml
-      if (url === 'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068496005&widgetid=561596000000290237&embedsource=CareerSite') return vserveSeniorFullStackDetailHtml
-      if (url === 'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068137073&widgetid=561596000000290237&embedsource=CareerSite') return vserveTechnicalProjectManagerDetailHtml
-      if (url === 'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068474016&widgetid=561596000000290237&embedsource=CareerSite') return vserveBusinessInsightsAnalystDetailHtml
+      const detail = vserveZohoDetails.get(new URL(url).searchParams.get('jobid'))
+      if (detail) return detail
       throw new Error(`Unexpected Vserve URL: ${url}`)
     },
   })
@@ -666,15 +675,20 @@ test('Vserve Ebusiness Solutions run validates the first-party careers page, ext
     'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068496005&widgetid=561596000000290237&embedsource=CareerSite',
     'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068137073&widgetid=561596000000290237&embedsource=CareerSite',
     'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068474016&widgetid=561596000000290237&embedsource=CareerSite',
+    'https://recruit.zoho.com/recruit/Portal.na?iframe=false&digest=test-digest',
   ])
   assert.equal(jobs.length, 2)
   assert.equal(jobs[0].title, 'Senior Full Stack Developer')
   assert.equal(jobs[0].location, 'Coimbatore, Tamil Nadu, India')
   assert.equal(jobs[0].department, 'Engineering / Web Development')
+  assert.equal(jobs[0].postingDate, '2026-07-20')
   assert.match(jobs[0].jobDescription, /Magento 2/i)
   assert.equal(jobs[1].title, 'Technical Project Manager')
   assert.equal(jobs[1].location, 'Coimbatore, Tamil Nadu, India')
   assert.equal(jobs[1].department, 'Project Management')
+  assert.equal(readInventoryEvidence(jobs)?.status, 'complete-inventory')
+  assert.equal(readInventoryEvidence(jobs)?.reportedTotal, 3)
+  assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount, 2)
 })
 
 test('Vserve Ebusiness Solutions accepts the Monday, August 17, 2026 careers-page copy refresh while preserving the embedded Zoho portal', async () => {
@@ -688,9 +702,8 @@ test('Vserve Ebusiness Solutions accepts the Monday, August 17, 2026 careers-pag
     fetchText: async (url) => {
       if (url === vserve.CAREERS_URL) return currentVserveCareersHtml
       if (url === 'https://recruit.zoho.com/recruit/Portal.na?iframe=false&digest=test-digest') return vserveZohoPortalHtml
-      if (url === 'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068496005&widgetid=561596000000290237&embedsource=CareerSite') return vserveSeniorFullStackDetailHtml
-      if (url === 'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068137073&widgetid=561596000000290237&embedsource=CareerSite') return vserveTechnicalProjectManagerDetailHtml
-      if (url === 'https://recruit.zoho.com/recruit/PortalDetail.na?iframe=true&digest=test-digest&jobid=561596000068474016&widgetid=561596000000290237&embedsource=CareerSite') return vserveBusinessInsightsAnalystDetailHtml
+      const detail = vserveZohoDetails.get(new URL(url).searchParams.get('jobid'))
+      if (detail) return detail
       throw new Error(`Unexpected Vserve URL: ${url}`)
     },
   })
@@ -700,4 +713,26 @@ test('Vserve Ebusiness Solutions accepts the Monday, August 17, 2026 careers-pag
     jobs.map((job) => job.title),
     ['Senior Full Stack Developer', 'Technical Project Manager'],
   )
+})
+
+test('Vserve holds a detail under a different employer and preserves the qualified India role', async () => {
+  const vserve = await loadModule('../../scraper/vserveebusinesssolutions/script.js')
+  const jobs = await vserve.run({
+    fetchText: async (url) => {
+      if (url === vserve.CAREERS_URL) return currentVserveCareersHtml
+      const native = new URL(url)
+      if (native.pathname === '/recruit/Portal.na') return vserveZohoPortalHtml
+      const jobId = native.searchParams.get('jobid')
+      const detail = vserveZohoDetails.get(jobId)
+      assert.ok(detail, 'unexpected role read')
+      return jobId === '561596000068496005'
+        ? detail.replace('VSERVE EBUSINESS SOLUTIONS INDIA PRIVATE LIMITED', 'Another Employer')
+        : detail
+    },
+  })
+
+  assert.deepEqual(jobs.map(job => job.title), ['Technical Project Manager'])
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
 })

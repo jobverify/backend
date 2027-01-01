@@ -82,7 +82,7 @@ export async function collect(input={}){
   try{careers=await read(CAREERS,'html')}catch(error){options.signal?.throwIfAborted();failure('official-careers',error);return await finish()}
   let listing
   try{listing=parseListing(home,careers);control.check()}catch(error){options.signal?.throwIfAborted();failure('native-listing',error);return await finish()}
-  Object.assign(r,{observedListingCount:listing.observedListingCount,candidates:listing.candidates,rawDocuments:listing.rawDocuments,homeCareersHrefs:listing.homeCareersHrefs})
+  Object.assign(r,{observedListingCount:listing.observedListingCount,candidates:listing.candidates,foreignDocumentCandidates:listing.foreignDocumentCandidates,rawDocuments:listing.rawDocuments,homeCareersHrefs:listing.homeCareersHrefs})
   for(const item of listing.failures){failure('native-listing',Object.assign(Error(item.message),{code:'IMTF_SOURCE_SHAPE'}));r.unknownRawFailures.push({stage:'native-listing',...item})}
   if(!listing.provenance||r.failures.length)return await finish()
   let anchor,recoveryRequested=false
@@ -144,7 +144,7 @@ export function toJobs(r){return r.jobs.map(f=>{
   city:india?.length?(india.length===1?india[0].city:null):f.nativeCityRaw,country:india?.length?'India':f.country,isIndia:true,
   postingDate:f.nativePublicationRaw,postedAt:f.nativePublicationRaw,publicationPrecision:'day',publicationTimezone:null,firstEverPublication:null,nativeRequisitionId:null,closingDate:null,lifecycle:null,legalEmployer:null,
   jobDescription:plainMarkdown(f.sourceDescriptionMarkdown),sourceDescription:plainMarkdown(f.sourceDescriptionMarkdown),sourceDescriptionMarkdown:f.sourceDescriptionMarkdown,nativeFullMarkdown:f.nativeFullMarkdown,nativeFacts:f,nativeCollectionEvidence:r,
-  sourceDetailComplete:true,sourceDetailStatus:'complete',sourceScopeComplete:complete,sourceListingComplete:complete,lifecycleCleanupAllowed:complete,publicEligibility:null}
+  sourceDetailComplete:true,sourceDetailStatus:'complete',sourceScopeComplete:complete,sourceListingComplete:complete,lifecycleCleanupAllowed:complete&&r.cleanupAllowed===true,publicEligibility:null}
  })}
 
 export async function runNative(input={}){
@@ -160,8 +160,9 @@ export async function runNative(input={}){
  const limited=options.maxJobs!==null&&r.jobs.length>options.maxJobs
  const selected=limited?{...r,jobs:r.jobs.slice(0,options.maxJobs),sourceScopeComplete:false,cleanupAllowed:false,lifecycleCleanupAllowed:false,sourceExplicitOutputLimit:options.maxJobs}:r
  const complete=selected.sourceScopeComplete===true
- const jobs=attachInventoryEvidence(toJobs(selected),{status:complete?'complete-inventory':'coverage-gap',surface:CAREERS,firstParty:Boolean(r.homeCareersHrefs?.length),listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched:r.retainedResponses.length,
-  reportedTotal:complete?r.observedNativeListingCount:null,indiaFacetCount:complete?r.jobs.length:null,verifiedAt:complete?new Date().toISOString():null,
+ const noIndia=complete&&selected.jobs.length===0
+ const jobs=attachInventoryEvidence(toJobs(selected),{status:complete?(noIndia?'verified-empty':'complete-inventory'):'coverage-gap',surface:CAREERS,firstParty:Boolean(r.homeCareersHrefs?.length),listingComplete:complete,lifecycleCleanupAllowed:complete&&selected.cleanupAllowed===true,pagesFetched:r.retainedResponses.length,
+  reportedTotal:complete&&!noIndia?r.observedNativeListingCount:null,indiaFacetCount:complete?selected.jobs.length:null,verifiedAt:complete?new Date().toISOString():null,
   reason:complete?'employer-advertised-native-inventory-and-all-locations-qualified;full-own-criteria-and-final-membership-reconciled':limited?'caller-job-limit;cleanup-forbidden':(r.status==='skipped'?'caller-zero-cap-no-inventory-proof;':'official-IMTF-brand-handoff;current-inventory-unqualified;')+'native-state='+r.status+';partial-failures='+r.failures.length+';alignment-gaps='+r.alignmentGaps.length+';cleanup-forbidden'})
  if(!complete&&r.nativeObservationInventory?.closingConsistent){
   Object.assign(selected,{source:'imtf',recordKind:'vacancy-rows',observedRecordCount:r.observedNativeListingCount,observedVacancyCount:r.observedNativeListingCount})

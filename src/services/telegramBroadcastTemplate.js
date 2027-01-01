@@ -36,7 +36,7 @@ const clean = (value, max) => {
   return text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/u, '') + '…';
 };
 
-export function validateBroadcastTemplate(template) {
+export function validateBroadcastTemplate(template, { platform = 'Telegram', renderedLimit = 4096 } = {}) {
   if (typeof template !== 'string' || !template.trim() || template.length > 3000
     || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(template)) throw invalid('Provide a message template of 1–3000 characters.');
   const names = [...template.matchAll(TOKEN)].map(match => match[1]);
@@ -44,8 +44,8 @@ export function validateBroadcastTemplate(template) {
   const unknown = names.find(name => !Object.hasOwn(limits, name));
   if (unknown) throw invalid(`Unsupported placeholder: {${unknown}}.`);
   if (!names.includes('jobUrl')) throw invalid('Include {jobUrl} so every alert has a Jobverify job page link.');
-  if (template.replace(TOKEN, (_match, name) => 'x'.repeat(limits[name])).length > 4096) {
-    throw invalid('The expanded template could exceed Telegram’s 4096-character limit. Shorten it.');
+  if (template.replace(TOKEN, (_match, name) => 'x'.repeat(limits[name])).length > renderedLimit) {
+    throw invalid(`The expanded template could exceed ${platform}’s ${renderedLimit}-character limit. Shorten it.`);
   }
   return template.replace(/\r\n/g, '\n').trim();
 }
@@ -69,8 +69,8 @@ function valuesFor(job) {
   return Object.fromEntries(Object.entries(raw).map(([name, value]) => [name, clean(value, limits[name])]));
 }
 
-export function renderBroadcastTemplate(template, job) {
-  const source = validateBroadcastTemplate(template);
+export function renderBroadcastTemplate(template, job, { platform = 'Telegram', renderedLimit = 4096 } = {}) {
+  const source = validateBroadcastTemplate(template, { platform, renderedLimit });
   const values = valuesFor(job);
   let text = source.split('\n').flatMap(line => {
     const names = [...line.matchAll(TOKEN)].map(match => match[1]);
@@ -80,6 +80,14 @@ export function renderBroadcastTemplate(template, job) {
   // Optional metadata may share a line with the required link. Preserve the
   // Jobverify URL even when dropping that incomplete metadata line.
   if (!text.includes(values.jobUrl)) text = [text, values.jobUrl].filter(Boolean).join('\n');
-  if (text.length > 4096) throw invalid('The rendered message exceeds Telegram’s 4096-character limit.');
+  if (text.length > renderedLimit) throw invalid(`The rendered message exceeds ${platform}’s ${renderedLimit}-character limit.`);
   return text;
+}
+
+export function previewBroadcastTemplate({ template, sample: requestedSample } = {}, render = renderBroadcastTemplate) {
+  const sample = requestedSample ?? 'complete';
+  if (!Object.hasOwn(BROADCAST_SAMPLE_JOBS, sample)) throw invalid('Choose the complete or minimal sample.');
+  const text = render(template, BROADCAST_SAMPLE_JOBS[sample]);
+  return { text, characters: text.length, sampleLabel: sample === 'complete'
+    ? 'Illustrative sample with source details' : 'Illustrative sample with missing details' };
 }

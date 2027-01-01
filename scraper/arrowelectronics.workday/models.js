@@ -285,4 +285,12 @@ const parseJson = (value) => {
 }
 
 
-export function models(html){ const {app,ddo}=extractNativeModels(html);const ld=nativeElements(html).scripts.filter(s=>s.type==='application/ld+json'&&s.body.trim()).map(s=>JSON.parse(s.body)).filter(p=>p['@type']==='JobPosting');if(!app||!ddo||ld.length>1)throw Error('Missing or ambiguous models');return{app,ddo,posting:ld[0]??null,canonical:extractCanonical(html)};}
+export function models(html) {
+  const { app, ddo } = extractNativeModels(html)
+  const structuredData = nativeElements(html).scripts
+    .filter(script => script.type === 'application/ld+json' && script.body.trim())
+    .map(script => JSON.parse(script.body))
+  const postings = structuredData.filter(model => model?.['@type'] === 'JobPosting')
+  if (!app || !ddo || postings.length > 1) throw Error('Missing or ambiguous models')
+  return { app, ddo, posting: postings[0] ?? null, canonical: extractCanonical(html), structuredData }
+}

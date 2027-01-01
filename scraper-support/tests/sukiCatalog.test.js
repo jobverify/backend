@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import companyAliases from '../providers/companyAliases.json' with { type: 'json' }
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/suki/script.js')
@@ -49,27 +49,31 @@ test('Suki local catalog captures the verified first-party Greenhouse handoff an
   )
   assert.equal(
     provider.paginationStrategy,
-    'single-complete-greenhouse-board-feed',
+    'complete-greenhouse-board-feed-with-closing-roster-check',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+verified-greenhouse-handoff+greenhouse-api+india-location-or-office-filter',
+    'official-careers-handoff+declared-greenhouse-client+native-board-with-india-location-evidence',
   )
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-09-13')
+  assert.equal(provider.verifiedOn, '2026-12-29')
   assert.match(provider.dryRunFile, /suki[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Sunday, September 13, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.suki\.ai\/careers\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.suki\.ai\/open-positions\//i)
+  assert.match(provider.verifiedSurfaceSummary, /December 29, 2026/i)
   assert.match(provider.verifiedSurfaceSummary, /Suki AI, Inc\./i)
-  assert.match(provider.verifiedSurfaceSummary, /10 live roles/i)
-  assert.match(provider.verifiedSurfaceSummary, /4 India roles/i)
+  assert.match(provider.verifiedSurfaceSummary, /seven published postings/i)
+  assert.match(provider.verifiedSurfaceSummary, /four India roles/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Suki'), false)
 
   assert.equal(suki.PROVIDER_METADATA.source, SUKI_CATALOG.source)
   assert.equal(suki.PROVIDER_METADATA.companyName, SUKI_CATALOG.companyName)
+  const registered = getScraperCatalog().find(item => item.source === provider.source)
+  for (const field of ['atsPlatform', 'countryFilter', 'zeroResultPolicy', 'greenhouseJobsApiUrl', 'verifiedSurfaceSummary']) {
+    assert.equal(registered?.[field], provider[field])
+  }
 })
 
 test('Suki exact backlog row matches directly from the local provider metadata', async () => {

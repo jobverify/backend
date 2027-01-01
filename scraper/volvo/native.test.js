@@ -3,7 +3,12 @@ import {nativeProfile,readNativePosting,readNativeListing,createNativeScraper} f
 import {getScraperCatalog} from '../../scraper-support/providers/index.js';
 import {normalizeScrapedJob} from '../../scraper-support/utils/normalizeScrapedJob.js';import {isIndiaJob} from '../../scraper-support/utils/indiaLocationFilter.js';import {fixture,CLOCK,originalHTML,originalOptions,listing} from '../../scraper-support/tests/helpers/lupinVolvoOriginalFixture.js';
 const row=()=>listing('volvo','1364493055');const post=change=>{const r=row();return readNativePosting(change(originalHTML(r.sourceUrl)),r,CLOCK)};
-test('registered catalog selects complete native HTML discovery and unknown authoritative counts',()=>{for(const source of ['lupin','volvo']){const p=getScraperCatalog().find(v=>v.source===source);assert.equal(p.atsPlatform,'successfactors-public-native-get');assert.equal(p.verifiedPublicJobCount,null);assert.equal(p.verifiedIndiaJobCount,null);assert.equal(p.sourceScopeComplete,false);assert.equal(p.lifecycleCleanupAllowed,false);assert.equal(p.zeroResultPolicy,'coverage-gap')}});
+test('registered catalog verifies scoped Volvo and Lupin India rosters',()=>{
+ const catalog=getScraperCatalog();
+ for(const [source,count] of [['lupin',43],['volvo',37]]){
+  const p=catalog.find(v=>v.source===source);assert.equal(p.atsPlatform,'successfactors-public-native-get');assert.equal(p.verifiedPublicJobCount,null);assert.equal(p.verifiedIndiaJobCount,count);assert.equal(p.sourceScopeComplete,false);assert.equal(p.lifecycleCleanupAllowed,false);assert.equal(p.zeroResultPolicy,'evidence-required');
+ }
+});
 test('cap0 reads the full35 own models and all original raw responses before returning',async()=>{const o=originalOptions('volvo');assert.deepEqual(await createNativeScraper().run({...o,maxJobs:0}),[]);assert.equal(o.audits[0].observations.length,35);assert.equal(o.audits[0].nativeCandidateCount,35);assert.equal(o.records[0].length,35);assert.ok(o.requests.includes(nativeProfile.publishedHandoffURL));assert.equal(o.audits[0].authoritativeIndiaCount,null)});
 test('an unknown native Organization header is rejected',()=>assert.throws(()=>readNativeListing(originalHTML(nativeProfile.searchURL).replace('id="hdrFacility"','id="unknownFacility"')),/column/));
 test('a changed labelled Organization remains retained and unqualified',()=>{const j=post(h=>h.replace(/(joblayouttoken-label[^>]*>\s*)Organization:/g,'$1Salary:'));assert.equal(j.sourceNativeDetailQualified,false);assert.equal(j.sourceNativeOrganization,null);assert.ok(j.sourceNativeFieldIssues.length);assert.ok(j.sourceNativeFields.some(v=>v.label==='Salary:'))});

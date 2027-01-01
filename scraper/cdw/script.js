@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
 import { normalizeCity } from '../../scraper-support/utils/cityNormalizer.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { CDW_CATALOG } from './catalog.js'
 
@@ -73,10 +74,17 @@ export const hasBlockedSearchSurfaceSignal = (html = '') => {
 const isTrustedBlockedPage = (page = {}, expectedUrl) => {
   const status = Number(page.status)
   const finalUrl = String(page.url || expectedUrl)
+  return finalUrl === expectedUrl && ([401, 403, 429].includes(status)
+    || status === 200 && hasBlockedSearchSurfaceSignal(getPageHtml(page)))
+}
 
-  return (status === 403 || status === 429)
-    && finalUrl === expectedUrl
-    && hasBlockedSearchSurfaceSignal(getPageHtml(page))
+const blockedInventory = (jobs, page, surface, firstParty, pagesFetched) => {
+  for (const job of jobs) job.sourceListingComplete = false
+  return attachInventoryEvidence(jobs, {
+    status: 'coverage-gap', surface, firstParty, listingComplete: false, lifecycleCleanupAllowed: false,
+    pagesFetched, reportedTotal: null, indiaFacetCount: null, verifiedAt: null,
+    reason: 'CDW returned an access challenge or denial during the public careers read (HTTP ' + page.status + ').',
+  })
 }
 
 const HAS_JOB_DETAIL_LINK_PATTERN = /href=["'][^"']*(?:\/jobs\/|\/search\/jobs\/)[^"']+/i
@@ -188,6 +196,7 @@ export const createCdwScraper = ({
 } = {}) => ({
   async run({ fetchPage, fetchText, fetchBrowserText } = {}) {
     let browserSession = null
+    let pagesFetched = 0
 
     const getBrowserSession = async () => {
       if (!browserSession) {
@@ -203,6 +212,7 @@ export const createCdwScraper = ({
     })
 
     const loadPage = async (url) => {
+      pagesFetched++
       if (typeof fetchPage === 'function') {
         return fetchPage(url)
       }
@@ -233,33 +243,18 @@ export const createCdwScraper = ({
     try {
       const searchPage = await loadPage(SEARCH_URL)
       const searchHtml = getPageHtml(searchPage)
-
-      let indiaSearchUrl = INDIA_SEARCH_URL
-      let indiaSearchPage = null
-      let indiaSearchHtml = ''
-
       if (isTrustedBlockedPage(searchPage, SEARCH_URL)) {
-        indiaSearchPage = await loadPage(INDIA_SEARCH_URL)
-        indiaSearchHtml = getPageHtml(indiaSearchPage)
-
-        if (isTrustedBlockedPage(indiaSearchPage, INDIA_SEARCH_URL)) {
-          return []
-        }
-      } else {
-        if (!hasOfficialSearchResultsSignal(searchHtml)) {
-          throw new Error('CDW search results page no longer matches the verified first-party surface')
-        }
-
-        indiaSearchUrl = resolveIndiaSearchUrl(searchHtml)
-        indiaSearchPage = indiaSearchUrl === SEARCH_URL
-          ? searchPage
-          : await loadPage(indiaSearchUrl)
-        indiaSearchHtml = getPageHtml(indiaSearchPage)
-
-        if (indiaSearchUrl !== SEARCH_URL && isTrustedBlockedPage(indiaSearchPage, indiaSearchUrl)) {
-          return []
-        }
+        return blockedInventory([], searchPage, SEARCH_URL, false, pagesFetched)
       }
+      if (!hasOfficialSearchResultsSignal(searchHtml)) {
+        throw new Error('CDW search results page no longer matches the verified first-party surface')
+      }
+      const indiaSearchUrl = resolveIndiaSearchUrl(searchHtml)
+      const indiaSearchPage = indiaSearchUrl === SEARCH_URL ? searchPage : await loadPage(indiaSearchUrl)
+      if (isTrustedBlockedPage(indiaSearchPage, indiaSearchUrl)) {
+        return blockedInventory([], indiaSearchPage, indiaSearchUrl, true, pagesFetched)
+      }
+      const indiaSearchHtml = getPageHtml(indiaSearchPage)
 
       if (!hasOfficialIndiaResultsSignal(indiaSearchHtml)) {
         throw new Error('CDW India results page no longer matches the verified first-party jobs surface')
@@ -272,8 +267,11 @@ export const createCdwScraper = ({
 
       const jobs = []
       for (const listing of listings) {
-        const detailHtml = getPageHtml(await loadPage(listing.detailUrl))
-        const detail = extractDetail(detailHtml)
+        const detailPage = await loadPage(listing.detailUrl)
+        if (isTrustedBlockedPage(detailPage, listing.detailUrl)) {
+          return blockedInventory(jobs, detailPage, indiaSearchUrl, true, pagesFetched)
+        }
+        const detail = extractDetail(getPageHtml(detailPage))
         const location = detail.location || listing.location
         if (!/, India$/i.test(location || '')) continue
         const title = detail.title || listing.title

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { setTimeout as waitForRequestSlot } from 'node:timers/promises'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { hasSourceDescription } from '../../src/utils/jobSourceContent.js'
 import { readNativeWithSignal } from '../../scraper-support/utils/nativePagination.js'
 import { readNativeDocument, extractActiveDescription } from '../../scraper-support/utils/activeNativeHtml.js'
 import { readVisibleNativeDocument } from '../../scraper-support/utils/visibleNativeHtml.js'
@@ -75,6 +76,9 @@ for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
 }
 for (const [name, code] of Object.entries({ IND: 'IN', USA: 'US', 'United States of America': 'US', UK: 'GB', GBR: 'GB', 'United Kingdom': 'GB', UAE: 'AE' })) countryNames.set(name.toLowerCase(), code)
 const countryCode = value => typeof value === 'string' ? countryNames.get(value.trim().toLowerCase()) || null : null
+const worksiteCountryCodes = value => typeof value === 'string'
+  ? value.split(/[;|/]/).map(csv).filter(parts => parts.length > 1).map(parts => countryCode(parts.at(-1))).filter(Boolean)
+  : []
 
 // text1 is explicitly configured as the public Location/country facet. Detailed
 // native countries are retained too, and conflicts cannot silently become India.
@@ -89,10 +93,7 @@ export const classifyPersistentCountry = (record = {}) => {
   const suppliedCountry = norm(record.country), suppliedCountryCode = countryCode(suppliedCountry)
   // A country explicitly written in a native workplace must not disappear when
   // excluding foreign rows. City-only labels supply no additional country.
-  const displayedCountryCodes = [record.location]
-    .flatMap(value => typeof value === 'string' ? value.split(/[;|/]/) : [])
-    .map(value => csv(value)).filter(parts => parts.length > 1)
-    .map(parts => countryCode(parts.at(-1))).filter(Boolean)
+  const displayedCountryCodes = worksiteCountryCodes(record.location)
   const unknownCountry = explicitCodes.some(code => !code) || Boolean(facet && !facetCode)
     || Boolean(suppliedCountry && !suppliedCountryCode)
   const conflict = Boolean(facetCode && countries.length && !locationCodes.includes(facetCode))
@@ -107,6 +108,16 @@ export const classifyPersistentCountry = (record = {}) => {
     administrativeLocation: norm(record.locationDisplayForManageJobs), administrativeLocationUsedForCountry: false }
 }
 
+const worksiteOutsideFacet = (record, country) => {
+  if (!country.conflict || !country.facetCountryCode || country.facetCountryCode === 'IN') return null
+  // The browse facet can disagree with the office tied to a role. A foreign
+  // office must still agree with the public location on that role's own page.
+  const worksite = classifyPersistentCountry({ ...record, text1: null })
+  if (!worksite.known || worksite.countryCodes.length !== 1 || !norm(record.location)) return null
+  if (worksite.india && !worksite.displayedCountryCodes.includes('IN')) return null
+  return { ...worksite, facetCountry: country.facetCountry, facetCountryCode: country.facetCountryCode }
+}
+
 export const buildSearchPayload = ({ page = 1, offset = null, keywords = '', companyId = DEFAULT_COMPANY_ID } = {}) => ({
   filterCri: JSON.stringify({ paginationStartNo: Number.isInteger(offset) ? Math.max(0, offset) : (Math.max(1, Number(page) || 1) - 1) * 9,
     selectedCall: 'sort', sortCriteria: { name: 'modifiedDate', isAscending: false }, anyOfTheseWords: norm(keywords) || '' }),
@@ -119,7 +130,7 @@ const sourceRows = payload => {
 }
 const officeLocation = record => [...new Set((record.jobLocationRecord || []).map(office => norm(office.formattedLocation)
   || [office.city, office.state, office.country].map(norm).filter(Boolean).join(', ')).filter(Boolean))].join('; ') || null
-const listingJob = record => ({
+const listingJob = (record, sourceCountryEvidence = classifyPersistentCountry(record)) => ({
   title: norm(record.jobTitle), company: 'Persistent Systems', department: norm(record.departmentName || record.DepartmentName),
   location: norm(record.location) || officeLocation(record),
   sourceLocationField: norm(record.location) ? 'listing.location' : 'listing.jobLocationRecord',
@@ -130,7 +141,7 @@ const listingJob = record => ({
   requisitionId: null, sourceUrl: buildJobDetailUrl(record.jobUrl, record.id), applyUrl: buildJobDetailUrl(record.jobUrl, record.id),
   nativeJobUrl: norm(record.jobUrl), employmentType: null, experienceRequired: experience(record.experienceUIField),
   minimumQualification: null, preferredQualification: null, requiredSkills: record.mandatorySkills || [],
-  postingDate: null, closingDate: null, sourceNativeListingEndDate: record.endtDate ?? null, jobDescription: null, sourceCountryEvidence: classifyPersistentCountry(record),
+  postingDate: null, closingDate: null, sourceNativeListingEndDate: record.endtDate ?? null, jobDescription: null, sourceCountryEvidence,
 })
 export const extractSearchResults = payload => sourceRows(payload).filter(r => { const country = classifyPersistentCountry(r); return country.india && country.known }).map(listingJob)
 export const extractPaginationSummary = (payload, { currentOffset = 0 } = {}) => {
@@ -314,7 +325,11 @@ const publicSnapshot = row => {
   delete snapshot.locationDisplayForManageJobs
   return snapshot
 }
+const listingVersion = row => JSON.stringify(publicSnapshot(row))
 const manifest = rows => rows.map(publicSnapshot).sort((a, b) => String(a.id).localeCompare(String(b.id)))
+const sameRoster = (before, after) => before.enumerationComplete && after.enumerationComplete
+  && before.hash === after.hash && before.reportedTotal === after.reportedTotal
+  && before.indiaFacetCount === after.indiaFacetCount
 const formData = payload => { const f = new FormData(); for (const [key, value] of Object.entries(payload)) f.append(key, value); return f }
 const readInventory = async ({ binding, fetchJsonImpl, signal, collectionExpired = () => false }) => {
   const rows = [], seen = new Set(), reasons = []
@@ -334,10 +349,20 @@ const readInventory = async ({ binding, fetchJsonImpl, signal, collectionExpired
       }
       break
     }
-    const pageRows = sourceRows(payload), summary = extractPaginationSummary(payload, { currentOffset: offset })
+    let pageRows, summary
+    try {
+      pageRows = sourceRows(payload)
+      summary = extractPaginationSummary(payload, { currentOffset: offset })
+      const config = payload.data.facetedSearchConfig
+      if (String(config.companyId) !== binding.companyId || config.domain !== DOMAIN || config.facetsMapping?.Location !== 'text1') {
+        throw contractError('listing response account/country configuration mismatch')
+      }
+    } catch (error) {
+      enumerationComplete = false
+      reasons.push(`native-listing-response-unqualified:${String(error.message).slice(0, 160)}`)
+      break
+    }
     pages++
-    const config = payload.data.facetedSearchConfig
-    if (String(config.companyId) !== binding.companyId || config.domain !== DOMAIN || config.facetsMapping?.Location !== 'text1') throw contractError('listing response account/country configuration mismatch')
     if (reportedTotal !== null && reportedTotal !== summary.totalCount) { enumerationComplete = false; reasons.push('native-total-changed-during-pagination') }
     reportedTotal ??= summary.totalCount
     pageSize ??= summary.pageSize
@@ -359,8 +384,8 @@ const readInventory = async ({ binding, fetchJsonImpl, signal, collectionExpired
     offset = summary.nextOffset
   }
   if (rows.length !== reportedTotal) { enumerationComplete = false; reasons.push('native-total-distinct-id-count-mismatch') }
-  const actualIndia = rows.filter(r => classifyPersistentCountry(r).india).length
-  if (indiaFacetCount !== null && indiaFacetCount !== actualIndia) reasons.push('native-india-facet-distinct-count-mismatch')
+  const indiaBrowseRows = rows.filter(row => countryCode(row.text1) === 'IN').length
+  if (indiaFacetCount !== null && indiaFacetCount !== indiaBrowseRows) reasons.push('native-india-facet-distinct-count-mismatch')
   // Country-facet reconciliation is separate from whether every native ID was
   // read. A scope gap must not hide a role absent from complete closing pages.
   return { rows, reasons, reportedTotal, indiaFacetCount, pages, pageSize, publicFailure, enumerationComplete: enumerationComplete && pages > 0 }
@@ -372,8 +397,6 @@ const matchesDetail = (detail, listing, binding) => String(detail?.id) === Strin
   && norm(detail?.location) === norm(listing.location)
 
 const matchesNativeGeography = (detail, record) => {
-  const typed = classifyPersistentCountry(record)
-  if (!typed.known) return false
   const fields = detail?.jobConfigurationData || {}
   const canonical = norm(detail?.location)
   if (canonical !== norm(record.location)) return false
@@ -457,91 +480,215 @@ export const createPersistentScraper = ({ fetchJsonImpl = fetchJson, fetchTextIm
         // A deadline before binding validates any listing/detail cannot certify
         // the employer inventory as empty.
         return attachInventoryEvidence([], { status: 'coverage-gap', surface: `${CAREERS_URL}/explore-opportunities`,
-          firstParty: true, listingComplete: false, pagesFetched: 0, reportedTotal: null, indiaFacetCount: null,
+          firstParty: false, listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 0, reportedTotal: null, indiaFacetCount: null,
           verifiedAt: new Date().toISOString(), reason: 'native-collection-budget-exhausted;native-employer-binding-incomplete' })
       }
-      const initial = await readInventory({ binding, fetchJsonImpl: pacedFetchJson, signal, collectionExpired })
-      const reasons = [...initial.reasons], retained = []
-      if (binding.additionalScopes.length) reasons.push('additional-employer-recruiting-scope-unaccounted')
-      let publicFailure = initial.publicFailure
-      let detailsFetched = 0, detailBodiesFetched = 0, requisitionBodiesFetched = 0, completeDetails = 0, failedDetails = 0, detailsSkippedCountryUnresolved = 0, detailsSkippedForeign = 0
-      const unknownCountries = initial.rows.filter(r => !classifyPersistentCountry(r).known).length
-      const nonIndia = initial.rows.filter(r => !classifyPersistentCountry(r).india).length
-      if (unknownCountries) reasons.push('native-country-authority-unknown-or-conflicting')
-      // Sequential anonymous native detail/requisition reads; no profile endpoints.
-      for (let index = 0; index < initial.rows.length && !publicFailure && !collectionExpired(); index++) {
-        const record = initial.rows[index], country = classifyPersistentCountry(record)
-        // The geography gate requires authoritative listing country evidence.
-        // A detail cannot repair that contradiction; keep the scope unresolved
-        // without sending a request whose response can never qualify this role.
-        if (!country.known) { detailsSkippedCountryUnresolved++; continue }
-        // Explicitly foreign roles remain in both complete listing manifests.
-        // Their own criteria are not part of the configured India inventory.
-        if (!country.india) { detailsSkippedForeign++; continue }
-        try {
-          abort(signal)
-          detailsFetched++
-          const payload = await pacedFetchJson(DETAIL_URL, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, signal,
-            body: JSON.stringify({ jobUrl: record.jobUrl, externalSource: 'CareerSite', campusUrl: 'empty', companyId: binding.companyId, jobId: record.id }) })
-          detailBodiesFetched++
-          if (!matchesDetail(payload, record, binding) || payload.status !== 1 || record.status !== 1 || record.displayStatus !== 'Open') throw contractError(`listing-detail-identity-or-status-mismatch:${record.id}`)
-          if (!matchesNativeGeography(payload, record)) throw contractError(`displayed-native-geography-or-location-mismatch:${record.id}`)
-          if (norm(payload.careersiteRedirectionUrl)) throw contractError(`unresolved-native-detail-redirection:${record.id}`)
-          const req = await pacedFetchJson(`${API_URL}/requisition_service/getReqFieldsForCareersSite/${record.id}/${binding.companyId}`, { signal, headers })
-          requisitionBodiesFetched++
-          const extra = req?.reponseObject?.customDetails
-          if (req.responseStatus !== 'SUCCESS' || !extra || typeof extra !== 'object' || Array.isArray(extra)
-            || Object.values(extra).some(value => value != null && !['string', 'number', 'boolean'].includes(typeof value))) throw contractError(`native-requisition-fields-missing:${record.id}`)
-          const listing = listingJob(record), detail = extractJobDetail(payload, listing, extra)
-          if (detail.sourceNativeExpired || detail.sourceNativeExpiryUnresolved) throw contractError(`native-expiry-expired-or-unresolved:${record.id}`)
-          if (!detail.sourceDetailComplete) throw contractError(`full-visible-description-missing:${record.id}`)
-          completeDetails++
-          if (country.india && country.known) retained.push({ index, ...detail, source: 'persistent', link: detail.sourceUrl,
-            sourceNativeListing: nativeSnapshot(record), sourceNativeBinding: binding, scrapedAt: new Date().toISOString() })
-        } catch (error) {
-          if (collectionExpired()) { failedDetails++; reasons.push('native-collection-budget-exhausted'); break }
-          abort(signal)
-          failedDetails++
-          const status = publicFailureStatus(error)
-          if (status) { publicFailure = status; reasons.push(`native-public-access-unavailable:HTTP ${status}`) }
-          reasons.push(`native-detail-unresolved:${record.id}:${String(error.message).slice(0, 160)}`)
+      let publicFailure = null
+      const captureInventory = async phase => {
+        const atDeadline = collectionExpired()
+        const inventory = publicFailure || atDeadline
+          ? {
+            rows: [], reasons: [`native-${phase}-not-read-${publicFailure ? 'public-access-unavailable' : 'collection-budget-exhausted'}`],
+            pages: 0, reportedTotal: null, indiaFacetCount: null, enumerationComplete: false,
+          }
+          : await readInventory({ binding, fetchJsonImpl: pacedFetchJson, signal, collectionExpired })
+        publicFailure ||= inventory.publicFailure ?? null
+        return {
+          ...inventory,
+          versions: new Map(inventory.rows.map(row => [String(row.id), listingVersion(row)])),
+          hash: sha(JSON.stringify(manifest(inventory.rows))),
         }
       }
-      abort(callerSignal)
-      const closing = publicFailure || collectionExpired() ? { rows: [], reasons: [publicFailure ? 'native-closing-not-read-public-access-unavailable' : 'native-closing-not-read-collection-budget-exhausted'], pages: 0, reportedTotal: null, indiaFacetCount: null, enumerationComplete: false }
-        : await readInventory({ binding, fetchJsonImpl: pacedFetchJson, signal, collectionExpired })
+
+      const retained = new Map(), foreignWorksites = new Map(), missingDescriptions = new Map()
+      const detailGaps = new Map(), attemptedVersions = new Map()
+      let detailsFetched = 0, detailBodiesFetched = 0, requisitionBodiesFetched = 0, completeDetails = 0, failedDetails = 0, detailsSkippedCountryUnresolved = 0, detailsSkippedForeign = 0
+      let facetConflictDetailsFetched = 0, foreignFacetConflictDetailsFetched = 0
+      const verifyDetails = async (rows, { rechecking = false } = {}) => {
+        for (const record of rows) {
+          if (publicFailure || collectionExpired()) break
+          const id = String(record.id), country = classifyPersistentCountry(record)
+          const mismatchedWorksite = worksiteOutsideFacet(record, country)
+          const indiaWorksite = mismatchedWorksite?.india ? mismatchedWorksite : null
+          const foreignWorksite = mismatchedWorksite && !mismatchedWorksite.india ? mismatchedWorksite : null
+          if (!country.known && !mismatchedWorksite) { detailsSkippedCountryUnresolved++; continue }
+          // Explicitly foreign roles remain in both complete listing manifests.
+          // Their own criteria are not part of the configured India inventory.
+          if (!country.india && !mismatchedWorksite) { detailsSkippedForeign++; continue }
+          const recordVersion = listingVersion(record)
+          if (rechecking && (record.status !== 1 || record.displayStatus !== 'Open')) {
+            detailGaps.set(id, { version: recordVersion, reason: `native-listed-role-not-open:${id}` })
+            continue
+          }
+          try {
+            abort(signal)
+            detailsFetched++
+            attemptedVersions.set(id, recordVersion)
+            if (indiaWorksite) facetConflictDetailsFetched++
+            if (foreignWorksite) foreignFacetConflictDetailsFetched++
+            const payload = await pacedFetchJson(DETAIL_URL, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, signal,
+              body: JSON.stringify({ jobUrl: record.jobUrl, externalSource: 'CareerSite', campusUrl: 'empty', companyId: binding.companyId, jobId: record.id }) })
+            detailBodiesFetched++
+            if (!matchesDetail(payload, record, binding) || payload.status !== 1 || record.status !== 1 || record.displayStatus !== 'Open') throw contractError(`listing-detail-identity-or-status-mismatch:${record.id}`)
+            if (rechecking && record.modifiedDate != null && norm(payload.modifiedDate) !== norm(record.modifiedDate)) {
+              throw contractError(`listing-detail-revision-mismatch:${id}`)
+            }
+            if (!matchesNativeGeography(payload, record)) throw contractError(`displayed-native-geography-or-location-mismatch:${record.id}`)
+            if (indiaWorksite && !worksiteCountryCodes(plain(payload.jobConfigurationData?.Location)).includes('IN')) {
+              throw contractError(`own-visible-india-worksite-unconfirmed:${record.id}`)
+            }
+            if (norm(payload.careersiteRedirectionUrl)) throw contractError(`unresolved-native-detail-redirection:${record.id}`)
+            if (foreignWorksite) {
+              const displayed = plain(payload.jobConfigurationData?.Location)
+              if (!displayed) throw contractError(`own-visible-foreign-worksite-unconfirmed:${record.id}`)
+              foreignWorksites.set(id, {
+                id, listing: nativeSnapshot(record), displayed,
+                country: foreignWorksite.countries[0], facet: foreignWorksite.facetCountry,
+              })
+              continue
+            }
+            const req = await pacedFetchJson(`${API_URL}/requisition_service/getReqFieldsForCareersSite/${record.id}/${binding.companyId}`, { signal, headers })
+            requisitionBodiesFetched++
+            const extra = req?.reponseObject?.customDetails
+            if (req.responseStatus !== 'SUCCESS' || !extra || typeof extra !== 'object' || Array.isArray(extra)
+              || Object.values(extra).some(value => value != null && !['string', 'number', 'boolean'].includes(typeof value))) throw contractError(`native-requisition-fields-missing:${record.id}`)
+            const sourceCountryEvidence = indiaWorksite ? { ...indiaWorksite, facetDisagreesWithVerifiedWorksite: true } : country
+            const listing = listingJob(record, sourceCountryEvidence), detail = extractJobDetail(payload, listing, extra)
+            if (detail.sourceNativeExpired || detail.sourceNativeExpiryUnresolved) throw contractError(`native-expiry-expired-or-unresolved:${record.id}`)
+            if (!detail.sourceDetailComplete) {
+              // Both description fields can be empty on an otherwise verified
+              // active role. The publisher also uses the literal "placeholder".
+              // Supplied descriptions that disagree leave the detail unqualified.
+              if ([payload.jobConfigurationData?.Description, payload.longDescription].some(sourceDescription =>
+                plain(sourceDescription)?.toLowerCase() !== 'placeholder'
+                && hasSourceDescription({ sourceDescription: sourceDescription ?? '' }))) {
+                throw contractError(`full-visible-description-missing:${record.id}`)
+              }
+              Object.assign(detail, { jobDescription: null, sourceDescription: null, jobDescriptionHtml: null,
+                sourceDetailStatus: 'missing-description', sourceDetailFailureKind: 'missing-description', preserveExistingSourceContent: true })
+            } else {
+              completeDetails++
+            }
+            const job = { ...detail, source: 'persistent', link: detail.sourceUrl,
+              sourceNativeListing: nativeSnapshot(record), sourceNativeBinding: binding, scrapedAt: new Date().toISOString() }
+            retained.set(id, job)
+            if (!job.sourceDetailComplete) missingDescriptions.set(id, job)
+          } catch (error) {
+            if (collectionExpired()) { failedDetails++; break }
+            abort(signal)
+            failedDetails++
+            publicFailure ||= publicFailureStatus(error)
+            detailGaps.set(id, {
+              version: recordVersion, reason: `native-detail-unresolved:${id}:${String(error.message).slice(0, 160)}`,
+            })
+          }
+        }
+      }
+
+      const initial = await captureInventory('opening')
+      await verifyDetails(initial.rows)
+      const verifiedPostingIds = new Set(retained.keys())
+      const firstClosing = await captureInventory('closing')
+      const recheckedIds = new Set()
+      let reconciliation = null
+      let closing = firstClosing
+      if (initial.enumerationComplete && firstClosing.enumerationComplete && !sameRoster(initial, firstClosing)
+        && !publicFailure && !collectionExpired()) {
+        // Requalify changed versions once, then read the roster again before
+        // using those details. The original deadline and request pace apply.
+        const changed = firstClosing.rows.filter(row => firstClosing.versions.get(String(row.id)) !== initial.versions.get(String(row.id)))
+        const removed = [...initial.versions.keys()].filter(id => !firstClosing.versions.has(id))
+        const newIds = changed.filter(row => !initial.versions.has(String(row.id))).length
+        for (const row of changed) recheckedIds.add(String(row.id))
+        for (const id of [...removed, ...recheckedIds]) {
+          retained.delete(id)
+          missingDescriptions.delete(id)
+          foreignWorksites.delete(id)
+          detailGaps.delete(id)
+        }
+        const readsBefore = detailsFetched
+        await verifyDetails(changed, { rechecking: true })
+        closing = await captureInventory('reconciliation')
+        reconciliation = {
+          changedPostings: changed.length - newIds, newPostings: newIds, removedPostings: removed.length,
+          detailRequests: detailsFetched - readsBefore, confirmationPages: closing.pages,
+          firstClosingManifestSha256: firstClosing.hash,
+        }
+      }
+
       const collectionBudgetExhausted = collectionExpired()
+      const roster = closing.enumerationComplete ? closing : firstClosing.enumerationComplete ? firstClosing : initial
+      const reasons = [...(reconciliation ? firstClosing.reasons : initial.reasons), ...closing.reasons]
+      if (binding.additionalScopes.length) reasons.push('additional-employer-recruiting-scope-unaccounted')
+      if (publicFailure) reasons.push(`native-public-access-unavailable:HTTP ${publicFailure}`)
       if (collectionBudgetExhausted) reasons.push('native-collection-budget-exhausted')
-      reasons.push(...closing.reasons)
-      const startHash = sha(JSON.stringify(manifest(initial.rows))), closingHash = sha(JSON.stringify(manifest(closing.rows)))
-      const stable = initial.enumerationComplete && closing.enumerationComplete && startHash === closingHash && initial.reportedTotal === closing.reportedTotal && initial.indiaFacetCount === closing.indiaFacetCount
+      const stable = sameRoster(reconciliation ? firstClosing : initial, closing)
       if (!stable) reasons.push('native-closing-ids-count-countries-status-or-content-changed')
-      const closingById = new Map(closing.rows.map(row => [String(row.id), row]))
+      const presentVersion = (id, version) => roster.versions.get(id) === version
+        && (!closing.versions.has(id) || closing.versions.get(id) === version)
+      for (const [id, gap] of detailGaps) {
+        if (presentVersion(id, gap.version)) reasons.push(gap.reason)
+      }
       const closingReadComplete = closing.enumerationComplete
-      const sorted = retained.filter(job => {
-        const current = closingById.get(job.nativePostingId)
-        if (!current) return !closingReadComplete
-        return JSON.stringify(publicSnapshot(current)) === JSON.stringify(publicSnapshot(job.sourceNativeListing))
-      }).sort((a, b) => a.index - b.index)
+      const currentNativeRole = job => presentVersion(job.nativePostingId, listingVersion(job.sourceNativeListing))
+        && (closingReadComplete || (!job.sourceCountryEvidence.facetDisagreesWithVerifiedWorksite && !recheckedIds.has(job.nativePostingId)))
+      const currentJobs = roster.rows.flatMap((row, index) => {
+        const job = retained.get(String(row.id))
+        // A role without a description needs a stable public closing roster.
+        return job && (job.sourceDetailComplete || stable) && currentNativeRole(job) ? [{ index, job }] : []
+      })
+      const indiaRecordsRecoveredFromFacetConflict = currentJobs.filter(({ job }) => job.sourceCountryEvidence.facetDisagreesWithVerifiedWorksite).length
+      const foreignWorksitesReconciled = [...foreignWorksites.values()].filter(({ id, listing }) =>
+        closingReadComplete && presentVersion(id, listingVersion(listing)))
+        .map(({ id, country, facet, displayed }) => ({ id, country, facet, displayed }))
+      const listingCountries = roster.rows.map(classifyPersistentCountry)
+      const unknownCountries = listingCountries.filter(country => !country.known).length
+        - indiaRecordsRecoveredFromFacetConflict - foreignWorksitesReconciled.length
+      const indiaRecords = listingCountries.filter(country => country.known && country.india).length + indiaRecordsRecoveredFromFacetConflict
+      if (unknownCountries) reasons.push('native-country-authority-unknown-or-conflicting')
+      if (currentJobs.length !== indiaRecords) reasons.push('native-india-vacancies-not-fully-verified')
       const jobCap = options.maxJobs ?? maxJobs, pageCap = options.maxPages ?? maxPages
-      const selected = sorted.filter(j => !Number.isInteger(pageCap) || pageCap < 1 || j.index < pageCap * initial.pageSize).slice(0, Number.isInteger(jobCap) && jobCap >= 0 ? jobCap : undefined)
-      if (selected.length < sorted.length) reasons.push('caller-result-cap-after-full-enumeration-and-details')
+      const selected = currentJobs.filter(({ index }) => !Number.isInteger(pageCap) || pageCap < 1 || index < pageCap * roster.pageSize)
+        .slice(0, Number.isInteger(jobCap) && jobCap >= 0 ? jobCap : undefined)
+      if (selected.length < currentJobs.length) reasons.push('caller-result-cap-after-full-enumeration-and-details')
       const complete = reasons.length === 0
-      const proof = { reportedTotal: initial.reportedTotal, indiaFacetCount: initial.indiaFacetCount, distinctIds: initial.rows.length,
+      const nativeIndiaFacetCount = roster.indiaFacetCount ?? (stable && roster.reportedTotal === 0 ? 0 : null)
+      const indiaFacetCount = complete ? indiaRecords : nativeIndiaFacetCount
+      const unattempted = roster.rows.filter(row => attemptedVersions.get(String(row.id)) !== roster.versions.get(String(row.id)))
+      for (const id of retained.keys()) verifiedPostingIds.add(id)
+      const proof = { source: 'persistent', lifecycleCleanupAllowed: false,
+        reportedTotal: roster.reportedTotal, indiaFacetCount, nativeIndiaFacetCount, distinctIds: roster.rows.length,
+        configuredIndiaRosterComplete: complete,
         collectionBudgetMs: budgetMs, collectionBudgetExhausted, collectionElapsedMs: Math.max(0, Date.now() - startedAt), detailsSkippedCountryUnresolved, detailsSkippedForeign,
-        indiaRecords: initial.rows.filter(r => classifyPersistentCountry(r).india).length, unknownCountries, nonIndia,
-        foreignRecords: initial.rows.filter(r => { const country = classifyPersistentCountry(r); return country.known && !country.india }).length,
-        indiaDetailsUnattempted: initial.rows.filter(r => { const country = classifyPersistentCountry(r); return country.known && country.india }).length - detailsFetched,
-        pagesFetched: initial.pages + closing.pages, detailsFetched, detailBodiesFetched, requisitionBodiesFetched, detailsUnattempted: initial.rows.length - detailsFetched, completeDetails, failedDetails, publicFailureStatus: publicFailure || closing.publicFailure || null, initialEnumerationComplete: initial.enumerationComplete, closingEnumerationComplete: closing.enumerationComplete, closingStable: stable, droppedStaleClosingRows: retained.length - sorted.length,
-        initialManifestSha256: startHash, closingManifestSha256: closingHash, reasons: [...new Set(reasons)], returned: selected.length }
+        indiaRecords, unknownCountries, nonIndia: roster.rows.length - indiaRecords,
+        foreignRecords: listingCountries.filter(country => country.known && !country.india).length + foreignWorksitesReconciled.length,
+        indiaRecordsRecoveredFromFacetConflict, facetConflictDetailsFetched, foreignFacetConflictDetailsFetched, foreignWorksitesReconciled,
+        indiaDetailsUnattempted: unattempted.map(classifyPersistentCountry).filter(country => country.known && country.india).length,
+        pagesFetched: initial.pages + firstClosing.pages + (reconciliation?.confirmationPages ?? 0),
+        detailsFetched, detailBodiesFetched, requisitionBodiesFetched, detailsUnattempted: unattempted.length,
+        completeDetails, failedDetails, publicFailureStatus: publicFailure,
+        initialEnumerationComplete: initial.enumerationComplete, closingEnumerationComplete: closingReadComplete,
+        closingStable: stable, droppedStaleClosingRows: verifiedPostingIds.size - currentJobs.length,
+        returnedPartialIndiaRecords: selected.filter(({ job }) => !job.sourceDetailComplete).length,
+        ...(reconciliation ? { rosterReconciliation: {
+          ...reconciliation, verifiedIndiaPostings: currentJobs.filter(({ job }) => recheckedIds.has(job.nativePostingId)).length,
+        } } : {}),
+        verifiedIndiaPostingsMissingDescriptions: [...missingDescriptions.values()].filter(currentNativeRole)
+          .map(({ nativePostingId, title, country, sourceUrl, sourceDetailStatus }) =>
+            ({ nativePostingId, title, country, sourceUrl, sourceDetailStatus, closingReconciled: closingReadComplete })),
+        initialManifestSha256: initial.hash, closingManifestSha256: closing.hash, reasons: [...new Set(reasons)], returned: selected.length }
       const now = new Date().toISOString()
-      return attachInventoryEvidence(selected.map(({ index, ...job }) => ({ ...job, sourceNativeInventory: proof,
-        sourceEnumerationComplete: initial.enumerationComplete && closing.enumerationComplete && stable,
-        sourceScopeComplete: complete, sourceListingComplete: complete, lifecycleCleanupAllowed: false })), {
-        status: complete ? (initial.rows.length ? 'complete-inventory' : 'verified-empty') : 'coverage-gap', surface: `${CAREERS_URL}/explore-opportunities`,
-        firstParty: true, listingComplete: complete, pagesFetched: proof.pagesFetched, reportedTotal: initial.reportedTotal,
-        indiaFacetCount: initial.indiaFacetCount ?? (initial.rows.length === 0 ? 0 : null), verifiedAt: now,
-        reason: complete ? 'current-employer-binding-all-public-pages-full-details-and-stable-closing-native-proof' : [...new Set(reasons)].join('; '),
+      const jobs = selected.map(({ job }) => ({ ...job, sourceNativeInventory: proof,
+        sourceEnumerationComplete: stable,
+        sourceScopeComplete: complete, sourceListingComplete: complete, lifecycleCleanupAllowed: false }))
+      Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: proof, configurable: true })
+      return attachInventoryEvidence(jobs, {
+        status: complete ? (roster.rows.length ? 'complete-inventory' : 'verified-empty') : 'coverage-gap', surface: `${CAREERS_URL}/explore-opportunities`,
+        firstParty: true, listingComplete: complete, lifecycleCleanupAllowed: false, pagesFetched: proof.pagesFetched, reportedTotal: roster.reportedTotal,
+        indiaFacetCount, verifiedAt: now,
+        reason: complete ? 'The paired public rosters reconciled with all verified India worksites.'
+          + (proof.returnedPartialIndiaRecords ? ` The publisher omitted role descriptions for ${proof.returnedPartialIndiaRecords} of those vacancies.` : '')
+          : [...new Set(reasons)].join('; '),
       })
     } finally { clearTimeout(timer); controller.abort() }
   },

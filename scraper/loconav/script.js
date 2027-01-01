@@ -1,18 +1,16 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 import { LOCONAV_CATALOG } from './catalog.js'
+import { runCurrentLocoNav } from './currentLinkedIn.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const PROVIDER_METADATA = LOCONAV_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const normalizeWhitespace = (value = '') => String(value)
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -23,15 +21,6 @@ const normalizeWhitespace = (value = '') => String(value)
   .replace(/\u00a0/g, ' ')
   .replace(/\s+/g, ' ')
   .trim()
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialCareersSignal = (html = '') => {
   const normalized = normalizeWhitespace(html)
@@ -55,8 +44,12 @@ export const hasFirstPartyJobInventory = (html = '') => {
   }
 
 export const createLoconavScraper = () => ({
-  async run({ fetchText = defaultFetchText } = {}) {
-    const careersHtml = await fetchText(CAREERS_URL)
+  async run(options = {}) {
+    const { fetchText, signal } = options
+    if (!fetchText) return runCurrentLocoNav(options)
+    signal?.throwIfAborted()
+    const careersHtml = await fetchText(CAREERS_URL, { signal })
+    signal?.throwIfAborted()
     if (!hasOfficialCareersSignal(careersHtml)) {
       throw new Error('LocoNav careers page no longer matches the verified first-party surface')
     }
@@ -65,7 +58,9 @@ export const createLoconavScraper = () => ({
       throw new Error('LocoNav now appears to expose first-party public job inventory and needs a verified scraper')
     }
 
-    return []
+    return attachInventoryEvidence([], { status: 'coverage-gap', surface: CAREERS_URL, firstParty: true,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 1,
+      reason: 'The decoded careers-page replay verifies the employer context only.' })
   },
 })
 

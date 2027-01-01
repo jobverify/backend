@@ -1,15 +1,23 @@
 import {createHash} from 'node:crypto'
+import {decodeHTML} from 'entities'
 import {activeHead,activeIframeDeclarations,activeRecruitmentNavigationDeclarations,extractActiveDescription,readNativeDocument} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
-import {buildHttpError} from '../../scraper-support/utils/fetch.js'
+import {buildHttpError,isHttpAccessChallenge} from '../../scraper-support/utils/fetch.js'
 
 const PAGE='https://www.factspan.com/current-opening-jobs/',CAREERS='https://www.factspan.com/careers/'
 const BOARD='https://factspan.oorwin.ai/',FRAME=BOARD+'#/careers/index.html',API='https://api.oorwin.ai/api/v2/careers'
 const EMPLOYER='FACTSPAN ANALYTICS PRIVATE LIMITED',TENANT=4210
-const SHELL_SHA='165934938c97e7cc54dcbfc3fceca5708d1bb8f21212664557aa722623338320'
-const CLIENTS=[
- ['runtime.6ae28074c1834ab6.js','e54595cae0597465f009d5c47b83cd64d1628bb9810ba8d57e195da6384f944d'],
- ['main.f4c8d113b46fcf7d.js','de579e7585ec9ae8532956d6390c79fc7ee7961b70207c8e45d5960bc9aa22ae'],
+const CLIENT_RELEASES={
+ '165934938c97e7cc54dcbfc3fceca5708d1bb8f21212664557aa722623338320':[
+  ['runtime.6ae28074c1834ab6.js','e54595cae0597465f009d5c47b83cd64d1628bb9810ba8d57e195da6384f944d'],
+  ['main.f4c8d113b46fcf7d.js','de579e7585ec9ae8532956d6390c79fc7ee7961b70207c8e45d5960bc9aa22ae'],
+ ],
+ '7ffc73146673392e5a3a3ea834fc796b73161776d2ecf008ec96691de7959212':[
+  ['runtime.0e051d42dc6737d6.js','447c7b487dffaaa01996dbddb5d13dd0517a6ad4f3ef495c3ee0c31f34131019'],
+  ['main.ff312cfbae6d0fba.js','5dfcfabe3535fba17521b3b113367651cd3a8155a0ea914a8c8fbc8b0be4cfb5'],
+ ],
+}
+const CAREERS_CLIENTS=[
  ['3437.478928f195ed59a9.js','0d33afc96d9710b8507f662103740575eaa29c64c10dba47514bdbb8c23b7101'],
  ['2749.26a93405f2fbd37b.js','83d90bc795e23d90e1110c81a5b83c15cd1c129e9ff204693cb9a445409c654e'],
 ]
@@ -53,17 +61,34 @@ function listPage(body,page){
 }
 
 const criteriaLabel=/^(?:Required (?:Experience|Qualifications|Expertise|Skills & Experience|Technical Skills)|What (?:a candidate should bring to the table|We[’']re Looking For)|Desired Experience & Qualifications|Preferred Qualifications):?$/i
+
+function paragraphCriteria(doc, node) {
+  const active = node.children.filter(child => typeof child === 'string' ? child.trim() : !child.inert)
+  const [heading, separator, ...content] = active
+  if (heading?.tag !== 'strong' || separator?.tag !== 'br' || !criteriaLabel.test(doc.text(heading))) return []
+  const lines = ['']
+  for (const child of content) {
+    if (child.tag === 'br') lines.push('')
+    else lines[lines.length - 1] += typeof child === 'string' ? decodeHTML(child) : doc.text(child)
+  }
+  // The native editor also publishes criteria as a bold label followed by
+  // explicit bullets on separate lines in the same paragraph.
+  const bullets = lines.map(line => /^•\s+(.+)$/.exec(norm(line))?.[1])
+  return bullets.every(Boolean) ? [{label:doc.text(heading),items:bullets.filter(item=>item.length>=20)}] : []
+}
+
 function fullDescription(html){
  current(typeof html==='string','full native description is missing')
  const doc=readNativeDocument(html),all=doc.nodes(()=>true),description=norm(extractActiveDescription(html))
  current(description.length>=500,'full active native description is missing')
  const labels=all.filter(n=>(/^h[1-6]$/.test(n.tag)||n.tag==='p')&&criteriaLabel.test(doc.text(n)))
- const sections=labels.map((node,index)=>{
+ const listSections=labels.map((node,index)=>{
   const start=all.indexOf(node),end=index+1<labels.length?all.indexOf(labels[index+1]):all.length
   const items=all.slice(start+1,end).filter(n=>n.tag==='li').map(n=>doc.text(n)).filter(text=>text.length>=20)
   return {label:doc.text(node),items}
  })
- current(sections.some(s=>s.items.length>=2&&s.items.join(' ').length>=150&&(!/^Preferred/i.test(s.label)||s.items.some(item=>/\bmandatory\b/i.test(item)))),'full required native criteria are missing')
+ const paragraphs=all.filter(node=>node.tag==='p').flatMap(node=>paragraphCriteria(doc,node))
+ current([...listSections,...paragraphs].some(s=>s.items.length>=2&&s.items.join(' ').length>=150&&(!/^Preferred/i.test(s.label)||s.items.some(item=>/\bmandatory\b/i.test(item)))),'full required native criteria are missing')
  return description
 }
 
@@ -98,17 +123,21 @@ async function collectCurrentFactspan({fetchImpl=globalThis.fetch,signal,maxPage
  async function read(url,requestBody){
   combined.throwIfAborted();current(++requests<=requestLimit,'source request bound reached')
   const response=await fetchImpl(url,{method:requestBody?'POST':'GET',body:requestBody?JSON.stringify(requestBody):undefined,redirect:'error',credentials:'omit',headers:requestBody?{'Content-Type':'application/json',Accept:'application/json'}:{Accept:'text/html,application/javascript'},signal:AbortSignal.any([combined,AbortSignal.timeout(15000)])})
-  if(response.status!==200){const error=buildHttpError(response,url);if([403,429].includes(response.status))error.abortRetries=true;await response.body?.cancel().catch(()=>{});throw error}
+  const denied=isHttpAccessChallenge(response)||[401,403,429,451].includes(response.status)
+  if(response.status!==200||denied){const error=buildHttpError(response,url);if(denied)error.abortRetries=true;await response.body?.cancel().catch(()=>{});throw error}
   current(!response.url||response.url===url,'native HTTP response URL changed')
   const reader=response.body?.getReader(),chunks=[];let bytes=0
-  if(reader)try{for(;;){const part=await reader.read();if(part.done)break;bytes+=part.value.length;current(bytes<=(url===BOARD+CLIENTS[1][0]?12:4)*1024*1024,'response body bound reached');chunks.push(Buffer.from(part.value))}}finally{await reader.cancel().catch(()=>{})}
+  if(reader)try{for(;;){const part=await reader.read();if(part.done)break;bytes+=part.value.length;current(bytes<=(url===mainClientURL?12:4)*1024*1024,'response body bound reached');chunks.push(Buffer.from(part.value))}}finally{await reader.cancel().catch(()=>{})}
   combined.throwIfAborted();const body=Buffer.concat(chunks).toString();receipts.push({url,method:requestBody?'POST':'GET',requestBody,status:200,bytes,sha256:sha(body)});return body
  }
+ let mainClientURL=null
  publisher(await read(PAGE),PAGE);publisher(await read(CAREERS),CAREERS)
- const shell=await read(BOARD);current(sha(shell)===SHELL_SHA,'unreviewed native shell/client declaration')
+ const shellSHA=sha(await read(BOARD)),release=CLIENT_RELEASES[shellSHA]
+ current(release,'unreviewed native shell/client declaration')
+ mainClientURL=BOARD+release[1][0]
  // The pinned external route declares these public read-only POST methods and
  // complete 15-row pagination. No login, application, or candidate method runs.
- for(const [path,hash] of CLIENTS)current(sha(await read(BOARD+path))===hash,'unreviewed native controller')
+ for(const [path,hash] of [...release,...CAREERS_CLIENTS])current(sha(await read(BOARD+path))===hash,'unreviewed native controller')
  settings(await read(API,{sub_domain:'factspan'}))
  async function inventory(){
   const first=listPage(await read(API+'/getJobList',listRequest(1)),1)

@@ -1,4 +1,5 @@
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {mapWithConcurrency} from '../../scraper-support/utils/mapWithConcurrency.js'
 import {resolveWorksiteCountry} from './worksiteCountry.js'
 import {resolveNativeApplicationCountry} from './nativeApplicationCountry.js'
 export {resolveNativeApplicationCountry}
@@ -10,6 +11,7 @@ export const buildListingUrl=(page=1)=>page<=1?BOARD:`${BOARD}?paged=${page}`
 export const extractListingJobs=listingJobs
 export const extractJobDetail=jobDetail
 const blocked=text=>/access denied|verify you are human|captcha|request blocked|attention required|cf-chl-/i.test(text)
+const DETAIL_CONCURRENCY=3
 const decorate=(listing,detail,now)=>({
  title:detail.title||listing.title,company:'Brillio',department:listing.department,location:detail.location||listing.location,
  city:(detail.location||listing.location)?.split(',')[0]?.trim()||null,country:'India',jobId:listing.jobId,requisitionId:listing.requisitionId,
@@ -29,19 +31,33 @@ export const extractSearchResults=({listingHtmlByUrl={},detailHtmlByUrl={}}={})=
 export const createBrillioScraper=({maxJobs=null}={})=>({
  async run(options={}){
   const now=new Date(options.now||Date.now()).toISOString(),fetchNative=options.fetch||globalThis.fetch,allRows=[],jobs=[],requests=[],errors=[],contextualCountryEvidence=[]
+  const stop=new AbortController()
   let denied=false,pagesFetched=0,enumerationComplete=false,closingMatches=false,bindingVerified=false,unknownCount=0,foreignCount=0,globalCount=0,fullCount=0,closedCount=0
+  const deny=()=>{
+   denied=true
+   const error=Error('Brillio native public access denied')
+   stop.abort(error)
+   return error
+  }
   const get=async(url,init={},expectedFinalUrls=null)=>{
    if(denied)throw Error('Brillio native access already denied')
    options.signal?.throwIfAborted()
    let body,finalURL=url,status=200
    try{
     if(options.fetchText){body=await options.fetchText(url,init)}else{
-     const response=await fetchNative(url,{...init,headers:{Accept:init.method==='POST'?'application/json':'text/html',...(init.headers||{})},signal:options.signal||AbortSignal.timeout(options.timeoutMs||30000)})
-     status=response.status;finalURL=response.url||url;body=await response.text()
+     const signal=AbortSignal.any([stop.signal,AbortSignal.timeout(options.timeoutMs||30000),...(options.signal?[options.signal]:[])])
+     const response=await fetchNative(url,{...init,headers:{Accept:init.method==='POST'?'application/json':'text/html',...(init.headers||{})},signal})
+     status=response.status;finalURL=response.url||url
+     if([401,403,429].includes(status)) {
+      requests.push({url,method:init.method||'GET',status,finalURL})
+      response.body?.cancel().catch(()=>{})
+      throw deny()
+     }
+     body=await response.text()
     }
    }catch(error){throw Error('Brillio native request failed: '+error.message)}
    requests.push({url,method:init.method||'GET',status,finalURL})
-   if([401,403,429].includes(status)||blocked(body)){denied=true;throw Error('Brillio native public access denied')}
+   if(blocked(body))throw deny()
    if(status<200||status>=300)throw Error('Brillio native HTTP '+status)
    const requested=new URL(url),final=new URL(finalURL)
    if(requested.hostname!==final.hostname||requested.searchParams.get('job-id')!==final.searchParams.get('job-id')||expectedFinalUrls&&!expectedFinalUrls.some(expected=>isExactNativeHandoff(final.href,expected)))throw Error('Brillio native response identity redirect mismatch')
@@ -70,12 +86,19 @@ export const createBrillioScraper=({maxJobs=null}={})=>({
    }else board=await get(BOARD)
    validateClient(board);bindingVerified=true
    allRows.push(...await inventory());globalCount=allRows.length;enumerationComplete=true
-   for(const row of allRows){
-    const listingCountry=countryOf(row.location)
-    if(listingCountry==='foreign'){foreignCount++;continue}
-    let detail
-    try{detail=jobDetail(await get(row.detailUrl),{jobId:row.jobId})}catch(error){errors.push({jobId:row.jobId,reason:error.message});detail=jobDetail('',{jobId:row.jobId})}
-    if(denied)break
+   const candidates=allRows.map(row=>({row,listingCountry:countryOf(row.location)})).filter(candidate=>candidate.listingCountry!=='foreign')
+   foreignCount=allRows.length-candidates.length
+   const detailResults=await mapWithConcurrency(candidates,DETAIL_CONCURRENCY,async ({row})=>{
+    if(denied)return {}
+    try{return {detail:jobDetail(await get(row.detailUrl),{jobId:row.jobId})}}
+    catch(error){return {failure:error.message}}
+   })
+   options.signal?.throwIfAborted()
+   for(const [index,{row,listingCountry}] of candidates.entries()){
+    let {detail,failure}=detailResults[index]
+    if(failure)errors.push({jobId:row.jobId,reason:failure})
+    if(!detail&&denied)continue
+    detail??=jobDetail('',{jobId:row.jobId})
     if(detail.sourceNativeAvailability==='closed'){closedCount++;errors.push({jobId:row.jobId,reason:'explicit native role closing notice'});continue}
     if(detail.title&&detail.title!==row.title){detail.sourceDetailComplete=false;detail.sourceDetailFailureKind='native-title-identity-mismatch'}
     if(detail.location&&detail.location!==row.location){detail.sourceDetailComplete=false;detail.sourceDetailFailureKind='native-location-identity-mismatch'}
@@ -89,13 +112,14 @@ export const createBrillioScraper=({maxJobs=null}={})=>({
       detailCountry=applicationCountry.country==='India'?'India':'foreign'
      }catch(error){options.signal?.throwIfAborted();errors.push({jobId:row.jobId,reason:error.message})}
     }
-    if(listingCountry==='India'&&detailCountry==='foreign'||listingCountry==='foreign'&&detailCountry==='India'){unknownCount++;errors.push({jobId:row.jobId,reason:'conflicting native country'});continue}
+    if(listingCountry==='India'&&detailCountry==='foreign'){unknownCount++;errors.push({jobId:row.jobId,reason:'conflicting native country'});continue}
     if(listingCountry!=='India'&&detailCountry!=='India'){if(detailCountry==='foreign')foreignCount++;else unknownCount++;continue}
     if(detail.sourceDetailComplete)fullCount++
     jobs.push(decorate(row,detail,now))
    }
    if(!denied){const closing=await inventory();const identity=rows=>JSON.stringify(rows.map(r=>[r.jobId,r.title,r.location,r.requisitionId,r.nativePills]));closingMatches=identity(allRows)===identity(closing);if(!closingMatches)errors.push({reason:'closing native inventory changed'})}
   }catch(error){errors.push({reason:error.message})}
+  options.signal?.throwIfAborted()
   const cap=Number.isInteger(options.maxJobs)?options.maxJobs:maxJobs,selected=Number.isInteger(cap)&&cap>=0?jobs.slice(0,cap):jobs
   const complete=enumerationComplete&&closingMatches&&!denied&&!unknownCount&&!errors.length&&fullCount===jobs.length&&selected.length===jobs.length
   const audit={globalCount,indiaCount:jobs.length,listedIndiaCount:allRows.filter(row=>countryOf(row.location)==='India').length,foreignCount,countryUnknownCount:unknownCount,closedCount,fullDetailCount:fullCount,returnedCount:selected.length,
@@ -103,7 +127,7 @@ export const createBrillioScraper=({maxJobs=null}={})=>({
    enumerationComplete,closingInventoryMatches:closingMatches,bindingVerified,scopeComplete:complete,pagesFetched,denied,errors,requests}
   for(const job of selected)Object.assign(job,{sourceListingComplete:complete,sourceNativeInventory:audit,lifecycleCleanupAllowed:complete})
   const failureReasons=[...new Set(errors.map(error=>error.reason))].slice(0,5)
-  return attachInventoryEvidence(selected,{status:complete?'complete-inventory':'coverage-gap',surface:BOARD,firstParty:bindingVerified,listingComplete:complete,pagesFetched,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,reason:complete?'native-unfiltered-pages-and-closing-inventory-reconciled':['native-country-detail-or-scope-unresolved',...failureReasons].join(':')})
+  return attachInventoryEvidence(selected,{status:complete?'complete-inventory':'coverage-gap',surface:BOARD,firstParty:bindingVerified,listingComplete:complete,lifecycleCleanupAllowed:complete,pagesFetched,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,reason:complete?'native-unfiltered-pages-and-closing-inventory-reconciled':['native-country-detail-or-scope-unresolved',...failureReasons].join(':')})
  }
 })
 export const run=options=>createBrillioScraper().run(options)

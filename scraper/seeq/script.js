@@ -6,6 +6,7 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { SEEQ_CATALOG as PROVIDER_METADATA } from './catalog.js'
+import { runCurrentBoard } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -268,7 +269,16 @@ export const extractJobsFromMarkdown = (markdown = '') => {
   return jobs
 }
 
-export const createSeeqScraper = (options = {}) => createPublicWorkableSource(PUBLIC_WORKABLE_PROFILES.find(p => p.source === 'seeq'), options)
+export const createSeeqScraper = (defaults = {}) => ({
+  name: SOURCE,
+  run(passed = {}) {
+    const options = { ...defaults, ...passed }
+    if (options.fetchPage || options.fetchText || options.fetchJson) {
+      return createPublicWorkableSource(PUBLIC_WORKABLE_PROFILES.find(p => p.source === 'seeq')).run(options)
+    }
+    return runCurrentBoard(options)
+  },
+})
 
 export const run = async (options = {}) => createSeeqScraper(options).run(options)
 

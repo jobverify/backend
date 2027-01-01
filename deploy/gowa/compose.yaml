@@ -10,6 +10,7 @@ services:
       DB_KEYS_URI: ${GOWA_DB_URI:?Set the dedicated PostgreSQL connection URI}
       CHAT_STORAGE_URI: ${GOWA_DB_URI:?Set the dedicated PostgreSQL connection URI}
       APP_BASIC_AUTH: ${GOWA_BASIC_AUTH:?Set a strong username and password}
+      APP_TRUSTED_ORIGINS: ${APP_TRUSTED_ORIGINS:-}
       APP_HOST: "0.0.0.0"
       APP_PORT: "3000"
       APP_DEBUG: "false"

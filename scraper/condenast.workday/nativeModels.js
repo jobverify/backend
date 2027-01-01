@@ -12,7 +12,27 @@ import publisherReview20261206 from './publisherReview20261206.json' with {type:
 
 export const SOURCE='condenast',COMPANY='Conde Nast',CORPORATE='https://www.condenast.com/careers',ORIGIN='https://condenast.wd115.myworkdayjobs.com',SITE='CondeCareers',COUNTRY_ID='c4f78be1a8f14da0ab49ce1162348a5e',BOARD=ORIGIN+'/'+SITE+'?locationCountry='+COUNTRY_ID,API=ORIGIN+'/wday/cxs/condenast/'+SITE,SEARCH=API+'/jobs'
 export const APP='https://www.condenast.com/_next/static/chunks/pages/_app-8980c1e2daf41426.js',PAGE='https://www.condenast.com/_next/static/chunks/pages/careers-8504f5719bd45b77.js',CSS='https://www.condenast.com/_next/static/css/7983c30399e0f3f4.css'
+const currentApp='https://www.condenast.com/_next/static/chunks/pages/_app-41475d0eee082f16.js'
+const currentStyle='https://www.condenast.com/_next/static/css/a4d0ee7c6a37b337.css'
+// December 30 deployment retains the reviewed country manifest, renderer, and CSS.
+const currentScriptPaths={
+ '/_next/static/chunks/main-1ffa0857d7f2190a.js':'/_next/static/chunks/main-b5358d66220b98be.js',
+ '/_next/static/chunks/pages/_app-155fa92c1a9e7ef3.js':new URL(currentApp).pathname,
+ '/_next/static/9SoSsLO9guLeBkEkOR8VL/_buildManifest.js':'/_next/static/IDahoOxEH70IjP4buo-7W/_buildManifest.js',
+ '/_next/static/9SoSsLO9guLeBkEkOR8VL/_ssgManifest.js':'/_next/static/IDahoOxEH70IjP4buo-7W/_ssgManifest.js',
+}
+const currentReview={
+ declaredScripts:publisherReview20261206.declaredScripts.map(script=>({...script,src:currentScriptPaths[script.src]??script.src})),
+ declaredStylesheets:publisherReview20261206.declaredStylesheets,
+ inlineScripts:publisherReview20261206.inlineScripts,
+ componentManifest:publisherReview20261206.componentManifest,
+}
 const publisherProfiles=[
+ {app:currentApp,page:PAGE,css:currentStyle,review:currentReview,assetSHA256:{
+  [currentApp]:'b7ea12d1c7b9d32e2f3c456b728fd596e1fe247fbc83136571de919a92c57c5a',
+  [PAGE]:'50a4e907a975938409ced537af982759ff73ebcc1a6741db89db9d03a09036a6',
+  [currentStyle]:'f40581a6d2c07e3b9a2cc41fe8d10f83211d2134613f6f5ff3094614564cedec',
+ }},
  {app:'https://www.condenast.com/_next/static/chunks/pages/_app-155fa92c1a9e7ef3.js',page:PAGE,css:'https://www.condenast.com/_next/static/css/a4d0ee7c6a37b337.css',review:publisherReview20261206,assetSHA256:{'https://www.condenast.com/_next/static/chunks/pages/_app-155fa92c1a9e7ef3.js':'4bce28dc33a149742912017db2fd77dd6fe2a29d7a415c00c8fcb15834739f63',[PAGE]:'50a4e907a975938409ced537af982759ff73ebcc1a6741db89db9d03a09036a6','https://www.condenast.com/_next/static/css/a4d0ee7c6a37b337.css':'f40581a6d2c07e3b9a2cc41fe8d10f83211d2134613f6f5ff3094614564cedec'}},
  {app:'https://www.condenast.com/_next/static/chunks/pages/_app-f9be5bda5c9e636b.js',page:PAGE,css:'https://www.condenast.com/_next/static/css/a4d0ee7c6a37b337.css',review:publisherReview20261118,assetSHA256:{'https://www.condenast.com/_next/static/chunks/pages/_app-f9be5bda5c9e636b.js':'0ef111a6d8dae9ffb12dde38224b8aebaf948f21055db7ad7ead962e3774d0e6',[PAGE]:'50a4e907a975938409ced537af982759ff73ebcc1a6741db89db9d03a09036a6','https://www.condenast.com/_next/static/css/a4d0ee7c6a37b337.css':'f40581a6d2c07e3b9a2cc41fe8d10f83211d2134613f6f5ff3094614564cedec'}},
  {app:APP,page:PAGE,css:CSS,review:publisherReview,assetSHA256:{[APP]:'56e4593d21f3338630da5c019c79dbefc42fd41ed5c0cb10d76af182b61fe2e2',[PAGE]:'50a4e907a975938409ced537af982759ff73ebcc1a6741db89db9d03a09036a6',[CSS]:'e8f8b7ef406064c7c7a250feeae6f41b75857e63c0a66e03abbe62ba37954ea4'}},

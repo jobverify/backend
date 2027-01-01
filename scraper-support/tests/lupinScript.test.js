@@ -209,7 +209,7 @@ test('Lupin scraper keeps the verified first-party India jobs board surface expl
     lupin.buildIndiaJobsUrl(50),
     'https://careers.lupin.com/go/Lupin-India/9891200/50/?q=&sortColumn=referencedate&sortDirection=desc',
   )
-  assert.equal(lupin.VERIFIED_ON, null)
+  assert.equal(lupin.VERIFIED_ON, '2026-12-30')
   assert.equal(lupin.hasOfficialHomepageSignal(officialHomepageHtml), true)
   assert.equal(
     lupin.hasOfficialHomepageSignal(

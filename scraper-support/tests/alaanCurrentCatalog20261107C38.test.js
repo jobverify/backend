@@ -25,8 +25,10 @@ const assertCurrentUnverifiedMetadata=provider=>{
   assert.equal(provider.verifiedPublicJobCount,null)
   assert.equal(provider.verifiedIndiaJobCount,null)
   assert.equal(provider.backfillMode,null)
-  assert.notEqual(provider.atsPlatform,'verified-first-party-careers-empty-result')
-  assert.ok(['coverage-gap','discovery-only','evidence-required'].includes(provider.zeroResultPolicy))
+  assert.equal(provider.atsPlatform,'kula')
+  assert.equal(provider.zeroResultPolicy,'evidence-required')
+  assert.equal(provider.verifiedQualifiedIndiaJobCount,24)
+  assert.equal(provider.lifecycleCleanupAllowed,false)
 }
 
 test('default Alaan metadata binds its current source catalog without historical zero totals',()=>{

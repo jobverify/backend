@@ -1,5 +1,5 @@
 import { document, decode, norm } from '../../scraper-support/shared/rmkNativePairHtml.js'
-import { requireNative, plainNativeHTML } from '../../scraper-support/shared/nativeJobPosting.js'
+import { nativeCountryName, nativeLocationCountryName, requireNative, plainNativeHTML } from '../../scraper-support/shared/nativeJobPosting.js'
 export const SOURCE='fluor', COMPANY='Fluor', ORIGIN='https://careers.fluor.com'
 export const CORPORATE='https://www.fluor.com/careers/professional', BOARD=ORIGIN+'/careers'
 export const searchURL=start=>ORIGIN+'/api/apply/v2/jobs?domain=fluor.com&start='+start+'&num=10&query=&location='
@@ -8,6 +8,18 @@ const ensure=(v,m)=>requireNative(v,'Fluor: '+m)
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)
 const text=v=>typeof v==='string'&&v.trim().length>0
 const key=v=>norm(v).toLowerCase()
+const nativeCountryAliases=new Map([['usa','United States'],['british columbia','Canada']])
+export function worksiteCountry(label){
+ const parts=norm(label).split(',').map(part=>part.trim())
+ const terminal=parts.at(-1)
+ const country=nativeCountryAliases.get(key(terminal))??(terminal.length>2?nativeLocationCountryName(label):null)
+ if(!country)return null
+ for(const part of parts.slice(0,-1)){
+  const region=/^([A-Z]{2})-[A-Z0-9]+$/.exec(part)
+  if(region&&nativeCountryName(region[1])!==country)return null
+ }
+ return country
+}
 function noError(p){
  ensure(object(p),'Native model unavailable')
  for(const k of ['error','Error'])if(p[k]!=null){const e=p[k];ensure(e===''||object(e)&&Object.keys(e).every(k=>['message','body'].includes(k))&&Object.values(e).every(v=>v===''),'Native error response')}
@@ -32,7 +44,16 @@ function model(raw){
 export function createSourceConfig({now=()=>new Date().toISOString()}={}){
  const current=Date.parse(now());ensure(Number.isFinite(current),'Invalid collection clock')
  let boardModel
- return {source:SOURCE,companyName:COMPANY,boardURL:searchURL(0),
+ const handoffs=[
+  {url:CORPORATE,verify(html){ensure(document(html).nodes(n=>n.tag==='a'&&n.attrs.href===BOARD).length>0,'Current corporate-to-native board link missing')}},
+  {url:BOARD,verify(html){
+   // This hidden code element is an advertised literal JSON model, never executable JS.
+   const matches=[...html.matchAll(/<code\b[^>]*id=["']smartApplyData["'][^>]*>([\s\S]*?)<\/code>/gi)]
+   ensure(matches.length===1,'Native board model missing or ambiguous');boardModel=model(decode(matches[0][1]))
+   ensure(boardModel.isPcsEnabled===true,'Native public careers board unavailable')
+  }},
+ ]
+ return {source:SOURCE,companyName:COMPANY,boardURL:searchURL(0),handoffs,closingHandoffs:handoffs,recheckAllListingPages:true,
   expectedContentType:url=>new URL(url).pathname.startsWith('/api/')?'application/json':'text/html',
   sameReadIdentity:(from,to)=>from===to,
   validateURL(value){
@@ -42,15 +63,6 @@ export function createSourceConfig({now=()=>new Date().toISOString()}={}){
     const start=u.searchParams.get('start');ensure(/^(?:0|[1-9]\d*)$/.test(start||'')&&Number(start)<=1000&&Number(start)%10===0&&value===searchURL(Number(start)),'Unqualified global listing query')
    }else{const id=u.searchParams.get('position_id');ensure(/^[1-9]\d{5,15}$/.test(id||'')&&value===detailURL(id),'Unqualified role detail query')}
   },
-  handoffs:[
-   {url:CORPORATE,verify(html){ensure(document(html).nodes(n=>n.tag==='a'&&n.attrs.href===BOARD).length>0,'Current corporate-to-native board link missing')}},
-   {url:BOARD,verify(html){
-    // This hidden code element is an advertised literal JSON model, never executable JS.
-    const matches=[...html.matchAll(/<code\b[^>]*id=["']smartApplyData["'][^>]*>([\s\S]*?)<\/code>/gi)]
-    ensure(matches.length===1,'Native board model missing or ambiguous');boardModel=model(decode(matches[0][1]))
-    ensure(boardModel.isPcsEnabled===true,'Native public careers board unavailable')
-   }},
-  ],
   parseListing(raw,url){
    const p=model(raw),start=Number(new URL(url).searchParams.get('start'))
    ensure(p.positions.length===Math.min(10,Math.max(0,p.count-start)),'Truncated native global page')
@@ -75,7 +87,7 @@ export function createSourceConfig({now=()=>new Date().toISOString()}={}){
    for(let i=0;i<d.locations.length;i++){
     const label=d.locations[i],parts=d.standardizedLocations[i].split(',').map(v=>v.trim()),written=/(?:^|,)\s*India\s*$/i.test(label),iso=parts.at(-1)==='IN'
     if(!written&&!iso)continue
-    ensure(written&&iso&&parts.length>=2&&text(parts[0]),'Native country evidence conflicts')
+    ensure(written&&iso&&worksiteCountry(label)==='India'&&parts.length>=2&&text(parts[0]),'Native country evidence conflicts')
     const visibleCity=label.split(',').slice(0,-1).some(v=>key(v)===key(parts[0]))
     india.push({location:label,nativeStandardizedLocation:d.standardizedLocations[i],country:'India',nativeCountryCode:'IN',city:visibleCity?parts[0]:null,nativeStandardizedCity:parts[0]})
    }

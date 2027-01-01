@@ -52,12 +52,15 @@ test('scraper workflow bounds the job and per-source public enrichment budgets',
   assert.match(workflow, /PDF_TEXT_EXTRACTION_TIMEOUT_MS:\s*['"]30000['"]/)
 })
 
-test('scraper auto-repair supplies compatible Codex action inputs', () => {
+test('scraper auto-repair downloads a CPU model and generates patches locally', () => {
   const workflow = readFileSync(path.join(repoRoot, '.github/workflows/scraper-auto-repair.yml'), 'utf8')
-  const codexStep = workflow.split('- name: Generate bounded source-local patch')[1]?.split(/\r?\n      - /)[0] || ''
+  const repair = workflow.split('\n  repair:')[1]?.split('\n  validate:')[0] || ''
 
-  assert.match(codexStep, /^ +allow-bots: 'true'\s*$/m)
-  assert.match(codexStep, /^ +working-directory: \$\{\{ github\.workspace \}\}\/candidate\s*$/m)
-  assert.match(codexStep, /^ +safety-strategy: drop-sudo\s*$/m)
-  assert.doesNotMatch(codexStep, /^ +codex-args:.*(?:"--cd"|--ignore-user-config)/m)
+  assert.doesNotMatch(workflow, /OPENAI_API_KEY|openai\/codex-action/)
+  assert.match(workflow, /ENABLED: \$\{\{ vars\.SCRAPER_AUTO_REPAIR_ENABLED \}\}/)
+  assert.match(repair, /REPAIR_MODEL: qwen2\.5-coder:7b-instruct-q4_K_M/)
+  assert.match(repair, /OLLAMA_NO_CLOUD=1/)
+  assert.match(repair, /--publish 127\.0\.0\.1:11434:11434/)
+  assert.match(repair, /ollama pull "\$REPAIR_MODEL"[\s\S]*scraperRepair\.js generate[\s\S]*scraperRepair\.js export/)
+  assert.match(workflow, /if: hashFiles\('validated\/skipped'\) == ''/)
 })

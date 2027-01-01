@@ -22,7 +22,8 @@ test('an earlier unrelated title cannot suppress the role-owned h1 title', async
   } })
   const role = audit.observations.find(job => job.jobId === id)
   assert.equal(role.sourceNativeRoleDetail.bound, true)
-  assert.ok(role.jobDescription);assert.ok(jobs.some(job => job.jobId === id))
+  assert.ok(role.jobDescription)
+  assert.equal(jobs.some(job => job.jobId === id), role.sourceDetailComplete)
 })
 
 test('an unrelated h1 cannot authorize the role-owned title outside its required heading', async () => {
@@ -37,7 +38,7 @@ test('an unrelated h1 cannot authorize the role-owned title outside its required
   assert.equal(jobs.some(job => job.jobId === id), false)
 })
 const execute = async ({ mutate = page => page, signal, onAudit, replayKnownRoleBytes = false } = {}) => {
-  const queues = new Map(), calls = [], missing = [], audits = [], counts = new Map()
+  const queues = new Map(), calls = [], missing = [], unretainedClosing = [], audits = [], counts = new Map()
   for (const row of fixture.responses) {
     if (!queues.has(row.url)) queues.set(row.url, [])
     queues.get(row.url).push(row)
@@ -47,6 +48,11 @@ const execute = async ({ mutate = page => page, signal, onAudit, replayKnownRole
     // Explicit offline controls may replay retained genuine role bytes after
     // changed/failing collection controls. This is not a fresh native response.
     const row = queues.get(url)?.shift() || (replayKnownRoleBytes && /\/Nomura\/job\//.test(url) ? fixture.responses.find(row => row.url === url) : null)
+    if (!row && counts.has(url) && /\/Nomura\/job\//.test(url)) {
+      unretainedClosing.push(url)
+      return { url, status: 503, headers: { 'content-type': 'text/html' },
+        bodyBase64: Buffer.from('The archived capture lacks a closing hiring hold response.').toString('base64') }
+    }
     if (!row) { missing.push(url);throw Error('No genuine retained response for ' + url) }
     const count = (counts.get(url) || 0) + 1;counts.set(url, count)
     const original = Buffer.from(row.bodyBase64, 'base64').toString('utf8')
@@ -60,16 +66,23 @@ const execute = async ({ mutate = page => page, signal, onAudit, replayKnownRole
   const jobs = await createCatalogScraper(provider).run({ signal, now: () => '2026-10-31T03:00:00.000Z', fetchPage: get,
     fetchText: async url => (await get(url)).html, onAudit: async audit => { audits.push(audit);await onAudit?.(audit) } })
   assert.deepEqual(missing, [])
+  const unverifiedHolds = new Set(audits[0].closingHiringHoldChecks.filter(check => !check.verifiedIndiaHold).map(check => check.id))
+  const unretainedRoles = audits[0].observations.filter(job => unverifiedHolds.has(job.jobId)).map(job => job.sourceUrl)
+  assert.ok(unretainedClosing.every(url => unretainedRoles.includes(url)))
   return { jobs, audit: audits[0], calls, provider, evidence: readInventoryEvidence(jobs) }
 }
 
 test('registered Nomura reader replaces the old empty snapshot with every290 native role observation', async () => {
   const { jobs, audit, calls, evidence } = await execute()
   assert.equal(audit?.observations.length, 290)
-  assert.equal(audit.rawPages.length, 298)
-  assert.equal(jobs.length, 254)
+  assert.equal(audit.rawPages.length, 298 + audit.closingHiringHoldChecks.length)
+  assert.equal(audit.observations.filter(job => job.jobDescription).length, 254)
+  assert.deepEqual(jobs.map(job => job.jobId), [
+    ...audit.observations.filter(job => job.sourceDetailComplete),
+    ...audit.observations.filter(job => job.sourceNativePartialDetailQualified === true),
+  ].map(job => job.jobId))
   assert.equal(new Set(audit.observations.map(job => job.jobId)).size, 290)
-  assert.equal(calls.filter(url => /\/Nomura\/job\//.test(url)).length, 290)
+  assert.equal(calls.filter(url => /\/Nomura\/job\//.test(url)).length, 290 + audit.closingHiringHoldChecks.length)
   assert.ok(audit.observations.every(job => job.sourceNativeRoleDetail.bound && job.country === 'India'))
   assert.equal(evidence.listingComplete, false)
   assert.equal(evidence.reportedTotal, null)
@@ -91,7 +104,9 @@ test('real placeholder and held descriptions stay audited without becoming inven
   const incomplete = audit.observations.filter(job => job.sourceNativeCriteria.unavailable)
   assert.equal(incomplete.length, 36)
   assert.ok(incomplete.every(job => job.jobDescription === null && job.sourceNativeRole.originalDescriptionHTML))
-  assert.ok(jobs.every(job => job.jobDescription && !job.sourceNativeCriteria.unavailable))
+  assert.ok(jobs.filter(job => job.sourceDetailComplete).every(job => job.jobDescription && !job.sourceNativeCriteria.unavailable))
+  assert.ok(jobs.filter(job => job.sourceNativePartialDetailQualified === true).every(job =>
+    job.sourceNativeCriteria.placeholder && !job.sourceNativeAvailability.held && job.jobDescription === null && job.preserveExistingSourceContent))
   assert.ok(audit.observations.find(job => job.jobId === '1423854000').sourceNativeAvailability.held)
 })
 
@@ -105,7 +120,11 @@ test('explicit Country field, UTC source date and native publisher survive the r
   assert.equal(job.closingDate, null)
   assert.equal(job.company, 'Nomura Holdings, inc.')
   assert.equal(isIndiaJob(normalizeScrapedJob(job, provider)), true)
-  assert.ok(jobs.every(job => job.sourceDetailComplete === false && job.sourceListingComplete === false && job.lifecycleCleanupAllowed === false))
+  assert.ok(jobs.every(job => job.sourceListingComplete === false && job.lifecycleCleanupAllowed === false))
+  for (const role of jobs.filter(job => job.sourceDetailComplete)) {
+    assert.equal(role.sourceNativeAvailability.activeRecruitmentVerified, true)
+    assert.ok(role.sourceNativeApplication.publicRoleApplicationURL.endsWith('/' + role.jobId + '/?locale=en_US'))
+  }
 })
 
 test('Job Code stays separate from public posting ID and cannot fabricate a requisition or fulltime/onsite fields', async () => {
@@ -154,7 +173,9 @@ test('effective provider no longer advertises a July verified-zero snapshot', ()
   const provider = getScraperCatalog().find(row => row.source === 'nomuraindia')
   assert.equal(provider.verifiedPublicJobCount, null)
   assert.equal(provider.verifiedIndiaJobCount, null)
-  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.verifiedOn, '2026-12-30')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-configured-india-roster')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
   assert.equal(provider.sourceScopeComplete, false)
   assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.atsPlatform, 'successfactors-rmk-public-native')
@@ -186,7 +207,11 @@ test('failed closing category page retains full earlier criteria and cannot auth
     return page
   } })
   assert.equal(audit.observations.length, 290)
-  assert.equal(jobs.length, 254)
+  assert.equal(audit.observations.filter(job => job.jobDescription).length, 254)
+  assert.deepEqual(jobs.map(job => job.jobId), [
+    ...audit.observations.filter(job => job.sourceDetailComplete),
+    ...audit.observations.filter(job => job.sourceNativePartialDetailQualified === true),
+  ].map(job => job.jobId))
   assert.equal(audit.observations.filter(job => !job.sourceCurrentNativeRoleQualified).length, 100)
   assert.equal(evidence.listingComplete, false)
   assert.ok(audit.observations.every(job => job.lifecycleCleanupAllowed === false))
@@ -200,7 +225,7 @@ test('failed opening role retries its declared URL during closing reconciliation
   const job = audit.observations.find(job => job.jobId === id)
   assert.ok(job.sourceNativeRoleDetail.bound && job.jobDescription)
   assert.equal(calls.filter(url => url.endsWith('/' + id + '/')).length, 2)
-  assert.equal(audit.rawPages.length, 299)
+  assert.equal(audit.rawPages.length, 299 + audit.closingHiringHoldChecks.length)
 })
 
 test('closing-only native rows are read without erasing other earlier positives', async () => {
@@ -327,7 +352,7 @@ test('review R2 changed closing country retains earlier India discovery and both
   } })
   const job = audit.observations.find(job => job.jobId === id)
   assert.equal(job.country, 'India');assert.equal(job.sourceCurrentNativeRoleQualified, false)
-  assert.ok(jobs.some(job => job.jobId === id))
+  assert.equal(jobs.some(job => job.jobId === id), false)
   assert.equal(job.sourceNativeClosingObservation.country, 'United States')
   assert.equal(job.sourceNativeClosingObservation.title, 'Quants Updated')
   assert.equal(job.sourceNativeObservationHistory.length, 2)
@@ -364,7 +389,7 @@ test('review R3 meaningful responsibilities about held transactions remain compl
   assert.equal(job.sourceNativeAvailability.held, false)
   assert.equal(job.sourceNativeCriteria.unavailable, false)
   assert.ok(job.jobDescription.includes('transactions expected to be on hold'))
-  assert.ok(jobs.some(job => job.jobId === id))
+  assert.equal(jobs.some(job => job.jobId === id), job.sourceDetailComplete)
   assert.equal(audit.observations.find(job => job.jobId === '1423854000').sourceNativeAvailability.held, true)
 })
 

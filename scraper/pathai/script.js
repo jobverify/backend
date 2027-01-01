@@ -188,8 +188,7 @@ export const extractIndiaJobsFromGreenhousePayload = (
 export const createPathAiScraper = (options = {}) => {
   const scraper = createNativeRouteScraper(NATIVE_ROUTE_PROFILES.pathai, options)
   return { async run(passed = {}) {
-    const jobs = await scraper.run(passed)
-    return options?.fetchPage || passed?.fetchPage ? jobs : attachCurrentPathAiScope(jobs, SOURCE)
+    return attachCurrentPathAiScope(await scraper.run(passed), SOURCE)
   } }
 }
 

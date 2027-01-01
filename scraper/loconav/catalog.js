@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
+export const LOCONAV_LINKEDIN_SEARCH = 'https://www.linkedin.com/jobs/search/?f_C=13237476&geoId=92000000'
 
 export const LOCONAV_CATALOG = {
   source: 'loconav',
@@ -10,17 +11,20 @@ export const LOCONAV_CATALOG = {
   adapter: 'script',
   homepageUrl: 'https://loconav.com/',
   companyCareerPage: 'https://loconav.com/career',
+  jobsBoardUrl: LOCONAV_LINKEDIN_SEARCH,
   companyDomain: 'loconav.com',
   atsPlatform: 'first-party-careers-page-linkedin-handoff',
   countryFilter: 'India',
-  paginationStrategy: 'single-first-party-careers-page',
-  extractionStrategy:
-    'verified-first-party-careers-page+linkedin-handoff-without-first-party-job-list+fail-closed-sentinel',
+  paginationStrategy: 'bounded-declared-employer-search-with-closing-read',
+  extractionStrategy: 'first-party-careers-handoff+linkedin-employer-and-role-detail-verification',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-30',
+  zeroResultPolicy: 'coverage-gap',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://loconav.com/career remained the live first-party LocoNav careers page, but its only job-action surface was a "See Job Openings" handoff to LinkedIn. The verified first-party page exposed culture copy and contact addresses but no first-party public jobs inventory, so this provider stays fail-closed until LocoNav exposes openings directly on a trusted first-party surface.',
+    'The official LocoNav careers page publishes a See Job Openings link to the company-filtered LinkedIn search. That exact search returned HTTP 429 on December 30, 2026. India and company-wide vacancy totals remain unknown.',
   modulePath: path.join(currentDir, 'script.js'),
   dryRunFile: 'loconav/jobs.json',
 }

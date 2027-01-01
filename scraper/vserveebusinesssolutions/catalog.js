@@ -13,14 +13,16 @@ export const VSERVE_EBUSINESS_SOLUTIONS_CATALOG = {
   companyDomain: 'vservesolution.com',
   atsPlatform: 'first-party-careers-page-plus-embedded-zoho-recruit-portal',
   countryFilter: 'India',
-  paginationStrategy: 'single-first-party-careers-page-plus-embedded-zoho-job-table',
+  paginationStrategy: 'single-embedded-zoho-roster-reconciled-after-role-reads',
   extractionStrategy:
-    'verified-first-party-careers-page+embedded-zoho-job-table+detail-pages+india-filter',
+    'first-party-zoho-handoff+native-role-and-employer-identity+native-country-filter',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-06',
+  verifiedOn: '2026-12-30',
+  verifiedPublicJobCount: 43,
+  verifiedIndiaJobCount: 42,
   verifiedSurfaceSummary:
-    'Verified on Thursday, August 6, 2026 that https://vservesolution.com/careers/ is the live Vserve eBusiness Solutions careers page, that it embeds the public Zoho Recruit portal at recruit.zoho.com, and that the portal publicly lists roles including Senior Full Stack Developer, Technical Project Manager, and Quality Controller while also exposing non-India rows such as Pasig that are excluded by the India filter. This provider now extracts detail pages from the embedded Zoho job table.',
+    'On December 30, 2026, the Zoho Recruit board embedded at https://vservesolution.com/careers/ listed 43 roles. Native employer and country data verified 42 India roles and one role in Pasig, Philippines. The public roster matched before and after the detail reads.',
   modulePath: path.resolve(currentDir, 'script.js'),
   dryRunFile: 'vserveebusinesssolutions/jobs.json',
 }

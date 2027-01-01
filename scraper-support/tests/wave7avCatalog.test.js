@@ -27,7 +27,7 @@ const assertBacklogRowMatches = ({ provider, companyName, modulePath }) => {
   assert.equal(provider.modulePath, modulePath)
 }
 
-test('Marquis Technologies local provider captures the verified trustworthy homepage plus compromised careers route contract', async () => {
+test('Marquis Technologies local provider captures the reconciled first-party openings roster', async () => {
   const modulePath = path.resolve(currentDir, '../../scraper/marquistechnologies/script.js')
   const providerModule = await loadModule('../../scraper/marquistechnologies/provider.js', 'provider module')
   const scriptModule = await loadModule('../../scraper/marquistechnologies/script.js', 'scraper module')
@@ -41,17 +41,20 @@ test('Marquis Technologies local provider captures the verified trustworthy home
   assert.equal(provider.homepageUrl, 'https://www.marquistech.com/')
   assert.equal(provider.companyCareerPage, 'https://www.marquistech.com/job-openings/')
   assert.equal(provider.companyDomain, 'marquistech.com')
-  assert.equal(provider.atsPlatform, 'official-homepage-plus-compromised-careers-route')
+  assert.equal(provider.atsPlatform, 'first-party-wordpress-job-openings')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'homepage-plus-compromised-careers-route-validation')
+  assert.equal(provider.paginationStrategy, 'paired-first-party-rosters-with-reviewed-AWSM-load-more')
   assert.equal(
     provider.extractionStrategy,
-    'verified-homepage+verified-compromised-job-openings-route+fail-closed-sentinel',
+    'employer-linked-wordpress-openings+native-worksite-and-role-detail-reconciliation',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /NABUNG77/i)
+  assert.equal(provider.verifiedOn, '2026-12-30')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-inventory')
+  assert.equal(provider.latestPublicInventoryCheck.publishedRecords, 14)
+  assert.equal(provider.latestPublicInventoryCheck.verifiedIndiaRoles, 6)
   assert.match(provider.verifiedSurfaceSummary, /job-openings/i)
   assert.equal(provider.modulePath, modulePath)
   assert.deepEqual(scriptModule.PROVIDER_METADATA, provider)

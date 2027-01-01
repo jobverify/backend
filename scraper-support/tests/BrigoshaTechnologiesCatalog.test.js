@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/brigoshatechnologies/script.js')
@@ -17,7 +17,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Brigosha Technologies local catalog captures the verified first-party join-us handoff and fail-closed portal state', async () => {
+test('Brigosha Technologies catalogs bind the current public recruiting board', async () => {
   const { BRIGOSHA_TECHNOLOGIES_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(BRIGOSHA_TECHNOLOGIES_CATALOG)
 
@@ -30,19 +30,23 @@ test('Brigosha Technologies local catalog captures the verified first-party join
   assert.equal(provider.companyDomain, 'brigosha.com')
   assert.equal(provider.officialCareersPageUrl, 'https://www.brigosha.com/join-us/')
   assert.equal(provider.officialCareersHandoffUrl, 'https://login.brigosha.com/')
-  assert.equal(provider.atsPlatform, 'associate-portal-handoff-unverifiable')
+  assert.equal(provider.jobsBoardUrl, 'https://loginv2.brigosha.com/hiring-poc/allJobs?page=1&limit=30')
+  assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'join-us-page-plus-js-only-associate-portal')
-  assert.equal(provider.extractionStrategy, 'verified-first-party-join-us-page+verified-portal-handoff+fail-closed-sentinel')
+  assert.equal(provider.paginationStrategy, 'counted-native-pages-with-closing-reconciliation')
+  assert.equal(provider.extractionStrategy, 'first-party-vacancy-records-with-typed-worksites-and-native-description-pdfs')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.verifiedOn, '2026-08-01')
   assert.equal(provider.modulePath, modulePath)
   assert.match(provider.dryRunFile, /brigoshatechnologies[\\/]jobs\.json$/i)
-  assert.match(provider.verifiedSurfaceSummary, /Saturday, August 1, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.brigosha\.com\/join-us\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/login\.brigosha\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.runtimeInventoryVerification, true)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  const registered = getScraperCatalog().find(entry => entry.source === provider.source)
+  for (const field of ['companyCareerPage', 'jobsBoardUrl', 'atsPlatform', 'zeroResultPolicy', 'lifecycleCleanupAllowed']) {
+    assert.equal(registered?.[field], provider[field])
+  }
 })
 
 test('Brigosha Technologies exact backlog row resolves from the local provider contract', async () => {

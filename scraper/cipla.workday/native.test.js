@@ -4,13 +4,16 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { getScraperCatalog, createCatalogScraper } from '../../scraper-support/providers/index.js';
 import { parseNativeRole } from '../../scraper-support/shared/rmkNativePair.js';
+import { readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js';
 const fixture = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('./fixtures/native-076.json.gz', import.meta.url))));
 const nativeConfig = { source: 'cipla', companyName: 'Cipla', origin: 'https://careers.cipla.com', companyToken: 'C0001172882P', nativeEmployer: 'Cipla Limited', requisitionProperty: 'customfield5', caseInsensitiveNativeCountryCodes: true };
 const body = url => Buffer.from(fixture.responseQueues[url][0].bodyBase64, 'base64').toString('utf8');
 const fixtureTransport = () => {
   const indices = new Map();
-  return async url => {
-    const index = indices.get(url) || 0, response = fixture.responseQueues[url]?.[index];
+  return async (url, { fresh } = {}) => {
+    const index = indices.get(url) || 0, queue = fixture.responseQueues[url];
+    // The archive captured closing page one. Replay its later listing pages for this test.
+    const response = queue?.[index] ?? (fresh ? queue?.[0] : undefined);
     if (!response) throw Object.assign(Error('Actual Cipla detail body was not retained'), { code: 'FIXTURE_UNRETAINED' });
     indices.set(url, index + 1); return { ...response, body: Buffer.from(response.bodyBase64, 'base64') };
   };
@@ -55,7 +58,7 @@ test('native four-letter September labels retain calendar validation', async () 
 test('native identity, source dates, complete description and application handoff survive projection', async () => {
   const { runNative } = await import('./native.js');
   const calls = [], delegate = fixtureTransport();
-  const jobs = await runNative({ transport: async url => { calls.push(url); return delegate(url); } });
+  const jobs = await runNative({ transport: async (url, options) => { calls.push(url); return delegate(url, options); } });
   const job = jobs[0];
   assert.equal(job.requisitionId, '107455'); assert.equal(job.nativePublicJobId, '1368751266');
   assert.equal(job.postingDate, '2026-10-13T00:00:00.000Z');
@@ -96,9 +99,9 @@ test('missing descriptions and an upstream failure remain incomplete rather than
   const html = body(fixture.oracle.roleURL), doc = document(html), description = doc.nodes(node => node.attrs.itemprop === 'description')[0];
   const empty = html.slice(0, description.openEnd) + html.slice(description.closeStart);
   assert.throws(() => parseDetail(empty, { ...fixture.oracle.listingRow, nativePostedDay: '2026-10-13' }), /description/);
-  const delegate = fixtureTransport(), result = await collect({ transport: async url => url === fixture.oracle.roleURL
+  const delegate = fixtureTransport(), result = await collect({ transport: async (url, options) => url === fixture.oracle.roleURL
     ? { url, status: 503, headers: { 'content-type': 'text/html' }, body: Buffer.from('Temporary upstream failure'), bodyComplete: true, provenance: { derivedSyntheticFailureTest: true } }
-    : delegate(url) });
+    : delegate(url, options) });
   assert.equal(result.jobs.length, 0); assert.equal(result.cleanupAllowed, false); assert.equal(result.verifiedZeroInventory, false);
   assert.ok(result.failures.some(failure => /503/.test(failure.message)));
 });
@@ -110,16 +113,18 @@ test('unknown or conflicting native model totals do not establish an empty inven
   assert.throws(() => createSourceConfig().parseListing(html.replace('jobRecordsFound: parseInt("67")', 'jobRecordsFound: dynamicTotal()'), SEARCH));
 });
 
-test('an explicit empty native tile inventory stays a coverage gap with retained evidence', async () => {
-  const { collect } = await import('./native.js');
+test('paired explicit empty tile pages verify the configured India roster', async () => {
+  const { runNative } = await import('./native.js');
   const { SEARCH } = await import('./parser.js');
   const { document } = await import('../../scraper-support/shared/rmkNativePairHtml.js');
   const html = body(SEARCH), doc = document(html), list = doc.nodes(node => node.attrs.id === 'job-tile-list')[0];
   const zero = (html.slice(0, list.openEnd) + html.slice(list.closeStart)).replace('jobRecordsFound: parseInt("67")', 'jobRecordsFound: parseInt("0")').replace('data-record-returned="25"', 'data-record-returned="0"').replace('aria-rowcount="42"', 'aria-rowcount="0"');
-  const delegate = fixtureTransport(), result = await collect({ transport: async url => url === SEARCH
+  const delegate = fixtureTransport(), jobs = await runNative({ transport: async (url, options) => url === SEARCH
     ? { url, status: 200, headers: { 'content-type': 'text/html' }, body: Buffer.from(zero), bodyComplete: true, provenance: { derivedSyntheticZeroTest: true } }
-    : delegate(url) });
+    : delegate(url, options) });
+  const result = jobs[Symbol.for('jobverify.native-html-evidence')], evidence = readInventoryEvidence(jobs);
   assert.equal(result.jobs.length, 0); assert.equal(result.nativeReportedTotal, 0);
   assert.equal(result.listingPaginationComplete, true); assert.equal(result.closingInventoryMatches, true);
-  assert.equal(result.retainedResponses.length, 3); assert.equal(result.verifiedZeroInventory, false); assert.equal(result.cleanupAllowed, false);
+  assert.equal(result.retainedResponses.length, 3);
+  assert.equal(evidence.status, 'verified-empty'); assert.equal(evidence.lifecycleCleanupAllowed, false);
 });

@@ -78,4 +78,20 @@ test('buildScrapers and company coverage resolve DeHaat from the shared catalog'
   )
 })
 
-test('dehaat local and selected metadata expose current discovery-only GET policy without historical zero promotion',async()=>{const local=(await import('../../scraper/dehaat/catalog.js')).DEHAAT_CATALOG,selected=getScraperCatalog().find(p=>p.source==='dehaat');for(const p of [local,selected]){assert.equal(p.verifiedOn,null);assert.equal(p.verifiedPublicJobCount,null);assert.equal(p.verifiedIndiaJobCount,null);assert.equal(p.sourceScopeComplete,false);assert.equal(p.lifecycleCleanupAllowed,false);assert.equal(p.zeroResultPolicy,'coverage-gap');assert.equal(p.countryFilter,'India');assert.match(p.extractionStrategy,/original-all-country/)}assert.equal(selected.companyName,local.companyName);assert.equal(selected.companyCareerPage,local.companyCareerPage)})
+test('DeHaat requires fresh public-board evidence for zero results', async () => {
+  const { DEHAAT_CATALOG } = await loadDeHaatCatalog()
+  const selected = getScraperCatalog().find(provider => provider.source === 'dehaat')
+  for (const provider of [DEHAAT_CATALOG, selected]) {
+    assert.equal(provider.verifiedOn, null)
+    assert.equal(provider.verifiedPublicJobCount, null)
+    assert.equal(provider.verifiedIndiaJobCount, null)
+    assert.equal(provider.sourceScopeComplete, false)
+    assert.equal(provider.lifecycleCleanupAllowed, false)
+    assert.equal(provider.zeroResultPolicy, 'evidence-required')
+    assert.equal(provider.runtimeInventoryVerification, true)
+    assert.equal(provider.countryFilter, 'India')
+    assert.equal(provider.latestPublicInventoryCheck.publishedRecords, 0)
+  }
+  assert.equal(selected.companyName, DEHAAT_CATALOG.companyName)
+  assert.equal(selected.companyCareerPage, DEHAAT_CATALOG.companyCareerPage)
+})

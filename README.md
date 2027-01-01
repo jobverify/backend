@@ -2,37 +2,22 @@
 
 ## Automated WhatsApp Channel publishing
 
-The GOWA/GitHub Actions batch proof of concept is in
-[deploy/gowa/README.md](deploy/gowa/README.md). It starts GOWA only for a bounded
-run, keeps its paired session in PostgreSQL, and reuses the canonical digest and
-MongoDB delivery history. Preview is the default; publishing and the optional
-18:07 IST daily run each require an explicit GitHub variable. Complete pairing
-and a controlled live run before activation. No always-on PC is needed after
-pairing.
+In **Admin > WhatsApp alerts > Channel**, administrators select job filters,
+posting windows in IST, a range of intervals, and a message template with a live
+sample. Newly published matching jobs enter a dedicated WhatsApp queue. The
+backend checks the queue regularly and posts one job at a time through the paired
+GOWA device during a saved posting window. See [GOWA setup](deploy/gowa/README.md).
 
-The earlier WAHA server integration remains an alternative:
-Admin > WhatsApp digest now includes WAHA connection status, Channel selection,
-a daily IST schedule, publish-now and delivery history. Credentials stay on the
-server; new schedules start disabled. Node and Cloudflare maintenance use durable
-MongoDB receipts to avoid replaying published parts. See the
-[WAHA deployment and operation guide](deploy/waha/README.md), including Docker,
-Cloudflare hosting choices, session linking and uncertain-send recovery.
+## WhatsApp digest API
 
-## Manual WhatsApp Channel digest
-
-Administrators can prepare daily posts at **Admin > WhatsApp digest**. The
-read-only `GET /api/admin/whatsapp-digest?date=YYYY-MM-DD&limit=20` endpoint returns
+The read-only `GET /api/admin/whatsapp-digest?date=YYYY-MM-DD&limit=20` endpoint returns
 currently public, available jobs first added on that calendar day in
 `Asia/Kolkata`. It defaults to today and 20 jobs, accepts 1–50 jobs, and splits
 text at complete job boundaries into posts of at most 3,500 characters. The
 response is administrator-only and uncached. The existing public visibility,
 location, category and availability rules apply when the digest is generated.
 
-An administrator reviews, optionally edits and copies each post, then pastes and
-sends it in the official WhatsApp app. This feature does not connect a WhatsApp
-account, send messages, schedule publication or require a paid messaging API.
-Draft edits remain in the current screen and are replaced on regeneration or
-navigation. `date` refers to addition to Jobverify, not the employer posting date.
+`date` refers to the day the job was added to Jobverify.
 
 Validate with `node --test test/whatsappDigest.test.js test/whatsappDigestHttp.test.js`.
 

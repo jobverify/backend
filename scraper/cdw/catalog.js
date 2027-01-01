@@ -13,14 +13,16 @@ export const CDW_CATALOG = {
   companyDomain: 'cdwjobs.com',
   atsPlatform: 'first-party-careers-site',
   countryFilter: 'India',
-  paginationStrategy: 'server-rendered-search-results-plus-detail-pages-or-blocked-empty-sentinel',
-  extractionStrategy:
-    'verified-search-results-page-or-cloudflare-blocked-shell+verified-india-route-or-blocked-india-route+detail-pages-or-empty-sentinel',
+  paginationStrategy: 'server-rendered-india-results-and-detail-pages',
+  extractionStrategy: 'verified-search-handoff-and-public-india-role-details',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-08-13',
+  zeroResultPolicy: 'coverage-gap',
+  verifiedInventoryStatus: 'coverage-gap',
+  verifiedOn: null,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Thursday, August 13, 2026 that both https://www.cdwjobs.com/search/jobs and https://www.cdwjobs.com/search/jobs/in/country/india currently return a Cloudflare "Just a moment..." challenge shell with HTTP 403. Because the live first-party search surface and India-filtered route are both blocked, the public India inventory is not trustworthily enumerable on the verified date and this provider returns an empty sentinel until the verified search pages become publicly accessible again.',
+    'Public search access remains unverified. The registered scraper records an access denial on the search, India results or detail page as a coverage gap.',
   modulePath: path.join(currentDir, 'script.js'),
   dryRunFile: 'cdw/jobs.json',
 }

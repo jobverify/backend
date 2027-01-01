@@ -1,5 +1,7 @@
 import Job from '../models/Job.js';
 import { logOperationalError } from '../utils/operationalLog.js';
+import { atsVacancyUrl, checkAtsVacancyAvailability } from './atsVacancyAvailability.js';
+import { refreshJobDatasetSummary } from './jobDatasetSummaryService.js';
 import {
   adrenalinPortal, availabilityDate, applicationAvailabilityPatch, applicationAvailabilityUpdate, resolveApplicationAvailabilityUrl,
   APPLICATION_SUCCESS_TTL_MS, APPLICATION_RETRY_DELAYS as RETRY_DELAYS,
@@ -111,7 +113,7 @@ export function createApplicationAvailabilityChecker({
 export const checkApplicationAvailability = createApplicationAvailabilityChecker();
 
 export async function refreshApplicationAvailability(job, {
-  check = checkApplicationAvailability, JobModel = Job,
+  check = checkApplicationAvailability, JobModel = Job, throwOnWriteError = false,
 } = {}) {
   const observation = await check(job);
   if (!observation || observation === job.applicationAvailability) return job;
@@ -131,21 +133,49 @@ export async function refreshApplicationAvailability(job, {
         if (current) return { ...job, applicationAvailability: current.applicationAvailability };
       }
     } catch (error) {
+      if (throwOnWriteError) throw error;
       logOperationalError('application_availability_write', error);
     }
   }
   return { ...job, ...patch };
 }
 
-export async function recheckApplicationAvailability({ JobModel = Job, limit = 20, now = new Date() } = {}) {
+export async function recheckApplicationAvailability({
+  JobModel = Job, limit = 20, now = new Date(), checkAts = checkAtsVacancyAvailability,
+  checkPortal = checkApplicationAvailability, refreshSummary = refreshJobDatasetSummary,
+} = {}) {
   const jobs = await JobModel.find({ status: 'active',
-    applyUrl: /^https:\/\/hrmax\.myadrenalin\.com\/CandidateMAX\//,
-    $or: [{ 'applicationAvailability.nextCheckAt': { $lte: now } },
-      { 'applicationAvailability.nextCheckAt': { $exists: false } }],
-  }).sort({ 'applicationAvailability.nextCheckAt': 1 }).limit(Math.max(1, Math.min(100, limit)))
-    .select('title company city location source sourceUrl applyUrl applicationAvailability').maxTimeMS(5000).lean().exec();
+    $and: [
+      { $or: [
+        { applyUrl: /^https:\/\/hrmax\.myadrenalin\.com\/CandidateMAX\// },
+        { applyUrl: atsVacancyUrl, applicationUrlIsGeneric: { $ne: true } },
+        { applyUrl: { $in: [null, ''] }, sourceUrl: atsVacancyUrl, applicationUrlIsGeneric: { $ne: true } },
+      ] },
+      { $or: [{ 'applicationAvailability.nextCheckAt': { $lte: now } }, { 'applicationAvailability.nextCheckAt': null }] },
+    ],
+  }).sort({ 'applicationAvailability.nextCheckAt': 1, clickCount: -1, _id: 1 }).limit(Math.max(1, Math.min(100, limit)))
+    .select('title company city location source sourceUrl applyUrl applicationUrlIsGeneric applicationAvailability').maxTimeMS(5000).lean().exec();
+  const summary = { checked: jobs.length, open: 0, closed: 0, inconclusive: 0, failed: 0 };
+  let visibilityChanged = false;
   for (let offset = 0; offset < jobs.length; offset += 3) {
-    await Promise.all(jobs.slice(offset, offset + 3).map(job => refreshApplicationAvailability(job, { JobModel })));
+    const batch = jobs.slice(offset, offset + 3);
+    const results = await Promise.allSettled(batch.map(job => refreshApplicationAvailability(job, {
+      JobModel, throwOnWriteError: true, check: atsVacancyUrl.test(job.applyUrl || job.sourceUrl) ? checkAts : checkPortal,
+    })));
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'rejected') { summary.failed++; continue; }
+      const observation = result.value.applicationAvailability;
+      if (observation?.status === 'available') summary.open++;
+      else if (observation?.status === 'unavailable') summary.closed++;
+      else summary.inconclusive++;
+
+      const previous = batch[index].applicationAvailability;
+      visibilityChanged ||= (previous?.vacancyState === 'closed') !== (observation?.vacancyState === 'closed');
+    }
   }
-  return { checked: jobs.length };
+  if (visibilityChanged) {
+    try { await refreshSummary({ maxTimeMS: 5000 }); }
+    catch (error) { logOperationalError('vacancy_recheck_public_totals', error); }
+  }
+  return summary;
 }

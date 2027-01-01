@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const loadModule = async (relativePath) => {
   try {
@@ -31,20 +32,22 @@ const GREYTRIX_SENTINEL_HTML = `
 </html>
 `
 
-const EMTEC_SENTINEL_HTML = `
+const EMTEC_INDIA_BOARD = 'https://indcareers-bridgenext.icims.com/jobs/search?hashed=-435827062'
+const EMTEC_CAREERS_HTML = `
 <!doctype html>
 <html lang="en">
   <head>
     <title>Careers - Engineering, Marketing, & Technology - Bridgenext</title>
+    <link rel="canonical" href="https://www.bridgenext.com/company/careers/">
   </head>
   <body>
     <main>
       <h1>Careers</h1>
       <h2>Dream Bigger. Join our Bridgenext team!</h2>
-      <a href="https://careers-bridgenext.icims.com/jobs/search?ss=1&searchRelation=keyword_all&searchCategory=8724">Check out our open jobs and apply today!</a>
+      <a href="https://careers-bridgenext.icims.com/jobs/search?ss=1&amp;hashed=-435827062">Europe Openings</a>
       <section>
-        <h2>India Openings</h2>
-        <a href="https://careers-bridgenext.icims.com/jobs/search?ss=1&searchRelation=keyword_all&searchCategory=8724">View all</a>
+        <h2><a href="${EMTEC_INDIA_BOARD}">India Openings</a></h2>
+        <a href="${EMTEC_INDIA_BOARD}">View all</a>
       </section>
       <p>Copyright © 2026 Bridgenext. All rights reserved.</p>
     </main>
@@ -460,26 +463,43 @@ test('Greytrix stays fail-closed while the first-party page remains an embedded 
   )
 })
 
-test('Emtec stays fail-closed while the public brand routes hiring through Bridgenext external iCIMS handoff pages', async () => {
+test('Emtec follows the dedicated India handoff and records a DNS failure without reporting zero vacancies', async () => {
   const emtec = await loadModule('../../scraper/emtec/script.js')
 
   assert.equal(emtec.SOURCE, 'emtec')
   assert.equal(emtec.COMPANY, 'Emtec')
   assert.equal(emtec.CAREERS_URL, 'https://www.bridgenext.com/company/careers/')
-  assert.equal(emtec.VERIFIED_ON, '2026-07-18')
-  assert.equal(emtec.hasOfficialCareersSignal(EMTEC_SENTINEL_HTML), true)
-  assert.equal(emtec.hasExternalIcimsHandoff(EMTEC_SENTINEL_HTML), true)
-  assert.equal(emtec.hasFirstPartyInventorySignal(EMTEC_SENTINEL_HTML), false)
-
+  assert.equal(emtec.VERIFIED_ON, null)
+  assert.equal(emtec.hasOfficialCareersSignal(EMTEC_CAREERS_HTML), true)
+  assert.equal(emtec.hasExternalIcimsHandoff(EMTEC_CAREERS_HTML), true)
+  assert.equal(emtec.hasFirstPartyInventorySignal(EMTEC_CAREERS_HTML), false)
+  const requests = []
   const jobs = await emtec.createEmtecScraper().run({
-    fetchText: async () => EMTEC_SENTINEL_HTML,
+    fetchImpl: async url => {
+      requests.push(url)
+      if (url === EMTEC_INDIA_BOARD) {
+        throw new TypeError('fetch failed', { cause: Object.assign(Error('hostname did not resolve'), { code: 'ENOTFOUND' }) })
+      }
+      const response = new Response(EMTEC_CAREERS_HTML, { headers: { 'content-type': 'text/html' } })
+      return Object.defineProperty(response, 'url', { value: url })
+    },
   })
 
   assert.deepEqual(jobs, [])
+  assert.deepEqual(requests, [emtec.CAREERS_URL, EMTEC_INDIA_BOARD])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).surface, EMTEC_INDIA_BOARD)
+  assert.equal(readInventoryEvidence(jobs).firstParty, true)
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.equal(jobs.nativeCollectionEvidence.boardFailure.code, 'ENOTFOUND')
+
+  const obsoleteHost = EMTEC_CAREERS_HTML.replaceAll('indcareers-bridgenext.icims.com', 'careers-bridgenext.icims.com')
+  assert.equal(emtec.hasExternalIcimsHandoff(obsoleteHost), false)
 
   await assert.rejects(
     emtec.createEmtecScraper().run({
-      fetchText: async () => `${EMTEC_SENTINEL_HTML}\n<section><h3>Salesforce Technical Architect</h3><p>Pune, India</p></section>`,
+      fetchText: async () => `${EMTEC_CAREERS_HTML}\n<section><h3>Salesforce Technical Architect</h3><p>Pune, India</p></section>`,
     }),
     /verified Emtec\/Bridgenext recruiting surface/i,
   )

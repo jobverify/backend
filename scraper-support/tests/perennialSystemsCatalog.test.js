@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
-import { hydrateProviderCatalogEntry } from '../providers/index.js'
+import { getScraperCatalog, hydrateProviderCatalogEntry } from '../providers/index.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.resolve(currentDir, '../../scraper/perennialsystems/script.js')
@@ -17,7 +17,7 @@ const loadCatalogModule = async () => {
   }
 }
 
-test('Perennial Systems local catalog captures the verified coming-soon fail-closed contract', async () => {
+test('Perennial Systems catalog records board-level evidence with cleanup disabled', async () => {
   const { PERENNIAL_SYSTEMS_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const provider = hydrateProviderCatalogEntry(PERENNIAL_SYSTEMS_CATALOG)
 
@@ -26,15 +26,16 @@ test('Perennial Systems local catalog captures the verified coming-soon fail-clo
   assert.equal(provider.companyName, 'Perennial Systems')
   assert.equal(provider.companyCareerPage, 'https://perennialsys.com/careers/')
   assert.equal(provider.officialJobOpeningsPageUrl, 'https://perennialsys.com/job-openings')
-  assert.equal(provider.atsPlatform, 'official-company-careers-coming-soon')
-  assert.equal(provider.paginationStrategy, 'careers-shell-plus-coming-soon-validation')
-  assert.equal(
-    provider.extractionStrategy,
-    'verified-careers-shell+verified-job-openings-coming-soon+fail-closed-sentinel',
-  )
-  assert.equal(provider.verifiedOn, '2026-07-18')
-  assert.match(provider.verifiedSurfaceSummary, /Coming Soon/i)
+  assert.equal(provider.atsPlatform, 'keka')
+  assert.equal(provider.verifiedOn, '2026-12-29')
+  assert.equal(provider.verifiedIndiaJobCount, 2)
+  assert.match(provider.verifiedSurfaceSummary, /original May 2025 posting dates/)
   assert.equal(provider.modulePath, modulePath)
+  const registered = getScraperCatalog().find(entry => entry.source === provider.source)
+  assert.equal(registered.zeroResultPolicy, 'evidence-required')
+  assert.equal(registered.verifiedInventoryStatus, 'complete-inventory')
+  assert.equal(registered.verifiedIndiaJobCount, provider.verifiedIndiaJobCount)
+  assert.equal(registered.lifecycleCleanupAllowed, false)
 })
 
 test('Perennial Systems exact backlog row resolves from the local provider metadata', async () => {

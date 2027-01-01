@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const FIXED_SCRAPED_AT = '2026-07-14T00:00:00.000Z'
 
@@ -170,6 +171,7 @@ test('Agilent India run validates the first-party pages and returns India jobs f
   const requests = {
     pages: [],
     jobsApi: [],
+    details: [],
   }
 
   const jobs = await agilent.createAgilentIndiaScraper({
@@ -190,6 +192,18 @@ test('Agilent India run validates the first-party pages and returns India jobs f
       throw new Error(`Unexpected page URL: ${url}`)
     },
     fetchJson: async (url, options) => {
+      if (options.method === 'GET') {
+        requests.details.push(url)
+        const id = /_(\d+)$/.exec(url)?.[1]
+        const info = {
+          402847: { title: 'Field Service Engineer', location: 'US-CA-Santa Clara', additionalLocations: ['Bangalore, India'] },
+          402848: { title: 'Inside Sales Specialist', location: 'US-CA-Santa Clara', additionalLocations: ['Remote'] },
+          402901: { title: 'Manufacturing Intern', location: 'Manesar, India' },
+        }[id]
+        assert.ok(info, `Unexpected Agilent detail URL: ${url}`)
+        return { jobPostingInfo: { ...info, jobReqId: id, canApply: true, startDate: '2026-07-13',
+          jobDescription: '<p>Maintain instruments and document service procedures for customers.</p>' } }
+      }
       requests.jobsApi.push({
         url,
         method: options.method,
@@ -203,7 +217,7 @@ test('Agilent India run validates the first-party pages and returns India jobs f
             {
               title: 'Field Service Engineer',
               externalPath: '/job/Bangalore-India/Field-Service-Engineer_402847',
-              locationsText: 'Bangalore, India',
+              locationsText: '2 Locations',
               postedOn: 'Posted Today',
               bulletFields: ['402847'],
               timeType: 'Full time',
@@ -271,7 +285,14 @@ test('Agilent India run validates the first-party pages and returns India jobs f
     },
   ])
 
+  assert.equal(requests.details.length, 3)
+  assert.ok(requests.details.every(url => url.startsWith('https://agilent.wd5.myworkdayjobs.com/wday/cxs/agilent/')))
   assert.equal(jobs.length, 2)
+  assert.ok(jobs.every(job => job.jobDescription.includes('Maintain instruments')))
+  assert.ok(jobs.every(job => job.postingDate === '2026-07-13'))
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, 3)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
   assert.deepEqual(
     jobs.map((job) => ({
       title: job.title,
@@ -388,6 +409,21 @@ test('Agilent India returns [] while both official Workday boards are on the ver
     },
   ])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+})
+
+test('Agilent India rejects a truncated Workday page before using it as India inventory', async () => {
+  const agilent = await loadAgilentIndiaModule()
+  const requests = []
+  await assert.rejects(agilent.run({
+    fetchPage: async url => ({ status: 200, url, html: url === agilent.CAREERS_HOME_URL ? careersHomeHtml : indiaLocationHtml }),
+    fetchJson: async (url, options) => {
+      requests.push([url, options.method])
+      return { total: 1, jobPostings: [] }
+    },
+  }), /listing pages do not reconcile/)
+  assert.deepEqual(requests, [[agilent.EXPERIENCED_JOBS_API_URL, 'POST']])
 })
 
 test('Agilent India can preserve the verified Workday maintenance sentinel when the first-party Agilent careers pages are timeout-blocked', async () => {

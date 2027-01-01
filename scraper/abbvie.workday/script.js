@@ -12,9 +12,32 @@ export const COMPANY = "AbbVie"
 export const CAREERS_URL = CAREERS_ROOT
 
 export const run = options => {
- const config=createSourceConfig(options)
- config.projectJobs=result=>nativePostingJobs(result,config).map(j=>({...j,requisitionId:j.nativeFacts.sourceRequisitionID,minimumQualification:j.nativeFacts.minimumQualification,state:j.nativeCountryAddresses[0].raw.addressRegion,nativeDatePosted:j.nativeFacts.nativeSmartRecruitersPosting.releasedDate,nativePostingUUID:j.nativeFacts.nativeSmartRecruitersPosting.uuid,nativeJobAdId:j.nativeFacts.nativeSmartRecruitersPosting.jobAdId,remoteStatus:j.nativeCountryAddresses[0].nativeLocation.hybrid?'Hybrid':j.nativeCountryAddresses[0].nativeLocation.remote?'Remote':'On-site'}))
- return createFirstPartyHTMLScraper(config).run(options)
+  const config = createSourceConfig(options)
+  config.projectJobs = result => {
+    const stableRoster = result.listingPaginationComplete && result.closingInventoryMatches === true
+    const retained = stableRoster ? result : { ...result, jobs: result.jobs.filter(fact => !fact.publicRolePage) }
+    return nativePostingJobs(retained, config).map(job => {
+      const { sourceRequisitionID, minimumQualification, employmentType, nativeSmartRecruitersPosting, publicRolePage } = job.nativeFacts
+      const [address] = job.nativeCountryAddresses
+      return {
+        ...job,
+        requisitionId: sourceRequisitionID,
+        minimumQualification,
+        employmentType,
+        sourceEmploymentTypeUnresolved: !employmentType,
+        state: address.raw.addressRegion,
+        nativeDatePosted: nativeSmartRecruitersPosting.releasedDate,
+        nativePostingUUID: nativeSmartRecruitersPosting.uuid,
+        nativeJobAdId: nativeSmartRecruitersPosting.jobAdId,
+        remoteStatus: address.nativeLocation.hybrid ? 'Hybrid' : address.nativeLocation.remote ? 'Remote' : 'On-site',
+        ...(publicRolePage && {
+          sourceDetailComplete: false, sourceDetailStatus: 'missing-description', sourceDetailFailureKind: 'missing-description',
+          preserveExistingSourceContent: true,
+        }),
+      }
+    })
+  }
+  return createFirstPartyHTMLScraper(config).run(options)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

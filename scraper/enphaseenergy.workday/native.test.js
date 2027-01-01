@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import * as adapter from './script.js'
-import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {readInventoryEvidence,sourceLifecycleCleanupForbidden} from '../../scraper-support/utils/inventoryEvidence.js'
 import {getScraperCatalog,buildScrapers} from '../../scraper-support/providers/index.js'
 import {readNativeRoleAvailability,createNativeRoleAvailability} from '../../scraper-support/utils/sourceAvailability.js'
 import {analyzePublishableJobs} from '../../scraper-support/utils/publishableJobMetrics.js'
@@ -15,7 +15,13 @@ const clone=x=>structuredClone(x)
 function transport(transform=(r=>r)){
  const count=new Map(),calls=[]
  const fetchImpl=async(url,init)=>{
-  calls.push({url,init});const matches=receipts.filter(r=>r.requestedURL===url);assert.ok(matches.length,'Fixture has exact configured URL '+url)
+  calls.push({url,init});const matches=receipts.filter(r=>r.requestedURL===url)
+  if(!matches.length&&url==='https://enphase.com/api/v2/jobs/locations'){
+   // Extend older captures with a synthetic facet response derived from their listing.
+   const labels=[...new Set(pages.flatMap(page=>page.rows.map(row=>row.location)))]
+   return {status:200,ok:true,url,headers:{get:()=> 'application/json'},text:async()=>JSON.stringify(labels.map(location=>({location})))}
+  }
+  assert.ok(matches.length,'Fixture has exact configured URL '+url)
   const n=count.get(url)??0;count.set(url,n+1);const r=transform(clone(matches[Math.min(n,matches.length-1)]),n)
   return {status:r.status,ok:r.status===200,url:r.finalURL,headers:{get:()=>r.contentType},text:async()=>r.storedBodyUTF8}
  }
@@ -24,27 +30,32 @@ function transport(transform=(r=>r)){
 const detailFor=(r,jd,extra='')=>`<div class="rich-text"><div class="jobvite-detail__intro"><h1>${r.name}</h1><h5>${r.location}</h5><div class="jobvite-detail__requisition-id">Requisition ID: ${r.requisitionid}</div></div><div class="jobvite-detail__content">${jd}</div><a href="${r.applyUrl}">Apply now</a>${extra}</div>`
 const substantive='<h2>Responsibilities</h2><p>'+('Design and implement reliable enterprise software, review code and collaborate with engineers. ').repeat(8)+'</p><h2>Requirements</h2><p>Experience in Java and Angular, a relevant engineering degree and strong testing skills.</p>'
 
-test('source046 replaces exactly one sentinel with unknown verification counts',()=>{
+test('source046 registers the verified corporate board without company-wide counts',()=>{
  const all=getScraperCatalog(),p=all.find(p=>p.source==='enphaseenergy')
  assert.equal(all.filter(row=>row.source==='enphaseenergy').length,1);assert.equal(p.companyName,'Enphase Energy');assert.equal(p.companyDomain,'enphase.com')
  assert.equal(p.atsPlatform,'enphase-native-corporate-api');assert.equal(p.jobsBoardUrl,'https://enphase.com/api/v2/jobs')
  assert.match(p.modulePath,/enphaseenergy.workday[\\/]script.js$/)
- for(const key of ['verifiedOn','verifiedAt','verifiedPublicJobCount','verifiedIndiaJobCount'])assert.equal(p[key],null)
+ for(const key of ['verifiedPublicJobCount','verifiedIndiaJobCount'])assert.equal(p[key],null)
+ assert.equal(p.zeroResultPolicy,'evidence-required');assert.equal(p.verifiedInventoryStatus,'complete-inventory')
+ assert.equal(p.latestPublicInventoryCheck.verifiedOpenIndiaRoles,9)
  assert.equal(p.sourceScopeComplete,false)
  assert.ok(buildScrapers().some(s=>s.name==='enphaseenergy'))
 })
-test('current sealed native replay exhausts 70 records and rechecks 23 India full roles without renewing capture dates',async()=>{
+test('the historical native replay exhausts 70 records and rechecks 23 India roles without renewing capture dates',async()=>{
  const t=transport(),jobs=await adapter.run({...t,now:at})
  assert.equal(jobs.length,23)
  assert.ok(jobs.every(j=>j.country==='India'&&j.jobDescription.length>300&&j.sourceDetailComplete))
  assert.ok(jobs.every(j=>j.sourceObservedNativeRecords===70&&j.sourceObservedNativeIndiaRecords===23))
  assert.ok(jobs.every(j=>j.postingDate===null&&j.postedAt===null&&j.closingDate===null&&j.nativeDateUnknown===true&&j.nativeLegalEmployer===null&&j.nativePostingStatus===null))
- assert.ok(jobs.every(j=>j.sourceListingComplete===false&&j.sourceScopeComplete===false&&j.sourceGlobalJobCount===null&&j.sourceIndiaJobCount===null))
+ assert.ok(jobs.every(j=>j.sourceScopeComplete===false&&j.sourceGlobalJobCount===null&&j.sourceIndiaJobCount===null))
  assert.ok(jobs.every(j=>j.scrapedAt===at&&j.applicationAccessValidated===false&&j.applicationEligibilityQualified===false))
  assert.equal(jobs[0].applyUrl,row.applyUrl.replaceAll('&amp;','&'))
  assert.equal(jobs[0].sourceUrl,'https://enphase.com/job/'+row.jid)
- const e=readInventoryEvidence(jobs);assert.equal(e.listingComplete,false);assert.equal(e.status,'coverage-gap');assert.equal(e.reportedTotal,null)
- assert.equal(t.calls.filter(c=>c.url.includes('/api/v2/jobs')).length,20)
+ const e=readInventoryEvidence(jobs);assert.equal(e.verifiedAt,at)
+ assert.ok(jobs.every(j=>j.sourceListingComplete===e.listingComplete))
+ assert.equal(e.reportedTotal,e.listingComplete?70:null)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),true)
+ assert.equal(t.calls.filter(c=>new URL(c.url).pathname==='/api/v2/jobs').length,20)
  assert.equal(t.calls.filter(c=>c.url.includes('/job/')).length,46)
  assert.ok(t.calls.every(c=>c.init.method==='GET'))
  assert.ok(t.calls.filter(c=>c.url.includes('/api/v2/jobs')).every(c=>c.init.headers.Accept==='application/json'))

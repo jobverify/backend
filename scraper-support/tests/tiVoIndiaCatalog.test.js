@@ -26,7 +26,7 @@ const loadScraperModule = async () => {
   }
 }
 
-test('TiVo India local catalog captures the verified TiVo-to-Xperi sentinel surface without alias churn', async () => {
+test('TiVo India local catalog identifies the shared Xperi Jobvite board', async () => {
   const { TIVO_INDIA_CATALOG, default: defaultCatalog } = await loadCatalogModule()
   const tivoIndia = await loadScraperModule()
   const provider = hydrateProviderCatalogEntry(TIVO_INDIA_CATALOG)
@@ -41,28 +41,25 @@ test('TiVo India local catalog captures the verified TiVo-to-Xperi sentinel surf
   assert.equal(provider.officialCareersPageUrl, 'https://xperi.com/careers/')
   assert.equal(provider.officialLocationsPageUrl, 'https://xperi.com/company/locations/')
   assert.equal(provider.companyDomain, 'tivo.com')
-  assert.equal(provider.atsPlatform, 'shared-parent-careers-no-distinct-exact-name-board')
+  assert.equal(provider.atsPlatform, 'first-party-delegated-jobvite')
+  assert.equal(provider.jobsBoardUrl, 'https://jobs.jobvite.com/xperi')
   assert.equal(provider.countryFilter, 'India')
   assert.equal(
     provider.paginationStrategy,
-    'verified-brand-homepage-plus-shared-parent-careers-no-exact-name-public-board',
+    'three-reconciled-shared-jobvite-views',
   )
   assert.equal(
     provider.extractionStrategy,
-    'verified-tivo-homepage+verified-xperi-careers+verified-xperi-india-locations+fail-closed-sentinel',
+    'brand-publisher-handoff-and-owned-native-role-country-and-employer',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-07-17')
+  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
   assert.match(provider.dryRunFile, /tivoindia[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Friday, July 17, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/www\.tivo\.com\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/xperi\.com\/careers\//i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/xperi\.com\/company\/locations\//i)
-  assert.match(provider.verifiedSurfaceSummary, /Bangalore/i)
-  assert.match(provider.verifiedSurfaceSummary, /Pune/i)
-  assert.match(provider.verifiedSurfaceSummary, /no trustworthy public jobs surface/i)
+  assert.match(provider.verifiedSurfaceSummary, /shared Jobvite board/i)
+  assert.match(provider.verifiedSurfaceSummary, /identify Xperi as the employer/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'TiVo India'), false)
 
   assert.equal(tivoIndia.PROVIDER_METADATA.source, TIVO_INDIA_CATALOG.source)
@@ -93,7 +90,7 @@ test('TiVo India hydrated local catalog stays script-runner compatible for centr
   assert.equal(provider.companyName, 'TiVo India')
   assert.equal(provider.companyCareerPage, 'https://xperi.com/careers/')
   assert.equal(provider.companyDomain, 'tivo.com')
-  assert.equal(provider.atsPlatform, 'shared-parent-careers-no-distinct-exact-name-board')
+  assert.equal(provider.atsPlatform, 'first-party-delegated-jobvite')
   assert.match(provider.modulePath, /tivoindia[\\/]script\.js$/i)
   assert.match(provider.dryRunFile, /tivoindia[\\/]jobs\.json$/i)
   assert.equal(typeof module.run, 'function')

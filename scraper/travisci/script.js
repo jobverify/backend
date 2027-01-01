@@ -6,6 +6,7 @@ import { fetchJsonWithRetry, fetchTextWithRetry } from '../../scraper-support/ut
 import { loadConfig } from '../../scraper-support/utils/loadConfig.js'
 
 import { TRAVISCI_CATALOG } from './catalog.js'
+import { runCurrentBoard } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig(currentDir)
@@ -343,7 +344,16 @@ const normalizeScrapedAt = (value) => {
   return parsed.toISOString()
 }
 
-export const createTravisCiScraper = (options = {}) => createPublicWorkableSource(PUBLIC_WORKABLE_PROFILES.find(p => p.source === 'travisci'), options)
+export const createTravisCiScraper = (defaults = {}) => ({
+  name: SOURCE,
+  run(passed = {}) {
+    const options = { ...defaults, ...passed }
+    if (options.fetchPage || options.fetchText || options.fetchJson) {
+      return createPublicWorkableSource(PUBLIC_WORKABLE_PROFILES.find(p => p.source === SOURCE), defaults).run(passed)
+    }
+    return runCurrentBoard({ ...options, maxJobs: options.maxJobs ?? Infinity })
+  },
+})
 
 export const run = async (options = {}) => createTravisCiScraper().run(options)
 

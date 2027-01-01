@@ -34,8 +34,8 @@ const nativeIndia=(packet,body)=>{
 
 test('IMTF completes all six current native vacancies and verifies zero India jobs without confusing corporate summaries with native criteria',async()=>{
  const {jobs,calls}=await replay(),audit=jobs.nativeCollectionEvidence,inventory=readInventoryEvidence(jobs)
- assert.equal(jobs.length,0);assert.equal(inventory.status,'complete-inventory')
- assert.equal(inventory.reportedTotal,6);assert.equal(inventory.indiaFacetCount,0)
+ assert.equal(jobs.length,0);assert.equal(inventory.status,'verified-empty')
+ assert.equal(inventory.reportedTotal,null);assert.equal(inventory.indiaFacetCount,0)
  assert.equal(inventory.listingComplete,true);assert.equal(sourceLifecycleCleanupForbidden(jobs),false)
  assert.equal(isCompleteScraperAttempt(assessSoftFailureAcquisition(provider,jobs).runnerOutcome),true)
  assert.equal(audit.observedNativeListingCount,6);assert.equal(audit.nativeObservations.length,6)

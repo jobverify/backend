@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { getScraperCatalog } from '../providers/index.js'
+
+test('registered Chipper Cash India requires fresh evidence from its current public Webflow census', async () => {
+  const { default: source } = await import('../../scraper/chippercashindia/catalog.js')
+  const provider = getScraperCatalog().find(item => item.source === source.source)
+  assert.equal(provider?.atsPlatform, 'first-party-webflow-cms-public-careers')
+  assert.equal(provider?.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider?.verificationDisposition, 'complete-current-public-India-inventory-verified-empty')
+  assert.equal(provider?.verifiedSurfaceSummary, source.verifiedSurfaceSummary)
+})
+
 const CAREERS_HTML = `
   <html>
     <body>

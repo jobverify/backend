@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto'
+import {setTimeout as delay} from 'node:timers/promises'
 import {readNativeDocument,extractActiveDescription} from '../../scraper-support/utils/activeNativeHtml.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
@@ -7,6 +8,23 @@ const CAREERS='https://www.ncs.co/careers/',INDIA_HOME='https://www.ncs.co/en-in
 const PORTAL='https://careers.in.ncs-i.com/ncsi/',CLIENT=PORTAL+'main.d7e595f6e4ef0265.js',API='https://public.zwayam.com/'
 const CONFIG=API+'data-service/v2/company/15955/careersite-configurations',USER_AGENT='Mozilla/5.0 (compatible; Jobverify careers inventory check)',LOCATION='Pune, Maharashtra, India'
 const MAX_NATIVE_ROWS=100,PAGE_SIZE=10,MAX_NATIVE_READS=2*(6+Math.ceil(MAX_NATIVE_ROWS/PAGE_SIZE)+2*MAX_NATIVE_ROWS),MAX_AGGREGATE_BYTES=64*1024*1024
+export const NCS_COLLECTION_TIMEOUT_MS = 270_000
+const DEFAULT_PUBLIC_API_INTERVAL_MS = 500
+const ROLE_BATCH_SIZE = 4
+const deniedStatuses = new Set([401, 403, 429, 451])
+const hasReconciledRole = row => row.roleDetailsReconciled === true && row.qualificationIssues.length === 0
+
+export function ncsIndiaInventoryEvidence({ advertisedPostings, verifiedPostings, closingReconciled, featuredPostings }) {
+ const listingComplete = closingReconciled && verifiedPostings === advertisedPostings
+  && (advertisedPostings > 0 || featuredPostings === 0)
+ return {
+  status: listingComplete ? (advertisedPostings ? 'complete-inventory' : 'verified-empty') : 'coverage-gap',
+  listingComplete,
+  reportedTotal: listingComplete ? advertisedPostings : null,
+  indiaFacetCount: listingComplete ? verifiedPostings : null,
+ }
+}
+
 const CLIENT_SHA='2f31ee88f15796659174734a3fc4c4715a34d9c0364fd21a389230b503722d2c'
 const need=(ok,message)=>{if(!ok)throw Error('NCS native: '+message)}
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -38,7 +56,7 @@ function corporate(html,url){
  if(url===CAREERS)need(doc.nodes(n=>n.tag==='button'&&n.attrs['data-countryurl']==='/en-in/').length>0,'Missing active India region declaration')
  const links=doc.nodes(n=>n.tag==='a'&&typeof n.attrs.href==='string').map(n=>({url:new URL(n.attrs.href,url).href,text:doc.text(n)}))
  if(url===INDIA_HOME)need(links.some(x=>x.url===INDIA_CAREERS&&x.text==='Careers'),'Missing active India careers navigation')
- if(url===INDIA_CAREERS){need(links.some(x=>x.url===PORTAL+'jobslist'&&x.text==='View all jobs'),'Missing exact active India board handoff');const roles=links.filter(x=>x.url.startsWith(PORTAL+'jobview/'));need(roles.length>0&&roles.every(x=>/^https:\/\/careers\.in\.ncs-i\.com\/ncsi\/jobview\/[a-z0-9-]+(?:\?id=\d+)?$/.test(x.url)),'Corporate role authority changed');return roles}
+ if(url===INDIA_CAREERS){need(links.some(x=>x.url===PORTAL+'jobslist'&&x.text==='View all jobs'),'Missing exact active India board handoff');const roles=links.filter(x=>x.url.startsWith(PORTAL+'jobview/'));need(roles.every(x=>/^https:\/\/careers\.in\.ncs-i\.com\/ncsi\/jobview\/[a-z0-9-]+(?:\?id=\d+)?$/.test(x.url)),'Corporate role authority changed');return roles}
  return []
 }
 function portal(html){const doc=readNativeDocument(html),bases=doc.nodes(n=>n.tag==='base'),scripts=doc.nodes(n=>n.tag==='script'&&typeof n.attrs.src==='string');need(bases.length===1&&bases[0].attrs.href==='/ncsi/','Portal base authority changed');need(scripts.some(n=>new URL(n.attrs.src,PORTAL).href===CLIENT),'Missing declared reviewed native client')}
@@ -72,7 +90,8 @@ function listingIssues(row){
  for(const[k,v]of Object.entries(row))if(!['_index','_type','_source','_id','sort','_score'].includes(k)&&nonempty(v))issues.push('listingRow.'+k+':unreviewed-carrier')
  if(!Number.isSafeInteger(s.id)||String(s.id)!==row._id||!Number.isSafeInteger(s.jobCode)||s.jobCode<=0||typeof s.jobTitle!=='string'||!clean(s.jobTitle)||typeof s.jobUrl!=='string'||!/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(s.jobUrl))issues.push('listing:invalid-native-identity')
  if(s.companyId!==15955||(nonempty(s.careerSiteUrl)&&s.careerSiteUrl!=='careers.in.ncs-i.com'))issues.push('listing:tenant-or-authority-changed')
- if(s.status!==1||s.displayStatus!=='Open'||s.requisitionStatus!=='A'||s.privateJobShare!=='N'||!['E','N','R'].includes(s.jobVisibiltyLevel))issues.push('listing:public-status-changed')
+ // The public NCS India careers board renders open roles with visibility L, including requisition 1223423.
+ if(s.status!==1||s.displayStatus!=='Open'||s.requisitionStatus!=='A'||s.privateJobShare!=='N'||!['E','L','N','R'].includes(s.jobVisibiltyLevel))issues.push('listing:public-status-changed')
  const locations=s.jobLocationRecord
  if(nonempty(locations)&&(!Array.isArray(locations)||locations.length!==1||locations.some(l=>!object(l)||l.jobId!==s.id||l.companyId!==15955||l.country!=='India'||l.city!=='Pune'||l.state!=='Maharashtra'||l.location!==LOCATION||l.formattedLocation!==LOCATION||!Number.isSafeInteger(l.id))))issues.push('listing:structured-worksite-unproven-or-multiple')
  countryAndAuthority(s,'listing',issues)
@@ -96,11 +115,18 @@ function countryAndAuthority(value,path,issues){
   countryAndAuthority(v,here,issues)
  }
 }
+function listingDepartmentMatches(listing, detail) {
+ if (listing.departmentName === detail.departmentName) return true
+ // A listing can display the all-departments label while retaining its assigned department fields.
+ return listing.departmentName === 'All Departments' && Number.isSafeInteger(listing.departmentId) && listing.departmentId > 0
+  && nonempty(clean(detail.departmentName)) && listing.DepartmentName === detail.departmentName
+  && nonempty(clean(listing.deptFullCode)) && listing.deptFullCode === detail.department?.departmentFullcode
+}
 function qualify(row,detail,custom,now){
  const s=row._source,issues=listingIssues(row);reviewedFields(detail,'detail',issues);countryAndAuthority(detail,'detail',issues)
  if(!object(detail)||detail.id!==s.id||detail.jobCode!==s.jobCode||detail.jobUrl!==s.jobUrl||detail.jobTitle!==s.jobTitle||detail.companyId!==15955||detail.referenceNumber!==s.referenceNumber)issues.push('detail:identity-or-tenant-contradiction')
  if(detail.status!==1||detail.status!==s.status||detail.privateJobShare!=='N'||detail.jobVisibiltyLevel!==s.jobVisibiltyLevel)issues.push('detail:public-status-contradiction')
- if(detail.companyName!==null||detail.department?.companyId!==15955||detail.departmentId!==detail.department?.id||detail.departmentName!==detail.department?.departmentName||detail.departmentId!==s.departmentId||detail.departmentName!==s.departmentName)issues.push('detail:employer-or-department-contradiction')
+ if(detail.companyName!==null||detail.department?.companyId!==15955||detail.departmentId!==detail.department?.id||detail.departmentName!==detail.department?.departmentName||detail.departmentId!==s.departmentId||!listingDepartmentMatches(s,detail))issues.push('detail:employer-or-department-contradiction')
  if(detail.location!==LOCATION||s.location!==LOCATION||detail.location!==s.location||detail.locationDisplayForManageJobs!==LOCATION||detail.locationSeparatedbySlash!==LOCATION)issues.push('detail:exact-published-India-worksite-unproven')
  const structured=s.jobLocationRecord
  if(nonempty(structured)&&(!Array.isArray(structured)||structured.length!==1||structured.some(l=>!object(l)||l.jobId!==s.id||l.companyId!==15955||l.country!=='India'||l.city!=='Pune'||l.state!=='Maharashtra'||l.location!==LOCATION||l.formattedLocation!==LOCATION||!Number.isSafeInteger(l.id))))issues.push('listing:structured-worksite-unproven-or-multiple')
@@ -121,13 +147,75 @@ function qualify(row,detail,custom,now){
  return [...new Set(issues)]
 }
 
+function partialAccessDenial(error, rows) {
+ const requestUrl = error?.cause?.requestUrl
+ if (error?.failureKind !== 'blocked_or_access_denied' || !deniedStatuses.has(error.httpStatus) ||
+  typeof requestUrl !== 'string' || !requestUrl.startsWith(API) || !rows.some(hasReconciledRole)) return null
+ return {kind: error.failureKind, status: error.httpStatus, requestUrl}
+}
+
+export function createNcsPublicApiPacer(intervalMs, { signal, checkAccess }) {
+ let nextRead = 0
+ let queue = Promise.resolve()
+ return () => {
+  const slot = queue.then(async () => {
+   signal.throwIfAborted()
+   checkAccess()
+   const remaining = Math.ceil(nextRead - performance.now())
+   if (remaining > 0) await delay(remaining, undefined, { signal })
+   signal.throwIfAborted()
+   checkAccess()
+   nextRead = performance.now() + intervalMs
+  })
+  queue = slot.catch(() => {})
+  return slot
+ }
+}
+
+export async function reconcileNCSRoleBatches(rows, readDetails, {now, signal}) {
+ for (let index = 0; index < rows.length; index += ROLE_BATCH_SIZE) {
+  signal?.throwIfAborted()
+  const results = await Promise.allSettled(rows.slice(index, index + ROLE_BATCH_SIZE).map(async observation => {
+   if (observation.qualificationIssues.length) return
+   const opening = await readDetails(observation.nativeOpeningRow)
+   Object.assign(observation, {
+    nativeOpeningRecord: opening.detail, nativeOpeningCustomCriteria: opening.custom,
+    qualificationIssues: qualify(observation.nativeOpeningRow, opening.detail, opening.custom, now),
+   })
+   const closing = await readDetails(observation.nativeOpeningRow)
+   Object.assign(observation, {nativeClosingRecord: closing.detail, nativeClosingCustomCriteria: closing.custom})
+   need(same(opening, closing) && same(observation.qualificationIssues,
+    qualify(observation.nativeOpeningRow, closing.detail, closing.custom, now)), 'Native full role/custom criteria changed during closing')
+   observation.roleDetailsReconciled = true
+  }))
+  signal?.throwIfAborted()
+  const failures = results.filter(result => result.status === 'rejected')
+  const failure = failures.find(result => result.reason?.failureKind !== 'blocked_or_access_denied') ?? failures[0]
+  if (failure) {
+   const interruption = partialAccessDenial(failure.reason, rows)
+   if (interruption) return interruption
+   throw failure.reason
+  }
+ }
+ return null
+}
+
 export async function runNCSNative(options={}){
  need(options.maxJobs==null,'Native truncation is not permitted')
- const now=typeof options.now==='function'?options.now():options.now??new Date().toISOString(),timeoutMs=options.timeoutMs??90000
- need(Number.isFinite(Date.parse(now))&&Number.isInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=90000,'Invalid bounded clock/deadline')
- const aggregate=new AbortController(),timer=setTimeout(()=>aggregate.abort(Error('NCS aggregate request deadline exceeded')),timeoutMs),signal=options.signal?AbortSignal.any([options.signal,aggregate.signal]):aggregate.signal,fetchImpl=options.fetchImpl??globalThis.fetch,receipts=[],observations=[];let decodedBytes=0
+ const now=typeof options.now==='function'?options.now():options.now??new Date().toISOString(),timeoutMs=options.timeoutMs??NCS_COLLECTION_TIMEOUT_MS
+ const publicApiIntervalMs=options.publicApiIntervalMs??DEFAULT_PUBLIC_API_INTERVAL_MS
+ need(Number.isFinite(Date.parse(now))&&Number.isInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=NCS_COLLECTION_TIMEOUT_MS,
+  'Invalid bounded clock/deadline')
+ need(Number.isInteger(publicApiIntervalMs)&&publicApiIntervalMs>=0&&publicApiIntervalMs<=15000,'Invalid public API request interval')
+ const aggregate=new AbortController(),timer=setTimeout(()=>aggregate.abort(Error('NCS aggregate request deadline exceeded')),timeoutMs),signal=options.signal?AbortSignal.any([options.signal,aggregate.signal]):aggregate.signal,fetchImpl=options.fetchImpl??globalThis.fetch,receipts=[],observations=[];let decodedBytes=0, accessDenial
+ const pacePublicApiRead = createNcsPublicApiPacer(publicApiIntervalMs, { signal, checkAccess() { if (accessDenial) throw accessDenial } })
  async function read(url,type='html',parameters=null){
-  signal.throwIfAborted();need(receipts.length<MAX_NATIVE_READS,'Native request bound exceeded')
+  signal.throwIfAborted()
+  if (accessDenial) throw accessDenial
+  if (url.startsWith(API)) await pacePublicApiRead()
+  signal.throwIfAborted()
+  if (accessDenial) throw accessDenial
+  need(receipts.length<MAX_NATIVE_READS,'Native request bound exceeded')
   const controller=new AbortController(),readTimer=setTimeout(()=>controller.abort(Error('NCS native request deadline exceeded')),15000),requestSignal=AbortSignal.any([signal,controller.signal]);let response,reader,abortListener,httpFailure,disposed=false
   let body,headers={'User-Agent':USER_AGENT,Accept:type==='json'?'application/json':type==='script'?'application/javascript':'text/html'}
   if(parameters){if(url===API+'jobs/search'){body=new FormData;for(const[k,v]of Object.entries(parameters))body.append(k,object(v)?JSON.stringify(v):v)}else{body=JSON.stringify(parameters);headers['Content-Type']='application/json'}}
@@ -135,9 +223,29 @@ export async function runNCSNative(options={}){
   const bounded=async operation=>{requestSignal.throwIfAborted();let listener;try{return await Promise.race([Promise.resolve().then(()=>{requestSignal.throwIfAborted();return operation()}),new Promise((_,reject)=>{listener=()=>reject(requestSignal.reason);requestSignal.addEventListener('abort',listener,{once:true})})])}finally{requestSignal.removeEventListener('abort',listener);requestSignal.throwIfAborted()}}
   const dispose=reason=>{if(!response||disposed)return;disposed=true;try{void(reader?reader.cancel(reason):response.body?.cancel(reason))?.catch(()=>{})}catch{}}
   try{
-   await bounded(()=>Promise.resolve(fetchImpl(url,{method:receipt.method,...(body?{body}:{}),headers,credentials:'omit',redirect:'manual',signal:requestSignal})).then(r=>{response=r;if(requestSignal.aborted){dispose(requestSignal.reason);requestSignal.throwIfAborted()}abortListener=()=>dispose(requestSignal.reason);requestSignal.addEventListener('abort',abortListener,{once:true});return r}))
-   Object.assign(receipt,{status:response.status,finalURL:response.url,contentType:response.headers.get('content-type')})
-   if(response.status!==200){httpFailure=Error('NCS native HTTP '+response.status);httpFailure.status=response.status;httpFailure.cause={status:response.status,requestUrl:url}}
+   await bounded(async () => {
+    if (accessDenial) throw accessDenial
+    response = await fetchImpl(url, {
+     method: receipt.method, ...(body ? {body} : {}), headers, credentials: 'omit', redirect: 'manual', signal: requestSignal,
+    })
+    if (requestSignal.aborted) {
+     dispose(requestSignal.reason)
+     requestSignal.throwIfAborted()
+    }
+    abortListener = () => dispose(requestSignal.reason)
+    requestSignal.addEventListener('abort', abortListener, {once: true})
+    Object.assign(receipt, {status: response.status, finalURL: response.url, contentType: response.headers.get('content-type')})
+    if (response.status !== 200) {
+     const denied = deniedStatuses.has(response.status)
+     const isOriginalDenial = denied && response.url === url
+     httpFailure = Object.assign(Error('NCS native HTTP ' + response.status), {
+      status: response.status, httpStatus: response.status, cause: {status: response.status, requestUrl: url},
+      ...(denied && {abortRetries: true, softFailure: isOriginalDenial, upstreamOutage: isOriginalDenial,
+       failureKind: isOriginalDenial ? 'blocked_or_access_denied' : 'parser_or_contract_error'}),
+     })
+     if (denied) accessDenial ??= httpFailure
+    }
+   })
    need(response.body,'Missing native response body');reader=response.body.getReader();const chunks=[];let length=0
    for(;;){const part=await bounded(()=>reader.read());if(part.done)break;length+=part.value.byteLength;decodedBytes+=part.value.byteLength;need(length<=4000000&&decodedBytes<=MAX_AGGREGATE_BYTES,'Native body over bound');chunks.push(Buffer.from(part.value))}
    const bytes=Buffer.concat(chunks);Object.assign(receipt,{bodyBytes:bytes.length,bodySHA256:sha(bytes),bodyBase64:bytes.toString('base64'),completedAt:new Date().toISOString()});if(httpFailure)throw httpFailure
@@ -149,18 +257,75 @@ export async function runNCSNative(options={}){
  async function authority(){corporate(await read(CAREERS),CAREERS);corporate(await read(INDIA_HOME),INDIA_HOME);const roles=corporate(await read(INDIA_CAREERS),INDIA_CAREERS);portal(await read(PORTAL+'jobslist'));need(sha(await read(CLIENT,'script'))===CLIENT_SHA,'Reviewed native client contract changed');return {roles,configuration:companyConfiguration(await read(CONFIG,'json'))}}
  async function listing(){const pages=[],rows=[];let total=null;for(let offset=0;offset===0||offset<total;offset+=PAGE_SIZE){const p=page(await read(API+'jobs/search','json',{filterCri:{paginationStartNo:offset,selectedCall:'sort',sortCriteria:{name:'modifiedDate',isAscending:false},anyOfTheseWords:''},domain:'careers.in.ncs-i.com',companyId:'MTU5NTU='}));if(total===null)total=p.totalCount;need(p.totalCount===total&&p.data.length===Math.min(PAGE_SIZE,total-offset)&&p.hasMoreData===(offset+p.data.length<total),'Native page count/continuation changed');pages.push(p);rows.push(...p.data)}need(new Set(rows.map(r=>r._id)).size===rows.length&&rows.length===total,'Duplicate/incomplete native enumeration');return {pages,rows,total}}
  async function detail(row){const parameters={jobUrl:row._source.jobUrl,externalSource:'CareerSite',campusUrl:'empty',companyId:'15955',jobId:row._source.id};return {detail:await read(API+'jobs-service/v1/jobs/careersite','json',parameters),custom:await read(API+'requisition_service/getReqFieldsForCareersSite/'+row._source.id+'/15955','json')}}
- async function batches(rows,operation){for(let i=0;i<rows.length;i+=4){signal.throwIfAborted();const results=await Promise.allSettled(rows.slice(i,i+4).map(operation)),failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason}}
  try{
   const openingAuthority=await authority(),opening=await listing()
   for(const row of opening.rows)observations.push({id:row._id,nativeOpeningRow:clone(row),qualificationIssues:listingIssues(row),structuredCountryMissing:!nonempty(row._source.jobLocationRecord),sourceScopeComplete:false,lifecycleCleanupAllowed:false})
-  await batches(observations,async o=>{if(o.qualificationIssues.length)return;const models=await detail(o.nativeOpeningRow);Object.assign(o,{nativeOpeningRecord:models.detail,nativeOpeningCustomCriteria:models.custom,qualificationIssues:qualify(o.nativeOpeningRow,models.detail,models.custom,now)})})
-  const closing=await listing();need(same(opening,closing),'Whole native opening/closing board changed')
-  await batches(observations,async o=>{o.nativeClosingRow=clone(closing.rows.find(r=>r._id===o.id));if(!o.nativeOpeningRecord)return;const models=await detail(o.nativeClosingRow);Object.assign(o,{nativeClosingRecord:models.detail,nativeClosingCustomCriteria:models.custom});need(same(o.nativeOpeningRecord,models.detail)&&same(o.nativeOpeningCustomCriteria,models.custom)&&same(o.qualificationIssues,qualify(o.nativeClosingRow,models.detail,models.custom,now)),'Native full role/custom criteria changed during closing')})
-  const closingAuthority=await authority();need(same(openingAuthority,closingAuthority),'Corporate/native binding changed during closing');signal.throwIfAborted()
-  const jobs=observations.filter(o=>!o.qualificationIssues.length).map(o=>{const d=o.nativeOpeningRecord,custom=o.nativeOpeningCustomCriteria.reponseObject.customDetails,description=[...Object.entries(d.jobConfigurationData).map(([k,v])=>'<section><h2>'+escapeHTML(k)+'</h2>'+((k==='Description'||k==='Role')?v:'<p>'+escapeHTML(v)+'</p>')+'</section>'),...Object.entries(custom).map(([k,v])=>'<section><h2>'+escapeHTML(k)+'</h2><p>'+escapeHTML(v)+'</p></section>')].join('\n');return {jobId:o.id,title:d.jobTitle,companyName:'NCS',company:'NCS',source:'ncs',country:'India',location:LOCATION,jobUrl:roleURL(d),url:roleURL(d),applyUrl:roleURL(d),datePosted:day(d.createdDate),postedDate:day(d.createdDate),sourceDescription:description,description,jobDescription:description,nativeSourceRecord:clone(d),nativeClosingSourceRecord:clone(o.nativeClosingRecord),nativeListingRecord:clone(o.nativeOpeningRow),nativeCustomCriteria:clone(o.nativeOpeningCustomCriteria),nativeClosingCustomCriteria:clone(o.nativeClosingCustomCriteria),nativeLegalHiringOrganization:null,nativePortalCompanyName:'NCSi',nativeDepartmentName:d.departmentName,structuredCountryMissing:o.structuredCountryMissing,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,applicationVisited:false,acceptingApplicationsVerified:false,nativeNCSEvidence:{exactPublishedIndiaLocation:LOCATION,fullCriteriaPreserved:true,wholeBoardClosingReconciled:true,fullRoleAndCustomCriteriaClosingReconciled:true,publicationFromNativeCreatedDate:true,nativeCreatedDate:d.createdDate,legalEmployerUnknown:true,companyGlobalTotal:null,companyIndiaTotal:null}}})
-  attachInventoryEvidence(jobs,{status:'coverage-gap',surface:CAREERS,firstParty:true,listingComplete:false,pagesFetched:receipts.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,reason:'declared-India-channel-full-native-models-reconciled-company-scope-and-application-acceptance-unproven'})
+  let closing = null, closingAuthority = null
+  let interruption = await reconcileNCSRoleBatches(observations, detail, {now, signal})
+  if (!interruption) {
+   try {
+    closing = await listing()
+    need(same(opening, closing), 'Whole native opening/closing board changed')
+    const closingRows = new Map(closing.rows.map(row => [row._id, row]))
+    for (const row of observations) row.nativeClosingRow = clone(closingRows.get(row.id))
+    closingAuthority = await authority()
+    need(same(openingAuthority, closingAuthority), 'Corporate/native binding changed during closing')
+   } catch (error) {
+    signal.throwIfAborted()
+    interruption = partialAccessDenial(error, observations)
+    if (!interruption) throw error
+   }
+  }
+  if (interruption) {
+   for (const row of observations) {
+    if (!row.roleDetailsReconciled && !row.qualificationIssues.length) row.qualificationIssues.push('detail:verification-interrupted-by-access-denial')
+   }
+  }
+  signal.throwIfAborted()
+  const wholeBoardClosingReconciled = Boolean(closing && closingAuthority)
+  const verifiedRoles = observations.filter(hasReconciledRole)
+  const inventory = ncsIndiaInventoryEvidence({ advertisedPostings: opening.total, verifiedPostings: verifiedRoles.length,
+    closingReconciled: wholeBoardClosingReconciled && !interruption, featuredPostings: openingAuthority.roles.length })
+  const jobs = verifiedRoles.map(row => {
+    const detail = row.nativeOpeningRecord
+    const custom = row.nativeOpeningCustomCriteria.reponseObject.customDetails
+    const url = roleURL(detail)
+    const datePosted = day(detail.createdDate)
+    const description = [
+      ...Object.entries(detail.jobConfigurationData).map(([label, value]) =>
+        '<section><h2>' + escapeHTML(label) + '</h2>' +
+        (label === 'Description' || label === 'Role' ? value : '<p>' + escapeHTML(value) + '</p>') + '</section>'),
+      ...Object.entries(custom).map(([label, value]) =>
+        '<section><h2>' + escapeHTML(label) + '</h2><p>' + escapeHTML(value) + '</p></section>'),
+    ].join('\n')
+    return {
+      jobId: row.id, title: detail.jobTitle, companyName: 'NCS', company: 'NCS', source: 'ncs',
+      companyDomain: 'ncs.co', companyCareerPage: INDIA_CAREERS, atsPlatform: 'zwayam',
+      country: 'India', location: LOCATION, jobUrl: url, url, sourceUrl: url, link: url, applyUrl: url,
+      datePosted, postedDate: datePosted, sourceDescription: description, description, jobDescription: description,
+      experienceRequired: detail.jobConfigurationData['Years Of Exp'],
+      sourceExperienceRequired: detail.jobConfigurationData['Years Of Exp'],
+      nativeSourceRecord: clone(detail), nativeClosingSourceRecord: clone(row.nativeClosingRecord),
+      nativeListingRecord: clone(row.nativeOpeningRow), nativeCustomCriteria: clone(row.nativeOpeningCustomCriteria),
+      nativeClosingCustomCriteria: clone(row.nativeClosingCustomCriteria), nativeLegalHiringOrganization: null,
+      nativePortalCompanyName: 'NCSi', nativeDepartmentName: detail.departmentName,
+      structuredCountryMissing: row.structuredCountryMissing, sourceDetailComplete: true, sourceScopeComplete: false,
+      sourceListingComplete: inventory.listingComplete, lifecycleCleanupAllowed: false, applicationVisited: false, acceptingApplicationsVerified: false,
+      nativeNCSEvidence: {
+        exactPublishedIndiaLocation: LOCATION, fullCriteriaPreserved: true, wholeBoardClosingReconciled,
+        fullRoleAndCustomCriteriaClosingReconciled: true, publicationFromNativeCreatedDate: true, nativeCreatedDate: detail.createdDate,
+        ...(row.nativeOpeningRow._source.departmentName !== detail.departmentName && { listingDepartmentLabelReconciled: true }),
+        legalEmployerUnknown: true, companyGlobalTotal: null, companyIndiaTotal: null,
+      },
+    }
+  })
+  attachInventoryEvidence(jobs,{...inventory,surface:INDIA_CAREERS,firstParty:true,pagesFetched:receipts.length,verifiedAt:now,
+   lifecycleCleanupAllowed:false,reason:inventory.listingComplete
+    ? 'Both reads of the configured NCS India board verified its advertised roster and role details.'
+    : interruption ? 'The verified role pairs were retained after the public ATS denied a later read.'
+      : 'Complete NCS India board inventory is unverified for this result.'})
   const summary={source:'ncs',recordKind:'vacancy-rows',observedRecordCount:observations.length,observedVacancyCount:observations.length,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null};attachSourceObservationEvidence(jobs,summary)
-  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...summary,observations,heldNativeRows:observations.filter(o=>o.qualificationIssues.length),nativeOpeningListing:opening,nativeClosingListing:closing,nativeOpeningAuthority:openingAuthority,nativeClosingAuthority:closingAuthority,observedNativeBoardTotal:opening.total,wholeObservedNativeBoardClosingReconciled:true,originalResponses:receipts,companyScopeComplete:false,lifecycleCleanupAllowed:false,legalEmployerUnknown:true,applicationInteractions:0,acceptingApplicationsVerified:false,readLimits:{aggregateMs:90000,perReadMs:15000,maximumReads:MAX_NATIVE_READS,maximumNativeRows:MAX_NATIVE_ROWS,maximumAggregateBytes:MAX_AGGREGATE_BYTES,decodedBytes,deterministicBatchWidth:4},routeEvidence:{corporateIndia:INDIA_CAREERS,declaredPortal:PORTAL+'jobslist',tenant:15955,reviewedClientURL:CLIENT,reviewedClientSHA256:CLIENT_SHA,createdDateMeaning:'actual-own-renderer-posted-age',legalEmployer:null,departmentNamesAreNotEmployerAliases:true}},configurable:true});return jobs
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...summary,observations,heldNativeRows:observations.filter(o=>o.qualificationIssues.length),nativeOpeningListing:opening,nativeClosingListing:closing,nativeOpeningAuthority:openingAuthority,nativeClosingAuthority:closingAuthority,observedNativeBoardTotal:opening.total,wholeObservedNativeBoardClosingReconciled:wholeBoardClosingReconciled,configuredIndiaBoardComplete:inventory.listingComplete,interruption,originalResponses:receipts,companyScopeComplete:false,lifecycleCleanupAllowed:false,legalEmployerUnknown:true,applicationInteractions:0,acceptingApplicationsVerified:false,readLimits:{aggregateMs:timeoutMs,perReadMs:15000,publicApiIntervalMs,maximumReads:MAX_NATIVE_READS,maximumNativeRows:MAX_NATIVE_ROWS,maximumAggregateBytes:MAX_AGGREGATE_BYTES,decodedBytes,deterministicBatchWidth:ROLE_BATCH_SIZE},routeEvidence:{corporateIndia:INDIA_CAREERS,declaredPortal:PORTAL+'jobslist',tenant:15955,reviewedClientURL:CLIENT,reviewedClientSHA256:CLIENT_SHA,createdDateMeaning:'actual-own-renderer-posted-age',legalEmployer:null,departmentNamesAreNotEmployerAliases:true}},configurable:true});return jobs
  }catch(error){signal.throwIfAborted();if(error&&typeof error==='object')try{Object.defineProperty(error,'recruitmentObservations',{value:{source:'ncs',receipts,observations,sourceScopeComplete:false,lifecycleCleanupAllowed:false,companyGlobalTotal:null,companyIndiaTotal:null},configurable:true,enumerable:true})}catch{};throw error}finally{clearTimeout(timer)}
 }
 const escapeHTML=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

@@ -56,14 +56,15 @@ test('ConocoPhillips: synthetic one-role model reconciles while secondary-countr
   assertNativeIncomplete(await exercise(t))
 })
 
-test('ConocoPhillips: registered source keeps unresolved-country coverage gaps and null catalog totals',async t=>{
+test('ConocoPhillips: unresolved Workday countries remain a gap alongside separate corporate roster evidence',async t=>{
   assertNativeIncomplete(await exercise(t,{registered:true}))
   const p=provider()
   assert.equal(p.source,SOURCE)
   assert.equal(p.adapter,'script')
   assert.equal(p.companyName,'ConocoPhillips')
   assert.equal(p.verifiedPublicJobCount,null)
-  assert.equal(p.verifiedIndiaJobCount,null)
+  assert.equal(p.verifiedIndiaJobCount,0)
+  assert.equal(p.latestPublicInventoryCheck.surface,'https://careers.conocophillips.com/job-search-results/')
   assert.notEqual(p.bindingEvidence?.verified,true)
 })
 

@@ -5,8 +5,10 @@ import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import Settings from '../src/models/WhatsAppChannelSettings.js';
 import Batch from '../src/models/WhatsAppChannelBatch.js';
-import { recoverWhatsAppChannelPosts, publishWhatsAppChannelNow } from '../src/services/whatsappChannelService.js';
+import { getWhatsAppChannelStatus, saveWhatsAppDigestTemplate } from '../src/services/whatsappChannelService.js';
 import { readWhatsAppChannelActionsConfig, runWhatsAppChannelActions } from '../src/services/whatsappChannelActions.js';
+
+process.env.FRONTEND_ORIGIN = 'https://www.jobverify.in';
 
 const channelId = '120363400000001@newsletter';
 const due = new Date('2026-12-20T12:37:00Z');
@@ -51,6 +53,29 @@ test('Actions runner uses the real receipt store and publisher without replaying
     assert.equal(await Settings.countDocuments(), 0);
     assert.equal(await Batch.countDocuments(), 0);
   });
+  await t.test('preview and publishing use the saved template while an existing batch keeps its snapshot', async () => {
+    await reset();
+    const firstTemplate = 'Today’s openings\n{jobs}';
+    const nextTemplate = 'New postings\n{jobs}';
+    await saveWhatsAppDigestTemplate({ template: firstTemplate });
+    const seen = [];
+    const renderedDigest = async (_query, _now, { template }) => {
+      seen.push(template);
+      const result = await digest();
+      return { ...result, posts: result.posts.map(post => ({ ...post, text: template.replace('{jobs}', post.text) })) };
+    };
+    await run({ mode: 'preview', digest: renderedDigest });
+    const sent = [];
+    const result = await run({ digest: renderedDigest, provider: provider(async ({ text }) => {
+      sent.push(text);
+      if (sent.length === 1) await saveWhatsAppDigestTemplate({ template: nextTemplate });
+      return { providerMessageId: `part-${sent.length}` };
+    }) });
+    assert.equal(result.status, 'sent');
+    assert.deepEqual(sent, ['Today’s openings\nFirst public job', 'Today’s openings\nSecond public job']);
+    await run({ mode: 'preview', digest: renderedDigest, now: () => new Date(due.getTime() + 86_400_000) });
+    assert.deepEqual(seen, [firstTemplate, firstTemplate, nextTemplate]);
+  });
   await t.test('one run drains all parts with stable unique idempotency keys, and restart is a no-op', async () => {
     await reset(); const sends = [];
     const p = provider(async item => { sends.push(item); return { providerMessageId: `id-${sends.length}` }; });
@@ -64,17 +89,18 @@ test('Actions runner uses the real receipt store and publisher without replaying
     await run({ provider: p, digest: () => { throw new Error('must reuse snapshot'); } });
     assert.equal(sends.length, 2);
     const cfg = await Settings.findById('global').lean();
-    assert.equal(cfg.enabled, false); assert.equal(cfg.channelId, channelId);
+    assert.equal(cfg.channelId, channelId);
     const preview = await run({ mode: 'preview', provider: p, digest: () => { throw new Error('must reuse snapshot'); } });
     assert.equal(preview.receiptStatus, 'sent'); assert.equal(preview.sentCount, 2);
   });
-  await t.test('another saved destination or enabled server scheduler is never overwritten', async () => {
-    await reset(); await Settings.create({ _id: 'global', enabled: false, channelId: other });
+  await t.test('the destination lock remains enforced for settings with a prior server schedule', async () => {
+    await reset();
+    await Settings.collection.insertOne({ _id: 'global', channelId: other, limit: 20, revision: 1, enabled: true, time: '18:00' });
     await assert.rejects(run(), /destination|Channel/i);
     assert.equal((await Settings.findById('global')).channelId, other);
-    await Settings.updateOne({}, { $set: { channelId, enabled: true } });
-    await assert.rejects(run(), /server|scheduler/i);
     assert.equal(await Batch.countDocuments(), 0);
+    await Settings.updateOne({}, { $set: { channelId } });
+    assert.equal((await run()).status, 'sent');
   });
   await t.test('provider rejection or uncertain outcome stops immediately and cannot be blindly resent', async () => {
     for (const error of [new Error('private-secret'), Object.assign(new Error('private-secret'), { definitive: true, httpStatus: 403 })]) {
@@ -96,15 +122,21 @@ test('Actions runner uses the real receipt store and publisher without replaying
     await run({ provider: p, now: () => new Date(due.getTime() + 120_000) });
     assert.equal(keys.length, 2); assert.equal(keys[0], keys[1]);
   });
-  await t.test('the server recovery loop and publish-now cannot take over a queued Actions batch', async () => {
+  await t.test('earlier batches remain visible and unfinished parts are held for review', async () => {
     await reset();
-    await run({ provider: provider(async () => { throw Object.assign(new Error('limited'), { definitive: true, httpStatus: 429 }); }) });
-    let serverSends = 0;
-    const options = { now: new Date(due.getTime() + 120_000), digest, provider: provider(async () => { serverSends++; return { providerMessageId: 'wrong-executor' }; }) };
-    assert.equal(await recoverWhatsAppChannelPosts(options), null);
-    await assert.rejects(publishWhatsAppChannelNow(options), /Actions|publisher/);
-    assert.equal(serverSends, 0);
-    assert.equal((await Batch.findOne()).executor, 'github-actions');
+    const id = `${channelId}:2026-12-20`;
+    await Batch.create({ _id: id, channelId, date: '2026-12-20', revision: 1, trigger: 'schedule', executor: 'server',
+      status: 'queued', jobCount: 1, parts: [{ text: 'Earlier digest', jobCount: 1 }] });
+    let sends = 0;
+    const options = { provider: provider(async () => { sends++; return { providerMessageId: 'unexpected-send' }; }) };
+    assert.equal((await run({ ...options, mode: 'preview' })).receiptStatus, 'queued');
+    await assert.rejects(run(options), /previous publisher/);
+    assert.equal((await Batch.findById(id)).status, 'queued');
+    await Batch.updateOne({ _id: id }, { $set: { status: 'sent', 'parts.0.status': 'sent' } });
+    const completed = await run(options);
+    assert.equal(completed.status, 'sent');
+    assert.equal((await getWhatsAppChannelStatus()).history[0].executor, 'server');
+    assert.equal(sends, 0);
   });
   await t.test('an empty digest finishes successfully without sending', async () => {
     await reset(); let sends = 0;
@@ -121,7 +153,7 @@ test('Actions runner uses the real receipt store and publisher without replaying
     assert.deepEqual(sends, ['First public job', 'Second public job']);
   });
   await t.test('a changed destination during readiness cannot be published or overwritten', async () => {
-    await reset(); await Settings.create({ _id: 'global', enabled: false, channelId });
+    await reset(); await Settings.create({ _id: 'global', channelId });
     let sends = 0;
     const p = { ...provider(async () => { sends++; }), getConnection: async () => {
       await Settings.updateOne({}, { $set: { channelId: other }, $inc: { revision: 1 } });

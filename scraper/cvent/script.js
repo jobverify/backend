@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import {createFirstPartyHTMLScraper} from '../../scraper-support/shared/firstPartyHtmlJobs.js'
 import {nativePostingJobs} from '../../scraper-support/shared/nativeJobPosting.js'
-import {createSourceConfig,HOME} from './parser.js'
+import {createSourceConfig,HOME,MAINTENANCE_CODE} from './parser.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,10 +11,20 @@ export const SOURCE = "cvent"
 export const COMPANY = "Cvent"
 export const CAREERS_URL = HOME
 
-export const run = options => {
+export const run = async (options = {}) => {
  const config=createSourceConfig(options)
  config.projectJobs=result=>nativePostingJobs(result,config).map(j=>({...j,requisitionId:j.nativeFacts.sourceRequisitionID,jobDescription:j.nativeFacts.nativeSchemaDescription,sourceDescription:j.nativeFacts.nativeSchemaDescription,nativeDatePosted:j.nativeFacts.nativePostedDate.raw,location:j.nativeFacts.nativeJibeRecord.full_location,state:j.nativeCountryAddresses[0].raw.addressRegion==='UNAVAILABLE'?null:j.nativeCountryAddresses[0].raw.addressRegion,...j.nativeFacts.sharedJibeNormalizedFields}))
- return createFirstPartyHTMLScraper(config).run(options)
+ try {
+   return await createFirstPartyHTMLScraper(config).run(options)
+ } catch (error) {
+   const maintenance = error?.nativeEvidence?.failures?.some(failure =>
+     failure.stage === 'native-handoff' && failure.code === MAINTENANCE_CODE)
+   if (maintenance) Object.assign(error, {
+     message: 'Cvent careers is temporarily unavailable', code: MAINTENANCE_CODE,
+     softFailure: true, upstreamOutage: true, failureKind: 'upstream_maintenance', abortRetries: true,
+   })
+   throw error
+ }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

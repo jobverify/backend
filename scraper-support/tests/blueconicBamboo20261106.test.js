@@ -21,7 +21,8 @@ test('exported BlueConic collector follows current declared BambooHR and returns
  assert.ok(jobs.every(j=>j.country==='India'&&j.sourceDetailComplete&&j.sourceNativeRecord.description===j.sourceNativeDescriptionHTML))
  assert.equal(r.audits.length,1);assert.equal(r.audits[0].observations.length,3)
  assert.equal(r.audits[0].closingInventoryMatches,true)
- assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.equal(readInventoryEvidence(jobs).listingComplete,true)
+ assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed,false)
  assert.equal(r.audits[0].companyGlobalTotal,null);assert.equal(r.audits[0].lifecycleCleanupAllowed,false)
  assert.ok(r.requests.every(u=>!u.includes('greenhouse')))
 })
@@ -111,13 +112,13 @@ test('awaited native observation callback preserves exact cancellation',async()=
  const r=replay(),c=new AbortController(),reason={opaque:'stop native audit'}
  await assert.rejects(run({...r.options,signal:c.signal,onAudit:()=>{c.abort(reason);return new Promise(()=>{})}}),e=>e===reason)
 })
-test('actual registered source metadata and dispatch use current native collector with no historical count authority',async()=>{
+test('actual registered source metadata retains current BambooHR verification while replay qualifies its own roster',async()=>{
  const p=getScraperCatalog().find(p=>p.source==='blueconic');assert.equal(p.atsPlatform,'bamboohr')
  for(const metadata of [p,PROVIDER_METADATA]){
-  assert.equal(metadata.verifiedAt,null);assert.equal(metadata.verifiedPublicJobCount,null);assert.equal(metadata.sourceScopeComplete,false);assert.equal(metadata.lifecycleCleanupAllowed,false)
+  assert.equal(metadata.verifiedOn,'2026-12-30');assert.equal(metadata.verifiedPublicJobCount,4);assert.equal(metadata.sourceScopeComplete,false);assert.equal(metadata.lifecycleCleanupAllowed,false)
  }
  const r=replay(),jobs=await createCatalogScraper(p).run(r.options);assert.equal(jobs.length,3)
- assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.equal(readInventoryEvidence(jobs).listingComplete,true)
 })
 test('the default bounded Node reader handles the same original entities with manual anonymous GETs',async()=>{
  const audits=[]
@@ -144,7 +145,7 @@ test('immediate original-response IO cannot return a success after its elapsed s
 test('a synchronous audit overrun rejects delivery and never invokes the next callback',async()=>{
  const r=replay();let entered=false,records=0
  await assert.rejects(run({...r.options,timeoutMs:250,onAudit:()=>{
-  entered=true;const until=performance.now()+300;while(performance.now()<until){}
+  entered=true;const until=performance.now()+300;while(performance.now()<until){/* Simulate a synchronous callback overrun. */}
  },onRecords:()=>{records++}}),e=>e.failureKind==='network_or_timeout'&&e.message==='BlueConic public source deadline')
  assert.equal(entered,true);assert.equal(records,0)
 })

@@ -8,9 +8,15 @@ import {createCurrentReader,need,sha} from './currentRead20261219.js'
 const profile=JSON.parse(readFileSync(new URL('./reviewedNative20261219.json',import.meta.url)))
 const SOURCE='kathirsudhirautomation',clone=value=>structuredClone(value)
 const one=(items,label)=>{need(items.length===1,'missing or ambiguous '+label);return items[0]}
-const december29DeferredProgrammes = new Map([
-  ['https://www.kathirsudhirautomation.com/', 'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/ecaf12e23d14090640b6c2f03b16366a.js?ver=15c45'],
-  ['https://www.kathirsudhirautomation.com/career', 'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/4a7661eabba51ddb3be1ebbb04d4cfe5.js?ver=15c45'],
+const reviewedDeferredProgrammes = new Map([
+  ['https://www.kathirsudhirautomation.com/', [
+    'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/ecaf12e23d14090640b6c2f03b16366a.js?ver=15c45',
+    'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/2ffae619879637484cde022c704925ef.js?ver=e0cfb',
+  ]],
+  ['https://www.kathirsudhirautomation.com/career', [
+    'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/4a7661eabba51ddb3be1ebbb04d4cfe5.js?ver=15c45',
+    'https://www.kathirsudhirautomation.com/wp-content/litespeed/js/02ea74db1093bda52535385efb7b0e42.js?ver=e0cfb',
+  ]],
 ])
 function literal(node,depth=0){
  need(node&&depth<=64,'invalid literal nesting')
@@ -38,11 +44,21 @@ function declaredProgrammesMatch(actual,expected){
 }
 function reviewedProgrammesMatch(actual, document) {
   const original = document.scriptDeclarations
-  const updatedURL = december29DeferredProgrammes.get(document.url)
-  const current = original.map(attributes => attributes.type === 'litespeed/javascript' && attributes['data-optimized'] === '1'
-    ? { ...attributes, 'data-src': updatedURL }
-    : attributes)
-  return declaredProgrammesMatch(actual, original) || declaredProgrammesMatch(actual, current)
+  if (declaredProgrammesMatch(actual, original)) return true
+  return (reviewedDeferredProgrammes.get(document.url) ?? []).some(url => {
+    const current = original.map(attributes => attributes.type === 'litespeed/javascript' && attributes['data-optimized'] === '1'
+      ? { ...attributes, 'data-src': url }
+      : attributes)
+    return declaredProgrammesMatch(actual, current)
+  })
+}
+function reviewedCareerAncestry(actual, original) {
+  if (same(actual, original)) return true
+  // The recorded Astra patch changes the WordPress body class only.
+  const updated = original.map((entry, index) => index === 2 && entry.tag === 'body'
+    ? { ...entry, attrs: { ...entry.attrs, class: entry.attrs.class.replace(' astra-4.14.5 ', ' astra-4.14.6 ') } }
+    : entry)
+  return same(actual, updated)
 }
 function readPublication(html,index){
  const doc=readNativeDocument(html,{sourceRanges:true}),root=one(doc.nodes(node=>node.tag==='root'),'document root'),parents=new Map(),all=[]
@@ -59,7 +75,7 @@ function readPublication(html,index){
  const model={url:selected.url,titles,canonicals,scriptDeclarations,handoffs:handoffs.map(node=>({attrs:node.attrs,text:doc.text(node),ancestry:chain(node)})),scope:profile.scope}
  if(index!==1)return model
  const scripts=doc.nodes(node=>node.tag==='script'&&/const\s+jobs\s*=/.test(node.raw??'')),script=one(scripts,'literal jobs programme')
- need(same(script.attrs,profile.programme.attrs)&&same(chain(script),profile.programme.ancestry),'selected deferred programme context changed')
+ need(same(script.attrs,profile.programme.attrs)&&reviewedCareerAncestry(chain(script),profile.programme.ancestry),'selected deferred programme context changed')
  need(Buffer.byteLength(script.raw)===profile.programme.bytes&&sha(script.raw)===profile.programme.sha256,'whole declared jobs programme changed')
  const ast=parse(script.raw,{ecmaVersion:'latest'}),first=ast.body[0]
  need(first?.type==='VariableDeclaration'&&first.kind==='const'&&first.declarations.length===1&&first.declarations[0].id.name==='jobs','native jobs binding changed')
@@ -69,7 +85,7 @@ function readPublication(html,index){
  const template=assignment.expression.right;need(template.type==='TemplateLiteral'&&template.expressions.length===0,'internship signal must be literal')
  const internshipHTML=template.quasis[0].value.cooked;need(internshipHTML===profile.programme.internshipHTML,'complete internship signal changed')
  const list=one(doc.nodes(node=>node.attrs.id==='jobList'),'declared job target'),rawJobList=html.slice(list.sourceStart,list.sourceEnd)
- need(same(list.attrs,profile.jobList.attrs)&&same(chain(list),profile.jobList.ancestry)&&rawJobList===profile.jobList.raw,'native programme target context changed')
+ need(same(list.attrs,profile.jobList.attrs)&&reviewedCareerAncestry(chain(list),profile.jobList.ancestry)&&rawJobList===profile.jobList.raw,'native programme target context changed')
  return{...model,rows,internshipHTML,rawProgramme:script.raw,programmeAttributes:clone(script.attrs),programmeAncestry:chain(script),rawJobList,jobListAncestry:chain(list),browserActivationQualified:false}
 }
 export async function runCurrentKathir(context){

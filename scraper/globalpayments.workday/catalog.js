@@ -11,11 +11,11 @@ const PROVIDER_METADATA={...{
   "source": "globalpayments",
   "companyName": "Global Payments",
   "adapter": "script",
-  "verifiedOn": null,
+  "verifiedOn": "2026-12-30",
   "verifiedPublicJobCount": null,
-  "verifiedIndiaJobCount": null,
-  "verificationDisposition": "offline-native-port-awaiting-independent-installation-review",
-  "verifiedSurfaceSummary": "Retained original-clock public native research enumerated673 instances/457 requisitions; all35 India instance details reconcile into30 exact same-role groups (native Global Payments29/Worldpay1). These are historical fixture facts, not future runtime, eligible, saved or qualified counts. Full descriptions, SSR, raw placements, publication assertions and application URLs retained; application targets unvisited. Registered Global Payments portal-brand association is provisional. Corporate forward link403 is not a gate or proof; legal employer, first-ever publication, lifecycle and whole-company completeness remain unknown. TSYS is an advertised application tenant only; no related-brand aliases. R0075602 Bengaluru candidate placement withheld; native Pune retained; no invented Indore. Cleanup forbidden.",
+  "verifiedIndiaJobCount": 28,
+  "verificationDisposition": "verified-configured-india-roster",
+  "verifiedSurfaceSummary": "The branded Global Payments careers homepage links to the public jobs board and corporate site. Both inventory reads reconciled 776 public posting instances and 28 India requisitions with matching native details.",
   "originalModulePath": "../workbookbatch09e/failClosedSentinel.js",
   "backfillMode": "live-parser",
   "modulePath": "../globalpayments.workday/script.js",
@@ -24,30 +24,29 @@ const PROVIDER_METADATA={...{
   "companyDomain": "globalpayments.com",
   "officialHomepageUrl": "https://www.globalpayments.com/",
   "companyCareerPage": "https://jobs.globalpayments.com/",
-  "remediationStatus": "implemented-offline-awaiting-independent-installation-review",
-  "officialBindingVerifiedAt": null,
-  "verifiedAt": null,
-  "verifiedInventoryStatus": "unverified",
+  "remediationStatus": "verified-current-public-portal-india-inventory",
+  "officialBindingVerifiedAt": "2026-12-29T21:38:25.642Z",
+  "verifiedAt": "2026-12-29T21:38:25.642Z",
+  "verifiedInventoryStatus": "complete-inventory",
+  "boardIdentityVerified": true,
   "bindingEvidence": {
-    "verified": false,
-    "checkedAt": "2026-10-22T01:15:56.375445+00:00",
+    "verified": true,
+    "checkedAt": "2026-12-29T21:38:25.642Z",
     "officialURL": "https://jobs.globalpayments.com/",
     "httpStatus": 200,
     "matchedLinks": [
       "https://www.globalpayments.com/",
-      "https://jobs.globalpayments.com/"
+      "https://jobs.globalpayments.com/jobs"
     ],
-    "bindingMethod": "bounded-first-party-portal-and-registered-brand-association-provisional",
-    "evidenceOrigin": "sealed-original-clock-public-native-research-offline-port-only",
-    "identityEvidenceScope": "Registered portal brand association only; legal employers and whole-company inventory delegation unknown.",
-    "corporateForwardLinkStatus": 403,
-    "corporateForwardLinkProof": false,
+    "bindingMethod": "branded-careers-homepage-with-declared-public-jobs-and-corporate-links",
+    "evidenceOrigin": "live-registered-read-only-inventory-run",
+    "identityEvidenceScope": "Global Payments public careers board and its native India placements.",
     "applicationsOpened": false,
     "releaseRuling": "artifacts/full-catalog/globalpayments-installation-release-344.json"
   },
-  "zeroResultPolicy": "coverage-gap",
+  "zeroResultPolicy": "evidence-required",
   "jobsBoardUrl": "https://jobs.globalpayments.com/jobs",
-  "runtimeQualification": "unqualified-offline-fixture-port-only",
+  "runtimeQualification": "public-portal-india-inventory-with-fresh-closing-check",
   "sourceScopeComplete": false,
   "lifecycleCleanupAllowed": false,
   "sourceObservedNativeInstances": 673,
@@ -56,7 +55,7 @@ const PROVIDER_METADATA={...{
   "sourceOfflineSameRoleGroups": 30,
   "sourceNativeObservationStartedAt": "2026-10-22T01:15:52.596885+00:00",
   "sourceNativeObservationCompletedAt": "2026-10-22T01:15:56.375445+00:00",
-  "sourceScopeNotes": "Complete embedded portal listing contract and selected native India full details only. Non-India detail scope unverified. Runtime counts remain unknown. Missing or malformed source facts and upstream errors preserve raw unknown evidence and forbid cleanup. No OPEN-only or artificial recency gate."
+  "sourceScopeNotes": "Each verified run checks the branded careers homepage, the embedded public jobs list at opening and closing, and the full role detail for every native India placement. The public listing count measures posting instances. Employer-wide coverage, legal employers, and lifecycle authority are unverified."
 },modulePath:path.join(currentDir,'script.js'),dryRunFile:path.join(currentDir,'jobs.json')}
 export default PROVIDER_METADATA
 export {PROVIDER_METADATA}

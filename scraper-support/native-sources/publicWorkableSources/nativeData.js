@@ -77,30 +77,39 @@ const worksiteShape=value=>value&&typeof value==='object'&&!Array.isArray(value)
  && (value.hidden==null||typeof value.hidden==='boolean')
  && !(countryName(value.country)&&countryName(value.countryCode)&&countryName(value.country)!==countryName(value.countryCode))
 const sameLocation=(a,b)=>['country','countryCode','city','region','hidden'].every(k=>(a?.[k]??null)===(b?.[k]??null))
-export const validatePair=(p,id,variants,detail,own,mdRow,ownMarkdown)=>{
+export const validateWorkableWorksites=(p,id,variants,detail)=>{
  ensure(detail&&typeof detail==='object'&&!Array.isArray(detail),'native own model unavailable')
  ensure(detail.ok!==false&&detail.success!==false&&!detail.error&&detail.status!=='error','native own error envelope')
  ensure(detail.accountUid===p.accountUid&&detail.shortcode===id&&Number.isSafeInteger(detail.id)&&detail.id>0,'native own account/post identity changed')
  ensure(detail.state==='published'&&detail.isInternal===false&&detail.approvalStatus==='approved','native own publication eligibility changed')
  ensure(text(detail.title)&&typeof detail.published==='string'&&Number.isFinite(Date.parse(detail.published)),'native title/publication missing')
- ensure(extractActiveDescription(detail.description),'native description unavailable or hidden')
- for(const key of ['requirements','benefits'])if(detail[key]!=null&&detail[key]!=='')ensure(typeof detail[key]==='string'&&extractActiveDescription(detail[key]),'native '+key+' unavailable or hidden')
  ensure(Array.isArray(detail.locations)&&detail.locations.length>0,'native worksite collection missing')
  ensure(detail.locations.every(worksiteShape),'malformed native worksite element')
  if(detail.location!=null)ensure(worksiteShape(detail.location),'malformed native primary worksite')
- const urls=publicURLs(p,id);ensure(own?.url===urls.own||own?.url===urls.own+'/','own redirect points outside native tenant/post')
- pageIdentity(own,detail.title+' - '+p.companyName,urls.own);const context=ownContext(own.originalText)
+ const urls=publicURLs(p,id)
  for(const row of variants){
   ensure(row&&typeof row==='object'&&!Array.isArray(row),'malformed posting row')
   ensure(equal(nonGeo(row),nonGeo(variants[0])),'contradictory duplicate location views')
   ensure(row.shortcode===id&&row.title===detail.title&&(row.code??null)===(detail.code??null),'listing/native identity or employer code changed')
   ensure(row.url===urls.generic&&row.shortlink===urls.generic&&row.application_url===urls.generic+'/apply','published own/application declaration changed')
   ensure(typeof row.published_on==='string'&&row.published_on===detail.published.slice(0,10),'publication date contradiction')
-  ensure(row.telecommuting===detail.remote,'native remote flag contradiction')
-  if(row.employment_type!=null||detail.type!=null)ensure(row.employment_type===employment(detail.type),'native employment type contradiction')
-  ensure(Array.isArray(detail.department)&&row.department===detail.department.join(', '),'native department contradiction')
   ensure(Array.isArray(row.locations)&&row.locations.length>0&&row.locations.every(worksiteShape)&&row.locations.every(l=>detail.locations.some(r=>sameLocation(l,r))),'listing/native worksite projection contradiction')
   if(text(row.country))ensure(row.locations.some(l=>l.country===row.country),'listing country projection contradiction')
+ }
+ return geography(detail)
+}
+
+export const validatePair=(p,id,variants,detail,own,mdRow,ownMarkdown)=>{
+ validateWorkableWorksites(p,id,variants,detail)
+ ensure(extractActiveDescription(detail.description),'native description unavailable or hidden')
+ for(const key of ['requirements','benefits'])if(detail[key]!=null&&detail[key]!=='')ensure(typeof detail[key]==='string'&&extractActiveDescription(detail[key]),'native '+key+' unavailable or hidden')
+ const urls=publicURLs(p,id);ensure(own?.url===urls.own||own?.url===urls.own+'/','own redirect points outside native tenant/post')
+ pageIdentity(own,detail.title+' - '+p.companyName,urls.own);const context=ownContext(own.originalText)
+ for(const row of variants){
+  ensure(row.telecommuting===detail.remote,'native remote flag contradiction')
+  if(row.employment_type!=null||detail.type!=null)ensure(row.employment_type===employment(detail.type),'native employment type contradiction')
+  ensure(Array.isArray(detail.department)&&(row.department==null||typeof row.department==='string')&&
+   text(row.department)===text(detail.department.join(', ')),'native department contradiction')
   const listing=plainHTML(row.description)
   for(const key of ['description','requirements','benefits'])if(text(detail[key]))ensure(listing.includes(plainHTML(detail[key])),'listing/native '+key+' contradiction')
  }

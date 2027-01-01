@@ -2,6 +2,7 @@ import { createFirstPartyDocumentReader, firstPartyFailure } from '../../scraper
 import { requireNativeHttpResponse } from '../../scraper-support/shared/nativeHttpResponse.js'
 import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
 const SOURCE = 'nimblework'
 const gap = (message, detail = {}) => firstPartyFailure(SOURCE, message, {
@@ -62,10 +63,17 @@ export function createCurrentNimbleWorkReader(options, { urls, openingsUrl, supp
     },
     gap,
     confirmPublisher() { firstParty = true },
-    finish(jobs) {
-      roleCount = jobs.length
-      const evidence = audit()
-      attachInventoryEvidence(jobs, inventory('The currently configured Nimble Work role page leaves broader vacancy coverage unverified.', evidence))
+    finish(jobs, records) {
+      roleCount = records.length
+      const unresolvedWorksites = records.filter(role => role.sourceCountryScopeUnresolved
+        || role.country === 'India' && !role.sourceIndiaWorksiteQualified)
+        .map(({ requisitionId, title, location }) => ({ requisitionId, title, location }))
+      attachSourceObservationEvidence(jobs, { source: SOURCE, recordKind: 'vacancy-rows',
+        observedRecordCount: roleCount, observedVacancyCount: roleCount, sourceScopeComplete: false })
+      const evidence = { ...jobs.nativeCollectionEvidence, ...audit(), unresolvedWorksites }
+      attachInventoryEvidence(jobs, inventory(unresolvedWorksites.length
+        ? 'The careers roster includes roles with an unresolved worksite.'
+        : 'The currently configured Nimble Work role page leaves broader vacancy coverage unverified.', evidence))
       Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: evidence, configurable: true })
       return jobs
     },

@@ -70,10 +70,10 @@ test('SmartCoin sentinel helpers stay pinned to the verified Olyv page, Keka han
   assert.equal(smartcoin.SOURCE, 'smartcoin')
   assert.equal(smartcoin.COMPANY, 'SmartCoin')
   assert.equal(smartcoin.OFFICIAL_BRAND_NAME, 'SmartCoin Financials Pvt. Ltd.')
-  assert.equal(smartcoin.VERIFIED_ON, '2026-07-17')
+  assert.equal(smartcoin.VERIFIED_ON, '2026-12-30')
   assert.equal(smartcoin.CAREERS_PAGE_URL, 'https://www.olyv.co.in/about-us')
   assert.equal(smartcoin.OFFICIAL_CAREERS_HANDOFF_URL, 'https://smartcoin.keka.com/careers')
-  assert.match(smartcoin.VERIFIED_SURFACE_SUMMARY, /no trustworthy public jobs surface/i)
+  assert.match(smartcoin.VERIFIED_SURFACE_SUMMARY, /two postings lack worksite information/i)
   assert.equal(smartcoin.hasOfficialCareersSignal(OFFICIAL_ABOUT_HTML), true)
   assert.equal(
     smartcoin.extractOfficialKekaHandoffUrl(OFFICIAL_ABOUT_HTML),

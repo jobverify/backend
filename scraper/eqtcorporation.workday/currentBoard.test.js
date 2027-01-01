@@ -10,6 +10,8 @@ const publisher = `<head><title>Careers at EQT | Drive Innovation and Fuel the F
 const embed = `window.Grnhse = {\n  boardURI: '${BOARD}',\n};`
 const houston = { id: 4011436008, name: 'Houston - EQT', location: 'Houston, Texas, United States', child_ids: [], parent_id: 4026776008 }
 const remote = { id: 4011426008, name: 'Remote', location: null, child_ids: [], parent_id: null }
+const canonsburg = { id: 4029257008, name: 'Hybrid - Canonsburg - ETRN', location: 'Canonsburg, Pennsylvania, United States' }
+const hybridDescription = '<p>Work Location: This position includes a hybrid work arrangement, including remote collaboration (30-40% of the time), and regular field support across the asset footprint (60-70% of the time).</p>'
 const post = (id, title, location, office, content = '<p>Maintain approved procedures and document results.</p>') => ({
   id, title, internal_job_id: id, company_name: 'EQT Corporation', location: { name: location },
   absolute_url: `https://job-boards.greenhouse.io/eqtcorporation/jobs/${id}`, offices: office ? [office] : [],
@@ -21,10 +23,14 @@ const html = jobs => `<head><title>Jobs at EQT Corporation</title></head><body>
   <p class="body--metadata">${job.location.name}</p></a>`).join('')}</body>`
 const feed = jobs => JSON.stringify({ jobs, meta: { total: jobs.length } })
 
-function content(jobs, closing = jobs) {
+function content(jobs, closing = jobs, hosted = []) {
   const calls = []
+  const hostedPages = hosted.map(([role, description]) => [role.absolute_url,
+    `<head><title>Job Application for ${role.title} at EQT Corporation</title>
+      <link rel="canonical" href="${role.absolute_url}"></head><body>
+      <h1>${role.title}</h1><div class="job__location">${role.location.name}</div>${description}</body>`])
   const sequence = [[CAREERS, publisher], [EMBED, embed], [BOARD, html(jobs)], [FEED, feed(jobs)],
-    [BOARD, html(closing)], [FEED, feed(closing)], [CAREERS, publisher]]
+    ...hostedPages, [BOARD, html(closing)], [FEED, feed(closing)], [CAREERS, publisher]]
   return { calls, run: () => run({ fetchImpl: async (url, options) => {
     const step = sequence[calls.length]
     assert.equal(step?.[0], url)
@@ -71,13 +77,36 @@ test('holds jurisdiction when the authored role allows another unspecified marke
   assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
 })
 
-test('keeps an exact India role on the original native extraction path', async () => {
+test('qualifies the listed Remote role with an assigned U.S. hybrid office and matching published field work', async () => {
+  const role = post(110, 'Automation Engineering Technician', 'Remote', canonsburg, hybridDescription)
+  const fixture = content([role], [role], [[role, hybridDescription]])
+  const jobs = await fixture.run()
+  const qualified = jobs.nativeCollectionEvidence.qualified[0]
+  assert.equal(qualified.location, 'Remote')
+  assert.deepEqual(qualified.worksite, { country: 'US', method: 'hosted-role-and-authored-hybrid-work-at-native-us-office' })
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, 0)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(fixture.calls.length, 8)
+})
+
+test('holds a Remote role when the hosted description disagrees with the native hybrid restriction', async () => {
+  const role = post(110, 'Automation Engineering Technician', 'Remote', canonsburg, hybridDescription)
+  const fixture = content([role], [role], [[role, '<p>Work from anywhere.</p>']])
+  const jobs = await fixture.run()
+  assert.equal(jobs.nativeCollectionEvidence.qualified[0].worksite, null)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
+})
+
+test('counts a reconciled India worksite without relabeling its native role', async () => {
   const vacancy = post(110, 'Application Engineer', 'Pune, India', { ...remote, id: 10, name: 'Pune', location: 'Pune, Maharashtra, India' })
   const jobs = await content([vacancy]).run()
   assert.equal(jobs.length, 1)
   assert.match(jobs[0].location, /Pune/i)
   assert.equal(jobs[0].postingDate, vacancy.first_published)
   assert.equal(jobs[0].lifecycleCleanupAllowed, false)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, 1)
 })
 
 test('holds a source if an originally scoped vacancy changes in closing', async () => {

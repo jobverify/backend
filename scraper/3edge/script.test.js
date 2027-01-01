@@ -3,8 +3,6 @@ import test from 'node:test'
 
 import {
   CAREER_PAGE_URL,
-  CAREERS_ROUTE_URL,
-  JOBS_ROUTE_URL,
   create3EdgeScraper,
   hasCareersSignal,
   hasOfficialSiteSignal,
@@ -14,11 +12,15 @@ import {
 const homepageHtml = `
   <html>
     <head>
-      <title>3Edge Technologies: When it comes down to IT</title>
+      <title>3Edge Institute: Software Training in Chennai</title>
+      <script type="application/ld+json">{
+        "@type":"EducationalOrganization", "name":"3Edge Solutions", "url":"https://www.3edge.in",
+        "address":{"addressLocality":"Chennai", "addressCountry":"IN"}
+      }</script>
     </head>
     <body>
-      <h1>3Edge Technologies</h1>
-      <p>Consultancy, development and maintenance services.</p>
+      <h1>3Edge Solutions</h1>
+      <p>Training and career preparation for students.</p>
     </body>
   </html>
 `
@@ -36,6 +38,7 @@ const notFoundHtml = `
 
 test('site signal helpers detect the official homepage and missing career routes', () => {
   assert.equal(hasOfficialSiteSignal(homepageHtml), true)
+  assert.equal(hasOfficialSiteSignal(homepageHtml.replace('www.3edge.in', '3edge.com')), false)
   assert.equal(hasCareersSignal(homepageHtml), false)
   assert.equal(isMissingCareerRoute(notFoundHtml), true)
 })
@@ -47,8 +50,6 @@ test('legacy homepage discovery returns no projected jobs without reading guesse
       requestedUrls.push(url)
 
       if (url === CAREER_PAGE_URL) return homepageHtml
-      if (url === CAREERS_ROUTE_URL || url === JOBS_ROUTE_URL) return notFoundHtml
-
       throw new Error(`Unexpected URL: ${url}`)
     },
   })

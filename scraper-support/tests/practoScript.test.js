@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
+
 const FIXED_SCRAPED_AT = '2026-08-01T12:00:00.000Z'
+const CLIENT_URL = 'https://careers.practo.com/practo/main.29cb0dfa789c383c.js'
+const practoClient = 'const routes={DOMAIN:"careers.practo.com",APIENDPOINTNEW:"https://public.zwayam.com/",'
+  + 'v1:"jobs/search",getJobData:"jobs-service/v1/jobs/careersite",path:"jobview/:jobUrl"};'
 
 const practoCareersHtml = `
 <!DOCTYPE html>
@@ -23,10 +28,13 @@ const practoCareersHtml = `
 `
 
 const pageOneSearchPayload = {
+  code: 200,
   data: {
     data: [
       {
         _source: {
+          id: 15001, status: 1, companyId: 16302,
+          otherStatusOne: 'Hidden', otherStatusTwo: 'Closed', requisitionStatus: 'A', appliesNotBlocked: 0,
           jobTitle: 'Creative Strategist Manager',
           jobUrl: 'creative-strategist-manager-bengaluru-karnataka-india-2026062919200350',
           referenceNumber: '10002',
@@ -43,6 +51,7 @@ const pageOneSearchPayload = {
       },
       {
         _source: {
+          id: 15002, status: 1, companyId: 16302,
           jobTitle: 'Head Customer Support',
           jobUrl: 'head-customer-support-bengaluru-karnataka-india-2026071512583918',
           referenceNumber: '10015',
@@ -65,10 +74,12 @@ const pageOneSearchPayload = {
 }
 
 const pageTwoSearchPayload = {
+  code: 200,
   data: {
     data: [
       {
         _source: {
+          id: 15003, status: 1, companyId: 16302,
           jobTitle: 'Product Manager',
           jobUrl: 'product-manager-bengaluru-karnataka-india-2026073009150001',
           referenceNumber: '10021',
@@ -108,6 +119,7 @@ const hiddenClosedSearchPayload = {
 }
 
 const creativeStrategistDetailPayload = {
+  id: 15001, status: 1, companyId: 16302,
   jobCode: '10002',
   referenceNumber: '10002',
   jobUrl: 'creative-strategist-manager-bengaluru-karnataka-india-2026062919200350',
@@ -124,6 +136,7 @@ const creativeStrategistDetailPayload = {
 }
 
 const productManagerDetailPayload = {
+  id: 15003, status: 1, companyId: 16302,
   jobCode: '10021',
   referenceNumber: '10021',
   jobUrl: 'product-manager-bengaluru-karnataka-india-2026073009150001',
@@ -154,7 +167,7 @@ test('Practo script exposes the verified careers shell and live Zwayam search co
   assert.equal(practo.SOURCE, 'practo')
   assert.equal(practo.COMPANY, 'Practo')
   assert.equal(practo.OFFICIAL_BRAND_NAME, 'Practo')
-  assert.equal(practo.VERIFIED_ON, '2026-08-01')
+  assert.equal(practo.VERIFIED_ON, '2026-12-29')
   assert.equal(practo.OFFICIAL_CAREERS_URL, 'https://careers.practo.com/practo/')
   assert.equal(practo.SEARCH_API_URL, 'https://public.zwayam.com/jobs/search')
   assert.equal(practo.DETAIL_API_URL, 'https://public.zwayam.com/jobs-service/v1/jobs/careersite')
@@ -217,7 +230,7 @@ test('Practo script exposes the verified careers shell and live Zwayam search co
   assert.equal(practo.allSearchRecordsAreSuppressed(hiddenClosedSearchPayload), true)
 })
 
-test('Practo run paginates the live public Zwayam search and enriches jobs with detail records', async () => {
+test('Practo reconciles its declared Zwayam roster and emits only confirmed native role details', async () => {
   const { OFFICIAL_CAREERS_URL, SEARCH_API_URL, DETAIL_API_URL, createPractoScraper } = await loadPractoModule()
   const requests = []
 
@@ -228,6 +241,7 @@ test('Practo run paginates the live public Zwayam search and enriches jobs with 
     fetchText: async (url) => {
       requests.push({ url, type: 'text' })
       if (url === OFFICIAL_CAREERS_URL) return practoCareersHtml
+      if (url === CLIENT_URL) return practoClient
       throw new Error(`Unexpected text URL ${url}`)
     },
     fetchJson: async (url, options = {}) => {
@@ -255,11 +269,11 @@ test('Practo run paginates the live public Zwayam search and enriches jobs with 
     },
   })
 
-  assert.equal(jobs.length, 3)
+  assert.equal(jobs.length, 2)
 
   assert.deepEqual(
     jobs.map((job) => job.jobId),
-    ['10002', '10015', '10021'],
+    ['10002', '10021'],
   )
 
   const creativeStrategistRole = jobs.find((job) => job.jobId === '10002')
@@ -276,15 +290,9 @@ test('Practo run paginates the live public Zwayam search and enriches jobs with 
   assert.equal(creativeStrategistRole.link, creativeStrategistRole.applyUrl)
   assert.equal(creativeStrategistRole.scrapedAt, FIXED_SCRAPED_AT)
 
-  const supportRole = jobs.find((job) => job.jobId === '10015')
-  assert.equal(supportRole.minimumQualification, null)
-  assert.equal(supportRole.experienceRequired, '8 - 15 years')
-  assert.match(supportRole.jobDescription, /Lead customer support operations/)
-  assert.deepEqual(supportRole.requiredSkills, [
-    'Head Customer Service',
-    'Call Center Operations',
-    'Customer Support Manager',
-  ])
+  assert.equal(readInventoryEvidence(jobs).status, 'discovery-only')
+  assert.equal(readInventoryEvidence(jobs).listingComplete, false)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 
   const productManagerRole = jobs.find((job) => job.jobId === '10021')
   assert.equal(productManagerRole.department, 'Product')
@@ -298,10 +306,32 @@ test('Practo run paginates the live public Zwayam search and enriches jobs with 
   assert.match(productManagerRole.jobDescription, /Partner with engineering/)
 
   assert.equal(requests[0].url, OFFICIAL_CAREERS_URL)
-  assert.equal(requests[1].url, SEARCH_API_URL)
-  assert.equal(JSON.parse(requests[1].options.form.filterCri).paginationStartNo, 0)
-  assert.equal(requests[4].url, SEARCH_API_URL)
-  assert.equal(JSON.parse(requests[4].options.form.filterCri).paginationStartNo, 2)
+  assert.equal(requests[1].url, CLIENT_URL)
+  assert.deepEqual(requests.filter(request => request.url === SEARCH_API_URL)
+    .map(request => JSON.parse(request.options.form.filterCri).paginationStartNo), [0, 2, 0, 2])
+})
+
+test('Practo holds identity conflicts and rejects a changed closing roster', async () => {
+  const { OFFICIAL_CAREERS_URL, SEARCH_API_URL, createPractoScraper } = await loadPractoModule()
+  const posting = pageOneSearchPayload.data.data[0]
+  const singleRoster = { ...pageOneSearchPayload, data: { ...pageOneSearchPayload.data, data: [posting], totalCount: 1, hasMoreData: false } }
+  const fetchText = async url => url === OFFICIAL_CAREERS_URL ? practoCareersHtml : practoClient
+
+  const jobs = await createPractoScraper().run({
+    fetchText,
+    fetchJson: async url => url === SEARCH_API_URL ? singleRoster : { ...creativeStrategistDetailPayload, companyId: 99999 },
+  })
+  assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'discovery-only')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, 1)
+
+  let reads = 0
+  const change = structuredClone(singleRoster)
+  change.data.data[0]._source.jobTitle = 'New title'
+  await assert.rejects(createPractoScraper().run({
+    fetchText,
+    fetchJson: async url => url === SEARCH_API_URL ? (++reads === 1 ? singleRoster : change) : creativeStrategistDetailPayload,
+  }), /closing public roster changed/i)
 })
 
 test('Practo fails closed when the verified careers shell drifts', async () => {

@@ -1,5 +1,5 @@
 import { RESUME_LATEX_PREAMBLE, resumeLatexText } from '../src/utils/resumeLatexFormat.js';
-import { buildSourceFacts, buildResumeJobPromptSnapshot, validateLatexSource } from '../src/services/resumeLatexContent.js';
+import { buildSourceFacts, buildResumeJobPromptSnapshot, resumeEditHasUnsupportedSkill, validateLatexSource } from '../src/services/resumeLatexContent.js';
 import { resumeFailure } from './resumeDiagnostics.js';
 
 // Rewrite a few relevant passages, not thousands of tokens of already validated
@@ -89,10 +89,10 @@ function rawItem(body, offset) {
   return end > start ? { start, end, text: body.slice(start, end) } : null;
 }
 
-function editableSlots(body, source) {
+function editableSlots(body, facts) {
   const slots = [];
   const headerKey = value => String(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const sourceHeaders = new Set(buildSourceFacts(source || {}).employment.flatMap(record =>
+  const sourceHeaders = new Set(facts.employment.flatMap(record =>
     [record.source, ...record.source.split('\n'), ...record.anchors, ...record.dates]).map(headerKey).filter(Boolean));
   const scopes = [], itemEnvironments = new Set(['itemize', 'enumerate', 'description']);
   let depth = 0, section = '', entry = '', group = 0, inList = false, consumed = 0;
@@ -182,7 +182,8 @@ export function buildResumeTailoringPlan({ source, baseLatex, jobSnapshot, issue
   if (!normalized.startsWith(RESUME_LATEX_PREAMBLE)) return incompatible('template_mismatch');
   try { validateLatexSource(normalized, { requireTemplate: true }); } catch { return incompatible('invalid_base'); }
   const body = normalized.slice(RESUME_LATEX_PREAMBLE.length);
-  const slots = editableSlots(body, source);
+  const facts = buildSourceFacts(source || {});
+  const slots = editableSlots(body, facts);
   if (!slots?.length) return incompatible('no_editable_items');
   const preparedResume = slots.map(({ id, text, section, entry }) => ({ id, text, section, ...(entry ? { entry } : {}) }));
   const id = { type: 'integer', enum: slots.map(slot => slot.id) };
@@ -213,7 +214,10 @@ export function buildResumeTailoringPlan({ source, baseLatex, jobSnapshot, issue
       if (!edit || Object.keys(edit).sort().join(',') !== 'id,text' || !Number.isInteger(edit.id) || !slots[edit.id]
         || replacements.has(edit.id) || typeof edit.text !== 'string' || !edit.text.trim() || edit.text.length > MAX_TEXT
         || /[\u0000-\u001f]/u.test(edit.text)) invalid();
-      replacements.set(edit.id, resumeLatexText(edit.text.trim()));
+      const slot = slots[edit.id];
+      const text = edit.text.trim();
+      // Keep the prepared passage for a rejected rewrite and apply the other edits and priorities.
+      replacements.set(edit.id, resumeEditHasUnsupportedSkill(facts, text, slot.section) ? slot.raw : resumeLatexText(text));
     }
     if (new Set(choice.leadItems).size !== choice.leadItems.length
       || choice.leadItems.some(value => !Number.isInteger(value) || !slots[value])) invalid();

@@ -15,6 +15,10 @@
     "domain": "skit.keka.com"
   },
   "expectedFinalUrls": {},
+  "reviewedPublisherScopes": {
+    "https://skit.ai/careers/": "5de68f88180fda494f74d52542afd9409abf5ac4b64c4a50b5e8069db8f6b4be",
+    "https://skit.ai/in/careers/": "6f16d7f3e017b0cdbaca1770e32367a06cb2b3566850c5614dd152c22daf0e05"
+  },
   "equivalentInlinePrograms": {
     "https://skit.ai/careers/": [
       {

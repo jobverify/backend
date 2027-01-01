@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Friday, July 17, 2026 that https://www.olyv.co.in/about-us is the live Olyv About Us page for SmartCoin Financials Pvt. Ltd., that it links candidates to https://smartcoin.keka.com/careers via Jobs, and that the page still carries SmartCoin contact and footer identity markers. There is no trustworthy public jobs surface for the exact-name SmartCoin row right now because the live Keka careers root did not expose a trustworthy enumerable public jobs board from browser probes on the verified date, so this provider fails closed and returns no jobs until Olyv or SmartCoin exposes a stable verifiable public listings contract again.'
+  'The official Olyv page at https://www.olyv.co.in/about-us links to https://smartcoin.keka.com/careers. Both December 30 reads of the public board and embedded roster agreed on 40 postings. Employer details confirmed 38 India postings with complete descriptions. Two postings lack worksite information, so India inventory coverage remains partial. Missing or conflicting detail pages are held individually after reconciling the roster.'
 
 export const SMARTCOIN_CATALOG = {
   source: 'smartcoin',
@@ -15,13 +15,27 @@ export const SMARTCOIN_CATALOG = {
   officialCareersPageUrl: 'https://www.olyv.co.in/about-us',
   officialCareersHandoffUrl: 'https://smartcoin.keka.com/careers',
   companyDomain: 'olyv.co.in',
-  atsPlatform: 'keka-handoff-unverifiable',
+  atsPlatform: 'keka-embed-api',
   countryFilter: 'India',
-  paginationStrategy: 'official-about-page-plus-external-keka-handoff-no-verifiable-public-board',
-  extractionStrategy: 'verified-first-party-about-page+verified-keka-handoff+fail-closed-sentinel',
+  paginationStrategy: 'paired-public-Keka-board-and-embedded-rosters',
+  extractionStrategy: 'verified-first-party-handoff+Keka-role-detail-and-worksite-verification',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-17',
+  backfillMode: 'live-parser',
+  zeroResultPolicy: 'coverage-gap',
+  verifiedInventoryStatus: 'coverage-gap',
+  verifiedPublicJobCount: null,
+  verifiedIndiaJobCount: null,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedOn: '2026-12-30',
+  verifiedAt: '2026-12-30T13:06:03.920Z',
+  latestPublicInventoryCheck: {
+    observedAt: '2026-12-30T13:06:03.920Z',
+    publishedRecords: 40,
+    verifiedIndiaRoles: 38,
+    unresolvedWorksiteCount: 2,
+  },
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
   dryRunFile: 'smartcoin/jobs.json',
   modulePath: path.join(currentDir, 'script.js'),

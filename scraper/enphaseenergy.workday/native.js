@@ -1,11 +1,15 @@
 import {readNativeDocument,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 import {fetchTextWithRetry} from '../../scraper-support/utils/fetch.js'
 import {attachInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
+import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 import {createNativeRoleAvailability,nativeRoleClosureNotice} from '../../scraper-support/utils/sourceAvailability.js'
+import {nativeCountryName} from '../../scraper-support/shared/nativeJobPosting.js'
 
 export const CAREERS='https://enphase.com/careers'
 export const API='https://enphase.com/api/v2/jobs'
-const CLIENT='https://enphase.com/themes/custom/smalcode/dist/career-search-form.js?v=1.x'
+const LOCATIONS=API+'/locations'
+const CLIENT_PATH='/themes/custom/smalcode/dist/career-search-form.js'
+const CAREERS_TITLES=new Set(['Careers at Enphase | Clean Energy Jobs','Careers at Enphase | Clean Energy Jobs | US'])
 const check=(ok,message)=>{if(!ok)throw new Error('Enphase native: '+message)}
 const plain=v=>typeof v==='string'&&v.trim().length>0
 const norm=v=>decodeNativeEntities(v).replace(/\s+/g,' ').trim()
@@ -25,13 +29,15 @@ function document(html){
  return {...d,root,within:(node,ancestor)=>{for(let p=node;p;p=parents.get(p))if(p===ancestor)return true;return false},ancestor:(node,cls)=>{for(let p=node;p;p=parents.get(p))if(d.hasClass(p,cls))return p;return null}}
 }
 function scriptURL(html){
- const d=document(html),scripts=d.nodes(n=>n.tag==='script'&&plain(n.attrs.src)&&n.attrs.src.includes('career-search-form.js'))
+ const d=document(html),scripts=d.nodes(n=>n.tag==='script'&&plain(n.attrs.src)&&n.attrs.src.includes('career-search-form.js')
+  && !own(n.attrs,'nomodule') && /^(?:|module|(?:text|application)\/javascript)$/i.test(n.attrs.type||''))
  const titles=d.nodes(n=>n.tag==='title'),canonical=d.nodes(n=>n.tag==='link'&&n.attrs.rel==='canonical')
- check(titles.length===1&&norm(titles[0].raw)==='Careers at Enphase | Clean Energy Jobs'&&canonical.length===1&&canonical[0].attrs.href===CAREERS,'Current corporate career identity changed')
+ check(titles.length===1&&CAREERS_TITLES.has(norm(titles[0].raw))&&canonical.length===1&&canonical[0].attrs.href===CAREERS,'Current corporate career identity changed')
  check(scripts.length===1,'Current active career-search client missing or ambiguous')
- const url=new URL(scripts[0].attrs.src,CAREERS).href
- check(url===CLIENT,'Current advertised client URL changed')
- return url
+ const url=new URL(scripts[0].attrs.src,CAREERS)
+ check(url.origin===new URL(CAREERS).origin&&url.pathname===CLIENT_PATH&&!url.username&&!url.password&&!url.hash
+  &&url.searchParams.size===1&&/^(?:1\.x|\d+\.\d+\.\d+)$/.test(url.searchParams.get('v')||''),'Current advertised client URL changed')
+ return url.href
 }
 export function parseBinding(html,client){
  const url=scriptURL(html)
@@ -39,10 +45,18 @@ export function parseBinding(html,client){
  for(const marker of ['fetch("/api/v2/jobs"+t)','t.rows','t.pager','goToPage:function(t)','"page",t','jobDetailPage:"/job"'])check(client.includes(marker),'Current client paging/role contract changed')
  return url
 }
+
+function statedCountry(location){
+ const parts=norm(location).split(',').map(part=>part.trim())
+ const label=parts.at(-1)
+ if(!label||label.length<3||parts.slice(0,-1).some(part=>!part||part.length>2&&nativeCountryName(part)))return null
+ return nativeCountryName(label)
+}
+
 function geography(location){
  check(plain(location),'Native location missing')
  const value=norm(location),india=/\bIndia\b/i.test(value)
- if(india)check(/^(?:Bangalore|Chennai), India$/.test(value),'Unverified or conflicting explicit India location')
+ if(india)check(statedCountry(value)==='India','Unverified or conflicting explicit India location')
  else check(!/\b(?:Bangalore|Bengaluru|Chennai|Mumbai|Hyderabad|Pune|Delhi|Noida|Gurgaon)\b/i.test(value),'India city conflicts with native country label')
  return india
 }
@@ -83,6 +97,15 @@ export function parsePage(text,page){
  check(new Set(p.rows.map(r=>r.jid)).size===p.rows.length,'Duplicate native IDs within page')
  return {rows:p.rows,pager:g}
 }
+
+function parseLocations(text){
+ const locations=JSON.parse(text)
+ check(Array.isArray(locations)&&locations.length>0&&locations.every(value=>plain(value?.location)),'Missing or malformed native location filters')
+ const labels=locations.map(({location})=>norm(location))
+ check(new Set(labels).size===labels.length,'Duplicate native location filters')
+ return labels.sort()
+}
+
 function decodedDescription(value){
  if(value==null)return ''
  let html=value
@@ -125,9 +148,10 @@ export function parseDetail(html,row,{now=new Date().toISOString()}={}){
  const closed=availabilityQualified?Boolean(notice):CLOSED.test(d.text(intro))||CLOSED.test(selected||'')||CLOSED.test(nativeText)
  const full=!closed&&same&&usable(selected)&&usable(nativeText)?selected:null
  const reason=full?'complete':closed?'native-role-closed':texts.length>1?'contradictory-native-description':!same?'missing-unscoped-or-conflicting-native-description':'closed-instruction-only-or-unusable-native-description'
+ const address=location.split(',').map(part=>part.trim())
  const job={
   source:'enphaseenergy',company:'Enphase Energy',jobId:row.jid,requisitionId:row.requisitionid,title,
-  country:'India',city:location.split(',')[0],state:null,location,locations:[location],department:norm(row.category),
+  country:'India',city:address.length>1?address[0]:null,state:address.length>2?address[1]:null,location,locations:[location],department:norm(row.category),
   sourceUrl:roleURL(row),applyUrl:apply,link:apply,
   jobDescription:full,sourceDescription:full,sourceDetailComplete:Boolean(full),sourceDetailStatus:reason,
   nativeDescriptionOriginal:row.description__value??null,nativeCorporateDescriptionText:selected,
@@ -159,7 +183,7 @@ export async function runNativeEnphase(options={}){
  }
  async function get(url,accept){
   check(++requests<=120,'Request cap exceeded')
-  return bounded(()=>fetchTextWithRetry(url,{attempts:1,timeoutMs:20000,signal,label:'enphaseenergy',method:'GET',redirect:'error',headers:{'User-Agent':'Mozilla/5.0',Accept:accept},fetchImpl:async(u,init)=>{
+  return bounded(()=>fetchTextWithRetry(url,{attempts:1,timeoutMs:20000,signal,label:'enphaseenergy',method:'GET',redirect:'error',credentials:'omit',headers:{Accept:accept},fetchImpl:async(u,init)=>{
    const r=await bounded(()=>fetchImpl(u,init))
    check(r.status===200&&r.url===url,'Upstream status or exact final URL mismatch ('+r.status+')')
    const content=r.headers?.get?.('content-type')??''
@@ -168,6 +192,7 @@ export async function runNativeEnphase(options={}){
   }}))
  }
  const getPage=async p=>parsePage(await get(API+(p?'?page='+p:''),'application/json'),p)
+ const getLocations=async()=>parseLocations(await get(LOCATIONS,'application/json'))
  async function pool(rows,fn){
   let i=0;const result=new Array(rows.length)
   const settled=await Promise.allSettled(Array.from({length:Math.min(concurrency,rows.length)},async()=>{while(i<rows.length){abort();const at=i++;result[at]=await fn(rows[at])}}))
@@ -177,13 +202,15 @@ export async function runNativeEnphase(options={}){
  try{
   const html=await get(CAREERS,'text/html,application/xhtml+xml'),clientURL=scriptURL(html),client=await get(clientURL,'application/javascript')
   parseBinding(html,client)
+  const hasLocationFilters=client.includes('fetch("/api/v2/jobs/locations")')
+  const openingLocations=hasLocationFilters?await getLocations():null
   const first=await getPage(0),pages=[first,...await pool(Array.from({length:first.pager.total_pages-1},(_,i)=>i+1),getPage)]
   const rows=pages.flatMap(p=>p.rows)
   for(const p of pages)for(const k of ['total_items','total_pages','items_per_page'])check(p.pager[k]===first.pager[k],'Pager drift across inventory')
   check(rows.length===Number(first.pager.total_items)&&new Set(rows.map(r=>r.jid)).size===rows.length,'Duplicate native IDs or native total mismatch')
   const india=rows.filter(r=>geography(r.location))
-  check(india.length>0&&india.length<=60,'No qualified native India roles or India cap exceeded; company zero unverified')
-  check(2+2*pages.length+2*india.length<=120,'Cannot exhaust and recheck within request cap')
+  check(india.length<=60,'India role cap exceeded')
+  check(3+(hasLocationFilters?2:0)+2*pages.length+2*india.length<=120,'Cannot exhaust and recheck within request cap')
   const jobs=await pool(india,async r=>parseDetail(await get(roleURL(r),'text/html,application/xhtml+xml'),r,{now}))
   const last=await pool(pages.map((_,i)=>i),getPage)
   check(equal(pages,last),'Native listing fields or pager changed during extraction')
@@ -193,8 +220,29 @@ export async function runNativeEnphase(options={}){
    const fields=j=>{const {nativeRejectedDetailHTML,...stable}=j;if(stable.sourceAvailabilityEvidence){const{evidenceHtml,evidenceSha256,...proof}=stable.sourceAvailabilityEvidence;stable.sourceAvailabilityEvidence=proof}return stable}
    check(equal(fields(jobs[i]),fields(final[i])),'Authoritative native detail fields changed during extraction')
   }
+  const closingLocations=hasLocationFilters?await getLocations():null
+  check(equal(openingLocations,closingLocations),'Native location filters changed during extraction')
+  check(scriptURL(await get(CAREERS,'text/html,application/xhtml+xml'))===clientURL,'Current career-search client changed during extraction')
   abort()
-  for(const job of jobs){job.sourceObservedNativeRecords=rows.length;job.sourceObservedNativeIndiaRecords=india.length;job.sourceCheckedAPIEnumerationComplete=true;job.sourceCheckedAPIReconciled=true}
-  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:API,firstParty:true,listingComplete:false,pagesFetched:pages.length*2,reportedTotal:null,indiaFacetCount:null,verifiedAt:now,reason:'current-corporate-api-exhausted-and-rechecked-company-scope-and-posting-dates-unqualified'})
+  const listingLocations=[...new Set(rows.map(row=>norm(row.location)))].sort()
+  const locationFiltersMatch=equal(listingLocations,closingLocations)
+  const unresolvedCountries=rows.filter(row=>!statedCountry(row.location)).length
+  const verifiedIndiaRoles=jobs.filter(job=>job.sourceDetailComplete&&job.sourceAvailabilityEvidence?.state==='open').length
+  const complete=locationFiltersMatch&&!unresolvedCountries&&verifiedIndiaRoles===india.length
+  for(const job of jobs)Object.assign(job,{sourceObservedNativeRecords:rows.length,sourceObservedNativeIndiaRecords:india.length,
+   sourceCheckedAPIEnumerationComplete:true,sourceCheckedAPIReconciled:true,sourceListingComplete:complete,lifecycleCleanupAllowed:false})
+  attachSourceObservationEvidence(jobs,{source:'enphaseenergy',recordKind:'vacancy-rows',observedRecordCount:rows.length,
+   observedVacancyCount:rows.length,sourceScopeComplete:false})
+  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:{...jobs.nativeCollectionEvidence,locationFiltersMatch,unresolvedCountries,
+   observedIndiaRecords:india.length,verifiedIndiaRoles,lifecycleCleanupAllowed:false}})
+  const reasons=[]
+  if(!locationFiltersMatch)reasons.push('The location filters and full listing disagree.')
+  if(unresolvedCountries)reasons.push('Some advertised worksites lack an explicit country.')
+  if(verifiedIndiaRoles!==india.length)reasons.push('Some India role details or active statuses could not be verified.')
+  return attachInventoryEvidence(jobs,{status:complete?(jobs.length?'complete-inventory':'verified-empty'):'coverage-gap',surface:API,
+   firstParty:true,listingComplete:complete,lifecycleCleanupAllowed:false,pagesFetched:requests,
+   reportedTotal:complete?(jobs.length?rows.length:0):null,indiaFacetCount:complete?jobs.length:null,
+   verifiedAt:options.now==null?new Date().toISOString():now,
+   reason:complete?'Enphase’s paired corporate listings, location filters and active India role details reconcile.':reasons.join(' ')})
  }finally{clearTimeout(timer)}
 }

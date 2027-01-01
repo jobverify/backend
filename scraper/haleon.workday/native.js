@@ -3,8 +3,10 @@ import { runApiPortalScraper } from '../../scraper-support/apiPortal/engine.js'
 import { expandApiPortalProviderTemplate } from '../../scraper-support/providers/apiPortalTemplates.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { requireNative } from '../../scraper-support/shared/nativeJobPosting.js'
-import { createSourceConfig, SOURCE, COMPANY, ORIGIN, BOARD, searchURL } from './parser.js'
-export const collect = options => createFirstPartyHTMLScraper(createSourceConfig(options)).collect(options)
+import { createSourceConfig, SOURCE, COMPANY, ORIGIN, BOARD, indiaSearchURL, searchURL } from './parser.js'
+export const collect = (options = {}) => createFirstPartyHTMLScraper(createSourceConfig({
+  ...options, indiaSearch: options.indiaSearch !== false,
+})).collect(options)
 
 export async function runNative(options = {}) {
   const result = await collect(options)
@@ -28,6 +30,10 @@ export async function runNative(options = {}) {
     return { data: { ...fact.nativeDetail, verifiedApplyURL: fact.nativeApplicationURL } }
   } })
   requireNative(mapped.length === records.length, 'Shared mapper dropped a validated Haleon role')
+  const scoped = options.indiaSearch !== false
+  const complete = scoped && result.handoffVerified && result.listingPaginationComplete && result.closingInventoryMatches
+    && result.failures.length === 0 && mapped.length > 0 && mapped.length === result.nativeReportedTotal
+    && mapped.length === result.listingRecords.length && mapped.length === result.observedListingCount
   const { jobs: details, retainedResponses, listingRecords, unknownRawFailures, ...summary } = result
   const compact = { ...summary, extractedDetailJobs: details.length, listingRecordCount: listingRecords.length, unknownRawFailureCount: unknownRawFailures.length,
     fullBatchEvidenceOnFirstExtractedJob: true, retainedResponses: retainedResponses.map(({ url, status, bodyBytes, bodySHA256, requestedAt, completedAt }) => ({ url, status, bodyBytes, bodySHA256, requestedAt, completedAt })) }
@@ -44,12 +50,16 @@ export async function runNative(options = {}) {
       nativeStandardizedLocations: native.standardizedLocations, nativeLocationLabels: native.locations,
       nativeFacts: fact, nativeApplicationURL: fact.nativeApplicationURL, applicationsVisited: false,
       firstEverPublication: null, legalEmployer: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false,
-      sourceListingComplete: false, sourceDetailComplete: true, sourceDetailStatus: 'complete',
+      sourceListingComplete: complete, sourceDetailComplete: true, sourceDetailStatus: 'complete',
       nativeCollectionEvidence: index === 0 ? result : compact }
   })
   Object.defineProperty(jobs, Symbol.for('jobverify.native-html-evidence'), { value: result })
-  return attachInventoryEvidence(jobs, { status: 'coverage-gap', surface: searchURL(0),
-    firstParty: result.handoffVerified === true, listingComplete: false, pagesFetched: result.pagesFetched, reportedTotal: result.nativeReportedTotal,
-    indiaFacetCount: result.candidateDetails ?? null, verifiedAt: null,
-    reason: 'Haleon-global-native-API-pages-and-validated-India-details;whole-employer-scope-unresolved;cleanup-forbidden;state=' + result.status })
+  return attachInventoryEvidence(jobs, { status: complete ? 'complete-inventory' : 'coverage-gap',
+    surface: scoped ? indiaSearchURL(0) : searchURL(0),
+    firstParty: result.handoffVerified === true, listingComplete: complete, lifecycleCleanupAllowed: false,
+    pagesFetched: result.pagesFetched, reportedTotal: result.nativeReportedTotal,
+    indiaFacetCount: complete ? jobs.length : scoped ? null : result.candidateDetails ?? null,
+    verifiedAt: complete ? (options.now ?? (() => new Date().toISOString()))() : null,
+    reason: complete ? 'All published Haleon India search pages and individual roles reconciled.'
+      : 'Haleon published listing or India role details remain incomplete.' })
 }

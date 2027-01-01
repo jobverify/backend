@@ -13,7 +13,7 @@ const loadPractoCatalog = async () => {
   }
 }
 
-test('Practo catalog captures the verified August 1, 2026 public Zwayam search contract', async () => {
+test('Practo catalog captures the current verified public Zwayam search contract', async () => {
   const { PRACTO_CATALOG } = await loadPractoCatalog()
 
   assert.equal(PRACTO_CATALOG.source, 'practo')
@@ -27,24 +27,23 @@ test('Practo catalog captures the verified August 1, 2026 public Zwayam search c
   assert.equal(PRACTO_CATALOG.countryFilter, 'India')
   assert.equal(
     PRACTO_CATALOG.paginationStrategy,
-    'official-careers-shell-plus-zwayam-search-pagination',
+    'zwayam-native-page-totals-with-closing-roster-check',
   )
   assert.equal(
     PRACTO_CATALOG.extractionStrategy,
-    'verified-careers-shell+zwayam-search+zwayam-jobs-service-detail',
+    'official-careers-client+native-active-roster+same-employer-role-and-worksite',
   )
   assert.equal(PRACTO_CATALOG.parser, 'custom-script')
   assert.equal(PRACTO_CATALOG.normalizationProfile, 'engineering-default')
-  assert.equal(PRACTO_CATALOG.verifiedOn, '2026-08-01')
+  assert.equal(PRACTO_CATALOG.verifiedOn, '2026-12-29')
+  assert.equal(PRACTO_CATALOG.zeroResultPolicy, 'evidence-required')
+  assert.equal(PRACTO_CATALOG.lifecycleCleanupAllowed, false)
   assert.equal(PRACTO_CATALOG.officialSearchApiUrl, 'https://public.zwayam.com/jobs/search')
   assert.equal(PRACTO_CATALOG.zwayamCompanyId, 'MTYzMDI=')
   assert.equal(PRACTO_CATALOG.zwayamDetailCompanyId, '16302')
-  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /Saturday, August 1, 2026/i)
-  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /Practo \| Careers/i)
-  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /rendered current openings/i)
-  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /\b13 live India openings\b/i)
-  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /Creative Strategist Manager/i)
-  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /jobs-service\/v1\/jobs\/careersite/i)
+  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /40 published roles/i)
+  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /39 India roles/i)
+  assert.match(PRACTO_CATALOG.verifiedSurfaceSummary, /matching employer-owned details/i)
   assert.match(PRACTO_CATALOG.modulePath, /scraper[\\/]practo[\\/]script\.js$/i)
   assert.match(PRACTO_CATALOG.dryRunFile, /practo[\\/]jobs\.json$/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Practo'), false)
@@ -58,6 +57,9 @@ test('getScraperCatalog exposes Practo as a runnable shared provider without ali
   assert.ok(scraper)
   assert.equal(provider.companyName, 'Practo')
   assert.equal(provider.companyCareerPage, 'https://careers.practo.com/practo/')
+  assert.equal(provider.atsPlatform, 'zwayam-public-search')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Practo'), false)
 
   const report = generateCompanyCoverageReport({

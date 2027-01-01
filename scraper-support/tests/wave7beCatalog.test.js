@@ -141,7 +141,7 @@ test('RGBSI local catalog captures the verified exact-name SmartRecruiters board
   await assertHydratedCatalogLoadsScript(provider)
 })
 
-test('LocoNav local catalog captures the verified first-party LinkedIn handoff and fail-closed sentinel contract', async () => {
+test('LocoNav catalog registers the exact first-party LinkedIn search and retains the coverage gap', async () => {
   const { constant, defaultExport } = await loadCatalog(
     '../../scraper/loconav/catalog.js',
     'LOCONAV_CATALOG',
@@ -153,16 +153,19 @@ test('LocoNav local catalog captures the verified first-party LinkedIn handoff a
   assert.equal(provider.officialBrandName, 'LocoNav')
   assert.equal(provider.homepageUrl, 'https://loconav.com/')
   assert.equal(provider.companyCareerPage, 'https://loconav.com/career')
+  assert.equal(provider.jobsBoardUrl, 'https://www.linkedin.com/jobs/search/?f_C=13237476&geoId=92000000')
   assert.equal(provider.atsPlatform, 'first-party-careers-page-linkedin-handoff')
-  assert.equal(provider.paginationStrategy, 'single-first-party-careers-page')
+  assert.equal(provider.paginationStrategy, 'bounded-declared-employer-search-with-closing-read')
   assert.equal(
     provider.extractionStrategy,
-    'verified-first-party-careers-page+linkedin-handoff-without-first-party-job-list+fail-closed-sentinel',
+    'first-party-careers-handoff+linkedin-employer-and-role-detail-verification',
   )
-  assert.equal(provider.verifiedOn, '2026-07-18')
+  assert.equal(provider.verifiedOn, '2026-12-30')
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.verifiedSurfaceSummary, /See Job Openings/i)
   assert.match(provider.verifiedSurfaceSummary, /LinkedIn/i)
-  assert.match(provider.verifiedSurfaceSummary, /no first-party public jobs inventory/i)
+  assert.match(provider.verifiedSurfaceSummary, /returned HTTP 429/i)
 
   assertCatalogMatchesBacklogRow({
     provider,

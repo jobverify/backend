@@ -70,14 +70,17 @@ export async function collectNativeObservations({read,openingRead,check,r,anchor
  requireShape(signature(opening)===signature(closing),'Native inventory changed during collection')
  const closingHome=await read(HOME,'html',{fresh:true})
  const closingListing=parseListing(closingHome,await read(CAREERS,'html',{fresh:true}))
- requireShape(closingListing.provenance&&!closingListing.failures.length&&corporateKey(listing.candidates)===corporateKey(closingListing.candidates),'Corporate inventory changed during observation collection')
+ requireShape(closingListing.provenance&&!closingListing.failures.length&&
+  corporateKey(listing.candidates)===corporateKey(closingListing.candidates)&&
+  corporateKey(listing.foreignDocumentCandidates)===corporateKey(closingListing.foreignDocumentCandidates),'Corporate inventory changed during observation collection')
  check()
+ const cleanupAllowed=listing.foreignDocumentCandidates.length===0
  Object.assign(r.nativeObservationInventory,{closing,closingConsistent:true,closingCorporateConsistent:true,closingCorporateHomeSHA256:sha(closingHome),openingCorporateHomeSHA256:sha(home)})
  for(const observation of r.nativeObservations)Object.assign(observation,{qualification:'qualified-native-public-vacancy',
-  eligibleForPublication:observation.nativeAllLocations.some(place=>place.country==='India'),sourceScopeComplete:true,lifecycleCleanupAllowed:true})
+  eligibleForPublication:observation.nativeAllLocations.some(place=>place.country==='India'),sourceScopeComplete:true,lifecycleCleanupAllowed:cleanupAllowed})
  Object.assign(r,{source:'imtf',observedNativeListingCount:r.nativeObservations.length,
   jobs:r.nativeObservations.filter(observation=>observation.eligibleForPublication),
-  sourceScopeComplete:true,cleanupAllowed:true,lifecycleCleanupAllowed:true,
+  sourceScopeComplete:true,cleanupAllowed,lifecycleCleanupAllowed:cleanupAllowed,
   verifiedZeroIndiaInventory:!r.nativeObservations.some(observation=>observation.eligibleForPublication),
   companyGlobalTotal:null,companyIndiaTotal:null})
 }

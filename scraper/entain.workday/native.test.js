@@ -35,11 +35,12 @@ test('native public India full-JD replay returns two active native roles with ex
   assert.equal(j.sourceDetailComplete,true);assert.ok(j.jobDescription.length>2000);assert.equal(j.nativePostingStatus.active,true)
   assert.equal(j.nativeLegalEmployer,null);assert.equal(j.nativeFirstPublicationDate,null);assert.equal(j.nativeUpdatedAt,null)
   assert.equal(j.applicationAccessValidated,false);assert.equal(j.applicationEligibilityQualified,false)
-  assert.equal(j.sourceScopeComplete,false);assert.equal(j.sourceListingComplete,false);assert.equal(j.sourceGlobalJobCount,null);assert.equal(j.sourceIndiaJobCount,null)
+  assert.equal(j.sourceScopeComplete,false);assert.equal(j.sourceListingComplete,true);assert.equal(j.sourceGlobalJobCount,null);assert.equal(j.sourceIndiaJobCount,2)
   assert.equal(j.sourceObservedNativeIndiaRecords,2);assert.equal(j.scrapedAt,at)
  }
- const e=readInventoryEvidence(jobs);assert.equal(e.status,'coverage-gap');assert.equal(e.listingComplete,false);assert.equal(e.reportedTotal,null)
- assert.equal(t.calls.filter(c=>c.url===CORPORATE).length,1)
+ const e=readInventoryEvidence(jobs);assert.equal(e.status,'complete-inventory');assert.equal(e.listingComplete,true);assert.equal(e.reportedTotal,2)
+ assert.equal(e.lifecycleCleanupAllowed,false)
+ assert.equal(t.calls.filter(c=>c.url===CORPORATE).length,2)
  assert.equal(t.calls.filter(c=>c.url.startsWith(API+'?')).length,4)
  assert.equal(t.calls.filter(c=>ids.some(id=>c.url===API+'/'+id)).length,4)
  assert.ok(t.calls.every(c=>!c.url.includes('jobs.smartrecruiters.com')))
@@ -92,10 +93,11 @@ test('bounded transport disallows redirection, malformed content, maxJobs and re
  await assert.rejects(adapter.run({...transport(),maxJobs:1,now:at}))
  await assert.rejects(adapter.run({fetchImpl:()=>new Promise(()=>{}),timeoutMs:20,now:at}))
 })
-test('explicit scoped native empty stays a coverage gap and cannot authorize whole-group zero',async()=>{
+test('explicit matching native reads verify an empty configured India roster',async()=>{
  const t=transport(r=>{if(r.url.startsWith(API+'?')){const p=JSON.parse(r.body);p.totalFound=0;p.content=[];r.body=JSON.stringify(p)}return r})
  const jobs=await adapter.run({...t,now:at});assert.equal(jobs.length,0)
- const e=readInventoryEvidence(jobs);assert.equal(e.status,'coverage-gap');assert.equal(e.listingComplete,false);assert.match(e.reason,/tenant-surface-verified-empty/);assert.equal(e.reportedTotal,null)
+ const e=readInventoryEvidence(jobs);assert.equal(e.status,'verified-empty');assert.equal(e.listingComplete,true)
+ assert.equal(e.reportedTotal,0);assert.equal(e.indiaFacetCount,0);assert.equal(e.lifecycleCleanupAllowed,false)
 })
 test('native release age remains authoritative under the unchanged calendar-month policy',async()=>{
  const released='2026-08-01T10:42:34.122Z'
@@ -119,15 +121,16 @@ test('synthetic offline pagination exhausts 101 unique records across two pages 
    return {status:200,ok:true,url,headers:{get:()=>type},text:async()=>body}
   }
   if(duplicate)await assert.rejects(adapter.run({fetchImpl,now:at}),/Duplicate native ID across pages/)
-  else{const jobs=await adapter.run({fetchImpl,now:at});assert.equal(jobs.length,101);assert.ok(jobs.every(j=>j.sourceObservedNativeIndiaRecords===101));assert.equal(calls,209)}
+  else{const jobs=await adapter.run({fetchImpl,now:at});assert.equal(jobs.length,101);assert.ok(jobs.every(j=>j.sourceObservedNativeIndiaRecords===101));assert.equal(calls,210)}
  }
 })
 
-test('source051 replaces exactly Entain sentinel with sparse unqualified metadata',()=>{
+test('source051 registers one Entain adapter with verified public India coverage',()=>{
  const all=getScraperCatalog(),p=all.find(p=>p.source==='entain')
  assert.equal(all.filter(row=>row.source==='entain').length,1);assert.equal(p.companyName,'Entain');assert.equal(p.companyDomain,'entaingroup.com')
  assert.equal(p.atsPlatform,'smartrecruiters-public-postings');assert.equal(p.jobsBoardUrl,API+'?destination=PUBLIC&country=in')
  assert.match(p.modulePath,/entain.workday[\\/]script.js$/)
- for(const key of ['verifiedOn','verifiedAt','verifiedPublicJobCount','verifiedIndiaJobCount'])assert.equal(p[key],null)
+ assert.equal(p.zeroResultPolicy,'evidence-required');assert.equal(p.verifiedInventoryStatus,'complete-inventory')
+ assert.ok(Date.parse(p.verifiedAt)>0);assert.equal(p.verifiedPublicJobCount,null);assert.ok(p.verifiedIndiaJobCount>0)
  assert.equal(p.sourceScopeComplete,false);assert.ok(buildScrapers().some(s=>s.name==='entain'))
 })

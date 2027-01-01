@@ -4,6 +4,20 @@
   "apiURL": "https://api.leverageedu.com/services/ip/careers/get-job-list?category=&job_location=&job_type=",
   "applicationURI": "Declared native card router.push /work-with-us/job-details?id=String(career_id); actual 308 Location adds trailing slash.",
   "lastDateSemantics": "Native list returns last_date but the inspected public list/card programs neither consume nor label it; this reader does not infer a closing date.",
+  "deployedPrograms": [
+    {
+      "url": "https://leverageedu.com/_next/static/immutable/chunks/3zusp3c5r666j.js",
+      "sha256": "11e5823bc73a12a8917e47e10ab93a943514bd355c282042d9e10cefd641cbaf"
+    },
+    {
+      "url": "https://leverageedu.com/_next/static/immutable/chunks/19tli76fvexlt.js",
+      "sha256": "f895c55119caf2bafe2718a6279dd032562f61f0543edf74628c4769de078b76"
+    },
+    {
+      "url": "https://leverageedu.com/_next/static/immutable/chunks/153_ga-jxb6dx.js",
+      "sha256": "a26e6de722558b3f75cda0709acee9000172fb5b11a412fb703a91e7e7c9df6a"
+    }
+  ],
   "programs": [
     {
       "url": "https://leverageeducom.vercel.app/_next/static/chunks/3p6pn0wngzuop.js?dpl=dpl_CxgXueFHZeHFQ3Mg1kLjMPbZhEYp",

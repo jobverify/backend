@@ -15,19 +15,20 @@
     "sourceScopeComplete": true,
     "lifecycleCleanupAllowed": true,
     "verifiedInventoryStatus": "complete-inventory",
-    "zeroResultPolicy": "coverage-gap",
-    "verifiedAt": null,
-    "verifiedOn": null,
-    "verifiedPublicJobCount": null,
-    "verifiedIndiaJobCount": null,
+    "zeroResultPolicy": "evidence-required",
+    "verifiedAt": "2026-12-29T21:38:58.018Z",
+    "verifiedOn": "2026-12-30",
+    "verifiedPublicJobCount": 195,
+    "verifiedIndiaJobCount": 149,
     "bindingEvidence": {
       "verified": true,
       "corporateUrl": "https://www.brillio.com/",
       "careersUrl": "https://www.brillio.com/careers/",
       "jobsBoardUrl": "https://careers.brillio.com/job-listing/",
-      "verifiedOn": "2026-10-27"
+      "verifiedOn": "2026-12-30"
     },
-    "sourceScopeNotes": "Current corporate careers page declares the native Brillio board. Its reviewed anonymous filter_jobs client posts unfiltered search values to the public WordPress AJAX search, replacing obsolete guessed path pagination and card/detail delimiters. All advertised pages and a second complete inventory precede any cap. Both finite 22-page snapshots reconcile 219 unique native IDs:160 explicit India with full details and59 foreign. Two city-only headers resolve from complete role-owned worksite clauses:Minneapolis Minnesota and the full Madison NJ/Manhattan/Greater Boston/South Florida/Greater Seattle WA alternative list, corroborated by preserved current US government geography references. Bare city, headquarters, client and currency mentions remain insufficient; any unverified or conflicting worksite alternative keeps country unknown. Numeric posting ID and title-owned requisition remain distinct. Full visible criteria and exact native privacy-notice application identity are required for detail completeness. LTR is retained without inventing employment or work arrangement; WordPress document dates are kept separately from unknown role publication/expiry. The search exposes no Total or India facet count; finite pagination proves the observed inventory while reportedTotal remains null. Runtime binding,pagination,identity,detail,country,closing-snapshot and cap checks determine each attempt's completeness; unresolved attempts disable cleanup.",
-    "remediationStatus": "current-native-search-and-full-role-details-implemented;observed-india-inventory-complete-with-contextual-government-geography"
+    "sourceScopeNotes": "The corporate careers site declares the public Brillio jobs board. Two complete reads of its native search reconciled 195 posting IDs, including 149 India roles with full public details and 46 foreign roles. The collector confirms ambiguous worksites from role-owned criteria or an exact published application posting. The search publishes no total or India facet count, and WordPress document dates are tracked separately from role publication. Incomplete runs disable cleanup.",
+    "verificationDisposition": "verified-configured-india-roster",
+    "remediationStatus": "verified-current-native-search-and-full-india-role-details"
   }
 ]

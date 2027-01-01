@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runCurrentQBurst } from './publicSitemap.js'
+import catalog from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -8,9 +10,8 @@ export const COMPANY = 'Qburst India'
 export const OFFICIAL_BRAND = 'QBurst'
 export const CAREERS_URL = 'https://www.qburst.com/en-in/company/career/'
 export const OPENINGS_URL = 'https://www.qburst.com/en-in/company/career/openings/'
-export const DISPOSITION = 'official-company-careers-empty-openings'
-export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Tuesday, August 4, 2026 that https://www.qburst.com/en-in/company/career/ was the live QBurst India first-party careers landing page with search controls, while https://www.qburst.com/en-in/company/career/openings/ presented an empty public openings state reading "Open Positions" and "We need people like you. Submit your resume for future opportunities." with a "Submit Resume" action and no visible /job-details/ links.'
+export const DISPOSITION = catalog.verificationDisposition
+export const VERIFIED_SURFACE_SUMMARY = catalog.verifiedSurfaceSummary
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
@@ -266,19 +267,23 @@ export const createQBurstIndiaScraper = ({
   now = () => new Date().toISOString(),
 } = {}) => ({
   async run({
-    fetchHtml = defaultFetchHtml,
-    scrapeJobs = scrapeOpeningsPage,
+    fetchHtml,
+    scrapeJobs,
+    ...options
   } = {}) {
     if (maxJobs !== Number.POSITIVE_INFINITY && (!Number.isInteger(maxJobs) || maxJobs <= 0)) {
       throw new Error('[qburstindia] maxJobs must be a positive integer when provided')
     }
 
-    const careersHtml = await fetchHtml(CAREERS_URL)
+    if (!fetchHtml && !scrapeJobs) return runCurrentQBurst({ ...options, maxJobs, now })
+
+    const readHtml = fetchHtml ?? defaultFetchHtml
+    const careersHtml = await readHtml(CAREERS_URL)
     if (!hasVerifiedCareersLandingSignal(careersHtml)) {
       throw new Error('QBurst India verified careers landing page no longer matches the trusted first-party surface')
     }
 
-    const openingsHtml = await fetchHtml(OPENINGS_URL)
+    const openingsHtml = await readHtml(OPENINGS_URL)
     if (!hasVerifiedOpeningsPageSignal(openingsHtml)) {
       throw new Error('QBurst India verified openings page no longer matches the trusted first-party surface')
     }
@@ -287,7 +292,7 @@ export const createQBurstIndiaScraper = ({
       return []
     }
 
-    return scrapeJobs({
+    return (scrapeJobs ?? scrapeOpeningsPage)({
       openingsUrl: OPENINGS_URL,
       maxJobs,
       now,

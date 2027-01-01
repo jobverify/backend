@@ -17,15 +17,16 @@
     "paginationStrategy": "bounded-public-India-offset-limit-native-total-terminal-and-full-final-recheck",
     "extractionStrategy": "explicit-native-country-India-active-PUBLIC-full-details-release-dates-and-exact-native-URLs",
     "backfillMode": "live-parser",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-29T20:14:02.361Z",
     "verifiedPublicJobCount": null,
-    "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedIndiaJobCount": 1,
+    "verifiedInventoryStatus": "complete-inventory",
     "sourceScopeComplete": false,
-    "zeroResultPolicy": "coverage-gap",
-    "remediationStatus": "implemented-awaiting-ordinary-audit-and-independent-review",
-    "runtimeQualification": "unqualified-offline-evidence-only-until-ordinary-audit",
+    "zeroResultPolicy": "evidence-required",
+    "lifecycleCleanupAllowed": false,
+    "remediationStatus": "verified-configured-india-roster",
+    "runtimeQualification": "paired-corporate-handoff-india-roster-and-active-native-role",
     "bindingEvidence": {
       "verified": true,
       "checkedAt": "2026-10-21T17:36:05.621Z",
@@ -44,7 +45,7 @@
         "renewedByLocalSeal": false
       }
     },
-    "sourceScopeNotes": "Only the documented Entain native public country=in tenant surface is exhausted and rechecked. Whole-group/global/India counts and typed role legal employers remain unknown. Corporate CMS276 surface differs and contains no India entries; its dates never substitute for native releasedDate. Native UTC releasedDate is retained as posting release, while first-ever job publication/creation and native modified/closing dates remain unknown. Active/PUBLIC detail status and full substantive native descriptions must agree with every listing. Exact configured application URLs are retained without claiming application access or eligibility. Any failed, incomplete, drifting, unknown-country or conflicting run throws and cannot authorize prior-job deletion; scoped empty remains a group coverage gap.",
-    "verifiedSurfaceSummary": "Two sealed ordinary-public native India full JDs support implementation; genuine runtime observations and independent review remain separate. All stored provider verification counts are unknown."
+    "sourceScopeNotes": "Coverage applies to the corporate-linked SmartRecruiters public India roster. Every listing requires a matching native active job, India worksite, release date and application URL. Both reads must agree.",
+    "verifiedSurfaceSummary": "The corporate Careers link and paired SmartRecruiters reads verified one current public India role on 2026-12-30."
   }
 ]

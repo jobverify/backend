@@ -7,8 +7,10 @@ const fixture = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('./fixtures/n
 const body = url => Buffer.from(fixture.responseQueues[url][0].bodyBase64, 'base64').toString('utf8');
 const fixtureTransport = () => {
   const indices = new Map();
-  return async url => {
-    const index = indices.get(url) || 0, response = fixture.responseQueues[url]?.[index];
+  return async (url, { fresh } = {}) => {
+    const index = indices.get(url) || 0, queue = fixture.responseQueues[url];
+    // The archive captured closing page one. Replay its later listing pages for this test.
+    const response = queue?.[index] ?? (fresh ? queue?.[0] : undefined);
     if (!response) throw Object.assign(Error('Actual AGCO detail response was not retained'), { code: 'FIXTURE_UNRETAINED' });
     indices.set(url, index + 1); return { ...response, body: Buffer.from(response.bodyBase64, 'base64') };
   };
@@ -44,7 +46,7 @@ test('all196 native tiles reconcile across eight pages without losing grouped fo
 test('native descriptions, requisitions, explicit source dates and unvisited application URLs survive projection', async () => {
   const { runNative } = await import('./native.js');
   const calls = [], delegate = fixtureTransport();
-  const jobs = await runNative({ transport: async url => { calls.push(url); return delegate(url); } });
+  const jobs = await runNative({ transport: async (url, options) => { calls.push(url); return delegate(url, options); } });
   assert.equal(jobs.length, 2);
   const job = jobs.find(row => row.jobId === '104917');
   assert.equal(job.postingDate, '2026-10-22T00:00:00.000Z'); assert.equal(job.nativeDatePosted, fixture.oracle.rawDatePosted);
@@ -87,9 +89,9 @@ test('missing complete descriptions and grouped addresses stay quarantined', asy
 });
 test('upstream failures and partial detail captures never authorize empty inventory or cleanup', async () => {
   const { collect } = await import('./native.js'); const delegate = fixtureTransport();
-  const result = await collect({ transport: async url => [fixture.oracle.roleURL, fixture.oracle.groupedRoleURL].includes(url)
+  const result = await collect({ transport: async (url, options) => [fixture.oracle.roleURL, fixture.oracle.groupedRoleURL].includes(url)
     ? { url, status: 503, headers: { 'content-type': 'text/html' }, body: Buffer.from('Temporary failure'), bodyComplete: true, provenance: { syntheticUpstreamFailureTest: true } }
-    : delegate(url) });
+    : delegate(url, options) });
   assert.equal(result.jobs.length, 0); assert.equal(result.verifiedZeroInventory, false); assert.equal(result.cleanupAllowed, false);
   assert.ok(result.failures.some(failure => /503/.test(failure.message)));
 });

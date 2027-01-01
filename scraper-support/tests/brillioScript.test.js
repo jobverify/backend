@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const loadBrillioModule = async () => {
   try {
@@ -182,4 +183,41 @@ test('a failed legacy detail remains a partial preview without a fabricated priv
   assert.equal(jobs[0].sourceDetailComplete,false)
   assert.equal(jobs[0].sourceListingComplete,false)
   assert.equal(jobs[0].lifecycleCleanupAllowed,false)
+})
+
+test('Brillio stops queued details and skips the closing scan after a native rate limit', async () => {
+  const brillio = await loadBrillioModule()
+  const { CORPORATE, BOARD, API } = await import('../../scraper/brillio/nativeContract.js')
+  const detailReads = []
+  let searches = 0
+  const listing = buildListingHtml({
+    jobs: Array.from({ length: 8 }, (_, index) => ({
+      detailUrl: brillio.DETAIL_PAGE_URL_PREFIX + (index + 1),
+      title: 'Sample Role ' + (index + 1),
+      location: 'Bengaluru, India',
+    })),
+  })
+  const client = '<form id="job-filter-form"></form><script>' +
+    'jQuery.ajax({url:"' + API + '",type:"POST",data:{action:"filter_jobs",job_title:"",country:"",jobpost:"all",' +
+    'hybrid:0,onsite:0,remote:0,paged:1},success:response=>[response.data.html,response.data.pagination]});</script>'
+  const jobs = await brillio.createBrillioScraper().run({
+    fetch: async (url, options) => {
+      if (url === CORPORATE) return new Response('<a href="' + BOARD + '">Careers</a>')
+      if (url === BOARD) return new Response(client)
+      if (url === API) {
+        searches++
+        return Response.json({ success: true, data: { html: listing, pagination: '<span aria-current="page">1</span>' } })
+      }
+      assert.ok(url.startsWith(brillio.DETAIL_PAGE_URL_PREFIX))
+      detailReads.push(url)
+      if (detailReads.length === 1) return new Response(null, { status: 429 })
+      return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true }))
+    },
+  })
+  assert.ok(detailReads.length > 0 && detailReads.length <= 3)
+  assert.equal(searches, 1)
+  assert.equal(jobs.length, 0)
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'coverage-gap')
+  assert.equal(evidence.lifecycleCleanupAllowed, false)
 })

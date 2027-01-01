@@ -30,7 +30,7 @@ import {
 import { resolveJobPublicationDate } from '../../src/utils/jobPublicationDate.js'
 import { explicitNativeWorkArrangement, normalizePublicWorkArrangement } from '../../src/utils/publicWorkArrangement.js'
 import { normalizeScrapedJob, resolveJobType } from './normalizeScrapedJob.js'
-import { applicationIdentityLookup, applicationPersistenceFilter, coalesceApplicationIdentities, generateFingerprint, resolveApplicationIdentities } from './applicationIdentity.js'
+import { applicationIdentityLookup, applicationPersistenceFilter, coalesceApplicationIdentities, generateFingerprint, readSourceApplicationIdentityUrl, resolveApplicationIdentities } from './applicationIdentity.js'
 export { generateFingerprint } from './applicationIdentity.js'
 import { enrichJobsWithPublicExperience } from './publicExperienceEnrichment.js'
 import { persistJobChangesWithAlertOutbox } from '../../src/services/jobAlertOutboxService.js'
@@ -408,6 +408,7 @@ export const saveToDB = async (jobs, source, options = {}) => {
     const fingerprint = generateFingerprint(normalizedJob)
     const sourceUrl = normalizeHttpUrl(normalizedJob.sourceUrl)
     const applyUrl = normalizeHttpUrl(normalizedJob.applyUrl) || sourceUrl
+    const sourceApplicationIdentityUrl = readSourceApplicationIdentityUrl(normalizedJob)
     const publicationDate = resolveJobPublicationDate(normalizedJob)
     const observationOnly = publicationDate.provenance === 'observation'
     const previous = existingByKey.get(fingerprint)
@@ -542,6 +543,9 @@ export const saveToDB = async (jobs, source, options = {}) => {
             publicCityKey: derivedFields.publicCityKey,
             state: normalizedJob.state,
             country: normalizedJob.country,
+            ...(typeof normalizedJob.sourceCountryOnlyWorksite === 'boolean' && {
+              sourceCountryOnlyWorksite: normalizedJob.sourceCountryOnlyWorksite,
+            }),
             remoteStatus: normalizedJob.remoteStatus,
             sourceRemoteStatusUnresolved: normalizedJob.sourceRemoteStatusUnresolved === true,
             ...(normalizedJob.sourceRemoteStatusUnresolved === true ? {
@@ -550,6 +554,7 @@ export const saveToDB = async (jobs, source, options = {}) => {
             source: normalizedJob.source || source,
             sourceUrl,
             applyUrl,
+            ...(sourceApplicationIdentityUrl && { sourceApplicationIdentityUrl }),
             verificationKeys: verificationKeys({ sourceUrl, applyUrl, sourceAvailability: normalizedJob.sourceAvailability }),
             applicationUrlIsGeneric: normalizedJob.applicationUrlIsGeneric === true,
             companyCareerPage: normalizedJob.companyCareerPage,

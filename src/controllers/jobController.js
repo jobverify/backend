@@ -1370,7 +1370,8 @@ export const getJobById = async (req, res) => {
     }
 
     const job = await Job.findOne(
-      applyPublicJobVisibility({ _id: id, status: "active", $or: [{ closingDate: null }, { closingDate: { $gt: new Date() } }] }, req.siteSettings),
+      applyPublicJobVisibility({ _id: id, status: "active", $or: [{ closingDate: null }, { closingDate: { $gt: new Date() } }] },
+        req.siteSettings, new Date(), { includeClosedVacancies: true }),
     );
 
     if (!job) {

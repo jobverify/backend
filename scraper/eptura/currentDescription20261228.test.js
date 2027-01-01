@@ -31,7 +31,8 @@ test('Eptura retains the complete rendered About You section when structured mar
   const role = jobs.find(job => job.jobId === '630417')
   assert.ok(role && role.country === 'India' && role.applyUrl === target + '/applications/new')
   assert.match(role.sourceDescription, /What success looks like/)
-  assert.equal(readInventoryEvidence(jobs).listingComplete, false)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
 })
 
 test('Eptura does not accept the heading omission when the active skills component conflicts', async () => {

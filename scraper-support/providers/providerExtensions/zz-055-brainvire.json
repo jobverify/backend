@@ -15,16 +15,28 @@
     "normalizationProfile": "engineering-default",
     "sourceScopeComplete": false,
     "lifecycleCleanupAllowed": false,
-    "verifiedInventoryStatus": "coverage-gap",
-    "zeroResultPolicy": "coverage-gap",
-    "verifiedAt": null,
-    "verifiedOn": null,
+    "verifiedInventoryStatus": "complete-configured-india-roster",
+    "zeroResultPolicy": "evidence-required",
+    "verifiedAt": "2026-12-30T15:44:08.620Z",
+    "verifiedOn": "2026-12-30",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "sourceObservedNativeGlobalRecords": 6,
-    "sourceObservedConfirmedIndiaCandidates": 4,
+    "sourceObservedNativeGlobalRecords": 5,
+    "sourceObservedConfirmedIndiaCandidates": 3,
     "sourceObservedFullCriteriaEligibleIndiaRecords": 0,
-    "sourceScopeNotes": "Current official page publishes six native role cards and six matching role-owned JobPosting records. Four have explicit India country metadata reconciled with their displayed Ahmedabad/Mumbai locations; Dubai/AE and Plano/US remain distinct foreign roles. Actual native application labels are retained as posting keys with key type native-application-label; no formal posting or requisition ID is invented. The reviewed inline modal client binds each native label to the application position field; no form is submitted. Role-owned datePosted 2026-09-16 is preserved with date-only precision and provenance. Only compact role briefs are public on this page; full criteria are unavailable, so all candidates have sourceDetailComplete false. Eight employer benefits are preserved separately as shared content. Opening and full closing snapshots reconcile every global identity, location, content, date and application choice before caller caps. Additional hiring paths/frames/loading and unprocessed external clients preserve partial status. No whole-company counts, India absence or cleanup are certified.",
-    "remediationStatus": "current-native-six-role-inventory-implemented;four-confirmed-India-briefs;full-criteria-coverage-partial"
+    "latestPublicInventoryCheck": {
+      "observedAt": "2026-12-30T15:44:07.584Z",
+      "completedAt": "2026-12-30T15:44:16.694Z",
+      "publishedRoleCards": 5,
+      "verifiedIndiaVacancies": 3,
+      "verifiedForeignVacancies": 2,
+      "verifiedPublisherScripts": 8,
+      "indiaVacanciesWithSummaries": 3,
+      "eligibleIndiaVacancies": 0,
+      "configuredIndiaRosterComplete": true
+    },
+    "verifiedSurfaceSummary": "Both December 30 reads of the official careers page reconciled five published roles with verified worksites. Three are India vacancies, including one with a published hybrid arrangement. The employer publishes summaries and role-specific application controls for the three India vacancies.",
+    "sourceScopeNotes": "The registered scraper reconciles each role card with its structured posting, location, publication date and application label. It verifies the public page client declarations and eight advertised scripts before certifying the configured roster. The application modal binds each role label to its position field. The original date precision and short role summaries are preserved. Lifecycle cleanup is disabled.",
+    "remediationStatus": "paired-live-roster-reconciled;role-summaries-available"
   }
 ]

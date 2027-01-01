@@ -22,12 +22,13 @@ export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 export const LISTING_API_URL = 'https://netcoreai.mynexthire.com/employer/careers/reqlist/get'
 export const TENANT_API_URL = 'https://netcoreai.mynexthire.com/employer/jobboard/details_by_shortname/get/netcoreai/'
 export const DETAIL_API_URL = 'https://netcoreai.prod.us1.mynexthire.io/d17/careers/requisition/object'
+export const PUBLICATION_DATES_URL = 'https://netcoreai.mynexthire.com/ats/public-apis/v1/careers/job-posting-dates/list'
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/138.0.0.0 Safari/537.36'
 const MAX_BODY_BYTES = 4 * 1024 * 1024
 const normalize = value => String(value ?? '').replace(/\s+/g, ' ').trim()
 const plain = html => toPlainText(html).replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'")
 const same = (a, b) => normalize(a).toLowerCase() === normalize(b).toLowerCase()
-const defaultFetchPage = async (url, { signal } = {}) => {
+export const fetchNetcorePublicPage = async (url, { signal } = {}) => {
   signal?.throwIfAborted()
   const deadline = composeAbortSignals(signal, AbortSignal.timeout(15000))
   const response = await fetch(url, {
@@ -127,8 +128,23 @@ const observeDetail = (row, payload, reasons) => {
   }
 }
 
+const readPublicationDates = (payload, ids, verifiedAt) => {
+  const rows = payload?.data?.careersJobPostingDatesList
+  const verifiedTime = Date.parse(verifiedAt)
+  if (payload?.code !== 200 || !Array.isArray(rows) || !Number.isFinite(verifiedTime)) {
+    throw new Error('Netcore public publication date inventory is invalid')
+  }
+  const histories = new Map(ids.map(id => [id, new Set()]))
+  for (const { requisitionId, publishedOn } of rows) {
+    if (!histories.has(requisitionId) || !Number.isSafeInteger(publishedOn) || publishedOn <= 0
+      || publishedOn > verifiedTime) throw new Error('Netcore public publication date is outside the current vacancy inventory')
+    histories.get(requisitionId).add(publishedOn)
+  }
+  return Object.fromEntries([...histories].map(([id, dates]) => [id, [...dates].sort((a, b) => a - b).map(date => new Date(date).toISOString())]))
+}
+
 export const createNetcoreCloudScraper = () => ({
-  async run({ fetchPage = defaultFetchPage, fetchJson = defaultFetchJson, signal, now = () => new Date().toISOString(), onRecords, onAudit } = {}) {
+  async run({ fetchPage = fetchNetcorePublicPage, fetchJson = defaultFetchJson, signal, now = () => new Date().toISOString(), onRecords, onAudit, includePublicationDates = false } = {}) {
     signal?.throwIfAborted()
     const pageAt = url => getPage(fetchPage, url, signal)
     const jsonAt = async (url, options = { signal }) => {
@@ -148,7 +164,7 @@ export const createNetcoreCloudScraper = () => ({
     } else { verifyLegacyPresentation(presentation); presentationProfile = 'legacy-identity-only' }
     const board = await pageAt(CAREERS_URL)
     verifyBoard(board)
-    const nativeReadProfile = await verifyNativeReadPrograms(board, CAREERS_URL, pageAt)
+    const nativeReadProfile = await verifyNativeReadPrograms(board, CAREERS_URL, pageAt, { includePublicationDates })
     const tenant = await jsonAt(TENANT_API_URL)
     verifyTenant(tenant)
     const listBody = { source: 'careers', code: '', filterByBuId: -1 }
@@ -161,6 +177,17 @@ export const createNetcoreCloudScraper = () => ({
     for (const row of rows) {
       signal?.throwIfAborted()
       observations.push(observeDetail(row, await jsonAt(DETAIL_API_URL, postOptions({ source: 'careers', id: '', code: '', reqId: row.reqId }, signal)), reasons))
+    }
+    let publicationDatesById = null
+    if (includePublicationDates && rows.length) {
+      const ids = rows.map(row => row.reqId)
+      try {
+        const payload = await jsonAt(PUBLICATION_DATES_URL, postOptions({ srcShortName: 'careers', requisitionIdList: ids }, signal))
+        publicationDatesById = readPublicationDates(payload, ids, now())
+      } catch {
+        signal?.throwIfAborted()
+        reasons.add('native-publication-date-read-unavailable')
+      }
     }
     const closingInventory = await jsonAt(LISTING_API_URL, postOptions(listBody, signal))
     validateInventory(closingInventory)
@@ -178,6 +205,7 @@ export const createNetcoreCloudScraper = () => ({
       sourceScopeComplete: false, lifecycleCleanupAllowed: false, companyIndiaTotal: null, companyGlobalTotal: null,
       inventoryComplete: false, detailComplete: false, applicationAuthority: false, criterionRenderingQualified: false,
       presentationProfile, nativeReadProfile, observations, openingInventory, closingInventory, tenantRecord: tenant, closingTenantRecord: closingTenant,
+      ...(includePublicationDates ? { publicationDatesById } : {}),
       closingDetailReadsPerformed: false, reasons: [...reasons] }
     Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: audit, configurable: true })
     if (typeof onRecords === 'function') await onRecords(structuredClone(observations))

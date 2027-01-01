@@ -7,6 +7,7 @@ import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import provider from './provider.js'
 import {readNativeDocument,extractActiveDescription,decodeNativeEntities} from '../../scraper-support/utils/activeNativeHtml.js'
 import {qualifiedFirstPartyHTML,nativeText,clean} from '../../scraper-support/native-sources/firstPartyNativeHtml.js'
+import { collectCurrentMarquis } from './currentOpenings.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -259,7 +260,11 @@ const parseJobDetail = (html, sourceUrl) => {
 }
 
 export const createMarquisTechnologiesScraper = () => ({
-  async run({ fetchText = defaultFetchText, fetchBrowserText } = {}) {
+  async run(options = {}) {
+    if (!options.fetchText && !options.fetchBrowserText) {
+      return collectCurrentMarquis({ ...options, hasCompromisedSignal: hasCompromisedCareersSignal })
+    }
+    const { fetchText = defaultFetchText, fetchBrowserText } = options
     let browserSession = null
 
     const getBrowserSession = async () => {

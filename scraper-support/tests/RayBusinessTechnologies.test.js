@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const careersShellHtml = `
 <!doctype html>
@@ -68,35 +69,58 @@ const loadScriptModule = async () => {
   }
 }
 
-test('Ray Business Technologies exports the verified fail-closed exact-name contract', async () => {
+test('Ray Business Technologies describes the public roster and holds incomplete worksite coverage', async () => {
   const providerModule = await loadProviderModule()
   const scriptModule = await loadScriptModule()
 
-  assert.deepEqual(providerModule.provider, {
-    source: 'raybusinesstechnologies',
-    companyName: 'Ray Business Technologies',
-    officialBrandName: 'Ray Business Technologies Pvt. Ltd.',
-    adapter: 'script',
-    modulePath: '../../scraper/raybusinesstechnologies/script.js',
-    homepageUrl: 'https://raybiztech.com/',
-    companyCareerPage: 'https://raybiztech.com/about-us/careers/current-openings',
-    atsPlatform: 'official-company-careers',
-    countryFilter: 'India',
-    paginationStrategy: 'single-page-accordion-list',
-    extractionStrategy: 'verified-first-party-careers-page+public-accordion-openings+india-location-filter',
-    parser: 'custom-script',
-    normalizationProfile: 'engineering-default',
-    companyDomain: 'raybiztech.com',
-    verifiedOn: '2026-08-04',
-    verifiedSurfaceSummary:
-      'Verified on Tuesday, August 4, 2026 that https://raybiztech.com/about-us/careers/current-openings is the live first-party Ray Business Technologies careers page and that its public accordion markup now exposes accessible opening titles and descriptions directly in the fetched HTML. The public surface includes current India openings such as Senior AI/ML Engineer, Dotnet Developer, HR Executive, and Boomi Developer, while also listing at least one explicit US-only role. This scraper validates the exact first-party page shell, extracts the public accordion openings, and returns only conservative India-eligible jobs.',
-    dryRunFile: 'raybusinesstechnologies/jobs.json',
-  })
+  assert.equal(providerModule.provider.companyCareerPage, 'https://raybiztech.com/about-us/careers/current-openings')
+  assert.equal(providerModule.provider.paginationStrategy, 'paired-first-party-accordion-list')
+  assert.equal(providerModule.provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(providerModule.provider.lifecycleCleanupAllowed, false)
 
   assert.equal(scriptModule.SOURCE, providerModule.provider.source)
   assert.equal(scriptModule.COMPANY, providerModule.provider.companyName)
   assert.equal(scriptModule.CAREERS_URL, providerModule.provider.companyCareerPage)
   assert.deepEqual(scriptModule.PROVIDER_METADATA, providerModule.provider)
+})
+
+test('Ray Business Technologies uses authored worksites and leaves unpublished employment types unknown', async () => {
+  const ray = await loadScriptModule()
+  const description = 'Build and maintain application integrations for sales and support. Coordinate requirements with a delivery team, review deployment plans, and support existing application services in Hyderabad.'
+  const panel = (fragment, title, worksite) => `
+    <div class="panel-default">
+      <h4><a href="#${fragment}" data-toggle="collapse">${title}</a></h4>
+      <div class="panel-collapse" id="${fragment}"><div class="panel-body">
+        ${worksite}<p>${description}</p>
+        <a href="/about-us/careers/apply-online">Apply Online</a>
+      </div></div>
+    </div>`
+  const html = `
+    <head><title>Ray Business Technologies Careers - Discover a World of Opportunities</title></head>
+    <body><p>Ray Business Technologies Pvt. Ltd. is an equal opportunities employer.</p>
+      <section id="careersSection"><div id="accordion" class="panel-group">
+        ${panel('integrations', 'Integrations Developer', '<p>Location: Hyderabad &amp; Philippines</p><p>Experience: 4+ years</p>')}
+        ${panel('support', 'Support Developer', '')}
+      </div></section>
+    </body>`
+  const replies = []
+  const jobs = await ray.run({
+    fetchImpl: async (url, request) => {
+      replies.push(url)
+      assert.equal(request.method, 'GET')
+      return Object.defineProperty(new Response(html, { headers: { 'Content-Type': 'text/html' } }), 'url', { value: url })
+    },
+  })
+
+  assert.deepEqual(replies, [ray.CAREERS_URL, ray.CAREERS_URL])
+  assert.equal(jobs.length, 1)
+  assert.deepEqual(jobs[0].locations, ['Hyderabad, India'])
+  assert.equal(jobs[0].jobId, 'integrations-developer-hyderabad-india-philippines')
+  assert.equal(jobs[0].sourceNativeLocations[1].country, 'Philippines')
+  assert.equal(jobs[0].employmentType, null)
+  assert.equal(jobs[0].sourceDetailComplete, true)
+  assert.deepEqual(jobs.nativeCollectionEvidence.unresolvedRoles.map(role => role.title), ['Support Developer'])
+  assert.equal(readInventoryEvidence(jobs)?.status, 'coverage-gap')
 })
 
 test('Ray Business Technologies validates the verified careers shell and extracts public India openings', async () => {

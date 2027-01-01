@@ -12,23 +12,23 @@
     "jobsBoardUrl": "https://www.comeet.com/jobs/checkmarx/C0.008",
     "atsPlatform": "comeet-public-native-preloads",
     "countryFilter": "India",
-    "paginationStrategy": "complete-current-native-position-array-and-stable-full-recheck",
-    "extractionStrategy": "current-native-company-identity-typed-country-public-status-and-full-native-content-sections",
+    "paginationStrategy": "complete-comeet-roster-recheck-and-first-party-careers-table-reconciliation",
+    "extractionStrategy": "native-employer-and-role-data+official-india-position-ids+complete-native-descriptions",
     "parser": "custom-script",
     "normalizationProfile": "engineering-default",
-    "verifiedOn": "2026-12-29",
-    "verifiedAt": "2026-12-29T06:16:32.691Z",
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-29T19:11:07.071Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
     "verifiedQualifiedIndiaJobCount": 3,
-    "verifiedInventoryStatus": "coverage-gap",
+    "verifiedInventoryStatus": "complete-inventory",
     "backfillMode": "implemented",
-    "remediationStatus": "verified-registered-partial-inventory",
-    "zeroResultPolicy": "coverage-gap",
+    "remediationStatus": "verified-public-india-roster",
+    "zeroResultPolicy": "evidence-required",
     "sourceScopeComplete": false,
     "lifecycleCleanupAllowed": false,
     "originalAtsPlatform": "workbook-exact-name-sentinel",
-    "sourceInventoryZeroEvidencePolicy": "No whole-company verified zero from this partial public native board or from unavailable official HTML.",
+    "sourceInventoryZeroEvidencePolicy": "Verify zero India openings only when the current corporate and Comeet public rosters reconcile and both show zero India roles. Lifecycle cleanup is disabled.",
     "bindingEvidence": {
       "verified": true,
       "checkedAt": "2026-12-29T06:13:07.919Z",
@@ -65,6 +65,6 @@
       ],
       "scope": "Official public configuration is historical provenance; current native identity and every selected public position are independently checked. Whole-company coverage and posting/closing dates stay unknown."
     },
-    "verifiedSurfaceSummary": "On December 29, 2026 the registered Checkmarx Comeet board reconciled 12 native rows. The employer Careers table and complete public role details confirmed all three Pune roles. Madrid and Rome native posts carry explicit foreign countries. Authoritative India and company-wide totals and job publication dates remain unknown, and cleanup is disabled."
+    "verifiedSurfaceSummary": "On December 30, 2026, the Checkmarx careers page and Comeet board agreed on all three India postings, each in Pune. The corporate careers page listed ten roles, and Comeet listed two additional roles in Madrid and Rome. The adapter checks both publishers and keeps lifecycle cleanup disabled."
   }
 ]

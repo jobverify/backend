@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createFirstPartyHTMLScraper, createHTMLTransport } from '../../scraper-support/shared/firstPartyHtmlJobs.js'
 import { nativePostingJobs } from '../../scraper-support/shared/nativeJobPosting.js'
+import catalog from './catalog.js'
 import { createSourceConfig, HOME } from './parser.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -11,8 +12,8 @@ export const SOURCE = "avanade"
 export const COMPANY = "Avanade"
 export const CAREERS_URL = HOME
 export const DISPOSITION = "official-Coveo-India-native"
-export const VERIFIED_ON = "2026-10-23"
-export const VERIFIED_SURFACE_SUMMARY = "Official Avanade careers client binds public native India search and role data. Complete pagination,original posting epochs,full descriptions/qualifications and application hrefs retained. Whole-employer/legal scope and production remain unverified;cleanup forbidden."
+export const VERIFIED_ON = catalog.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY = catalog.verifiedSurfaceSummary
 
 export const run = (options = {}) => {
   const config = createSourceConfig(options), stop = new AbortController()

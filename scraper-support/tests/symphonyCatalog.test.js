@@ -42,19 +42,22 @@ test('Symphony local catalog captures the verified first-party no-openings senti
   assert.equal(provider.companyDomain, 'symphonylimited.com')
   assert.equal(provider.atsPlatform, 'official-careers-page-no-current-openings')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'single-verified-careers-page-no-openings-sentinel')
+  assert.equal(provider.paginationStrategy, 'current-openings-page-and-declared-Hindi-alternate+closing-pages')
   assert.equal(
     provider.extractionStrategy,
-    'verified-careers-page+no-openings-banner+fail-closed-sentinel',
+    'active-complete-public-empty-content+reviewed-declared-controllers+matching-closing-pages',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
-  assert.equal(provider.verifiedOn, '2026-08-05')
+  assert.equal(provider.verifiedOn, '2026-12-30')
+  assert.equal(provider.verifiedPublicJobCount, 0)
+  assert.equal(provider.verifiedIndiaJobCount, 0)
+  assert.equal(provider.verifiedInventoryStatus, 'verified-empty')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.dryRunFile, /symphony[\\/]jobs\.json$/i)
   assert.equal(provider.modulePath, modulePath)
-  assert.match(provider.verifiedSurfaceSummary, /Wednesday, August 5, 2026/i)
-  assert.match(provider.verifiedSurfaceSummary, /https:\/\/symphonylimited\.com\/careers\/current-openings\//i)
-  assert.match(provider.verifiedSurfaceSummary, /There are no current openings/i)
+  assert.match(provider.verifiedSurfaceSummary, /English and Hindi openings pages both explicitly report zero vacancies/i)
   assert.equal(Object.prototype.hasOwnProperty.call(companyAliases, 'Symphony'), false)
 
   assert.equal(symphony.PROVIDER_METADATA.source, SYMPHONY_CATALOG.source)

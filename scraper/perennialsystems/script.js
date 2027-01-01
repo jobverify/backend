@@ -1,9 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
-
 import PERENNIAL_SYSTEMS_CATALOG from './catalog.js'
+import { runCurrentBoard } from './currentBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,8 +11,6 @@ export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
 export const OPENINGS_URL = PROVIDER_METADATA.officialJobOpeningsPageUrl
-
-const USER_AGENT = 'Mozilla/5.0 (compatible; Jobverify scraper)'
 
 const normalizeWhitespace = (value) =>
   String(value ?? '')
@@ -24,15 +21,6 @@ const normalizeWhitespace = (value) =>
     .trim()
 
 const stripTags = (value) => normalizeWhitespace(String(value ?? '').replace(/<[^>]+>/g, ' '))
-
-const defaultFetchText = (url) => fetchTextWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: `${SOURCE}-html`,
-  timeoutMs: 15000,
-})
 
 export const hasOfficialCareersSignal = (html = '') => {
   const page = String(html ?? '')
@@ -46,7 +34,8 @@ export const hasComingSoonOpeningsSignal = (html = '') => {
   return /Coming/i.test(text) && /Soon/i.test(text)
 }
 
-export const run = async ({ fetchText = defaultFetchText } = {}) => {
+export const run = async ({ fetchText, ...options } = {}) => {
+  if (!fetchText) return runCurrentBoard(options)
   const careersHtml = await fetchText(CAREERS_URL)
   if (!hasOfficialCareersSignal(careersHtml)) {
     throw new Error('The verified Perennial Systems careers shell changed materially')

@@ -16007,43 +16007,49 @@
     "source": "crewbloom",
     "companyName": "CrewBloom",
     "catalogOverride": true,
-    "companyCareerPage": "https://apply.workable.com/crewbloom/",
+    "companyCareerPage": "https://crewbloom.com/roles/",
     "officialHomepageUrl": "https://crewbloom.com/",
     "companyDomain": "crewbloom.com",
-    "remediationStatus": "official-surface-verified-discovery-only",
-    "officialBindingVerifiedAt": "2026-10-21T13:38:07.283Z",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "atsPlatform": "workable-native-api",
+    "backfillMode": "live-parser",
+    "paginationStrategy": "paired-unfiltered-workable-cursors",
+    "extractionStrategy": "official-recruiting-handoff-and-native-direct-hiring",
+    "remediationStatus": "verified-configured-direct-india-roster",
+    "officialBindingVerifiedAt": "2026-12-30T15:24:44.010Z",
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-30T15:24:44.010Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedInventoryStatus": "complete-configured-india-roster",
+    "zeroResultPolicy": "evidence-required",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
+    "runtimeInventoryVerification": true,
+    "boardIdentityVerified": true,
     "bindingEvidence": {
-      "verified": false,
-      "checkedAt": "2026-10-21T13:38:07.283Z",
-      "officialURL": "https://apply.workable.com/crewbloom/",
+      "verified": true,
+      "checkedAt": "2026-12-30T15:24:44.010Z",
+      "officialURL": "https://crewbloom.com/roles/",
       "matchedLinks": [
         "https://apply.workable.com/crewbloom/"
-      ],
-      "evidenceOrigin": "public-official-web-discovery-not-extraction",
-      "proofFiles": [
-        "proof/batch-022-extracted-evidence-001.json",
-        "proof/batch-022-http-001-crewbloom.json",
-        "proof/batch-022-http-002-crewbloom.json",
-        "proof/batch-022-http-003-crewbloom.json",
-        "proof/batch-022-web-follow-009.json",
-        "proof/batch-022-web-open-008.json",
-        "proof/batch-022-web-search-004.json",
-        "proof/batch-022-web-search-005.json",
-        "proof/batch-022-web-search-006.json"
-      ],
-      "batchArtifact": "artifacts/full-catalog/official-discovery/batch-022.json",
-      "batchSha256": "7c5d294b6d3340b01a75eefb373502f182e3cc250189579ec773f8aedd0def7c"
+      ]
+    },
+    "latestPublicInventoryCheck": {
+      "observedAt": "2026-12-30T15:24:44.010Z",
+      "completedAt": "2026-12-30T15:24:44.023Z",
+      "publishedRecords": 40,
+      "directIndiaRoles": 1,
+      "indiaClientPlacements": 3,
+      "indiaTalentIntakes": 1,
+      "postingsWithHiddenIndiaLocations": 2,
+      "hiddenForeignPostings": 3,
+      "configuredIndiaRosterComplete": true
     },
     "recruitmentCandidate": {
       "kind": "workable",
       "token": "crewbloom"
     },
-    "verifiedSurfaceSummary": "Current official identity/recruitment discovery is recorded in batch-022. Native inventory completeness, India opening count, persistence and public visibility remain unverified. Current public primary corporate page Explore Remote Roles follows exactly to apply.workable.com/crewbloom; native200 branded Current Openings shell preserved. Ordinary corporate403 and guessed /careers404 retained. No listing/detail/country reconciliation; remote or worldwide descriptions do not automatically include India. Staffing agency/client placement employer attribution must remain native."
+    "verifiedSurfaceSummary": "Both December 30 reads of CrewBloom's public Workable board reconciled 40 published records and one direct India vacancy. Three India-associated roles are client placements and one is a talent-pool intake."
   },
   {
     "source": "cribl",
@@ -24187,33 +24193,35 @@
     "catalogOverride": true,
     "companyDomain": "flatgigs.com",
     "officialHomepageUrl": "https://flatgigs.com/",
-    "companyCareerPage": "https://flatgigs.com/career/",
-    "remediationStatus": "native-widget-partial-observations-with-unqualified-company-scope",
-    "officialBindingVerifiedAt": "2026-10-21T19:47:29.051Z",
-    "verifiedOn": null,
-    "verifiedAt": null,
-    "verifiedPublicJobCount": null,
-    "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "companyCareerPage": "https://flatgigs.com/",
+    "jobsBoardUrl": "https://apply.workable.com/flatgigs/",
+    "remediationStatus": "public-workable-board-and-worksites-reconciled",
+    "officialBindingVerifiedAt": "2026-12-30T06:57:19.520Z",
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-30T06:57:19.520Z",
+    "verifiedPublicJobCount": 12,
+    "verifiedIndiaJobCount": 2,
+    "verifiedInventoryStatus": "complete-inventory",
+    "sourceScopeComplete": false,
+    "lifecycleCleanupAllowed": false,
     "bindingEvidence": {
-      "verified": false,
-      "checkedAt": "2026-10-21T19:47:29.051Z",
-      "officialURL": "https://flatgigs.com/career/",
-      "httpStatus": null,
+      "verified": true,
+      "checkedAt": "2026-12-30T06:57:19.520Z",
+      "officialURL": "https://flatgigs.com/",
+      "httpStatus": 200,
       "matchedLinks": [
-        "https://flatgigs.com/career/",
-        "https://flatgigs.com/career/",
-        "https://flatgigs.com/career/",
-        "https://flatgigs.com/career/",
-        "https://flatgigs.com/career/",
-        "https://flatgigs.com/career/",
-        "https://flatgigs.com/career/",
-        "https://apply.workable.com/api/v1/widget/accounts/542477?origin=embed&callback=whrcallback"
+        "https://apply.workable.com/flatgigs/"
       ],
-      "bindingMethod": "scoped-primary-official-discovery-only",
-      "evidenceOrigin": "current-public-primary-research-no-source-runtime"
+      "bindingMethod": "active-first-party-workable-link-and-reciprocal-account",
+      "evidenceOrigin": "registered-source-runtime"
     },
-    "verifiedSurfaceSummary": "Publisher-bound widget observations only; legal employers, reciprocal domain, authoritative company totals, current availability and lifecycle scope remain unknown. The retained native cohort lacks an actual sixth same-mode closing response.",
+    "verifiedSurfaceSummary": "The rendered Workable board matched both native roster reads for all 12 postings. Two postings explicitly include India and have complete role descriptions. The verification covers the Flatgigs public recruiting board.",
+    "latestPublicInventoryCheck": {
+      "observedAt": "2026-12-30T06:57:19.520Z",
+      "configuredBoardVacancies": 12,
+      "configuredBoardIndiaRoles": 2,
+      "unverifiedWorksites": 0
+    },
     "discoveryAliases": [
       {
         "name": "Flatgigs recruiting operator and unnamed client employers are distinct",
@@ -24221,10 +24229,10 @@
       }
     ],
     "atsPlatform": "workable-widget-v1",
-    "paginationStrategy": "native-widget-location-variants-and-same-mode-closing-observations",
-    "extractionStrategy": "official-publisher-account-observations-with-unqualified-company-scope",
-    "backfillMode": "native-partial-observations",
-    "zeroResultPolicy": "coverage-gap"
+    "paginationStrategy": "public-workable-roster-and-role-worksites-with-closing-reconciliation",
+    "extractionStrategy": "official-workable-account-role-worksites-and-full-india-details",
+    "backfillMode": "live-parser",
+    "zeroResultPolicy": "evidence-required"
   },
   {
     "source": "flatironhealth",

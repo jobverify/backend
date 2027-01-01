@@ -56,7 +56,7 @@ async function employerRelationship(job, target, fetchPage, signal) {
     excerpt: bound ? page.links.filter(link => targetIdentity ? tenantKey(atsTenant(link)) === tenantKey(targetIdentity) : sameVacancyUrl(link, target)).join('\n') : page.text.slice(0, 300) };
 }
 
-async function currentVacancy(job, target, fetchPage, signal, existingResponse, now) {
+export async function currentVacancy(job, target, fetchPage = fetchPublic, signal, existingResponse, now = () => new Date()) {
   if (new URL(target).protocol !== 'https:') return { available: 'unknown', proven: false, sourceUrl: target, detail: 'An HTTP-only vacancy cannot provide authenticated official-source evidence. Check the employer directly for an HTTPS posting.' };
   const identity = atsIdentity(target);
   let response, data, page;

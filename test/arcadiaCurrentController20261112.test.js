@@ -73,6 +73,36 @@ const assertHeld = jobs => {
   assert.equal(evidence(jobs).sourceScopeComplete, false)
 }
 
+const denyNativeRecruiting = (response, { url }) => {
+  if (url === nativeBoard || url.startsWith('https://ats.rippling.com/arcadiacareers/jobs/')) response.status = 403
+}
+
+test('Arcadia retains country-qualified listings when Rippling denies access to role details', async () => {
+  const source = replay(denyNativeRecruiting)
+  const jobs = await source.run()
+  assert.equal(jobs.length, 13)
+  assert.ok(jobs.every(job => job.source === 'arcadia' && job.country === 'India'
+    && job.jobDescription === null && job.sourceDetailComplete === false && job.preserveExistingSourceContent === true))
+  assertHeld(jobs)
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
+  assert.equal(evidence(jobs).corporateRosterProof.indiaListings, 13)
+  assert.equal(evidence(jobs).listingOnlyIndiaRoleCount, 13)
+  assert.equal(evidence(jobs).nativeBoardInventoryProof.complete, false)
+  assert.equal(source.reads.filter(url => url === nativeBoard).length, 1)
+  assert.equal(source.reads.filter(url => url.startsWith('https://ats.rippling.com/arcadiacareers/jobs/')).length, 2)
+})
+
+test('Arcadia does not retain affected listings when the first-party closing roster changes', async () => {
+  const source = replay((response, state) => {
+    denyNativeRecruiting(response, state)
+    if (state.url === LISTING_URL && state.index === 1) changedJSON(response, page => {
+      page.items[0].name += ' changed'
+    })
+  })
+  await assert.rejects(source.run(), error =>
+    error.failureKind === 'coverage_gap' && error.nativeEvidence.closingInventoryMatches === false)
+})
+
 test('Arcadia reconciles22 original publisher rows,21 native roles and13 full India descriptions', async () => {
   const source = replay()
   const jobs = await source.run()

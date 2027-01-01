@@ -15,12 +15,14 @@ export const SIMFORM_CATALOG = {
   paginationStrategy: 'native-total-page-counts-and-closing-inventory-reconciliation',
   extractionStrategy:
     'declared-current-kula-client+read-only-native-proxy+full-details+explicit-country+coverage-holds',
+  zeroResultPolicy: 'evidence-required',
+  lifecycleCleanupAllowed: false,
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
   companyDomain: 'simform.com',
-  verifiedOn: '2026-12-06',
+  verifiedOn: '2026-12-29',
   verifiedSurfaceSummary:
-    'The December 6, 2026 current publisher declares a Kula client using a first-party WordPress read-only proxy. Its native inventory reports 42 roles; full details qualify 38 India roles, with two country conflicts and two recruitment-event lifecycle holds. The server-rendered no-jobs message is a loading-shell default. Complete company scope, browser execution, application routing, and lifecycle cleanup remain unverified.',
+    'The current Simform Careers page declares a Kula board through its first-party WordPress read proxy. Opening and closing inventories reconciled 26 posted India roles. Every role matched a native detail with explicit India offices, the full description and a publication date. Lifecycle cleanup is disabled.',
   dryRunFile: 'simform/jobs.json',
   modulePath: path.resolve(currentDir, 'script.js'),
 }

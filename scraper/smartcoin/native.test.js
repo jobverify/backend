@@ -5,7 +5,13 @@ import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEviden
 import {transport} from './native.fixture.js'
 
 test('Smartcoin recovers 40 November 6 India roles and preserves roles146578/143507 country gaps without lifecycle cleanup',async()=>{const jobs=await createSmartCoinScraper().run({fetchImpl:transport()});assert.equal(jobs.length,40);assert.equal(jobs.some(j=>j.jobId==='143507'),false);assert.equal(readInventoryEvidence(jobs)?.listingComplete,false);assert.equal(readInventoryEvidence(jobs)?.indiaFacetCount,null);assert.equal(readInventoryEvidence(jobs)?.reportedTotal,42);for(const j of jobs){assert.equal(j.sourceListingComplete,false);assert.equal(j.lifecycleCleanupAllowed,false);assert.equal(j.sourceDetailComplete,true);assert.equal(j.sourceNativeUnresolvedPayloads[0].id,146578);assert.ok(j.sourceNativePayload)}})
-test('Smartcoin rejects hidden-only or changed native detail criteria',async()=>{await assert.rejects(createSmartCoinScraper().run({fetchImpl:transport((url,body)=>url.endsWith('/jobdetails/143507')?body.replace('Monitor and evaluate V-KYC Audit','<span hidden>Monitor and evaluate V-KYC Audit</span>'):body)}),/detail|description/i)})
+test('Smartcoin holds hidden-only or changed detail criteria without discarding verified roles',async()=>{
+ const jobs=await createSmartCoinScraper().run({fetchImpl:transport((url,body)=>url.endsWith('/jobdetails/143507')
+  ?body.replace('Monitor and evaluate V-KYC Audit','<span hidden>Monitor and evaluate V-KYC Audit</span>'):body)})
+ assert.equal(jobs.length,40)
+ assert.ok(jobs.every(job=>job.jobId!=='143507'&&job.lifecycleCleanupAllowed===false))
+ assert.deepEqual(jobs.nativeCollectionEvidence.detailFailures,[{id:'143507',reason:'native-detail-disagrees-with-listing'}])
+})
 test('Smartcoin rejects a conflicting explicit country instead of dropping it as unknown',async()=>{await assert.rejects(createSmartCoinScraper().run({fetchImpl:transport((url,body)=>url.includes('/active')?body.replace('"countryCode":"IN"','"countryCode":"US"'):body)}),/country|geography/i)})
 test('Smartcoin cannot establish employer ownership from a template-only official handoff',async()=>{await assert.rejects(createSmartCoinScraper().run({fetchImpl:transport((url,body)=>url==='https://www.olyv.co.in/about-us'?`<template>${body}</template>`:body)}),/active|handoff/i)})
 test('Smartcoin cannot establish a portal from a template-only configuration',async()=>{await assert.rejects(createSmartCoinScraper().run({fetchImpl:transport((url,body)=>url.includes('/careerportal/')?`<template>${body}</template>`:body)}),/active|configuration/i)})

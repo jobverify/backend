@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import './currentSourceBoundary20261120.test.js'
 import {replay,EMBED as BOARD,close,element,attr} from './currentConfiguredBoard20261120.test.js'
 const exact=(text,before,after)=>{assert.equal(text.split(before).length,2,'Actual original native mutation target');assert.notEqual(before,after);return text.replace(before,()=>after)},append=(code,type)=>close(BOARD,text=>exact(text,'</body>','<script'+(type?' type="'+type+'"':'')+'>'+code+'</script></body>'))
-async function positive(change){const result=await replay(change);assert.equal(result.jobs.length,0);assert.equal(result.calls.length,8);assert.equal(result.assessment.zeroJobEvidence,'fetched-zero');assert.equal(result.assessment.runnerOutcome.success,true);assert.equal(result.audit.nativeOpeningInventory.length,4);assert.equal(result.audit.nativeClosingInventory.length,4);assert.equal(result.audit.companyIndiaTotal,null);assert.equal(result.assessment.cleanupOptions.replaceExisting,false)}
+async function positive(change){const result=await replay(change);assert.equal(result.jobs.length,0);assert.equal(result.calls.length,8);assert.equal(result.assessment.zeroJobEvidence,'verified-empty');assert.equal(result.assessment.runnerOutcome.success,true);assert.equal(result.audit.nativeOpeningInventory.length,4);assert.equal(result.audit.nativeClosingInventory.length,4);assert.equal(result.audit.companyIndiaTotal,null);assert.equal(result.assessment.cleanupOptions.replaceExisting,false)}
 async function negative(change){await assert.rejects(replay(change),error=>error.nativeContradiction===true&&error.failureKind==='parser_or_contract_error')}
 const probes=[
  ['Actual paired native inventory remains qualified','positive'],

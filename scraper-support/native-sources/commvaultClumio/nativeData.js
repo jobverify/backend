@@ -7,6 +7,36 @@ import { geography, literalFields, requireNative } from '../declaredGreenhouse/n
 
 export const PROFILE = Object.freeze({ source: 'clumio', companyName: 'Clumio', publisherName: 'Commvault', countryFilter: 'Global',
   primaryURL: 'https://www.commvault.com/careers/jobs', publicAPIBase: 'https://boards-api.greenhouse.io/v1/boards/commvault', boardToken: 'commvault' })
+
+const brand = /\bClumio\b/i
+const namedDepartment = /^Clumio(?:\s*[-–]\s*.+)?$/i
+
+export function publishedClumioDepartments(payload, listings) {
+  requireNative(Array.isArray(payload?.departments), 'native department inventory unavailable')
+  const groups = payload.departments.filter(department => namedDepartment.test(text(department?.name)))
+  requireNative(groups.length > 0, 'published Clumio departments unavailable')
+  const seen = new Set()
+  const available = new Map(listings.map(row => [row.id, row]))
+  return groups.map(group => {
+    requireNative(Number.isSafeInteger(group.id) && group.id > 0 && !seen.has(group.id)
+      && Array.isArray(group.child_ids) && group.child_ids.length === 0 && Array.isArray(group.jobs),
+    'Clumio department identity, hierarchy or jobs are unqualified')
+    seen.add(group.id)
+    const name = text(group.name)
+    const jobIds = group.jobs.map(job => {
+      const listing = available.get(job?.id)
+      requireNative(listing && text(listing.title) === text(job.title) && listing.absolute_url === job.absolute_url
+        && text(listing.location?.name) === text(job.location?.name), 'Clumio department listing identity mismatch')
+      return String(job.id)
+    }).sort()
+    const feedIds = listings.filter(row => row.departments?.some(department =>
+      department.id === group.id && text(department.name) === name)).map(row => String(row.id)).sort()
+    requireNative(new Set(jobIds).size === jobIds.length && jobIds.length === feedIds.length
+      && jobIds.every((id, index) => id === feedIds[index]), 'Clumio department and jobs feed membership differ')
+    return { id: group.id, name, jobIds }
+  }).sort((a, b) => a.id - b.id)
+}
+
 export const firstPartyRoleURI = value => {
   try { const u = new URL(value, PROFILE.primaryURL)
     return u.origin === 'https://www.commvault.com' && !u.username && !u.password && !u.search && !u.hash
@@ -63,7 +93,7 @@ export const ownRole = (html, id, title) => {
   }
   const roleOwned = text(owned.join(' '))
   requireNative(body && roleOwned, 'corporate own-role criteria unavailable')
-  return { title, body, roleOwned, originalNativeHandoffs: handoffs, brandQualified: /\bClumio\b/i.test(roleOwned) }
+  return { title, body, roleOwned, originalNativeHandoffs: handoffs, brandQualified: brand.test(roleOwned) }
 }
 const typedCountry = value => countryName(value) || (/^Korea,\s*Republic Of$/i.test(text(value)) ? 'South Korea' : null)
 export const combinedGeography = (native, index, corporate) => {

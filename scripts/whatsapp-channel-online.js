@@ -46,11 +46,16 @@ export async function runOnlinePairing(command, { env = process.env, execute = d
   if (env.CODESPACES !== 'true') throw new Error('Run this pairing helper inside GitHub Codespaces.');
   if (!['start', 'stop'].includes(command)) throw new Error('Use online pairing start or stop.');
   if (command === 'start') validate(env);
+  const forwardingDomain = env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN || 'app.github.dev';
+  const trustedOrigin = env.CODESPACE_NAME
+    ? `https://${env.CODESPACE_NAME}-3000.${forwardingDomain}`
+    : env.APP_TRUSTED_ORIGINS || '';
   // Compose also parses required variables on down; harmless placeholders allow
   // disconnecting when secrets have been rotated or are no longer available.
   const variables = { ...env,
     GOWA_DB_URI: env.GOWA_DB_URI || 'postgresql://unused:unused@127.0.0.1/unused?sslmode=verify-full',
-    GOWA_BASIC_AUTH: env.GOWA_BASIC_AUTH || 'unused:unused-placeholder-password' };
+    GOWA_BASIC_AUTH: env.GOWA_BASIC_AUTH || 'unused:unused-placeholder-password',
+    APP_TRUSTED_ORIGINS: trustedOrigin };
   const args = ['compose', '--env-file', '/dev/null', '--project-name', 'jobverify-whatsapp-pairing', '-f', compose];
   const invoke = async (commandArgs, timeout) => {
     try { return await execute(commandArgs, variables, timeout); } catch { return false; }

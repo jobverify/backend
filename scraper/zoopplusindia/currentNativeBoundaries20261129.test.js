@@ -65,7 +65,7 @@ for(const count of [0,1,7,23])test('native card projection handles '+count+' ide
  const payload={results:Array.from({length:count},(_,index)=>({...structuredClone(api.results[index%api.results.length]),id:(index+1).toString(16).padStart(32,'0')}))}
  const jobs=projectZoopNativeCards(payload)
  assert.equal(jobs.length,count);assert.equal(new Set(jobs.map(job=>job.jobId)).size,count)
- for(const job of jobs){assert.equal(job.country,null);assert.equal(job.sourceCountryScopeUnresolved,true);assert.equal(job.postingDate,null);assert.equal(job.jobDescription,null);assert.equal(job.sourceDetailComplete,false)}
+ for(const job of jobs){assert.equal(job.country,'India');assert.equal(job.sourceCountryScopeUnresolved,false);assert.equal(job.postingDate,null);assert.equal(job.jobDescription,null);assert.equal(job.sourceDetailComplete,false)}
 })
 
 for(const [label,mutate] of [
@@ -95,7 +95,9 @@ test('all complete original DTO metadata stays separate from publication and cou
   assert.equal(job.nativeSourceRecord.nativeAdvertisedApplicationURL,profile.advertisedApplicationURL);assert.equal(job.nativeSourceRecord.applicationQualified,false)
   assert.equal(job.nativeSourceRecord.nativeRecord.firstPublished>0,true);assert.equal(job.postingDate,null)
  }
- assert.equal(assessSoftFailureAcquisition(provider,jobs).indiaJobs,0)
+ const assessed = assessSoftFailureAcquisition(provider,jobs)
+ assert.equal(assessed.indiaJobs,jobs.length)
+ assert.equal(assessed.eligibleJobs,0)
 })
 
 test('closing-only held card metadata changes invalidate the paired observation',()=>{

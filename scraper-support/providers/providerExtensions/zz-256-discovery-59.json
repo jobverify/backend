@@ -15,18 +15,33 @@
     "parser": "shared-apiPortal-and-smartRecruitersDetail-with-source-local-contract-validation",
     "normalizationProfile": "engineering-default",
     "paginationStrategy": "bounded-advertised-global-offset-limit-total-empty-terminal-and-full-final-recheck",
-    "extractionStrategy": "active-corporate-inline-client+typed-India-country+active-PUBLIC-full-details+releasedDate+exact-native-URLs",
+    "extractionStrategy": "active-corporate-inline-client+typed-India-worksites+regional-job-ad-reconciliation+active-PUBLIC-full-details+releasedDate",
     "backfillMode": "live-parser",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-30T15:51:12.061Z",
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedInventoryStatus": "complete-configured-india-roster",
     "sourceScopeComplete": false,
-    "zeroResultPolicy": "coverage-gap",
-    "remediationStatus": "implemented-awaiting-ordinary-audit-and-independent-review",
-    "runtimeQualification": "unqualified-offline-evidence-only-until-coordinated-ordinary-audit",
-    "verificationDisposition": "native-runtime-validation-required",
+    "lifecycleCleanupAllowed": false,
+    "zeroResultPolicy": "evidence-required",
+    "remediationStatus": "paired-live-roster-reconciled;regional-india-job-ad-verified",
+    "runtimeQualification": "registered-public-roster-and-regional-job-ad-with-default-requisition-verified",
+    "verificationDisposition": "complete-configured-india-roster",
+    "latestPublicInventoryCheck": {
+      "observedAt": "2026-12-30T15:50:49.314Z",
+      "completedAt": "2026-12-30T15:51:12.061Z",
+      "publishedPostings": 427,
+      "verifiedIndiaVacancies": 27,
+      "eligibleIndiaVacancies": 7,
+      "configuredIndiaRosterComplete": true,
+      "regionalIndiaAd": {
+        "postingId": "744000161431370",
+        "requisition": "REF38922X",
+        "defaultPostingId": "744000167076350",
+        "defaultWorksiteCountry": "Vietnam"
+      }
+    },
     "bindingEvidence": {
       "verified": true,
       "checkedAt": "2026-10-21T21:12:09.018Z",
@@ -40,7 +55,7 @@
       "nativeProofArtifact": "artifacts/full-catalog/averydennison-native-001/qualification-002/manifest.json",
       "corporateProofArtifact": "artifacts/full-catalog/averydennison-native-001/research-001/001.json"
     },
-    "sourceScopeNotes": "The current corporate general search client advertises the exact AveryDennison public SmartRecruiters feed. Complete observed tenant pages and all typed-India full details are reconciled twice per run. Native releasedDate is a UTC posting-release instant, not a proven first-ever publication, creation or update date. Native legal employer and whole-company coverage remain unknown. India-associated conflicting country evidence fails closed; unrelated foreign-only native country inconsistencies remain excluded and visible in diagnostics. Configured native application URLs are retained without opening forms or claiming application access or eligibility. Scope remains partial and cannot authorize company-wide cleanup or verified zero.",
-    "verifiedSurfaceSummary": "Sealed anonymous corporate/native packets and offline full-feed replay support implementation. No static opening count, runtime extraction, persistence or public visibility qualification is claimed."
+    "sourceScopeNotes": "The corporate careers client declares the AveryDennison SmartRecruiters feed. The scraper reconciles all public entries and rereads the India details. For a regional ad, the scraper verifies the shared native job ID, the default ad's worksite metadata and the regional ad's published worksite. Native releasedDate preserves the publisher's posting-release time. The evidence covers the configured public roster. Lifecycle cleanup is disabled.",
+    "verifiedSurfaceSummary": "The December 30 registered live check reconciled 427 public postings and returned 27 complete India vacancies. The Senior Business Analyst - Manufacturing posting has a verified Bengaluru worksite on the India ad. The same requisition has a default ad in Vietnam."
   }
 ]

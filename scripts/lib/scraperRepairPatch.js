@@ -61,6 +61,15 @@ function validatePath(file, selected) {
   }
 }
 
+export function isRepairSourceCode(file, source) {
+  try {
+    const { test, fixture } = validatePath(file, new Set([source]))
+    return !test && !fixture
+  } catch {
+    return false
+  }
+}
+
 // Git quotes names using C escapes and octal UTF-8 bytes, rather than JSON.
 function readQuotedPath(value) {
   const bytes = []

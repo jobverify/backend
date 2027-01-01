@@ -5,7 +5,7 @@ import { plainHTML } from '../../scraper-support/native-sources/jobPostingData.j
 import { boundedDeclaredPublicGet } from '../../scraper-support/native-sources/boundedDeclaredPublicGet.js'
 import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { readLiteralModel } from '../../scraper-support/native-sources/literalModel.js'
-import { accountMatches, pageIdentity, publicURLs, validatePair, geography, projectJob, equal, codeValid } from '../../scraper-support/native-sources/publicWorkableSources/nativeData.js'
+import { accountMatches, pageIdentity, publicURLs, validatePair, validateWorkableWorksites, projectJob, equal, codeValid } from '../../scraper-support/native-sources/publicWorkableSources/nativeData.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 
@@ -82,21 +82,32 @@ export async function collectCurrentFlatgigs(options={}) {
   need(listing?.name==='Flatgigs'&&Array.isArray(listing.jobs)&&listing.jobs.length<=10000&&!listing.error&&listing.ok!==false&&listing.success!==false,'native inventory unavailable')
   const groups=new Map()
   for(const row of listing.jobs){need(codeValid(row?.shortcode),'malformed native posting');if(!groups.has(row.shortcode))groups.set(row.shortcode,[]);groups.get(row.shortcode).push(row)}
-  const records=[]
+  const records=[],worksites=[]
   for(const [id,variants]of groups){
-   // Remote and country labels alone cannot establish an India worksite.
-   if(!variants.some(v=>v.country==='India'&&v.locations?.some(l=>l.country==='India'&&l.countryCode==='IN'&&l.hidden===false)))continue
-   const u=publicURLs(profile,id),detail=json(await read(u.ownAPI,/^application\/json/i)),own=await read(u.own,/^text\/html/i)
+   const listedIndia=variants.some(v=>v.locations?.some(l=>l.country==='India'&&l.countryCode==='IN'&&l.hidden===false))
+   const u=publicURLs(profile,id),detail=json(await read(u.ownAPI,/^application\/json/i))
+   let allGeography
+   try {
+    allGeography=validateWorkableWorksites(profile,id,variants,detail)
+    need(/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/.test(detail.published)&&new Date(detail.published).toISOString()===detail.published&&detail.published<=observedAt,'native publication is invalid or future')
+   } catch(error) {
+    if(listedIndia)throw error
+    worksites.push({id,countries:[],unresolved:true})
+    continue
+   }
+   worksites.push({id,countries:allGeography.countries,locations:allGeography.locations,unresolved:allGeography.unresolved})
+   if(!allGeography.countries.includes('India'))continue
+   need(!allGeography.unresolved,'native own India worksite unqualified')
+   const own=await read(u.own,/^text\/html/i)
    validatePair(profile,id,variants,detail,own)
-   need(/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/.test(detail.published)&&new Date(detail.published).toISOString()===detail.published&&detail.published<=observedAt,'native publication is invalid or future')
    const md=await read(u.markdown,/^text\/markdown/i);markdownPair(detail,md,own)
-   const allGeography=geography(detail);need(!allGeography.unresolved&&allGeography.countries.includes('India'),'native own India worksite unqualified')
    records.push({id,listingVariants:variants,originalNative:detail,own,markdown:md,geography:allGeography})
   }
-  phases.push({phase,listing,records,observedNativeRecords:groups.size,account})
+  phases.push({phase,listing,records,worksites,observedNativeRecords:groups.size,account})
  }
  const [opening,closing]=phases
  need(equal(opening.listing,closing.listing),'opening/closing native inventory changed')
+ need(equal(opening.worksites,closing.worksites),'opening/closing native worksites changed')
  need(opening.records.length===closing.records.length,'opening/closing selected roles changed')
  for(const r of opening.records){const c=closing.records.find(v=>v.id===r.id);need(c&&equal(r.originalNative,c.originalNative)&&r.markdown.originalText===c.markdown.originalText,'opening/closing full native criteria changed')}
  const jobs=opening.records.map(row=>{
@@ -107,11 +118,22 @@ export async function collectCurrentFlatgigs(options={}) {
    sourceCountryEvidence:{method:'explicit-native-own-worksite-and-listing',country:'India',inference:false,postingId:row.id},nativeAllGeography:g,
    nativeRawEvidence:{listing:row.listingVariants,detail:row.originalNative,ownHTML:row.own,markdown:row.markdown,closingListing:c.listingVariants,closingDetail:c.originalNative,closingOwnHTML:c.own,closingMarkdown:c.markdown}}
  })
- const selected=max===null?jobs:jobs.slice(0,max),report={source:'flatgigs',status:'partial',observedNativeRecords:opening.observedNativeRecords,countrySelected:jobs.length,returnedCount:selected.length,closingMatches:true,fullNativeDetails:jobs.length,reciprocalPublisherBinding:true,legalEmployerQualified:false,companyGlobalTotal:null,companyIndiaTotal:null,sourceScopeComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,packets}
- for(const key of ['sourceScopeComplete','sourceListingComplete','lifecycleCleanupAllowed'])Object.defineProperty(selected,key,{value:false})
+ const selected=max===null?jobs:jobs.slice(0,max)
+ const configuredBoardComplete=opening.observedNativeRecords>0&&opening.worksites.every(row=>!row.unresolved)
+ const listingComplete=configuredBoardComplete&&selected.length===jobs.length
+ for(const job of selected)job.sourceListingComplete=listingComplete
+ const report={source:'flatgigs',status:'partial',observedNativeRecords:opening.observedNativeRecords,countrySelected:jobs.length,returnedCount:selected.length,closingMatches:true,fullNativeDetails:jobs.length,reciprocalPublisherBinding:true,legalEmployerQualified:false,companyGlobalTotal:null,companyIndiaTotal:null,sourceScopeComplete:false,sourceListingComplete:listingComplete,lifecycleCleanupAllowed:false,packets,
+  configuredBoardComplete,configuredBoardIndiaCount:configuredBoardComplete?jobs.length:null,worksites:opening.worksites}
+ for(const key of ['sourceScopeComplete','lifecycleCleanupAllowed'])Object.defineProperty(selected,key,{value:false})
+ Object.defineProperty(selected,'sourceListingComplete',{value:listingComplete})
  attachSourceObservationEvidence(selected,{source:'flatgigs',recordKind:'vacancy-rows',observedRecordCount:opening.observedNativeRecords,observedVacancyCount:opening.observedNativeRecords,sourceScopeComplete:false})
+ Object.defineProperty(selected,'nativeCollectionEvidence',{value:{...selected.nativeCollectionEvidence,
+  configuredBoardComplete,configuredBoardIndiaCount:report.configuredBoardIndiaCount,worksites:opening.worksites,
+  closingRosterMatched:true,lifecycleCleanupAllowed:false}})
  Object.defineProperty(selected,'sourceAudit',{value:report})
- attachInventoryEvidence(selected,{status:'coverage-gap',surface:urls.board,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,pagesFetched:packets.length,reportedTotal:null,indiaFacetCount:null,verifiedAt:null,reason:'current declared publisher own-role pairs; selected India observations only; end-client legal employer and company scope unverified'})
+ attachInventoryEvidence(selected,{status:listingComplete?'complete-inventory':'coverage-gap',surface:urls.board,firstParty:true,listingComplete,lifecycleCleanupAllowed:false,pagesFetched:packets.length,
+  reportedTotal:listingComplete?opening.observedNativeRecords:null,indiaFacetCount:listingComplete?jobs.length:null,verifiedAt:listingComplete?observedAt:null,
+  reason:listingComplete?'Current Flatgigs board roster and worksites reconciled; end-client employers remain unverified.':'Current Flatgigs board coverage or return count remains incomplete; end-client employers remain unverified.'})
  if(options.onRecords)await wait(()=>options.onRecords(structuredClone(opening.records)),signal)
  if(options.onReport)await wait(()=>options.onReport(structuredClone(report)),signal)
  signal.throwIfAborted();return selected

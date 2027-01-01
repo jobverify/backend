@@ -78,7 +78,7 @@ export async function collectCurrentHostedBoard(profile, { fetchImpl = globalThi
     checkPublisher(await read(careers, html))
   }
 
-  function checkRole(body, card) {
+  function checkRole(body, card, record) {
     const document = readNativeDocument(body)
     const url = roleUrl(card.id)
     const canonical = canonicalUrls(document)
@@ -89,6 +89,8 @@ export async function collectCurrentHostedBoard(profile, { fetchImpl = globalThi
       || canonical.length !== 1 || ![url, url.replace(/^https:/, 'http:')].includes(canonical[0])) {
       throw gap('An exact hosted role did not corroborate its current posted workplace')
     }
+    // A role can match the board card while its published worksite wording differs from the feed.
+    return !profile.confirmHostedRoleEvidence || profile.confirmHostedRoleEvidence(document, record)
   }
 
   function readBoard(body) {
@@ -142,9 +144,8 @@ export async function collectCurrentHostedBoard(profile, { fetchImpl = globalThi
   const corroborated = new Set()
   if (profile.confirmHostedRole) {
     const required = roles.filter(({ record }) => profile.confirmHostedRole(record)).sort((left, right) => left.card.id - right.card.id)
-    for (const { card } of required) {
-      checkRole(await read(roleUrl(card.id), html), card)
-      corroborated.add(card.id)
+    for (const { card, record } of required) {
+      if (checkRole(await read(roleUrl(card.id), html), card, record)) corroborated.add(card.id)
     }
   }
   const closing = readBoard(await read(board, html))

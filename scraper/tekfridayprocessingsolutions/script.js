@@ -5,6 +5,7 @@ import { extractJobFilterSignals } from '../../src/utils/jobFilterSignals.js'
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 
 import TEKFRIDAY_PROCESSING_SOLUTIONS_CATALOG from './catalog.js'
+import { PORTAL, runCurrentPortal } from './currentPortal.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -12,8 +13,8 @@ export const PROVIDER_METADATA = TEKFRIDAY_PROCESSING_SOLUTIONS_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
 export const COMPANY = PROVIDER_METADATA.companyName
 export const HOMEPAGE_URL = PROVIDER_METADATA.homepageUrl
-export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-export const CAREERS_PORTAL_URL = 'https://tekfriday.zohorecruit.in/jobs/Careers'
+export const CAREERS_URL = PROVIDER_METADATA.officialCareersPageUrl
+export const CAREERS_PORTAL_URL = PORTAL
 export const CAREERS_API_URL =
   'https://tekfriday.zohorecruit.in/recruit/v2/public/Job_Openings?pagename=Careers&source=CareerSite&extra_fields=%5B%22Work_Experience%22,%22Job_Description%22,%22City%22,%22State%22%5D'
 
@@ -202,7 +203,7 @@ const defaultFetchJson = async (url) => {
   return response.json()
 }
 
-export const run = async ({
+const runLegacy = async ({
   fetchText = defaultFetchText,
   fetchJson = defaultFetchJson,
   now = () => new Date().toISOString(),
@@ -242,6 +243,8 @@ export const run = async ({
     scrapedAt: now(),
   }))
 }
+
+export const run = (options = {}) => options.fetchText || options.fetchJson ? runLegacy(options) : runCurrentPortal(options)
 
 const isDirectExecution = (() => {
   if (!process.argv[1]) return false

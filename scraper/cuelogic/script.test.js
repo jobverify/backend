@@ -12,15 +12,9 @@ const loadModule = async () => {
 const assertOnlyInitialSearch = calls => {
   assert.equal(calls.length, 1, 'failure must stop before another request')
   const [{ url, options }] = calls
-  assert.equal(url, 'https://ltimindtree.ripplehire.com/candidate/candidatejobsearch')
-  assert.equal(options.method, 'POST')
-  assert.equal(options.headers['Content-Type'], 'application/x-www-form-urlencoded; charset=UTF-8')
-  const form = new URLSearchParams(options.body)
-  assert.deepEqual([...form.keys()], ['careerSiteUrlParams', 'lang'])
-  assert.equal(form.get('lang'), 'en')
-  assert.deepEqual(JSON.parse(form.get('careerSiteUrlParams')), {
-    page: 0, search: '*:*', token: 'xviyQvbnyYZdGtozXoNm', source: 'CAREERSITE', pagesize: 10, geo: 'India',
-  })
+  assert.equal(url, 'https://www.ltm.com/careers')
+  assert.equal(options.method, 'GET')
+  assert.equal(options.body, undefined)
 }
 
 // Controlled transport errors; these tests make no native TLS availability claim.

@@ -1,9 +1,0 @@
-{$WAHA_HOSTNAME} {
-  @api path /api/*
-  handle @api {
-    reverse_proxy waha:3000
-  }
-  handle {
-    respond "Not found" 404
-  }
-}

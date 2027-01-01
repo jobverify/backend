@@ -8,6 +8,20 @@ const normalizeIdentity = value => String(value ?? '').replace(/\s+/g, ' ').trim
 const nativeRoleIdentity = job => normalizeIdentity(job.requisitionId || job.jobId)
 const roleIdentity = job => nativeRoleIdentity(job) || normalizeIdentity(job.title)
 
+function trentRoleIdentityUrl(job, applicationUrl) {
+  if (!['trent', 'westside'].includes(job.source) || !/^\d{1,12}$/.test(job.jobId)) return null
+  const application = `https://careers.trentlimited.com/talentcommunity/apply/${job.jobId}/`
+  if (![application, `${application}?locale=en_GB`, `${application}?locale=en_US`].includes(applicationUrl)) return null
+  const roleUrl = normalizeHttpUrl(job.sourceUrl)
+  const rolePath = /^https:\/\/careers\.trentlimited\.com\/job\/[^/?#]+\/(\d+)\/$/.exec(roleUrl ?? '')
+  return rolePath?.[1] === String(job.jobId) ? roleUrl : null
+}
+
+export const readSourceApplicationIdentityUrl = job => {
+  const url = normalizeHttpUrl(job.sourceApplicationIdentityUrl)
+  return url && nativeRoleIdentity(job) && url === normalizeHttpUrl(job.companyCareerPage) ? url : null
+}
+
 /** Role-specific URLs retain their existing identity across title changes. */
 export const generateFingerprint = job => {
   const primaryLocation = getPrimaryStoredLocation(job)
@@ -16,10 +30,14 @@ export const generateFingerprint = job => {
   const hasEmailApplication = /^mailto:/i.test(String(job.applyUrl || job.link || rawApplicationUrl || '').trim())
   const applicationUrl = normalizeHttpUrl(rawApplicationUrl)
     || (hasEmailApplication ? normalizeHttpUrl(job.sourceUrl) : null)
+  // Some publishers add direct links to roles already keyed by a shared careers page.
+  const originalCareersUrl = readSourceApplicationIdentityUrl(job)
+  // The verified Trent Apply link is new for jobs already keyed by their public role page.
+  const identityUrl = originalCareersUrl || trentRoleIdentityUrl(job, applicationUrl) || applicationUrl
   const nativeIdentity = job.requisitionId || job.jobId || job.title
-  const identity = (job.applicationUrlIsGeneric === true || hasEmailApplication) && applicationUrl
-    ? [applicationUrl, nativeIdentity].join('|')
-    : applicationUrl || nativeIdentity
+  const identity = (originalCareersUrl || job.applicationUrlIsGeneric === true || hasEmailApplication) && identityUrl
+    ? [identityUrl, nativeIdentity].join('|')
+    : identityUrl || nativeIdentity
   const raw = [
     (job.company || '').toLowerCase().trim(),
     String(identity || '').toLowerCase().trim(),
@@ -93,7 +111,7 @@ export const resolveApplicationIdentities = (jobs, existingJobs = []) => {
     const legacyFingerprint = urlFingerprint(original)
     const shared = rolesByUrl.get(applicationSurface(original)).size > 1
       || knownSharedSurfaces.has(applicationSurface(original))
-      || existingByFingerprint.has(genericFingerprint(original))
+      || (!readSourceApplicationIdentityUrl(original) && existingByFingerprint.has(genericFingerprint(original)))
     const job = shared ? { ...original, applicationUrlIsGeneric: true } : original
     return { job, fingerprint: generateFingerprint(job), legacyFingerprint }
   })

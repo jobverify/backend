@@ -4,7 +4,7 @@ import test from 'node:test'
 import { generateCompanyCoverageReport } from '../../scraper-support/providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../../scraper-support/providers/index.js'
 
-test('Odin is registered against the public Ashby board contract', () => {
+test('Odin is registered against its public Notion roster and Ashby detail contract', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'odin')
 
   assert.ok(provider)
@@ -13,8 +13,10 @@ test('Odin is registered against the public Ashby board contract', () => {
   assert.equal(provider.companyCareerPage, 'https://www.joinodin.com/')
   assert.equal(provider.atsPlatform, 'ashby')
   assert.equal(provider.countryFilter, 'Global')
-  assert.equal(provider.paginationStrategy, 'public-get-original-native-opening-closing-before-country-and-caps')
-  assert.equal(provider.extractionStrategy, 'current-company-binding+original-all-country-native-own-records')
+  assert.equal(provider.paginationStrategy, 'paired-notion-roster-and-public-ashby-board')
+  assert.equal(provider.extractionStrategy, 'employer-linked-ashby-board-and-matched-public-role-details')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'joinodin.com')

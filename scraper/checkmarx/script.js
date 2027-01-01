@@ -9,7 +9,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE = "checkmarx"
 export const COMPANY = "Checkmarx"
 export const CAREERS_URL = 'https://checkmarx.com/company/careers/'
-export const DISPOSITION = 'current-public-Comeet-native-board-company-scope-partial'
+export const DISPOSITION = 'current-public-Comeet-and-company-careers-india-roster'
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
 

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../../scraper-support/utils/inventoryEvidence.js'
+
 const loadModule = async () => {
   try {
     return await import('./script.js')
@@ -94,6 +96,23 @@ const blockedChallengePage = {
 </html>
 `,
 }
+
+const paginationPages = (pageData, listings) => new Map(listings.map((link, index) => {
+  const url = index ? `${pageData.url}?page=${index + 1}` : pageData.url
+  return [url, {
+    ...pageData,
+    url,
+    text: `Job Search Results\nSet up job alerts\nShowing ${index + 1}-${index + 1} of ${listings.length} results`,
+    links: [link],
+  }]
+}))
+
+const detailFor = (link) => ({
+  ...detailPageData,
+  url: link.href,
+  title: link.text + ' in Trivandrum, KL, India',
+  links: [{ text: 'Apply Now', href: `javascript: CareerSite.Apply.launchApplicantJob(${/\/jobs\/(\d+)/.exec(link.href)[1]}, );` }],
+})
 
 test('Envestnet scraper validates and extracts India listing links from the verified public listing surface', async () => {
   const envestnet = await loadModule()
@@ -255,7 +274,7 @@ test('Envestnet scraper rejects unsupported listing or detail page changes', asy
   )
 })
 
-test('Envestnet returns [] when the India jobs route matches the verified Cloudflare challenge shell', async () => {
+test('Envestnet records a coverage gap and stops when the India jobs route is challenged', async () => {
   const envestnet = await loadModule()
   assert.ok(envestnet, 'Envestnet scraper module should load')
 
@@ -278,4 +297,99 @@ test('Envestnet returns [] when the India jobs route matches the verified Cloudf
 
   assert.deepEqual(requestedUrls, [INDIA_SEARCH_URL])
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('Envestnet follows the advertised range across short pages and reconciles the full roster twice', async () => {
+  const { createEnvestnetScraper, INDIA_SEARCH_URL } = await loadModule()
+  const listings = listingPageData.links.slice(0, 2)
+  const pages = paginationPages(listingPageData, listings)
+  listings.forEach(link => pages.set(link.href, detailFor(link)))
+  const requested = []
+  const jobs = await createEnvestnetScraper().run({
+    collectPageDataImpl: async (url) => {
+      requested.push(url)
+      assert.ok(pages.has(url), `Unexpected URL ${url}`)
+      return pages.get(url)
+    },
+  })
+
+  assert.deepEqual(requested, [
+    INDIA_SEARCH_URL, INDIA_SEARCH_URL + '?page=2', ...listings.map(link => link.href),
+    INDIA_SEARCH_URL, INDIA_SEARCH_URL + '?page=2',
+  ])
+  assert.deepEqual(jobs.map(job => job.title), listings.map(link => link.text))
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(readInventoryEvidence(jobs).pagesFetched, 4)
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, 2)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
+})
+
+test('Envestnet keeps verified postings while a repeated later range leaves the count open', async () => {
+  const { createEnvestnetScraper, INDIA_SEARCH_URL } = await loadModule()
+  const [first, second] = listingPageData.links
+  const pages = paginationPages(listingPageData, [first, second])
+  pages.get(INDIA_SEARCH_URL + '?page=2').links = [first]
+  pages.set(first.href, detailFor(first))
+  const jobs = await createEnvestnetScraper().run({
+    collectPageDataImpl: async (url) => {
+      assert.ok(pages.has(url), `Unexpected URL ${url}`)
+      return pages.get(url)
+    },
+  })
+  assert.deepEqual(jobs.map(job => job.title), [first.text])
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, 2)
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, null)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(jobs[0].sourceListingComplete, false)
+})
+
+test('Envestnet drops a posting that disappears from the second full roster even when the total matches', async () => {
+  const { createEnvestnetScraper, INDIA_SEARCH_URL } = await loadModule()
+  const [first, second] = listingPageData.links
+  const replacement = { text: 'Engineer in Test', href: 'https://careers.envestnet.com/jobs/18297003-engineer-in-test' }
+  const pages = new Map([[first.href, detailFor(first)], [second.href, detailFor(second)]])
+  let rosterReads = 0
+  const jobs = await createEnvestnetScraper().run({
+    collectPageDataImpl: async (url) => url === INDIA_SEARCH_URL
+      ? { ...listingPageData, links: [first, ++rosterReads === 1 ? second : replacement] }
+      : pages.get(url),
+  })
+  assert.deepEqual(jobs.map(job => job.title), [first.text])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.match(readInventoryEvidence(jobs).reason, /changed between reads/)
+})
+
+test('Envestnet preserves a verified role when the next detail is denied and stops further requests', async () => {
+  const { createEnvestnetScraper, INDIA_SEARCH_URL } = await loadModule()
+  const [first, second] = listingPageData.links
+  const html = '<title>India Careers</title>Job Search Results. Set up job alerts. Showing 1-2 of 2 results.' +
+    [first, second].map(link => `<a href="${link.href}">${link.text}</a>`).join('')
+  const detail = '<title>' + detailPageData.title + '</title>' + detailPageData.text +
+    `<a href="${detailPageData.links[0].href}">Apply Now</a>`
+  const requested = []
+  const jobs = await createEnvestnetScraper().run({ fetchPage: async (url) => {
+    requested.push(url)
+    if (url === INDIA_SEARCH_URL) return { status: 200, url, html }
+    if (url === first.href) return { status: 200, url, html: detail }
+    return { status: 429, url }
+  } })
+  assert.deepEqual(requested, [INDIA_SEARCH_URL, first.href, second.href])
+  assert.deepEqual(jobs.map(job => job.title), [first.text])
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.match(readInventoryEvidence(jobs).reason, /HTTP 429/)
+})
+
+test('Envestnet matches the application to the posting and classifies the explicit country', async () => {
+  const { extractJobFromDetailPage } = await loadModule()
+  const role = detailFor({ text: 'Engineer in Test', href: detailPageData.url })
+  assert.equal(extractJobFromDetailPage(role).title, 'Engineer in Test')
+  assert.equal(extractJobFromDetailPage({
+    ...role, text: role.text.replace('Location: Trivandrum, KL, India', 'Location: Indianapolis, IN, United States'),
+  }), null)
+  assert.throws(() => extractJobFromDetailPage({
+    ...role, links: [{ ...role.links[0], href: role.links[0].href.replace('17868789', '17868790') }],
+  }), /matching application link/)
 })

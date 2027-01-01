@@ -1,23 +1,13 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { fetchPageWithRetry } from '../../scraper-support/utils/fetchPageWithRetry.js'
-
+import { disposeResponseBody } from '../../scraper-support/shared/responseBodyDisposal.js'
+import { activeHead, readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { createCurrentDeclaredNativeRead, nativeContract } from '../../scraper-support/utils/currentDeclaredNativeRead.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence, normalizeInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import TOKOPEDIA_CATALOG from './catalog.js'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
-
-const PUBLIC_JOB_PATTERNS = [
-  /"@type"\s*:\s*"JobPosting"/i,
-  /\bcurrent openings\b/i,
-  /\bjob openings\b/i,
-  /\bjob description\b/i,
-  /\bapply now\b/i,
-  /\/candidate\/careers\/[^"'\s<]+/i,
-]
 
 export const PROVIDER_METADATA = TOKOPEDIA_CATALOG
 export const SOURCE = PROVIDER_METADATA.source
@@ -25,144 +15,146 @@ export const COMPANY = PROVIDER_METADATA.companyName
 export const OFFICIAL_BRAND_NAME = PROVIDER_METADATA.officialBrandName
 export const VERIFIED_ON = PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY = PROVIDER_METADATA.verifiedSurfaceSummary
-export const GOTO_CAREERS_URL = PROVIDER_METADATA.companyCareerPage
-export const TOKOPEDIA_REFERENCE_URL = PROVIDER_METADATA.officialCareersReferenceUrl
-export const OFFICIAL_CAREERS_HANDOFF_URL = PROVIDER_METADATA.officialCareersHandoffUrl
+export const CAREERS_URL = PROVIDER_METADATA.companyCareerPage
+export const JOBS_URL = PROVIDER_METADATA.officialCareersHandoffUrl
+export const JOBS_API_URL = PROVIDER_METADATA.publicListingApiUrl
 
-const normalizeWhitespace = (value) => String(value ?? '')
-  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-  .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/gi, ' ')
-  .replace(/&amp;/gi, '&')
-  .replace(/&#39;|&apos;|&rsquo;|&#x27;/gi, "'")
-  .replace(/&quot;/gi, '"')
-  .replace(/\u00a0/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
+const ASSET_ROOT = 'https://lf-web-assets.tokopedia-static.net/obj/tokopedia-web-sg/arael_v3/'
+const MAIN_PROGRAM = /^main\.[a-f0-9]+\.js$/
+const JOBS_PROGRAM = /^chunk\.career-jobs\.[a-f0-9]+\.js$/
+const CAREERS_TITLE = 'Find Your Purpose in E-commerce - Tokopedia Career'
+const JOBS_TITLE = 'Embark on A Journey and Craft the Future - Tokopedia Career'
+const ACCESS_STATUSES = new Set([401, 403, 429, 451])
 
-const matchesExpectedUrl = (value, expected) => {
-  try {
-    const actualUrl = new URL(String(value ?? ''))
-    const expectedUrl = new URL(expected)
-    const normalizePath = (pathname) => (pathname === '/' ? '/' : pathname.replace(/\/+$/, ''))
+function careersDocument(page, expectedTitle) {
+  nativeContract(/^text\/html\b/i.test(page.headers['content-type'] ?? ''), 'Tokopedia careers page MIME changed')
+  const titles = activeHead(page.originalText).titles
+  nativeContract(titles.length === 1 && titles[0] === expectedTitle, 'Tokopedia careers page identity changed')
+  const document = readNativeDocument(page.originalText)
+  const bodies = document.nodes(node => node.tag === 'body' && !node.inert)
+  nativeContract(bodies.length === 1 && /\bPT Tokopedia\b/i.test(document.text(bodies[0])), 'PT Tokopedia publisher identity is missing')
+  return document
+}
 
-    return actualUrl.hostname.toLowerCase() === expectedUrl.hostname.toLowerCase()
-      && normalizePath(actualUrl.pathname) === normalizePath(expectedUrl.pathname)
-      && actualUrl.search === expectedUrl.search
-  } catch {
-    return false
+function declaredProgram(document, name) {
+  const entries = document.nodes(node => node.tag === 'script' && !node.inert && node.attrs.src?.startsWith(ASSET_ROOT))
+    .map(node => node.attrs.src)
+    .filter(url => name.test(url.slice(ASSET_ROOT.length)))
+  nativeContract(new Set(entries).size === 1, 'Tokopedia careers program declaration changed')
+  return entries[0]
+}
+
+function declaresPublicListing(main, jobs) {
+  return /\bCAREER_API_HRIS\s*:\s*String\(\s*"https:\/\/api\.tokopedia\.com\/ent-hris\/"\s*\)/.test(main)
+    && /["']\/career["']/.test(jobs) && /["']\/job["']/.test(jobs)
+    && /\bvariables:\{search:\w+,department:\w+,location:\w+\}/.test(jobs)
+    && /\bjob_list\b/.test(jobs)
+}
+
+function listingRows(payload) {
+  const groups = payload?.data?.items
+  nativeContract(!payload?.errors?.length && Array.isArray(groups), 'Tokopedia listing response has no qualified job groups')
+  const rows = new Map()
+  for (const group of groups) {
+    nativeContract(typeof group?.parent_department === 'string' && group.parent_department.trim()
+      && Array.isArray(group.job_list), 'Tokopedia native job group changed')
+    for (const job of group.job_list) {
+      const id = String(job?.id ?? '')
+      const title = typeof job?.text === 'string' ? job.text.trim() : ''
+      const location = typeof job?.categories?.location === 'string' ? job.categories.location.trim() : ''
+      nativeContract(/^[\w-]{1,80}$/.test(id) && title && location && !rows.has(id), 'Tokopedia native job identity changed or repeated')
+      rows.set(id, { id, title, location, department: group.parent_department })
+    }
   }
+  return [...rows.values()]
 }
-
-const defaultFetchPage = (url) => fetchPageWithRetry(url, {
-  headers: {
-    'User-Agent': USER_AGENT,
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  },
-  label: SOURCE,
-  timeoutMs: 20000,
-})
-
-export const pageExposesPublicJobListings = (html = '') =>
-  PUBLIC_JOB_PATTERNS.some((pattern) => pattern.test(String(html ?? '')))
-
-export const hasOfficialGroupCareersSignal = (html = '') => {
-  const normalized = normalizeWhitespace(html)
-
-  return normalized.includes('Temukan Peluang Karier Anda Telusuri Beragam Pilihan Karier di GoTo')
-    && normalized.includes('0 pekerjaan tersedia di semua departemen dan di semua lokasi')
-    && normalized.includes('Temukan pekerjaan di ekosistem kami')
-    && normalized.includes('Karier di Gojek')
-    && normalized.includes('Karier di GoTo Financial')
-    && !normalized.includes('Tokopedia')
-}
-
-export const extractTokopediaDarwinboxUrl = (html = '') => {
-  const match = String(html ?? '').match(/https:\/\/tokopedia\.darwinbox\.com\/ms\/candidate\/careers/i)
-  return match ? match[0] : null
-}
-
-export const hasOpaqueTokopediaDarwinboxShellSignal = (html = '') => {
-  const page = String(html ?? '')
-  const normalized = normalizeWhitespace(page)
-
-  return normalized === '-'
-    || (
-      /<base\s+href=["']\/ms\/candidate\/["']/i.test(page)
-      && normalized.includes('Please enable Javascript!')
-    )
-}
-
-export const hasAuthorizedTokopediaReferenceSignal = (html = '') => {
-  const page = String(html ?? '')
-  const normalized = normalizeWhitespace(page).toLowerCase()
-
-  return normalized.includes('caution: goto group | fake job listings - what you should be aware of')
-    && normalized.includes('all authentic job postings from any of goto')
-    && normalized.includes('official websites or their official linkedin pages')
-    && normalized.includes('career sites')
-    && normalized.includes('tokopedia career')
-    && extractTokopediaDarwinboxUrl(page) === OFFICIAL_CAREERS_HANDOFF_URL
-}
-
-export const matchesVerifiedOpaqueDarwinboxState = ({ status, url, html } = {}) => (
-  Number(status) === 200
-  && matchesExpectedUrl(url, OFFICIAL_CAREERS_HANDOFF_URL)
-  && hasOpaqueTokopediaDarwinboxShellSignal(html)
-  && !pageExposesPublicJobListings(html)
-)
 
 export const createTokopediaScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
-    const groupCareersPage = await fetchPage(GOTO_CAREERS_URL)
+  async run({ fetchImpl = globalThis.fetch, signal, now = () => new Date() } = {}) {
+    signal?.throwIfAborted()
+    const allowed = new Set([CAREERS_URL, JOBS_URL])
+    const responses = []
+    const audit = { source: SOURCE, responses, lastRequestedUrl: null, publicJobsPage: JOBS_URL, publicListingApi: JOBS_API_URL,
+      firstPartyPublisherVerified: false, renderedJobCount: null, nativeListingRows: null,
+      companyGlobalTotal: null, companyIndonesiaTotal: null, sourceScopeComplete: false, lifecycleCleanupAllowed: false }
+    const reader = createCurrentDeclaredNativeRead(SOURCE, url => allowed.has(url), {
+      signal,
+      maxRequests: 5,
+      fetchImpl: async (url, init) => {
+        audit.lastRequestedUrl = url
+        const accept = url === JOBS_API_URL ? 'application/json' : url.startsWith(ASSET_ROOT) ? '*/*' : 'text/html'
+        const response = await fetchImpl(url, { ...init, headers: { Accept: accept } })
+        responses.push({ url, status: response.status })
+        if (response.status !== 200 || isHttpAccessChallenge(response)) {
+          const failure = buildHttpError(response, url)
+          await disposeResponseBody(response, { signal: init.signal, bestEffort: true })
+          throw failure
+        }
+        return response
+      },
+    })
+    const inventory = reason => normalizeInventoryEvidence({
+      status: 'coverage-gap', surface: JOBS_URL, firstParty: audit.firstPartyPublisherVerified,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: reader.pages.length,
+      reportedTotal: null, verifiedAt: now(), reason,
+    })
+    try {
+      const careers = careersDocument(await reader.read(CAREERS_URL), CAREERS_TITLE)
+      const joinLinks = careers.nodes(node => node.tag === 'a' && !node.inert && careers.text(node) === 'Join Us')
+      nativeContract(joinLinks.length > 0 && joinLinks.every(node => URL.canParse(node.attrs.href, CAREERS_URL)
+        && new URL(node.attrs.href, CAREERS_URL).href === JOBS_URL), 'Tokopedia Join Us link changed')
 
-    if (Number(groupCareersPage?.status) !== 200 || !matchesExpectedUrl(groupCareersPage?.url, GOTO_CAREERS_URL)) {
-      throw new Error('Tokopedia verified GoTo careers page no longer matches the current shared-parent surface')
+      const jobs = careersDocument(await reader.read(JOBS_URL), JOBS_TITLE)
+      audit.firstPartyPublisherVerified = true
+      const totals = jobs.nodes(node => node.tag === 'p' && !node.inert)
+        .map(node => /^(\d+) jobs available in all departments and in all location$/i.exec(jobs.text(node)))
+        .filter(Boolean)
+      if (totals.length === 1) audit.renderedJobCount = Number(totals[0][1])
+
+      const mainUrl = declaredProgram(jobs, MAIN_PROGRAM)
+      const programUrl = declaredProgram(jobs, JOBS_PROGRAM)
+      allowed.add(mainUrl)
+      allowed.add(programUrl)
+      const main = await reader.read(mainUrl)
+      const program = await reader.read(programUrl)
+      nativeContract(declaresPublicListing(main.originalText, program.originalText), 'Tokopedia public listing declaration changed')
+
+      allowed.add(JOBS_API_URL)
+      const native = await reader.read(JOBS_API_URL)
+      nativeContract(/^application\/json\b/i.test(native.headers['content-type'] ?? ''), 'Tokopedia public listing did not return JSON')
+      audit.nativeListingRows = listingRows(reader.json(native))
+
+      const reason = audit.nativeListingRows.length
+        ? 'Tokopedia public listing rows are available. Current role details and company coverage require verification.'
+        : 'Tokopedia public listing returned an empty result. Company coverage across recruiting channels remains unverified.'
+      const result = attachInventoryEvidence([], inventory(reason))
+      if (audit.nativeListingRows.length) attachSourceObservationEvidence(result, {
+        source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: audit.nativeListingRows.length,
+        observedVacancyCount: audit.nativeListingRows.length, sourceScopeComplete: false,
+      })
+      Object.defineProperty(result, 'nativeCollectionEvidence', { value: audit, configurable: true })
+      return result
+    } catch (error) {
+      signal?.throwIfAborted()
+      const blocked = error?.accessChallenge === true || ACCESS_STATUSES.has(error?.httpStatus)
+      const reason = error?.message ?? 'Tokopedia publisher response unavailable'
+      throw Object.assign(new Error('Tokopedia coverage gap. ' + reason, { cause: error }), {
+        code: 'TOKOPEDIA_COVERAGE_GAP', softFailure: true, abortRetries: true,
+        failureKind: blocked ? 'blocked_or_access_denied' : error?.failureKind ?? 'coverage_gap',
+        accessChallenge: blocked, httpStatus: error?.httpStatus,
+        retryDelayMs: error?.retryDelayMs, requestedUrl: error?.requestedUrl ?? audit.lastRequestedUrl,
+        sourceScopeComplete: false, lifecycleCleanupAllowed: false,
+        inventoryEvidence: inventory(reason), nativeCollectionEvidence: audit,
+      })
     }
-
-    if (pageExposesPublicJobListings(groupCareersPage?.html)) {
-      throw new Error('Tokopedia shared GoTo careers page now appears to expose public jobs')
-    }
-
-    if (!hasOfficialGroupCareersSignal(groupCareersPage?.html)) {
-      throw new Error('Tokopedia verified GoTo careers page no longer matches the current shared-parent surface')
-    }
-
-    const referencePage = await fetchPage(TOKOPEDIA_REFERENCE_URL)
-
-    if (Number(referencePage?.status) !== 200 || !matchesExpectedUrl(referencePage?.url, TOKOPEDIA_REFERENCE_URL)) {
-      throw new Error('Tokopedia authorized Tokopedia handoff reference no longer matches the verified first-party surface')
-    }
-
-    if (pageExposesPublicJobListings(referencePage?.html)) {
-      throw new Error('Tokopedia authorized Tokopedia handoff reference now appears to expose public jobs')
-    }
-
-    if (!hasAuthorizedTokopediaReferenceSignal(referencePage?.html)) {
-      throw new Error('Tokopedia authorized Tokopedia handoff reference no longer matches the verified first-party surface')
-    }
-
-    const handoffPage = await fetchPage(OFFICIAL_CAREERS_HANDOFF_URL)
-
-    if (!matchesVerifiedOpaqueDarwinboxState(handoffPage)) {
-      throw new Error('Tokopedia opaque Darwinbox shell changed materially or now appears to expose public jobs')
-    }
-
-    return []
   },
 })
 
-export const run = async (options = {}) => createTokopediaScraper().run(options)
+export const run = options => createTokopediaScraper().run(options)
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
-  const isDryRun = process.argv.includes('--dry-run')
   const jobs = await run()
-
-  if (isDryRun) {
-    saveToFile(jobs, path.join(currentDir, 'jobs.json'))
-  } else {
-    await saveToDB(jobs, SOURCE)
-  }
+  if (process.argv.includes('--dry-run')) saveToFile(jobs, path.join(path.dirname(fileURLToPath(import.meta.url)), 'jobs.json'))
+  else await saveToDB(jobs, SOURCE, { sourceScopeComplete: false, lifecycleCleanupAllowed: false })
 }

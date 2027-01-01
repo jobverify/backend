@@ -1,13 +1,13 @@
 import { createBrowserFetchSession } from '../../scraper-support/shared/browserFetch.js'
-import { runCurrentZoopNative } from './currentNative20261129.js'
+import { resolveZoopWorksite, runCurrentZoopNative, ZOOP_SHARED_APPLICATION_URL } from './currentNative20261129.js'
+import provider from './catalog.js'
 
 export const SOURCE = 'zoopplusindia'
 export const COMPANY = 'ZoopPlus India'
 export const OFFICIAL_BRAND = 'ZOOP'
 export const CAREERS_URL = 'https://www.zoop.one/career'
-export const DISPOSITION = 'verified-official-brand-careers-surface-with-current-empty-shell'
-export const VERIFIED_SURFACE_SUMMARY =
-  'Verified on Friday, August 14, 2026 that https://www.zoop.one/career remains the live official ZOOP careers surface reviewed for workbook company ZoopPlus India, but the page now renders a branded no-openings shell with the title "Career | Join Our Team", footer contact markers such as sales@zoop.one and grievance@zoop.one, and no current public role cards or Google Forms apply links. This scraper preserves the historical rendered role-card parser if first-party cards reappear, while returning an honest empty result for the current verified shell.'
+export const DISPOSITION = provider.verificationDisposition
+export const VERIFIED_SURFACE_SUMMARY = provider.verifiedSurfaceSummary
 
 const LEGACY_REQUIRED_SURFACE_PATTERNS = [
   /\bCareer\s*\|\s*Join Our Team\b/i,
@@ -141,26 +141,41 @@ const defaultFetchBrowserHtml = async (url) => {
   }
 }
 
-const mapRoleCardToJob = (card) => ({
-  title: card.title,
-  company: COMPANY,
-  department: card.department,
-  location: `${card.city}, India`,
-  city: card.city,
-  country: 'India',
-  jobId: slugify(`${card.title}-${card.department}-${card.city}-${card.employmentType}`),
-  requisitionId: null,
-  sourceUrl: CAREERS_URL,
-  applyUrl: card.applyUrl,
-  employmentType: card.employmentType,
-  experienceRequired: card.experienceRequired,
-  minimumQualification: null,
-  preferredQualification: null,
-  requiredSkills: [],
-  postingDate: null,
-  closingDate: null,
-  jobDescription: `Apply via the official ZOOP careers page for ${card.title} (${card.department}, ${card.experienceRequired}, ${card.city}).`,
-})
+const mapRoleCardToJob = (card) => {
+  const worksite = resolveZoopWorksite(card.city)
+  const sharedApplication = card.applyUrl === ZOOP_SHARED_APPLICATION_URL
+  const applyUrl = sharedApplication ? null : card.applyUrl
+  return {
+    title: card.title,
+    company: COMPANY,
+    department: card.department,
+    location: worksite?.location ?? card.city,
+    city: worksite?.city ?? null,
+    country: worksite?.country ?? null,
+    sourceCountryScopeUnresolved: !worksite,
+    sourceNativeLocationText: card.city,
+    jobId: slugify(`${card.title}-${card.department}-${card.city}-${card.employmentType}`),
+    requisitionId: null,
+    companyCareerPage: CAREERS_URL,
+    sourceUrl: sharedApplication ? null : CAREERS_URL,
+    applyUrl,
+    link: applyUrl,
+    nativeAdvertisedApplicationURL: card.applyUrl,
+    applicationUrlIsGeneric: true,
+    employmentType: card.employmentType,
+    experienceRequired: card.experienceRequired,
+    minimumQualification: null,
+    preferredQualification: null,
+    requiredSkills: [],
+    postingDate: null,
+    closingDate: null,
+    jobDescription: null,
+    sourceDetailComplete: false,
+    sourceListingComplete: false,
+    sourceScopeComplete: false,
+    lifecycleCleanupAllowed: false,
+  }
+}
 
 export const createZoopPlusIndiaScraper = () => ({
   async run(options = {}) {
@@ -195,7 +210,6 @@ export const createZoopPlusIndiaScraper = () => ({
     return cards.map((card) => ({
       ...mapRoleCardToJob(card),
       source: SOURCE,
-      link: card.applyUrl,
       scrapedAt: now(),
     }))
   },

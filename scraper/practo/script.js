@@ -1,6 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { nativeContract } from '../../scraper-support/utils/currentDeclaredNativeRead.js'
+import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import { PRACTO_CATALOG } from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -22,6 +28,7 @@ const CAREERS_HOST = new URL(OFFICIAL_CAREERS_URL).hostname
 const DEFAULT_PAGE_SIZE = 9
 const DEFAULT_MAX_PAGES = 10
 const DEFAULT_MAX_JOBS = 100
+const check = (condition, message) => nativeContract(condition, 'Practo Zwayam: ' + message)
 
 const normalizeWhitespace = (value) => {
   const normalized = String(value ?? '')
@@ -70,7 +77,7 @@ const normalizeDate = (value) => {
   }
 
   const parsed = new Date(normalized)
-  if (Number.isNaN(parsed.getTime())) return normalized
+  if (Number.isNaN(parsed.getTime())) return null
 
   return parsed.toISOString().slice(0, 10)
 }
@@ -83,18 +90,24 @@ const buildFormData = (form) => {
   return formData
 }
 
-const defaultFetchText = async (url) => {
+const expectPublicResponse = (response, url) => {
+  if (isHttpAccessChallenge(response) || !response.ok) throw buildHttpError(response, url)
+  check(!response.url || response.url === url, 'public response redirected to a different URL')
+}
+
+const requestSignal = signal => signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)
+
+const defaultFetchText = async (url, { signal } = {}) => {
   const response = await fetch(url, {
+    signal: requestSignal(signal),
+    redirect: 'manual',
+    credentials: 'omit',
     headers: {
       'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      Accept: 'text/html,application/javascript,*/*;q=0.8',
     },
   })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
+  expectPublicResponse(response, url)
   return response.text()
 }
 
@@ -102,9 +115,7 @@ const defaultFetchJson = async (url, options = {}) => {
   const headers = {
     'User-Agent': USER_AGENT,
     Accept: 'application/json,text/plain,*/*',
-    ...(options.headers || {}),
   }
-
   let body
   if (options.form) {
     body = buildFormData(options.form)
@@ -112,17 +123,15 @@ const defaultFetchJson = async (url, options = {}) => {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(options.json)
   }
-
   const response = await fetch(url, {
     method: options.method || 'GET',
+    signal: requestSignal(options.signal),
+    redirect: 'manual',
+    credentials: 'omit',
     headers,
     body,
   })
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
-
+  expectPublicResponse(response, url)
   return response.json()
 }
 
@@ -279,7 +288,7 @@ const buildSearchJob = (record = {}) => ({
     ...(Array.isArray(record?.desiredSkillList) ? record.desiredSkillList : []),
     ...(Array.isArray(record?.skillsToEvaluateList) ? record.skillsToEvaluateList : []),
   ]),
-  postingDate: normalizeDate(record?.createDate || record?.createdDate || record?.modifiedDate),
+  postingDate: normalizeDate(record?.createDate || record?.createdDate),
   closingDate: normalizeDate(record?.endtDate || record?.endDate),
   jobDescription: stripTags(
     record?.shortDescriptionWithoutHtml
@@ -291,7 +300,7 @@ const buildSearchJob = (record = {}) => ({
 
 export const extractSearchResults = (payload = {}) => extractSearchRecords(payload)
   .map((record) => buildSearchJob(record))
-  .filter((job) => job.title && job.jobId && job.sourceUrl && /india/i.test(job.location || ''))
+  .filter(job => job.title && job.jobId && job.sourceUrl && getWorksites(job._listingRecord)?.some(site => site.country === 'India'))
 
 export const extractJobDetail = (payload = {}, listing = {}) => {
   const detailRecord = payload ?? {}
@@ -352,69 +361,183 @@ export const extractJobDetail = (payload = {}, listing = {}) => {
   }
 }
 
+function nativeClientUrl(html) {
+  const doc = readNativeDocument(html)
+  const scripts = doc.nodes(node => node.tag === 'script' && node.attrs.type === 'module'
+    && !Object.hasOwn(node.attrs, 'nomodule') && /^main\.[a-f0-9]+\.js$/i.test(node.attrs.src || ''))
+  check(scripts.length === 1, 'current careers shell does not declare one public search client')
+  return new URL(scripts[0].attrs.src, OFFICIAL_CAREERS_URL).href
+}
+
+const clientDeclaresPublicApi = program => typeof program === 'string'
+  && /\bDOMAIN\s*:\s*["']careers\.practo\.com["']/.test(program)
+  && /\bAPIENDPOINTNEW\s*:\s*["']https:\/\/public\.zwayam\.com\/["']/.test(program)
+  && /\bv1\s*:\s*["']jobs\/search["']/.test(program)
+  && /\bgetJobData\s*:\s*["']jobs-service\/v1\/jobs\/careersite["']/.test(program)
+  && /\bpath\s*:\s*["']jobview\/:jobUrl["']/.test(program)
+
+function getWorksites(record) {
+  const value = normalizeWhitespace(record.locationSeparatedbySlash) || getFormattedLocation(record)
+  if (!value) return null
+  const sites = value.split(/\s*\/\s*/).map(location => ({
+    location: normalizeWhitespace(location),
+    country: nativeLocationCountryName(normalizeWhitespace(location)),
+  }))
+  return sites.every(site => site.location && site.country) ? sites : null
+}
+
+function readRosterPage(payload, start) {
+  const records = extractSearchRecords(payload)
+  const summary = extractPaginationSummary(payload)
+  const { totalCount, pageSize, hasNext } = summary
+  const nativeTotal = payload?.data?.totalCount
+  check(payload?.code === 200 && Array.isArray(payload.data?.data)
+    && typeof payload.data.hasMoreData === 'boolean' && /^(?:0|[1-9]\d*)$/.test(String(nativeTotal))
+    && Number.isSafeInteger(totalCount) && Number.isSafeInteger(pageSize) && pageSize > 0,
+  'public search did not return a successful bounded roster page')
+  check(records.length === payload.data.data.length
+    && records.length === Math.min(pageSize, Math.max(0, totalCount - start))
+    && hasNext === (start + records.length < totalCount), 'public search pagination does not reconcile')
+  for (const record of records) {
+    check(String(record.companyId) === ZWAYAM_DETAIL_COMPANY_ID && /^[1-9]\d*$/.test(String(record.id))
+      && typeof record.jobUrl === 'string' && /^[\w-]+$/.test(record.jobUrl) && normalizeWhitespace(record.jobTitle)
+      && normalizeWhitespace(record.jobCode || record.referenceNumber),
+    'public roster contains a foreign or incomplete role identity')
+  }
+  return { records, ...summary }
+}
+
+// The portal lists jobs by native numeric status and career-site identity.
+// Its auxiliary Hidden/Closed flags also appear on active public postings.
+function qualifyDetail(record, detail, scrapedAt) {
+  if (String(detail?.companyId) !== ZWAYAM_DETAIL_COMPANY_ID || String(detail.id) !== String(record.id)
+    || String(detail.jobCode) !== String(record.jobCode || record.referenceNumber)
+    || detail.jobUrl !== record.jobUrl || normalizeWhitespace(detail.jobTitle) !== normalizeWhitespace(record.jobTitle)
+    || ![1, '1'].includes(record.status) || ![1, '1'].includes(detail.status)
+    || [true, 1, 'true', '1'].includes(detail.privateJobShare)) return null
+
+  const listingSites = getWorksites(record)
+  const detailSites = getWorksites(detail)
+  if (!listingSites || !detailSites || JSON.stringify(listingSites) !== JSON.stringify(detailSites)) return null
+  const india = detailSites.filter(site => site.country === 'India')
+  if (!india.length) return { job: null }
+
+  const rawDeadline = detail.endtDate || detail.endDate || record.endtDate || record.endDate
+  const closingDate = normalizeDate(rawDeadline)
+  if (rawDeadline && !closingDate) return null
+  if (closingDate && Date.parse(closingDate) + 86_400_000 <= Date.parse(scrapedAt)) return { job: null }
+
+  const jobDescription = [stripTags(detail.longDescription), stripTags(detail.role)].filter(Boolean).join('\n')
+  if (!jobDescription) return null
+  const job = extractJobDetail(detail, buildSearchJob(record))
+  return { job: {
+    ...job,
+    location: india.map(site => site.location).join(' / '),
+    city: india[0].location.split(',')[0].trim(),
+    jobDescription,
+    source: SOURCE,
+    link: job.applyUrl || job.sourceUrl,
+    scrapedAt,
+    sourceScopeComplete: false,
+    lifecycleCleanupAllowed: false,
+  } }
+}
+
+const rosterSignature = rows => JSON.stringify(rows.map(row => [
+  String(row.id), row.jobCode, row.jobUrl, row.jobTitle, row.status, row.companyId,
+  row.createdDate, row.modifiedDate, row.location, row.locAgg, row.locationSeparatedbySlash,
+  row.jobLocationRecord, row.endtDate, row.endDate,
+]).sort((left, right) => left[0].localeCompare(right[0])))
+
 export const createPractoScraper = ({
   maxPages = DEFAULT_MAX_PAGES,
   maxJobs = DEFAULT_MAX_JOBS,
+  sourceTimeoutMs = 90000,
   now = () => new Date().toISOString(),
 } = {}) => ({
-  async run({
-    fetchText = defaultFetchText,
-    fetchJson = defaultFetchJson,
-  } = {}) {
-    const careersHtml = await fetchText(OFFICIAL_CAREERS_URL)
-    if (!hasVerifiedCareersShellSignals(careersHtml)) {
-      throw new Error('Practo verified careers shell no longer matches the official first-party page')
+  async run({ fetchText = defaultFetchText, fetchJson = defaultFetchJson, signal } = {}) {
+    check(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= 30
+      && Number.isSafeInteger(maxJobs) && maxJobs > 0 && maxJobs <= 300
+      && Number.isSafeInteger(sourceTimeoutMs) && sourceTimeoutMs > 0 && sourceTimeoutMs <= 120000,
+    'invalid source bounds')
+    const deadline = AbortSignal.timeout(sourceTimeoutMs)
+    const active = signal ? AbortSignal.any([signal, deadline]) : deadline
+    let pagesFetched = 0
+    const load = async (fetcher, url, options = {}) => {
+      active.throwIfAborted()
+      const answer = await fetcher(url, { ...options, signal: active })
+      active.throwIfAborted()
+      pagesFetched++
+      return answer
     }
 
-    const scrapedAt = now()
-    const jobs = []
-    const seenJobIds = new Set()
-    let paginationStartNo = 0
+    const careersHtml = await load(fetchText, OFFICIAL_CAREERS_URL)
+    check(hasVerifiedCareersShellSignals(careersHtml), 'verified careers shell changed')
+    const client = await load(fetchText, nativeClientUrl(careersHtml))
+    check(clientDeclaresPublicApi(client), 'careers client no longer declares the registered public search and detail API')
 
-    for (let page = 1; page <= maxPages && jobs.length < maxJobs; page += 1) {
-      const searchPayload = await fetchJson(SEARCH_API_URL, {
-        method: 'POST',
-        form: buildSearchPayload({ paginationStartNo }),
-      })
-
-      const listings = extractSearchResults(searchPayload)
-      const summary = extractPaginationSummary(searchPayload)
-      if (listings.length === 0) break
-
-      for (const listing of listings) {
-        if (seenJobIds.has(listing.jobId)) continue
-        seenJobIds.add(listing.jobId)
-
-        let job = listing
-        try {
-          const detailPayload = await fetchJson(DETAIL_API_URL, {
-            method: 'POST',
-            json: buildDetailRequest(listing._listingRecord),
-          })
-          job = extractJobDetail(detailPayload, listing)
-        } catch {
-          job = listing
+    const readRoster = async () => {
+      const records = []
+      const ids = new Set()
+      const slugs = new Set()
+      let total, pageSize, start = 0
+      for (let page = 0; page < maxPages; page++) {
+        const form = buildSearchPayload({ paginationStartNo: start })
+        const result = readRosterPage(await load(fetchJson, SEARCH_API_URL, { method: 'POST', form }), start)
+        total ??= result.totalCount
+        pageSize ??= result.pageSize
+        check(total === result.totalCount && pageSize === result.pageSize, 'public search pagination changed')
+        for (const row of result.records) {
+          check(!ids.has(String(row.id)) && !slugs.has(row.jobUrl), 'public search repeated a native role identity')
+          ids.add(String(row.id))
+          slugs.add(row.jobUrl)
+          records.push(row)
         }
-
-        jobs.push({
-          ...job,
-          source: SOURCE,
-          link: job.applyUrl || job.sourceUrl,
-          scrapedAt,
-        })
-
-        if (jobs.length >= maxJobs) break
+        if (!result.hasNext) break
+        start += pageSize
       }
-
-      if (!summary.hasNext) break
-
-      const pageSize = summary.pageSize > 0 ? summary.pageSize : listings.length
-      paginationStartNo += pageSize
-
-      if (summary.totalCount > 0 && paginationStartNo >= summary.totalCount) break
+      return { records, total }
     }
 
-    return jobs
+    const opening = await readRoster()
+    const scrapedAt = new Date(now()).toISOString()
+    const jobs = []
+    let unresolved = 0
+    for (const row of opening.records) {
+      if (jobs.length >= maxJobs) {
+        unresolved++
+        continue
+      }
+      let detail
+      try {
+        detail = await load(fetchJson, DETAIL_API_URL, { method: 'POST', json: buildDetailRequest(row) })
+      } catch (error) {
+        active.throwIfAborted()
+        if (error.abortRetries || [401, 403, 429].includes(error.httpStatus ?? error.status)) throw error
+        unresolved++
+        continue
+      }
+      const result = qualifyDetail(row, detail, scrapedAt)
+      if (!result) unresolved++
+      else if (result.job) jobs.push(result.job)
+    }
+
+    const closing = await readRoster()
+    check(opening.total === closing.total && rosterSignature(opening.records) === rosterSignature(closing.records),
+      'closing public roster changed during extraction')
+
+    const listingComplete = opening.records.length === opening.total && unresolved === 0
+    if (!listingComplete) for (const job of jobs) job.sourceListingComplete = false
+    attachSourceObservationEvidence(jobs, {
+      source: SOURCE, recordKind: 'vacancy-rows', observedRecordCount: opening.records.length,
+      observedVacancyCount: opening.records.length, sourceScopeComplete: false,
+    })
+    return attachInventoryEvidence(jobs, {
+      status: listingComplete ? opening.total === 0 ? 'verified-empty' : 'complete-inventory' : 'discovery-only',
+      surface: OFFICIAL_CAREERS_URL, firstParty: true, listingComplete, lifecycleCleanupAllowed: false,
+      pagesFetched, reportedTotal: opening.total, indiaFacetCount: listingComplete ? jobs.length : null, verifiedAt: scrapedAt,
+      reason: listingComplete ? 'practo-reconciled-public-zwayam-roster' : 'practo-public-zwayam-has-unresolved-records',
+    })
   },
 })
 

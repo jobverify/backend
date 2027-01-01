@@ -2,6 +2,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { normalizeScrapedJob } from '../../scraper-support/utils/normalizeScrapedJob.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
+import { nativeCountryName, nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
+import { INDIA_WIDE_LOCATION_LABEL, INDIA_WIDE_LOCATION_REGEX } from '../../src/utils/jobLocations.js'
 import { createCurrentNimbleWorkReader } from './currentPublisher20261229.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -338,6 +341,33 @@ const normalizeJobForProvider = (job, { now }) => {
   return normalized
 }
 
+function readPublishedWorksite(html) {
+  const document = readNativeDocument(html)
+  const fields = document.nodes(node => node.tag === 'p' || node.tag === 'li')
+    .map(node => /^(?:work |job )?location\s*:\s*(.+)$/i.exec(document.text(node))?.[1])
+    .filter(Boolean)
+  const unique = [...new Set(fields)]
+  const label = unique.length === 1 ? unique[0] : null
+  const nationwide = INDIA_WIDE_LOCATION_REGEX.test(label || '')
+  const parts = label?.split(',').map(part => part.trim()) ?? []
+  const country = nationwide ? 'India' : nativeLocationCountryName(label)
+  const place = parts.length > 1 ? parts[0] : null
+  const conflicting = parts.slice(0, -1).map(part => part.length > 2 ? nativeCountryName(part) : null)
+    .some(partCountry => partCountry && partCountry !== country)
+  const qualified = Boolean(country) && !conflicting && !/[;/|]|\b(?:and|or|multiple|worldwide)\b/i.test(label)
+  const remote = /^remote$/i.test(place || '')
+  const namedPlace = place && !/^(?:hybrid|on[ -]?site|india)$/i.test(place)
+  return {
+    location: nationwide ? INDIA_WIDE_LOCATION_LABEL : label,
+    city: qualified && namedPlace ? place : null,
+    country: qualified ? country : null,
+    sourceCountryScopeUnresolved: !qualified,
+    sourceIndiaWorksiteQualified: qualified && country === 'India' && Boolean(nationwide || namedPlace),
+    sourceRemoteStatusUnresolved: true,
+    remoteStatus: qualified && remote ? 'Remote' : null,
+  }
+}
+
 export const extractPublicJobs = (html) => {
   if (!hasOfficialCurrentOpeningsSignal(html)) {
     throw new Error('Nimble Work, Inc verified first-party current openings page no longer matches the known accordion listings surface')
@@ -350,10 +380,8 @@ export const extractPublicJobs = (html) => {
     return {
       title,
       company: COMPANY,
-      location: 'India',
-      city: null,
+      ...readPublishedWorksite(contentHtml),
       state: null,
-      country: 'India',
       jobId: `${SOURCE}-${slugify(title)}`,
       requisitionId: anchorId,
       sourceUrl,
@@ -367,7 +395,6 @@ export const extractPublicJobs = (html) => {
       postingDate: null,
       closingDate: null,
       jobDescription: selectDescription(sections),
-      remoteStatus: null,
     }
   })
 }
@@ -396,7 +423,10 @@ export const createNimbleWorkScraper = ({ now = () => new Date().toISOString() }
       if (!hasOfficialCurrentOpeningsSignal(openings.body)) {
         throw reader.gap('Nimble Work verified first-party current openings page no longer matches the known accordion listings surface')
       }
-      return reader.finish(extractPublicJobs(openings.body).map(job => normalizeJobForProvider(job, { now: getNow })))
+      const records = extractPublicJobs(openings.body)
+      const jobs = records.filter(job => job.sourceIndiaWorksiteQualified)
+        .map(job => normalizeJobForProvider(job, { now: getNow }))
+      return reader.finish(jobs, records)
     } catch (error) {
       throw reader.failure(error)
     } finally {

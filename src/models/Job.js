@@ -83,6 +83,7 @@ const ApplicationAvailabilitySchema = new Schema({
   reasonCode: String,
   checkedAt: Date,
   lastVerifiedAt: Date,
+  vacancyState: { type: String, enum: ['open', 'closed'] },
   nextCheckAt: Date,
   failureCount: { type: Number, min: 0, default: 0 },
 }, { _id: false });
@@ -151,6 +152,7 @@ export const JobSchema = new Schema(
     publicCityKey: { type: String, trim: true, default: null },
     state: { type: String, trim: true, default: null },
     country: { type: String, trim: true, default: null },
+    sourceCountryOnlyWorksite: { type: Boolean },
     remoteStatus: { type: String, trim: true, default: null },
     sourceRemoteStatusUnresolved: { type: Boolean },
     locations: { type: [String], default: [] },
@@ -180,6 +182,7 @@ export const JobSchema = new Schema(
       },
     },
     applicationUrlIsGeneric: { type: Boolean, default: false },
+    sourceApplicationIdentityUrl: { type: String, validate: isHttpUrl },
     applicationAvailability: { type: ApplicationAvailabilitySchema, default: undefined },
     companyCareerPage: {
       type: String,

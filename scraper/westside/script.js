@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runCurrentWestsideCorporate } from './currentCorporate.js'
+import { runCurrentCorporateCareers } from './currentCorporate.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -24,7 +24,7 @@ export const hasVerifiedOfficialSurface = (html = '') => {
 
 export const createWestsideScraper = () => ({
   async run(options = {}) {
-    return runCurrentWestsideCorporate({ source: SOURCE, retail: FIRST_PARTY_ROOT_URL }, options)
+    return runCurrentCorporateCareers({ source: SOURCE, retail: FIRST_PARTY_ROOT_URL }, options)
   },
 })
 

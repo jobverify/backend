@@ -20,6 +20,15 @@
     "verifiedOn": null,
     "verifiedPublicJobCount": null,
     "verifiedIndiaJobCount": null,
-    "verifiedSurfaceSummary": "Runtime verifies the current employer-advertised public careers controller and unfiltered feed against all native role identities, typed countries, office unions, full descriptions and closing observations. Historical metadata-only API rows cannot certify details or cleanup. Native creation dates remain separate from unknown publication dates; private channels and legal employer completeness remain unknown."
+    "verifiedSurfaceSummary": "The December 30 live check reconciled Arcadia's current careers deployment and both reads of its public feed. The feed included 27 advertised postings and 12 India listings. Rippling returned HTTP 403 for the native board and role reads, so the scraper retained the India listings with incomplete details.",
+    "latestPublicInventoryCheck": {
+      "verifiedAt": "2026-12-30T16:06:28.376Z",
+      "advertisedPostings": 27,
+      "distinctAdvertisedRoles": 26,
+      "verifiedIndiaListings": 12,
+      "verifiedIndiaDetails": 0,
+      "nativeBoardHttpStatus": 403,
+      "configuredCorporateRosterReconciled": true
+    }
   }
 ]

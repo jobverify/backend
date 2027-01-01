@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const FIXED_SCRAPED_AT = '2026-07-18T00:00:00.000Z'
 
@@ -14,6 +15,7 @@ const loadModule = async (relativePath) => {
 const tangoeCareersHtml = `
 <!doctype html>
 <html lang="en">
+  <head><link rel="canonical" href="https://www.tangoe.com/careers/"></head>
   <body>
     <h1>Join Our Innovative Global Team</h1>
     <p>Join Team Tangoe to help us shape the future and lead change.</p>
@@ -117,20 +119,62 @@ const lumiqApiPayload = {
   ],
 }
 
-const shipcoCareerHtml = `
-<!doctype html>
-<html lang="en">
-  <body>
-    <h1>Apply for a job</h1>
-    <label>Title</label>
-    <label>Office</label>
-    <label>Job Type</label>
-    <label>Date Of Publishing</label>
-    <label>Description</label>
-    <p>Career Opportunities</p>
-  </body>
-</html>
-`
+const shipcoHome = 'https://www.shipco-it.com/'
+const shipcoOrigin = 'https://careers.scan-group.com'
+const shipcoCareers = shipcoOrigin + '/shipco-it'
+const shipcoFeed = shipcoOrigin + '/postings.json'
+const shipcoUUID = 'd0000000-1111-2222-3333-444444444444'
+const shipcoPath = '/en/postings/' + shipcoUUID
+const shipcoRole = shipcoOrigin + shipcoPath
+const shipcoLocation = { city: 'Pune', province: 'Maharashtra', postal_code: '411001' }
+
+function shipcoFixture(mutateFeed = rows => rows) {
+  const india = { id: '6945', title: 'Country', name: 'India' }
+  const shipco = { id: '5589', name: 'Shipco IT' }
+  const sections = [
+    '<p>Develop and maintain the data pipelines used by the operations team.</p>',
+    '<p>Document workflows and review production incidents.</p>',
+    '<p>Experience with SQL and automated testing.</p>',
+  ]
+  const row = {
+    id: '300', title: 'Data Engineer', url: shipcoRole, path: shipcoPath, location: shipcoLocation,
+    job: { division: shipco, structure_custom_group_one: india, requisition_id: 'REQ-300' },
+    description: sections[0], key_responsibilities: sections[1], skills_knowledge_expertise: sections[2],
+  }
+  function otherPosting(id, division, country) {
+    const path = shipcoPath.slice(0, -3) + id
+    return { ...row, id, url: shipcoOrigin + path, path, job: { division, structure_custom_group_one: country } }
+  }
+  const jobs = [row, otherPosting('301', { id: '5587', name: 'Scan-IT' }, india),
+    otherPosting('302', shipco, { id: '8776', name: 'Spain', title: 'Country' })]
+  const handoff = `<meta property="og:site_name" content="Shipco-IT"><a href="${shipcoCareers}">Careers</a>`
+  const portal = `<link rel="canonical" href="${shipcoCareers}"><h1>Careers at Shipco IT</h1><div id="public-jobs"></div>
+<script type="application/json" data-component-name="External::Jobs" data-dom-id="public-jobs">
+{"url":"/postings.json","showPagination":false,"pageSize":null,"excludeFilters":[{"attribute":"exclude_division_id","values":[]}]}</script>`
+  const posting = {
+    '@type': 'JobPosting', title: row.title, identifier: { name: 'Pinpoint Job Posting ID', value: shipcoUUID },
+    description: sections.join(''), datePosted: '2026-12-28T10:00:00+01:00',
+    jobLocation: { address: { addressCountry: 'IN', addressLocality: shipcoLocation.city,
+      addressRegion: shipcoLocation.province, postalCode: shipcoLocation.postal_code } },
+    hiringOrganization: { name: 'Scan-Group', sameAs: 'https://www.scan-group.com' },
+  }
+  const detail = `<link rel="canonical" href="${shipcoOrigin}/postings/${shipcoUUID}"><meta property="og:url" content="${shipcoRole}">
+<h1>${row.title}</h1><a href="${shipcoPath}/applications/new">Apply Now</a>
+<a href="/en/shipco-it#js-careers-jobs-block">View all opportunities at Shipco IT</a>
+<script type="application/ld+json">${JSON.stringify(posting)}</script>`
+  const calls = []
+  let feedReads = 0
+  return {
+    calls, now: () => '2026-12-29T13:00:00Z',
+    async fetchText(url) {
+      calls.push(url)
+      if (url === shipcoFeed) return JSON.stringify({ data: mutateFeed(structuredClone(jobs), ++feedReads) })
+      const pages = { [shipcoHome]: handoff, [shipcoCareers]: portal, [shipcoRole]: detail }
+      assert.ok(Object.hasOwn(pages, url), url)
+      return pages[url]
+    },
+  }
+}
 
 const flatworldFormHtml = `
 <!doctype html>
@@ -147,20 +191,18 @@ const flatworldFormHtml = `
 </html>
 `
 
-test('Tangoe sentinel validates the first-party careers shell and opaque ADP handoff before returning []', async () => {
+test('Tangoe rejects a changed ADP tenant before requesting a roster', async () => {
   const tangoe = await loadModule('../../scraper/tangoe/script.js')
-
-  assert.equal(tangoe.hasOfficialCareersSignal(tangoeCareersHtml), true)
-  assert.equal(tangoe.hasOpaqueAdpHandoffSignal(tangoeCareersHtml), true)
-
-  const jobs = await tangoe.createTangoeScraper().run({
-    fetchText: async (url) => {
+  const calls = []
+  await assert.rejects(tangoe.createTangoeScraper().run({
+    requestIntervalMs: 0,
+    fetchImpl: async (url) => {
+      calls.push(url)
       assert.equal(url, tangoe.CAREERS_URL)
-      return tangoeCareersHtml
+      return new Response(tangoeCareersHtml, { headers: { 'content-type': 'text/html' } })
     },
-  })
-
-  assert.deepEqual(jobs, [])
+  }), /careers handoff changed/)
+  assert.deepEqual(calls, [tangoe.CAREERS_URL])
 })
 
 test('Smart Energy Water sentinel validates the careers shell and known India detail page before returning []', async () => {
@@ -248,20 +290,54 @@ test('Lumiq run validates the first-party careers handoff and public Zoho board 
   assert.match(jobs[1].jobDescription, /data pipelines/i)
 })
 
-test('Shipco It sentinel validates the client-rendered careers search shell and returns []', async () => {
+test('Shipco IT reconciles the group feed and returns detailed India roles for its own division', async () => {
   const shipco = await loadModule('../../scraper/shipcoit/script.js')
+  const fixture = shipcoFixture()
+  const jobs = await shipco.createShipcoItScraper().run(fixture)
+  assert.equal(jobs.length, 1)
+  const [job] = jobs
+  assert.equal(job.requisitionId, 'REQ-300')
+  assert.equal(job.city, 'Pune')
+  assert.equal(job.country, 'India')
+  assert.equal(job.postedAt, '2026-12-28T09:00:00.000Z')
+  assert.equal(job.nativePublicationDate, '2026-12-28T10:00:00+01:00')
+  assert.equal(job.applyUrl, shipcoRole + '/applications/new')
+  assert.ok(job.sourceDetailComplete && job.sourceListingComplete)
+  assert.match(job.jobDescription, /SQL and automated testing/)
+  assert.equal(readInventoryEvidence(jobs).status, 'complete-inventory')
+  assert.equal(readInventoryEvidence(jobs).reportedTotal, 3)
+  assert.equal(readInventoryEvidence(jobs).indiaFacetCount, 1)
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+  assert.deepEqual(fixture.calls, [shipcoHome, shipcoCareers, shipcoFeed, shipcoRole, shipcoHome, shipcoCareers, shipcoFeed])
+})
 
-  assert.equal(shipco.hasVerifiedCareersShellSignal(shipcoCareerHtml), true)
-  assert.equal(shipco.hasServerRenderedJobCards(shipcoCareerHtml), false)
+test('Shipco IT keeps complete role details when the closing roster changes', async () => {
+  const shipco = await loadModule('../../scraper/shipcoit/script.js')
+  const jobs = await shipco.run(shipcoFixture((rows, read) => read === 1 ? rows : rows.slice(1)))
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].sourceListingComplete, false)
+  assert.equal(jobs[0].sourceDetailComplete, true)
+  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false)
+})
 
-  const jobs = await shipco.createShipcoItScraper().run({
-    fetchText: async (url) => {
-      assert.equal(url, shipco.CAREERS_URL)
-      return shipcoCareerHtml
-    },
-  })
-
-  assert.deepEqual(jobs, [])
+test('Shipco IT surfaces conflicting division or country metadata as incomplete inventory', async () => {
+  const shipco = await loadModule('../../scraper/shipcoit/script.js')
+  for (const [key, otherName, message] of [
+    ['division', 'Scan-IT', /conflicting Pinpoint division/],
+    ['structure_custom_group_one', 'Spain', /conflicting Shipco IT posting country/],
+  ]) {
+    const fixture = shipcoFixture(rows => {
+      rows[0].job[key].name = otherName
+      return rows
+    })
+    await assert.rejects(shipco.run(fixture), error => {
+      assert.equal(error.nativeEvidence.verifiedZeroInventory, false)
+      assert.match(error.nativeEvidence.failures[0].message, message)
+      return true
+    })
+    assert.ok(!fixture.calls.includes(shipcoRole))
+  }
 })
 
 test('Flatworld Mortgage Processing sentinel retains a generic application form as unknown inventory', async () => {

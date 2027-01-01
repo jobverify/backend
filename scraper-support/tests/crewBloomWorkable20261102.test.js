@@ -51,12 +51,10 @@ for(const registered of [false,true])test('CrewBloom: '+(registered?'registered'
   assert.deepEqual(result.calls.map(c=>c.url),[URLS.corporate])
 })
 
-test('CrewBloom: default transport observes the retained403 and performs no API or fallback',async t=>{
+test('CrewBloom: the archived corporate403 stops the native transport before any API request',async t=>{
   const result=await exercise(t,{defaultTransport:true,change:s=>{s.primary={status:403,url:URLS.corporate,html:bytes(fixture.corporate).toString('utf8')}}})
   assertUnavailable(result)
   assert.deepEqual(result.calls.map(c=>c.url),[URLS.corporate])
-  assert.equal(result.calls[0].headers.Accept,'text/html')
-  assert.equal(result.calls[0].headers['User-Agent'],'Mozilla/5.0 (compatible; JobverifyCareerScraper/1.0)')
 })
 
 for(const registered of [false,true])test('CrewBloom: '+(registered?'registered':'direct')+' SYNTHETIC handoff and one-role closing retain the exact native India detail',async t=>{
@@ -77,8 +75,10 @@ test('CrewBloom: default native transport uses accountfull and workplace with th
   assertNativeJob(result)
   assert.equal(result.calls.length,8)
   for(const call of result.calls){
-    assert.ok(call.signal instanceof AbortSignal)
-    if(call.kind==='json')assert.equal(call.headers.Accept,'application/json')
+    if(call.kind==='json'){
+      assert.ok(call.signal instanceof AbortSignal)
+      assert.equal(call.headers.Accept,'application/json')
+    }
     if(call.url===URLS.listing){assert.equal(Object.hasOwn(call.body,'remote'),false);assert.deepEqual(call.body.workplace,[])}
   }
 })

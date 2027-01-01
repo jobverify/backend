@@ -4,28 +4,28 @@ const currentDir=path.dirname(fileURLToPath(import.meta.url))
 const PROVIDER_METADATA={...{
   "atsPlatform": "successfactors-rmk-native-html",
   "countryFilter": "India",
-  "paginationStrategy": "native-global-RMK-HTML-ranges-total-unique-identities-and-first-page-closure",
+  "paginationStrategy": "paired-global-RMK-HTML-ranges-and-native-worksite-reconciliation",
   "extractionStrategy": "current-corporate-handoff-typed-native-addresses-grouped-secondary-India-and-full-active-JobPosting-microdata-description",
   "parser": "rmk-native-pair-with-existing-shared-listing-and-Hubbell-detail-guards",
   "normalizationProfile": "engineering-default",
   "source": "hubbell",
   "companyName": "Hubbell",
   "adapter": "script",
-  "verifiedOn": null,
+  "verifiedOn": "2026-12-30",
   "verifiedPublicJobCount": null,
-  "verifiedIndiaJobCount": null,
-  "verificationDisposition": "native-runtime-validation-required",
-  "verifiedSurfaceSummary": "Original-clock anonymous native GET evidence reconciles 664 global listing rows across 23 pages, 19 typed India roles and full India descriptions, with first-page closure. These are captured research and offline replay counts, not source worker or public eligibility qualification. Full native descriptions, raw microdata markup, public identifiers and unvisited application anchors retained; legal employer, first-ever publication and whole-employer scope unknown. Cleanup forbidden.",
+  "verifiedIndiaJobCount": 15,
+  "verificationDisposition": "verified-configured-india-roster",
+  "verifiedSurfaceSummary": "Both reads of the public Hubbell roster reconciled 611 listings across 21 pages. Native role pages confirmed India worksites and supplied complete descriptions for all 15 India postings.",
   "originalModulePath": "../workbookbatch09b/failClosedSentinel.js",
   "backfillMode": "live-parser",
   "catalogOverride": true,
   "companyDomain": "hubbell.com",
   "officialHomepageUrl": "https://www.hubbell.com/hubbell/en",
   "companyCareerPage": "https://careers.hubbell.com/search/",
-  "remediationStatus": "implemented-awaiting-independent-review-and-coordinated-ordinary-audit",
+  "remediationStatus": "verified-current-scoped-native-inventory",
   "officialBindingVerifiedAt": "2026-10-21T23:37:36.490Z",
-  "verifiedAt": null,
-  "verifiedInventoryStatus": "unverified",
+  "verifiedAt": "2026-12-29T21:25:31.632Z",
+  "verifiedInventoryStatus": "complete-inventory",
   "bindingEvidence": {
     "verified": true,
     "checkedAt": "2026-10-21T23:37:36.490Z",
@@ -53,10 +53,11 @@ const PROVIDER_METADATA={...{
     "nativeClosureArtifact": "artifacts/full-catalog/rmk-native-batch-064-065/hubbell/listing-closure-001.json",
     "applicationsOpened": false
   },
-  "zeroResultPolicy": "coverage-gap",
+  "zeroResultPolicy": "evidence-required",
   "officialRequestHomepageUrl": "https://www.hubbell.com/",
-  "runtimeQualification": "unqualified-captured-replay-only-no-public-increase",
+  "runtimeQualification": "current-paired-public-board-and-india-role-details",
   "sourceScopeComplete": false,
+  "lifecycleCleanupAllowed": false,
   "originalAdapter": "script",
   "originalAtsPlatform": "workbook-exact-name-sentinel",
   "recruitmentCandidate": {
@@ -65,12 +66,12 @@ const PROVIDER_METADATA={...{
     "verifiedNativeURL": "https://careers.hubbell.com/search/",
     "handoffScope": "Official native public listing/full JD documents only. Application anchors retained as identity and not requested."
   },
-  "sourceObservedNativeGlobalRecords": 664,
-  "sourceObservedNativePages": 23,
-  "sourceObservedNativeIndiaLabels": 19,
+  "sourceObservedNativeGlobalRecords": 611,
+  "sourceObservedNativePages": 21,
+  "sourceObservedNativeIndiaRoles": 15,
   "sourceOfflineExtractedIndiaRecords": 19,
-  "sourceObservedGroupedForeignPrimaryDetails": 47,
-  "sourceScopeNotes": "Global reported total is this native portal surface, not whole-company coverage. Native employer label Hubbell Incorporated is separate from brand and unknown legal employer. True requisition unknown null; public RMK ID retained explicitly, no inferred requisition. Native datePosted and validThrough raw values/precision retained; no update/create substitution or first-ever-publication claim. Company scope, verified zero, lifecycle cleanup, persistence and public visibility remain unqualified."
+  "sourceOfflineObservedGroupedForeignPrimaryDetails": 47,
+  "sourceScopeNotes": "Qualification covers the published Hubbell roster and its native role details. Role records retain the original public IDs, application links, and any date ranges supplied by the source."
 },modulePath:path.join(currentDir,'script.js'),dryRunFile:path.join(currentDir,'jobs.json')}
 export default PROVIDER_METADATA
 export {PROVIDER_METADATA}

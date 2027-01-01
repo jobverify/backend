@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createDeclaredAshbyScraper } from '../../scraper-support/native-sources/declaredAshby/nativeCareers.js'
+import { qualifyOysterInventory } from './currentScope.js'
 export const NATIVE_CONTRACT = {
   "source": "oyster",
   "companyName": "Oyster",
@@ -17,7 +18,10 @@ export const COMPANY = NATIVE_CONTRACT.companyName
 export const CAREERS_URL = NATIVE_CONTRACT.primaryURL
 export const PROVIDER_METADATA = { source: SOURCE, companyName: COMPANY, atsPlatform: 'ashby',
   boardToken: NATIVE_CONTRACT.boardSlug, companyCareerPage: CAREERS_URL }
-export const run = options => createDeclaredAshbyScraper(NATIVE_CONTRACT).run(options)
+export async function run(options = {}) {
+  const discovered = await createDeclaredAshbyScraper(NATIVE_CONTRACT).run({ ...options, maxJobs: null })
+  return qualifyOysterInventory(discovered, options.maxJobs)
+}
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
   const jobs = await run()

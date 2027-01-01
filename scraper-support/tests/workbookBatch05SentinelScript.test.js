@@ -79,6 +79,7 @@ const EXPECTED_VERIFIED_ON_BY_SOURCE = {
   synup: '2026-12-29',
   trigyn: '2026-10-23',
   wati: '2026-10-23',
+  vervotech: '2026-12-30',
   verygoodsecurityindia: '2026-09-13',
   sukoon: '2026-08-04',
   suprdaily: '2026-08-04',

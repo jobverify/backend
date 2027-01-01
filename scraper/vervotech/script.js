@@ -1,3 +1,5 @@
+import { runVervotechCareers } from './currentCareers.js'
+
 export const SOURCE = 'vervotech'
 export const COMPANY = 'Vervotech'
 export const CAREERS_URL = 'https://vervotech.com/about-us/'
@@ -145,7 +147,9 @@ const assertVerifiedCompanySurface = (html = '') => {
 }
 
 export const createVervotechScraper = ({ careersUrl = CAREERS_URL } = {}) => ({
-  async run({ fetchHtml = defaultFetchHtml } = {}) {
+  async run(options = {}) {
+    const { fetchHtml = defaultFetchHtml } = options
+    if (!options.fetchHtml && careersUrl === CAREERS_URL) return runVervotechCareers(options)
     const html = await fetchHtml(careersUrl)
     assertVerifiedCompanySurface(html)
 

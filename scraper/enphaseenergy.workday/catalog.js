@@ -7,11 +7,13 @@ const PROVIDER_METADATA={
  companyDomain:'enphase.com',officialHomepageUrl:'https://enphase.com/',companyCareerPage:'https://enphase.com/careers',
  jobsBoardUrl:'https://enphase.com/api/v2/jobs',atsPlatform:'enphase-native-corporate-api',
  countryFilter:'India',parser:'custom-script',normalizationProfile:'engineering-default',
- paginationStrategy:'all-finite-zero-based-native-pages-and-full-final-recheck',
+ paginationStrategy:'paired-zero-based-corporate-pages-and-location-filters',
  extractionStrategy:'explicit-India-native-IDs-matching-full-corporate-JDs-and-exact-configured-Jobvite-links',
- verifiedOn:null,verifiedAt:null,verifiedPublicJobCount:null,verifiedIndiaJobCount:null,verifiedInventoryStatus:'unverified',
- sourceScopeComplete:false,zeroResultPolicy:'coverage-gap',backfillMode:'implemented',remediationStatus:'implemented-awaiting-ordinary-audit-and-independent-review',
- verifiedSurfaceSummary:'Corporate client, API records, full India role identity and configured native links are checked each run. Original dates, legal employer, posting status and company-wide totals remain null. Application control does not validate application form access.',
+ verifiedOn:'2026-12-30',verifiedAt:'2026-12-30T01:24:19.431Z',verifiedPublicJobCount:null,verifiedIndiaJobCount:null,
+ verifiedInventoryStatus:'complete-inventory',sourceScopeComplete:false,lifecycleCleanupAllowed:false,
+ zeroResultPolicy:'evidence-required',backfillMode:'implemented',remediationStatus:'registered-corporate-India-inventory-verified',
+ latestPublicInventoryCheck:{observedAt:'2026-12-30T01:24:19.431Z',publishedRecords:32,verifiedOpenIndiaRoles:9},
+ verifiedSurfaceSummary:'Two reads of the corporate board and location filters reconciled 32 postings. All nine India role pages matched their full descriptions and active postings in the public listing.',
 }
 export default PROVIDER_METADATA
 export {PROVIDER_METADATA}

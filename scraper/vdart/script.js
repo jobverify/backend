@@ -1,101 +1,89 @@
 ﻿import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence, readSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
+import { CAREERS_URL, COMPANY, HOMEPAGE_URL, INTERNAL_ARCHIVE_URL, SOURCE, collectInternalVacancies } from './internalVacancies.js'
+import { collectStaffingBoard } from './staffingBoard.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
-export const SOURCE = 'vdart'
-export const COMPANY = 'VDart'
-export const HOMEPAGE_URL = 'https://www.vdart.com/'
-export const CAREERS_URL = 'https://vdart.jobs.net/'
+export { CAREERS_URL, COMPANY, HOMEPAGE_URL, SOURCE }
 
 export const PROVIDER_METADATA = {
   source: SOURCE,
   companyName: COMPANY,
-  officialBrandName: 'VDart',
+  officialBrandName: COMPANY,
   adapter: 'script',
   modulePath: '../../scraper/vdart/script.js',
   homepageUrl: HOMEPAGE_URL,
   companyCareerPage: CAREERS_URL,
-  atsPlatform: 'official-company-careers-blocked',
+  jobsBoardUrl: INTERNAL_ARCHIVE_URL,
+  atsPlatform: 'first-party-wordpress-internal-vacancies',
   countryFilter: 'India',
-  paginationStrategy: 'jobsnet-cloudflare-blocked-root-and-jobs-route-validation',
-  extractionStrategy: 'verified-jobsnet-cloudflare-block-page+verified-403-blocked-surface+fail-closed-sentinel',
+  paginationStrategy: 'advertised-archive-and-wordpress-collection-pages-with-closing-reconciliation',
+  extractionStrategy: 'match-employer-card-and-role-html-to-native-post-identity-and-original-publication-date',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  companyDomain: 'vdart.jobs.net',
-  verifiedOn: '2026-08-04',
-  verifiedSurfaceSummary:
-    'Verified on Tuesday, August 4, 2026 that both https://vdart.jobs.net/ and its /jobs route now resolve to the same Cloudflare block page with live HTTP 403 responses, so this provider remains fail-closed until a trustworthy fetchable public jobs listing is confirmed.',
+  companyDomain: 'www.vdart.com',
+  verifiedOn: null,
+  zeroResultPolicy: 'coverage-gap',
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
+  verifiedSurfaceSummary: 'VDart publishes an internal WordPress directory and links to a public CEIPAL staffing board. The internal reader checks role details and original publication dates. The staffing reader records published listings separately, with employer attribution and complete India coverage unverified.',
   dryRunFile: 'vdart/jobs.json',
 }
 
-export const hasExpectedShellSignals = (html) => {
-  const page = String(html ?? '')
-  return /Attention Required!\s*\|\s*Cloudflare/i.test(page)
-    && /Please enable cookies/i.test(page)
-    && /Sorry,\s*you have been blocked/i.test(page)
-    && /cf-wrapper|cf-error-details/i.test(page)
-}
-
-export const isBlockedJobsSurface = (response) => Number(response?.status) === 403
-
-const createTimeoutSignal = (timeoutMs) => {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    return undefined
-  }
-
-  if (typeof AbortSignal?.timeout === 'function') {
-    return AbortSignal.timeout(timeoutMs)
-  }
-
-  const controller = new AbortController()
-  setTimeout(() => controller.abort(), timeoutMs)
-  return controller.signal
-}
-
-export const defaultFetchPage = async (url, {
-  fetchImpl = fetch,
-  timeoutMs = 15000,
-} = {}) => {
-  const response = await fetchImpl(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; Jobverify scraper)',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+export async function run(options = {}) {
+  let staffingRead
+  const result = await collectInternalVacancies({
+    ...options,
+    onPublisherCareers(careersPage) {
+      staffingRead = collectStaffingBoard({ ...options, careersPage })
+      staffingRead.catch(() => {})
     },
-    redirect: 'follow',
-    signal: createTimeoutSignal(timeoutMs),
+  }).then(jobs => ({ jobs }), error => ({ error }))
+  options.signal?.throwIfAborted()
+  const staffingBoard = (await staffingRead) ?? { status: 'undeclared', pagesRead: 0 }
+  options.signal?.throwIfAborted()
+  if (!result.jobs && !['reconciled', 'partial'].includes(staffingBoard.status)) throw result.error
+  const internal = result.jobs ?? []
+  const jobs = [...internal]
+  const original = readSourceObservationEvidence(internal, SOURCE)
+  const staffingObservations = staffingBoard.uniqueStaffingRows ?? 0
+  attachSourceObservationEvidence(jobs, {
+    source: SOURCE, recordKind: 'vacancy-rows', sourceScopeComplete: false,
+    observedRecordCount: (original?.observedRecordCount ?? 0) + staffingObservations,
+    observedVacancyCount: (original?.observedVacancyCount ?? 0) + staffingObservations,
   })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
-
-export const run = async ({ fetchPage = defaultFetchPage } = {}) => {
-  const shellPage = await fetchPage(CAREERS_URL)
-  if (!hasExpectedShellSignals(shellPage?.html)) {
-    throw new Error('VDart verified public jobs shell changed materially')
-  }
-
-  const jobsPage = await fetchPage(`${CAREERS_URL}jobs`)
-  if (!isBlockedJobsSurface(jobsPage)) {
-    throw new Error('VDart blocked jobs surface changed materially')
-  }
-
-  return []
+  Object.defineProperty(jobs, 'nativeCollectionEvidence', { value: {
+    ...internal.nativeCollectionEvidence,
+    ...readSourceObservationEvidence(jobs, SOURCE),
+    staffingBoard,
+    internalDirectoryReconciled: Boolean(result.jobs),
+    ...(result.error && { internalReadFailure: { httpStatus: result.error.status ?? null, message: result.error.message } }),
+    lifecycleCleanupAllowed: false,
+  } })
+  const inventory = readInventoryEvidence(internal)
+  return attachInventoryEvidence(jobs, {
+    ...inventory,
+    status: 'coverage-gap', surface: inventory?.surface ?? staffingBoard.surface ?? CAREERS_URL,
+    firstParty: true, listingComplete: false, lifecycleCleanupAllowed: false,
+    pagesFetched: (inventory?.pagesFetched ?? 0) + staffingBoard.pagesRead,
+    verifiedAt: inventory?.verifiedAt ?? new Date().toISOString(),
+    reason: !result.jobs
+      ? 'The public staffing roster supplied current observations. The internal vacancy directory could not be fully verified.'
+      : staffingBoard.status === 'reconciled'
+      ? 'The internal directory and public staffing roster were reconciled. Staffing employer attribution and company-wide scope remain unverified.'
+      : 'The internal directory was reconciled. Complete current staffing coverage remains unverified.',
+  })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { saveToDB, saveToFile } = await import('../../scraper-support/utils/saveToDB.js')
-  const isDryRun = process.argv.includes('--dry-run')
   const jobs = await run()
-
-  if (isDryRun) {
+  if (process.argv.includes('--dry-run')) {
     saveToFile(jobs, path.join(currentDir, 'jobs.json'))
   } else {
     await saveToDB(jobs, SOURCE)
   }
 }
-

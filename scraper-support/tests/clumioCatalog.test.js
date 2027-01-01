@@ -7,7 +7,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('getScraperCatalog includes Clumio as a discovery-only Commvault-backed corporate and native source', () => {
+test('getScraperCatalog requires live inventory evidence for Clumio on the configured Commvault board', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'clumio')
 
   assert.ok(provider)
@@ -17,12 +17,17 @@ test('getScraperCatalog includes Clumio as a discovery-only Commvault-backed cor
   assert.equal(provider.companyCareerPage, 'https://www.commvault.com/careers/jobs')
   assert.equal(provider.countryFilter, 'Global')
   assert.equal(provider.paginationStrategy, 'paired-current-corporate-and-native-public-GETs')
-  assert.equal(provider.extractionStrategy, 'all-original-corporate-native-roles-before-brand-and-country-selection')
+  assert.equal(provider.extractionStrategy, 'full-corporate-and-native-roles-before-clumio-selection')
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'commvault.com')
-  assert.equal(provider.verifiedInventoryStatus, 'unverified')
-  assert.equal(provider.verifiedOn, null)
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.backfillMode, 'live-parser')
+  assert.equal(provider.boardIdentityVerified, true)
+  assert.equal(provider.verifiedInventoryStatus, 'complete-configured-board')
+  assert.equal(provider.verifiedAt.slice(0, 10), provider.verifiedOn)
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
   assert.equal(provider.sourceScopeComplete, false)
   assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.match(provider.modulePath, /clumio[\\/]script\.js$/i)

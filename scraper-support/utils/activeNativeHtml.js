@@ -164,9 +164,11 @@ export const activeScripts = (html, options) => all(dom(html, options),n=>n.tag=
 // supply visible description text or activate nested frames.
 export const activeIframeDeclarations = (html, options) => {
  const frames=node=>node.activeFrame?(Object.hasOwn(node.attrs,'srcdoc')?[]:[node]):node.inert?[]:node.children.filter(child=>typeof child!=='string').flatMap(frames)
- return frames(dom(html, options)).filter(node=>typeof node.attrs.src==='string'&&node.attrs.src.trim()).map(node=>({
-  href:node.attrs.src,label:['title','aria-label','name'].map(key=>node.attrs[key]||'').join(' ').trim(),
- }))
+ return frames(dom(html, options)).flatMap(node=>{
+  const src=node.attrs.src
+  const href=options?.allowLazySrc&&(!src?.trim()||src.trim()==='about:blank')?node.attrs['data-lazy-src']?.trim():src
+  return href?.trim()?[{href,label:['title','aria-label','name'].map(key=>node.attrs[key]||'').join(' ').trim()}]:[]
+ })
 }
 export const activeIframeSources = (html, options) => activeIframeDeclarations(html,options).map(frame=>frame.href)
 

@@ -247,7 +247,7 @@ test('batch evidence retains complete bodies once and compact summaries on later
   assert.equal(readInventoryEvidence(jobs).reportedTotal, 85);
 });
 
-test('new continuation controls keep known facts incomplete and explicit zero stays a coverage gap', async () => {
+test('unreviewed continuation keeps facts incomplete while a reconciled native zero verifies the India roster', async () => {
   let doc = document(boardHTML), region = doc.nodes(node => node.tag === 'section' && node.attrs['aria-labelledby'] === 'open-positions-heading')[0];
   const more = boardHTML.slice(0, region.closeStart) + '<button>Load more roles</button>' + boardHTML.slice(region.closeStart);
   const partial = await collect({ transport: injected({ [BOARD]: more }) });
@@ -261,9 +261,9 @@ test('new continuation controls keep known facts incomplete and explicit zero st
   const jobs = await createCatalogScraper(getScraperCatalog().find(provider => provider.source === 'fynd')).run({ transport: injected({ [BOARD]: zero }) });
   assert.equal(jobs.length, 0);
   assert.equal(readInventoryEvidence(jobs).reportedTotal, 0);
-  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap');
-  assert.equal(readInventoryEvidence(jobs).verifiedAt, null);
-  assert.equal(isVerifiedEmptyEvidence(readInventoryEvidence(jobs)), false);
+  assert.equal(readInventoryEvidence(jobs).status, 'verified-empty');
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false);
+  assert.equal(isVerifiedEmptyEvidence(readInventoryEvidence(jobs)), true);
 });
 
 const liveFixture = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('./fixtures/native-075-live.json.gz', import.meta.url))));

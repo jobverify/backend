@@ -1,13 +1,14 @@
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {runNative} from '../../scraper-support/shared/rmkNativePair.js'
+import {PROVIDER_METADATA} from './catalog.js'
 const currentDir=path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE="hubbell"
 export const COMPANY="Hubbell"
 export const CAREERS_URL="https://careers.hubbell.com/search/"
-export const DISPOSITION='official-native-RMK-HTML-India-coverage-gap'
-export const VERIFIED_ON=null
-export const VERIFIED_SURFACE_SUMMARY='Full official RMK native descriptions and typed India addresses; original publication, legal employer and whole-employer scope unknown. Cleanup forbidden.'
+export const DISPOSITION=PROVIDER_METADATA.verificationDisposition
+export const VERIFIED_ON=PROVIDER_METADATA.verifiedOn
+export const VERIFIED_SURFACE_SUMMARY=PROVIDER_METADATA.verifiedSurfaceSummary
 export const NATIVE_CONFIG=Object.freeze({
   "source": "hubbell",
   "companyName": "Hubbell",
@@ -16,6 +17,7 @@ export const NATIVE_CONFIG=Object.freeze({
   "origin": "https://careers.hubbell.com",
   "companyToken": "Hubbell",
   "nativeEmployer": "Hubbell Incorporated",
+  "verifyPublicIndiaRoster": true,
   "requisitionProperty": null
 })
 export const run=(options={})=>runNative(NATIVE_CONFIG,options)

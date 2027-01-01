@@ -1,7 +1,12 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { postingDate } from '../../scraper-support/native-sources/jobPostingData.js'
+import { nativeLocationCountryName } from '../../scraper-support/shared/nativeJobPosting.js'
+import { readNativeDocument } from '../../scraper-support/utils/activeNativeHtml.js'
 import { composeAbortSignals, fetchJsonWithRetry } from '../../scraper-support/utils/fetch.js'
+import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { attachSourceObservationEvidence } from '../../scraper-support/utils/sourceObservationEvidence.js'
 import SUKI_CATALOG from './catalog.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
@@ -46,7 +51,7 @@ const matchesExpectedUrl = (value, expected) => {
 
     const normalizePath = (pathname) => pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
 
-    return actualUrl.hostname.toLowerCase() === expectedUrl.hostname.toLowerCase()
+    return actualUrl.origin === expectedUrl.origin && !actualUrl.username && !actualUrl.password && !actualUrl.hash
       && normalizePath(actualUrl.pathname) === normalizePath(expectedUrl.pathname)
       && actualUrl.search === expectedUrl.search
   } catch {
@@ -58,9 +63,9 @@ const defaultFetchPage = async (url, { signal } = {}) => {
   const response = await withCallerAbort(signal, () => fetch(url, {
     headers: {
       'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      Accept: 'text/html,application/xhtml+xml,text/javascript,application/javascript,*/*;q=0.8',
     },
-    redirect: 'follow',
+    redirect: 'manual',
     signal: composeAbortSignals(signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)),
   }))
 
@@ -86,9 +91,12 @@ const defaultFetchJson = (url, { signal } = {}) => fetchJsonWithRetry(url, {
 })
 
 export const extractOpenPositionsHandoffUrl = (html = '') => {
-  const match = String(html ?? '').match(/https:\/\/www\.suki\.ai\/open-positions\/?/i)
-  if (!match?.[0]) return null
-  return match[0].endsWith('/') ? match[0] : `${match[0]}/`
+  const document = readNativeDocument(html)
+  const linked = document.nodes(node => node.tag === 'a' && node.attrs.href).some(node => {
+    try { return matchesExpectedUrl(new URL(node.attrs.href, CAREERS_PAGE_URL), OFFICIAL_CAREERS_HANDOFF_URL) }
+    catch { return false }
+  })
+  return linked ? OFFICIAL_CAREERS_HANDOFF_URL : null
 }
 
 export const pageExposesPublicJobListings = (html = '') =>
@@ -107,13 +115,44 @@ export const hasOfficialCareersSignal = (html = '') => {
 export const hasVerifiedGreenhouseShell = (html = '') => {
   const normalized = normalizeWhitespace(html)
 
+  const document = readNativeDocument(html)
   return /open positions at suki \| healthcare ai jobs/i.test(String(html ?? ''))
     && normalized.includes('Current Openings')
     && normalized.includes('Company')
     && normalized.includes('Careers')
     && normalized.includes('Policies')
     && normalized.includes('Trust Portal')
-    && /id=["']grnhse_app["']/i.test(String(html ?? ''))
+    && document.nodes(node => node.tag === 'div' && node.attrs.id === 'grnhse_app').length === 1
+    && document.nodes(node => node.tag === 'base').length === 0
+}
+
+function getDeclaredClientUrl(html) {
+  const document = readNativeDocument(html)
+  const modules = document.nodes(node => node.tag === 'script' && node.attrs.type === 'module' && !node.attrs.src)
+    .filter(node => /\bwindow\.__reactRouterRouteModules\s*=/.test(node.raw))
+  if (modules.length !== 1) return null
+  const router = /\bwindow\.__reactRouterRouteModules\s*=\s*\{([^{}]+)\}/.exec(modules[0].raw)
+  const entry = /"web-sub-page"\s*:\s*(route\d+)\b/.exec(router?.[1] || '')
+  if (!entry) return null
+  const declaration = new RegExp('\\bimport\\s+\\*\\s+as\\s+' + entry[1]
+    + '\\s+from\\s+["\'](/assets/page-[\\w-]+\\.js)["\']').exec(modules[0].raw)
+  const asset = declaration?.[1]
+  if (!asset || document.nodes(node => node.tag === 'link' && node.attrs.rel === 'modulepreload' && node.attrs.href === asset).length !== 1) return null
+  return new URL(asset, OFFICIAL_CAREERS_HANDOFF_URL).href
+}
+
+function clientDeclaresGreenhouseBoard(program) {
+  const origin = 'https://job-boards.greenhouse.io'
+  const token = SUKI_CATALOG.greenhouseBoardToken
+  if (typeof program !== 'string' || !/getElementById\(\s*["']grnhse_app["']\s*\)/.test(program)) return false
+  const settings = [...program.matchAll(/\.Settings\s*=\s*\{([^{}]+)\}/g)]
+    .map(match => match[1]).filter(value => /\bboardURI\s*:/.test(value))
+  if (settings.length !== 1) return false
+  const field = name => new RegExp('(?:^|,)\\s*' + name + '\\s*:\\s*["\']([^"\']+)["\']').exec(settings[0])?.[1]
+  return field('targetDomain') === origin
+    && field('boardURI') === origin + '/embed/job_board?for=' + token
+    && field('applicationURI') === origin + '/embed/job_app?for=' + token
+    && matchesExpectedUrl(field('baseURI'), OFFICIAL_CAREERS_HANDOFF_URL)
 }
 
 const decodeHtml = (value) => normalizeWhitespace(
@@ -130,9 +169,7 @@ const decodeHtml = (value) => normalizeWhitespace(
     .replace(/<[^>]+>/g, ' '),
 )
 
-const isExplicitIndiaLocation = (value) => /(?:^|[,\s])India(?:$|[,\s])/i.test(
-  normalizeWhitespace(value) || '',
-)
+const isExplicitIndiaLocation = value => nativeLocationCountryName(value) === 'India' || /^remote\s*\(india\)$/i.test(value)
 
 const isSukiIndiaOffice = (office) =>
   normalizeWhitespace(office?.name)?.toLowerCase() === 'suki india'
@@ -148,10 +185,16 @@ const isVerifiedForeignOffice = (office) => {
   return name === 'suki us remote' && /\bUnited States\b/i.test(location)
 }
 
-const classifyJobScope = ({ primaryLocation, offices }) => {
-  if (isExplicitIndiaLocation(primaryLocation) || offices.some(isSukiIndiaOffice)) return 'india'
-  if (offices.some(isVerifiedForeignOffice)) return 'foreign'
-  return null
+const classifyJobScope = (primaryLocation, offices) => {
+  const indiaOffice = offices.find(isSukiIndiaOffice)
+  const foreignOffice = offices.some(isVerifiedForeignOffice)
+  if (isExplicitIndiaLocation(primaryLocation)) return !indiaOffice && foreignOffice ? null : { indiaLocation: primaryLocation }
+  if (indiaOffice) {
+    const indiaOfficeLocation = normalizeWhitespace(indiaOffice.location)
+    if (/^(?:Bangalore|Bengaluru)(?:,|$)/i.test(primaryLocation)) return { indiaLocation: primaryLocation }
+    return { indiaLocation: isExplicitIndiaLocation(indiaOfficeLocation) ? indiaOfficeLocation : 'India' }
+  }
+  return foreignOffice ? { indiaLocation: null } : null
 }
 
 const deriveCity = (location) => {
@@ -166,7 +209,7 @@ const normalizeJobUrl = (value, jobId) => {
 
   try {
     const url = new URL(value)
-    if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'www.suki.ai') return null
+    if (url.origin !== 'https://www.suki.ai' || url.username || url.password || url.hash) return null
     if (url.pathname.replace(/\/+$/, '') !== '/open-positions') return null
     if (url.searchParams.get('gh_jid') !== normalizedJobId) return null
     return `${OFFICIAL_CAREERS_HANDOFF_URL.replace(/\/$/, '')}?gh_jid=${encodeURIComponent(normalizedJobId)}`
@@ -187,7 +230,8 @@ export const extractIndiaJobsFromGreenhousePayload = (
     throw new Error('Suki Greenhouse jobs API total no longer matches the returned jobs')
   }
 
-  const jobsById = new Map()
+  const jobs = []
+  const seenIds = new Set()
 
   for (const job of payload.jobs) {
     const primaryLocation = normalizeWhitespace(job?.location?.name)
@@ -200,22 +244,30 @@ export const extractIndiaJobsFromGreenhousePayload = (
       throw new Error('Suki Greenhouse jobs API no longer maps to the verified company identity')
     }
 
-    if (!jobId || !title || !primaryLocation || !sourceUrl || !Array.isArray(job?.offices)) {
+    if (!/^[1-9]\d*$/.test(jobId) || !title || !primaryLocation || !sourceUrl || !Array.isArray(job?.offices)) {
       throw new Error('Suki Greenhouse job no longer exposes the verified public job contract')
     }
 
-    const scope = classifyJobScope({ primaryLocation, offices: job.offices })
+    if (seenIds.has(jobId)) throw new Error('Suki Greenhouse feed repeats a job ID')
+    seenIds.add(jobId)
+    const scope = classifyJobScope(primaryLocation, job.offices)
     if (!scope) {
       throw new Error('Suki Greenhouse job does not establish India or verified foreign location scope')
     }
 
-    if (jobsById.has(jobId) || scope === 'foreign') continue
+    const { indiaLocation } = scope
+    if (!indiaLocation) continue
+    const description = decodeHtml(job?.content)
+    if (!description) throw new Error('Suki Greenhouse job is missing the published role description')
+    const closingDate = postingDate(job.application_deadline)
+    if (job.application_deadline && !closingDate) throw new Error('Suki Greenhouse job has an invalid application deadline')
+    if (closingDate && Date.parse(closingDate) < Date.parse(scrapedAt)) continue
 
-    jobsById.set(jobId, {
+    jobs.push({
       title,
       company: COMPANY,
-      location: primaryLocation,
-      city: deriveCity(primaryLocation),
+      location: indiaLocation,
+      city: deriveCity(indiaLocation),
       state: null,
       country: 'India',
       department: normalizeWhitespace(job?.departments?.[0]?.name),
@@ -231,19 +283,28 @@ export const extractIndiaJobsFromGreenhousePayload = (
       minimumQualification: null,
       preferredQualification: null,
       requiredSkills: [],
-      postingDate: normalizeWhitespace(job?.first_published || job?.updated_at),
-      closingDate: normalizeWhitespace(job?.application_deadline),
-      jobDescription: decodeHtml(job?.content),
-      remoteStatus: /\bremote\b/i.test(primaryLocation) ? 'Remote' : null,
+      postingDate: postingDate(job.first_published),
+      closingDate,
+      jobDescription: description,
+      remoteStatus: /\bremote\b/i.test(indiaLocation) ? 'Remote' : null,
       scrapedAt,
+      sourceScopeComplete: false,
+      lifecycleCleanupAllowed: false,
       companyCareerPage: CAREERS_PAGE_URL,
       companyDomain: SUKI_CATALOG.companyDomain,
       atsPlatform: SUKI_CATALOG.atsPlatform,
     })
   }
 
-  return [...jobsById.values()]
+  return jobs
 }
+
+const rosterSignature = payload => JSON.stringify(payload.jobs.map(job => [
+  String(job.id), job.title, job.absolute_url, job.requisition_id, job.updated_at, job.first_published,
+  job.application_deadline, job.content, job.location.name,
+  job.offices.map(office => [office?.name, office?.location]).sort(),
+  job.departments?.map(department => department?.name),
+]).sort((left, right) => left[0].localeCompare(right[0])))
 
 const throwIfAborted = (signal) => {
   if (signal?.aborted) {
@@ -314,10 +375,45 @@ export const createSukiScraper = () => ({
       throw new Error('The verified Suki open positions surface changed materially')
     }
 
-    const payload = await withCallerAbort(signal, () => fetchJson(GREENHOUSE_JOBS_API_URL, { signal }))
-    throwIfAborted(signal)
+    const clientUrl = checkedCaller(signal, () => getDeclaredClientUrl(handoffPage.html))
+    if (!clientUrl) throw new Error('Suki open positions page no longer declares its Greenhouse route client')
+    const client = await withCallerAbort(signal, () => fetchPage(clientUrl, { signal }))
+    if (checkedCaller(signal, () => Number(client?.status)) !== 200
+      || !checkedCaller(signal, () => matchesExpectedUrl(client?.url, clientUrl))
+      || !checkedCaller(signal, () => clientDeclaresGreenhouseBoard(client?.html))) {
+      throw new Error('Suki route client no longer declares the verified Greenhouse board')
+    }
 
-    return checkedCaller(signal, () => extractIndiaJobsFromGreenhousePayload(payload, { scrapedAt: checkedCaller(signal, now) }))
+    const scrapedAt = checkedCaller(signal, () => new Date(now()).toISOString())
+    const loadFeed = () => withCallerAbort(signal, () => fetchJson(GREENHOUSE_JOBS_API_URL, { signal }))
+    const opening = await loadFeed()
+    const jobs = checkedCaller(signal, () => extractIndiaJobsFromGreenhousePayload(opening, { scrapedAt }))
+    const signature = checkedCaller(signal, () => rosterSignature(opening))
+    const closing = await loadFeed()
+
+    return checkedCaller(signal, () => {
+      extractIndiaJobsFromGreenhousePayload(closing, { scrapedAt })
+      if (signature !== rosterSignature(closing)) throw new Error('Suki Greenhouse roster changed during extraction')
+      attachSourceObservationEvidence(jobs, {
+        source: SOURCE,
+        recordKind: 'vacancy-rows',
+        observedRecordCount: opening.jobs.length,
+        observedVacancyCount: opening.jobs.length,
+        sourceScopeComplete: false,
+      })
+      return attachInventoryEvidence(jobs, {
+        status: opening.jobs.length > 0 ? 'complete-inventory' : 'verified-empty',
+        surface: GREENHOUSE_JOBS_API_URL,
+        firstParty: true,
+        listingComplete: true,
+        lifecycleCleanupAllowed: false,
+        pagesFetched: 5,
+        reportedTotal: opening.meta.total,
+        indiaFacetCount: jobs.length,
+        verifiedAt: scrapedAt,
+        reason: 'suki-publisher-declared-greenhouse-board',
+      })
+    })
   },
 })
 

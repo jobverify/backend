@@ -78,23 +78,23 @@ function publisherFacts(model,at,allowed){
  publication(retained,at,[],allowed)
 }
 function typed(value,type){if(value['@context']!=null)need(typeof value['@context']==='string'&&/^https?:\/\/schema\.org\/?$/.test(value['@context']),'native typed context differs');if(value['@type']!=null){const types=Array.isArray(value['@type'])?value['@type']:[value['@type']];need(types.length>0&&types.every(t=>[type,'https://schema.org/'+type,'http://schema.org/'+type].includes(t)),'native semantic type differs')}}
-function foreignCountry(value){
+function workplaceCountry(value){
  const object=value&&typeof value==='object'&&!Array.isArray(value);if(object)typed(value,'Country')
- const raw=object?value.name:value,country=nativeCountryName(raw);need(country&&country!=='India','native explicit workplace is India or unresolved')
- if(object)for(const[field,alias]of Object.entries(value))if(['country','countrycode','addresscountry','code','identifier','alternatename'].includes(key(field))&&alias!=null)need(typeof alias==='string'&&nativeCountryName(alias)===country,'native Country name/code contradicts current foreign workplace')
+ const raw=object?value.name:value,country=nativeCountryName(raw);need(country,'native explicit workplace country is unresolved')
+ if(object)for(const[field,alias]of Object.entries(value))if(['country','countrycode','addresscountry','code','identifier','alternatename'].includes(key(field))&&alias!=null)need(typeof alias==='string'&&nativeCountryName(alias)===country,'native Country name/code contradicts current workplace')
  return country
 }
 function workplaceFacts(value,country,at,allowed){
- for(const[field,entry]of Object.entries(value)){if(entry==null)continue;const name=key(field);if(countryKeys.has(name))need(foreignCountry(entry)===country,'native same-workplace explicit countries conflict');if(employerKeys.has(name)){if(typeof entry==='object'&&!Array.isArray(entry))typed(entry,'Organization');need((typeof entry==='string'?entry:entry.name)===COMPANY,'native workplace publisher differs')}}
+ for(const[field,entry]of Object.entries(value)){if(entry==null)continue;const name=key(field);if(countryKeys.has(name))need(workplaceCountry(entry)===country,'native same-workplace explicit countries conflict');if(employerKeys.has(name)){if(typeof entry==='object'&&!Array.isArray(entry))typed(entry,'Organization');need((typeof entry==='string'?entry:entry.name)===COMPANY,'native workplace publisher differs')}}
  publication(value,at,[country],allowed)
 }
 function places(record,at,allowed){
  need(Array.isArray(record.secondaryLocations)&&record.secondaryLocations.length<=64,'native secondary workplaces malformed')
  return[{location:record.location,address:record.address},...record.secondaryLocations].map(place=>{
   need(place&&typeof place==='object'&&!Array.isArray(place)&&typeof place.location==='string'&&norm(place.location)&&!/\b(?:worldwide|anywhere|global|APAC|EMEA)\b/i.test(place.location),'native whole workplace is unresolved')
-  const address=place.address?.postalAddress??place.address;need(address&&typeof address==='object'&&!Array.isArray(address),'native typed workplace address absent');typed(place,'Place');typed(address,'PostalAddress');const country=foreignCountry(address.addressCountry);workplaceFacts(place,country,at,allowed);workplaceFacts(address,country,at,allowed);if(place.address?.postalAddress){typed(place.address,'PostalAddress');workplaceFacts(place.address,country,at,allowed)}
+  const address=place.address?.postalAddress??place.address;need(address&&typeof address==='object'&&!Array.isArray(address),'native typed workplace address absent');typed(place,'Place');typed(address,'PostalAddress');const country=workplaceCountry(address.addressCountry);workplaceFacts(place,country,at,allowed);workplaceFacts(address,country,at,allowed);if(place.address?.postalAddress){typed(place.address,'PostalAddress');workplaceFacts(place.address,country,at,allowed)}
   for(const value of[place.location,address.name,address.addressLocality,address.addressRegion,address.streetAddress].filter(v=>v!=null)){need(typeof value==='string','native workplace text malformed');need(writtenPlaceCountries(value).every(c=>c===country||country==='United States'&&c==='Georgia'&&value===address.addressRegion&&value==='Georgia'),'native same-place authored country contradicts typed address')}
-  for(const[field,value]of Object.entries(place))if(countryKeys.has(key(field))&&value!=null)need(foreignCountry(value)===country,'native same-workplace explicit countries conflict')
+  for(const[field,value]of Object.entries(place))if(countryKeys.has(key(field))&&value!=null)need(workplaceCountry(value)===country,'native same-workplace explicit countries conflict')
   return{country,location:place.location,originalAddress:structuredClone(place.address),address:structuredClone(address)}
  })
 }
@@ -103,12 +103,12 @@ function extraFacts(model,at,workplaces,allowed){
  for(const[field,value]of Object.entries(model)){
   if(value==null)continue;const name=key(field)
   if(employerKeys.has(name)){if(value&&typeof value==='object'&&!Array.isArray(value))typed(value,'Organization');const employer=typeof value==='string'?value:value&&typeof value==='object'&&!Array.isArray(value)?value.name:null;need(employer===COMPANY,'native nested employer differs')}
-  if(countryKeys.has(name))need(countries.includes(foreignCountry(value)),'native explicit primary country differs')
-  if(['applicantlocationrequirements','eligibleregion'].includes(name)){const entries=Array.isArray(value)?value:[value];need(entries.length>0&&entries.length<=32,'native applicant countries malformed');entries.forEach(foreignCountry)}
+  if(countryKeys.has(name))need(countries.includes(workplaceCountry(value)),'native explicit primary country differs')
+  if(['applicantlocationrequirements','eligibleregion'].includes(name)){const entries=Array.isArray(value)?value:[value];need(entries.length>0&&entries.length<=32,'native applicant countries malformed');const eligible=entries.map(workplaceCountry);need(eligible.includes('India')===countries.includes('India'),'native applicant countries contradict the India workplace scope')}
   if(['joblocation','joblocations','worklocation','worklocations','primarylocation','primarylocations'].includes(name)){
    const entries=Array.isArray(value)?value:[value];need(entries.length>0&&entries.length<=32,'native additional workplaces malformed')
-   const written=entries.map(place=>{need(place&&typeof place==='object'&&!Array.isArray(place),'native typed additional workplace malformed');typed(place,'Place');const address=place.address?.postalAddress??place.address??place;typed(address,'PostalAddress');const country=foreignCountry(address.addressCountry??place.country??place.countryCode);workplaceFacts(place,country,at,allowed);workplaceFacts(address,country,at,allowed);for(const text of[place.name,address.name,address.addressLocality,address.addressRegion].filter(v=>v!=null))need(writtenPlaceCountries(text).every(c=>c===country),'native typed workplace country contradicts authored place');return{country,city:address.addressLocality??null}})
-   need(written.some(place=>workplaces.some(known=>place.country===known.country&&(!place.city||!known.address.addressLocality||norm(place.city).toLowerCase()===norm(known.address.addressLocality).toLowerCase()))),'native additional typed primary workplace contradicts current role')
+   const written=entries.map(place=>{need(place&&typeof place==='object'&&!Array.isArray(place),'native typed additional workplace malformed');typed(place,'Place');const address=place.address?.postalAddress??place.address??place;typed(address,'PostalAddress');const country=workplaceCountry(address.addressCountry??place.country??place.countryCode);workplaceFacts(place,country,at,allowed);workplaceFacts(address,country,at,allowed);for(const text of[place.name,address.name,address.addressLocality,address.addressRegion].filter(v=>v!=null))need(writtenPlaceCountries(text).every(c=>c===country),'native typed workplace country contradicts authored place');return{country,city:address.addressLocality??null}})
+   need(written.every(place=>workplaces.some(known=>place.country===known.country&&(!place.city||!known.address.addressLocality||norm(place.city).toLowerCase()===norm(known.address.addressLocality).toLowerCase()))),'native additional typed primary workplace contradicts current role')
   }
  }
  publication(model,at,countries,allowed)
@@ -128,7 +128,7 @@ export function currentBoard(html,url,at){
  need(model.environment==='production'&&model.maintenanceMode===false&&model.schedulingMaintenanceMode===false&&model.posting===null&&model.routerPrefix==='/','native current board environment/router differs')
  need(organization.__typename==='Organization'&&organization.name===COMPANY&&organization.hostedJobsPageSlug==='freshpaint'&&organization.isDemoOrg===false&&UUID.test(organization.organizationId)&&publisherRootDomain(organization.publicWebsite)==='freshpaint.io','native exact publisher/account/backlink differs')
  need(organization.customJobsPageUrl==null||safeURL(organization.customJobsPageUrl).href===HOME,'native custom publisher differs')
- need(collection?.__typename==='JobBoard'&&collection.stealthAccess===false&&Array.isArray(collection.jobPostings)&&collection.jobPostings.length>0&&collection.jobPostings.length<=2000,'native complete current listed collection unavailable')
+ need(collection?.__typename==='JobBoard'&&collection.stealthAccess===false&&Array.isArray(collection.jobPostings)&&collection.jobPostings.length<=2000,'native complete current listed collection unavailable')
  publisherFacts(model,at,[BOARD]);publisherFacts(organization,at,[BOARD]);publisherFacts(collection,at,[BOARD])
  const selected=one(p.nodes.filter(n=>n.tag==='script'&&n.attrs===state.originalScriptAttributes),'actual original appData carrier');carrier(p,selected,at)
  return{model,rows:collection.jobPostings,organizationBinding:{id:organization.organizationId,name:organization.name,slug:organization.hostedJobsPageSlug,website:organization.publicWebsite},originalAssignment:state.originalAssignment}

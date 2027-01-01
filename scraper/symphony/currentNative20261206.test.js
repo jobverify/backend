@@ -20,7 +20,7 @@ async function invoke(io,options={}){const old=globalThis.fetch;globalThis.fetch
 test('current English and declared Hindi openings pages explicitly prove no public vacancies',async()=>{
  const io=transport(),jobs=await invoke(io)
  assert.equal(jobs.length,0);assert.equal(readInventoryEvidence(jobs)?.status,'verified-empty')
- assert.equal(sourceLifecycleCleanupForbidden(jobs),false);assert.equal(jobs.nativeCollectionEvidence.sourceScopeComplete,true)
+ assert.equal(sourceLifecycleCleanupForbidden(jobs),true);assert.equal(jobs.nativeCollectionEvidence.sourceScopeComplete,false)
  assert.deepEqual(io.calls,[PAGE,...CLIENTS.slice(0,3),HI,...CLIENTS.slice(3),PAGE,HI])
 })
 

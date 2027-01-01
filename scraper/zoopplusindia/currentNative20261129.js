@@ -9,6 +9,7 @@ import {attachSourceObservationEvidence} from '../../scraper-support/utils/sourc
 
 const profile=JSON.parse(readFileSync(new URL('./currentNativeProfile20261129.json',import.meta.url),'utf8'))
 const SOURCE='zoopplusindia',COMPANY='ZoopPlus India'
+export const ZOOP_SHARED_APPLICATION_URL = profile.advertisedApplicationURL
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const fail=(ok,message)=>{if(!ok)throw Object.assign(Error('ZoopPlus current public data: '+message),{code:'ZOOPPLUS_CURRENT_CONTRACT',failureKind:'parser_or_contract_error',abortRetries:true,sourceScopeComplete:false,lifecycleCleanupAllowed:false})}
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
@@ -76,6 +77,14 @@ export function validateZoopCurrentSnapshot(snapshot){
 }
 
 const recordKeys=['query','folders','createdDate','id','name','modelId','published','meta','data','variations','lastUpdated','firstPublished','testRatio','createdBy','lastUpdatedBy','rev']
+const indiaWorksiteCities = new Map([['pune', 'Pune'], ['bengaluru', 'Bengaluru'], ['bangalore', 'Bengaluru']])
+
+export function resolveZoopWorksite(label) {
+ if (typeof label !== 'string') return null
+ const city = indiaWorksiteCities.get(label.trim().replace(/,\s*india$/i, '').trim().toLowerCase())
+ return city ? { city, country: 'India', location: city + ', India' } : null
+}
+
 export function projectZoopNativeCards(payload,{closing=payload,now=new Date().toISOString()}={}){
  fail(keys(payload,['results'])&&Array.isArray(payload.results)&&payload.results.length<=1000,'native results/continuation shape changed')
  fail(keys(closing,['results'])&&isDeepStrictEqual(payload,closing),'native card data changed during closing')
@@ -88,31 +97,36 @@ export function projectZoopNativeCards(payload,{closing=payload,now=new Date().t
   fail(keys(record.data,profile.dataKeys)&&profile.dataKeys.every(key=>typeof record.data[key]==='string'&&record.data[key].trim()&&record.data[key].length<500)&&record.name===record.data.jobTitle,'native card fields or title binding changed')
   fail(['createdDate','lastUpdated','firstPublished'].every(key=>Number.isSafeInteger(record[key])&&record[key]>=0)&&['createdBy','lastUpdatedBy','rev'].every(key=>typeof record[key]==='string'&&record[key]),'native CMS metadata shape changed')
   const data=record.data,closingRecord=closing.results.find(value=>value.id===record.id),card=structuredClone(record)
+  const worksite=resolveZoopWorksite(data.location)
   return {source:SOURCE,company:COMPANY,title:data.jobTitle,jobId:record.id,requisitionId:null,department:data.jobCategory,team:data.team,
-   location:data.location,city:null,country:null,sourceCountryScopeUnresolved:true,employmentType:data.type,experienceRequired:data.experience,
+   location:worksite?.location??data.location,city:worksite?.city??null,country:worksite?.country??null,sourceCountryScopeUnresolved:!worksite,
+   sourceNativeLocationText:data.location,employmentType:data.type,experienceRequired:data.experience,
    minimumQualification:null,preferredQualification:null,requiredSkills:[],jobDescription:null,postingDate:null,closingDate:null,
-   sourceUrl:profile.careerURL,applyUrl:profile.careerURL+'#open-positions',link:profile.careerURL+'#open-positions',scrapedAt:now,
+   companyCareerPage:profile.careerURL,sourceUrl:null,applyUrl:null,link:null,applicationUrlIsGeneric:true,scrapedAt:now,
    sourceDetailComplete:false,sourceListingComplete:false,sourceScopeComplete:false,lifecycleCleanupAllowed:false,nativeRoleClosingReconciled:true,
    sourceAvailabilityVerified:false,sourceRenderedCriteriaComplete:false,sourceApplicationQualificationComplete:false,
-   nativeSourceRecord:{nativeRecord:card,nativeClosingRecord:structuredClone(closingRecord),nativeAdvertisedApplicationURL:profile.advertisedApplicationURL,
-    nativeReadSurface:profile.apiURL,nativeWorkCountry:null,nativePostingDate:null,companyGlobalTotal:null,companyIndiaTotal:null,
-    countryInferenceUsed:false,CMSTimestampsUsedAsPostingDate:false,fullCriteriaPublished:false,applicationQualified:false,browserRenderingQualified:false}}
+   nativeSourceRecord:{nativeRecord:card,nativeClosingRecord:structuredClone(closingRecord),nativeAdvertisedApplicationURL:ZOOP_SHARED_APPLICATION_URL,
+    nativePublicRosterURL:profile.careerURL+'#open-positions',nativeReadSurface:profile.apiURL,nativeWorkCountry:null,nativePostingDate:null,companyGlobalTotal:null,companyIndiaTotal:null,
+    countryInferenceUsed:Boolean(worksite),countryEvidence:worksite?'exact-published-worksite-city':null,
+    CMSTimestampsUsedAsPostingDate:false,fullCriteriaPublished:false,applicationQualified:false,browserRenderingQualified:false}}
  })
 }
 
 function attachHeldEvidence(jobs,{opening=null,closing=null,stats={requests:0},verifiedAt,capApplied=false}={}){
  const count=opening===null?null:opening.payload.results.length
+ const observedIndiaWorksites=opening===null?null:opening.payload.results.filter(record=>resolveZoopWorksite(record.data.location)).length
+ const unresolvedWorksites=count===null?null:count-observedIndiaWorksites
  const observation={source:SOURCE,recordKind:'vacancy-rows',observedRecordCount:count,observedVacancyCount:count,sourceScopeComplete:false,companyGlobalTotal:null,companyIndiaTotal:null}
- const audit={...observation,observedGlobalRecords:count,configuredBoardComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,
+ const audit={...observation,observedGlobalRecords:count,observedIndiaWorksites,unresolvedWorksites,configuredBoardComplete:false,sourceListingComplete:false,lifecycleCleanupAllowed:false,
   nativeInventoryPaired:Boolean(opening&&closing),browserRenderingQualified:false,applicationQualified:false,sourceRenderedCriteriaComplete:false,
   sourceAvailabilityVerified:false,nativeProducerComplete:false,companyInventoryComplete:false,capApplied,opening,closing,transport:stats,
-  reasons:count===null?['caller-cap-zero-no-public-reads','inventory-unobserved']:['native-work-country-unpublished','native-full-criteria-unpublished','native-application-context-unqualified','browser-rendering-unqualified','company-inventory-unqualified','CMS-timestamps-not-role-posting-dates'],verifiedAt}
+  reasons:count===null?['caller-cap-zero-no-public-reads','inventory-unobserved']:[...(unresolvedWorksites ? ['native-work-country-unresolved'] : []),'native-full-criteria-unpublished','native-application-context-unqualified','browser-rendering-unqualified','company-inventory-unqualified','CMS-timestamps-not-role-posting-dates'],verifiedAt}
  if(count!==null)attachSourceObservationEvidence(jobs,observation)
  Object.defineProperty(jobs,'nativeCollectionEvidence',{value:audit,configurable:true})
  Object.defineProperty(jobs,'nativeInventoryEvidence',{value:audit,configurable:true})
  if(count!==null)Object.defineProperty(jobs,Symbol.for('jobverify.verified-recruitment-observations'),{value:{...observation,nativeRecords:count,lifecycleCleanupAllowed:false}})
  return attachInventoryEvidence(jobs,{status:'coverage-gap',surface:profile.careerURL,firstParty:true,listingComplete:false,lifecycleCleanupAllowed:false,
-  pagesFetched:stats.requests,reportedTotal:null,indiaFacetCount:null,verifiedAt,reason:count===null?'caller-cap-zero-no-public-reads;inventory-unobserved':capApplied?'caller-cap-after-paired-native-observation;country-criteria-application-and-company-scope-unqualified':'native-card-observations-only;country-criteria-application-and-company-scope-unqualified'})
+  pagesFetched:stats.requests,reportedTotal:null,indiaFacetCount:null,verifiedAt,reason:[...(opening&&capApplied?['caller-cap-after-paired-native-observation']:[]),...audit.reasons].join('; ')})
 }
 
 // A consumer callback cannot extend ownership of the reader's source deadline

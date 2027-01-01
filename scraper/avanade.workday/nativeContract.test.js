@@ -59,7 +59,8 @@ test('Avanade sentinel becomes native India roles with full sections and origina
 test('native offset pagination includes all25 synthetic roles and retained physical request proofs',async()=>{
  const m=mock({synthetic:25}),jobs=await run({transport:m.transport,now});assert.equal(jobs.length,25,JSON.stringify(jobs[0]?.nativeCollectionEvidence.failures))
  const c=jobs[0].nativeCollectionEvidence;assert.equal(c.pagesFetched,3);assert.equal(c.observedListingCount,25)
- assert.equal(c.retainedResponses.length,33);assert.equal(c.listingPaginationComplete,true)
+ assert.equal(c.retainedResponses.length,35);assert.equal(c.listingPaginationComplete,true)
+ assert.deepEqual(m.calls.filter(p=>p.method==='POST').map(p=>new URL(p.url).searchParams.get('firstResult')),['0','12','24','0','12','24'])
  assert.ok(c.retainedResponses.filter(p=>p.url.startsWith(API)).every(p=>p.provenance.nativeReadRequest.method==='POST'&&!p.provenance.nativeReadRequest.body.includes('firstResult')))
  assert.equal(Object.hasOwn(jobs[1].nativeCollectionEvidence,'retainedResponses'),false)
 })

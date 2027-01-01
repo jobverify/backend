@@ -2,12 +2,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { OYO_CATALOG } from './catalog.js'
+import { runCurrentOyoLinkedIn } from './currentLinkedIn.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
-
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
 const PUBLIC_JOB_PATTERNS = [
   /"@type"\s*:\s*"JobPosting"/i,
@@ -42,22 +40,6 @@ export const PROVIDER_METADATA = OYO_CATALOG
 export const HOMEPAGE_URL = OYO_CATALOG.homepageUrl
 export const CAREERS_PAGE_URL = OYO_CATALOG.companyCareerPage
 export const LINKEDIN_CAREERS_URL = OYO_CATALOG.linkedinCareersUrl
-
-const defaultFetchPage = async (url) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-    redirect: 'follow',
-  })
-
-  return {
-    status: response.status,
-    url: response.url,
-    html: await response.text(),
-  }
-}
 
 const normalizeWhitespace = (value) => String(value ?? '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -143,7 +125,9 @@ export const isAcceptedCareersRedirect = (url = '', html = '') => {
 }
 
 export const createOyoScraper = () => ({
-  async run({ fetchPage = defaultFetchPage } = {}) {
+  async run(options = {}) {
+    const { fetchPage } = options
+    if (!fetchPage) return runCurrentOyoLinkedIn(OYO_CATALOG, options)
     const homepage = await fetchPage(HOMEPAGE_URL)
     if (
       Number(homepage.status) !== 200
@@ -173,7 +157,7 @@ export const createOyoScraper = () => ({
 
     return attachInventoryEvidence([], {
       status: 'discovery-only', surface: LINKEDIN_CAREERS_URL, firstParty: false,
-      listingComplete: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
+      listingComplete: false, lifecycleCleanupAllowed: false, pagesFetched: 2, reportedTotal: null, indiaFacetCount: null,
       verifiedAt: new Date().toISOString(),
       reason: 'OYO first-party careers handoff points to LinkedIn; linked public inventory has not been fully enumerated.',
     })

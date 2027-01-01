@@ -1,4 +1,5 @@
-import {createPublicWorkableSource,PUBLIC_WORKABLE_PROFILES} from '../../scraper-support/native-sources/publicWorkableSources/nativeCareers.js'
+import { runCurrentBoard } from './currentBoard.js'
+import { createPublicWorkableSource, PUBLIC_WORKABLE_PROFILES } from '../../scraper-support/native-sources/publicWorkableSources/nativeCareers.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,9 +11,19 @@ export const COMPANY = "Hugging Face"
 export const CAREERS_URL = 'https://apply.workable.com/huggingface/'
 export const DISPOSITION = 'live-parser'
 export const VERIFIED_ON = null
-export const VERIFIED_SURFACE_SUMMARY = 'Public original GET discovery observations; employer and India totals remain unqualified.'
+export const VERIFIED_SURFACE_SUMMARY = 'Hugging Face’s public Workable widget and Markdown roster are reconciled with each owned posting and its advertised hiring region.'
 
-export const createHuggingFaceScraper = (options = {}) => createPublicWorkableSource(PUBLIC_WORKABLE_PROFILES.find(p => p.source === 'huggingface'), options)
+export const createHuggingFaceScraper = (defaults = {}) => ({
+  name: SOURCE,
+  run(options) {
+    const runOptions = { ...defaults, ...options }
+    if (runOptions.fetchPage) {
+      const profile = PUBLIC_WORKABLE_PROFILES.find(entry => entry.source === SOURCE)
+      return createPublicWorkableSource(profile).run(runOptions)
+    }
+    return runCurrentBoard(runOptions)
+  },
+})
 
 export const run = async (options = {}) => createHuggingFaceScraper(options).run(options)
 

@@ -16,6 +16,21 @@ test('conditional class selectors remain conservative within their matching scop
   assert.deepEqual(links('<style>.header:hover .buttons{display:none}</style><div class="header"><a class="buttons" href="hidden">Hidden</a></div><a class="buttons" href="careers">Careers</a>'), ['careers'])
 })
 
+test('a known viewport resolves simple width rules and preserves unresolved hiding rules', () => {
+  const html = `<style>
+    @media (max-width: 767px) { .desktop { display: none } }
+    @media screen and (min-width: 768px) { .mobile { display: none } }
+    @media (orientation: landscape) { .conditional { display: none } }
+    .hidden { display: none }
+  </style><a class="desktop" href="desktop">Desktop</a><a class="mobile" href="mobile">Mobile</a>
+    <a class="conditional" href="conditional">Conditional</a><a class="hidden" href="hidden">Hidden</a>`
+  const viewportLinks = viewportWidth => readVisibleNativeDocument(html, { strict: true, viewportWidth })
+    .nodes(node => node.tag === 'a').map(node => node.attrs.href)
+  assert.deepEqual(links(html), [])
+  assert.deepEqual(viewportLinks(767), ['mobile'])
+  assert.deepEqual(viewportLinks(1440), ['desktop'])
+})
+
 for (const selector of [':root', '[data-scope]', ':not(.absent)']) {
   test(`unsupported ancestor ${selector} cannot expose a CSS-hidden job link`, () => {
     const html = `<style>${selector} .job{display:none}</style><html data-scope><body><a class="job" href="hidden">Hidden role</a><a href="careers">Careers</a></body></html>`

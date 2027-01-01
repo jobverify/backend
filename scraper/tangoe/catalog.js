@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { BOARD_URL, CAREERS_URL } from './nativeAdp.js'
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -9,19 +10,27 @@ export const TANGOE_CATALOG = {
   officialBrandName: 'Tangoe',
   adapter: 'script',
   homepageUrl: 'https://www.tangoe.com/',
-  companyCareerPage: 'https://www.tangoe.com/careers/',
+  companyCareerPage: CAREERS_URL,
+  jobsBoardUrl: BOARD_URL,
   careersVendorHost: 'workforcenow.adp.com',
   companyDomain: 'tangoe.com',
-  atsPlatform: 'first-party-careers-page-plus-opaque-adp-handoff',
+  atsPlatform: 'first-party-declared-adp-career-center',
   countryFilter: 'India',
-  paginationStrategy: 'first-party-careers-page-only',
+  paginationStrategy: 'unfiltered-native-start-sequence-and-closing-roster',
   extractionStrategy:
-    'verified-first-party-careers-page+opaque-adp-search-handoff+fail-closed-sentinel',
+    'company-bound-adp-roster-and-public-requisition-details',
   parser: 'custom-script',
   normalizationProfile: 'engineering-default',
-  verifiedOn: '2026-07-18',
+  verifiedOn: '2026-12-30',
+  verifiedPublicJobCount: 5,
+  verifiedIndiaJobCount: 0,
+  verifiedInventoryStatus: 'complete-inventory',
+  zeroResultPolicy: 'evidence-required',
+  authoritativeCurrentPublication: true,
+  sourceScopeComplete: false,
+  lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary:
-    'Verified on Saturday, July 18, 2026 that https://www.tangoe.com/careers/ was the live first-party Tangoe careers page, that it marketed "Join Our Innovative Global Team" and exposed Search Careers CTAs pointing to workforcenow.adp.com, and that there was no trustworthy public jobs inventory or server-rendered role list on the verified first-party page. This provider stays fail-closed until Tangoe exposes an enumerable public board.',
+    'Tangoe’s Search Careers link leads to its public ADP board on workforcenow.adp.com. All five public requisitions and their role details agreed on United States worksites. The configured public board lists zero India openings.',
   modulePath: path.join(currentDir, 'script.js'),
 }
 

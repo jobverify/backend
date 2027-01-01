@@ -19,9 +19,9 @@ import { recoverTailoredResumes } from './src/services/resumeTailoringService.js
 import { processAutoApplyQueue } from './src/services/autoApplyService.js';
 import { recoverJobAlertOutbox } from './src/services/jobAlertOutboxService.js';
 import { recoverTelegramChannelAlerts } from './src/services/telegramChannelService.js';
-import { recoverWhatsAppChannelPosts } from './src/services/whatsappChannelService.js';
+import { isWhatsAppBroadcastConfigured, recoverWhatsAppChannelAlerts } from './src/services/whatsappBroadcastService.js';
 import { logOperationalError } from './src/utils/operationalLog.js';
-import { recheckApplicationAvailability } from './src/services/applicationAvailabilityService.js';
+import { tickVacancyRecheckSchedule } from './src/services/vacancyRecheckSchedule.js';
 import { initializeVerification } from './src/jobVerification/initialize.js';
 import { verificationService } from './src/jobVerification/service.js';
 import { getExecutionRunnerFeatures } from './src/runtime/executionRelay.js';
@@ -74,20 +74,20 @@ async function main() {
       onError: error => logOperationalError('pipeline_recovery', error),
     })] : []),
     ...(!executionRunner ? [
-    createPeriodicTask(recoverWhatsAppChannelPosts, {
-      intervalMs: 60_000, runImmediately: true,
-      onError: error => logOperationalError('whatsapp_channel', error),
-    }),
     createPeriodicTask(recoverTelegramChannelAlerts, {
       intervalMs: 15_000, runImmediately: true,
       onError: error => logOperationalError('telegram_broadcast', error),
     }),
+    ...(isWhatsAppBroadcastConfigured() ? [createPeriodicTask(recoverWhatsAppChannelAlerts, {
+      intervalMs: 15_000, runImmediately: true,
+      onError: error => logOperationalError('whatsapp_broadcast', error),
+    })] : []),
     ...(scraperSchedulerEnabled() ? [createPeriodicTask(tickScraperSchedule, {
       intervalMs: 60_000, runImmediately: true,
       onError: error => logOperationalError('scraper_scheduler', error),
     })] : []),
-    createPeriodicTask(recheckApplicationAvailability, {
-      intervalMs: 60_000, runImmediately: true,
+    createPeriodicTask(tickVacancyRecheckSchedule, {
+      intervalMs: 5_000, runImmediately: true,
       onError: error => logOperationalError('application_availability_recheck', error),
     }),
     createPeriodicTask(recoverJobAlertOutbox, {

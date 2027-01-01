@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {run} from './script.js'
+import {run as runRegisteredNcs} from './script.js'
 import {readInventoryEvidence} from '../../scraper-support/utils/inventoryEvidence.js'
 import {readSourceObservationEvidence} from '../../scraper-support/utils/sourceObservationEvidence.js'
 
@@ -12,6 +12,7 @@ const manifest=JSON.parse(fs.readFileSync(new URL('manifest.json',root)))
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const packets=manifest.packets.map(p=>{const bytes=gunzipSync(fs.readFileSync(new URL(p.filename,root)));assert.equal(bytes.length,p.bodyBytes);assert.equal(sha(bytes),p.bodySHA256);return {...p,bytes}})
 const now='2026-11-06T22:30:00.000Z'
+const run=options=>runRegisteredNcs({publicApiIntervalMs:0,...options})
 const globalFetch=globalThis.fetch
 test.before(()=>{globalThis.fetch=()=>{throw Error('NCS offline network tripwire')}})
 test.after(()=>{globalThis.fetch=globalFetch})
@@ -26,7 +27,8 @@ function replay(mutate=()=>{}){
   else if(init.body)parameters=JSON.parse(init.body)
   const p=packets.find(p=>(p.requestedURL??p.url)===String(url)&&(p.method??'GET')===(init.method??'GET')&&(!parameters||JSON.stringify(p.parameters??(p.body?JSON.parse(p.body):null))===JSON.stringify(parameters)))
   assert.ok(p,'Unexpected native read '+url+' '+JSON.stringify(parameters))
-  const count=(counts.get(String(url))??0)+1;counts.set(String(url),count)
+  const key = parameters?.jobId ? `${url}#${parameters.jobId}` : String(url)
+  const count=(counts.get(key)??0)+1;counts.set(key,count)
   const row={url:String(url),init,parameters,count,packet:p};calls.push(row)
   let bytes=Buffer.from(p.bytes),status=p.status,type=p.contentType??p.responseHeaders?.['content-type'],finalURL=p.finalURL
   const altered=mutate({row,bytes,status,type,finalURL})??{};({bytes,status,type,finalURL}={bytes,status,type,finalURL,...altered})
@@ -35,22 +37,35 @@ function replay(mutate=()=>{}){
  return {fetchImpl,calls}
 }
 
-test('actual declared India channel observes forty full native roles and holds the genuine department contradiction',async()=>{
+function archivedDepartmentEvidence(jobs) {
+ const row = jobs.nativeCollectionEvidence.observations.find(item => item.id === '950039')
+ const listing = row.nativeOpeningRow._source
+ const detail = row.nativeOpeningRecord
+ const corroborated = listing.DepartmentName === 'Corporate' && listing.departmentId === 96016 && detail.departmentId === 96016
+  && listing.deptFullCode === 'ncsi.NCS.Corporate' && detail.department.departmentFullcode === 'ncsi.NCS.Corporate'
+ return { row, corroborated, retainedCount: corroborated ? 40 : 39 }
+}
+
+test('actual declared India channel observes forty roles and checks the generic department label against native fields',async()=>{
  const fixture=replay(),jobs=await run({fetchImpl:fixture.fetchImpl,now:()=>now})
- assert.equal(jobs.length,39,JSON.stringify(jobs.nativeCollectionEvidence.heldNativeRows.map(o=>({id:o.id,issues:o.qualificationIssues}))))
- assert.equal(new Set(jobs.map(j=>j.jobId)).size,39)
- assert.deepEqual(jobs.nativeCollectionEvidence.heldNativeRows.map(o=>o.id),['950039'])
- assert.equal(jobs.nativeCollectionEvidence.heldNativeRows[0].nativeOpeningRow._source.departmentName,'All Departments')
- assert.equal(jobs.nativeCollectionEvidence.heldNativeRows[0].nativeOpeningRecord.departmentName,'Corporate')
+ const { row, corroborated, retainedCount } = archivedDepartmentEvidence(jobs)
+ assert.equal(jobs.length,retainedCount,JSON.stringify(jobs.nativeCollectionEvidence.heldNativeRows.map(o=>({id:o.id,issues:o.qualificationIssues}))))
+ assert.equal(new Set(jobs.map(j=>j.jobId)).size,retainedCount)
+ assert.deepEqual(jobs.nativeCollectionEvidence.heldNativeRows.map(o=>o.id),corroborated ? [] : ['950039'])
+ assert.equal(row.nativeOpeningRow._source.departmentName,'All Departments')
+ assert.equal(row.nativeOpeningRecord.departmentName,'Corporate')
+ if(corroborated) assert.equal(jobs.find(job=>job.jobId==='950039').nativeNCSEvidence.listingDepartmentLabelReconciled,true)
  const old=jobs.find(j=>j.jobId==='941245'),fresh=jobs.find(j=>j.jobId==='1206870')
  assert.equal(old.datePosted,'2026-05-13');assert.equal(fresh.datePosted,'2026-11-05')
  assert.match(fresh.description,/Good analytical and troubleshooting skills/)
  assert.equal(old.nativeLegalHiringOrganization,null)
  assert.equal(old.nativeSourceRecord.departmentName,'Singtel Group IT')
  assert.equal(old.companyName,'NCS')
- assert.equal(jobs.filter(j=>j.structuredCountryMissing).length,16)
+ assert.equal(jobs.filter(j=>j.structuredCountryMissing).length,16 + Number(corroborated && row.structuredCountryMissing))
  assert.ok(jobs.every(j=>j.country==='India'&&j.location==='Pune, Maharashtra, India'&&j.sourceScopeComplete===false&&j.lifecycleCleanupAllowed===false&&j.applicationVisited===false))
- assert.equal(readInventoryEvidence(jobs).listingComplete,false)
+ assert.equal(jobs.nativeCollectionEvidence.configuredIndiaBoardComplete,corroborated)
+ assert.equal(readInventoryEvidence(jobs).listingComplete,corroborated)
+ assert.equal(readInventoryEvidence(jobs).indiaFacetCount,corroborated?40:null)
  assert.equal(readSourceObservationEvidence(jobs,'ncs').observedVacancyCount,40)
  assert.equal(jobs.nativeCollectionEvidence.observations.length,40)
  assert.ok(jobs.nativeCollectionEvidence.wholeObservedNativeBoardClosingReconciled)
@@ -63,7 +78,7 @@ const target='1206870',unstructured='1167830'
 function changeJSON(control){return ({row,bytes})=>{if(!(row.packet.contentType??row.packet.responseHeaders?.['content-type'])?.startsWith('application/json'))return;const value=JSON.parse(bytes.toString('utf8'));control(value,row);return {bytes:Buffer.from(JSON.stringify(value))}}}
 function changeRole(control,id=target){return changeJSON((value,row)=>{if(row.parameters?.jobId===Number(id))control(value,row)})}
 function changeListing(control,id=target){return changeJSON((value,row)=>{if(row.url==='https://public.zwayam.com/jobs/search'){const record=value.data.data.find(r=>r._id===id);if(record)control(record._source,record,row)}})}
-async function held(mutate,id=target){const fixture=replay(mutate),jobs=await run({fetchImpl:fixture.fetchImpl,now:()=>now});assert.equal(jobs.length,38);assert.equal(jobs.some(j=>j.jobId===id),false);const o=jobs.nativeCollectionEvidence.observations.find(o=>o.id===id);assert.ok(o.qualificationIssues.length);assert.ok(o.nativeOpeningRow&&o.nativeClosingRow);assert.equal(jobs.nativeCollectionEvidence.observations.length,40);assert.equal(readSourceObservationEvidence(jobs,'ncs').observedVacancyCount,40);assert.equal(readInventoryEvidence(jobs).listingComplete,false);return {jobs,o,fixture}}
+async function held(mutate,id=target){const fixture=replay(mutate),jobs=await run({fetchImpl:fixture.fetchImpl,now:()=>now});assert.equal(jobs.length,archivedDepartmentEvidence(jobs).retainedCount-1);assert.equal(jobs.some(j=>j.jobId===id),false);const o=jobs.nativeCollectionEvidence.observations.find(o=>o.id===id);assert.ok(o.qualificationIssues.length);assert.ok(o.nativeOpeningRow&&o.nativeClosingRow);assert.equal(jobs.nativeCollectionEvidence.observations.length,40);assert.equal(readSourceObservationEvidence(jobs,'ncs').observedVacancyCount,40);assert.equal(readInventoryEvidence(jobs).listingComplete,false);return {jobs,o,fixture}}
 
 for(const [label,control] of [
  ['city-only country inference',d=>{d.location='Pune'}],
@@ -125,9 +140,9 @@ for(const[label,control]of [
 
 test('preserves additional flat advertised/custom criteria without inventing or dropping text',async()=>{
  const fixture=replay(changeJSON((value,row)=>{if(row.parameters?.jobId===Number(target))value.jobConfigurationData['Mandatory native criterion']='Explicit synthetic current-renderer guard criterion';if(row.url.endsWith('/'+target+'/15955'))value.reponseObject.customDetails['Additional criterion']='A second complete native criterion'})),jobs=await run({fetchImpl:fixture.fetchImpl,now:()=>now}),job=jobs.find(j=>j.jobId===target)
- assert.equal(jobs.length,39);assert.match(job.description,/Explicit synthetic current-renderer guard criterion/);assert.match(job.description,/A second complete native criterion/);assert.equal(job.nativeCustomCriteria.reponseObject.customDetails['Additional criterion'],'A second complete native criterion')
+ assert.equal(jobs.length,archivedDepartmentEvidence(jobs).retainedCount);assert.match(job.description,/Explicit synthetic current-renderer guard criterion/);assert.match(job.description,/A second complete native criterion/);assert.equal(job.nativeCustomCriteria.reponseObject.customDetails['Additional criterion'],'A second complete native criterion')
 })
-test('empty optional unknown fields remain raw without asserting additional authority',async()=>{const fixture=replay(changeRole(d=>{d.countryCode='';d.address=null;d.hiringOrganization=null})),jobs=await run({fetchImpl:fixture.fetchImpl,now:()=>now});assert.equal(jobs.length,39);assert.equal(jobs.find(j=>j.jobId===target).nativeSourceRecord.address,null)})
+test('empty optional unknown fields remain raw without asserting additional authority',async()=>{const fixture=replay(changeRole(d=>{d.countryCode='';d.address=null;d.hiringOrganization=null})),jobs=await run({fetchImpl:fixture.fetchImpl,now:()=>now});assert.equal(jobs.length,archivedDepartmentEvidence(jobs).retainedCount);assert.equal(jobs.find(j=>j.jobId===target).nativeSourceRecord.address,null)})
 
 for(const[label,mutate]of [
  ['duplicate board IDs',changeJSON((v,r)=>{if(r.url.endsWith('/jobs/search'))v.data.data[1]=structuredClone(v.data.data[0])})],
@@ -136,7 +151,7 @@ for(const[label,mutate]of [
  ['unknown nested company authority',changeJSON((v,r)=>{if(r.url.includes('careersite-configurations'))v.reponseObject.company.address={addressCountry:'IN'}})],
  ['changed public query criteria',changeJSON((v,r)=>{if(r.url.endsWith('/jobs/search'))v.data.facetedSearchConfig.queryCriteria.careersite.or[0].fieldValues=['Singapore']})],
  ['changed closing board full row',changeJSON((v,r)=>{if(r.url.endsWith('/jobs/search')&&r.count>4&&v.data.data.some(x=>x._id===target))v.data.data.find(x=>x._id===target)._source.tags='closing change'})],
- ['changed closing full detail',changeRole((v,r)=>{if(r.count>40)v.tags='closing change'})],
+ ['changed closing full detail',changeRole((v,r)=>{if(r.count>1)v.tags='closing change'})],
  ['changed closing advertised custom criterion',changeJSON((v,r)=>{if(r.url.endsWith('/'+target+'/15955')&&r.count>1)v.reponseObject.customDetails.New='closing criterion'})],
 ])test('fails closed on '+label,async()=>{const fixture=replay(mutate);await assert.rejects(run({fetchImpl:fixture.fetchImpl,now:()=>now}));assert.ok(fixture.calls.length<=192)})
 
@@ -150,6 +165,43 @@ for(const[label,mutate]of [
 ])test('rejects '+label,async()=>{const fixture=replay(mutate);await assert.rejects(run({fetchImpl:fixture.fetchImpl,now:()=>now}))})
 
 test('preserves primary HTTP403 and original body evidence without a false empty inventory',async()=>{const fixture=replay(()=>({status:403}));await assert.rejects(run({fetchImpl:fixture.fetchImpl,now:()=>now}),e=>{assert.equal(e.status,403);assert.equal(e.cause.status,403);assert.equal(e.recruitmentObservations.receipts.length,1);assert.equal(e.recruitmentObservations.receipts[0].status,403);assert.ok(e.recruitmentObservations.receipts[0].bodySHA256);return true});assert.equal(fixture.calls.length,1)})
+
+test('a role criteria denial holds the rest of the board and keeps already matched role pairs', async () => {
+ const reread = new Set(); let denial
+ const fixture = replay(({row}) => {
+  if (!row.url.includes('/getReqFieldsForCareersSite/')) return
+  if (row.count === 2) reread.add(row.url)
+  if (row.count === 1 && reread.size >= 4) {
+   denial ??= row.url
+   return {status: 403}
+  }
+ })
+ const jobs = await run({fetchImpl: fixture.fetchImpl, now: () => now})
+ const audit = jobs.nativeCollectionEvidence
+ assert.ok(jobs.length > 0 && jobs.length <= 4)
+ assert.ok(jobs.every(job => job.nativeNCSEvidence.fullRoleAndCustomCriteriaClosingReconciled &&
+  !job.nativeNCSEvidence.wholeBoardClosingReconciled && !job.lifecycleCleanupAllowed))
+ assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap')
+ assert.equal(readInventoryEvidence(jobs).reportedTotal, null)
+ assert.equal(audit.observedNativeBoardTotal, 40)
+ assert.equal(audit.wholeObservedNativeBoardClosingReconciled, false)
+ assert.equal(audit.interruption.status, 403)
+ assert.equal(audit.interruption.requestUrl, denial)
+ assert.ok(audit.heldNativeRows.some(row => row.qualificationIssues.includes('detail:verification-interrupted-by-access-denial')))
+ assert.equal(fixture.calls.filter(row => row.url.endsWith('/jobs/search')).length, 4)
+})
+
+test('a role criteria denial before any matched pair leaves a terminal access failure', async () => {
+ const fixture = replay(({row}) => row.url.includes('/getReqFieldsForCareersSite/') ? {status: 403} : undefined)
+ await assert.rejects(run({fetchImpl: fixture.fetchImpl, now: () => now}), error => {
+  assert.equal(error.failureKind, 'blocked_or_access_denied')
+  assert.equal(error.abortRetries, true)
+  assert.equal(error.recruitmentObservations.observations.some(row => row.roleDetailsReconciled), false)
+  return true
+ })
+ assert.equal(fixture.calls.filter(row => row.url.endsWith('/jobs/search')).length, 4)
+})
+
 test('preserves primary HTTP403 when the denied body errors',async()=>{await assert.rejects(run({fetchImpl:async()=>{const response=new Response(new ReadableStream({start(c){c.error(Error('denied body failure'))}}),{status:403});Object.defineProperty(response,'url',{value:'https://www.ncs.co/careers/'});return response},now:()=>now}),e=>{assert.equal(e.status,403);assert.equal(e.recruitmentObservations.receipts[0].status,403);return true})})
 test('prelaunch abort returns exact frozen caller reason and launches zero reads',async()=>{const caller=new AbortController(),reason=Object.freeze({abort:'caller'});let reads=0;const pending=run({signal:caller.signal,fetchImpl:()=>{reads++;throw Error('must not fetch')},now:()=>now});caller.abort(reason);await assert.rejects(pending,e=>e===reason);assert.equal(reads,0)})
 test('pending headers abort preserves opaque caller Symbol and disposes late response',async()=>{const caller=new AbortController(),reason=Symbol('opaque');let resolve,reads=0,cancel=0;const pending=run({signal:caller.signal,fetchImpl:()=>{reads++;return new Promise(r=>{resolve=r})},now:()=>now});await new Promise(setImmediate);caller.abort(reason);await assert.rejects(pending,e=>e===reason);const response=new Response(new ReadableStream({cancel(){cancel++}}));resolve(response);await new Promise(setImmediate);assert.equal(reads,1);assert.equal(cancel,1)})

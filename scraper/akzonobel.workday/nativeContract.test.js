@@ -113,7 +113,7 @@ test('all 101 synthetic roles cross the native 100-row cursor boundary and recon
   assert.equal(jobs.length, 101)
   assert.equal(new Set(jobs.map(j => j.jobId)).size, 101)
   assert.equal(jobs[0].nativeCollectionEvidence.pagesFetched, 2)
-  assert.deepEqual(m.calls.filter(r => r.method === 'POST').map(r => JSON.parse(r.body).from), [0, 100, 0])
+  assert.deepEqual(m.calls.filter(r => r.method === 'POST').map(r => JSON.parse(r.body).from), [0, 100, 0, 100])
 })
 
 test('ATS dates preserve old roles despite later CMS and observation dates', async () => {

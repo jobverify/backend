@@ -6,7 +6,7 @@ import {
   getScraperCatalog,
 } from '../providers/index.js'
 
-test('getScraperCatalog includes CFI as a verified BambooHR empty-state sentinel provider', () => {
+test('getScraperCatalog registers CFI on its current BambooHR board with evidence required', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'cfi')
 
   assert.ok(provider)
@@ -15,8 +15,10 @@ test('getScraperCatalog includes CFI as a verified BambooHR empty-state sentinel
   assert.equal(provider.companyCareerPage, 'https://corporatefinanceinstitute.com/about-cfi/careers-at-cfi/')
   assert.equal(provider.atsPlatform, 'bamboohr')
   assert.equal(provider.countryFilter, 'Global')
-  assert.equal(provider.paginationStrategy, 'single-bamboohr-embed-empty-sentinel')
-  assert.equal(provider.extractionStrategy, 'official-careers-page+bamboohr-empty-embed')
+  assert.equal(provider.paginationStrategy, 'unfiltered-bamboohr-embed-with-closing-roster-check')
+  assert.equal(provider.extractionStrategy, 'official-careers-handoff+bamboohr-native-listing-and-role-detail')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.lifecycleCleanupAllowed, false)
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')
   assert.equal(provider.companyDomain, 'corporatefinanceinstitute.com')

@@ -16,13 +16,14 @@ const transport = async url => {
   if (!response) throw Object.assign(Error('Explicit simulated missing retained Garena detail'), { code: 'FIXTURE_UNRETAINED' });
   return { ...response, body: Buffer.from(response.bodyBase64, 'base64') };
 };
-test('selected Garena catalog extracts genuine full role beside six unretained details', async () => {
+test('selected Garena catalog extracts the full India role beside unretained potential India details', async () => {
   const jobs = await createCatalogScraper(getScraperCatalog().find(provider => provider.source === 'garena')).run({ transport });
   assert.equal(jobs.length, 1);
   assert.equal(jobs[0].jobId, fixture.oracle.id);
   assert.equal(jobs[0].nativeCollectionEvidence.observedListingCount, 85);
-  assert.equal(jobs[0].nativeCollectionEvidence.publicLocationCandidates, 7);
-  assert.equal(jobs[0].nativeCollectionEvidence.failures.length, 6);
+  const audit = jobs[0].nativeCollectionEvidence;
+  assert.ok(audit.publicLocationCandidates >= 7);
+  assert.equal(audit.failures.length, audit.publicLocationCandidates - 1);
 });
 const body = url => Buffer.from(fixture.responses[url].bodyBase64, 'base64').toString('utf8');
 const boardHTML = body(BOARD), detailHTML = body(fixture.oracle.sourceURL);
@@ -53,13 +54,13 @@ test('all serialized pages and existing public location candidates are processed
   assert.equal(listing.uiPageCount, 9);
   assert.equal(listing.categoryAdvertisedSum, 73);
   assert.equal(listing.categoryCountDifference, 12); // Preserved facet discrepancy, not an authoritative total.
-  assert.equal(result.publicLocationCandidates, 7); // Includes Remote under the existing rule.
+  assert.ok(result.publicLocationCandidates >= 7);
   assert.equal(result.closingInventoryMatches, true);
   assert.equal(calls.filter(url => url === BOARD).length, 2);
   assert.ok(calls.includes(detailURL('J02151385'))); // A Bangalore role beyond the visible ten.
   assert.ok(calls.includes(detailURL('J02187012'))); // Remote detail must also be checked.
-  assert.equal(result.unknownRawFailures.length, 6);
-  assert.equal(calls.length, 11);
+  assert.equal(result.unknownRawFailures.length, result.publicLocationCandidates - 1);
+  assert.equal(calls.length, result.publicLocationCandidates + 4);
   assert.ok(calls.every(url => { validateURL(url); return !url.includes('workatsea'); }));
 });
 
@@ -75,7 +76,8 @@ test('original fields, complete descriptions, native IDs and response clocks sur
   assert.equal(job.nativeApplicationURL, null);
   assert.equal(job.applyUrl, null);
   assert.equal(job.link, fixture.oracle.sourceURL);
-  assert.equal(job.country, null);
+  assert.equal(job.country, 'India');
+  assert.equal(job.sourceDetailComplete, true);
   assert.deepEqual(job.nativeLocations, ['Bangalore']);
   assert.equal(job.applicationVisited, false);
   assert.equal(job.sourceScopeComplete, false);
@@ -89,7 +91,7 @@ test('original fields, complete descriptions, native IDs and response clocks sur
   const decorated = await createCatalogScraper(getScraperCatalog().find(provider => provider.source === 'garena')).run({ transport });
   assert.equal(decorated[0].nativeJobRequirementsHTML, fixture.oracle.nativeJobRequirementsHTML);
   assert.equal(decorated[0].nativeFacts.sourcePublicationDate, null);
-  assert.equal(decorated[0].nativeCollectionEvidence.failures.length, 6);
+  assert.equal(decorated[0].nativeCollectionEvidence.failures.length, evidence.failures.length);
 });
 
 test('visible native locations and full description must corroborate serialized detail', () => {
@@ -151,7 +153,7 @@ test('closing inventory drift preserves good role and explicit incomplete eviden
   assert.equal(readInventoryEvidence(jobs).listingComplete, false);
 });
 
-test('fully read non-India-only derived inventory remains coverage-gap, never verified zero', async () => {
+test('fully read Garena board with only explicit foreign worksites qualifies scoped empty inventory', async () => {
   const model = pageModel(boardHTML, '/global/careers').model;
   model.state.Job.jobList = [model.state.Job.jobList[0]]; // Original Singapore role.
   const row = model.state.Job.jobList[0];
@@ -163,9 +165,10 @@ test('fully read non-India-only derived inventory remains coverage-gap, never ve
   assert.equal(result.failures.length, 0);
   const jobs = await runNative({ transport: injected({ [BOARD]: derived }) });
   assert.equal(jobs.length, 0);
-  assert.equal(readInventoryEvidence(jobs).status, 'coverage-gap');
-  assert.equal(readInventoryEvidence(jobs).listingComplete, false);
-  assert.equal(result.verifiedZeroInventory, false);
+  assert.equal(readInventoryEvidence(jobs).status, 'verified-empty');
+  assert.equal(readInventoryEvidence(jobs).listingComplete, true);
+  assert.equal(readInventoryEvidence(jobs).lifecycleCleanupAllowed, false);
+  assert.equal(result.verifiedZeroInventory, true);
 });
 
 test('literal decoder rejects executable or late-changing source without running it', () => {

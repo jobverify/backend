@@ -1,5 +1,5 @@
 import { normalizeJobSearchKey } from "./jobSearchKeys.js";
-import { getValidIndiaCityForJob } from "./publicJobLocationScope.js";
+import { getValidIndiaCityForJob, hasVerifiedIndiaScopeWithoutCity } from "./publicJobLocationScope.js";
 
 const toValidDate = (value) => {
   if (value == null || value === "") return null;
@@ -20,7 +20,7 @@ export const buildJobDerivedFields = (job = {}) => {
 
   return {
     sortDate: resolveJobSortDate(job),
-    isPublicIndia: publicCity !== null,
+    isPublicIndia: publicCity !== null || hasVerifiedIndiaScopeWithoutCity(job),
     publicCityKey: normalizeJobSearchKey(publicCity),
   };
 };

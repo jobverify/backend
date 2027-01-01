@@ -15,16 +15,17 @@
     "paginationStrategy": "current-native-GET-India-facet-all-pages-with-final-reconciliation",
     "extractionStrategy": "original-Radancy-full-roles-dates-legal-employers-and-exact-mixed-native-apply-links",
     "backfillMode": "live-parser",
-    "verifiedOn": null,
-    "verifiedAt": null,
+    "verifiedOn": "2026-12-30",
+    "verifiedAt": "2026-12-29T20:46:59.237Z",
     "verifiedPublicJobCount": null,
-    "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedIndiaJobCount": 66,
+    "verifiedInventoryStatus": "complete-inventory",
     "officialBindingVerifiedAt": "2026-10-21T16:09:03.278Z",
-    "verificationDisposition": "verified-official-native-careers-identity-runtime-separate",
-    "remediationStatus": "implemented-awaiting-runtime-qualification",
+    "verificationDisposition": "verified-configured-india-roster",
+    "remediationStatus": "verified-current-scoped-native-inventory",
     "sourceScopeComplete": false,
-    "zeroResultPolicy": "coverage-gap",
+    "lifecycleCleanupAllowed": false,
+    "zeroResultPolicy": "evidence-required",
     "bindingEvidence": {
       "verified": true,
       "checkedAt": "2026-10-21T16:09:03.278Z",
@@ -72,7 +73,7 @@
         "provenanceClarificationSha256": "1bbe536e763a1601b724424ec186a1e8080772913b51d7b10f0d9928d9bed21a"
       }
     },
-    "sourceScopeNotes": "Enumerates only the current explicitly selected Radancy India facet and reconciles every full role plus final listing pages. Whole-company and other career surfaces remain unqualified. Literal native legal employers and posting brands are retained per role. Mixed Workday/Phenom apply routes remain exact native links; no shared-board equivalence claimed. Original Radancy publication dates govern age; newer Phenom migration/feed dates never renew them. Browser is isolated research capture only, never an API runtime fallback. Ordinary runtime qualification is separate; any failed attempt retains null counts.",
-    "verifiedSurfaceSummary": "Current first-party Radancy search, explicit India country facet, active full roles, native exact application links and current Phenom migration handoff captured. Offline parser evidence and ordinary runtime health are separate; no production publication."
+    "sourceScopeNotes": "Coverage is limited to the public Radancy India facet. Each run checks the original role pages, repeats every listing page and rereads the opening search facet. It retains the native legal employers, publication dates and application links.",
+    "verifiedSurfaceSummary": "The public Radancy India facet reconciled across seven listing pages in each of two reads. Native role pages supplied complete details for 66 postings in Bengaluru and Mumbai."
   }
 ]

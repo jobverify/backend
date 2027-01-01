@@ -14,18 +14,19 @@
     "countryFilter": "India",
     "parser": "source-local-native-contract-with-shared-activeNativeHtml-and-inventoryEvidence",
     "normalizationProfile": "engineering-default",
-    "paginationStrategy": "current-advertised-nonpaginated-data-only-feed-and-full-stable-recheck",
-    "extractionStrategy": "current-official-delegation-native-tenant-typed-country-city-full-JD-original-JobPosting-dates-advertised-application-entry",
+    "paginationStrategy": "official-unfiltered-pinpoint-feed-and-stable-recheck",
+    "extractionStrategy": "native-role-identity-typed-country-matched-section-text-and-public-application-entry",
     "backfillMode": "live-parser",
-    "verifiedOn": null,
-    "verifiedAt": null,
-    "verifiedPublicJobCount": null,
-    "verifiedIndiaJobCount": null,
-    "verifiedInventoryStatus": "unverified",
+    "verifiedOn": "2026-12-30",
+    "lifecycleCleanupAllowed": false,
+    "verifiedAt": "2026-12-29T19:21:02.258Z",
+    "verifiedPublicJobCount": 7,
+    "verifiedIndiaJobCount": 4,
+    "verifiedInventoryStatus": "complete-inventory",
     "sourceScopeComplete": false,
-    "zeroResultPolicy": "coverage-gap",
-    "remediationStatus": "implemented-awaiting-ordinary-audit-and-independent-review",
-    "runtimeQualification": "unqualified-offline-evidence-only-until-ordinary-audit",
+    "zeroResultPolicy": "evidence-required",
+    "remediationStatus": "verified-public-india-roster",
+    "runtimeQualification": "registered-public-india-roster-reconciled",
     "bindingEvidence": {
       "verified": true,
       "checkedAt": "2026-10-21T19:10:14.115Z",
@@ -46,6 +47,6 @@
       "priorDiscoverySHA256": "ebfd712994364a3501a292e76726abc8d5acfcef81a5153618e8b8230970bc0a"
     },
     "sourceScopeNotes": "Only the exact currently advertised public Eptura Pinpoint tenant feed is enumerated and rechecked. Whole-company/global/India counts and typed legal employers remain unknown. Current role JobPosting datePosted values are authoritative original native dates, separately preserved from earlier discovery unknowns and all capture clocks. Config currently advertises showPagination:false, pageSize:null and no exclusion filters; the advertised lazy jobs-client asset returned403 without retry, so no complete-company assertion is made. Full core descriptions are mandatory; optional empty requirements/benefits do not discard valid core JDs. Exact advertised application entries are anonymously fetched for identity only, with no form interaction, submission or consent. Failures, unknown empty surfaces, pagination changes, drift or contradictions throw and cannot authorize prior-job deletion. The one-calendar-month visibility policy is unchanged.",
-    "verifiedSurfaceSummary": "Current ordinary-public research captures official delegation, full Gurugram India JDs, native dates and exact advertised application-entry access. Runtime and independent review observations remain separate; all stored verification counts remain unknown."
+    "verifiedSurfaceSummary": "On December 30, 2026, the registered Eptura scraper reconciled seven public Pinpoint postings and verified four in Gurugram. The public role pages and their advertised application entries matched the posting identities. The full native descriptions include the authored skills headings."
   }
 ]

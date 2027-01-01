@@ -20,6 +20,15 @@ export function validateURL(value) {
   return url;
 }
 const docOf = html => { const doc = document(html); requireNative(!doc.nodes(node => node.tag === 'base').length, 'Unexpected native base URL'); return doc; };
+export function hasCompleteBallDescription(doc, description, plain = doc.text(description)) {
+  if (plain.length < 300) return false;
+  if (/responsibilit|responsible area|purpose of (?:the )?role|position overview/i.test(plain)) return true;
+  const duties = 'Accountabilities', requirements = 'Qualifications & Experience';
+  const headings = doc.nodes(node => ['strong', 'b', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(node.tag), description).map(doc.text);
+  const start = plain.indexOf(duties), end = plain.indexOf(requirements, start + duties.length);
+  return headings.includes(duties) && headings.includes(requirements)
+    && end - start - duties.length >= 100 && plain.length - end - requirements.length >= 60;
+}
 export function verifyHome(html) {
   const doc = docOf(html); verifyRmkCompanyToken(html, NATIVE_CONFIG);
   requireNative(doc.text(oneNative(doc.nodes(node => node.tag === 'h1'), 'native Ball heading')) === 'Ball Corporation', 'Native Ball brand changed');
@@ -119,7 +128,7 @@ export function parseDetail(html, row) {
   }
   requireNative(!unmatched.length, 'Unmatched visible India location');
   const description = oneNative(doc.nodes(node => node.attrs.itemprop === 'description', scope), 'native description'), plain = doc.text(description);
-  requireNative(plain.length >= 300 && /responsibilit|responsible area|purpose of (?:the )?role|position overview/i.test(plain), 'Missing complete native role description');
+  requireNative(hasCompleteBallDescription(doc, description, plain), 'Missing complete native role description');
   const placement = plain.match(/\b(?:this role|this position)\s+(?:is|will be)\s+(?:based|located)\s+in\s+(United States|United Kingdom|Canada|Australia|India)\b/i);
   if (placement && placement[1].toLowerCase() !== 'india') return { excluded: true, reason: 'explicit-role-placement-contradicts-native-India-address', publicId: row.id, placementEvidence: placement[0] };
   const requisition = oneNative(doc.nodes(node => node.attrs['data-careersite-propertyid'] === 'customfield3', scope), 'native requisition'), requisitionId = doc.text(requisition);
@@ -138,9 +147,16 @@ export function parseDetail(html, row) {
     nativeDescriptionHTML: doc.inner(description), jobDescription: doc.inner(description), sourceDescription: doc.inner(description), nativeJobPostingHTML: doc.outer(scope), nativeListingRecord: row,
     sourceDetailComplete: true, sourceDetailStatus: 'complete', sourceListingComplete: false, sourceScopeComplete: false, sourceLocationCorroborationComplete: true, lifecycleCleanupAllowed: false, publicEligibility: null };
 }
-export function createSourceConfig() {
+export function createSourceConfig({ recheckAllListingPages = true } = {}) {
   return { source: 'ballcorporation', companyName: 'Ball Corporation', boardURL: SEARCH, validateURL, handoffs: [{ url: HOME, verify: verifyHome }, { url: PACKAGING, verify: verifyPackaging }],
     parseListing, parseDetail, candidateForIndia: row => row.countryCode === 'IN' || row.expectedLocationCount > row.locations.length,
+    recheckAllListingPages, allowPartialOnClosingFailure: true, detailConcurrency: recheckAllListingPages ? 3 : 1,
+    isCompleteIndiaScope: result => recheckAllListingPages && result.jobs.length > 0
+      && result.nativeReportedTotal === result.observedListingCount
+      && result.exclusions.every(role => role.reason === 'native-typed-and-visible-addresses-all-outside-India'),
     sameReadIdentity: (left, right) => validateURL(left).href === validateURL(right).href,
-    pageFingerprint: page => JSON.stringify({ total: page.reportedTotal, records: page.records.map(({ rawListingHTML, ...row }) => row), errors: page.errors }) };
+    // Native date-sort ties can reorder unchanged postings within a page.
+    pageFingerprint: page => JSON.stringify({ total: page.reportedTotal,
+      records: page.records.map(({ rawListingHTML, ...row }) => row).sort((a, b) => a.id.localeCompare(b.id)),
+      errors: page.errors }) };
 }

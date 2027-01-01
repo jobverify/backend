@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { classifyScraperError } from '../utils/failureClassification.js'
+import { readInventoryEvidence, sourceLifecycleCleanupForbidden } from '../utils/inventoryEvidence.js'
+
 const careersLandingHtml = `
 <!doctype html>
 <html lang="en">
@@ -100,26 +103,31 @@ test('i2c India sentinel pins the verified official i2c landing page and public 
   assert.equal(i2cIndia.hasIndiaLocationFilter(jobsListWithIndiaHtml), true)
 })
 
-test('i2c India returns no jobs only while the verified public board remains a non-India slice', async () => {
+test('i2c India reports a coverage gap when country filters load without the public jobs pager', async () => {
   const i2cIndia = await loadModule()
   const requested = []
 
-  const jobs = await i2cIndia.createI2cIndiaScraper().run({
+  await assert.rejects(i2cIndia.run({
     fetchText: async (url) => {
       requested.push(url)
 
       if (url === i2cIndia.CAREERS_LANDING_URL) return careersLandingHtml
-      if (url === i2cIndia.JOBS_LIST_URL) return jobsListHtml
+      if (url === i2cIndia.JOBS_LIST_URL) return jobsListHtml.replace('</head>',
+        "<script>/* $.ajax('./../ajax.php', {type: 'POST', data: {f: 'getJobsPager'}}) */</script></head>")
 
       throw new Error(`Unexpected i2c India fixture URL: ${url}`)
     },
+    fetchJobsPage: async () => assert.fail('A commented pager cannot authorize a request'),
+  }), error => {
+    assert.match(error.message, /public jobs pager/i)
+    assert.equal(classifyScraperError(error).failureKind, 'coverage_gap')
+    return true
   })
 
   assert.deepEqual(requested, [
     i2cIndia.CAREERS_LANDING_URL,
     i2cIndia.JOBS_LIST_URL,
   ])
-  assert.deepEqual(jobs, [])
 })
 
 test('i2c India fails closed when the landing page drifts or India appears on the verified jobs board', async () => {
@@ -171,18 +179,35 @@ test('i2c accepts current careers copy only with verified title, brand and porta
   const i2c = await loadModule(); const fixture=await loadCurrentFixtures()
   assert.equal(i2c.hasOfficialCareersLandingSignal(fixture.landing), true)
   assert.equal(i2c.hasOfficialCareersLandingSignal(fixture.landing.replaceAll('https://careers.i2cinc.com/careers/', 'https://example.com/jobs/')), false)
+  assert.equal(i2c.extractVerifiedJobsListUrl(`<!-- <a href="${i2c.JOBS_LIST_URL}">Open positions</a> -->`), null)
 })
 
 test('i2c verifies every current public listing before returning zero India roles', async () => {
   const i2c = await loadModule(); const fixture=await loadCurrentFixtures(); const requested=[]
   const jobs=await i2c.run({fetchText:async url=>url===i2c.CAREERS_LANDING_URL?fixture.landing:fixture.portal,fetchJobsPage:async start=>{requested.push(start);return fixture.payload}})
-  assert.deepEqual(jobs, []); assert.deepEqual(requested,[0])
+  assert.deepEqual(jobs, [])
+  assert.deepEqual(requested, [0, 0])
+  const evidence = readInventoryEvidence(jobs)
+  assert.equal(evidence.status, 'verified-empty')
+  assert.equal(evidence.surface, i2c.JOBS_LIST_URL)
+  assert.equal(evidence.pagesFetched, 2)
+  assert.equal(evidence.indiaFacetCount, 0)
+  assert.equal(sourceLifecycleCleanupForbidden(jobs), true)
 })
 
 test('i2c rejects incomplete, duplicate, unknown or India inventory and blocked portals', async () => {
   const i2c = await loadModule(); const fixture=await loadCurrentFixtures()
   const runWith=payload=>i2c.run({fetchText:async url=>url===i2c.CAREERS_LANDING_URL?fixture.landing:fixture.portal,fetchJobsPage:async()=>payload})
-  for(const payload of [{...fixture.payload,jobCount:17},{...fixture.payload,html:''},{...fixture.payload,html:fixture.payload.html.replace('Pakistan','India')},{...fixture.payload,html:fixture.payload.html.replace('Pakistan','Remote')},{...fixture.payload,totalOpenings:'0'},{...fixture.payload,html:fixture.payload.html.replace('senior-data-scientist-3','principal-data-scientist')}]) await assert.rejects(runWith(payload), /inventory|country|location|positions|duplicate/i)
+  for (const changes of [
+    { jobCount: 17 },
+    { html: '' },
+    { jobCount: 0, totalOpenings: '0', html: '' },
+    { html: fixture.payload.html.replace('Pakistan', 'India') },
+    { html: fixture.payload.html.replace('Pakistan', 'Remote') },
+    { totalOpenings: '0' },
+    { html: fixture.payload.html.replace('senior-data-scientist-3', 'principal-data-scientist') },
+    { html: fixture.payload.html.replace('senior-data-scientist-3', 'principal-data-scientist?tracking=other') },
+  ]) await assert.rejects(runWith({ ...fixture.payload, ...changes }), /inventory|country|location|positions|duplicate/i)
   await assert.rejects(i2c.run({fetchText:async url=>url===i2c.CAREERS_LANDING_URL?fixture.landing:'window["bobcmn"];window["failureConfig"];TSPD_123'}),/blocked|challenge/i)
 })
 
@@ -192,20 +217,35 @@ test('i2c traverses count-advertised public jobs pagination and rejects changing
   const first=Array.from({length:32},(_,index)=>articles[0].replace('principal-data-scientist','role-'+index)); const last=articles[0].replace('principal-data-scientist','role-32')
   const page=(start,changes={})=>({html:start===0?first.join(''):last,startValue:String(start),postPerpage:'32',counterField:start===0?'1':'2',limit:32,jobCount:33,totalOpenings:'33',...changes})
   await i2c.run({fetchText:async url=>url===i2c.CAREERS_LANDING_URL?fixture.landing:fixture.portal,fetchJobsPage:async start=>{requests.push(start);return page(start)}})
-  assert.deepEqual(requests,[0,32])
+  assert.deepEqual(requests,[0,32,0,32])
   await assert.rejects(i2c.run({fetchText:async url=>url===i2c.CAREERS_LANDING_URL?fixture.landing:fixture.portal,fetchJobsPage:async start=>page(start,start?{jobCount:34}:{})}), /inventory|totals/i)
+  await assert.rejects(i2c.run({
+    fetchText: async url => url === i2c.CAREERS_LANDING_URL ? fixture.landing : fixture.portal,
+    fetchJobsPage: async start => page(start, start ? { counterField: '1' } : {}),
+  }), /pagination changed/i)
+})
+
+test('i2c rejects a role change between complete roster reads even if the totals match', async () => {
+  const i2c = await loadModule()
+  const { landing, portal, payload } = await loadCurrentFixtures()
+  let reads = 0
+  await assert.rejects(i2c.run({
+    fetchText: async url => url === i2c.CAREERS_LANDING_URL ? landing : portal,
+    fetchJobsPage: async () => ++reads === 1 ? payload : {
+      ...payload, html: payload.html.replaceAll('principal-data-scientist', 'principal-data-analyst'),
+    },
+  }), /inventory changed between reads/i)
 })
 
 test('i2c reports HTTP and challenge responses as unavailable inventory instead of parser failures', async t => {
   const i2c = await loadModule()
   const fixture = await loadCurrentFixtures()
-  const { classifyScraperError } = await import('../utils/failureClassification.js')
   for (const [status, url, body, expected] of [
     [403, i2c.JOBS_API_URL, '<html>Forbidden</html>', /HTTP 403/],
     [200, i2c.JOBS_API_URL, 'window["bobcmn"];window["failureConfig"];TSPD_123', /bot challenge/],
     [200, 'https://careers.i2cinc.com/denied', '{}', /redirected/],
   ]) {
-    const mock = t.mock.method(globalThis, 'fetch', async () => ({ status, url, text: async () => body }))
+    const mock = t.mock.method(globalThis, 'fetch', async () => ({ status, url, ok: status === 200, text: async () => body }))
     await assert.rejects(i2c.run({
       fetchText: async url => url === i2c.CAREERS_LANDING_URL ? fixture.landing : fixture.portal,
     }), error => {
@@ -215,4 +255,19 @@ test('i2c reports HTTP and challenge responses as unavailable inventory instead 
     })
     mock.mock.restore()
   }
+})
+
+test('i2c stops at the official careers access denial before the public jobs list or pager', async t => {
+  const i2c = await loadModule()
+  const mock = t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(url, i2c.CAREERS_LANDING_URL)
+    return new Response('Forbidden', { status: 403 })
+  })
+  await assert.rejects(i2c.run(), error => {
+    assert.equal(error.httpStatus, 403)
+    assert.equal(error.abortRetries, true)
+    assert.equal(classifyScraperError(error).failureKind, 'blocked_or_access_denied')
+    return true
+  })
+  assert.equal(mock.mock.callCount(), 1)
 })

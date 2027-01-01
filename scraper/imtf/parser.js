@@ -69,7 +69,70 @@ export function parseHome(homeHTML){
  failures.push(...unreviewedHiringSurfaces(document,'home',new Set()))
  return {document,provenance,homeCareersHrefs,failures}
 }
-export function parseListing(homeHTML,careersHTML){const qualification=parseHome(homeHTML),careers=readHTML(careersHTML),candidates=[],failures=[...qualification.failures,...careers.issues.map(i=>({...i,document:'careers'}))];const {homeCareersHrefs}=qualification,provenance=qualification.provenance&&!careers.nodes.some(n=>n.tag==='base');if(qualification.provenance&&!provenance)failures.push({message:'Official home-to-careers provenance missing or ambiguous'});const rows=careers.nodes.filter(n=>n.tag==='div'&&classes(n).includes('imtf-careers-position')),accounted=new Set(),codes=new Set();for(const row of rows){const rawHTML=raw(careers,row);try{const anchors=careers.nodes.filter(n=>n.tag==='a'&&descendant(n,row)&&classes(n).includes('imtf-careers-position-1')),a=one(anchors,'official role anchor');accounted.add(a);if(a.ambiguous||!roleCode(a.attrs.href))fail('Unsafe/ambiguous advertised role href');const spans=careers.nodes.filter(n=>n.tag==='span'&&descendant(n,a)),title=plain(raw(careers,one(spans,'role title')));if(!title)fail('Empty role title');const fields=careers.nodes.filter(n=>n.tag==='div'&&descendant(n,row)&&classes(n).includes('imtf-careers-position-2')).map(n=>plain(raw(careers,n)));if(fields.length!==4||fields.some(v=>!v))fail('Missing/ambiguous role placement fields');const shortcode=roleCode(a.attrs.href);if(codes.has(shortcode))fail('Duplicate advertised role shortcode');codes.add(shortcode);candidates.push({title,url:a.attrs.href,shortcode,workplaceRaw:fields[0],locationRaw:fields[1],departmentRaw:fields[2],employmentRaw:fields[3],relativeAgeRaw:plain(raw(careers,a)).match(/Posted .+$/)?.[0]??null,rawHTML,rawHTMLSHA256:sha(rawHTML)})}catch(error){failures.push({message:error.message,rawHTML,rawHTMLSHA256:sha(rawHTML)})}}for(const n of careers.nodes)if(n.tag==='a'&&!accounted.has(n)&&(roleCode(n.attrs.href)||classes(n).includes('imtf-careers-position-1')))failures.push({message:'Unaccounted official role anchor',rawHTML:raw(careers,n)});failures.push(...unreviewedHiringSurfaces(careers,'careers',accounted));if(!rows.length)failures.push({message:'No native role rows; no verified empty contract'});return {provenance,homeCareersHrefs,candidates,observedListingCount:rows.length,failures,rawDocuments:{homeHTML,careersHTML}}}
+function officialForeignDocument(url, workplace, location) {
+ if (workplaceKey(workplace) !== 'onsite' || typeof url !== 'string' || !url.startsWith('https://27057444.fs1.hubspotusercontent-eu1.net/hubfs/27057444/HR/')) return null
+ try {
+  const parsed = new URL(url)
+  const filename = decodeURIComponent(parsed.pathname.split('/').at(-1))
+  const folder = parsed.pathname.slice(0, parsed.pathname.lastIndexOf('/') + 1)
+  if (parsed.href !== url || parsed.search || parsed.hash || folder !== '/hubfs/27057444/HR/' ||
+      !/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_ .()-]*\.pdf$/iu.test(filename)) return null
+ } catch {
+  return null
+ }
+ const parts = location.split(',').map(value => value.trim())
+ const country = countryNames.get(countryKey(parts.pop()))
+ if (!country || country === 'India' || parts.length < 1 || parts.length > 2 ||
+     parts.some(part => !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(part) ||
+       /\b(?:or|and|India)\b/i.test(part) || countryNames.has(countryKey(part)))) return null
+ return country
+}
+export function parseListing(homeHTML, careersHTML) {
+ const qualification = parseHome(homeHTML)
+ const careers = readHTML(careersHTML)
+ const candidates = [], foreignDocumentCandidates = []
+ const failures = [...qualification.failures, ...careers.issues.map(issue => ({ ...issue, document: 'careers' }))]
+ const { homeCareersHrefs } = qualification
+ const provenance = qualification.provenance && !careers.nodes.some(node => node.tag === 'base')
+ if (qualification.provenance && !provenance) failures.push({ message: 'Official home-to-careers provenance missing or ambiguous' })
+ const rows = careers.nodes.filter(node => node.tag === 'div' && classes(node).includes('imtf-careers-position'))
+ const accounted = new Set(), roleKeys = new Set()
+ for (const row of rows) {
+  const rawHTML = raw(careers, row)
+  try {
+   const anchors = careers.nodes.filter(node => node.tag === 'a' && descendant(node, row) && classes(node).includes('imtf-careers-position-1'))
+   const anchor = one(anchors, 'official role anchor')
+   accounted.add(anchor)
+   const url = anchor.attrs.href
+   if (anchor.ambiguous) fail('Unsafe/ambiguous advertised role href')
+   const spans = careers.nodes.filter(node => node.tag === 'span' && descendant(node, anchor))
+   const title = plain(raw(careers, one(spans, 'role title')))
+   if (!title) fail('Empty role title')
+   const fields = careers.nodes.filter(node => node.tag === 'div' && descendant(node, row) && classes(node).includes('imtf-careers-position-2')).map(node => plain(raw(careers, node)))
+   if (fields.length !== 4 || fields.some(value => !value)) fail('Missing/ambiguous role placement fields')
+   const [workplaceRaw, locationRaw, departmentRaw, employmentRaw] = fields
+   const shortcode = roleCode(url)
+   const documentCountry = shortcode ? null : officialForeignDocument(url, workplaceRaw, locationRaw)
+   if (!shortcode && !documentCountry) fail('Unsafe/ambiguous advertised role href')
+   const key = shortcode ?? url
+   if (roleKeys.has(key)) fail(shortcode ? 'Duplicate advertised role shortcode' : 'Duplicate corporate role document')
+   roleKeys.add(key)
+   const listing = { title, url, shortcode, workplaceRaw, locationRaw, departmentRaw, employmentRaw,
+    relativeAgeRaw: plain(raw(careers, anchor)).match(/Posted .+$/)?.[0] ?? null, rawHTML, rawHTMLSHA256: sha(rawHTML) }
+   if (documentCountry) foreignDocumentCandidates.push({ ...listing, country: documentCountry })
+   else candidates.push(listing)
+  } catch (error) {
+   failures.push({ message: error.message, rawHTML, rawHTMLSHA256: sha(rawHTML) })
+  }
+ }
+ for (const node of careers.nodes) if (node.tag === 'a' && !accounted.has(node) && (roleCode(node.attrs.href) || classes(node).includes('imtf-careers-position-1'))) {
+  failures.push({ message: 'Unaccounted official role anchor', rawHTML: raw(careers, node) })
+ }
+ failures.push(...unreviewedHiringSurfaces(careers, 'careers', accounted))
+ if (!rows.length) failures.push({ message: 'No native role rows; no verified empty contract' })
+ return { provenance, homeCareersHrefs, candidates, foreignDocumentCandidates, observedListingCount: rows.length, failures,
+  rawDocuments: { homeHTML, careersHTML } }
+}
 export function parseRoleHTML(html,candidate){const doc=readHTML(html);if(doc.issues.length)fail(doc.issues[0].message);if(doc.nodes.some(n=>n.tag==='base'))fail('Unexpected role base URL');const meta=name=>one(doc.nodes.filter(n=>n.tag==='meta'&&n.attrs.name===name),'native '+name).attrs.content;const numericJobId=meta('job'),accountId=meta('account');if(!/^[1-9]\d{0,31}$/.test(numericJobId??'')||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(accountId??'')||meta('subdomain')!=='imtf')fail('Invalid native job/account identity');const canonical=one(doc.nodes.filter(n=>n.tag==='link'&&(n.attrs.rel??'').split(/\s+/).includes('canonical')),'canonical role URL').attrs.href;if(roleCode(canonical)!==candidate.shortcode)fail('Role canonical identity mismatch');const alternate=one(doc.nodes.filter(n=>n.tag==='link'&&(n.attrs.rel??'').split(/\s+/).includes('alternate')&&(n.attrs.type??'').toLowerCase()==='text/markdown'),'advertised Markdown alternate').attrs.href;if(markdownCode(alternate)!==candidate.shortcode)fail('Markdown alternate tenant/role mismatch');const titles=doc.nodes.filter(n=>n.tag==='meta'&&n.attrs.property==='og:title'),title=titles.length===1?titles[0].attrs.content:null,nativeRoleTitle=typeof title==='string'&&title.endsWith(' - IMTF')?title.slice(0,-7):null;return {nativeNumericJobId:numericJobId,nativeAccountId:accountId,nativePublicURLShortcode:candidate.shortcode,canonicalURL:canonical,markdownURL:alternate,nativeRoleTitle,rawRoleHTML:html,rawRoleHTMLSHA256:sha(html)}}
 // Only the observed gender-marker omissions are equivalent, and only when
 // the same-role Workable HTML independently corroborates the full title.

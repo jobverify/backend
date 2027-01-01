@@ -14,8 +14,12 @@ test('getScraperCatalog includes the Tally Solutions script provider with offici
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.atsPlatform, 'official-company-careers')
   assert.match(provider.companyCareerPage, /tallysolutions\.com\/careers\/opportunities/i)
-  assert.equal(provider.verifiedInventoryStatus, 'coverage-gap')
+  assert.equal(provider.verifiedInventoryStatus, 'complete-configured-india-roster')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.latestPublicRosterCheck.configuredIndiaRosterComplete, true)
+  assert.equal(provider.verifiedPublicJobCount, null)
   assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.sourceScopeComplete, false)
   assert.equal(provider.lifecycleCleanupAllowed, false)
 })
 

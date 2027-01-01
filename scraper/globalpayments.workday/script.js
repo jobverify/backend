@@ -6,8 +6,8 @@ const currentDir=path.dirname(fileURLToPath(import.meta.url))
 export const SOURCE='globalpayments'
 export const COMPANY='Global Payments'
 export const CAREERS_URL='https://jobs.globalpayments.com/jobs'
-export const DISPOSITION='native-portal-India-coverage-gap'
-export const VERIFIED_ON=null
+export const DISPOSITION=PROVIDER_METADATA.verificationDisposition
+export const VERIFIED_ON=PROVIDER_METADATA.verifiedOn
 export const VERIFIED_SURFACE_SUMMARY=PROVIDER_METADATA.verifiedSurfaceSummary
 export {PROVIDER_METADATA}
 export const run=(options={})=>runNative(options)

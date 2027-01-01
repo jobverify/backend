@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readInventoryEvidence } from '../utils/inventoryEvidence.js'
 
 const techtreeCareersHtml = `
 <!doctype html>
@@ -487,7 +488,7 @@ test('Northcorp Software extracts the verified inline table rows and accordion d
   assert.match(jobs[1].jobDescription, /REACT/i)
 })
 
-test('Maxgen Technologies stays fail-closed while the verified careers page still says no jobs available', async () => {
+test('Maxgen Technologies keeps a text-only empty placeholder unverified', async () => {
   const maxgen = await loadModule('../../scraper/maxgentechnologies/script.js')
 
   assert.equal(maxgen.hasOfficialCareersSignal(maxgenCareersHtml), true)
@@ -501,6 +502,7 @@ test('Maxgen Technologies stays fail-closed while the verified careers page stil
   })
 
   assert.deepEqual(jobs, [])
+  assert.equal(readInventoryEvidence(jobs)?.status, 'coverage-gap')
 
   await assert.rejects(
     maxgen.createMaxgenTechnologiesScraper().run({
