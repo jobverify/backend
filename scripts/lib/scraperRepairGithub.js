@@ -30,10 +30,11 @@ export const repairRunContext = event => {
   const repository = validateRepository(event.repository.full_name)
   const defaultBranch = validateBranch(event.repository.default_branch)
   const run = event.workflow_run
+  // GitHub can put the custom run title in run.name. The workflow file path identifies the workflow.
   const trustedWorkflowPath = run.path === '.github/workflows/scraper.yml'
     || run.path === `.github/workflows/scraper.yml@${defaultBranch}`
   if (run.head_repository?.full_name !== repository || run.head_branch !== defaultBranch
-    || !trustedWorkflowPath || run.name !== 'Jobverify Scraper Cron'
+    || !trustedWorkflowPath
     || run.event !== 'workflow_dispatch' || run.status !== 'completed'
     || !positiveInteger(run.id) || !positiveInteger(run.run_attempt)
     || typeof run.head_sha !== 'string' || !SHA.test(run.head_sha)) throw new TypeError('Untrusted source workflow run or SHA.')

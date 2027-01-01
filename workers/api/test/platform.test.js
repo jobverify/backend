@@ -130,14 +130,17 @@ test('delegating pipelines moves recovery ownership to the Node runner', async (
   assert.equal(tasks.some(task => task.name === 'whatsapp-channel'), false);
 });
 
-test('maintenance registers WhatsApp delivery when the GOWA publisher is configured', async () => {
+test('maintenance dispatches the WhatsApp workflow while Actions owns delivery', async () => {
   const { loadMaintenanceTasks } = await import('../src/maintenance.js');
   const tasks = await loadMaintenanceTasks({
     ...executionEnvironment(),
+    WHATSAPP_CHANNEL_ACTIONS_ENABLED: 'true',
     WHATSAPP_CHANNEL_PUBLISH_ENABLED: 'true', WHATSAPP_CHANNEL_ID: '120363400000001@newsletter',
     GOWA_BASE_URL: 'https://gowa.example.test', GOWA_BASIC_AUTH: 'fixture:a-long-test-password', GOWA_DEVICE_ID: 'fixture-device',
   });
-  assert.equal(tasks.some(task => task.name === 'whatsapp-channel'), true);
+  assert.equal(tasks.some(task => task.name === 'alert-outbox'), true);
+  assert.equal(tasks.some(task => task.name === 'whatsapp-schedule'), true);
+  assert.equal(tasks.some(task => task.name === 'whatsapp-channel'), false);
 });
 
 test('internal forwarding replaces spoofed proxy chains and preserves request body/cookies', async () => {

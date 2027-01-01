@@ -8,9 +8,10 @@ const destroyTask=task=>{
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(expired()),1000)})
  return Promise.race([destroying,deadline]).finally(()=>clearTimeout(timer))
 }
-export async function readNativePDF(bytes,{signal}={}){
+export async function readNativePDF(bytes,{signal,maxPages=10}={}){
  signal?.throwIfAborted()
  requireNative(bytes instanceof Uint8Array&&bytes.length<=2097152&&Buffer.from(bytes).subarray(0,5).toString()==='%PDF-','GAIL: bounded native PDF unavailable')
+ requireNative(Number.isInteger(maxPages)&&maxPages>=1&&maxPages<=28,'GAIL: invalid PDF page limit')
  const {getDocument,VerbosityLevel}=await loadPdfDisplay({signal})
  const started=performance.now(),deadline=AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(15000)])
  let loading,cleanupPromise,output,primaryFailure,elapsedReason,failed=false
@@ -33,7 +34,7 @@ export async function readNativePDF(bytes,{signal}={}){
   check()
   loading=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS})
   const ready=Promise.resolve(loading.promise);ready.catch(()=>{});check()
-  const pdf=await wait(ready,deadline);requireNative(pdf.numPages>0&&pdf.numPages<=10,'GAIL: PDF page bound')
+  const pdf=await wait(ready,deadline);requireNative(pdf.numPages>0&&pdf.numPages<=maxPages,'GAIL: PDF page bound')
   const pages=[]
   for(let page=1;page<=pdf.numPages;page++){
    check();const nativePage=await wait(()=>pdf.getPage(page),deadline),content=await wait(()=>nativePage.getTextContent(),deadline)

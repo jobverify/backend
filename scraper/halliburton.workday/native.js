@@ -4,6 +4,7 @@ import { runApiPortalScraper } from '../../scraper-support/apiPortal/engine.js'
 import { nativeFailureDiagnostics } from '../../scraper-support/shared/nativeFailureDiagnostics.js'
 import { buildHttpError, isHttpAccessChallenge } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
+import { corroborateBengaluruWorksite, REVIEWED_BENGALURU_POSTING } from './worksite.js'
 
 export const HOME = 'https://www.halliburton.com/'
 export const CAREERS = 'https://careers.halliburton.com/'
@@ -52,7 +53,7 @@ function mainDescription(html) {
   requireNative(roleText.length >= 180 && /(?:under (?:broad|direct|strict|general) (?:direction|supervision)|responsibilit|qualifications|what you will do|about the role)/i.test(roleText), 'Full native duties unavailable')
   return text
 }
-export function parseRole(html, row, now = new Date().toISOString()) {
+export function parseRole(html, row, now = new Date().toISOString(), comparison = {}) {
   const d = document(html), models = d.nodes(n => n.tag === 'script' && n.attrs.type === 'application/ld+json').map(n => JSON.parse(n.raw))
   const j = one(models.filter(m => m?.['@type'] === 'JobPosting'),'native JobPosting')
   requireNative(norm(j.title) === row.title && j.url === row.sourceUrl && j.hiringOrganization?.name === 'HALLIBURTON'
@@ -64,14 +65,19 @@ export function parseRole(html, row, now = new Date().toISOString()) {
   const addresses = j.jobLocation.map(l => l?.address)
   const visible = d.nodes(n => d.hasClass(n,'job-location')).map(n => d.text(n)).filter(Boolean)
   if (addresses.some(a => !a || a.addressCountry !== 'IN' || !norm(a.addressLocality)) || !visible.length || visible.some(v => !/,\s*India$/.test(v))) return null
-  const apply = [...new Set(links(d,row.sourceUrl).filter(link => link.startsWith('https://career4.successfactors.com/sfcareer/jobreqcareer?')))]
+  const publisherLinks = links(d,row.sourceUrl)
+  const apply = [...new Set(publisherLinks.filter(link => link.startsWith('https://career4.successfactors.com/sfcareer/jobreqcareer?')))]
   requireNative(apply.length === 1, 'Application identity missing or ambiguous')
   const u = new URL(apply[0]); requireNative(!u.hash && u.searchParams.get('company') === 'HALprod' && u.searchParams.get('jobId') === j.identifier.value && [...u.searchParams].length === 2, 'Native application company/requisition mismatch')
   const nativeDatePosted = date(j.datePosted,now), jobDescription = mainDescription(j.description)
   // Native role placement prose can contradict its structured office. Keep the
   // ambiguity excluded; a country facet alone cannot overrule the actual JD.
-  const placement = fullText.match(/engineering capability in ([A-Z][a-z]+), and these roles are part of building a permanent, locally-owned engineering organization/)
-  if (placement && !addresses.some(a => norm(a.addressLocality).toLowerCase() === placement[1].toLowerCase())) return null
+  const placement = fullText.match(/engineering capability in ([A-Z][a-z]+), and these roles are part of building a permanent, locally[- ]owned engineering organization/)
+  let worksiteCorroboration = null
+  if (placement && !addresses.some(a => norm(a.addressLocality).toLowerCase() === placement[1].toLowerCase())) {
+    worksiteCorroboration = corroborateBengaluruWorksite({ ...comparison, row, role: j, addresses, description: fullText, publisherLinks })
+    if (!worksiteCorroboration) return null
+  }
   requireNative(j.validThrough == null || j.validThrough === '', 'Unreviewed native closing-date precision')
   return {...row,jobId:j.identifier.value,requisitionId:j.identifier.value,company:'Halliburton',nativeEmployer:j.hiringOrganization.name,
     nativeEmployerLabel:j.hiringOrganization.name,legalEmployer:null,originalPublicationDate:null,nativeDatePosted,
@@ -79,12 +85,14 @@ export function parseRole(html, row, now = new Date().toISOString()) {
     postingDate:nativeDatePosted,postedAt:nativeDatePosted?nativeDatePosted+'T00:00:00.000Z':null,closingDate:null,sourceClosingDateIsExact:false,
     sourceUrl:row.sourceUrl,applyUrl:apply[0],nativeLocations:addresses,location:addresses.map(a=>[a.addressLocality,a.addressRegion,'India'].filter(Boolean).join(', ')).join(' / '),
     country:'India',city:addresses.length===1?addresses[0].addressLocality:null,jobDescription,sourceDescription:jobDescription,nativeDescriptionHTML:j.description,nativeJobPosting:j,
+    ...(worksiteCorroboration ? { sourceCountryEvidence: worksiteCorroboration } : {}),
     sourceDetailComplete:true,sourceDetailStatus:'complete',sourceListingComplete:false,sourceScopeComplete:false,sourceLocationCorroborationComplete:true,scrapedAt:now}
 }
-async function defaultFetchText(url, { signal, fresh }) {
+async function defaultFetchText(url, { signal, fresh, exact }) {
   const timeout = AbortSignal.timeout(30000)
   const response = await fetch(url, { method: 'GET', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    ...(fresh ? { cache: 'no-store' } : {}) })
+    ...(fresh ? { cache: 'no-store' } : {}),
+    ...(exact ? { redirect: 'error', credentials: 'omit' } : {}) })
   const accessChallenge = isHttpAccessChallenge(response)
   if (!response.ok || accessChallenge) {
     await response.body?.cancel().catch(() => {})
@@ -92,7 +100,9 @@ async function defaultFetchText(url, { signal, fresh }) {
     if (accessChallenge || terminalStatuses.has(response.status)) Object.assign(error, { abortRetries: true, accessChallenge })
     throw error
   }
-  return response.text()
+  const html = await response.text()
+  if (exact) requireNative(response.url === url && Buffer.byteLength(html) <= 2 * 1024 * 1024, 'Unqualified worksite comparison response')
+  return html
 }
 
 function detailFailure(row, error) {
@@ -111,9 +121,9 @@ function detailFailure(row, error) {
 
 export async function runNative({fetchText = defaultFetchText, now = new Date().toISOString(), signal} = {}) {
   requireNative(Number.isFinite(Date.parse(now)), 'Invalid observation clock')
-  const get = (url, fresh = false) => {
+  const get = (url, fresh = false, exact = false) => {
     signal?.throwIfAborted()
-    return fetchText(url, { signal, fresh })
+    return fetchText(url, { signal, fresh, ...(exact ? { exact } : {}) })
   }
   const home = document(await get(HOME)), careers = document(await get(CAREERS))
   requireNative(links(home,HOME).includes(CAREERS) && links(careers,CAREERS).includes(SEARCH), 'Current official recruitment handoff unavailable')
@@ -130,9 +140,10 @@ export async function runNative({fetchText = defaultFetchText, now = new Date().
   const records = [], excluded = [], detailFailures = []
   const requisitions = new Set()
   for (const row of rows) {
-    let job
+    let job, html
     try {
-      job = parseRole(await get(row.sourceUrl), row, now)
+      html = await get(row.sourceUrl)
+      job = parseRole(html, row, now)
     } catch (error) {
       signal?.throwIfAborted()
       const hold = detailFailure(row, error)
@@ -140,8 +151,22 @@ export async function runNative({fetchText = defaultFetchText, now = new Date().
       detailFailures.push(hold)
       continue
     }
+    let comparisonFailure = null
+    if (!job && row.publicId === REVIEWED_BENGALURU_POSTING.publicId) {
+      try {
+        const mirrorHTML = await get(REVIEWED_BENGALURU_POSTING.mirrorURL, true, true)
+        const referenceHTML = await get(REVIEWED_BENGALURU_POSTING.referenceURL, true, true)
+        job = parseRole(html, row, now, { mirrorHTML, referenceHTML })
+      } catch (error) {
+        signal?.throwIfAborted()
+        if (error?.requestUrl !== REVIEWED_BENGALURU_POSTING.mirrorURL
+          && (terminalStatuses.has(error?.status ?? error?.httpStatus) || error?.accessChallenge)) throw error
+        comparisonFailure = nativeFailureDiagnostics(error).message
+      }
+    }
     if (job) { requireNative(!requisitions.has(job.jobId),'Duplicate native requisition identity'); requisitions.add(job.jobId); records.push(job) }
-    else excluded.push({ id: row.publicId, sourceUrl: row.sourceUrl, reason: 'Native India location and role placement do not reconcile' })
+    else excluded.push({ id: row.publicId, sourceUrl: row.sourceUrl, reason: 'Native India location and role placement do not reconcile',
+      ...(comparisonFailure ? { comparisonFailure } : {}) })
   }
   for (const page of opening) {
     const closure = parsePage(await get(INDIA + page.page, true), page.page)

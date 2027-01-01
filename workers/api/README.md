@@ -1,4 +1,4 @@
-﻿# Move Jobverify's API from Render to Cloudflare Workers Free
+﻿# Deploy Jobverify's API on Cloudflare Workers Free
 
 This is a separate deployment target. `node server.js` and the existing GitHub workflows still use their normal Node implementations. The frontend and MongoDB remain where they are. Do not point production DNS at the Worker until the checks below pass.
 
@@ -44,7 +44,7 @@ npx wrangler login
 
 ## 2. Configure the Worker before changing DNS
 
-Review `wrangler.jsonc`. The production configuration now enables maintenance, Telegram sending and the saved scraper schedule after the owner confirmed Render is stopped. For a new migration or isolated preview, first set `CLOUDFLARE_MAINTENANCE_ENABLED`, `TELEGRAM_ENABLED` and `SCRAPER_SCHEDULER_ENABLED` to `false`; keep those disabled until cutover. The runtime tests explicitly disable all three and use fake credentials.
+Review `wrangler.jsonc`. Production enables maintenance, Telegram sending and the saved scraper schedule. For a new migration or isolated preview, set `CLOUDFLARE_MAINTENANCE_ENABLED`, `TELEGRAM_ENABLED` and `SCRAPER_SCHEDULER_ENABLED` to `false` until cutover. The runtime tests disable all three and use fake credentials.
 
 Set the three Turnstile values from your existing deployment. `TURNSTILE_EXPECTED_ACTION` must match your frontend's actual widget action; do not guess it. You may put the hostname list and action in `vars`; keep the secret key a secret binding.
 
@@ -96,7 +96,7 @@ Scoped filter metadata uses one aggregation with a five-second MongoDB execution
 
 Use the existing Atlas database and TLS/authenticated URI. This migration does not copy collections or replace the database. Automatic collection/index creation is disabled in the Worker; use the existing database with its indexes. For a new database, provision/review indexes using the repository's Node migration/index tools first.
 
-Workers do not provide one fixed outbound IP on the free plan. The old Render-only Atlas IP allowlist may therefore reject the new host. Check Atlas network access before cutover. Allowing `0.0.0.0/0` makes Atlas reachable from the public internet, so it is a security tradeoff, not a required code change: use a dedicated least-privilege database user, a strong unique password and verified TLS if you choose it. Cloudflare's published inbound proxy IP ranges are not a guaranteed outbound database allowlist.
+Workers Free uses shared outbound addresses. An Atlas allowlist limited to a previous host may reject the Worker. Check Atlas network access before cutover. Allowing `0.0.0.0/0` makes Atlas reachable from the public internet. If you choose that setting, use a dedicated least-privilege database user, a strong unique password and verified TLS. An outbound database allowlist requires verified egress addresses.
 
 Test the deployed Worker URL:
 
@@ -113,19 +113,17 @@ For authenticated browser testing before cutover, attach a same-site preview hos
 
 ## 4. Switch api.jobverify.in
 
-1. Save the current `api.jobverify.in` DNS record and Render environment settings for rollback. Keep the old service configuration.
+1. Record the current `api.jobverify.in` DNS settings and the last healthy Worker version before making changes.
 2. If `jobverify.in` is not already using Cloudflare DNS, add it on Cloudflare's free DNS plan and verify all existing frontend, mail/MX, SPF/DKIM and other records before changing nameservers.
-3. In Workers & Pages, open `backend`, then Settings -> Domains & Routes -> Add -> Custom Domain, and enter `api.jobverify.in`. Resolve any existing Render CNAME conflict only for the `api` hostname; do not change `www` or mail records.
+3. In Workers & Pages, open `backend`, then Settings -> Domains & Routes -> Add -> Custom Domain, and enter `api.jobverify.in`. Resolve any conflicting CNAME on the `api` hostname.
 4. Confirm the custom domain's HTTPS certificate is active. Keep `PUBLIC_API_ORIGIN=https://api.jobverify.in` and the exact frontend origin allowlist.
-5. Verify your frontend's production `VITE_API_BASE_URL` is `https://api.jobverify.in`. If it currently uses a Render hostname, change it and rebuild/redeploy the frontend. Check server-side publishing environment variables too.
+5. Verify your frontend's production `VITE_API_BASE_URL` is `https://api.jobverify.in`. Rebuild and redeploy the frontend if you change the setting. Check server-side publishing environment variables too.
 6. Check `/ready`, `/api/site-settings`, `/api/jobs/snapshot` again using `https://api.jobverify.in`.
 7. In a browser, test job search/filtering, login/logout, registration/verification/reset emails, saved jobs, profile and an admin page. If used, test Google/Apple sign-in, payments and a GitHub-dispatched resume job. Review the two baseline test failures listed below before relying on admin access.
 
-Changing DNS alone does not resume a suspended Render service. This switch sends API traffic to the new Worker.
-
 ## 5. Enable background processing and Telegram
 
-Stop/suspend the old Render instance's processing before enabling Cloudflare maintenance. Preserve your GitHub workflows: scrapers, rewriting, classification and resume model execution continue there, subject to GitHub's own account quotas.
+Stop background processing on any previous backend before enabling Cloudflare maintenance. GitHub Actions continues to run scrapers, rewriting, classification and resume model execution within its account quotas.
 
 Change the following values in `wrangler.jsonc`, then run `npm run deploy`:
 
@@ -135,15 +133,15 @@ Change the following values in `wrangler.jsonc`, then run `npm run deploy`:
 "SCRAPER_SCHEDULER_ENABLED": "true"
 ```
 
-The saved API scraper schedule was active by default on the old production Render service. The existing GitHub scraper workflow accepts dispatches and has no separate timer. Restoring `SCRAPER_SCHEDULER_ENABLED=true` therefore resumes that saved schedule. MongoDB leases and unique schedule slots protect overlapping ticks; GitHub retains the actual scraper execution. Keep the three Node-only feature flags false.
+Setting `SCRAPER_SCHEDULER_ENABLED=true` resumes the saved API scraper schedule. The Worker dispatches jobs to the GitHub scraper workflow. MongoDB leases and unique schedule slots protect overlapping ticks. Keep the three Node-only feature flags false.
 
-If your existing Telegram webhook is already `https://api.jobverify.in/api/integrations/telegram/webhook` and the bot/secret are unchanged, its URL does not change. If it uses a Render hostname, re-register it with Telegram's `setWebhook`, setting the same `secret_token` as `TELEGRAM_WEBHOOK_SECRET`. Run this from a private local terminal or your existing webhook setup tooling: never paste a bot-token URL into a public ticket, browser screenshot or repository.
+Verify that the Telegram webhook points to `https://api.jobverify.in/api/integrations/telegram/webhook`. If the URL or credentials need updating, re-register it with Telegram's `setWebhook` using `TELEGRAM_WEBHOOK_SECRET` as the `secret_token`. Use a private local terminal or your existing webhook setup tooling.
 
 Wait for a minute tick and verify a controlled test alert, current quiet hours and the admin channel/group queues. Existing delivery receipts are retained; do not clear them to test migration. Observe maintenance logs, failures and backlog before increasing the personal-alert batch size.
 
 ## 6. Rollback
 
-Disable `CLOUDFLARE_MAINTENANCE_ENABLED` and `TELEGRAM_ENABLED` in this config and redeploy first. Restore the saved API DNS record/frontend API setting, restore the old webhook URL if it changed, and re-enable the old backend only after its hosting limit is resolved. Render's suspended workspace is not a working fallback until that restriction clears. Keep MongoDB and its delivery receipts; restoring a database backup can cause already-sent alerts to be sent again.
+Roll back to the previous healthy Worker version. Verify `/ready`, the frontend API base URL and the Telegram webhook. Check the maintenance flags in the restored version before resuming processing. Preserve MongoDB and its delivery receipts to avoid sending alerts again.
 
 ## Validation performed in this workspace
 
@@ -151,7 +149,7 @@ The API bundle passed a Wrangler dry run and started in the real local Workers r
 
 ### Deployment verified on November 17, 2026
 
-The `backend` Worker is deployed at `https://backend.jobverify.workers.dev`. Its production bindings were transferred from the owner-provided production Render environment file; secret values are not stored in this document or the Worker source.
+The `backend` Worker was deployed at `https://backend.jobverify.workers.dev` using the existing production bindings.
 
 Live checks returned 200 for `/health`, `/ready`, `/api/site-settings`, `/api/jobs/snapshot`, `/api/jobs?limit=1`, and `/api/auth/csrf-token`. The settings response reported billing disabled and experienced jobs enabled. The snapshot reported 41,212 jobs across 1,440 companies at verification time. A preflight from `https://www.jobverify.in` returned the expected credentialed CORS headers; an untrusted origin received no CORS allowance.
 
@@ -159,7 +157,7 @@ Production API cutover completed on November 17, 2026. The Cloudflare zone is Ac
 
 Live requests to `https://api.jobverify.in/health`, `/ready`, `/api/site-settings`, and `/api/jobs/snapshot` returned 200 over verified HTTPS. A Playwright browser smoke test loaded `https://www.jobverify.in/jobs`, rendered 12 job cards, and navigated to page 2, which rendered another 12 cards. Site settings, metadata, snapshots and both list-page requests returned 200, with no browser console warnings or errors. Account inspection showed only the zero-cost Cloudflare Free Plan.
 
-At this initial cutover, Cloudflare maintenance, Telegram sending, and scraper scheduling were disabled. On November 18 the owner confirmed Render is stopped and authorized resuming these jobs; the current Wrangler configuration enables all three. Signed-in user sessions and individual integration deliveries are separate from the public browser smoke test.
+Cloudflare maintenance, Telegram sending and scraper scheduling were enabled on November 18 after the previous backend stopped processing. The public browser smoke test covered unauthenticated requests.
 
 Two existing API tests fail in this working tree: `app.test.js` expects 404 but receives 401 for a retired billing endpoint, and `siteSettings.test.js` expects 403 but receives 401 for an admin request. Both failures were reproduced with the original, pre-migration alert implementation. They are not fixed by this migration. The live deployment checks establish production Atlas connectivity. Actual user sessions, integration delivery, enabled background processing and CPU usage under production traffic still require the cutover checks above.
 
@@ -181,7 +179,7 @@ Production version `aa6b94ae-b268-403c-95a1-1442b3c1d617` was deployed to `backe
 - The existing CORS allowlist, CSRF checks, authentication, bounded JSON/resume uploads, application rate limits, MongoDB TLS validation and private archive route remain the API controls. Avoid blanket browser challenges or cache-everything rules on authenticated API endpoints and webhooks.
 - Git deployments track `jobverify/backend` on `main`, root `workers/api`, with preview builds disabled. Build caching is enabled in Cloudflare Builds to reuse npm's package cache while retaining reproducible `npm ci` installs and the lint/test/build/dry-run gate.
 - After deployment check `/health`, `/ready`, `/api/site-settings`, `/api/jobs?limit=1`, trusted/untrusted CORS preflight, both HTTP redirects, and the public denial of `/__jobverify_pipeline_file`. Readiness must return 200 before considering a release healthy. Keep the previous version ID for rollback; Worker rollback does not restore database contents.
-- The existing minute Cron Trigger now runs the owner-approved maintenance, queued-alert recovery and saved scraper schedule. The old Render instance is stopped. Existing task checkpoints, MongoDB leases, delivery receipts, schedule windows and the personal-alert limit of five records per pass remain in force. Disable all three business flags before restarting processing on another host.
+- The minute Cron Trigger runs maintenance, queued-alert recovery and the saved scraper schedule. Existing task checkpoints, MongoDB leases, delivery receipts, schedule windows and the personal-alert limit of five records per pass remain in force. Disable all three business flags before restarting processing on another host.
 - Review request/CPU errors, Durable Object usage and the daily free quotas in the Cloudflare dashboard. Storage, paid placement, extra tracing/export services and paid upgrades are unnecessary for this deployment. Preserve the free subscription.
 
 Cloudflare documentation: [TLS policy](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/minimum-tls/), [required secrets](https://developers.cloudflare.com/workers/configuration/secrets/), [log settings](https://developers.cloudflare.com/workers/wrangler/configuration/), [free log retention](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), and [build caching](https://developers.cloudflare.com/workers/ci-cd/builds/build-caching/).

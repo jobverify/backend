@@ -31,7 +31,8 @@ async function controllerFixture(t, { corrupt = false, stale = false,
   const createdAt = new Date(Date.now() - 1000).toISOString();
   const run = { id: 123, run_attempt: 2, head_sha: sha, head_branch: 'main',
     head_repository: { full_name: repository }, path: '.github/workflows/scraper.yml',
-    name: 'Jobverify Scraper Cron', event: 'workflow_dispatch', status: 'completed', conclusion: 'success' };
+    name: 'Scraper #52', display_title: 'Scraper #52',
+    event: 'workflow_dispatch', status: 'completed', conclusion: 'success' };
   const event = { repository: { full_name: repository, default_branch: 'main' }, workflow_run: run };
   const checkpoint = { version: 1, status: 'complete', totalSources: sources.length, completedCount: sources.length,
     remainingCount: 0, inProgress: {}, completed: Object.fromEntries(sources.map((source) => [source, {

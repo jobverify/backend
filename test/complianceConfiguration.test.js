@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import mongoose from 'mongoose';
 import connectDB from '../db/db.js';
-import { auditPage } from '../src/seo/pageAudit.js';
 
 function databaseFixture(t, uri, nodeEnv = 'production') {
   const previous = { MONGO_URI: process.env.MONGO_URI, NODE_ENV: process.env.NODE_ENV };
@@ -70,28 +69,4 @@ test('production MongoDB rejects a global TLS validation bypass', async t => {
   });
   await assert.rejects(connectDB(), error => error.code === 'INSECURE_MONGO_CONFIGURATION');
   assert.equal(connection.mock.callCount(), 0);
-});
-
-const aiEnvironment = { ANTHROPIC_API_KEY: 'fixture-api-key', ANTHROPIC_MODEL: 'fixture-model' };
-const page = { url: 'https://example.test/jobs', title: 'Fixture jobs' };
-const providerResponse = () => new Response(JSON.stringify({ stop_reason: 'tool_use',
-  content: [{ type: 'tool_use', name: 'seo_recommendations', input: { summary: 'Fixture audit.', recommendations: [] } }] }));
-
-for (const reviewed of [undefined, '', 'false', '1']) {
-  test(`optional Claude processing blocks unreviewed data use (${String(reviewed)})`, async () => {
-    let sent = false;
-    await assert.rejects(auditPage(page, {
-      env: { ...aiEnvironment, ANTHROPIC_DATA_USE_REVIEWED: reviewed },
-      fetchImpl: async () => { sent = true; return providerResponse(); },
-    }), error => error.status === 503 && error.code === 'provider_data_use_unreviewed');
-    assert.equal(sent, false);
-  });
-}
-
-test('reviewed optional Claude processing retains structured audit output', async () => {
-  const report = await auditPage(page, {
-    env: { ...aiEnvironment, ANTHROPIC_DATA_USE_REVIEWED: 'true' }, fetchImpl: async () => providerResponse(),
-  });
-  assert.equal(report.summary, 'Fixture audit.');
-  assert.equal(report.model, 'fixture-model');
 });

@@ -1,5 +1,4 @@
-// The configured relay is the sole delivery path; falling back to SMTP on
-// Render Free would conceal the actual failure and delay the response.
+// The configured relay is the sole delivery path so relay errors stay visible.
 async function sendViaRelay(path, payload, label, fetchRelay = globalThis.fetch) {
   let endpoint;
   const secret = String(process.env.EMAIL_RELAY_SECRET ?? '').trim();

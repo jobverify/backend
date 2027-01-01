@@ -1,0 +1,57 @@
+name: Jobverify scheduled WhatsApp alert
+run-name: 'WhatsApp alert #${{ github.run_number }}'
+
+on:
+  workflow_dispatch:
+    inputs:
+      dispatch_token:
+        description: 'Leave blank for a queue preview. The backend supplies this for scheduled delivery.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jobverify-whatsapp-channel
+  cancel-in-progress: false
+
+jobs:
+  channel:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (inputs.dispatch_token == '' ||
+        (vars.WHATSAPP_CHANNEL_ACTIONS_ENABLED == 'true' &&
+          vars.WHATSAPP_CHANNEL_PUBLISH_ENABLED == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NODE_ENV: production
+      FRONTEND_ORIGIN: https://jobverify.in
+      GOWA_BASE_URL: http://127.0.0.1:3000
+      GOWA_DEVICE_ID: ${{ vars.GOWA_DEVICE_ID }}
+      WHATSAPP_CHANNEL_ID: ${{ vars.WHATSAPP_CHANNEL_ID }}
+      WHATSAPP_CHANNEL_PUBLISH_ENABLED: ${{ vars.WHATSAPP_CHANNEL_PUBLISH_ENABLED }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Preview the queue or publish one due alert
+        run: node scripts/whatsapp-channel-alerts.js "$WHATSAPP_ALERT_MODE"
+        env:
+          WHATSAPP_ALERT_MODE: ${{ inputs.dispatch_token != '' && 'publish' || 'preview' }}
+          WHATSAPP_ALERT_DISPATCH_TOKEN: ${{ inputs.dispatch_token }}
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          GOWA_DB_URI: ${{ secrets.GOWA_DB_URI }}
+          GOWA_BASIC_AUTH: ${{ secrets.GOWA_BASIC_AUTH }}
+      - name: Disconnect GOWA if the alert step was interrupted
+        if: ${{ always() }}
+        run: |
+          if docker container inspect jobverify-whatsapp-channel >/dev/null 2>&1; then
+            node scripts/whatsapp-channel-gowa.js stop
+          fi

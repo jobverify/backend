@@ -110,6 +110,21 @@ test('verified Keka supports an exact first-party embedded khConfig without a po
   assert.equal(jobs.length, 1)
 })
 
+test('verified Keka keeps the published city with each named office in public locations', async () => {
+  const office = { ...indiaLocation, name: 'Research Campus' }
+  const otherOffice = { ...indiaLocation, id: 4, name: 'Innovation Centre', city: 'Pune', state: 'MH' }
+  const unspecifiedCity = { ...indiaLocation, id: 5, name: 'Operations Office', city: '' }
+  const published = [job(1, 'India Engineer', [office, otherOffice, unspecifiedCity])]
+  const [result] = await createVerifiedFirstPartyKekaScraper(directConfig).run({ fetchImpl: createFetch({ jobs: published }) })
+  assert.equal(result.city, 'Bangalore')
+  assert.equal(result.location, 'Research Campus, Bengaluru, KA, India')
+  assert.deepEqual(result.locations, [
+    'Research Campus, Bengaluru, KA, India',
+    'Innovation Centre, Pune, MH, India',
+    'Operations Office, KA, India',
+  ])
+})
+
 test('verified Keka fails closed on stale handoffs, portal identity changes, and renderer drift', async () => {
   const cases = [
     { fetchImpl: createFetch({ official: '<p>Careers</p>' }), pattern: /handoff/i },

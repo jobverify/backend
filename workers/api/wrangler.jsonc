@@ -40,6 +40,8 @@
     "AUTO_APPLY_ENABLED": "false",
     "SCRAPER_SCHEDULER_ENABLED": "true",
     "CLOUDFLARE_MAINTENANCE_ENABLED": "true",
+    "WHATSAPP_CHANNEL_ID": "120363405287838441@newsletter",
+    "WHATSAPP_CHANNEL_ACTIONS_ENABLED": "true",
     "TELEGRAM_ENABLED": "true",
     "TELEGRAM_BOT_USERNAME": "jobverify_alert_bot"
   },
