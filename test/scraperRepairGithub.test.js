@@ -9,17 +9,17 @@ const sourceSha = 'a'.repeat(40), treeSha = 'b'.repeat(40), blobSha = 'c'.repeat
 const groupId = '0123456789abcdef'
 const now = '2026-12-21T12:00:00.000Z'
 const eventFor = () => ({ repository: { full_name: repository, default_branch: 'main' }, workflow_run: {
-  head_repository: { full_name: repository }, head_branch: 'main', path: '.github/workflows/scraper.yml', name: 'Jobverify Scraper Cron',
+  head_repository: { full_name: repository }, head_branch: 'main', path: '.github/workflows/scraper.yml',
+  name: 'Scraper #52', display_title: 'Scraper #52',
   event: 'workflow_dispatch', status: 'completed', id: 1234, run_attempt: 2, head_sha: sourceSha,
 } })
 
-test('only a completed trusted source workflow yields repair run context', () => {
+test('a custom run title still requires a completed run from the trusted scraper workflow', () => {
   assert.deepEqual(repairRunContext(eventFor()), { repository, defaultBranch: 'main', sourceRunId: '1234', sourceRunAttempt: '2', workflowSha: sourceSha })
   for (const mutate of [
     event => { event.workflow_run.head_repository.full_name = 'attacker/backend' },
     event => { event.workflow_run.head_branch = 'candidate' },
     event => { event.workflow_run.path = '.github/workflows/other.yml' },
-    event => { event.workflow_run.name = 'Other workflow' },
     event => { event.workflow_run.event = 'pull_request' },
     event => { event.workflow_run.status = 'in_progress' },
     event => { event.workflow_run.id = 0 },

@@ -10,7 +10,7 @@ const DIRECTORIES = {
 };
 const FILES = new Set(['package.json', 'package-lock.json', 'server.js', 'loadEnv.js',
   'index.html', 'vite.config.js', 'eslint.config.js', 'jsconfig.json', 'components.json',
-  'render.yaml', 'vercel.json', 'README.md', 'LICENSE', '.env.example']);
+  'vercel.json', 'README.md', 'LICENSE', '.env.example']);
 const OMIT = new Set(['node_modules', '.git', '.cache', '.secrets', '.codex', 'fixtures', 'tests', 'test',
   'reports', 'coverage', 'playwright-report', 'test-results', 'dist', '.venv', 'venv', '__pycache__']);
 const SECRET_FILE = /(?:^|\/)(?:\.env(?:\..*)?|(?:backend|frontend)\.env|client_secret[^/]*\.json|credentials[^/]*\.json|[^/]+\.(?:pem|key|p12|pfx))$/i;

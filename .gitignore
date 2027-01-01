@@ -54,11 +54,8 @@ __pycache__/
 *.pyc
 **/.jobs.json.*.tmp
 
-# Generated reports stay local; their shared verification source is versioned.
+# Generated reports stay local.
 /reports/*
-!/reports/native-catalog-recovery-20261109/
-/reports/native-catalog-recovery-20261109/*
-!/reports/native-catalog-recovery-20261109/verification-inputs.py
 
 # Cloudflare local secrets and generated runtime state
 .dev.vars

@@ -187,7 +187,19 @@ const renderList = value => {
 }
 const divToP = value => {rich(value); return value.replace(/<(\/?)div>/g, '<$1p>')}
 const cursor = text => ({text, at: 0})
-const literal = (c, text) => {need(c.text.startsWith(text, c.at), 'Changed immutable document/ancestor/style/program/owner'); c.at += text.length}
+const bugsnagBuildStamp = /<script src="\/js\/bug-snag\.js" data-apikey="[a-f\d]+" data-appversion="(0\.0\.\d{10})"/id
+function matchesBugsnagBuild(c, literalText) {
+  const stamp = bugsnagBuildStamp.exec(literalText)
+  if (!stamp) return false
+  const [start, end] = stamp.indices[1]
+  return /^0\.0\.\d{10}$/.test(c.text.slice(c.at + start, c.at + end))
+    && c.text.startsWith(literalText.slice(0, start), c.at)
+    && c.text.startsWith(literalText.slice(end), c.at + end)
+}
+const literal = (c, text) => {
+  need(c.text.startsWith(text, c.at) || matchesBugsnagBuild(c, text), 'Changed immutable document/ancestor/style/program/owner')
+  c.at += text.length
+}
 const until = (c, delimiter) => {const end = c.text.indexOf(delimiter, c.at); need(end >= c.at, 'Missing complete native scalar owner'); const raw = c.text.slice(c.at, end); c.at = end; return raw}
 const walk = (c, template, data) => {
   for (let index = 0; index < template.length; index++) {

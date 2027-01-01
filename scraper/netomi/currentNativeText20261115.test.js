@@ -54,6 +54,24 @@ test('durability accepts a complete consistent Unicode title and longer criteria
   assert.ok(jobs[0].sourceNativeRecord.description.includes('complex multilingual workflows'))
 })
 
+test('Netomi accepts a numeric Bugsnag build update while still checking its script declaration', async t => {
+  const bumpBuild = text => text.replace(
+    /(<script src="\/js\/bug-snag\.js" data-apikey="[a-f\d]+" data-appversion=")0\.0\.\d{10}"/i,
+    (_match, prefix) => prefix + '0.0.1796755566"',
+  )
+  const replay = liveReplay((_url, text) => bumpBuild(text))
+  const jobs = await collect(t, replay, { maxJobs: 1 })
+  assert.equal(jobs.length, 1)
+  assert.equal(jobs[0].sourceNativeDataIdentityQualified, true)
+  assert.ok(replay.calls.filter(call => call.url !== feedURL).every(call => call.synthetic))
+
+  const changedScript = liveReplay((url, text) => url === boardURL
+    ? bumpBuild(text).replace('src="/js/bug-snag.js"', 'src="/js/unreviewed.js"')
+    : text)
+  await assert.rejects(collect(t, changedScript), /Changed immutable document/)
+  assert.equal(changedScript.calls.length, 1)
+})
+
 test('genuine accepted22 packet binds every receipt URL/status and exact complete body hash without historical closing reuse', async t => {
   assert.equal(livePacket.provenance.synthetic, false)
   assert.equal(livePacket.captures.length, 22)

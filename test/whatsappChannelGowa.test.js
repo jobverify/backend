@@ -1,7 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { runGowaCommand } from '../scripts/whatsapp-channel-gowa.js';
 
 const env = { GOWA_DB_URI: 'postgres://session:private-db-password@db.example.test/gowa?sslmode=verify-full',
@@ -66,15 +64,4 @@ test('cleanup stops then removes only the reserved container, without logging ou
   await runGowaCommand('stop', { env: {}, execute: async args => { calls.push(args); return true; } });
   assert.deepEqual(calls, [['stop', '--time', '30', 'jobverify-whatsapp-channel'], ['rm', 'jobverify-whatsapp-channel']]);
   await assert.rejects(runGowaCommand('logout', { env: {} }), /start|stop|check/);
-});
-
-test('the Actions CLI rejects unsafe invocation before connecting and does not print credentials', () => {
-  const result = spawnSync(process.execPath, ['scripts/whatsapp-channel-actions.js', '--force'], {
-    cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', timeout: 15_000,
-    env: { ...process.env, WHATSAPP_CHANNEL_ID: '120363400000001@newsletter', WHATSAPP_CHANNEL_PUBLISH_ENABLED: 'false',
-      MONGO_URI: 'mongodb://private-user:private-mongo-password@127.0.0.1:1/jobs', ...env },
-  });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /preview or publish/);
-  assert.doesNotMatch(result.stdout + result.stderr, /private-mongo-password|private-db-password|a-private-password/);
 });

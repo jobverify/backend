@@ -5,19 +5,22 @@ import companyAliases from '../providers/companyAliases.json' with { type: 'json
 import { generateCompanyCoverageReport } from '../providers/companyCoverage.js'
 import { buildScrapers, getScraperCatalog } from '../providers/index.js'
 
-test('Petrus Technologies Pvt Ltd is registered as a verified first-party zero-job scraper without aliases', () => {
+test('Petrus Technologies Pvt Ltd is registered for employer recruiting notices without aliases', () => {
   const provider = getScraperCatalog().find((item) => item.source === 'petrustechnologiespvtltd')
 
   assert.ok(provider, 'Expected Petrus Technologies Pvt Ltd provider to be registered in customProviders.json')
   assert.equal(provider.adapter, 'script')
   assert.equal(provider.companyName, 'Petrus Technologies Pvt Ltd')
   assert.equal(provider.companyCareerPage, 'https://www.petrustechnologies.com/')
-  assert.equal(provider.atsPlatform, 'official-current-product-spa-employment-inventory-unqualified')
+  assert.equal(provider.atsPlatform, 'linkedin-employer-recruiting-notices')
   assert.equal(provider.countryFilter, 'India')
-  assert.equal(provider.paginationStrategy, 'exact-current-own-product-shell-and-declared-whole-route-module-opening-closing')
+  assert.equal(provider.paginationStrategy, 'first-party-profile-handoff-and-reconciled-public-recruiting-notices')
+  assert.equal(provider.officialCareersHandoffUrl, 'https://www.linkedin.com/company/petrus-technologies/')
+  assert.equal(provider.zeroResultPolicy, 'coverage-gap')
+  assert.equal(provider.verifiedIndiaJobCount, null)
   assert.equal(
     provider.extractionStrategy,
-    'whole-current-product-publisher-and-programme+native-hiring-role-country-criteria-application-and-company-inventory-unqualified',
+    'employer-authored-role-posts-with-corroborated-publication-worksite-and-application-contact',
   )
   assert.equal(provider.parser, 'custom-script')
   assert.equal(provider.normalizationProfile, 'engineering-default')

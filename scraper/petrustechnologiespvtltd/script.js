@@ -162,7 +162,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const jobs = await run()
 
   const evidence = readInventoryEvidence(jobs)
-  if (evidence?.listingComplete === false) {
+  if (!jobs.length && evidence?.listingComplete === false) {
     if (isDryRun) {
       const { writeFile } = await import('node:fs/promises')
       await writeFile(path.join(currentDir, 'inventory-evidence.json'), JSON.stringify(evidence, null, 2))

@@ -33,7 +33,7 @@ export function captureCurrentOptions(defaults={},passed={}){
  }
  read('signal');read('sourceTimeoutMs')
  for(const key of ['fetchPage','fetchImpl','fetchText','fetchBrowserText','fetchProtocolTolerantText','probeUrl','fetchJson',
-  'sourceBudgetMs','now','maxJobs','onAudit','onRecords',...Object.keys(CURRENT_LIMITS).filter(key=>key!=='sourceTimeoutMs')])read(key)
+  'fetchStateJobPortal','sourceBudgetMs','now','maxJobs','onAudit','onRecords',...Object.keys(CURRENT_LIMITS).filter(key=>key!=='sourceTimeoutMs')])read(key)
  return{started,caller,options,checkEntry:check}
 }
 

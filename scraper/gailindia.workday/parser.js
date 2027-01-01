@@ -1,6 +1,9 @@
 import {document,norm} from '../../scraper-support/shared/rmkNativePairHtml.js'
 import {requireNative,nativeDate} from '../../scraper-support/shared/nativeJobPosting.js'
 export const SOURCE='gailindia',COMPANY='GAIL India',BOARD='https://www.gailonline.com/Vacancies.html'
+export const MAX_NOTICE_READS=46
+export const MANSHARAMPURA_NOTICE='https://www.gailonline.com/careers/currentOpnning/Detailed_Instruction_for_Engagement_of_Medical_Consultant_09052025.pdf'
+export const GATE_2021_ADVERTISEMENT='https://www.gailonline.com/careers/DETAILED-ADVERTISEMENT-FOR-WEBSITE-GATE%202021%20(2).pdf'
 const ensure=(value,message)=>requireNative(value,'GAIL: '+message)
 const date=value=>{
  const m=/^(\d{2})[.\/-](\d{2})[.\/-](\d{4})$/.exec(value||'')
@@ -9,17 +12,207 @@ const date=value=>{
 const indiaOffsetMinutes=330
 const monthNames='January February March April May June July August September October November December'.split(' ')
 const gateTitle=/^CAREER OPPORTUNITIES AS EXECUTIVE TRAINEE THROUGH GATE-(\d{4})$/i
+const legacyGateTitle=/^CAREER OPPORTUNITIES AS EXECUTIVE TRAINEE (?:- )?(\d{4})$/i
 const gateRequisition=/^GAIL\/OPEN\/ET\/\d+[A-Z]?\/\d{4}$/
 const normalizeGateText=value=>norm(value).replace(/[\u2010-\u2014]/g,'-')
-const gateCycle=(title,id)=>gateRequisition.test(id??'')?Number(gateTitle.exec(normalizeGateText(title??''))?.[1])||null:null
+function gateCycle(title,id){
+ if(!gateRequisition.test(id??''))return null
+ const normalized=normalizeGateText(title??'')
+ return Number((gateTitle.exec(normalized)??legacyGateTitle.exec(normalized))?.[1])||null
+}
 const nextIndiaDay=day=>new Date(Date.parse(day.iso)+(1440-indiaOffsetMinutes)*60000).toISOString()
-const deadlineRevision=/\b(?:addendum|corrigendum|extension|extend(?:ed|s)?|re[- ]?open(?:ed|ing)?|reschedul\w*)\b/i
+const deadlineRevision=/\b(?:addendum|corrigendum|extension|extend(?:ed|s)?|re[- ]?open(?:ed|ing)?|reschedul\w*|revis(?:ed|ion))\b/i
+const missingRequisition=/^[-\u2010-\u2015]+$/
 const regionalMedicalID=/^GAIL\/(BHOPAL|KCS|VIJP)\/MED\/PART CONSL\/\d+\/\d{4}$/i
 const kolkataMedicalID=/^GAIL\/KOLKATA\/HR\/MEDICAL_CONSULTANT\/\d{4}\/\d+$/
+const vijaipurApplicationID=/^GAIL\/VIJP\/MED\/CONSUL\/\d{4}$/
+const ranchiAuthorityID=/^GAIL\/CA\/Jharkhand\/Temporary Tenure\/\s*\d{4}$/i
+const noticeTitle=value=>normalizeGateText(value).replace(/\s*-\s*/g,'-').toLowerCase()
+const gandharFactoryTitle='REQUIREMENT OF FULL TIME FACTORY MEDICAL OFFICER ON TEMPORARY TENURE BASIS'
+const gandharFactoryID=/^GAIL\/GDR\/OPEN\/HR\/MED\/\d{4}$/i
+const pataMedicalID=/^GAIL\/Pata\/MS\/(?:Temporary\/Med Professionals(?: AFIH)?\/\d{2}-\d{2}(?:\/\d+)?|Contract\/Medical Professionals\/\d{2}\/(?:\d{4}|\d{2}-\d{2}))$/i
+const pataTitles=new Map([
+ ['REQUIREMENT OF FULL TIME SHIFT DUTY FACTORY MEDICAL OFFICER (AFIH CERTIFIED) ON TEMPORARY TENURE BASIS',
+  'Full Time Shift Duty Factory Medical Officer (AFIH Certified)'],
+ ['REQUIREMENT OF FULL TIME SHIFT DUTY MEDICAL OFFICER (SDMO) AND FULL TIME PATHOLOGIST ON TEMPORARY TENURE BASIS',
+  'Full Time Shift Duty Medical Officer and Full Time Pathologist'],
+ ['REQUIREMENT OF FULL TIME SHIFT DUTY MEDICAL OFFICER (SDMO) ON TEMPORARY TENURE BASIS', 'Full Time Shift Duty Medical Officer'],
+ ['Recruitment of Visiting Medical Consultants (Part-time) on Temporary Tenure Basis at Dhanwantri Hospital, GAIL Gaon, Dibiyapur, Auraiya, UP',
+  'Visiting Medical Consultants (Part-time)'],
+ ['Recruitment of Medical Consultants on Temporary Tenure Basis','Medical Consultants'],
+])
+const consultantNoticeTitle=/^WALK-IN INTERVIEW FOR (?:A )?PART[ -]TIME MEDICAL CONSULTANT ON TEMPORARY TENURE BASIS(?: AT GAIL, BENGALURU)?$/i
+const bengaluruConsultantID=/^GAIL\/Bengaluru\/Part time\/Doctor\/\d{4}$/i
+const consultantNoticeFormats=[
+ {id:/^GAIL\/Mumbai\/HR\/MEDICAL_CONSULTANT\/\d{4}\/\d+$/i,venue:/Navi Mumbai, Maharashtra, 400614$/i,layout:'reporting-table'},
+ {id:/^GAIL\/Ranchi\/Part time\/Doctor\/\d{4}$/i,venue:/Ranchi, Jharkhand\s*-\s*834002$/i,layout:'reporting-table'},
+ {id:/^GAIL\/BHUBANESWAR\/MEDICALCONSULTANT\/PART-TIME\/\d{4}$/i,venue:/Bhubaneswar, Odisha, 752101$/i,layout:'interview-instructions'},
+ {id:bengaluruConsultantID,venue:/Bengaluru\s*[-\u2010-\u2014]\s*560092$/i,layout:'interview-instructions'},
+]
+const consultantFormat=row=>consultantNoticeFormats.find(format=>format.id.test(row.id))
+const revisedRecruitmentID=/^GAIL\/OPEN\/MISC\/\d+\/\d{4}$/
+const archivedRecruitments=new Map([
+ ['CAREER OPPORTUNITIES IN VARIOUS DISCIPLINES FOR NON-EXECUTIVES',
+  {id:revisedRecruitmentID,pages:23,category:'non-executive',heading:'CAREER OPPORTUNITIES IN VARIOUS DISCIPLINES'}],
+ ['SPECIAL RECRUITMENT DRIVE FOR SC/ST/OBC (NCL)/PwBD CANDIDATES IN VARIOUS DISCIPLINES',
+  {id:/^GAIL\/OPEN\/SRD\/\d+\/\d{4}$/,pages:28,category:'special recruitment drive'}],
+ ['CAREER OPPORTUNITIES IN MEDICAL SERVICES',
+  {id:/^GAIL\/OPEN\/MED\/\d+\/\d{4}$/,pages:11,category:'medical'}],
+])
+const gate2021ID='GAIL/OPEN/ET/1/2020'
+const gate2021Corrigendum='https://www.gailonline.com/careers/currentOpnning/GATE%20Corrigendum%202021.pdf'
+const unnumberedRecruitments=new Map([
+ ['Walk-In interview for Visiting Doctor at G. Konduru, Vijayawada, Krishna District',{
+  url:'https://www.gailonline.com/careers/currentOpnning/G%20KONDURU%20AMA%20ADVT%20ENG%20DETAILED.pdf',
+  pages:1,category:'medical',roleTitle:'Part-Time Medical Consultant (Visiting Doctor)',
+ }],
+ ['Requirement of Retired Revenue Personnel',{
+  url:'https://www.gailonline.com/careers/currentOpnning/Retired_Revenue_personal_AD_approved_format_May_2020_Eng.pdf',
+  pages:2,category:'revenue personnel',roleTitle:'Retired Revenue Personnel',
+ }],
+])
+const mansharampuraMedicalID=/^GAIL\/MANSARAMPURA\/MEDICAL CONSULTANT\/\d{4}$/i
+const mansharampuraTitle='ENGAGEMENT OF MEDICAL CONSULTANT (Purely on Contract Basis)'
+const pesbDirectorTitles=new Map([
+ ['Selection for the post of Director (HR), GAIL (India) Limited','Director (Human Resources)'],
+ ['Selection for the post of Director (BD), GAIL (India) Limited','Director (Business Development)'],
+])
+const pesbCMD={
+ id:'6/14/2021-PESB',
+ title:'SELECTION FOR THE POST OF CMD, GAIL (INDIA) LIMITED',
+ detailURL:'https://www.gailonline.com/careers/currentOpnning/MainAdvertisementCMDGAIL.pdf',
+ corrigendumURL:'https://www.gailonline.com/careers/currentOpnning/CMDGAILcorrigendum.pdf',
+ issuedOn:'2022-01-20',
+ // The scanned PESB corrigendum changes experience criteria and retains the original application deadline.
+ corrigendumSHA256:'b874085e78f537913008465b28bd292aaf3af44ce21b60652a1970164af29045',
+}
+
+function declaredPDF(row,label){
+ const matches=row.links.filter(link=>label.test(link.text)&&/\.pdf$/i.test(link.url))
+ return matches.length===1?matches[0].url:null
+}
+
+function archiveDeadlineCandidate(row,rows,clock){
+ if(!row.title||!row.advertisedLastDate||row.advertisedLastDate.iso<row.postedDate.iso
+  ||Date.parse(nextIndiaDay(row.advertisedLastDate))>clock||deadlineRevision.test(row.title))return null
+ if(row.title===gandharFactoryTitle&&missingRequisition.test(row.id??'')){
+  if(row.links.some(link=>deadlineRevision.test(link.text)))return null
+  const detailURL=declaredPDF(row,/^Brief Advertisement PDF(?: \([^)]*\))?$/i)
+  return detailURL?{...row,detailURL,archiveDeadlineKind:'gandhar-medical'}:null
+ }
+ if(row.id===pesbCMD.id&&row.title===pesbCMD.title){
+  const detailURL=declaredPDF(row,/^Brief Advertisement PDF(?: \([^)]*\))?$/i)
+  const corrigendumURL=declaredPDF(row,/^Corrigendum$/i)
+  const conflicting=rows.some(other=>other!==row&&(other.id===row.id
+   ||other.nativeText.includes(row.id)&&deadlineRevision.test(other.nativeText)))
+  if(!conflicting&&detailURL===pesbCMD.detailURL&&corrigendumURL===pesbCMD.corrigendumURL
+   &&row.links.filter(link=>deadlineRevision.test(link.text)).length===1){
+   return {...row,detailURL,corrigendumURL,archiveDeadlineKind:'pesb-recruitment'}
+  }
+ }
+ if(row.title!=='CAREER OPPORTUNITIES IN VARIOUS DISCIPLINES'||!revisedRecruitmentID.test(row.id??''))return null
+ const id=row.id.toLowerCase()
+ if(rows.some(other=>other!==row&&(other.id?.toLowerCase()===id
+  ||other.nativeText.toLowerCase().includes(id)&&deadlineRevision.test(other.nativeText))))return null
+ const revisions=row.links.filter(link=>deadlineRevision.test(link.text))
+ if(revisions.length!==2)return null
+ const detailURL=declaredPDF(row,/^Revised Detailed Advertisement$/i)
+ const corrigendumURL=declaredPDF(row,/^Corrigendum$/i)
+ return detailURL&&corrigendumURL?{...row,detailURL,corrigendumURL,archiveDeadlineKind:'revised-recruitment'}:null
+}
+
+function closedGateSuccessor(row,rows,clock){
+ const id=/^GAIL\/OPEN\/ET\/(\d+)\/(\d{4})$/.exec(row.id)
+ if(!id||!row.gateCycle)return null
+ const later=rows.filter(other=>other.gateCycle===row.gateCycle&&other.postedDate?.iso>row.postedDate.iso)
+ const [successor]=later
+ if(later.length!==1||successor.id!==`GAIL/OPEN/ET/${id[1]}A/${id[2]}`
+  ||!elapsedBoardDeadline(successor,rows,clock))return null
+ const normalizedID=successor.id.toLowerCase()
+ if(rows.some(other=>other!==successor&&other.nativeText.toLowerCase().includes(normalizedID)&&deadlineRevision.test(other.nativeText)))return null
+ return {id:successor.id,postedDate:successor.postedDate,advertisedLastDate:successor.advertisedLastDate}
+}
+
+function archivedGateCandidate(row,rows,clock){
+ if(!row.gateCycle)return null
+ const legacy=legacyGateTitle.test(normalizeGateText(row.title))
+ const reference=new RegExp(`\\bGATE[- ]${row.gateCycle}\\b`,'i')
+ if(rows.some(other=>other!==row&&deadlineRevision.test(other.title??'')&&reference.test(normalizeGateText(other.title))))return null
+ const gateSuccessor=closedGateSuccessor(row,rows,clock)
+ if(gateSuccessor)return {...row,gateSuccessor,archiveDeadlineKind:'archived-gate'}
+ if(legacy&&/^GAIL\/OPEN\/ET\/\d+A\/\d{4}$/.test(row.id)
+  &&!rows.some(other=>other!==row&&other.gateCycle===row.gateCycle&&other.postedDate?.iso>=row.postedDate.iso)){
+  return {...row,archiveDeadlineKind:'archived-gate'}
+ }
+ return null
+}
+
+function archivedGateWithCorrection(row,rows,clock){
+ if(row.id!==gate2021ID||row.gateCycle!==2021||row.detailURL!==GATE_2021_ADVERTISEMENT
+  ||row.links.filter(link=>deadlineRevision.test(link.text)).length!==1)return null
+ const corrigendumURL=declaredPDF(row,/^Corrigendum$/i)
+ const candidate=archivedGateCandidate(row,rows,clock)
+ return corrigendumURL===gate2021Corrigendum&&candidate?.gateSuccessor?{...candidate,corrigendumURL}:null
+}
+
+function unnumberedArchiveCandidate(row,rows){
+ const format=unnumberedRecruitments.get(row.title)
+ if(!format||row.id!==null||row.links.length!==1||row.links[0].url!==format.url
+  ||!/^Brief Advertisement PDF(?: \([^)]*\))?$/i.test(row.links[0].text))return null
+ if(rows.some(other=>other!==row&&(other.title===row.title||other.links.some(link=>link.url===format.url))))return null
+ return {...row,detailURL:format.url,archiveDeadlineKind:'unnumbered-recruitment'}
+}
+
+function archiveCandidate(row,older,rows,clock){
+ if(!row.title||row.advertisedLastDate||deadlineRevision.test(row.title))return []
+ if(!row.id){
+  const unnumbered=unnumberedArchiveCandidate(row,rows)
+  return unnumbered?[unnumbered]:[]
+ }
+ const id=row.id.toLowerCase()
+ if(rows.some(other=>other!==row&&other.nativeText.toLowerCase().includes(id)&&deadlineRevision.test(other.nativeText)))return []
+ const copies=rows.filter(other=>other!==row&&other.id?.toLowerCase()===id)
+ if(row.links.some(link=>deadlineRevision.test(link.text))){
+  const gate=!copies.length&&archivedGateWithCorrection(row,rows,clock)
+  return gate?[gate]:[]
+ }
+ if(bengaluruConsultantID.test(row.id)&&consultantNoticeTitle.test(row.title)&&!copies.length){
+  const detailURL=declaredPDF(row,/^Detailed Advertisement English Bengaluru(?: \([^)]*\))?$/i)
+  const translationURL=declaredPDF(row,/^Detailed Advertisement Hindi Bengaluru$/i)
+  return detailURL&&translationURL? [{...row,detailURL,translationURL,archiveDeadlineKind:'medical-consultant-walk-in'}]:[]
+ }
+ if(!row.detailURL?.endsWith('.pdf'))return []
+ if(vijaipurApplicationID.test(row.id)){
+  const [copy]=copies
+  const form=applicationForm(row)
+  if(copies.length!==1||!older.includes(copy)||copy.detailURL||copy.advertisedLastDate
+   ||noticeTitle(copy.title)!==noticeTitle(row.title)||!form||applicationForm(copy)!==form
+   ||copy.postedDate.iso<=row.postedDate.iso
+   ||copy.links.length!==3||!['English Newspaper','Hindi Newspaper'].every(label=>copy.links.some(link=>link.text===label)))return []
+  return [{...row,archiveCopy:{postedDate:copy.postedDate,nativeText:copy.nativeText,links:copy.links}}]
+ }
+ const recruitment=archivedRecruitments.get(row.title)
+ if(recruitment?.id.test(row.id)&&copies.every(copy=>copy.nonVacancy)){
+  return [{...row,archiveDeadlineKind:'online-recruitment',archivePdfPageLimit:recruitment.pages}]
+ }
+ if(copies.length)return []
+ const gate=archivedGateCandidate(row,rows,clock)
+ if(gate)return [gate]
+ if(pesbDirectorTitles.has(row.title)&&/^\d+\/\d{4}$/.test(row.id))return [{...row,archiveDeadlineKind:'pesb-recruitment'}]
+ if(gandharFactoryID.test(row.id)&&[gandharFactoryTitle,gandharFactoryTitle+' AT GAIL GANDHAR'].includes(row.title)){
+  return [{...row,archiveDeadlineKind:'gandhar-medical'}]
+ }
+ if(pataMedicalID.test(row.id)&&pataTitles.has(row.title))return [{...row,archiveDeadlineKind:'pata-medical'}]
+ if(mansharampuraMedicalID.test(row.id)&&row.title===mansharampuraTitle&&row.links.length===1&&row.detailURL===MANSHARAMPURA_NOTICE){
+  return [{...row,archiveDeadlineKind:'mansharampura-medical'}]
+ }
+ if(consultantNoticeTitle.test(row.title)&&consultantFormat(row))return [{...row,archiveDeadlineKind:'medical-consultant-walk-in'}]
+ return regionalMedicalID.test(row.id)||kolkataMedicalID.test(row.id)||ranchiAuthorityID.test(row.id)?[row]:[]
+}
 
 function elapsedBoardDeadline(row,rows,clock){
  const {id,title,postedDate,advertisedLastDate}=row
- if(!id||!title||!advertisedLastDate||advertisedLastDate.iso<postedDate.iso)return null
+ if(!id||missingRequisition.test(id)||!title||!advertisedLastDate||advertisedLastDate.iso<postedDate.iso)return null
  const localDeadlineDayEndedAt=nextIndiaDay(advertisedLastDate)
  if(Date.parse(localDeadlineDayEndedAt)>clock||deadlineRevision.test(title)||row.links.some(link=>deadlineRevision.test(link.text)))return null
  const normalizedID=id.toLowerCase()
@@ -75,15 +268,17 @@ export function readBoard(html,clock){
  const elapsedBoardDeadlines=older.map(row=>elapsedBoardDeadline(row,rows,now)).filter(Boolean)
  ensure(candidates.length<=10,'Recent and scheduled notices exceed the public document budget')
  ensure(new Set(candidates.map(r=>r.id)).size===candidates.length,'Duplicate/ambiguous current notice IDs')
- const archivedMedicalCandidates=older.filter(row=>{
-  if(!row.id||!row.title||!row.detailURL?.endsWith('.pdf')||row.advertisedLastDate
-   ||!regionalMedicalID.test(row.id)&&!kolkataMedicalID.test(row.id))return false
-  const id=row.id.toLowerCase()
-  return !rows.some(other=>other!==row&&(other.id?.toLowerCase()===id
-   ||other.nativeText.toLowerCase().includes(id)&&deadlineRevision.test(other.nativeText)))
-   &&!deadlineRevision.test(row.title)&&!row.links.some(link=>deadlineRevision.test(link.text))
- }).slice(0,10-candidates.length)
- return{rows,recent,candidates,archivedMedicalCandidates,elapsedBoardDeadlines,nativeNoticeInventory:{observedNoticeCards:cards.length,
+ let archiveBudget=MAX_NOTICE_READS-2-candidates.length
+ const archivedNoticeCandidates=[]
+ for(const row of older){
+  const candidate=archiveDeadlineCandidate(row,rows,now)??archiveCandidate(row,older,rows,now)[0]
+  if(!candidate)continue
+  const reads=candidate.corrigendumURL||candidate.translationURL?2:1
+  if(reads>archiveBudget)continue
+  archivedNoticeCandidates.push(candidate)
+  archiveBudget-=reads
+ }
+ return{rows,recent,candidates,archivedNoticeCandidates,elapsedBoardDeadlines,nativeNoticeInventory:{observedNoticeCards:cards.length,
   ageExcludedNoticeCards:older.length-olderCandidates.length-elapsedBoardDeadlines.length,nonVacancyNoticeCards:nonVacancy,
   unknownPostingDateNoticeCards:unknown,futurePostingDateNoticeCards:future,recentNoticeCards:recent.length,
   olderApplicationNoticeCards:olderCandidates.length,olderElapsedBoardDeadlineNoticeCards:elapsedBoardDeadlines.length,
@@ -230,6 +425,371 @@ function readRegionalMedicalExpiry(pdf,row,clock){
 }
 
 const applicationForm=row=>row.links.find(link=>/^Application Form$/i.test(link.text))?.url??null
+
+function archiveText(pdf,...pageCounts){
+ ensure(pageCounts.includes(pdf?.pages?.length)&&pdf.pages.every((page,index)=>page.page===index+1&&typeof page.text==='string'&&norm(page.text)),
+  'Complete archive notice text missing')
+ return norm(pdf.pages.map(page=>page.text).join(' '))
+}
+
+function readVijaipurApplicationDeadline(pdf,row,clock){
+ const text=archiveText(pdf,7)
+ const identities=[...text.matchAll(/\bADVT:\s*(GAIL\/VIJP\/MED\/CONSUL\/\d{4})\b/g)]
+ ensure(row.archiveCopy&&identities.length===1&&identities[0][1]===row.id
+  &&/GAIL \(INDIA\) LIMITED.*VIJAIPUR/i.test(text)&&/ENGAGEMENT OF MEDICAL CONSULTANTS\s*-\s*FULL TIME SHIFT DUTY MEDICAL OFFICERS \(SDMO\)/i.test(text)
+  &&/FULL TIME SHIFT DUTY MEDICAL OFFICERS \(SDMO\)/i.test(row.title),'Vijaipur notice identity or newspaper association differs')
+ const instruction=[...text.matchAll(/\bThe last date for receipt of application is ([01]\d|2[0-3])([0-5]\d) hrs on ([A-Za-z]+) (\d{1,2}), (\d{4})\b/gi)]
+ const schedule=[...text.matchAll(/10\.15 IMPORTANT DATES # Activity Date 1 Last date for forwarding of application by candidates to e-\s*mail-\s*\S+ ([A-Za-z]+) (\d{1,2}), (\d{4}) \(([01]\d|2[0-3])\.([0-5]\d) hrs\.\) 10\.16\b/gi)]
+ ensure(instruction.length===1&&schedule.length===1,'Vijaipur application deadline missing or ambiguous')
+ const [,hours,minutes,month,day,year]=instruction[0]
+ const [,tableMonth,tableDay,tableYear,tableHours,tableMinutes]=schedule[0]
+ const calendarDay=toWrittenDay([day,month,year]),tableDate=toWrittenDay([tableDay,tableMonth,tableYear])
+ ensure(calendarDay&&calendarDay.iso===tableDate?.iso&&hours===tableHours&&minutes===tableMinutes
+  &&row.archiveCopy.postedDate.iso<=calendarDay.iso,'Vijaipur application dates do not reconcile')
+ const closesAt=new Date(Date.parse(calendarDay.iso)+(Number(hours)*60+Number(minutes)-indiaOffsetMinutes)*60000).toISOString()
+ ensure(Date.parse(clock)>=Date.parse(closesAt),'Vijaipur application window is still current')
+ return{excluded:true,id:row.id,kind:'email-application-window-ended',nativeFacts:{nativeRequisitionID:row.id,
+  nativeEmployer:'GAIL (India) Limited',nativePostedDate:row.postedDate,newspaperNotice:row.archiveCopy,
+  applicationWindow:{closesAt,state:'ended',timezone:'Asia/Kolkata'},nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function readRanchiAuthorityExpiry(pdf,row,clock){
+ const text=archiveText(pdf,2)
+ const identity=[...text.matchAll(/\bAdvt\. No:\s*(GAIL\/CA\/Jharkhand\/Temporary Tenure\/\s*\d{4})\b/gi)]
+ ensure(identity.length===1&&identity[0][1]===row.id&&/^GAIL \(India\) Limited \(A Government of India Undertaking\)/.test(text)
+  &&/WALK-IN INTERVIEW FOR COMPETENT AUTHORITY ON TEMPORARY TENURE BASIS/.test(text)
+  &&/Competent Authority \(Temporary Tenure\)/i.test(row.title),'Ranchi competent authority notice identity differs')
+ const table=[...text.matchAll(/\bParticulars Details 1 Date (\d{2}\.\d{2}\.\d{4}) 2 Day (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) 3 Reporting Time ((?:[01]\d|2[0-3])[0-5]\d) Hrs\. 4 Place of reporting (.{55,420}?) TERMS OF ENGAGEMENT OF COMPETENT AUTHORITY/gi)]
+ const repeat=[...text.matchAll(/\bduring Walk-in Interview on (\d{2}\.\d{2}\.\d{4})\b/gi)]
+ ensure(table.length===1&&repeat.length===1&&table[0][1]===repeat[0][1]
+  &&/GAIL\s*\(India\) Limited.*Ranchi, Jharkhand\s*-\s*835303/i.test(table[0][3]),'Ranchi reporting schedule or venue does not reconcile')
+ const day=date(table[0][1])
+ ensure(day&&row.postedDate.iso<=day.iso&&Date.parse(clock)>=Date.parse(nextIndiaDay(day)),
+  'Ranchi competent authority interview is still current or has an invalid reporting date')
+ return{excluded:true,id:row.id,kind:'walk-in-day-ended',nativeFacts:{nativeEmployer:'GAIL (India) Limited',nativeRoleTitle:'Competent Authority',
+  nativeRequisitionID:row.id,nativePostedDate:row.postedDate,nativeWalkInDate:day,nativeReportingTime:table[0][2],
+  nativeReportingVenue:table[0][3],reportingTimezone:'Asia/Kolkata',nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+const applicationInstant=(day,hour,minute)=>new Date(Date.parse(day.iso)+(Number(hour)*60+Number(minute)-indiaOffsetMinutes)*60000).toISOString()
+
+function archiveDayWindow(day,row,clock){
+ ensure(day&&row.postedDate.iso<=day.iso,'Invalid archived application deadline day')
+ const localDeadlineDayEndedAt=nextIndiaDay(day)
+ ensure(Date.parse(clock)>=Date.parse(localDeadlineDayEndedAt),'Archived application day is still current')
+ return {deadlineDay:day,closesAt:null,localDeadlineDayEndedAt,state:'ended',timezone:'Asia/Kolkata'}
+}
+
+function archivedApplicationWindow(row,clock,schedule){
+ ensure(schedule.length===1,'Archived application schedule is missing or ambiguous')
+ const [,opening,startHour,startMinute,closing,endHour,endMinute]=schedule[0]
+ const opens=date(opening),closes=date(closing)
+ ensure(opens&&closes&&opens.iso===row.postedDate.iso&&(!row.advertisedLastDate||closes.iso===row.advertisedLastDate.iso),
+  'Archived application days do not match the notice card')
+ const opensAt=applicationInstant(opens,startHour,startMinute),closesAt=applicationInstant(closes,endHour,endMinute)
+ ensure(opensAt<closesAt&&Date.parse(clock)>=Date.parse(closesAt),'Archived application window is still current or invalid')
+ return {opensAt,closesAt,state:'ended',timezone:'Asia/Kolkata'}
+}
+
+function readOnlineRecruitmentDeadline(pdf,row,clock){
+ const format=archivedRecruitments.get(row.title)
+ ensure(format?.id.test(row.id),'Unsupported online recruitment notice')
+ const text=archiveText(pdf,format.pages)
+ const first=norm(pdf.pages[0].text).replace(/\s*\/\s*/g,'/')
+ const identities=[...text.matchAll(/\bADVT\.?(?:\s+No\.?)?\s*:\s*(GAIL\/OPEN\/(?:SRD|MISC|MED)\/\d+\/\d{4})\b/gi)]
+ ensure(identities.length===1&&identities[0][1]===row.id
+  &&/GAIL \(INDIA\) LIMITED/.test(first)&&first.includes(format.heading??row.title),
+  'The online recruitment PDF does not establish the board requisition and title')
+ const headings=[...text.matchAll(/\b(?:\d+\.)*\d+\.? IMPORTANT DATES\b/gi)]
+ ensure(headings.length===1,'The online recruitment schedule is missing or ambiguous')
+ const section=text.slice(headings[0].index+headings[0][0].length)
+ const day=String.raw`(\d{2}\.\d{2}\.\d{4})`
+ const time=String.raw`([01]\d|2[0-3])\.?([0-5]\d) hrs\.`
+ const schedule=new RegExp(
+  String.raw`^ (?:Sl\. No\.|#) Activity Date 1 Commencement of On-Line registration of application by candidates ${day} `+
+  String.raw`\((?:from )?${time}(?: onwards)?\)(?: onwards)? `+
+  String.raw`2 Last date for on-line registration (?:and|&) submission of application by candidates ${day} `+
+  String.raw`\((?:upto|till) ${time}\)(?= (?:Admit card for written test\b|\d+\. IMPORTANT\b))`,'i',
+ ).exec(section)
+ const applicationWindow=archivedApplicationWindow(row,clock,schedule?[schedule]:[])
+ return {excluded:true,id:row.id,kind:'online-application-window-ended',nativeFacts:{nativeRequisitionID:row.id,
+  nativeRoleTitle:row.title,nativeEmployer:'GAIL (India) Limited',nativeRecruitmentType:format.category,
+  nativePostedDate:row.postedDate,nativeAdvertisementURL:row.detailURL,applicationWindow,nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function readUnnumberedDeadline(pdf,row,clock){
+ const format=unnumberedRecruitments.get(row.title)
+ ensure(row.id===null&&format&&format.url===row.detailURL,'Unqualified unnumbered GAIL notice')
+ const text=archiveText(pdf,format.pages),first=norm(pdf.pages[0].text)
+ const nativeFacts={nativeRequisitionID:null,nativeBoardTitle:row.title,nativeRoleTitle:format.roleTitle,
+  nativeEmployer:'GAIL (India) Limited',nativeRecruitmentType:format.category,nativePostedDate:row.postedDate,
+  nativeAdvertisementURL:row.detailURL,nativePDFPages:pdf.pages,applicationsVisited:false}
+ if(format.category==='medical'){
+  ensure(/^GAIL \(INDIA\) LIMITED\b/.test(first)&&first.includes(format.roleTitle)
+   &&/LPG Booster station at G\. Konduru, Vijayawada, Krishna District/i.test(first),'G. Konduru notice identity or venue differs')
+  const schedules=[...text.matchAll(/\bwalk-in for interview to be held at (GAIL \(India\) Limited, LPG Booster Station, G\.? Konduru, Vijayawada, Krishna Dist\.), from ([01]\d|2[0-3])([0-5]\d) hrs to ([01]\d|2[0-3])([0-5]\d) hrs on (\d{2}\.\d{2}\.\d{4})\b/gi)]
+  ensure(schedules.length===1,'G. Konduru walk-in schedule is missing or ambiguous')
+  const [,venue,startHour,startMinute,endHour,endMinute,rawDay]=schedules[0]
+  const day=date(rawDay)
+  ensure(day&&row.postedDate.iso<=day.iso,'G. Konduru walk-in day does not reconcile')
+  const startsAt=applicationInstant(day,startHour,startMinute),endsAt=applicationInstant(day,endHour,endMinute)
+  ensure(startsAt<endsAt&&Date.parse(clock)>=Date.parse(endsAt),'G. Konduru reporting is still current or invalid')
+  return {excluded:true,id:row.detailURL,kind:'walk-in-reporting-ended',nativeFacts:{...nativeFacts,
+   nativeWalkInDate:day,nativeReportingTime:startHour+':'+startMinute,nativeReportingEndsAt:endsAt,nativeReportingVenue:venue,
+   reportingTimezone:'Asia/Kolkata'}}
+ }
+ ensure(/^GAIL \([Il]ndia\) Limited A Government of [Il]ndia enterprise Requirement of Retired Revenue Personnel \(Amended Advertisement\)/.test(first)
+  &&/GAIL \([Il]ndia\) Limited, Vijaipur: 473112, District: Guna, Madhya Pradesh/i.test(first),
+  'The Vijaipur revenue personnel notice identity or location differs')
+ const deadlines=[...text.matchAll(/\bso as to reach on or before (\d{2}\.\d{2}\.\d{4})\b/gi)]
+ ensure(deadlines.length===1,'The Vijaipur revenue application deadline is missing or ambiguous')
+ const applicationWindow=archiveDayWindow(date(deadlines[0][1]),row,clock)
+ return {excluded:true,id:row.detailURL,kind:'application-window-ended',nativeFacts:{...nativeFacts,applicationWindow}}
+}
+
+function readGandharApplicationDeadline(pdf,row,clock){
+ const text=archiveText(pdf,5,6),first=norm(pdf.pages[0].text)
+ const ids=[...new Set([...text.matchAll(/Advertisement No\s*:\s*(GAIL\/GDR\/OPEN\/HR\/MED\/\d{4})\b/gi)].map(match=>match[1]))]
+ ensure(ids.length===1&&(missingRequisition.test(row.id)||ids[0]===row.id)&&/GAIL \(India\) Limited.*GAS PROCESSING UNIT, GANDHAR/i.test(first)
+  &&first.includes(gandharFactoryTitle),'The Gandhar factory notice identity differs')
+ const schedule=[...text.matchAll(/8\.14 IMPORTANT DATES # Activity Date 1 Commencement of forwarding of application by candidates (\d{2}\.\d{2}\.\d{4}) \(([01]\d|2[0-3])\.([0-5]\d) hrs\.\) 2 Last date for forwarding of application by candidates (\d{2}\.\d{2}\.\d{4}) \(([01]\d|2[0-3])\.([0-5]\d) hrs\.\) 9\. IMPORTANT INSTRUCTIONS/gi)]
+ const applicationWindow=archivedApplicationWindow(row,clock,schedule)
+ return {excluded:true,id:ids[0],kind:'application-window-ended',nativeFacts:{nativeRequisitionID:ids[0],
+  nativeRoleTitle:'Full Time Factory Medical Officer',nativeEmployer:'GAIL (India) Limited',nativePostedDate:row.postedDate,
+  nativeAdvertisementURL:row.detailURL,applicationWindow,nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function readPataApplicationDeadline(pdf,row,clock){
+ const text=archiveText(pdf,3,4,5),first=norm(pdf.pages[0].text)
+ ensure(/GAIL \(India\) Limited \(A Government of India Undertaking\)/i.test(first)
+  &&pataTitles.has(row.title)&&first.includes(`Advt. No. ${row.id} ${row.title}`)
+  &&/GAIL \(India\) Limited, Pata, (?:Dist\.|District).{0,12}Auraiya, Uttar Pradesh, PIN 206241/i.test(text),
+  'The Pata medical notice requisition or worksite differs')
+ const receipt=String.raw`\bDuly Completed application form along with (?:the )?above documents must reach the above address (?:latest )?by\s*`
+ const deadlines=[...text.matchAll(new RegExp(receipt+String.raw`([01]\d|2[0-3]):([0-5]\d) Hrs(?:, | of )(\d{2}\.\d{2}\.\d{4})\b`,'gi'))]
+ const days=[...text.matchAll(new RegExp(receipt+writtenDay+String.raw`\b`,'gi'))]
+ ensure(deadlines.length+days.length===1,'Pata application deadline is missing or ambiguous')
+ const applicationWindow=days.length?archiveDayWindow(toWrittenDay(days[0].slice(1,4)),row,clock)
+  :readPataTimedWindow(deadlines[0],text,row,clock)
+ return {excluded:true,id:row.id,kind:'application-window-ended',nativeFacts:{nativeRequisitionID:row.id,
+  nativeRoleTitle:pataTitles.get(row.title),nativeEmployer:'GAIL (India) Limited',
+  nativePostedDate:row.postedDate,nativeAdvertisementURL:row.detailURL,
+  applicationWindow,nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function readPataTimedWindow(deadline,text,row,clock){
+ const [,hours,minutes,rawDay]=deadline,day=date(rawDay)
+ const submissionDates=[...text.matchAll(/\blatest by\s*([01]\d|2[0-3]):([0-5]\d) Hrs(?:, | of )(\d{2}\.\d{2}\.\d{4})\b/gi)]
+ ensure(submissionDates.every(match=>match[1]===hours&&match[2]===minutes&&match[3]===rawDay),
+  'Pata application instructions and deadline disagree')
+ ensure(day&&row.postedDate.iso<=day.iso,'Pata application deadline precedes the posting day')
+ const closesAt=applicationInstant(day,hours,minutes)
+ ensure(Date.parse(clock)>=Date.parse(closesAt),'Pata application window is still current')
+ return {closesAt,state:'ended',timezone:'Asia/Kolkata'}
+}
+
+function readMansharampuraDeadline(pdf,row,clock){
+ const text=archiveText(pdf,6),first=norm(pdf.pages[0].text)
+ ensure(/^Page 1 of 6 GAIL \(India\) Limited\b/.test(first)&&first.includes('Subject: - '+mansharampuraTitle)
+  &&/GAIL \(India\) Limited, Mansharampura \(Jaipur\) is looking for/i.test(first)
+  &&/Post: - Niwaru \(Jhotwara\), Jaipur\s*-\s*302012 \(Rajasthan\)/i.test(text),
+  'The declared Mansharampura notice lacks the published employer or worksite')
+ const datesOn=body=>[...body.matchAll(new RegExp('Last date for receipt of Duly Filled application is '+writtenDay+String.raw`\b`,'gi'))]
+ const firstDates=datesOn(first),applicationDates=datesOn(norm(pdf.pages[4].text)),allDates=datesOn(text)
+ ensure(firstDates.length===1&&applicationDates.length===1&&allDates.length===2,'Mansharampura application dates are missing or ambiguous')
+ const day=toWrittenDay(firstDates[0].slice(1,4)),applicationDay=toWrittenDay(applicationDates[0].slice(1,4))
+ ensure(day&&day.iso===applicationDay?.iso,'Mansharampura application dates disagree')
+ return {excluded:true,id:row.id,kind:'application-window-ended',nativeFacts:{nativeRequisitionID:null,
+  nativeBoardNoticeID:row.id,nativeRoleTitle:'Medical Consultant',nativeEmployer:'GAIL (India) Limited',
+  nativePostedDate:row.postedDate,nativeAdvertisementURL:row.detailURL,applicationWindow:archiveDayWindow(day,row,clock),
+  nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function medicalReportingTable(first,text){
+ const entries=[...first.matchAll(/\bParticulars Details 1\.? Date (\d{2}\.\d{2}\.\d{4}) 2\.? Day (\w+) 3\.? Reporting Time ([01]\d|2[0-3]):?([0-5]\d) Hrs\.(?: to ([01]\d|2[0-3]):([0-5]\d) Hrs\.)? 4\.? Place of reporting (GAIL \(India\) Limited.{15,220}?\b\d{6})\b/gi)]
+ const repeats=[...text.matchAll(/\bduring Walk-in Interview on (\d{2}\.\d{2}\.\d{4})\b/gi)]
+ ensure(entries.length===1&&repeats.length===1&&entries[0][1]===repeats[0][1],
+  'Medical reporting table and interview date do not reconcile')
+ const [,rawDay,weekday,hour,minute,endHour,endMinute,venue]=entries[0]
+ return {rawDay,weekday,hour,minute,endHour,endMinute,venue}
+}
+
+function medicalInterviewInstructions(first,text){
+ const entries=[...first.matchAll(/\bWalk-In-Interview shall be organized on (\d{2}\.\d{2}\.\d{4}) for the Post of Part[ -]Time MEDICAL CONSULTANT at ((?:GAIL \(India\) Ltd|GAIL, Bengaluru).{15,220}?\b\d{6})\b/gi)]
+ const hours=[...text.matchAll(/\bduring Walk-in Interview on (\d{2}\.\d{2}\.\d{4}) from ([01]\d|2[0-3]):?([0-5]\d)(?: Hours)? to ([01]\d|2[0-3]):?([0-5]\d) Hours\b/gi)]
+ ensure(entries.length===1&&hours.length===1&&entries[0][1]===hours[0][1],
+  'Medical interview instructions and reporting dates do not reconcile')
+ const [,rawDay,hour,minute,endHour,endMinute]=hours[0]
+ return {rawDay,hour,minute,endHour,endMinute,venue:entries[0][2]}
+}
+
+function verifyBengaluruTranslation(translation,schedule){
+ const text=archiveText(translation,2),first=norm(translation.pages[0].text)
+ const hours=[...text.matchAll(/\b(\d{2}\.\d{2}\.\d{4})\s+को\s+([01]\d|2[0-3])([0-5]\d)\s+बजे\s+से\s+([01]\d|2[0-3])([0-5]\d)\s+बजे\s+तक/gu)]
+ const [reported]=hours,{rawDay,hour,minute,endHour,endMinute}=schedule
+ ensure(first.includes('गेल')&&first.includes('बेंगलुरु')&&first.includes('560092')&&first.includes(rawDay)
+  &&hours.length===1&&reported[1]===rawDay&&reported[2]===hour&&reported[3]===minute
+  &&reported[4]===endHour&&reported[5]===endMinute,'The Bengaluru English and Hindi reporting schedules disagree')
+}
+
+function readArchivedMedicalConsultant(pdf,row,clock,translation){
+ const text=archiveText(pdf,2),first=norm(pdf.pages[0].text),format=consultantFormat(row)
+ const identity=/^GAIL \(India\) Limited \(A Government of India Undertaking\) \(A Maharatna Company\) Advt\. No\.?[: ]\s*(.+?)(?: Date: (\d{2}\.\d{2}\.\d{4}))? (WALK-IN INTERVIEW FOR .+?) GAIL \(India\) Limited/i.exec(first)
+ ensure(format&&identity?.[1]===row.id&&consultantNoticeTitle.test(identity[3])
+  &&(!identity[2]||date(identity[2])?.iso===row.postedDate.iso),'Archived medical consultant identity differs from the notice card')
+ const schedule=format.layout==='reporting-table'?medicalReportingTable(first,text):medicalInterviewInstructions(first,text)
+ if(bengaluruConsultantID.test(row.id))verifyBengaluruTranslation(translation,schedule)
+ const {rawDay,weekday,hour,minute,endHour,endMinute,venue}=schedule,day=date(rawDay)
+ const nativeWeekday=day&&new Intl.DateTimeFormat('en-IN',{weekday:'long',timeZone:'Asia/Kolkata'}).format(new Date(day.iso))
+ ensure(day&&row.postedDate.iso<=day.iso&&(!weekday||weekday.toLowerCase()===nativeWeekday.toLowerCase())
+  &&format.venue.test(venue),'Archived medical consultant reporting day or venue is unqualified')
+ const startsAt=applicationInstant(day,hour,minute)
+ const endsAt=endHour?applicationInstant(day,endHour,endMinute):nextIndiaDay(day)
+ ensure(startsAt<endsAt&&Date.parse(clock)>=Date.parse(endsAt),'Archived medical consultant reporting is still current or invalid')
+ return {excluded:true,id:row.id,kind:endHour?'walk-in-reporting-ended':'walk-in-day-ended',nativeFacts:{
+  nativeRequisitionID:row.id,nativeRoleTitle:'Part-Time Medical Consultant',nativeEmployer:'GAIL (India) Limited',
+  nativePostedDate:row.postedDate,nativeAdvertisementURL:row.detailURL,nativeWalkInDate:day,nativeReportingVenue:venue,
+  ...(row.translationURL?{nativeTranslationURL:row.translationURL,nativeTranslationPages:translation.pages}:{}),
+  nativeReportingTime:`${hour}:${minute}`,nativeReportingEndsAt:endHour?endsAt:null,reportingTimezone:'Asia/Kolkata',
+  nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function legacyGateWindow(text,row,clock){
+ const headings=[...text.matchAll(new RegExp('\\b\\d+ IMPORTANT DATES FOR GATE-'+row.gateCycle+'\\b','gi'))]
+ ensure(headings.length===1,'Legacy GATE notice lacks a unique application schedule')
+ const section=text.slice(headings[0].index+headings[0][0].length)
+  .replace(/\(\s*([0-2]\d[0-5]\d) Hrs onwards\)/gi,'$1 Hours')
+  .replace(/\(Till ([0-2]\d[0-5]\d) Hrs\)/gi,'$1 Hours')
+ const dayPattern=String.raw`(\d{2}\.\d{2}\.\d{4}|\d{1,2}\s*(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4})`
+ const timePattern=String.raw`(?: ([01]\d|2[0-3])([0-5]\d) Hours)?`
+ const entryPattern=new RegExp(
+  ' FOR GAIL 1 Opening of GAIL website for online submission of application by candidates '+
+   'indicating GATE-'+row.gateCycle+' Registration Number '+dayPattern+timePattern+
+   ' 2 Last date for submission of online application in GAIL by candidates '+dayPattern+timePattern+
+   ' (?=Page \\d+ of \\d+\\b|For detailed information\\b)','gi',
+ )
+ const entries=[...section.matchAll(entryPattern)]
+ ensure(entries.length===1,'Legacy GATE application dates are missing or ambiguous')
+ const [,opening,openHour,openMinute,closing,closeHour,closeMinute]=entries[0]
+ const parseDay=value=>date(value)??toWrittenDay(new RegExp('^'+writtenDay+'$','i').exec(value)?.slice(1)??[])
+ const opens=parseDay(opening),closes=parseDay(closing)
+ ensure(opens&&closes&&opens.iso.startsWith(String(row.gateCycle))&&closes.iso.startsWith(String(row.gateCycle))
+  &&row.postedDate.iso<=opens.iso&&opens.iso<=closes.iso&&Boolean(openHour)===Boolean(closeHour),
+  'Legacy GATE application dates or times are inconsistent')
+ ensure(!row.gateSuccessor||row.gateSuccessor.advertisedLastDate.iso===closes.iso,
+  'Board and GATE advertisement deadlines disagree')
+ if(!openHour)return {openingDay:opens,...archiveDayWindow(closes,row,clock)}
+ const opensAt=applicationInstant(opens,openHour,openMinute),closesAt=applicationInstant(closes,closeHour,closeMinute)
+ ensure(opensAt<closesAt&&Date.parse(clock)>=Date.parse(closesAt),'The legacy GATE application window is still current or invalid')
+ return {opensAt,closesAt,timezone:'Asia/Kolkata',state:'ended'}
+}
+
+function correctedGateWindow(text,row,clock,window,corrigendum){
+ const correction=normalizeGateText(archiveText(corrigendum,1))
+ const ageClause=/^GAIL \(India\) Limited \(A Government of India Undertaking\) RECRUITMENT ADVERTISEMENT CORRIGENDUM Reference Detailed Advertisement No\. (GAIL\/OPEN\/ET\/\d+\/\d{4}) hosted on GAIL website on (\d{2}\.\d{2}\.\d{4}) with regard to CAREER OPPORTUNITIES AS EXECUTIVE TRAINEE in GAIL\. Clause No\. 4\.1 of the aforesaid advertisement has been partially modified as under: [“"]The upper age limit is \d{2} years as on (\d{2}\.\d{2}\.\d{4}) for the post of Executive Trainee in all disciplines\.[”"] Other terms & conditions of the Detailed Advertisement No\. (GAIL\/OPEN\/ET\/\d+\/\d{4}) remain unaltered\. Regd\. Office:/i.exec(correction)
+ ensure(row.id===gate2021ID&&row.detailURL===GATE_2021_ADVERTISEMENT&&row.corrigendumURL===gate2021Corrigendum
+  &&ageClause?.[1]===row.id&&ageClause[4]===row.id&&date(ageClause[2])?.iso===row.postedDate.iso
+  &&date(ageClause[3])?.iso===window.deadlineDay?.iso,'The GATE corrigendum does not confirm the original schedule')
+ const times=[...text.matchAll(/\bfrom ([01]\d|2[0-3])([0-5]\d) hrs on (\d{2}\.\d{2}\.\d{4}) till ([01]\d|2[0-3])([0-5]\d) hrs on (\d{2}\.\d{2}\.\d{4})\b/gi)]
+ ensure(times.length===1,'The corrected GATE application hours are missing or ambiguous')
+ const [,startHour,startMinute,opens,endHour,endMinute,closes]=times[0]
+ ensure(date(opens)?.iso===window.openingDay?.iso&&date(closes)?.iso===window.deadlineDay?.iso,
+  'The corrected GATE instructions and schedule disagree')
+ const opensAt=applicationInstant(window.openingDay,startHour,startMinute)
+ const closesAt=applicationInstant(window.deadlineDay,endHour,endMinute)
+ ensure(opensAt<closesAt&&Date.parse(clock)>=Date.parse(closesAt),'The corrected GATE application window is still current or invalid')
+ return {opensAt,closesAt,timezone:'Asia/Kolkata',state:'ended'}
+}
+
+function readArchivedGateDeadline(pdf,row,clock,corrigendum){
+ const legacy=legacyGateTitle.test(normalizeGateText(row.title))
+ const text=normalizeGateText(archiveText(pdf,...(legacy?[10,11,12]:[7])))
+ const first=normalizeGateText(pdf.pages[0].text),footer=normalizeGateText(pdf.pages.at(-1).text)
+ const identities=[...footer.matchAll(/\bAdvt\. No\.:\s*(GAIL\/OPEN\/ET\/\d+A?\/\d{4})\b/gi)]
+ const nativeTitle=legacy?/CAREER OPPORTUNITIES AS EXECUTIVE TRAINEE\b/i.test(first):first.includes(normalizeGateText(row.title))
+ ensure((legacy||row.gateSuccessor)&&identities.length===1&&identities[0][1]===row.id
+  &&/GAIL \(India\) Limited \(A Government of India Undertaking\)/i.test(first)&&nativeTitle
+  &&pdf.pages.every((page,index)=>norm(page.text).startsWith(`Page ${index+1} of ${pdf.pages.length} `)),
+  'The earlier GATE notice does not establish the board requisition and cycle')
+ const window=legacy?legacyGateWindow(text,row,clock)
+  :gateWindow(text,row.gateCycle,{...row,advertisedLastDate:row.gateSuccessor.advertisedLastDate})
+ const applicationWindow=row.corrigendumURL?correctedGateWindow(text,row,clock,window,corrigendum):window
+ if(applicationWindow.closesAt)ensure(Date.parse(clock)>=Date.parse(applicationWindow.closesAt),'The archived GATE application window is still current')
+ return {excluded:true,id:row.id,kind:'online-application-window-ended',nativeFacts:{nativeRequisitionID:row.id,
+  nativeRoleTitle:row.title,nativeEmployer:'GAIL (India) Limited',nativePostedDate:row.postedDate,nativeAdvertisementURL:row.detailURL,
+  gateCycle:row.gateCycle,successorNotice:row.gateSuccessor??null,applicationWindow:{...applicationWindow,state:'ended'},
+  ...(row.corrigendumURL?{corrigendumURL:row.corrigendumURL,nativeCorrigendumPages:corrigendum.pages}:{}),
+  nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function readPESBDeadline(pdf,row,clock,corrigendum){
+ const text=archiveText(pdf,5),first=norm(pdf.pages[0].text)
+ const ads=[...first.matchAll(/\bAdvt\.No\.\s*-\s*(\d+\/\d{4})\b/gi)]
+ const files=[...first.matchAll(/\bNo\.\s*:\s*(\d+\/\d+\/\d{4}-PESB)\b/gi)]
+ const dated=[...first.matchAll(/\bDated\s*:\s*(\d{2}\/\d{2}\/\d{4})\b/gi)]
+ const roles=[...first.matchAll(/\b(Chairman & Managing Director|Director ?\((?:Human Resources|Business Development)\)) \d{2}\/\d{2}\/\d{4} Schedule A\b/gi)]
+ const issued=dated.length===1?date(dated[0][1]):null
+ const role=roles.length===1?roles[0][1].replace('Director(','Director ('):null
+ const cmd=row.id===pesbCMD.id
+ ensure(ads.length===1&&files.length===1&&issued&&issued.iso<=row.postedDate.iso&&/GAIL \(India\) Limited/i.test(first)
+  &&(cmd?files[0][1]===row.id&&issued.iso.slice(0,10)===pesbCMD.issuedOn&&role==='Chairman & Managing Director'
+   :ads[0][1]===row.id&&role===pesbDirectorTitles.get(row.title)),
+  'The PESB notice does not establish the advertised GAIL post and identity')
+ if(cmd)ensure(row.detailURL===pesbCMD.detailURL&&row.corrigendumURL===pesbCMD.corrigendumURL
+  &&corrigendum?.bodySHA256===pesbCMD.corrigendumSHA256&&corrigendum.pages?.length===1,
+  'The published PESB corrigendum needs review')
+ const deadlines=[...text.matchAll(/\bLast time\/date of receipt of complete application duly forwarded to PESB is by ([01]\d|2[0-3])\.([0-5]\d) hours on (\d{2}\/\d{2}\/\d{4})\s*\. No application shall be entertained\b/gi)]
+ ensure(deadlines.length===1,'PESB application deadline is missing or ambiguous')
+ const [,hours,minutes,rawDay]=deadlines[0],day=date(rawDay)
+ ensure(day&&row.postedDate.iso<=day.iso&&(!row.advertisedLastDate||row.advertisedLastDate.iso===day.iso),
+  'Board and PESB advertisement deadlines disagree')
+ if(cmd){
+  const boardTime=/\bLast Date:\s*\d{2}[.\/-]\d{2}[.\/-]\d{4} \((\d{4}) hrs\)$/i.exec(row.nativeText)?.[1]
+  ensure(boardTime===hours+minutes,'Board and PESB advertisement deadline times disagree')
+ }
+ const closesAt=applicationInstant(day,hours,minutes)
+ ensure(Date.parse(clock)>=Date.parse(closesAt),'The PESB application window is still current')
+ return {excluded:true,id:row.id,kind:'application-window-ended',nativeFacts:{nativeRequisitionID:row.id,
+  nativePESBAdvertisementNumber:ads[0][1],nativePESBFileNumber:files[0][1],nativeRoleTitle:role,
+  nativeEmployer:'GAIL (India) Limited',nativePostedDate:row.postedDate,nativeAdvertisementDate:issued,nativeAdvertisementURL:row.detailURL,
+  ...(cmd?{corrigendumURL:row.corrigendumURL,nativeCorrigendumSHA256:corrigendum.bodySHA256}:{}),
+  applicationWindow:{closesAt,state:'ended',timezone:'Asia/Kolkata'},nativePDFPages:pdf.pages,applicationsVisited:false}}
+}
+
+function readRevisedRecruitmentDeadline(pdf,row,clock,corrigendum){
+ const text=archiveText(pdf,19),correction=archiveText(corrigendum,1)
+ const ids=[...new Set([...text.matchAll(/\bADVT:\s*(GAIL\/OPEN\/MISC\/\d+\/\d{4})\b/gi)].map(match=>match[1]))]
+ const references=[...correction.matchAll(/Reference Detailed Advertisement No\.\s*(GAIL\/OPEN\/MISC\/\d+\/\d{4}) hosted on GAIL website on (\d{2}\.\d{2}\.\d{4})/gi)]
+ ensure(ids.length===1&&ids[0]===row.id&&references.length===1&&references[0][1]===row.id
+  &&date(references[0][2])?.iso===row.postedDate.iso&&/GAIL \(INDIA\) LIMITED/i.test(pdf.pages[0].text)
+  &&/GAIL \(India\) Limited.*RECRUITMENT ADVERTISEMENT CORRIGENDUM/i.test(correction),
+  'The revised GAIL notice and corrigendum do not name the same recruitment')
+ const schedule=[...text.matchAll(/11\.19 IMPORTANT DATES # Activity Date 1 Commencement of On-Line registration of application by candidates (\d{2}\.\d{2}\.\d{4}) \(([01]\d|2[0-3])\.([0-5]\d) hrs\.\) 2 Last date for on-line registration of application by candidates (\d{2}\.\d{2}\.\d{4}) \(([01]\d|2[0-3])\.([0-5]\d) hrs\.\) 12\. IMPORTANT INSTRUCTIONS/gi)]
+ const extended=[...correction.matchAll(/The last date for filling up the online application form has been further extended up to ([01]\d|2[0-3])([0-5]\d) hrs on (\d{2}\.\d{2}\.\d{4})\b/gi)]
+ ensure(schedule.length===1&&extended.length===1&&extended[0][3]===schedule[0][4]
+  &&extended[0][1]===schedule[0][5]&&extended[0][2]===schedule[0][6],
+  'The revised advertisement and corrigendum give different deadlines')
+ const applicationWindow=archivedApplicationWindow(row,clock,schedule)
+ return {excluded:true,id:row.id,kind:'online-application-window-ended',nativeFacts:{nativeRequisitionID:row.id,
+  nativeRoleTitle:row.title,nativeEmployer:'GAIL (India) Limited',nativePostedDate:row.postedDate,
+  revisedAdvertisementURL:row.detailURL,corrigendumURL:row.corrigendumURL,
+  applicationWindow,nativePDFPages:pdf.pages,nativeCorrigendumPages:corrigendum.pages,applicationsVisited:false}}
+}
+
+export function readArchivedNotice(pdf,row,clock,supportingNotice){
+ if(row.archiveDeadlineKind==='gandhar-medical')return readGandharApplicationDeadline(pdf,row,clock)
+ if(row.archiveDeadlineKind==='pata-medical')return readPataApplicationDeadline(pdf,row,clock)
+ if(row.archiveDeadlineKind==='mansharampura-medical')return readMansharampuraDeadline(pdf,row,clock)
+ if(row.archiveDeadlineKind==='medical-consultant-walk-in')return readArchivedMedicalConsultant(pdf,row,clock,supportingNotice)
+ if(row.archiveDeadlineKind==='revised-recruitment')return readRevisedRecruitmentDeadline(pdf,row,clock,supportingNotice)
+ if(row.archiveDeadlineKind==='online-recruitment')return readOnlineRecruitmentDeadline(pdf,row,clock)
+ if(row.archiveDeadlineKind==='unnumbered-recruitment')return readUnnumberedDeadline(pdf,row,clock)
+ if(row.archiveDeadlineKind==='archived-gate')return readArchivedGateDeadline(pdf,row,clock,supportingNotice)
+ if(row.archiveDeadlineKind==='pesb-recruitment')return readPESBDeadline(pdf,row,clock,supportingNotice)
+ if(vijaipurApplicationID.test(row.id))return readVijaipurApplicationDeadline(pdf,row,clock)
+ if(ranchiAuthorityID.test(row.id))return readRanchiAuthorityExpiry(pdf,row,clock)
+ return readMedicalNotice(pdf,row,clock)
+}
 
 export function readRanchiMedicalNotice(paragraphs,row,clock){
  ensure(/^GAIL\/Ranchi\/Part time\/Doctor\/\d{4}$/i.test(row.id)
