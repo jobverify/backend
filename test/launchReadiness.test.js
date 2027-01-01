@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const script = fileURLToPath(new URL('../scripts/checkLaunchReadiness.js', import.meta.url));
 const privateValue = 'fixture-private-value-that-must-not-be-printed';
-function run(t, { backend = {}, frontend = {}, plan = '0.5c-512mb', paid = true, ambient = {} } = {}) {
+function run(t, { backend = {}, frontend = {}, paid = true, ambient = {} } = {}) {
   const prefix = path.join(tmpdir(), 'jobverify-launch-check-');
   const directory = mkdtempSync(prefix);
   t.after(() => {
@@ -23,12 +23,10 @@ function run(t, { backend = {}, frontend = {}, plan = '0.5c-512mb', paid = true,
   const frontendEnv = { VITE_SENTRY_DSN: 'https://public@o0.ingest.sentry.io/456', ...frontend };
   const backendPath = path.join(directory, 'backend.env');
   const frontendPath = path.join(directory, 'frontend.env');
-  const renderPath = path.join(directory, 'render.yaml');
   const serialize = env => Object.entries(env).map(([key, value]) => key + '=' + value).join('\n') + '\n';
   writeFileSync(backendPath, serialize(backendEnv));
   writeFileSync(frontendPath, serialize(frontendEnv));
-  writeFileSync(renderPath, 'services:\n  - type: web\n    name: jobverify-backend\n    runtime: node\n    plan: ' + plan + '\n    autoDeployTrigger: off\n');
-  const args = [script, '--json', '--backend-env', backendPath, '--frontend-env', frontendPath, '--render-config', renderPath];
+  const args = [script, '--json', '--backend-env', backendPath, '--frontend-env', frontendPath];
   if (paid) args.push('--paid');
   const result = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 15000,
     env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(?:SENTRY|VITE_SENTRY|SMTP_|EMAIL_RELAY|PAYMENT_PROVIDER|RAZORPAY)/.test(key))), ...ambient } });
@@ -38,9 +36,12 @@ function run(t, { backend = {}, frontend = {}, plan = '0.5c-512mb', paid = true,
 test('launch check accepts configured live services while retaining explicit manual release checks', t => {
   const result = run(t);
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.report.checks.filter(check => check.status === 'pass').length >= 5);
-  assert.equal(result.report.checks.find(check => check.id === 'production-payments').status, 'pass');
+  assert.deepEqual(result.report.checks.map(({ id, status }) => [id, status]), [
+    ['account-email', 'pass'], ['server-monitoring', 'pass'],
+    ['browser-monitoring', 'pass'], ['production-payments', 'pass'],
+  ]);
   assert.ok(result.report.manualChecks.some(check => check.id === 'restore-drill'));
+  assert.ok(result.report.manualChecks.some(check => check.id === 'release-recovery'));
   assert.ok(!result.stdout.includes(privateValue));
 });
 
@@ -70,12 +71,6 @@ test('a configured but invalid mail relay cannot pass through an SMTP fallback',
   assert.equal(result.status, 1);
   assert.equal(result.report.checks.find(check => check.id === 'account-email').status, 'fail');
   assert.ok(!result.stdout.includes('private:secret'));
-});
-
-test('launch check catches a sleeping deployment plan', t => {
-  const result = run(t, { plan: 'free' });
-  assert.equal(result.status, 1);
-  assert.equal(result.report.checks.find(check => check.id === 'render-blueprint').status, 'fail');
 });
 
 test('a paid launch refuses a mock payment provider even when live-shaped keys are present', t => {

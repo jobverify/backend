@@ -54,11 +54,11 @@ function reviewedProgrammesMatch(actual, document) {
 }
 function reviewedCareerAncestry(actual, original) {
   if (same(actual, original)) return true
-  // The recorded Astra patch changes the WordPress body class only.
-  const updated = original.map((entry, index) => index === 2 && entry.tag === 'body'
-    ? { ...entry, attrs: { ...entry.attrs, class: entry.attrs.class.replace(' astra-4.14.5 ', ' astra-4.14.6 ') } }
-    : entry)
-  return same(actual, updated)
+  // The two reviewed Astra updates change only the WordPress body class.
+  return ['4.14.6', '4.14.7'].some(version => same(actual,
+    original.map((entry, index) => index === 2 && entry.tag === 'body'
+      ? { ...entry, attrs: { ...entry.attrs, class: entry.attrs.class.replace(' astra-4.14.5 ', ' astra-' + version + ' ') } }
+      : entry)))
 }
 function readPublication(html,index){
  const doc=readNativeDocument(html,{sourceRanges:true}),root=one(doc.nodes(node=>node.tag==='root'),'document root'),parents=new Map(),all=[]

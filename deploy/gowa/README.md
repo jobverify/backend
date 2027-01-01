@@ -33,10 +33,10 @@ Set `WHATSAPP_CHANNEL_ID` to that JID. An invite URL, phone number, group or Sta
 node --env-file=deploy/gowa/.env scripts/whatsapp-channel-gowa.js check
 ```
 
-You can also pair using [a private Codespace](ONLINE.md). Use the same PostgreSQL
-database and device ID when moving the paired account. Stop the pairing instance
-without logging out before starting the publishing instance. One GOWA instance
-owns the saved session at a time.
+When moving a paired account between GOWA instances, use the same PostgreSQL
+database and device ID. Stop the pairing instance without logging out before
+starting the publishing instance. One GOWA instance owns the saved session at a
+time.
 
 ## 2. Configure GitHub Actions
 

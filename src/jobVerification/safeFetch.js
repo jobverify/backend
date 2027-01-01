@@ -30,8 +30,13 @@ async function transport(url, { address, family, signal, maxBytes, accept }) {
   // Keep the original hostname for TLS validation; only the connection lookup is pinned.
   const dispatcher = new Agent({ connect: {
     timeout: 3000,
-    lookup: (_host, options, callback) => options.all
-      ? callback(null, [{ address, family }]) : callback(null, address, family),
+    lookup: (_host, { all }, callback) => {
+      // Let the TLS connector attach its error handler before starting the connection.
+      queueMicrotask(() => {
+        if (all) callback(null, [{ address, family }]);
+        else callback(null, address, family);
+      });
+    },
   } });
   try {
     const response = await httpRequest(url, {

@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {parsePage,parseRole,runNative} from '../../scraper/halliburton.workday/native.js';
 import {document} from '../../scraper/halliburton.workday/html.js';
+import { REVIEWED_BENGALURU_POSTING } from '../../scraper/halliburton.workday/worksite.js';
 import {buildPublicJobLifecycleDateScope} from '../../src/utils/publicJobLocationScope.js';
 const fixture=JSON.parse(fs.readFileSync(new URL('./fixtures/halliburton/native-capture.json',import.meta.url),'utf8'));
 const {gunzipSync}=await import('node:zlib');
@@ -37,9 +38,66 @@ test('the full replay reconciles both pages and reports the location conflict se
   assert.equal(evidence.pagesFetched, 4)
   assert.equal(evidence.lifecycleCleanupAllowed, false)
   assert.equal(jobs.nativeCollectionEvidence.excludedLocationConflicts.length, 1)
-  assert.equal(replay.calls.length, 36)
+  assert.equal(replay.calls.length, 37)
   assert.equal(replay.calls.filter(url => url.endsWith('/1269750/2/2')).length, 2)
   assert.ok(!replay.calls.some(url => /successfactors|apply/i.test(url)))
+})
+
+function worksiteComparison() {
+  const conflictHTML = read('021-detail-100160884832-hop0.body')
+  const model = document(conflictHTML).nodes(node => node.tag === 'script' && node.attrs.type === 'application/ld+json')
+    .map(node => JSON.parse(node.raw)).find(item => item['@type'] === 'JobPosting')
+  const { mirrorURL, referenceURL, referenceRequisitionId } = REVIEWED_BENGALURU_POSTING
+  const address = model.jobLocation[0].address
+  const addressHTML = ['addressLocality', 'addressRegion', 'addressCountry', 'postalCode'].map(key =>
+    `<meta itemprop="${key}" content="${address[key]}">`).join('')
+  const mirrorHTML = `<link rel="canonical" href="${mirrorURL}"><main itemtype="https://schema.org/JobPosting">
+    <span itemprop="address">${addressHTML}</span><h1 itemprop="title">${model.title}</h1>
+    <meta itemprop="datePosted" content="2026-10-20"><meta itemprop="hiringOrganization" content="Halliburton">
+    <div itemprop="description">${model.description}</div>
+    <a class="apply" href="/talentcommunity/apply/1426742900/?locale=en_US">Apply</a></main>`
+  const parsedDescription = document(model.description)
+  const sharedText = parsedDescription.text(parsedDescription.root)
+    .match(/engineering capability in Oslo, and these roles are part of building a permanent, locally-owned engineering organization[^.!?]{0,100}\./)[0]
+  const referenceDescription = `<p>${sharedText.replace('locally-owned', 'locally owned')}</p>
+    <h2>Location</h2><p>Wergelandsveen 1, Oslo, 0167, Norway</p><h2>Job Details</h2><p>Requisition Number: ${referenceRequisitionId}</p>`
+  const referenceHTML = `<link rel="canonical" href="${referenceURL}"><div class="ats-description">${referenceDescription}</div>
+    <script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', url: referenceURL,
+      identifier: { value: referenceRequisitionId }, hiringOrganization: { name: 'HALLIBURTON' },
+      jobLocation: [{ address: { addressLocality: 'Oslo', addressCountry: 'NO' } }], description: referenceDescription })}</script>`
+  return { conflictHTML, mirrorHTML, referenceHTML }
+}
+
+test('the reconciled India roster includes the posting with a corroborated Bengaluru office', async () => {
+  const replay = replayFetch()
+  const { mirrorHTML, referenceHTML } = worksiteComparison()
+  const { mirrorURL, referenceURL } = REVIEWED_BENGALURU_POSTING
+  const comparablePages = new Map([[mirrorURL, mirrorHTML], [referenceURL, referenceHTML]])
+  const comparisons = []
+  const fetchText = (url, options) => {
+    if (!comparablePages.has(url)) return replay.fetchText(url, options)
+    assert.equal(options.exact, true)
+    comparisons.push(url)
+    return comparablePages.get(url)
+  }
+  const jobs = await runNative({ fetchText, now: clock })
+  assert.deepEqual(comparisons, [mirrorURL, referenceURL])
+  assert.equal(jobs.length, 29)
+  const recovered = jobs.find(job => job.jobId === '209986')
+  assert.equal(recovered.city, 'Bengaluru')
+  assert.equal(recovered.sourceCountryEvidence.mirrorPublishedDay, '2026-10-20')
+  assert.equal(recovered.nativeDatePosted, '2026-09-04')
+  assert.equal(recovered.sourceCountryEvidence.referenceRequisitionId, '211891')
+  assert.equal(jobs[Symbol.for('jobverify.inventory-evidence')].status, 'complete-inventory')
+  assert.ok(jobs.every(job => job.sourceListingComplete && job.lifecycleCleanupAllowed === false))
+})
+
+test('a different mirrored requisition or a site-specific Oslo assignment still holds the posting', () => {
+  const row = parsePage(page2, 2).rows[0]
+  const { conflictHTML, mirrorHTML, referenceHTML } = worksiteComparison()
+  assert.equal(parseRole(conflictHTML, row, clock, { mirrorHTML: mirrorHTML.replaceAll('209986', '209987'), referenceHTML }), null)
+  assert.equal(parseRole(conflictHTML.replaceAll('Role Overview', 'This position is based in Oslo. Role Overview'), row,
+    clock, { mirrorHTML, referenceHTML }), null)
 })
 test('later-page error rejects whole scrape after earlier listing success',async()=>{const r=replayFetch((url,body)=>{if(url.endsWith('/1269750/2/2'))throw Error('HTTP502 page2');return body});await assert.rejects(runNative({fetchText:r.fetchText,now:clock}),/HTTP502 page2/)});
 test('a temporarily unavailable detail preserves the other verified roles after both closing pages match', async () => {
@@ -81,7 +139,18 @@ test('missing public date stays unknown and modified date is never substituted',
 
 test('valid future public date is preserved and rejected by unchanged publishing filter',()=>{const row=parsePage(page1,1).rows[0];const j=parseRole(detail.replace('"datePosted":"2026-10-21"','"datePosted":"2099-10-21"'),row,clock);assert.equal(j.nativeDatePosted,'2099-10-21');assert.equal(j.postedAt,'2099-10-21T00:00:00.000Z');const expr=buildPublicJobLifecycleDateScope(new Date(clock)).$expr;const evaluate=value=>{if(value instanceof Date)return value;if(typeof value==='string'&&value.startsWith('$'))return j[value.slice(1)]==null?null:new Date(j[value.slice(1)]);if(Array.isArray(value))return value.map(evaluate);if(value&&typeof value==='object'){if(value.$ifNull){const [a,b]=value.$ifNull.map(evaluate);return a??b}if(value.$and)return value.$and.every(evaluate);if(value.$lte){const [a,b]=value.$lte.map(evaluate);return a<=b}if(value.$gte){const [a,b]=value.$gte.map(evaluate);return a>=b}}return value};assert.equal(evaluate(expr),false)});
 
-test('actual registered provider uses physical Halliburton native HTML script and forbids zero cleanup',async()=>{const {getScraperCatalog}=await import('../../scraper-support/providers/index.js');const all=getScraperCatalog(),p=all.find(p=>p.source==='halliburton');assert.equal(all.filter(row=>row.source==='halliburton').length,1);assert.equal(p.atsPlatform,'halliburton-talentbrew-official-native-html');assert.equal(p.zeroResultPolicy,'coverage-gap');assert.equal(p.verifiedPublicJobCount,null);assert.equal(p.verifiedIndiaJobCount,null);assert.equal(p.sourceScopeComplete,false);assert.match(p.modulePath,/halliburton\.workday[\\/]script\.js$/)});
+test('the registered provider requires current India roster evidence and forbids cleanup', async () => {
+  const { getScraperCatalog } = await import('../../scraper-support/providers/index.js')
+  const [provider, ...duplicates] = getScraperCatalog().filter(row => row.source === 'halliburton')
+  assert.equal(duplicates.length, 0)
+  assert.equal(provider.atsPlatform, 'halliburton-talentbrew-official-native-html')
+  assert.equal(provider.zeroResultPolicy, 'evidence-required')
+  assert.equal(provider.verifiedPublicJobCount, null)
+  assert.equal(provider.verifiedIndiaJobCount, null)
+  assert.equal(provider.sourceScopeComplete, false)
+  assert.equal(provider.lifecycleCleanupAllowed, false)
+  assert.match(provider.modulePath, /halliburton\.workday[\\/]script\.js$/)
+})
 
 test('distinct public posts cannot silently reuse one native requisition',async()=>{const duplicate=replayFetch((url,body)=>url.endsWith('/99527939168')?body.replaceAll('210968','210391'):body);await assert.rejects(runNative({fetchText:duplicate.fetchText,now:clock}),/Duplicate native requisition/)});
 

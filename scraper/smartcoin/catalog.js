@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'The official Olyv page at https://www.olyv.co.in/about-us links to https://smartcoin.keka.com/careers. Both December 30 reads of the public board and embedded roster agreed on 40 postings. Employer details confirmed 38 India postings with complete descriptions. Two postings lack worksite information, so India inventory coverage remains partial. Missing or conflicting detail pages are held individually after reconciling the roster.'
+  'On January 1, 2027, the official Olyv careers handoff, public board and embedded roster reconciled 40 postings. Employer details confirmed 38 India postings with published offices, cities and complete descriptions. Twelve passed the publication checks. Two postings omit their worksite, leaving India inventory coverage incomplete.'
 
 export const SMARTCOIN_CATALOG = {
   source: 'smartcoin',
@@ -28,10 +28,10 @@ export const SMARTCOIN_CATALOG = {
   verifiedIndiaJobCount: null,
   sourceScopeComplete: false,
   lifecycleCleanupAllowed: false,
-  verifiedOn: '2026-12-30',
-  verifiedAt: '2026-12-30T13:06:03.920Z',
+  verifiedOn: '2027-01-01',
+  verifiedAt: '2027-01-01T14:39:55.964Z',
   latestPublicInventoryCheck: {
-    observedAt: '2026-12-30T13:06:03.920Z',
+    observedAt: '2027-01-01T14:39:55.964Z',
     publishedRecords: 40,
     verifiedIndiaRoles: 38,
     unresolvedWorksiteCount: 2,

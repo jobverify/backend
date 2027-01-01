@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import express from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
@@ -13,12 +11,10 @@ import Job from '../src/models/Job.js';
 import Resume from '../src/models/Resume.js';
 import ResumeUsage from '../src/models/ResumeUsage.js';
 import TailoredResume from '../src/models/TailoredResume.js';
-import RateLimitBucket from '../src/models/RateLimitBucket.js';
 import BlacklistedToken from '../src/models/BlacklistedToken.js';
 import { login, resetPassword } from '../src/controllers/authController.js';
 import { requestResumePreparation, recoverResumePreparations, drainResumePreparations } from '../src/services/resumePreparationService.js';
 import { requestTailoredResume, drainTailoredResumes } from '../src/services/resumeTailoringService.js';
-import { createSeoToolsRouter } from '../src/seo/seoToolsRoutes.js';
 import { passwordSafety } from '../src/services/passwordSafety.js';
 
 const consent = { version: '2026-11-14', accepted: true };
@@ -42,16 +38,6 @@ async function ownerWithResume(email) {
   return user;
 }
 
-async function serveSeo(env, run, handlers = {}) {
-  const app = express();
-  app.use('/api/seo', createSeoToolsRouter({ env, requestLimit: 2,
-    audit: async () => ({ fixture: true }), findPages: async () => ({ results: [] }), ...handlers }));
-  const server = app.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  try { return await run(`http://127.0.0.1:${server.address().port}/api/seo`); }
-  finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
-}
-
 test('account verification and shared resource budgets', { timeout: 120000 }, async t => {
   // Password screening has separate policy tests; this suite tests mailbox proof.
   t.mock.method(passwordSafety, 'check', async () => {});
@@ -63,7 +49,7 @@ test('account verification and shared resource budgets', { timeout: 120000 }, as
       downloadDir: fileURLToPath(new URL('../.cache/mongodb-binaries/', import.meta.url)) } });
   t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
   await mongoose.connect(mongo.getUri(), { dbName: 'security_followup_fixtures' });
-  await Promise.all([User.init(), Resume.init(), ResumeUsage.init(), RateLimitBucket.init(), BlacklistedToken.init()]);
+  await Promise.all([User.init(), Resume.init(), ResumeUsage.init(), BlacklistedToken.init()]);
   const { protect, optionalProtect, protectLogout } = await import('../src/middleware/authMiddleware.js');
 
   await t.test('unverified password accounts cannot obtain a session', async () => {
@@ -222,38 +208,5 @@ test('account verification and shared resource budgets', { timeout: 120000 }, as
     assert.equal(row.preparation.status, 'failed');
     assert.equal(row.preparation.ready, false);
     assert.equal(dispatched, false);
-  });
-
-  const seoEnv = { NODE_ENV: 'production', ENABLE_RATE_LIMITING: 'false',
-    SEO_TOOLS_TOKEN: 'fixture-seo-scoped-credential-at-least-32-characters' };
-  const post = (base, path) => fetch(base + path, { method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${seoEnv.SEO_TOOLS_TOKEN}` }, body: '{}' });
-
-  await t.test('SEO budgets span independent API instances and survive router restart', async () => {
-    await RateLimitBucket.deleteMany({}); let calls = 0;
-    const handlers = { audit: async () => { calls++; return { fixture: true }; },
-      findPages: async () => { calls++; return { results: [] }; } };
-    await serveSeo(seoEnv, async first => {
-      assert.equal((await post(first, '/audit')).status, 200);
-      await serveSeo(seoEnv, async second => {
-        assert.equal((await post(second, '/indexed-pages')).status, 200);
-        const denied = await post(first, '/audit');
-        assert.equal(denied.status, 429);
-        assert.ok(Number(denied.headers.get('retry-after')) > 0);
-      }, handlers);
-    }, handlers);
-    await serveSeo(seoEnv, async restarted => assert.equal((await post(restarted, '/audit')).status, 429), handlers);
-    assert.equal(calls, 2);
-  });
-
-  await t.test('SEO storage failure denies work before provider calls', async t => {
-    t.mock.method(RateLimitBucket, 'findOneAndUpdate', async () => { throw new Error('fixture quota outage'); });
-    let called = false;
-    await serveSeo(seoEnv, async base => {
-      const denied = await post(base, '/audit');
-      assert.equal(denied.status, 503);
-      assert.doesNotMatch(await denied.text(), /fixture quota outage/);
-    }, { audit: async () => { called = true; return {}; } });
-    assert.equal(called, false);
   });
 });

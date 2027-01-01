@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 export const VERIFIED_SURFACE_SUMMARY =
-  'Netomi’s Careers address currently returns HTTP 307 to its branded homepage. The registered public Lever board returned HTTP 200 with an access-challenge indicator. Corporate recruiting endorsement, current job totals and application authority remain unverified. Lifecycle cleanup is disabled.'
+  'On January 1, 2027, both public Netomi Lever board and feed snapshots agreed on 19 postings. Seven India role pages reconciled with their original descriptions and dates. One role passed the publication filters. The corporate Careers URL redirects to the homepage, leaving employer-wide recruitment and application authority unverified.'
 
 const NETOMI_CATALOG_HISTORICAL = {
   source: 'netomi',
@@ -34,11 +34,12 @@ const NETOMI_CATALOG_HISTORICAL = {
 
 export const NETOMI_CATALOG = {...publicLeverMetadata(PUBLIC_LEVER_PROFILES.netomi, NETOMI_CATALOG_HISTORICAL),
   modulePath: path.resolve(currentDir, 'nativeText20261115.js'),
-  paginationStrategy: 'paired-whole-native-board-full-feed-and-nine-typed-india-html-pairs',
+  paginationStrategy: 'paired-whole-native-board-full-feed-and-bounded-india-html-pairs',
   extractionStrategy: 'finite-original-raw-entity-own-native-text-data-only-no-own-role-api-visits',
   verificationDisposition: 'own-native-text-data-observations-company-unverified',
   sourceEvidenceScope: 'own-native-text-data-only',
-  verifiedOn: '2026-12-29',
+  verifiedOn: '2027-01-01',
+  verifiedAt: '2027-01-01T15:00:23.425Z',
   verifiedInventoryStatus: 'coverage-gap',
   verifiedPublicJobCount: null,
   verifiedIndiaJobCount: null,
@@ -46,6 +47,12 @@ export const NETOMI_CATALOG = {...publicLeverMetadata(PUBLIC_LEVER_PROFILES.neto
   sourceScopeComplete: false,
   lifecycleCleanupAllowed: false,
   verifiedSurfaceSummary: VERIFIED_SURFACE_SUMMARY,
+  latestPublicInventoryCheck: {
+    observedAt: '2027-01-01T15:00:23.425Z',
+    publishedRecords: 19,
+    verifiedIndiaRoles: 7,
+    publicationEligibleIndiaRoles: 1,
+  },
   sourceCorporateBindingQualified: false,
   sourceFormalLegalEntityQualified: false,
   sourceActivationComplete: false,

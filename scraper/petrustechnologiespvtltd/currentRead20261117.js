@@ -8,14 +8,16 @@ import {firstPartyFailure} from '../../scraper-support/native-sources/boundedFir
 const SOURCE='petrustechnologiespvtltd'
 export const need=(ok,message)=>{if(!ok)throw firstPartyFailure(SOURCE,message)}
 export const sha=b=>createHash('sha256').update(b).digest('hex')
-export function createCurrentReader(options,admitted,{redirects={},maxReads=100,roleURL=()=>false}={}){
+export function createCurrentReader(options,admitted,{redirects={},maxReads=100,roleURL=()=>false,scriptURL=()=>false}={}){
  const caller=options.signal,sourceMs=options.sourceTimeoutMs??120000,requestMs=options.requestTimeoutMs??15000,interval=options.requestIntervalMs??500
  caller?.throwIfAborted();need(!options.fetchPage&&!options.probeUrl&&!options.fetchText&&!options.fetchBrowserText&&!options.fetchProtocolTolerantText,'unsupported metadata-free legacy callback')
  need(Number.isSafeInteger(sourceMs)&&sourceMs>0&&sourceMs<=180000&&Number.isSafeInteger(requestMs)&&requestMs>0&&requestMs<=15000&&Number.isSafeInteger(interval)&&interval>=0&&interval<=5000&&(options.fetchImpl||interval>=500),'invalid native request bounds')
  const allowed=new Map(admitted),owner=new AbortController(),started=performance.now(),expired=new DOMException(SOURCE+' source deadline exceeded','TimeoutError'),timer=setTimeout(()=>owner.abort(expired),sourceMs),signal=caller?AbortSignal.any([caller,owner.signal]):owner.signal,receipts=[]
  let next=0,total=0,inFlight=false
  const check=()=>{caller?.throwIfAborted();if(performance.now()-started>=sourceMs&&!owner.signal.aborted)owner.abort(expired);signal.throwIfAborted()}
- return {check,allowNativeDetail(url){check();need(roleURL(url),'unbound native detail URL');allowed.set(url,'html')},close(){clearTimeout(timer);owner.abort()},stats:()=>({requests:receipts.length,decodedBytes:total,sourceTimeoutMs:sourceMs,requestTimeoutMs:requestMs,requestIntervalMs:interval,receipts:structuredClone(receipts)}),async read(url){
+ return {check,allowNativeDetail(url){check();need(roleURL(url),'unbound native detail URL');allowed.set(url,'html')},
+ allowNativeScript(url){check();need(scriptURL(url),'unbound native script URL');allowed.set(url,'js')},
+ close(){clearTimeout(timer);owner.abort()},stats:()=>({requests:receipts.length,decodedBytes:total,sourceTimeoutMs:sourceMs,requestTimeoutMs:requestMs,requestIntervalMs:interval,receipts:structuredClone(receipts)}),async read(url){
   check();need(allowed.has(url)&&!inFlight&&receipts.length<maxReads,'unbound/concurrent/excessive native read');inFlight=true
   let receipt,observedHTTPError
   try{

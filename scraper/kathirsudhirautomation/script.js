@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {captureCurrentOptions,need} from './currentRead20261219.js'
 import {runCurrentKathir} from './currentNative20261219.js'
+import { collectStateJobPortal, withStateJobPortalEvidence } from './stateJobPortal.js'
 
 import { fetchTextWithRetry } from '../../scraper-support/utils/fetch.js'
 import { attachInventoryEvidence, readInventoryEvidence } from '../../scraper-support/utils/inventoryEvidence.js'
@@ -260,7 +261,36 @@ export const createKathirSudhirAutomationScraper = (defaults={}) => ({
       context.checkEntry()
       return createLegacyKathirSudhirAutomationScraper(defaults).run(context.options)
     }
-    return runCurrentKathir(context)
+    const { fetchImpl, fetchStateJobPortal, maxJobs } = context.options
+    need(fetchStateJobPortal === undefined || typeof fetchStateJobPortal === 'function', 'invalid state job portal transport')
+    // The existing response hook owns the company-site reads. A caller that
+    // injects it can supply a separate transport for the government portal.
+    if (fetchImpl !== undefined && fetchStateJobPortal === undefined) return runCurrentKathir(context)
+    need(maxJobs == null || Number.isSafeInteger(maxJobs) && maxJobs >= 0, 'invalid requested job limit')
+    let baseline, corporateFailure
+    try {
+      baseline = await runCurrentKathir(context)
+    } catch (error) {
+      context.checkEntry()
+      if (error?.failureKind !== 'coverage_gap' || !error.nativeCollectionEvidence) throw error
+      corporateFailure = error
+    }
+    try {
+      context.checkEntry()
+      const remaining = Math.max(1, Math.floor((context.options.sourceTimeoutMs ?? context.options.sourceBudgetMs ?? 120000) -
+        (performance.now() - context.started)))
+      const elapsed = AbortSignal.timeout(remaining)
+      const signal = context.caller ? AbortSignal.any([context.caller, elapsed]) : elapsed
+      const state = await collectStateJobPortal({ fetchImpl: fetchStateJobPortal, signal,
+        now: readInventoryEvidence(baseline)?.verifiedAt ?? new Date().toISOString() })
+      context.checkEntry()
+      return withStateJobPortalEvidence(baseline ?? [], state, maxJobs)
+    } catch (error) {
+      context.checkEntry()
+      if (!baseline) throw corporateFailure ?? error
+      baseline.nativeCollectionEvidence.stateJobPortal = { verified: false, reason: String(error?.message ?? error).slice(0, 300) }
+      return baseline
+    }
   },
 })
 

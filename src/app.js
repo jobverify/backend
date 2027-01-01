@@ -37,7 +37,6 @@ import { readSiteSettings } from "./controllers/siteSettingsController.js";
 import { parseTrustProxy, parseOriginList } from "./config/http.js";
 import { validateTurnstileConfiguration } from './middleware/turnstileCaptcha.js';
 import { createCanaryHandler, createCrawlerPolicyGuard } from './security/scraperDefense.js';
-import { createSeoToolsRouter } from './seo/seoToolsRoutes.js';
 import { requestDiagnostics } from './middleware/requestDiagnostics.js';
 import { observeLoginFailures } from './monitoring/errorEvents.js';
 import { captureLoginFailure } from './monitoring/sentry.js';
@@ -125,9 +124,6 @@ export function createApp({ isReady = () => mongoose.connection.readyState === 1
   app.use('/api/_canary', createCanaryHandler());
   // Keep account actions, integrations and publishing independent of bot hints.
   app.use(['/api/jobs', '/api/companies'], createCrawlerPolicyGuard());
-  // Dedicated bearer credential only: this router does not accept session
-  // cookies. Keep existing cookie/CSRF protection for every other API route.
-  app.use('/api/seo', createSeoToolsRouter());
   // This isolated machine router verifies GitHub OIDC before its bounded JSON
   // parser. It never accepts a browser session in place of that identity.
   app.use('/api/social-publisher', socialPublisherRouter);
@@ -247,15 +243,11 @@ export function createApp({ isReady = () => mongoose.connection.readyState === 1
     res.send("Hello from the Jobverify Backend!");
   });
   app.get("/health", (_req, res) => {
-    const deploymentCommit = env.RENDER_GIT_COMMIT;
     res.set("Cache-Control", "no-store");
     res.status(200).json({
       status: "ok",
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
-      ...(typeof deploymentCommit === "string" && deploymentCommit.length === 40 && /^[a-f0-9]{40}$/i.test(deploymentCommit)
-        ? { deploymentCommit }
-        : {}),
     });
   });
 

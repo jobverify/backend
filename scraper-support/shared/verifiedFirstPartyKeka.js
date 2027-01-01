@@ -148,6 +148,11 @@ const validateLocation = (location, jobId, index) => {
   return { id, name: name || city, city: city || name, state: state || null, countryCode, countryName }
 }
 
+const formatIndiaLocation = ({ name, city, state }) => {
+  const cityIsInLabel = normalizeCity(name)?.toLowerCase() === normalizeCity(city)?.toLowerCase()
+  return [name, cityIsInLabel ? null : city, state, 'India'].filter(Boolean).join(', ')
+}
+
 const validateDescriptionRuleLocation = (location) => {
   if (!location || typeof location !== 'object' || Array.isArray(location)
     || !clean(location.name) || !clean(location.city)
@@ -250,7 +255,7 @@ const validateInventory = (payload, config) => {
     if (!india.length) return null
     const primary = india[0]
     const city = /^remote$/i.test(primary.city) ? 'Remote' : normalizeCity(primary.city) || primary.city
-    const location = [primary.name, primary.state, 'India'].filter(Boolean).join(', ')
+    const publicLocations = india.map(formatIndiaLocation)
     const publishedAt = clean(job.publishedOn)
     if (publishedAt && Number.isNaN(new Date(publishedAt).getTime())) {
       throw new Error(`Invalid Keka posting date for ${id}`)
@@ -264,8 +269,8 @@ const validateInventory = (payload, config) => {
       jobId: id,
       requisitionId: clean(job.jobNumber) || id,
       title,
-      location,
-      locations: india.map((item) => [item.name, item.state, 'India'].filter(Boolean).join(', ')),
+      location: publicLocations[0],
+      locations: publicLocations,
       city,
       state: primary.state,
       country: 'India',
