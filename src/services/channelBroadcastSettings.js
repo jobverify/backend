@@ -8,11 +8,6 @@ import { nextBroadcastWindowAt, validateBroadcastWindow, validatePostingWindows 
 import { isJobAbovePublicExperienceLimit } from '../utils/publicJobExperienceScope.js';
 
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
-const asConfig = doc => ({ id: doc._id, enabled: doc.enabled, chatId: doc.chatId,
-  startTime: doc.startTime ?? '', endTime: doc.endTime ?? '',
-  postingWindows: doc.postingWindows,
-  minIntervalMinutes: doc.minIntervalMinutes, maxIntervalMinutes: doc.maxIntervalMinutes, matchAll: doc.matchAll,
-  filters: normalizeProfilePreferenceFilters(doc.filters), template: doc.template, revision: doc.revision });
 export function jobMatchesBroadcastFilters(job, cfg) {
   if (!job || isJobAbovePublicExperienceLimit(job)) return false;
   if (cfg.matchAll) return true;
@@ -37,7 +32,14 @@ function validateFilters(input) {
 }
 
 export function createBroadcastSettingsService({ platform, destinationIds, defaultChatId, defaultTemplate,
-  defaultPostingWindows, validateChatId, validateTemplate, Settings, Schedule, Delivery, retainClearedReceipts = false }) {
+  defaultPostingWindows, validateChatId, validateTemplate, validatePublishingSchedule, Settings, Schedule, Delivery,
+  retainClearedReceipts = false }) {
+  const asConfig = doc => ({ id: doc._id, enabled: doc.enabled, chatId: doc.chatId,
+    startTime: doc.startTime ?? '', endTime: doc.endTime ?? '', postingWindows: doc.postingWindows,
+    minIntervalMinutes: doc.minIntervalMinutes, maxIntervalMinutes: doc.maxIntervalMinutes, matchAll: doc.matchAll,
+    filters: normalizeProfilePreferenceFilters(doc.filters), template: doc.template, revision: doc.revision,
+    ...(validatePublishingSchedule ? { publishingSchedule: validatePublishingSchedule(doc.publishingSchedule) } : {}),
+  });
   const auditPrefix = `${platform.toLowerCase()}_broadcast`;
   const visible = retainClearedReceipts ? { archivedAt: null } : {};
   const ensureDestination = id => {
@@ -81,6 +83,7 @@ export function createBroadcastSettingsService({ platform, destinationIds, defau
     ensureDestination(id);
     if (!body || typeof body !== 'object' || Array.isArray(body)) fail('Provide destination settings.');
     const keys = ['enabled', 'chatId', 'minIntervalMinutes', 'maxIntervalMinutes', 'startTime', 'endTime', 'postingWindows', 'matchAll', 'filters', 'template', 'revision'];
+    if (validatePublishingSchedule) keys.push('publishingSchedule');
     if (Object.keys(body).some(key => !keys.includes(key))) fail('Unsupported destination setting.');
     if (typeof body.enabled !== 'boolean' || typeof body.matchAll !== 'boolean') fail('Enabled and matchAll must be true or false.');
     if (!Number.isInteger(body.revision) || body.revision < 0) fail('Provide the settings revision.');
@@ -91,16 +94,24 @@ export function createBroadcastSettingsService({ platform, destinationIds, defau
     const window = validateBroadcastWindow(body);
     const postingWindows = validatePostingWindows(body);
     if (body.enabled && !body.matchAll && !hasSavedFilters(filters)) fail('Choose at least one job filter or explicitly select all jobs.');
+    const publishingSchedule = body.publishingSchedule === undefined ? undefined : validatePublishingSchedule(body.publishingSchedule);
     return { enabled: body.enabled, chatId, minIntervalMinutes: body.minIntervalMinutes, maxIntervalMinutes: body.maxIntervalMinutes,
-      ...window, postingWindows, matchAll: body.matchAll, filters, template: validateTemplate(body.template), revision: body.revision };
+      ...window, postingWindows, matchAll: body.matchAll, filters, template: validateTemplate(body.template), revision: body.revision,
+      ...(publishingSchedule ? { publishingSchedule } : {}),
+    };
   }
 
   async function saveBroadcastSettings(id, body, adminId) {
-    const next = validateBroadcastSettings(id, body);
+    const validated = validateBroadcastSettings(id, body);
     try {
       await mongoose.connection.transaction(async session => {
         const current = await Settings.findById(id).session(session).lean();
+        // A paused save can retain its bound destination when the runtime setting is absent.
+        const next = { ...validated, chatId: validated.chatId ?? current?.chatId ?? '' };
         if ((current?.revision ?? 0) !== next.revision) fail('Settings changed in another session. Reload before saving.', 409);
+        if (next.publishingSchedule && JSON.stringify(next.publishingSchedule) !== JSON.stringify(validatePublishingSchedule(current?.publishingSchedule))) {
+          next.publishingScheduleSetAt = new Date();
+        }
         const duplicate = next.chatId && await Settings.exists({ _id: { $ne: id }, chatId: next.chatId }).session(session);
         if (duplicate) fail(`Channel and group must use different ${platform} chat IDs.`);
         for (const chat of new Set([current?.chatId, next.chatId].filter(Boolean))) {

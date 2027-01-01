@@ -19,7 +19,7 @@ import { recoverTailoredResumes } from './src/services/resumeTailoringService.js
 import { processAutoApplyQueue } from './src/services/autoApplyService.js';
 import { recoverJobAlertOutbox } from './src/services/jobAlertOutboxService.js';
 import { recoverTelegramChannelAlerts } from './src/services/telegramChannelService.js';
-import { isWhatsAppBroadcastConfigured, recoverWhatsAppChannelAlerts } from './src/services/whatsappBroadcastService.js';
+import { dispatchScheduledWhatsAppAlert, whatsAppAlertSchedulerEnabled } from './src/services/whatsappAlertScheduler.js';
 import { logOperationalError } from './src/utils/operationalLog.js';
 import { tickVacancyRecheckSchedule } from './src/services/vacancyRecheckSchedule.js';
 import { initializeVerification } from './src/jobVerification/initialize.js';
@@ -78,10 +78,6 @@ async function main() {
       intervalMs: 15_000, runImmediately: true,
       onError: error => logOperationalError('telegram_broadcast', error),
     }),
-    ...(isWhatsAppBroadcastConfigured() ? [createPeriodicTask(recoverWhatsAppChannelAlerts, {
-      intervalMs: 15_000, runImmediately: true,
-      onError: error => logOperationalError('whatsapp_broadcast', error),
-    })] : []),
     ...(scraperSchedulerEnabled() ? [createPeriodicTask(tickScraperSchedule, {
       intervalMs: 60_000, runImmediately: true,
       onError: error => logOperationalError('scraper_scheduler', error),
@@ -94,6 +90,10 @@ async function main() {
       intervalMs: 5000, runImmediately: true,
       onError: error => logOperationalError('job_alert_outbox', error),
     }),
+    ...(whatsAppAlertSchedulerEnabled() ? [createPeriodicTask(dispatchScheduledWhatsAppAlert, {
+      intervalMs: 60_000, runImmediately: true,
+      onError: error => logOperationalError('whatsapp_schedule', error),
+    })] : []),
     createPeriodicTask(recoverTailoredResumes, {
       intervalMs: 5000, runImmediately: true,
       onError: error => logOperationalError('resume_tailoring_recovery', error),

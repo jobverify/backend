@@ -17,7 +17,7 @@ export const stageTelegramChannelDeliveries = stageDeliveries;
 
 export async function recoverTelegramChannelAlerts({ provider = getTelegramProvider() } = {}) {
   if (!isTelegramDeliveryEnabled()) return;
-  return recoverDeliveries({
+  await recoverDeliveries({
     send: ({ chatId, body, signal }) => provider.sendTextMessage({ chatId, body, signal }),
     isDefinitiveRejection: error => [400, 401, 403, 404, 429].includes(error?.statusCode),
   });

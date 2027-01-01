@@ -1,5 +1,5 @@
 import { BROADCAST_TOKENS, previewBroadcastTemplate } from '../services/telegramBroadcastTemplate.js';
-import { isWhatsAppBroadcastConfigured, whatsAppBroadcastSettings } from '../services/whatsappBroadcastService.js';
+import { configuredWhatsAppChannel, whatsAppBroadcastSettings } from '../services/whatsappBroadcastService.js';
 import { DEFAULT_WHATSAPP_BROADCAST_TEMPLATE, renderWhatsAppBroadcastTemplate } from '../services/whatsappBroadcastTemplate.js';
 
 const handle = operation => async (req, res, next) => {
@@ -12,7 +12,7 @@ export const getAdminWhatsAppAlerts = handle(async () => ({
   destinations: await whatsAppBroadcastSettings.listBroadcastSettings(),
   tokens: BROADCAST_TOKENS,
   defaultTemplate: DEFAULT_WHATSAPP_BROADCAST_TEMPLATE,
-  botReady: isWhatsAppBroadcastConfigured(),
+  botReady: Boolean(configuredWhatsAppChannel()),
 }));
 export const saveAdminWhatsAppAlerts = handle(req => whatsAppBroadcastSettings.saveBroadcastSettings(req.params.destination, req.body, req.user._id));
 export const previewAdminWhatsAppAlert = handle(req => previewBroadcastTemplate(req.body ?? {}, renderWhatsAppBroadcastTemplate));

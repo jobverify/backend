@@ -55,14 +55,16 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
   }
 
   async function recoverDeliveries({ send, prepare, accepts = () => true, isDefinitiveRejection }) {
-    if (!await canProcessClassifiedJobAlerts()) return;
+    if (!await canProcessClassifiedJobAlerts()) return [];
+    const outcomes = [];
     const errors = [];
     for (const cfg of await destinations()) {
       if (!accepts(cfg)) continue;
-      try { await recoverDestination(cfg, { send, prepare, accepts, isDefinitiveRejection }); }
+      try { outcomes.push(await recoverDestination(cfg, { send, prepare, accepts, isDefinitiveRejection })); }
       catch (error) { errors.push(error); }
     }
     if (errors.length) throw errors[0];
+    return outcomes;
   }
 
   async function recoverDestination(cfg, { send, prepare, accepts, isDefinitiveRejection }) {
@@ -71,7 +73,7 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
     const lease = await Schedule.findOneAndUpdate({ _id: cfg.chatId,
       nextPostAt: { $lte: now }, $or: [{ claimToken: null }, { claimExpiresAt: { $lte: now } }] },
     { $set: { claimToken: token, claimExpiresAt: new Date(now.getTime() + LEASE_MS) } }, { new: true }).lean();
-    if (!lease) return;
+    if (!lease) return 'idle';
     const owned = { _id: cfg.chatId, claimToken: token };
     const release = async (nextPostAt, changes = {}, session) => {
       const result = await Schedule.updateOne(owned,
@@ -82,11 +84,11 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
     // for review instead of sending the same alert again.
     // Settings may have changed between discovery and acquiring this chat's lease.
     cfg = (await destinations()).find(current => current.id === cfg.id && current.chatId === cfg.chatId && accepts(current));
-    if (!cfg) { await release(new Date(Date.now() + 60_000)); return; }
+    if (!cfg) { await release(new Date(Date.now() + 60_000)); return 'idle'; }
     const interrupted = await Delivery.updateMany({ channel: cfg.chatId, status: 'sending' },
       { $set: { status: 'uncertain', reason: 'interrupted_send' } });
-    if (interrupted.modifiedCount) { await release(nextChannelPostAt(new Date(), randomInt, cfg)); return; }
-    if (!isBroadcastWindowOpen(new Date(), cfg)) { await release(new Date()); return; }
+    if (interrupted.modifiedCount) { await release(nextChannelPostAt(new Date(), randomInt, cfg)); return 'uncertain'; }
+    if (!isBroadcastWindowOpen(new Date(), cfg)) { await release(new Date()); return 'idle'; }
     for (let checked = 0; checked < 20; checked++) {
       const delivery = await Delivery.findOne({ channel: cfg.chatId, status: 'queued',
         $or: [{ retryAt: null }, { retryAt: { $lte: new Date() } }] }).sort({ createdAt: 1, _id: 1 }).lean();
@@ -132,7 +134,7 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
             destination: cfg.id, configRevision: cfg.revision } }, { session });
         return result.modifiedCount > 0;
       });
-      if (!started) { await release(new Date(Date.now() + 60_000)); return; }
+      if (!started) { await release(new Date(Date.now() + 60_000)); return 'idle'; }
       // A transaction can finish after the window closes. No provider call has
       // happened yet, so it is safe to return this receipt to the queue.
       if (!isBroadcastWindowOpen(new Date(), cfg)) {
@@ -141,7 +143,7 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
             { $set: { status: 'queued', retryAt: null } }, { session });
           await release(new Date(), {}, session);
         });
-        return;
+        return 'idle';
       }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 30_000);
@@ -162,7 +164,7 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
           } }, { session });
           await release(retryAt, {}, session);
         });
-        return;
+        return rejected ? 'retry_queued' : 'uncertain';
       } finally { clearTimeout(timeout); }
       const sentAt = new Date();
       await mongoose.connection.transaction(async session => {
@@ -171,9 +173,10 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
         } }, { session });
         await release(nextChannelPostAt(sentAt, randomInt, cfg), { lastSentAt: sentAt }, session);
       });
-      return;
+      return 'sent';
     }
     await release(new Date(Date.now() + 60_000));
+    return 'idle';
   }
 
   return { stageDeliveries, recoverDeliveries };

@@ -13,18 +13,36 @@ import TelegramChannelDelivery from '../src/models/TelegramChannelDelivery.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 import { createGowaProvider } from '../src/services/gowaProvider.js';
 import { persistJobChangesWithAlertOutbox, recoverJobAlertOutbox } from '../src/services/jobAlertOutboxService.js';
-import { recoverWhatsAppChannelAlerts, stageWhatsAppChannelDeliveries } from '../src/services/whatsappBroadcastService.js';
+import { stageWhatsAppChannelDeliveries } from '../src/services/whatsappBroadcastService.js';
+import { dispatchScheduledWhatsAppAlert } from '../src/services/whatsappAlertScheduler.js';
+import { whatsAppPublishingTime } from '../src/services/whatsappPublishingSchedule.js';
+import { runWhatsAppAlertQueue } from '../scripts/whatsapp-channel-alerts.js';
 
 const channelId = '120363400000001@newsletter';
 const env = {
   WHATSAPP_CHANNEL_ID: channelId,
   WHATSAPP_CHANNEL_PUBLISH_ENABLED: 'true',
+  WHATSAPP_CHANNEL_ACTIONS_ENABLED: 'true',
+  GITHUB_PAT: 'fixture-test-only',
   GOWA_BASE_URL: 'https://gowa.example.test',
   GOWA_BASIC_AUTH: 'fixture:a-long-test-password',
   GOWA_DEVICE_ID: 'fixture-device',
 };
 
-test('the WhatsApp admin configuration drives per-job GOWA delivery through the classified outbox', { timeout: 90_000 }, async t => {
+test('WhatsApp publishing calculates minute, hour, and daily occurrences in IST', () => {
+  const setAt = new Date('2026-12-05T02:00:00Z');
+  const interval = (intervalMinutes, now) => whatsAppPublishingTime({ publishingSchedule: {
+    mode: 'interval', intervalMinutes, time: '09:10',
+  }, publishingScheduleSetAt: setAt }, new Date(now));
+  assert.equal(interval(15, '2026-12-05T03:39:59Z').slot, null);
+  assert.equal(interval(15, '2026-12-05T03:55:01Z').slot.toISOString(), '2026-12-05T03:55:00.000Z');
+  assert.equal(interval(120, '2026-12-05T05:40:05Z').nextAt.toISOString(), '2026-12-05T07:40:00.000Z');
+  const daily = whatsAppPublishingTime({ publishingSchedule: { mode: 'daily', time: '00:10' } }, new Date('2026-12-05T18:40:13Z'));
+  assert.equal(daily.slot.toISOString(), '2026-12-05T18:40:00.000Z');
+  assert.equal(daily.nextAt.toISOString(), '2026-12-06T18:40:00.000Z');
+});
+
+test('a scheduled run publishes one due GOWA alert from the classified outbox', { timeout: 90_000 }, async t => {
   const mongo = await MongoMemoryReplSet.create({ binary: { version: '8.2.6',
     downloadDir: fileURLToPath(new URL('../.cache/mongodb-binaries/', import.meta.url)) }, replSet: { count: 1 } });
   t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
@@ -69,7 +87,26 @@ test('the WhatsApp admin configuration drives per-job GOWA delivery through the 
     posts.push({ ...JSON.parse(options.body), key: options.headers['Idempotency-Key'] });
     return sendStatus === 200 ? success({ message_id: `gowa-${posts.length}` }) : new Response('', { status: sendStatus });
   } });
-  const recover = () => recoverWhatsAppChannelAlerts({ env, provider });
+  const lifecycle = [];
+  const dispatches = [];
+  async function dispatch() {
+    return dispatchScheduledWhatsAppAlert({ env, request: async (_repo, route, options) => {
+      if (route === '') return { default_branch: 'main' };
+      assert.equal(route, '/actions/workflows/whatsapp-channel-alerts.yml/dispatches');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.body.ref, 'main');
+      dispatches.push(options.body.inputs.dispatch_token);
+    } });
+  }
+  const recover = (options = {}) => runWhatsAppAlertQueue({ mode: 'publish', env, provider,
+    runGowa: async (command, args) => {
+      lifecycle.push(command);
+      if (command === 'check' && (await args.provider.getConnection()).status !== 'WORKING') {
+        throw new Error('The paired device is not connected.');
+      }
+    },
+    ...options,
+  });
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-05T03:30:00Z') });
   const at = iso => t.mock.timers.setTime(Date.parse(`2026-12-05T${iso}Z`));
 
@@ -80,6 +117,8 @@ test('the WhatsApp admin configuration drives per-job GOWA delivery through the 
   assert.equal(destinations[0].chatId, channelId);
   assert.equal(destinations[0].enabled, false);
   assert.deepEqual(destinations[0].postingWindows, []);
+  assert.equal((await recover()).status, 'paused');
+  assert.deepEqual(lifecycle, []);
 
   const template = '{company} is hiring {title}\n{jobUrl}';
   const preview = await request('/preview', 'POST', { template, sample: 'minimal' });
@@ -87,14 +126,20 @@ test('the WhatsApp admin configuration drives per-job GOWA delivery through the 
   assert.match(preview.data.data.text, /^Example Company is hiring Software Engineer\nhttps:\/\//);
   assert.equal(posts.length, 0);
 
-  const config = { enabled: true, chatId: channelId, revision: 0, template,
+  const config = { enabled: true, revision: 0, template,
     matchAll: false, filters: { company: ['Example'] }, minIntervalMinutes: 20, maxIntervalMinutes: 20,
+    publishingSchedule: { mode: 'interval', intervalMinutes: 1, time: '09:00' },
     postingWindows: [{ startTime: '09:00', endTime: '09:30' }, { startTime: '16:00', endTime: '17:00' }] };
   assert.equal((await request('/channel', 'PUT', { ...config, chatId: '120363400000002@newsletter' })).status, 400);
+  assert.equal((await request('/channel', 'PUT', { ...config, enabled: false, chatId: '120363400000002@newsletter' })).status, 400);
   assert.equal((await request('/channel', 'PUT', { ...config, template: '{jobUrl}'.repeat(9) })).status, 400);
+  assert.equal((await request('/channel', 'PUT', { ...config, publishingSchedule: { mode: 'daily', time: '24:01' } })).status, 400);
   assert.equal((await request('/group', 'PUT', config)).status, 400);
-  assert.equal((await request('/channel', 'PUT', config)).status, 200);
-  assert.equal((await request('/channel', 'PUT', config)).status, 409);
+  const saved = await request('/channel', 'PUT', config);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.data.chatId, channelId);
+  assert.deepEqual(saved.data.data.publishingSchedule, config.publishingSchedule);
+  assert.equal((await request('/channel', 'PUT', { ...config, chatId: channelId })).status, 409);
 
   const jobs = ['First', 'Second', 'Unmatched'];
   await persistJobChangesWithAlertOutbox(Job, jobs.map(title => ({ updateOne: {
@@ -105,19 +150,32 @@ test('the WhatsApp admin configuration drives per-job GOWA delivery through the 
   assert.deepEqual(await recoverJobAlertOutbox(), { completed: 3, failed: 0 });
   assert.equal(await WhatsAppChannelDelivery.countDocuments({ channel: channelId, status: 'queued' }), 2);
   assert.equal(await TelegramChannelDelivery.countDocuments(), 0);
-  await recover();
+  assert.equal((await recover({ mode: 'preview' })).queued, 2);
+  assert.equal(await dispatch(), null);
   assert.equal(posts.length, 0);
+  assert.deepEqual(dispatches, []);
+  assert.deepEqual(lifecycle, []);
 
   at('03:50:00');
-  await recoverWhatsAppChannelAlerts({ env: { ...env, WHATSAPP_CHANNEL_PUBLISH_ENABLED: 'false' }, provider });
+  await assert.rejects(recover({ env: { ...env, WHATSAPP_CHANNEL_PUBLISH_ENABLED: 'false' } }), /WHATSAPP_CHANNEL_PUBLISH_ENABLED/);
+  await assert.rejects(recover({ env: { ...env, WHATSAPP_CHANNEL_ID: '120363400000002@newsletter' } }), /allowlist/);
+  await assert.rejects(recover(), /backend scheduler/);
   assert.equal(posts.length, 0);
   isConnected = false;
-  await assert.rejects(recover(), /not connected/);
+  assert.ok(await dispatch());
+  await assert.rejects(recover({ dispatchToken: dispatches[0] }), /not connected/);
   assert.equal(posts.length, 0);
+  assert.deepEqual(lifecycle.splice(0), ['start', 'check', 'stop']);
   isConnected = true;
   at('03:51:00');
-  await Promise.all([recover(), recover()]);
+  assert.equal((await recover({ dispatchToken: dispatches[0] })).status, 'idle');
+  await Promise.all([dispatch(), dispatch()]);
+  assert.equal(dispatches.length, 2, 'Only one dispatch can reserve a schedule slot.');
+  const outcomes = await Promise.all([recover({ dispatchToken: dispatches[1] }), recover({ dispatchToken: dispatches[1] })]);
+  assert.deepEqual(outcomes.map(outcome => outcome.status).sort(), ['idle', 'sent']);
   assert.equal(posts.length, 1);
+  assert.deepEqual(lifecycle.splice(0), ['start', 'check', 'stop']);
+  assert.equal(await WhatsAppChannelDelivery.countDocuments({ status: 'queued' }), 1);
   assert.equal(posts[0].phone, channelId);
   assert.match(posts[0].message, /^Example is hiring (First|Second)\nhttps:\/\//);
   assert.match(posts[0].key, /^jobverify:whatsapp:\d+@newsletter:[a-f\d]{24}$/);
@@ -125,16 +183,20 @@ test('the WhatsApp admin configuration drives per-job GOWA delivery through the 
   assert.equal(next.nextPostAt.toISOString(), '2026-12-05T10:30:00.000Z');
 
   at('06:00:00');
-  await recover();
+  assert.equal(await dispatch(), null);
   assert.equal(posts.length, 1);
+  assert.deepEqual(lifecycle, []);
   at('10:30:00');
   sendStatus = 503;
-  await recover();
+  assert.ok(await dispatch());
+  assert.equal((await recover({ dispatchToken: dispatches[2] })).status, 'uncertain');
   assert.equal(posts.length, 2);
   assert.notEqual(posts[1].key, posts[0].key);
+  assert.deepEqual(lifecycle.splice(0), ['start', 'check', 'stop']);
   at('10:51:00');
-  await recover();
+  assert.equal(await dispatch(), null);
   assert.equal(posts.length, 2, 'An uncertain send is not replayed.');
+  assert.deepEqual(lifecycle, []);
 
   const log = (await request('/logs?destination=channel')).data.data;
   assert.deepEqual(log.map(row => row.status).sort(), ['sent', 'uncertain']);
@@ -144,4 +206,11 @@ test('the WhatsApp admin configuration drives per-job GOWA delivery through the 
   assert.deepEqual((await request('/logs?destination=channel')).data.data, []);
   await stageWhatsAppChannelDeliveries(await Job.find().lean());
   assert.equal(await WhatsAppChannelDelivery.countDocuments({ status: 'queued' }), 0, 'Hidden receipts still prevent duplicates.');
+
+  delete process.env.WHATSAPP_CHANNEL_ID;
+  const savedRevision = { ...config, revision: saved.data.data.revision };
+  assert.equal((await request('/channel', 'PUT', savedRevision)).status, 409);
+  const paused = await request('/channel', 'PUT', { ...savedRevision, enabled: false });
+  assert.equal(paused.status, 200);
+  assert.equal(paused.data.data.chatId, channelId);
 });

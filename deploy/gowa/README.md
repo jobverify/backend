@@ -2,8 +2,10 @@
 
 In **Admin > WhatsApp alerts > Channel**, choose which newly published jobs to
 send, set the daily time slots and minutes between posts, and edit the per-job
-message using the live sample. GOWA reuses the paired WhatsApp session stored in
-PostgreSQL. Jobverify stores the queue and delivery history in MongoDB.
+message using the live sample. Choose an interval in minutes or hours, or a daily
+time in IST. Jobverify stores the settings, queue, and delivery history in
+MongoDB. The backend starts GitHub Actions when an alert is due. Each run starts
+GOWA for one eligible job using the paired session from PostgreSQL.
 
 ## 1. Pair once
 
@@ -36,51 +38,58 @@ database and device ID when moving the paired account. Stop the pairing instance
 without logging out before starting the publishing instance. One GOWA instance
 owns the saved session at a time.
 
-## 2. Connect the backend scheduler
+## 2. Configure GitHub Actions
 
-Run the paired GOWA service continuously on a host the backend can reach. For
-a Node backend on the same host, use the Compose loopback port. A Cloudflare API
-Worker uses an authenticated HTTPS origin. Restrict that origin to the GOWA
-provider paths `/app/info`, `/devices/<device-id>/status`, `/newsletter/info`,
-and `/send/message`, and keep GOWA Basic Auth enabled.
+Set `WHATSAPP_CHANNEL_ID` in the backend runtime and use that same Channel JID
+in GitHub. Put **Jobverify scheduled WhatsApp alert** and **Jobverify GOWA
+pairing check** on the repository's default branch. Set the backend's
+`WHATSAPP_CHANNEL_ACTIONS_ENABLED` to `true`. The backend uses `GITHUB_REPO` and
+its existing `GITHUB_PAT` with Actions write access to dispatch the workflow.
 
-Set these values in the backend runtime environment.
-
-| Variable | Value |
-| --- | --- |
-| `GOWA_BASE_URL` | `http://127.0.0.1:3000` on the same host or the protected HTTPS origin |
-| `GOWA_BASIC_AUTH` | Paired GOWA instance's `username:password` |
-| `GOWA_DEVICE_ID` | Exact paired device slot ID |
-| `WHATSAPP_CHANNEL_ID` | Allowed numeric Channel JID |
-| `WHATSAPP_CHANNEL_PUBLISH_ENABLED` | Set to `true` when the backend may deliver alerts |
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `MONGO_URI` | Jobverify database with authenticated TLS and transactions |
+| Secret | `GOWA_DB_URI` | The same dedicated PostgreSQL database used for pairing |
+| Secret | `GOWA_BASIC_AUTH` | GOWA's `username:password` |
+| Variable | `GOWA_DEVICE_ID` | Exact paired device slot ID |
+| Variable | `WHATSAPP_CHANNEL_ID` | Same numeric Channel JID as the backend |
+| Variable | `WHATSAPP_CHANNEL_ACTIONS_ENABLED` | `true` accepts scheduled dispatches from the backend |
+| Variable | `WHATSAPP_CHANNEL_PUBLISH_ENABLED` | `true` permits delivery |
 
 Apply the new collections and indexes with the existing `db:indexes:plan` and
-`db:indexes:apply` commands before deploying to the Worker. MongoDB needs replica
-set or Atlas transaction support. The full Node server checks for due alerts
-every 15 seconds. The API Worker uses its existing one-minute maintenance trigger
-with `CLOUDFLARE_MAINTENANCE_ENABLED=true`. Put the GOWA credentials on whichever
-runtime owns publishing.
+`db:indexes:apply` commands before running the workflow. The backend stages jobs
+in the queue using its existing alert outbox worker. With Cloudflare, enable
+`CLOUDFLARE_MAINTENANCE_ENABLED` for this maintenance work. The publishing run
+connects to the same MongoDB database and brings up GOWA on its own runner.
 
-The GitHub workflow is now an on-demand pairing check. Update it on the default
-branch and let any running daily digest finish before starting the continuous
-GOWA service. To run the pairing check later, first stop the publishing
-instance. The check uses `GOWA_DB_URI` and `GOWA_BASIC_AUTH` from Actions secrets
-and `GOWA_DEVICE_ID` from Actions variables.
+Open **Actions > Jobverify scheduled WhatsApp alert > Run workflow** with the
+dispatch token blank for a read-only
+preview of the saved queue. **Jobverify GOWA pairing check** verifies the paired
+device. Both workflows use the same concurrency group to serialize GOWA access.
 
 ## 3. Save and enable Channel alerts
 
-1. Open **Admin > WhatsApp alerts > Channel** and use the configured numeric
-   Channel ID. Choose job filters or explicitly match all eligible jobs.
-2. Add at least one time slot in IST and set the minimum and maximum interval
-   in minutes. Overnight slots are supported. With zero slots, the queue waits.
-3. Edit the message if needed and check the live sample. It renders a sample job
+1. Open **Admin > WhatsApp alerts > Channel**. The backend uses its configured
+   Channel ID automatically. Choose job filters or explicitly match all eligible jobs.
+2. In **Publishing schedule**, choose **At an interval** and set the frequency
+   and starting time, or choose **Every day** and set a daily time. Both clock
+   fields use IST. The initial interval is every hour starting at `:07`.
+3. Add at least one posting time slot in IST and set the minimum and maximum
+   delay between jobs. Scheduled runs can post during these slots after the
+   delay has elapsed. Overnight slots are supported.
+4. Edit the message if needed and check the live sample. It renders a sample job
    with the same template as delivery.
-4. Turn on **Enable channel alerts** and choose **Save channel settings** to start
+5. Turn on **Enable channel alerts** and choose **Save channel settings** to start
    queuing eligible jobs from the publication feed. Check **Delivery logs** for
    results. Disable the switch and save to pause the queue.
 
-The scheduler rechecks job availability and the saved filters before sending.
-Each send verifies the paired connection and the account's role on the exact
-Channel. Definite rejections can retry. An uncertain send stays in the logs for
-review. Clearing logs resets the visible history while preserving receipts that
-prevent duplicate posts.
+Each scheduled run checks the posting window, interval, filters, and job
+availability, then sends at most one due alert. GOWA starts when a job is due,
+checks the paired account's role on the exact Channel, and stops after the
+attempt. The backend reserves each occurrence once, and the workflow claims
+that reservation before sending. The saved posting window is checked again at
+send time to account for runner startup and queueing delays.
+
+Definite rejections can retry on a future scheduled run. An uncertain send
+stays in the logs for review. Clearing logs resets the visible history while
+preserving receipts that prevent duplicate posts.
