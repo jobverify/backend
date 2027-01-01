@@ -85,7 +85,8 @@ test('a scheduled run publishes one due GOWA alert from the classified outbox', 
     }
     assert.equal(url.pathname, '/send/message');
     posts.push({ ...JSON.parse(options.body), key: options.headers['Idempotency-Key'] });
-    return sendStatus === 200 ? success({ message_id: `gowa-${posts.length}` }) : new Response('', { status: sendStatus });
+    if (sendStatus === 200) return success({ message_id: `gowa-${posts.length}` });
+    return new Response('', { status: sendStatus, headers: sendStatus === 429 ? { 'Retry-After': '120' } : {} });
   } });
   const lifecycle = [];
   const dispatches = [];
@@ -127,7 +128,7 @@ test('a scheduled run publishes one due GOWA alert from the classified outbox', 
   assert.equal(posts.length, 0);
 
   const config = { enabled: true, revision: 0, template,
-    matchAll: false, filters: { company: ['Example'] }, minIntervalMinutes: 20, maxIntervalMinutes: 20,
+    matchAll: false, filters: { company: ['Example'] },
     publishingSchedule: { mode: 'interval', intervalMinutes: 1, time: '09:00' },
     postingWindows: [{ startTime: '09:00', endTime: '09:30' }, { startTime: '16:00', endTime: '17:00' }] };
   assert.equal((await request('/channel', 'PUT', { ...config, chatId: '120363400000002@newsletter' })).status, 400);
@@ -140,6 +141,7 @@ test('a scheduled run publishes one due GOWA alert from the classified outbox', 
   assert.equal(saved.data.data.chatId, channelId);
   assert.deepEqual(saved.data.data.publishingSchedule, config.publishingSchedule);
   assert.equal((await request('/channel', 'PUT', { ...config, chatId: channelId })).status, 409);
+  assert.equal(await dispatch(), null);
 
   const jobs = ['First', 'Second', 'Unmatched'];
   await persistJobChangesWithAlertOutbox(Job, jobs.map(title => ({ updateOne: {
@@ -151,12 +153,11 @@ test('a scheduled run publishes one due GOWA alert from the classified outbox', 
   assert.equal(await WhatsAppChannelDelivery.countDocuments({ channel: channelId, status: 'queued' }), 2);
   assert.equal(await TelegramChannelDelivery.countDocuments(), 0);
   assert.equal((await recover({ mode: 'preview' })).queued, 2);
-  assert.equal(await dispatch(), null);
+  await WhatsAppChannelSchedule.collection.updateOne({ _id: channelId }, { $set: { nextPostAt: new Date('2026-12-05T04:00:00Z') } });
   assert.equal(posts.length, 0);
   assert.deepEqual(dispatches, []);
   assert.deepEqual(lifecycle, []);
 
-  at('03:50:00');
   await assert.rejects(recover({ env: { ...env, WHATSAPP_CHANNEL_PUBLISH_ENABLED: 'false' } }), /WHATSAPP_CHANNEL_PUBLISH_ENABLED/);
   await assert.rejects(recover({ env: { ...env, WHATSAPP_CHANNEL_ID: '120363400000002@newsletter' } }), /allowlist/);
   await assert.rejects(recover(), /backend scheduler/);
@@ -167,7 +168,7 @@ test('a scheduled run publishes one due GOWA alert from the classified outbox', 
   assert.equal(posts.length, 0);
   assert.deepEqual(lifecycle.splice(0), ['start', 'check', 'stop']);
   isConnected = true;
-  at('03:51:00');
+  at('03:31:00');
   assert.equal((await recover({ dispatchToken: dispatches[0] })).status, 'idle');
   await Promise.all([dispatch(), dispatch()]);
   assert.equal(dispatches.length, 2, 'Only one dispatch can reserve a schedule slot.');
@@ -179,23 +180,32 @@ test('a scheduled run publishes one due GOWA alert from the classified outbox', 
   assert.equal(posts[0].phone, channelId);
   assert.match(posts[0].message, /^Example is hiring (First|Second)\nhttps:\/\//);
   assert.match(posts[0].key, /^jobverify:whatsapp:\d+@newsletter:[a-f\d]{24}$/);
-  const next = await WhatsAppChannelSchedule.findById(channelId).lean();
-  assert.equal(next.nextPostAt.toISOString(), '2026-12-05T10:30:00.000Z');
+
+  at('03:32:00');
+  sendStatus = 429;
+  assert.ok(await dispatch(), 'The next publishing slot ignores the old randomized delay.');
+  assert.equal((await recover({ dispatchToken: dispatches[2] })).status, 'retry_queued');
+  const backoff = await WhatsAppChannelSchedule.findById(channelId).lean();
+  assert.equal(backoff.retryAfterAt.toISOString(), '2026-12-05T03:34:00.000Z');
+  assert.deepEqual(lifecycle.splice(0), ['start', 'check', 'stop']);
+  at('03:33:00');
+  assert.equal(await dispatch(), null, 'GOWA Retry-After still applies.');
 
   at('06:00:00');
   assert.equal(await dispatch(), null);
-  assert.equal(posts.length, 1);
+  assert.equal(posts.length, 2);
   assert.deepEqual(lifecycle, []);
   at('10:30:00');
   sendStatus = 503;
   assert.ok(await dispatch());
-  assert.equal((await recover({ dispatchToken: dispatches[2] })).status, 'uncertain');
-  assert.equal(posts.length, 2);
+  assert.equal((await recover({ dispatchToken: dispatches[3] })).status, 'uncertain');
+  assert.equal(posts.length, 3);
   assert.notEqual(posts[1].key, posts[0].key);
+  assert.equal(posts[2].key, posts[1].key);
   assert.deepEqual(lifecycle.splice(0), ['start', 'check', 'stop']);
   at('10:51:00');
   assert.equal(await dispatch(), null);
-  assert.equal(posts.length, 2, 'An uncertain send is not replayed.');
+  assert.equal(posts.length, 3, 'An uncertain send is not replayed.');
   assert.deepEqual(lifecycle, []);
 
   const log = (await request('/logs?destination=channel')).data.data;

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { APIError } from '../middleware/errorHandler.js';
 import { WhatsAppBroadcastSettings, WhatsAppChannelDelivery, WhatsAppChannelSchedule } from '../models/WhatsAppBroadcast.js';
 import { githubRequest } from '../pipeline/github.js';
+import { channelScheduleAvailable } from './channelBroadcastDelivery.js';
 import { canProcessClassifiedJobAlerts } from './jobAlertClassificationGate.js';
 import { isBroadcastWindowOpen } from './telegramBroadcastWindow.js';
 import { configuredWhatsAppChannel } from './whatsappBroadcastService.js';
@@ -30,8 +31,7 @@ export async function dispatchScheduledWhatsAppAlert({ env = process.env, now = 
   if (!await canProcessClassifiedJobAlerts()) return null;
 
   const [due, hasWork] = await Promise.all([
-    WhatsAppChannelSchedule.exists({ _id: channelId, nextPostAt: { $lte: at },
-      $or: [{ claimToken: null }, { claimExpiresAt: { $lte: at } }] }),
+    WhatsAppChannelSchedule.exists({ _id: channelId, ...channelScheduleAvailable(at, { usePostingIntervals: false }) }),
     WhatsAppChannelDelivery.exists({ channel: channelId, $or: [
       { status: 'sending' }, { status: 'queued', retryAt: null }, { status: 'queued', retryAt: { $lte: at } },
     ] }),

@@ -33,7 +33,7 @@ export const whatsAppBroadcastSettings = createBroadcastSettingsService({
 
 const { stageDeliveries, recoverDeliveries } = createChannelBroadcastService({
   ...models, getActiveBroadcastSettings: whatsAppBroadcastSettings.getActiveBroadcastSettings,
-  renderTemplate: renderWhatsAppBroadcastTemplate,
+  renderTemplate: renderWhatsAppBroadcastTemplate, usePostingIntervals: false,
 });
 export const stageWhatsAppChannelDeliveries = stageDeliveries;
 

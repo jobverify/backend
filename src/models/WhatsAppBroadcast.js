@@ -18,7 +18,10 @@ settingsSchema.add({
   }, { _id: false }), default: undefined },
 });
 export const WhatsAppBroadcastSettings = model('WhatsAppBroadcastSettings', settingsSchema);
-export const WhatsAppChannelSchedule = model('WhatsAppChannelSchedule', TelegramChannelSchedule.schema.clone());
+const scheduleSchema = TelegramChannelSchedule.schema.clone();
+scheduleSchema.remove('nextPostAt');
+scheduleSchema.add({ retryAfterAt: { type: Date, default: null } });
+export const WhatsAppChannelSchedule = model('WhatsAppChannelSchedule', scheduleSchema);
 
 const deliverySchema = TelegramChannelDelivery.schema.clone();
 // Log resets hide receipts while retaining the unique channel/job key.

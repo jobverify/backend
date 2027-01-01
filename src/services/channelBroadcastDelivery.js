@@ -14,12 +14,21 @@ export const nextChannelPostAt = (now = new Date(), choose = randomInt, settings
     + choose(minIntervalMinutes * 60_000, maxIntervalMinutes * 60_000 + 1)), settings);
 };
 
+export function channelScheduleAvailable(at, { usePostingIntervals = true } = {}) {
+  const leaseAvailable = { $or: [{ claimToken: null }, { claimExpiresAt: { $lte: at } }] };
+  if (usePostingIntervals) return { ...leaseAvailable, nextPostAt: { $lte: at } };
+  return { $and: [leaseAvailable, { $or: [{ retryAfterAt: null }, { retryAfterAt: { $lte: at } }] }] };
+}
+
 const currentSettings = cfg => ({ _id: cfg.id, enabled: true, chatId: cfg.chatId, revision: cfg.revision });
 const matches = (job, cfg) => job && job.status === 'active' && !isAggregateHiringSignalJob(job)
   && isApplicationPromotionEligible(job)
   && jobMatchesBroadcastFilters(job, cfg);
 
-export function createChannelBroadcastService({ Settings, Schedule, Delivery, getActiveBroadcastSettings, renderTemplate }) {
+export function createChannelBroadcastService({ Settings, Schedule, Delivery, getActiveBroadcastSettings, renderTemplate,
+  usePostingIntervals = true }) {
+  const nextAfterPost = (now, cfg) => usePostingIntervals ? nextChannelPostAt(now, randomInt, cfg) : null;
+  const nextQueueCheck = () => usePostingIntervals ? new Date(Date.now() + 60_000) : null;
   async function destinations(session) {
     const unique = new Map();
     for (const cfg of await getActiveBroadcastSettings({ session })) {
@@ -37,9 +46,9 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
       const allowed = await Settings.updateOne(currentSettings(cfg),
         { $inc: { dispatchRevision: 1 } }, { session });
       if (!allowed.matchedCount) return;
-      const now = new Date();
+      const initialSchedule = usePostingIntervals ? { nextPostAt: nextAfterPost(new Date(), cfg) } : { retryAfterAt: null };
       await Schedule.updateOne({ _id: cfg.chatId },
-        { $setOnInsert: { nextPostAt: nextChannelPostAt(now, randomInt, cfg) } }, { upsert: true, session });
+        { $setOnInsert: initialSchedule }, { upsert: true, session });
       for (const job of selected) {
         await Delivery.updateOne({ channel: cfg.chatId, job: job._id },
           { $setOnInsert: { status: 'queued', destination: cfg.id, configRevision: cfg.revision } }, { upsert: true, session });
@@ -70,25 +79,26 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
   async function recoverDestination(cfg, { send, prepare, accepts, isDefinitiveRejection }) {
     const now = new Date();
     const token = randomUUID();
-    const lease = await Schedule.findOneAndUpdate({ _id: cfg.chatId,
-      nextPostAt: { $lte: now }, $or: [{ claimToken: null }, { claimExpiresAt: { $lte: now } }] },
+    const lease = await Schedule.findOneAndUpdate({ _id: cfg.chatId, ...channelScheduleAvailable(now, { usePostingIntervals }) },
     { $set: { claimToken: token, claimExpiresAt: new Date(now.getTime() + LEASE_MS) } }, { new: true }).lean();
     if (!lease) return 'idle';
     const owned = { _id: cfg.chatId, claimToken: token };
-    const release = async (nextPostAt, changes = {}, session) => {
+    const release = async (availableAt, changes = {}, session) => {
+      const availability = usePostingIntervals
+        ? { nextPostAt: nextBroadcastWindowAt(availableAt, cfg) } : { retryAfterAt: availableAt };
       const result = await Schedule.updateOne(owned,
-        { $set: { nextPostAt: nextBroadcastWindowAt(nextPostAt, cfg), claimToken: null, claimExpiresAt: null, ...changes } }, { session });
+        { $set: { ...availability, claimToken: null, claimExpiresAt: null, ...changes } }, { session });
       if (!result.matchedCount) throw new Error('Channel posting lease was lost.');
     };
     // An interrupted send may already be visible in the channel. Hold the receipt
     // for review instead of sending the same alert again.
     // Settings may have changed between discovery and acquiring this chat's lease.
     cfg = (await destinations()).find(current => current.id === cfg.id && current.chatId === cfg.chatId && accepts(current));
-    if (!cfg) { await release(new Date(Date.now() + 60_000)); return 'idle'; }
+    if (!cfg) { await release(nextQueueCheck()); return 'idle'; }
     const interrupted = await Delivery.updateMany({ channel: cfg.chatId, status: 'sending' },
       { $set: { status: 'uncertain', reason: 'interrupted_send' } });
-    if (interrupted.modifiedCount) { await release(nextChannelPostAt(new Date(), randomInt, cfg)); return 'uncertain'; }
-    if (!isBroadcastWindowOpen(new Date(), cfg)) { await release(new Date()); return 'idle'; }
+    if (interrupted.modifiedCount) { await release(nextAfterPost(new Date(), cfg)); return 'uncertain'; }
+    if (!isBroadcastWindowOpen(new Date(), cfg)) { await release(usePostingIntervals ? new Date() : null); return 'idle'; }
     for (let checked = 0; checked < 20; checked++) {
       const delivery = await Delivery.findOne({ channel: cfg.chatId, status: 'queued',
         $or: [{ retryAt: null }, { retryAt: { $lte: new Date() } }] }).sort({ createdAt: 1, _id: 1 }).lean();
@@ -116,7 +126,7 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
       if (prepare) {
         try { await prepare(cfg); }
         catch (error) {
-          await release(new Date(Date.now() + 60_000));
+          await release(nextQueueCheck());
           throw error;
         }
       }
@@ -134,14 +144,14 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
             destination: cfg.id, configRevision: cfg.revision } }, { session });
         return result.modifiedCount > 0;
       });
-      if (!started) { await release(new Date(Date.now() + 60_000)); return 'idle'; }
+      if (!started) { await release(nextQueueCheck()); return 'idle'; }
       // A transaction can finish after the window closes. No provider call has
       // happened yet, so it is safe to return this receipt to the queue.
       if (!isBroadcastWindowOpen(new Date(), cfg)) {
         await mongoose.connection.transaction(async session => {
           await Delivery.updateOne({ _id: delivery._id, status: 'sending' },
             { $set: { status: 'queued', retryAt: null } }, { session });
-          await release(new Date(), {}, session);
+          await release(usePostingIntervals ? new Date() : null, {}, session);
         });
         return 'idle';
       }
@@ -155,14 +165,17 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
         // A malformed HTTP 200 or a 5xx response can follow an accepted send.
         // Retry only known rejection responses; do not risk publishing twice.
         const rejected = isDefinitiveRejection(error);
-        const next = nextChannelPostAt(new Date(), randomInt, cfg);
-        const retryAt = nextBroadcastWindowAt(new Date(Math.max(next.getTime(), Date.now() + (error?.retryAfterSeconds || 0) * 1000)), cfg);
+        const now = new Date();
+        const next = nextAfterPost(now, cfg);
+        const retryAfterMs = (error?.retryAfterSeconds || 0) * 1000;
+        const providerBackoff = retryAfterMs > 0 ? new Date(now.getTime() + retryAfterMs) : null;
+        const retryAt = nextBroadcastWindowAt(new Date(Math.max((next ?? now).getTime(), (providerBackoff ?? now).getTime())), cfg);
         await mongoose.connection.transaction(async session => {
           await Delivery.updateOne({ _id: delivery._id, status: 'sending' }, { $set: {
             status: rejected ? 'queued' : 'uncertain', retryAt,
             reason: rejected ? 'provider_rejected' : 'send_outcome_unknown',
           } }, { session });
-          await release(retryAt, {}, session);
+          await release(usePostingIntervals ? retryAt : providerBackoff, {}, session);
         });
         return rejected ? 'retry_queued' : 'uncertain';
       } finally { clearTimeout(timeout); }
@@ -171,11 +184,11 @@ export function createChannelBroadcastService({ Settings, Schedule, Delivery, ge
         await Delivery.updateOne({ _id: delivery._id, status: 'sending' }, { $set: {
           status: 'sent', sentAt, retryAt: null, providerMessageId: result.providerMessageId,
         } }, { session });
-        await release(nextChannelPostAt(sentAt, randomInt, cfg), { lastSentAt: sentAt }, session);
+        await release(nextAfterPost(sentAt, cfg), { lastSentAt: sentAt }, session);
       });
       return 'sent';
     }
-    await release(new Date(Date.now() + 60_000));
+    await release(nextQueueCheck());
     return 'idle';
   }
 

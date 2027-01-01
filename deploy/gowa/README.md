@@ -74,16 +74,15 @@ device. Both workflows use the same concurrency group to serialize GOWA access.
 2. In **Publishing schedule**, choose **At an interval** and set the frequency
    and starting time, or choose **Every day** and set a daily time. Both clock
    fields use IST. The initial interval is every hour starting at `:07`.
-3. Add at least one posting time slot in IST and set the minimum and maximum
-   delay between jobs. Scheduled runs can post during these slots after the
-   delay has elapsed. Overnight slots are supported.
+3. Add at least one posting time slot in IST. Scheduled runs can post during
+   these slots. Overnight slots are supported.
 4. Edit the message if needed and check the live sample. It renders a sample job
    with the same template as delivery.
 5. Turn on **Enable channel alerts** and choose **Save channel settings** to start
    queuing eligible jobs from the publication feed. Check **Delivery logs** for
    results. Disable the switch and save to pause the queue.
 
-Each scheduled run checks the posting window, interval, filters, and job
+Each scheduled run checks the posting window, filters, and job
 availability, then sends at most one due alert. GOWA starts when a job is due,
 checks the paired account's role on the exact Channel, and stops after the
 attempt. The backend reserves each occurrence once, and the workflow claims

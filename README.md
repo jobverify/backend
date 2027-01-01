@@ -3,8 +3,8 @@
 ## Automated WhatsApp Channel publishing
 
 In **Admin > WhatsApp alerts > Channel**, administrators select job filters,
-posting windows in IST, a range of intervals, and a message template with a live
-sample. Set a recurring interval in minutes or hours, or a daily time in IST.
+posting windows in IST, and a message template with a live sample. Set a recurring
+publishing interval in minutes or hours, or a daily time in IST.
 The backend queues matching jobs and dispatches GitHub Actions when a saved
 occurrence has a due alert. Each run publishes at most one job through the paired
 GOWA device. See [GOWA setup](deploy/gowa/README.md).

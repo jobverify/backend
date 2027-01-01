@@ -34,6 +34,7 @@ function validateFilters(input) {
 export function createBroadcastSettingsService({ platform, destinationIds, defaultChatId, defaultTemplate,
   defaultPostingWindows, validateChatId, validateTemplate, validatePublishingSchedule, Settings, Schedule, Delivery,
   retainClearedReceipts = false }) {
+  const usePostingIntervals = !validatePublishingSchedule;
   const asConfig = doc => ({ id: doc._id, enabled: doc.enabled, chatId: doc.chatId,
     startTime: doc.startTime ?? '', endTime: doc.endTime ?? '', postingWindows: doc.postingWindows,
     minIntervalMinutes: doc.minIntervalMinutes, maxIntervalMinutes: doc.maxIntervalMinutes, matchAll: doc.matchAll,
@@ -64,10 +65,12 @@ export function createBroadcastSettingsService({ platform, destinationIds, defau
       Schedule.findById(config.chatId).lean(),
     ]);
     const counts = Object.fromEntries(groups.map(group => [group._id, group.count]));
+    const availableAt = usePostingIntervals ? schedule?.nextPostAt
+      : counts.queued ? schedule?.retryAfterAt ?? new Date() : null;
     return { ...config, stats: { queued: counts.queued || 0, sending: counts.sending || 0, sent: counts.sent || 0,
       skipped: counts.skipped || 0, uncertain: counts.uncertain || 0,
-      nextPostAt: config.enabled && schedule?.nextPostAt
-        ? nextBroadcastWindowAt(new Date(Math.max(Date.now(), new Date(schedule.nextPostAt).getTime())), config) : null,
+      nextPostAt: config.enabled && availableAt
+        ? nextBroadcastWindowAt(new Date(Math.max(Date.now(), new Date(availableAt).getTime())), config) : null,
       lastSentAt: schedule?.lastSentAt ?? null } };
   }
 
@@ -87,15 +90,16 @@ export function createBroadcastSettingsService({ platform, destinationIds, defau
     if (Object.keys(body).some(key => !keys.includes(key))) fail('Unsupported destination setting.');
     if (typeof body.enabled !== 'boolean' || typeof body.matchAll !== 'boolean') fail('Enabled and matchAll must be true or false.');
     if (!Number.isInteger(body.revision) || body.revision < 0) fail('Provide the settings revision.');
-    if (![body.minIntervalMinutes, body.maxIntervalMinutes].every(value => Number.isInteger(value) && value >= 1 && value <= 1440)
-      || body.maxIntervalMinutes < body.minIntervalMinutes) fail('Choose an interval range from 1 to 1440 minutes, with maximum at least minimum.');
+    if (usePostingIntervals && (![body.minIntervalMinutes, body.maxIntervalMinutes].every(value => Number.isInteger(value) && value >= 1 && value <= 1440)
+      || body.maxIntervalMinutes < body.minIntervalMinutes)) fail('Choose an interval range from 1 to 1440 minutes, with maximum at least minimum.');
     const chatId = validateChatId(id, body.chatId, body.enabled);
     const filters = validateFilters(body.filters);
     const window = validateBroadcastWindow(body);
     const postingWindows = validatePostingWindows(body);
     if (body.enabled && !body.matchAll && !hasSavedFilters(filters)) fail('Choose at least one job filter or explicitly select all jobs.');
     const publishingSchedule = body.publishingSchedule === undefined ? undefined : validatePublishingSchedule(body.publishingSchedule);
-    return { enabled: body.enabled, chatId, minIntervalMinutes: body.minIntervalMinutes, maxIntervalMinutes: body.maxIntervalMinutes,
+    return { enabled: body.enabled, chatId,
+      ...(usePostingIntervals ? { minIntervalMinutes: body.minIntervalMinutes, maxIntervalMinutes: body.maxIntervalMinutes } : {}),
       ...window, postingWindows, matchAll: body.matchAll, filters, template: validateTemplate(body.template), revision: body.revision,
       ...(publishingSchedule ? { publishingSchedule } : {}),
     };
@@ -117,6 +121,7 @@ export function createBroadcastSettingsService({ platform, destinationIds, defau
         for (const chat of new Set([current?.chatId, next.chatId].filter(Boolean))) {
           const schedule = await Schedule.findById(chat).session(session).lean();
           if (schedule?.claimToken && schedule.claimExpiresAt > new Date()) fail(`A ${platform} post is in progress. Retry saving shortly.`, 409);
+          if (!usePostingIntervals) continue;
           const changed = !current || !current.enabled || current.chatId !== next.chatId
             || (current.startTime ?? '') !== next.startTime || (current.endTime ?? '') !== next.endTime
             || JSON.stringify(current?.postingWindows) !== JSON.stringify(next.postingWindows)
